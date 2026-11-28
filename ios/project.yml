@@ -25,12 +25,28 @@ targets:
           - Inter-SemiBold.ttf
           - Inter-Bold.ttf
         UILaunchScreen: {}
+        NSCameraUsageDescription: Fotos zu Prüfschritten und Mängeln aufnehmen.
+        BaupilotAppwriteProjectId: $(BAUPILOT_APPWRITE_PROJECT_ID)
+        BaupilotApnsProviderId: $(BAUPILOT_APNS_PROVIDER_ID)
+        BGTaskSchedulerPermittedIdentifiers:
+          - de.baupilot.sync
+        UIBackgroundModes:
+          - fetch
+    configFiles:
+      Debug: Config/Backend.xcconfig
+      Release: Config/Backend.xcconfig
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: de.baupilot.app
         SWIFT_VERSION: "6.0"
         TARGETED_DEVICE_FAMILY: "1"
         ASSETCATALOG_COMPILER_APPICON_NAME: ""
+        CODE_SIGN_ENTITLEMENTS: Baupilot/Baupilot.entitlements
+      configs:
+        Debug:
+          BAUPILOT_APS_ENVIRONMENT: development
+        Release:
+          BAUPILOT_APS_ENVIRONMENT: production
   BaupilotTests:
     type: bundle.unit-test
     platform: iOS

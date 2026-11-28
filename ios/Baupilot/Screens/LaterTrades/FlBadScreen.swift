@@ -54,7 +54,7 @@ struct FlBadScreen: View {
                     model.defectLabel, style: .filled(fill: Tokens.err.flBad, ink: Tokens.onDangerFill),
                     action: { onAction(.open(model.defectTarget)) })
                     .accessibilityIdentifier("tiles.defect")
-                NeutralOutlineButton(model.noneLabel, action: nil)
+                NeutralOutlineButton(model.noneLabel, action: { onAction(.record(status: .ok, values: [:])) })
                     .accessibilityIdentifier("tiles.none")
             }
         }

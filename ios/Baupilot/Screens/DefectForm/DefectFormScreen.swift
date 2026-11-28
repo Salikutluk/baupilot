@@ -2,7 +2,8 @@ import SwiftUI
 
 enum DefectFormAction {
     case cancel
-    case save(tradeId: String)
+    case save(tradeId: String, values: DefectFormValues)
+    case photo
 }
 
 /// Mangel erfassen (IosAbnMangel.dc.html:18-83). Every control keeps local state (D9) and writes nothing (I8).
@@ -30,7 +31,7 @@ struct DefectFormScreen: View {
         ScreenScaffold(kind: .modal, sectionSpacing: .medium) {
             BackBar.modal(
                 cancel: model.cancelLabel, title: model.title, confirm: model.saveLabel,
-                onCancel: { onAction(.cancel) }, onConfirm: { onAction(.save(tradeId: model.tradeId)) },
+                onCancel: { onAction(.cancel) }, onConfirm: { onAction(.save(tradeId: model.tradeId, values: formValues)) },
                 cancelIdentifier: "defect.cancel", confirmIdentifier: "defect.save")
             AlertBanner(
                 icon: .alertTriangleW22, title: model.context, subtitle: model.finding,
@@ -90,11 +91,20 @@ struct DefectFormScreen: View {
                         kind: .icon(.image), height: .h76, chip: Tokens.chip.abnMangel,
                         accessibilityLabel: label)
                 }
-                PhotoTile(kind: .add(label: nil), height: .h76, accessibilityLabel: model.addPhotoLabel)
+                PhotoTile(
+                    kind: .add(label: nil), height: .h76, accessibilityLabel: model.addPhotoLabel,
+                    identifier: "defect.photo.add", action: { onAction(.photo) })
                 Color.clear
                     .frame(maxWidth: .infinity, maxHeight: 0)
             }
         }
+    }
+
+    /// The local state at the moment of the tap, handed out on "Sichern".
+    private var formValues: DefectFormValues {
+        DefectFormValues(
+            severity: severity, deadlineIndex: deadline, deadlineText: deadlineText, notify: notify,
+            description: description)
     }
 
     /// A chip without an offset ("Eigenes Datum") changes nothing: the date picker is out of scope.

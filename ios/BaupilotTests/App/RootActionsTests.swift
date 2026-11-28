@@ -1,0 +1,525 @@
+import XCTest
+@testable import Baupilot
+
+/// A `CaptureRepository` that records its calls and fails on demand.
+private final class RecordingCapture: CaptureRepository, @unchecked Sendable {
+    private let lock = NSLock()
+    private var calls: [String] = []
+    private var failure: CaptureError?
+
+    var log: [String] { lock.withLock { calls } }
+
+    func fail(with error: CaptureError?) { lock.withLock { failure = error } }
+
+    private func record(_ call: String) throws {
+        try lock.withLock {
+            calls.append(call)
+            if let failure { throw failure }
+        }
+    }
+
+    func recordStep(
+        projectId: String, route: AppRoute, part: String?, status: StepStatus?, values: [String: WireJSON]
+    ) async throws -> String {
+        try record("recordStep \(projectId) \(StepKeys.of(route, part: part) ?? "-") \(status?.rawValue ?? "-")")
+        return "st_1"
+    }
+
+    func addStepPhoto(projectId: String, route: AppRoute, part: String?, jpeg: Data) async throws -> String {
+        try record("addStepPhoto \(projectId) \(StepKeys.of(route, part: part) ?? "-") \(jpeg.count)")
+        return "ph_1"
+    }
+
+    func addDraftPhoto(projectId: String, draftId: String, jpeg: Data) async throws -> String {
+        try record("addDraftPhoto \(projectId) \(draftId) \(jpeg.count)")
+        return "ph_2"
+    }
+
+    func discardDraft(draftId: String) async throws {
+        try record("discardDraft \(draftId)")
+    }
+
+    func saveDefect(
+        projectId: String, draftId: String, tradeId: String, stepKey: String?, values: DefectFormValues
+    ) async throws -> String {
+        try record("saveDefect \(projectId) \(draftId) \(tradeId) \(stepKey ?? "-") \(values.description)")
+        return draftId
+    }
+
+    func importDocument(
+        projectId: String, tradeId: String?, kind: String, fileName: String?, data: Data
+    ) async throws -> String {
+        try record("importDocument \(projectId) \(tradeId ?? "-") \(kind) \(fileName ?? "-") \(data.count)")
+        return "dc_1"
+    }
+
+    func saveSignOff(
+        projectId: String, inspectionId: String, strokes: SignatureStrokes, protocol: ExportedProtocol
+    ) async throws -> String {
+        try record("saveSignOff \(projectId) \(inspectionId)")
+        return `protocol`.doc.protocolId
+    }
+
+    func ensureMember(projectId: String, userId: String, role: String) async throws {
+        try record("ensureMember \(projectId) \(userId) \(role)")
+    }
+
+    func deleteProject(projectId: String) async throws {
+        try record("deleteProject \(projectId)")
+    }
+}
+
+@MainActor
+private struct NoPresenter: OAuthPresenter {
+    func authenticate(url: URL, callbackScheme: String) async throws -> URL { url }
+}
+
+@MainActor
+final class RootActionsTests: XCTestCase {
+    private let step = AppRoute.inspectionStep(tradeId: "shell", elementId: "W1", step: 2)
+    private let projectId = "musterweg-12"
+    private let jpeg = Data([0xFF, 0xD8, 1, 2])
+    private var roots: [URL] = []
+
+    override func tearDown() async throws {
+        for root in roots { try? FileManager.default.removeItem(at: root) }
+        roots = []
+    }
+
+    // MARK: - harness
+
+    private struct Harness {
+        let actions: RootActions
+        let capture: RecordingCapture
+        let auth: FakeAuth
+        let log: CallLog
+        let push: FakePushRegistrar
+        let photos: FakePhotoSource
+        let documents: FakeDocumentSource
+        let haptics: FakeHaptics
+        let files: FileStore
+    }
+
+    private func tempFiles() throws -> FileStore {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("rootactions-\(UUID().uuidString)")
+        roots.append(root)
+        let files = FileStore(root: root)
+        try files.prepareRoot()
+        return files
+    }
+
+    private func harness(
+        outcome: Result<AuthUser, AuthError> = .success(AuthUser(id: "u1", role: .bauherr)),
+        photo: Data? = Data([0xFF, 0xD8, 1, 2]), document: PickedDocument? = nil, push: Bool = true,
+        repository: CaptureRepository? = nil, files shared: FileStore? = nil, requeue: (@Sendable () async throws -> Void)? = nil
+    ) async throws -> Harness {
+        let log = CallLog()
+        let capture = RecordingCapture()
+        let auth = FakeAuth(outcome, shared: log)
+        let photos = FakePhotoSource(result: photo)
+        let documents = FakeDocumentSource(result: document)
+        let haptics = FakeHaptics()
+        let files = try shared ?? tempFiles()
+        let project = try await MockRepository.bundled().project()
+        var register: (@MainActor () async -> Void)?
+        if push { register = { log.add("push.register") } }
+        let pushRegistrar = FakePushRegistrar(log: log)
+        let actions = RootActions(
+            auth: auth, capture: repository ?? capture, sync: FakeScheduler(log: log),
+            push: pushRegistrar, photos: photos, documents: documents, haptics: haptics,
+            files: files, clock: { Date(timeIntervalSince1970: 1_797_588_000) }, presenter: NoPresenter(),
+            project: { project },
+            requeueParked: requeue ?? { log.add("requeue") },
+            registerForPush: register,
+            tracker: DefectDraftTracker(makeId: { "df_fixed" }))
+        actions.data = try await AppData.load(from: MockRepository.bundled())
+        return Harness(
+            actions: actions, capture: capture, auth: auth, log: log, push: pushRegistrar, photos: photos, documents: documents,
+            haptics: haptics, files: files)
+    }
+
+    private func navigation(_ paths: [AppTab: [AppRoute]], tab: AppTab = .inspections) -> AppNavigation {
+        var navigation = AppNavigation()
+        navigation.logIn()
+        navigation.selectedTab = tab
+        navigation.paths = paths
+        return navigation
+    }
+
+    private func strokes() -> SignatureStrokes {
+        var strokes = SignatureStrokes(bounds: CGRect(x: 0, y: 0, width: 300, height: 100))
+        strokes.begin(at: CGPoint(x: 10, y: 10))
+        strokes.extend(to: CGPoint(x: 100, y: 50))
+        strokes.end()
+        return strokes
+    }
+
+    private let form = DefectFormValues(
+        severity: 1, deadlineIndex: 0, deadlineText: "Fr, 15.01.2027", notify: true, description: "Riss")
+
+    // MARK: - login
+
+    func testLoginSuccessSequence() async throws {
+        let h = try await harness()
+        let ok = await h.actions.logIn(email: "a@b.c", password: "pw")
+        XCTAssertTrue(ok)
+        XCTAssertNil(h.actions.alert)
+        await h.actions.loginFollowUp?.value
+        XCTAssertEqual(h.auth.calls, ["logIn a@b.c"])
+        XCTAssertEqual(h.log.all, ["requeue", "push.register", "sync.start", "sync.request"])
+        XCTAssertEqual(h.capture.log, ["ensureMember \(projectId) u1 bauherr"])
+    }
+
+    func testLoginWithoutRoleOrPushConfigurationSkipsThoseSteps() async throws {
+        let h = try await harness(outcome: .success(AuthUser(id: "u1", role: nil)), push: false)
+        _ = await h.actions.logIn(email: "a@b.c", password: "pw")
+        await h.actions.loginFollowUp?.value
+        XCTAssertEqual(h.log.all, ["requeue", "sync.start", "sync.request"])
+        XCTAssertEqual(h.capture.log, [])
+    }
+
+    func testFailingFollowUpStepDoesNotBlockTheNext() async throws {
+        struct Boom: Error {}
+        let h = try await harness(requeue: { throw Boom() })
+        let ok = await h.actions.logIn(email: "a@b.c", password: "pw")
+        XCTAssertTrue(ok)
+        await h.actions.loginFollowUp?.value
+        XCTAssertEqual(h.log.all, ["push.register", "sync.start", "sync.request"])
+        XCTAssertEqual(h.capture.log, ["ensureMember \(projectId) u1 bauherr"])
+    }
+
+    func testLoginRefusalsShowTheirAlertAndStartNothing() async throws {
+        let cases: [(AuthError, String?)] = [
+            (.invalidCredentials, "Anmeldung fehlgeschlagen. E-Mail und Passwort prüfen."),
+            (.offline, "Keine Verbindung. Die Anmeldung braucht Internet."),
+            (.rateLimited, "Zu viele Versuche. Bitte später erneut versuchen."),
+            (.notConfigured, "Backend nicht eingerichtet."),
+            (.unknown, "Anmeldung fehlgeschlagen."),
+            (.cancelled, nil),
+        ]
+        for (error, text) in cases {
+            let h = try await harness(outcome: .failure(error))
+            let ok = await h.actions.logIn(email: "a@b.c", password: "pw")
+            XCTAssertFalse(ok, "\(error)")
+            XCTAssertEqual(h.actions.alert?.text, text, "\(error)")
+            XCTAssertNil(h.actions.loginFollowUp)
+            XCTAssertEqual(h.log.all, [])
+        }
+    }
+
+    func testAppleLoginUsesTheAppleFlowAndCancellationShowsNoAlert() async throws {
+        let h = try await harness()
+        let ok = await h.actions.logInWithApple()
+        XCTAssertTrue(ok)
+        XCTAssertEqual(h.auth.calls, ["logInWithApple"])
+        await h.actions.loginFollowUp?.value
+
+        let cancelled = try await harness(outcome: .failure(.cancelled))
+        let refused = await cancelled.actions.logInWithApple()
+        XCTAssertFalse(refused)
+        XCTAssertNil(cancelled.actions.alert)
+    }
+
+    func testSecondTapIgnored() async throws {
+        let h = try await harness()
+        h.auth.holdNextLogin()
+        let first = Task { await h.actions.logIn(email: "a@b.c", password: "pw") }
+        while h.auth.calls.isEmpty { await Task.yield() }
+        let second = await h.actions.logIn(email: "a@b.c", password: "pw")
+        XCTAssertFalse(second)
+        XCTAssertEqual(h.auth.calls.count, 1)
+        h.auth.releaseLogin()
+        let firstResult = await first.value
+        XCTAssertTrue(firstResult)
+        await h.actions.loginFollowUp?.value
+        let third = await h.actions.logIn(email: "a@b.c", password: "pw")
+        XCTAssertTrue(third, "the guard is released when the action ends")
+    }
+
+    func testResumeSessionStartsPushAndSyncWithoutTheLoginSteps() async throws {
+        let h = try await harness()
+        await h.actions.resumeSession()
+        XCTAssertEqual(h.log.all, ["push.register", "sync.start", "sync.request"])
+    }
+
+    // MARK: - logout
+
+    func testLogOutOrderIsPushThenSessionThenScheduler() async throws {
+        let h = try await harness()
+        let done = await h.actions.logOut()
+        XCTAssertTrue(done)
+        XCTAssertEqual(h.log.all, ["push.unregister", "auth.logOut", "sync.stop"])
+    }
+
+    func testSecondLogOutTapIsDroppedAndReportsItSoNothingNavigates() async throws {
+        let h = try await harness()
+        h.push.holdNextUnregister()
+        let first = Task { await h.actions.logOut() }
+        while !h.push.isHoldingUnregister { await Task.yield() }
+        let second = await h.actions.logOut()
+        XCTAssertFalse(second, "a dropped tap must not navigate")
+        XCTAssertEqual(h.log.all, ["push.unregister"])
+        h.push.releaseUnregister()
+        let firstResult = await first.value
+        XCTAssertTrue(firstResult)
+        XCTAssertEqual(h.log.all, ["push.unregister", "auth.logOut", "sync.stop"])
+    }
+
+    func testLogOutKeepsRecordsAndOutbox() async throws {
+        let url = try XCTUnwrap(Bundle.main.url(forResource: "baupilot", withExtension: "json"))
+        let fixture = try Data(contentsOf: url)
+        let store = try LocalStore.make(inMemory: true, url: nil)
+        try await store.seedIfNeeded(fixture: fixture)
+        let files = try tempFiles()
+        let clock = FakeWallClock(millis: 1_797_588_000_000)
+        let repo = LocalCaptureRepository(
+            store: store, files: files, stamps: StampClock(deviceId: "dev-1", now: clock.wallClock, maxSeen: 0, last: 0),
+            now: clock.wallClock, fixture: fixture)
+        let h = try await harness(repository: repo)
+        await h.actions.recordStep(route: step, part: nil, status: .ok, values: ["actualW": .int(2400)])
+        let before = try await store.outbox()
+        XCTAssertEqual(before.count, 1)
+
+        _ = await h.actions.logOut()
+        let after = try await store.outbox()
+        XCTAssertEqual(after, before)
+        let kept = try await store.record(
+            table: .steps, id: StepKeys.recordId(projectId: projectId, stepKey: "shell/element/W1/step/2"))
+        XCTAssertNotNil(kept)
+    }
+
+    // MARK: - steps and photos
+
+    func testRecordStepWritesTheStepAndRequestsSync() async throws {
+        let h = try await harness()
+        await h.actions.recordStep(route: step, part: "w", status: .defect, values: [:])
+        XCTAssertEqual(h.capture.log, ["recordStep \(projectId) shell/element/W1/step/2/w defect"])
+        XCTAssertEqual(h.log.all, ["sync.request"])
+    }
+
+    func testRecordStepOnARouteWithoutAKeyDoesNothing() async throws {
+        let h = try await harness()
+        await h.actions.recordStep(route: .notifications, part: nil, status: .ok, values: [:])
+        XCTAssertEqual(h.capture.log, [])
+        XCTAssertEqual(h.log.all, [])
+        XCTAssertNil(h.actions.alert)
+    }
+
+    func testRecordStepFailureShowsSaveFailed() async throws {
+        let h = try await harness()
+        h.capture.fail(with: .io("disk"))
+        await h.actions.recordStep(route: step, part: nil, status: .ok, values: [:])
+        XCTAssertEqual(h.actions.alert, .saveFailed)
+        XCTAssertEqual(h.log.all, [])
+    }
+
+    func testCapturePhotoStoresTheJpegAndTicks() async throws {
+        let h = try await harness()
+        await h.actions.capturePhoto(route: step, part: "front")
+        XCTAssertEqual(h.photos.captureCount, 1)
+        XCTAssertEqual(h.capture.log, ["addStepPhoto \(projectId) shell/element/W1/step/2/front 4"])
+        XCTAssertEqual(h.haptics.successCount, 1)
+        XCTAssertNil(h.actions.presentation)
+        XCTAssertEqual(h.log.all, ["sync.request"])
+    }
+
+    func testCancelledCameraDoesNothing() async throws {
+        let h = try await harness(photo: nil)
+        await h.actions.capturePhoto(route: step, part: nil)
+        XCTAssertEqual(h.capture.log, [])
+        XCTAssertEqual(h.haptics.successCount, 0)
+        XCTAssertNil(h.actions.alert)
+    }
+
+    func testPhotoStorageFailureShowsSaveFailedWithoutATick() async throws {
+        let h = try await harness()
+        h.capture.fail(with: .unknownProject)
+        await h.actions.capturePhoto(route: step, part: nil)
+        XCTAssertEqual(h.actions.alert?.text, "Speichern fehlgeschlagen.")
+        XCTAssertEqual(h.haptics.successCount, 0)
+    }
+
+    // MARK: - drafts
+
+    func testDraftStartsOnNewDefectAndItsPhotoGoesToTheDraft() async throws {
+        let h = try await harness()
+        h.actions.navigationChanged(navigation([.inspections: [.inspection(tradeId: "windows"), .newDefect]]))
+        await h.actions.captureDraftPhoto()
+        XCTAssertEqual(h.capture.log, ["addDraftPhoto \(projectId) df_fixed 4"])
+        XCTAssertEqual(h.haptics.successCount, 1)
+    }
+
+    func testDraftPhotoWithoutADraftDoesNothing() async throws {
+        let h = try await harness()
+        await h.actions.captureDraftPhoto()
+        XCTAssertEqual(h.photos.captureCount, 0)
+        XCTAssertEqual(h.capture.log, [])
+    }
+
+    func testPhotoForADiscardedDraftShowsSaveFailed() async throws {
+        let h = try await harness()
+        h.actions.navigationChanged(navigation([.inspections: [.newDefect]]))
+        h.capture.fail(with: .draftDiscarded)
+        await h.actions.captureDraftPhoto()
+        XCTAssertEqual(h.actions.alert, .saveFailed)
+    }
+
+    func testDraftIsDiscardedOnPop() async throws {
+        let h = try await harness()
+        h.actions.navigationChanged(navigation([.inspections: [.newDefect]]))
+        h.actions.navigationChanged(navigation([:]))
+        await h.actions.draftDiscard?.value
+        XCTAssertEqual(h.capture.log, ["discardDraft df_fixed"])
+    }
+
+    func testDraftIsKeptOnTabSwitch() async throws {
+        let h = try await harness()
+        h.actions.navigationChanged(navigation([.inspections: [.newDefect]]))
+        h.actions.navigationChanged(navigation([.inspections: [.newDefect]], tab: .home))
+        XCTAssertNil(h.actions.draftDiscard)
+        XCTAssertEqual(h.capture.log, [])
+    }
+
+    func testDraftIsKeptAfterASave() async throws {
+        let h = try await harness()
+        h.actions.navigationChanged(navigation([.inspections: [.inspection(tradeId: "windows"), .newDefect]]))
+        let saved = await h.actions.saveDefect(tradeId: "windows", stepRoute: nil, values: form)
+        XCTAssertTrue(saved)
+        h.actions.navigationChanged(navigation([.inspections: [.inspection(tradeId: "windows")]]))
+        XCTAssertNil(h.actions.draftDiscard)
+        XCTAssertEqual(h.capture.log, ["saveDefect \(projectId) df_fixed windows - Riss"])
+    }
+
+    // MARK: - defects
+
+    func testSaveDefectPassesTheStepKeyOfTheRouteBelow() async throws {
+        let h = try await harness()
+        h.actions.navigationChanged(navigation([.inspections: [step, .newDefect]]))
+        let saved = await h.actions.saveDefect(tradeId: "shell", stepRoute: step, values: form)
+        XCTAssertTrue(saved)
+        XCTAssertEqual(h.capture.log, ["saveDefect \(projectId) df_fixed shell shell/element/W1/step/2 Riss"])
+        XCTAssertEqual(h.log.all, ["sync.request"])
+    }
+
+    func testSaveDefectBelowANonStepRouteHasNoStepKey() async throws {
+        let h = try await harness()
+        _ = await h.actions.saveDefect(tradeId: "windows", stepRoute: .inspection(tradeId: "windows"), values: form)
+        XCTAssertTrue(h.capture.log[0].contains(" windows - Riss"), h.capture.log[0])
+    }
+
+    func testRefusalDoesNotNavigate() async throws {
+        let h = try await harness()
+        h.capture.fail(with: .draftDiscarded)
+        let saved = await h.actions.saveDefect(tradeId: "windows", stepRoute: nil, values: form)
+        XCTAssertFalse(saved)
+        XCTAssertEqual(h.actions.alert?.text, "Speichern fehlgeschlagen.")
+        XCTAssertEqual(h.log.all, [])
+
+        let unsigned = await h.actions.finishSignOff(inspectionId: "windows", strokes: SignatureStrokes(bounds: .zero))
+        XCTAssertFalse(unsigned)
+    }
+
+    // MARK: - sign-off
+
+    private func realRepository(files: FileStore) async throws -> (LocalStore, LocalCaptureRepository) {
+        let url = try XCTUnwrap(Bundle.main.url(forResource: "baupilot", withExtension: "json"))
+        let fixture = try Data(contentsOf: url)
+        let store = try LocalStore.make(inMemory: true, url: nil)
+        try await store.seedIfNeeded(fixture: fixture)
+        let clock = FakeWallClock(millis: 1_797_588_000_000)
+        let repo = LocalCaptureRepository(
+            store: store, files: files, stamps: StampClock(deviceId: "dev-1", now: clock.wallClock, maxSeen: 0, last: 0),
+            now: clock.wallClock, fixture: fixture, makeId: FakeIds().generator)
+        return (store, repo)
+    }
+
+    private func fileCount(_ files: FileStore) -> Int {
+        let walker = FileManager.default.enumerator(at: files.root, includingPropertiesForKeys: [.isRegularFileKey])
+        return walker?.compactMap { $0 as? URL }.filter {
+            (try? $0.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile) == true
+        }.count ?? 0
+    }
+
+    func testRefusalsWriteNothing() async throws {
+        let files = try tempFiles()
+        let (store, repo) = try await realRepository(files: files)
+        let h = try await harness(repository: repo, files: files)
+        let version = await store.dataVersion()
+
+        let signed = await h.actions.finishSignOff(inspectionId: "windows", strokes: SignatureStrokes(bounds: .zero))
+        XCTAssertFalse(signed)
+        XCTAssertEqual(h.actions.alert?.text, "Bitte zuerst unterschreiben.")
+        let ops = try await store.outbox()
+        XCTAssertEqual(ops.count, 0)
+        let after = await store.dataVersion()
+        XCTAssertEqual(after, version)
+        XCTAssertEqual(fileCount(h.files), 0, "an unsigned sign-off exports no PDF")
+        XCTAssertEqual(h.log.all, [])
+    }
+
+    func testFinishSignOffExportsThenSavesAndRequestsSync() async throws {
+        let files = try tempFiles()
+        let (store, repo) = try await realRepository(files: files)
+        let h = try await harness(repository: repo, files: files)
+        let signed = await h.actions.finishSignOff(inspectionId: "windows", strokes: strokes())
+        XCTAssertTrue(signed)
+        XCTAssertNil(h.actions.alert)
+        let ops = try await store.outbox().map { "\($0.kind.rawValue) \($0.table)" }
+        XCTAssertEqual(ops.count, 4)
+        XCTAssertEqual(fileCount(files), 1)
+        XCTAssertEqual(h.log.all, ["sync.request"])
+    }
+
+    func testSignOffStorageFailureShowsSaveFailed() async throws {
+        let h = try await harness()
+        h.capture.fail(with: .io("disk"))
+        let signed = await h.actions.finishSignOff(inspectionId: "windows", strokes: strokes())
+        XCTAssertFalse(signed)
+        XCTAssertEqual(h.actions.alert, .saveFailed)
+    }
+
+    func testSignOffOfAnUnknownInspectionShowsSaveFailed() async throws {
+        let h = try await harness()
+        let signed = await h.actions.finishSignOff(inspectionId: "nope", strokes: strokes())
+        XCTAssertFalse(signed)
+        XCTAssertEqual(h.actions.alert, .saveFailed)
+        XCTAssertEqual(h.capture.log, [])
+    }
+
+    // MARK: - import
+
+    func testImportDocumentPassesTheTradeAndKind() async throws {
+        let h = try await harness(document: PickedDocument(name: "Angebot.pdf", data: Data("%PDF-1".utf8)))
+        await h.actions.importDocument(tradeId: "windows", kind: "offer")
+        XCTAssertEqual(h.documents.pickCount, 1)
+        XCTAssertEqual(h.capture.log, ["importDocument \(projectId) windows offer Angebot.pdf 6"])
+        XCTAssertNil(h.actions.presentation)
+        XCTAssertEqual(h.log.all, ["sync.request"])
+
+        await h.actions.importDocument(tradeId: nil, kind: "plan")
+        XCTAssertEqual(h.capture.log.last, "importDocument \(projectId) - plan Angebot.pdf 6")
+    }
+
+    func testCancelledPickerDoesNothing() async throws {
+        let h = try await harness(document: nil)
+        await h.actions.importDocument(tradeId: nil, kind: "plan")
+        XCTAssertEqual(h.capture.log, [])
+        XCTAssertNil(h.actions.alert)
+    }
+
+    func testImportRefusalsShowTheirAlert() async throws {
+        let cases: [(CaptureError, String)] = [
+            (.notPDF, "Nur PDF-Dateien können importiert werden."),
+            (.tooLarge, "Die Datei ist größer als 50 MB."),
+            (.unknownProject, "Speichern fehlgeschlagen."),
+            (.io("disk"), "Speichern fehlgeschlagen."),
+        ]
+        for (error, text) in cases {
+            let h = try await harness(document: PickedDocument(name: "a.pdf", data: Data([1])))
+            h.capture.fail(with: error)
+            await h.actions.importDocument(tradeId: nil, kind: "plan")
+            XCTAssertEqual(h.actions.alert?.text, text, "\(error)")
+            XCTAssertEqual(h.log.all, [], "\(error)")
+        }
+    }
+}

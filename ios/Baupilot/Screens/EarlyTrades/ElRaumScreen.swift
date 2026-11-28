@@ -2,6 +2,8 @@ import SwiftUI
 
 enum CheckStepAction {
     case open(AppRoute)
+    case record(status: StepStatus?, values: [String: WireJSON])
+    case photo(part: String?)
 }
 
 /// Elektro Raumprüfung Küche (Nr. 21, IosElRaum.dc.html:17-70): the done step, the current card with the socket
@@ -59,10 +61,13 @@ struct ElRaumScreen: View {
             HStack(alignment: .top, spacing: 10) {
                 DefectButton(
                     model.defectLabel, size: .medium,
-                    action: { onAction(.open(model.defectTarget)) }
+                    action: {
+                        onAction(.record(status: .defect, values: [:]))
+                        onAction(.open(model.defectTarget))
+                    }
                 )
                 .accessibilityIdentifier("step.defect")
-                OkButton(model.okNote, size: .medium, action: nil)
+                OkButton(model.okNote, size: .medium, action: { onAction(.record(status: .ok, values: [:])) })
                     .accessibilityIdentifier("step.ok")
             }
         }

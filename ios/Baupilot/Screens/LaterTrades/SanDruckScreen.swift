@@ -4,11 +4,26 @@ import SwiftUI
 /// its note, the read-only start and the editable end reading, the photo button) and the two open steps. The end
 /// field is a local, never saved text field (D12); the photo button has no action (D12). The subtitle, the note and
 /// the open step titles wrap greedily like Chrome (D13).
+enum PressureAction {
+    case photo(part: String?)
+}
+
 struct SanDruckScreen: View {
     let model: PressureCheckModel
     let backLabel: String
     let onBack: () -> Void
+    let onAction: (PressureAction) -> Void
     @State private var end = ""
+
+    init(
+        model: PressureCheckModel, backLabel: String, onBack: @escaping () -> Void,
+        onAction: @escaping (PressureAction) -> Void = { _ in }
+    ) {
+        self.model = model
+        self.backLabel = backLabel
+        self.onBack = onBack
+        self.onAction = onAction
+    }
 
     private var identifier: String {
         guard case let .inspectionCheck(tradeId, check) = model.route else { return "screen.inspection.plumbing.pressure" }
@@ -65,7 +80,7 @@ struct SanDruckScreen: View {
                     content: .input(text: $end, placeholder: model.timer.endPlaceholder),
                     identifier: "pressure.end")
             }
-            PhotoButton.wide(model.photoLabel, action: nil)
+            PhotoButton.wide(model.photoLabel, action: { onAction(.photo(part: "pressure")) })
                 .accessibilityIdentifier("pressure.photo")
         }
     }

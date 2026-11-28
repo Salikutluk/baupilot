@@ -7,7 +7,7 @@ Gemeinsames Backend für die Apps (Android zuerst, iOS kann es mitnutzen). Alles
 | Datei | Zweck |
 |---|---|
 | `appwrite.config.json` | Appwrite-CLI-Konfiguration (CLI 13.3): Endpunkt Frankfurt, Datenbank `baupilot` mit 12 Tabellen, zwei Buckets, drei Teams, E-Mail-Anmeldung, Rechte, zwei Functions |
-| `functions/deadline-reminders/` | täglich 06:00 UTC: Push „Fristen-Erinnerung“ über Appwrite Messaging (FCM) |
+| `functions/deadline-reminders/` | täglich 06:00 UTC: Push „Fristen-Erinnerung“ über Appwrite Messaging (FCM/APNs) |
 | `functions/project-cleanup/` | beim Löschen einer `projects`-Zeile: entfernt alle Zeilen und Dateien des Projekts |
 | `test/` | `node --test`-Tests für Konfiguration und die reine Logik der Functions |
 
@@ -35,12 +35,14 @@ Das braucht Ihre Konten und wird nicht vom Entwicklungsteam ausgeführt.
 1. Appwrite-Cloud-Projekt in der **Region Frankfurt** anlegen. Android-Plattform mit Paket `de.baupilot` hinzufügen.
 2. Die Projekt-ID in `backend/appwrite/appwrite.config.json` eintragen (statt `baupilot`). Dann: `cd backend/appwrite && appwrite login && appwrite push settings && appwrite push tables && appwrite push buckets && appwrite push teams && appwrite push functions`.
 3. Firebase-Projekt: Android-App `de.baupilot` hinzufügen. Die vier Werte als `baupilot.fcm.*` in `android/local.properties` eintragen. In der Appwrite-Konsole den Messaging-FCM-Anbieter mit der ID **`fcm`** aus der Service-Account-JSON anlegen.
-4. Apple-OAuth-Anbieter (gemeinsam mit iOS): Zugangsdaten in der Konsole eintragen.
+4. Apple-OAuth-Anbieter (gemeinsam mit iOS): Zugangsdaten in der Konsole eintragen. iOS nutzt das Rückruf-Schema `appwrite-callback-<projectId>`.
 5. Testnutzer den Teams `bauherr`, `architekt` oder `handwerker` hinzufügen.
 6. `baupilot.appwrite.projectId` in `android/local.properties` setzen, dann den Debug-Build auf `Medium_Phone_API_36.1` oder einem Gerät installieren.
 7. **Flugmodus-Test (A2):** online anmelden; Flugmodus an; auf dem Fensterschritt F8 „In Ordnung“ mit Foto und eine Messung speichern; App beenden; Flugmodus aus. Binnen weniger Minuten erscheinen die Zeilen in `steps` und `photos` und die Datei im Bucket in der Konsole, und die Outbox ist leer (`adb shell run-as de.baupilot sqlite3 databases/baupilot.db 'select count(*) from outbox'`).
 8. **Lösch-Test (A3b):** `deleteProject` über einen reinen Debug-Pfad auslösen (optional ein `adb shell am broadcast`-Empfänger in `src/debug`) oder die `projects`-Zeile in der Konsole löschen. Danach sind alle Zeilen des Projekts und alle Dateien unter `<projectId>/` in beiden Buckets weg.
-9. `deadline-reminders` einmal manuell in der Konsole ausführen. Die Benachrichtigung kommt auf dem Gerät an; ein Tipp darauf öffnet die Mängelansicht.
+9. **iOS (APNs):** iOS-Plattform mit der Bundle-ID `de.baupilot.app` hinzufügen. In der Konsole den Messaging-APNs-Anbieter mit der ID **`apns`** anlegen: `.p8`-Schlüssel, Team-ID, Bundle-ID `de.baupilot.app`, für Debug-Builds im Sandbox-Modus. `deadline-reminders` bleibt unverändert: Der Push adressiert nur Nutzer (`users`), daher erreicht er FCM- und APNs-Ziele.
+10. **iOS-Pushtest:** im Simulator mit `xcrun simctl push booted de.baupilot.app payload.apns` (Nutzlast mit `target: "defects"` und `projectId`); auf einem Gerät `deadline-reminders` manuell ausführen.
+11. `deadline-reminders` einmal manuell in der Konsole ausführen. Die Benachrichtigung kommt auf dem Gerät an; ein Tipp darauf öffnet die Mängelansicht.
 
 ## Hinweise zur Konfiguration
 
