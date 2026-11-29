@@ -150,7 +150,7 @@ final class AccessibilityAuditUITests: XCTestCase {
         }
         XCUIDevice.shared.appearance = .light
         guard ProcessInfo.processInfo.environment["AUDIT_SCREENS"] == nil else { return }
-        let stale = AuditAllowlist.entries.filter { !AuditAllowlist.wasHit($0) }
+        let stale = AuditAllowlist.entries.filter { !$0.mayNotFire && !AuditAllowlist.wasHit($0) }
         XCTAssertTrue(stale.isEmpty, "stale allowlist entries: \(stale)")
     }
 }
@@ -170,13 +170,17 @@ enum AuditAllowlist {
         /// The audit reports one finding sometimes with the element and sometimes with `issue.element` nil;
         /// `orNilElement` lets the entry match the element-less report too (never an element without a name).
         var orNilElement = false
+        /// A borderline finding ("nearly passed") that the audit reports on some machines and not on others, e.g.
+        /// on a developer Mac but not on GitHub's macos-15 runner. Such an entry still only allows that one finding,
+        /// but it is not reported as stale when the audit stays silent.
+        var mayNotFire = false
         var description: String { "(\(screen), \(auditType.rawValue), \(element))" }
     }
 
     static let entries: [Entry] = [
         Entry(screen: "Dokumente", auditType: .textClipped, element: "Dokumente durchsuchen", reason: "the single-line search TextField is reported as clipped at every size, light and dark (one entry per appearance; removing the `.frame(maxHeight: .infinity)` on the field does not clear it, measured); `TextField(axis: .vertical).lineLimit(1)` clears it but the form moves the text by 1.3 pt (IosDokumente.dc.html search row, 44 pt, 16 pt text) and changes the StatusInput gallery golden", dark: false),
         Entry(screen: "Dokumente", auditType: .textClipped, element: "Dokumente durchsuchen", reason: "same finding in the dark appearance (see the light entry)", dark: true),
-        Entry(screen: "ElRauchmelder", auditType: .contrast, element: "step.ok", reason: "dark: the OK button label is Tokens.okInk.elRauchmelder (white) on Tokens.ok.elRauchmelder (the dark ok green), 3.26:1 (IosElRauchmelder.dc.html:80, dark branch of t); a generated design-token pair that must not be changed (CLAUDE.md). The audit reports it as 'Contrast nearly passed', in some runs for step.ok (\"Piept – OK\") and in others with issue.element nil", dark: true, orNilElement: true),
+        Entry(screen: "ElRauchmelder", auditType: .contrast, element: "step.ok", reason: "dark: the OK button label is Tokens.okInk.elRauchmelder (white) on Tokens.ok.elRauchmelder (the dark ok green), 3.26:1 (IosElRauchmelder.dc.html:80, dark branch of t); a generated design-token pair that must not be changed (CLAUDE.md). The audit reports it as 'Contrast nearly passed', in some runs for step.ok (\"Piept – OK\") and in others with issue.element nil. GitHub's macos-15 runner does not report it at all (CI run 46282763278), hence mayNotFire", dark: true, orNilElement: true, mayNotFire: true),
     ]
 
     nonisolated(unsafe) private static var hits: [Int] = []
