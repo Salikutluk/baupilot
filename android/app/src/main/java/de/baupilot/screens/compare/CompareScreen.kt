@@ -1,5 +1,6 @@
 package de.baupilot.screens.compare
 
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -52,7 +53,6 @@ fun CompareScreen(
     modifier: Modifier = Modifier,
     onAction: (CompareAction) -> Unit = {},
 ) {
-    val widths = columns(358f, 16f, 10f, 104f)
     DetailScreenScaffold(
         topBar = {
             BaupilotTopAppBar(
@@ -83,20 +83,25 @@ fun CompareScreen(
             }
         },
     ) {
-        ComparisonTable(
-            columns = model.columns.map { column ->
-                val document = column.target as? AppRoute.Document
-                ComparisonColumn(
-                    name = column.name,
-                    badge = if (column.best) ScreenCopy.Gewerk.BEST else null,
-                    onClick = document?.let { target -> { onAction(CompareAction.OpenDocument(target.id)) } },
-                    tag = "compare.column.${column.offerId}",
-                )
-            },
-            rows = model.rows.map { ComparisonRow(it.label, it.a, it.b, it.strong, it.highlighted) },
-            widths = widths,
-            contentDescription = model.tableLabel,
-        )
+        // The card is as wide as the content area (screen - 2 x 16, AndVergleich.dc.html:28); its row padding 16, gap 10
+        // and the 104 label column are `104px minmax(0,1fr) minmax(0,1fr)` (:30). 358 dp on the 390 dp design screen.
+        BoxWithConstraints {
+            val widths = columns(maxWidth.value, 16f, 10f, 104f)
+            ComparisonTable(
+                columns = model.columns.map { column ->
+                    val document = column.target as? AppRoute.Document
+                    ComparisonColumn(
+                        name = column.name,
+                        badge = if (column.best) ScreenCopy.Gewerk.BEST else null,
+                        onClick = document?.let { target -> { onAction(CompareAction.OpenDocument(target.id)) } },
+                        tag = "compare.column.${column.offerId}",
+                    )
+                },
+                rows = model.rows.map { ComparisonRow(it.label, it.a, it.b, it.strong, it.highlighted) },
+                widths = widths,
+                contentDescription = model.tableLabel,
+            )
+        }
         InfoCallout(model.note)
         model.pending?.let { ActionRow(it.firm, it.text, model.remindLabel, Modifier.testTag("ph.Vergleich.remind")) }
     }
