@@ -36,9 +36,10 @@ public struct SegmentedControl: View {
     private let identifiers: [String]?
     private let onSelect: (Int) -> Void
 
-    /// The tappable shape of a segment: the drawn box grown to 44 pt tall (D14), unchanged when already 44.
+    /// The tappable shape of a segment: the drawn box grown to 44 pt tall (D14), unchanged when already 44. It grows
+    /// only the side that is below 44: the width stays, so a segment's hit shape never reaches into its neighbour.
     static func hitShape(for height: SegmentHeight) -> some Shape {
-        Rectangle().inset(by: -max(0, (44 - height.points) / 2))
+        MinimumHitShape()
     }
 
     public init(

@@ -2,7 +2,7 @@
 
 Braucht Konten, Geräte oder Push-Rechte des Nutzers; in Agentenläufen nicht ausgeführt.
 
-Stand 29.11.2026. Jeder Schritt steht genau einmal hier; die älteren Abschnitte in den Berichten bleiben als Laufprotokoll und verweisen hierher. Spalte „Schließt“ nennt das Abnahmekriterium, das der Schritt belegt.
+Stand 29.11.2026 (21 Schritte). Jeder Schritt steht genau einmal hier; die älteren Abschnitte in den Berichten bleiben als Laufprotokoll und verweisen hierher. Spalte „Schließt“ nennt das Abnahmekriterium, das der Schritt belegt.
 
 D24 (Android) und D6 (iOS) sind **kein** Operator-Schritt mehr (übernommen, `docs/m8-abschluss-offene-punkte.md` D-P2). Einspruch gegen D-P2 → Rücknahme R31 (nur `RootActions` und die Parameter mit Vorgabewert; `docs/m8-android-offene-punkte.md`).
 
@@ -11,8 +11,8 @@ D24 (Android) und D6 (iOS) sind **kein** Operator-Schritt mehr (übernommen, `do
 | # | Schritt | Quelle | Schließt |
 |---|---|---|---|
 | 1 | Branch und Tag pushen: `git push origin design-v1`; prüfen mit `git ls-remote --tags origin design-v1`. `design-v1` ist ein annotiertes Tag-Objekt `e147ec2`, das auf den Commit `609b7f2` zeigt; am 29.11.2026 lieferte `git ls-remote` nichts. | `docs/m0-offene-punkte.md` Punkt 6 | M0 Punkt 6 |
-| 2 | Den CI-Lauf von `.github/workflows/ci.yml` beobachten (Jobs `scripts`, `ios`, `android`). Erwartet: `scripts` grün; `ios` mit den bekannten 68 roten `ScreenSnapshotTests`; `android` ohne roten Snapshot. | `.github/workflows/ci.yml`, `docs/m0-offene-punkte.md` | M0 CI |
-| 3 | Beim ersten CI-Vergleich M0 Punkt 10 beachten (Intel- gegen arm64-Rendering): kleine Pixelabweichungen können von der Runner-Architektur kommen. | `docs/m0-offene-punkte.md` Punkt 10 | M0 Punkt 10 |
+| 2 | Den CI-Lauf von `.github/workflows/ci.yml` beobachten (Jobs `scripts`, `ios`, `android`). Erwartet nach dem Fix von `node --test` (M1-Abschluss): `scripts` grün (bisher scheiterten alle 40 Läufe nach etwa 10 s); `ios` läuft etwa 75 min und bleibt mit den bekannten 68 roten `ScreenSnapshotTests` rot; `android` wurde auf main noch nie beobachtet, ein Fehler aus anderem Grund ist möglich. | `.github/workflows/ci.yml`, `docs/m0-offene-punkte.md` | M0 CI |
+| 3 | Erledigt am 29.11.2026 durch die zwei CI-Läufe 45895403039 und 45899565638 (siehe Erledigt-Protokoll und `docs/m1-abschluss-offene-punkte.md`). ~~Beim ersten CI-Vergleich M0 Punkt 10 beachten (Intel- gegen arm64-Rendering).~~ | `docs/m0-offene-punkte.md` Punkt 10 | M0 Punkt 10 |
 
 ## Backend (Appwrite Frankfurt)
 
@@ -50,9 +50,10 @@ D24 (Android) und D6 (iOS) sind **kein** Operator-Schritt mehr (übernommen, `do
 | 18 | **Android Accessibility Scanner** (R20): Debug-App auf Gerät oder Emulator mit API 26+ installieren; Scanner aktivieren; alle 34 Screens in der Reihenfolge von `design/screens.md`, je hell und dunkel, prüfen. Je Befund Screen, Modus, Element, Kategorie und Scanner-Text notieren; Kontrast-Befunde mit `design/tokens.json` vergleichen; Befunde nur zu Platzhalter-Links oder den FlBad-Fliesen (35,25 × 44 dp) mit dieser Begründung vermerken; Befunde in `docs/m7-android-offene-punkte.md` unter R4 eintragen. Ein Token-Paar-Befund ist eine eigene Aufgabe, nicht Teil dieses Laufs. Zusätzlich mit TalkBack den Login-Screen prüfen: jedes Feld ein Halt (D-R7). | `docs/m7-android-offene-punkte.md:392-402` | R4, R20 |
 | 19 | **iOS Accessibility Inspector** (R16): `xcodegen generate`, Debug-Build auf iPhone 15 (Simulator); Screens mit `xcrun simctl launch booted <bundle-id> -BaupilotScreen <Name>` öffnen; je Screen hell und dunkel Audit, Fokusreihenfolge, Labels und Touch-Ziele (≥ 44 pt) prüfen; die besonderen Fokus-Stopps (Gefälle-Karte, Kachelraster, Zeitplan-Diagramm, Unterschriftsfeld, Vorschau, Vergleichstabelle) und die XL-Prüfung (Stichprobe xxxL: AbnGewerke, Home, Zeitplan, SanBad) nach `docs/m7-ios-offene-punkte.md:629-649`. | `docs/m7-ios-offene-punkte.md:629-649` | R16 |
 | 20 | **iOS M7 AC3, Entscheidung:** Token-Paar `ok`/`okInk` (dunkel) in `design/tokens.json` ändern bzw. die Suchfeld-Goldens neu freigeben; beides ist eine Entscheidung des Nutzers, bis dahin bleiben zwei Einträge in der `AuditAllowlist`. | `docs/m7-ios-offene-punkte.md:306,496` | M7 AC3 |
+| 21 | **API 26/27, Schatten:** Debug-App auf einem Emulator-Image mit API 26 oder 27 (Android Studio SDK Manager) installieren; auf Home den FAB „Dokument“ und in der Dokumentenvorschau die Seite ansehen: beide Schatten sind sichtbar und gleichen den Referenzbildern `design/reference/android/Home_light.png` und `DokViewer_light.png`. | `docs/m1-abschluss-offene-punkte.md`, `docs/m1-offene-punkte.md` §4 | M1 §4 |
 
 ## Erledigt-Protokoll
 
 | Datum | Schritt | Ergebnis | Wer |
 |---|---|---|---|
-|  |  |  |  |
+| 29.11.2026 | 3 | Erledigt durch die CI-Läufe 45895403039 und 45899565638 (Branch `claude/project-thread-7n1rbe`, Commit `7e2210b`, `macos-15-arm64` 20261123, Xcode 26.3, iPhone 15 / iOS 26.2): Galerie 2 von 2 grün, Screens 68 von 68 rot wie lokal, rohe Galerieabweichung bis 3,39 %. Kein Golden neu aufgenommen. | Agent |

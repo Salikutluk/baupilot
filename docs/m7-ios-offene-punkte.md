@@ -498,6 +498,7 @@ Siehe „Schritt 7c — Sichtprüfung bei XL“ oben: 34 PNGs (`build/snapshots/
 ## Touch-Ziele
 
 - `TouchTargetUITests.testAllScreensMeetMinimumTargets`: läuft alle 34 Screens hell/dunkel, `.hitRegion`-Audit auf **beiden** Durchläufen (oben und gescrollt), Findings werden gesammelt.
+  Stand 29.11.2026: „hell/dunkel“ stimmt nicht. `launch(_:)` setzt nur `-BaupilotScreen`, der Lauf geht in **einer** Erscheinung durch (der des Simulators); die beiden Durchläufe sind „oben“ und „gescrollt“. Die Messung bezieht sich zudem auf gemeldete Frames; Taps im Band prüft `TouchBandUITests` (`docs/m1-abschluss-offene-punkte.md`).
 - `HitShapeAllowlist.entries` ist **leer**. Die Prüfung vergleicht mit `44 − 0,01 pt` (Float-Rauschen); der Frame eines Elements enthält die `MinimumHitShape`-Vergrößerung (Profil-Switch: gezeichnet 51 × 31, gemessen 51 × 44). Der Guard `every HitShapeAllowlist test exists` in `links.test.mjs` akzeptiert ein leeres Literal.
 - **Lücken mit Maßen:** Mit leerer Allowlist meldeten genau zwei Elemente weniger als 44 pt, beide nur ein Rundungsrest (jetzt von der Toleranz abgedeckt, nicht mehr von einer Allowlist): Link „Alle 6“ (`ph.AbnElemente.more.1`) 44.00000000000006 × 43.99999999999994 pt, Switch „Wochenrückblick“ (Profil) 51 × 43.99999999999994 pt. Kein Ziel unter 44 pt, das sich nicht vergrößern ließe; das `.hitRegion`-Audit meldete nichts.
 - Weitere Hit-Shape-Unit-Tests (nicht in der Allowlist, bleiben bestehen): `testFilterChipHitShapeIs44`, `testBannerDocumentButtonIs36TallWithA44HitArea`, `testComparisonColumnHeaderHitArea44`.

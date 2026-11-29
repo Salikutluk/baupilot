@@ -40,6 +40,8 @@ public struct PillButton: View {
                         shape.strokeBorder(token.color, lineWidth: Self.borderWidth)
                     }
                 }
+                // The outline style is transparent: the capsule, not just the text and the stroke, takes the tap.
+                .contentShape(shape)
         }
         .buttonStyle(.plain)
     }

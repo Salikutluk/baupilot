@@ -39,6 +39,8 @@ import de.baupilot.designsystem.components.ListItemHeight
 import de.baupilot.designsystem.components.Nav
 import de.baupilot.designsystem.components.OutlinedButton
 import de.baupilot.designsystem.components.OutlinedIconButton
+import de.baupilot.designsystem.components.SectionHeader
+import de.baupilot.designsystem.components.SectionHeaderStyle
 import de.baupilot.designsystem.components.StatusChip
 import de.baupilot.designsystem.components.StatusChipColors
 import de.baupilot.designsystem.components.StatusChipSize
@@ -104,7 +106,7 @@ fun RohbauMasseScreen(
             MeasureCardBody(model, measure, { measure = it }, onAction)
         }
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            BaupilotText(text = model.measuredHeading, size = 14.sp, weight = 500, color = Tokens.primary)
+            SectionHeader(model.measuredHeading, SectionHeaderStyle.Compact())
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 model.measured.forEach { StatusChip(it, StatusChipColors.Ok(), StatusChipSize.H32Body) }
             }

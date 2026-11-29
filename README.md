@@ -33,7 +33,7 @@ android/                Gradle KTS, app/, third_party/roboto/
 
 ```sh
 # Scripts tests
-cd scripts && node --test test/
+cd scripts && node --test
 
 # Token generation and check
 scripts/gen-tokens
@@ -243,7 +243,7 @@ M7 (iOS) schließt die Screens der App ab und prüft sie gesamt: 68 Screen-Snaps
 
 ```sh
 # Scripts-Tests und Prüfungen (vom Repository-Root)
-cd scripts && node --test test/ && cd ..
+cd scripts && node --test && cd ..
 scripts/gen-tokens --check && scripts/gen-icons --check && scripts/lint-hex && scripts/design-freeze --check
 
 # iOS: alle Tests (Snapshots, Unit-, UI-Tests, Audit) und Release-Build

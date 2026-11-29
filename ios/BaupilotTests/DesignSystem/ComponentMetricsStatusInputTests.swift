@@ -89,12 +89,15 @@ final class ComponentMetricsStatusInputTests: XCTestCase {
         XCTAssertTrue(hit.contains(box))
     }
 
-    /// The compact segment draws 34 tall; its hit shape grows to 44. The regular segment is already 44.
-    func testSegmentedControlCompactHitShapeIs44() {
-        let compact = CGRect(x: 0, y: 0, width: 80, height: SegmentedControl.SegmentHeight.compact.points)
-        let hit = SegmentedControl.hitShape(for: .compact).path(in: compact).boundingRect
-        XCTAssertGreaterThanOrEqual(hit.height, 44)
-        XCTAssertTrue(hit.contains(compact))
+    /// A segment's hit shape grows only in height, centred (compact 34 and medium 36 → 44). The width, which is at
+    /// least 44 in every use, and the x position stay: a sideways growth would overlap the neighbour in the HStack
+    /// (spacing 0), whose later shape covers the last pt of the earlier segment. The regular segment is already 44.
+    func testSegmentHitShapeGrowsOnlyHeight() {
+        for height in [SegmentedControl.SegmentHeight.compact, .medium] {
+            let box = CGRect(x: 7, y: 20, width: 80, height: height.points)
+            let hit = SegmentedControl.hitShape(for: height).path(in: box).boundingRect
+            XCTAssertEqual(hit, CGRect(x: 7, y: box.midY - 22, width: 80, height: 44), "\(height)")
+        }
         let regular = CGRect(x: 0, y: 0, width: 80, height: SegmentedControl.SegmentHeight.regular.points)
         XCTAssertEqual(SegmentedControl.hitShape(for: .regular).path(in: regular).boundingRect, regular)
     }

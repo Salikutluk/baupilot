@@ -19,6 +19,8 @@ Mehrere M1-Zahlen stammen aus einem einzelnen Board und widersprechen dem Rest d
 
 ## 2. Zurückgestellte Komponenten (D13)
 
+Stand 29.11.2026: alle 17 Punkte haben einen Status mit `Datei:Zeile`; 16 gibt es als DS-Komponente mit Galerie-Golden, die vier noch inline gezeichneten Stellen nutzen sie jetzt, die Android-Checkbox ist verworfen (D-A4), `TabScreenScaffold` bekommt bewusst keinen Galerie-Eintrag (D-A5) → `docs/m1-abschluss-offene-punkte.md`.
+
 Keine dieser Komponenten gehört zu den M1-Aufgaben. Der erste Milestone, der sie braucht, legt sie im Design-System an und ergänzt die Galerie (Regel aus `CLAUDE.md`).
 
 **iOS**
@@ -46,15 +48,21 @@ Keine dieser Komponenten gehört zu den M1-Aufgaben. Der erste Milestone, der si
 
 ## 3. Touch-Ziele erst in M7 geprüft (D14, R11)
 
+Stand 29.11.2026: Taps im vergrößerten Band sind belegt, auf dem iOS-26.2-Simulator (`TouchBandUITests`) und über Composes echtes Hit-Testing unter Robolectric (`TouchBandTapTest`). Die dabei gefundenen Fehler sind ohne Pixeländerung behoben. Ein Gerät fehlt weiter (Operator-Schritte 18 und 19) → `docs/m1-abschluss-offene-punkte.md`.
+
 - iOS: Interaktive Komponenten unter 44 pt Höhe (FilterChip 36, Segmente 34) vergrößern ihre Trefferfläche mit `.contentShape(Rectangle().inset(by: -n))`, n = (44 − h) / 2. Das Layout bleibt unverändert.
 - Android: Klickbare Elemente nutzen `Modifier.clickable` ohne `minimumInteractiveComponentSize()`. Die Erweiterung auf 48 dp übernimmt Compose selbst über `LocalViewConfiguration.minimumTouchTargetSize`.
 - Offen: Beides ist **nicht auf einem Gerät geprüft**. Die Prüfung gehört zu den UI-Tests in M7. Die Maßtests messen nur die sichtbaren Größen.
 
 ## 4. Schatten auf API 26–27 (D12, R10)
 
+Stand 29.11.2026: `cssShadow` zeichnet auf API 26–27 über eine Software-Bitmap, ab API 28 unverändert; die Abbildung ist gemessen (`scripts/test/android-shadow.test.mjs`). Das Aussehen auf API 26/27 selbst ist nicht an einem Gerät gesehen (Operator-Schritt 21) → `docs/m1-abschluss-offene-punkte.md`.
+
 Auf API 26 und 27 zeichnen Hardware-Layer keinen Schatten-Layer auf Formen. Der Schatten des `ExtendedFab` (`Modifier.cssShadow`) fehlt dort. Die Abbildung CSS-Unschärfe → Skia-Radius ist hergeleitet und nur über die Galerie-Goldens festgenagelt, nicht gemessen (Herleitung in `docs/m1-masspruefung.md`).
 
 ## 5. Rendering lokal gegen CI (R1)
+
+Stand 29.11.2026: Der CI-Fehler der ersten Sekunden (`node --test test/` unter Node 24) ist behoben. Die zwei CI-Läufe, die den iOS-Job erreichten, belegen: Galerie 2 von 2 grün, kein Golden wird neu aufgenommen → `docs/m1-abschluss-offene-punkte.md`.
 
 - Die iOS-Goldens wurden lokal aufgenommen. Sie können vom Rendering des CI-Runners (`macos-15`, arm64) abweichen (M0 Punkt 10). Die Toleranzen bleiben unverändert (0,995 / 0,98).
 - CI wurde noch nie grün beobachtet (M0 Punkt 6). Eine rote CI nach dem ersten Lauf kann daher an den Goldens liegen, ohne dass sich etwas geändert hat.
