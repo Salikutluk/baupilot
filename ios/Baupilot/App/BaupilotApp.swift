@@ -2,6 +2,8 @@ import SwiftUI
 
 @main
 struct BaupilotApp: App {
+    @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
+
     init() {
         BaupilotFonts.registerIfNeeded()
     }

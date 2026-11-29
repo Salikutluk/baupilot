@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { berlinToday, selectDue, messageIdFor, composePush, runReminders } from '../functions/deadline-reminders/src/reminders.js';
 
 test('berlinToday rolls over at Berlin midnight (winter and summer time)', () => {
@@ -122,4 +123,13 @@ test('runReminders counts a 409 as skipped and rethrows other errors', async () 
   assert.deepEqual(await runReminders(sdk, NOW), { projects: 2, pushed: 1, skipped: 1 });
   const broken = fakeSdk({ projects, defects, members, pushErrors: { [messageIdFor('2026-12-18', 'pA')]: Object.assign(new Error('boom'), { code: 500 }) } });
   await assert.rejects(runReminders(broken, NOW), /boom/);
+});
+
+test('push addresses users only, so APNs and FCM targets both receive it', async () => {
+  const sdk = fakeSdk({ projects: [{ $id: 'pA' }], defects: [defect(1, 'pA')], members: [member(1, 'pA', 'u1')] });
+  await runReminders(sdk, NOW);
+  assert.deepEqual(Object.keys(sdk.pushes[0]).sort(), ['body', 'data', 'messageId', 'title', 'users']);
+  const main = readFileSync(new URL('../functions/deadline-reminders/src/main.js', import.meta.url), 'utf8');
+  assert.ok(main.includes('messaging.createPush({ messageId, title, body, users, data })'));
+  assert.ok(!/providerId|targets|topics/.test(main));
 });

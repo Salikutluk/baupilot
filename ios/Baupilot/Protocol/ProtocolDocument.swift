@@ -1,0 +1,70 @@
+import Foundation
+
+/// Signature strokes in a `w` x `h` space. Each stroke is a flat list `x0, y0, x1, y1, ...`; the origin is top left.
+struct StrokesDTO: Equatable, Sendable {
+    let w: Double
+    let h: Double
+    let strokes: [[Double]]
+
+    func wire() -> WireJSON {
+        .object([
+            "w": .double(w),
+            "h": .double(h),
+            "strokes": .array(strokes.map { .array($0.map { .double($0) }) }),
+        ])
+    }
+}
+
+struct SignatureBlock: Equatable, Sendable {
+    let role: String
+    let name: String
+    let label: String
+    let strokes: StrokesDTO?
+    let signedAt: String?
+
+    func wire() -> WireJSON {
+        .object([
+            "role": .string(role),
+            "name": .string(name),
+            "label": .string(label),
+            "strokes": strokes?.wire() ?? .null,
+            "signedAt": signedAt.map { .string($0) } ?? .null,
+        ])
+    }
+}
+
+/// The protocol as it is hashed and rendered, ported 1:1 from Android `protocol/ProtocolDocument.kt`.
+struct ProtocolDocument: Equatable, Sendable {
+    let protocolId: String
+    let projectId: String
+    let address: String
+    let tradeId: String
+    let tradeName: String
+    let title: String
+    let stats: [String]
+    let defects: [String]
+    let reservation: String?
+    let signatures: [SignatureBlock]
+    /// UTC ISO-8601 with `Z`, whole seconds.
+    let createdAt: String
+    /// Europe/Berlin, `dd.MM.yyyy HH:mm`.
+    let createdLocal: String
+
+    /// Every key, nulls included (Kotlin `encodeDefaults = true`).
+    func wire() -> WireJSON {
+        .object([
+            "protocolId": .string(protocolId),
+            "projectId": .string(projectId),
+            "address": .string(address),
+            "tradeId": .string(tradeId),
+            "tradeName": .string(tradeName),
+            "title": .string(title),
+            "stats": .array(stats.map { .string($0) }),
+            "defects": .array(defects.map { .string($0) }),
+            "reservation": reservation.map { .string($0) } ?? .null,
+            "signatures": .array(signatures.map { $0.wire() }),
+            "createdAt": .string(createdAt),
+            "createdLocal": .string(createdLocal),
+        ])
+    }
+}

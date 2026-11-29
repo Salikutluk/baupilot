@@ -1,12 +1,18 @@
 import SwiftUI
 
+enum ProfileAction {
+    case signOut
+}
+
 /// Profil (IosProfil.dc.html): title, profile card and three settings groups. The card and the link
-/// rows have no action; toggles flip local, non-persisted state seeded from the fixture (D16).
+/// rows have no action except Abmelden (`ProfileAction.signOut`); toggles flip local, non-persisted state seeded from the fixture (D16).
 struct ProfileScreen: View {
     let model: ProfileModel
 
     /// Owned by the shell, so the switches keep their state while the tab's view is rebuilt.
     @Binding var toggles: [String: Bool]
+
+    var onAction: (ProfileAction) -> Void = { _ in }
 
     /// Switch states seeded from the fixture's `checked` values.
     static func initialToggles(for model: ProfileModel) -> [String: Bool] {
@@ -57,12 +63,14 @@ struct ProfileScreen: View {
             Card(style: .standard, padding: EdgeInsets()) {
                 VStack(spacing: 0) {
                     ForEach(Array(group.rows.enumerated()), id: \.offset) { index, row in
+                        let isSignOut = row.label == ScreenCopy.Profil.signOut
                         SettingsRow(
                             label: row.label,
                             trailing: trailing(row, group: groupIndex, index: index),
-                            tone: row.label == ScreenCopy.Profil.signOut ? .danger : .regular,
+                            tone: isSignOut ? .danger : .regular,
                             showsDivider: index > 0,
-                            identifier: row.isToggle ? nil : "ph.Profil.row.\(groupIndex).\(index)")
+                            identifier: row.isToggle ? nil : "ph.Profil.row.\(groupIndex).\(index)",
+                            action: isSignOut ? { onAction(.signOut) } : nil)
                     }
                 }
             }

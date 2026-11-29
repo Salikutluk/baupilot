@@ -2,6 +2,8 @@ import SwiftUI
 
 enum SlopeAction {
     case open(AppRoute)
+    case record(status: StepStatus?, values: [String: WireJSON])
+    case photo(part: String?)
 }
 
 /// Sanitär "Gefälle Abwasser" (IosSanGefaelle.dc.html:17-83): four section tiles, then the current card with the
@@ -48,6 +50,11 @@ struct SanGefaelleScreen: View {
         .accessibilityIdentifier(identifier)
     }
 
+    /// The stepped length (dm) and drop (mm) (plan §5.6 `{lenDm, dropMm}`).
+    private var recordValues: [String: WireJSON] {
+        ["lenDm": .int(Int64(slope.lenDm)), "dropMm": .int(Int64(slope.dropMm))]
+    }
+
     /// IosSanGefaelle:42-77: the current card (2 pt accent border, padding 16, gap 14).
     private var currentCard: some View {
         Card(style: .standard, padding: EdgeInsets(top: 16, leading: 16, bottom: 16, trailing: 16), border: .current) {
@@ -64,12 +71,12 @@ struct SanGefaelleScreen: View {
                 }
                 result
                 HStack(alignment: .top, spacing: 10) {
-                    PhotoButton(label: model.photoLabel, action: nil)
+                    PhotoButton(label: model.photoLabel, action: { onAction(.photo(part: "slope")) })
                         .accessibilityIdentifier("slope.photo")
                     DefectButton(model.defectLabel, size: .small, action: { onAction(.open(model.defectTarget)) })
                         .frame(width: Self.buttonWidth)
                         .accessibilityIdentifier("slope.defect")
-                    OkButton(model.saveLabel, size: .small, action: nil)
+                    OkButton(model.saveLabel, size: .small, action: { onAction(.record(status: nil, values: recordValues)) })
                         .frame(width: Self.buttonWidth)
                         .accessibilityIdentifier("slope.save")
                 }

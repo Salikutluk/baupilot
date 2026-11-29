@@ -40,6 +40,11 @@ struct AppNavigation: Equatable, Sendable {
         inspectionsView = .trades
     }
 
+    /// Signing out: back to the initial logged-out state (home tab, no stacks, trades view).
+    mutating func logOut() {
+        self = AppNavigation()
+    }
+
     /// Another tab: switch only. The same tab: pop to its root.
     mutating func select(_ tab: AppTab) {
         if tab == selectedTab {

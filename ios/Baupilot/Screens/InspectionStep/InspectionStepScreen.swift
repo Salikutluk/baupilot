@@ -2,6 +2,8 @@ import SwiftUI
 
 enum StepAction {
     case open(AppRoute)
+    case record(status: StepStatus?, values: [String: WireJSON])
+    case photo(part: String?)
 }
 
 /// Prüfschritt F8 (IosAbnPruefung.dc.html:18-70).
@@ -67,16 +69,24 @@ struct InspectionStepScreen: View {
                 PhotoTile(
                     kind: .scene(AnyView(PhotoPlaceholder()), caption: model.current.photoCaption, checked: true),
                     height: .h84)
-                PhotoTile(kind: .add(label: model.current.addPhotoLabel), height: .h84)
+                PhotoTile(
+                    kind: .add(label: model.current.addPhotoLabel), height: .h84,
+                    identifier: "step.photo.add", action: { onAction(.photo(part: nil)) })
             }
             HStack(alignment: .top, spacing: 10) {
                 DefectButton(
                     model.defectLabel, size: .medium, showsIcon: true,
-                    action: { onAction(.open(model.defectTarget)) }
+                    action: {
+                        onAction(.record(status: .defect, values: [:]))
+                        onAction(.open(model.defectTarget))
+                    }
                 )
                 .accessibilityIdentifier("step.defect")
-                OkButton(model.okLabel, size: .medium, showsIcon: true, action: nil)
-                    .accessibilityIdentifier("ph.AbnPruefung.ok")
+                OkButton(
+                    model.okLabel, size: .medium, showsIcon: true,
+                    action: { onAction(.record(status: .ok, values: [:])) }
+                )
+                .accessibilityIdentifier("ph.AbnPruefung.ok")
             }
         }
     }

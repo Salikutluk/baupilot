@@ -2,6 +2,8 @@ import SwiftUI
 
 enum FlatnessAction {
     case open(AppRoute)
+    case record(status: StepStatus?, values: [String: WireJSON])
+    case photo(part: String?)
 }
 
 /// Estrich "Ebenheit · Wohnen" (IosEsEbenheit.dc.html:17-64): the straightedge sketch, the current card with the
@@ -67,9 +69,12 @@ struct EsEbenheitScreen: View {
                     foreground: flatness.isWithin ? Tokens.oFg : Tokens.eFg)
                     .accessibilityIdentifier("flatness.result")
                 HStack(alignment: .top, spacing: 10) {
-                    PhotoButton(label: model.photoLabel, action: nil)
+                    PhotoButton(label: model.photoLabel, action: { onAction(.photo(part: "flatness")) })
                         .accessibilityIdentifier("flatness.photo")
-                    PrimaryButton(model.saveLabel, size: .medium, action: { flatness.save() })
+                    PrimaryButton(model.saveLabel, size: .medium, action: {
+                        flatness.save()
+                        onAction(.record(status: nil, values: ["points": .array(flatness.points.map { .int(Int64($0)) })]))
+                    })
                         .accessibilityIdentifier("flatness.save")
                 }
             }

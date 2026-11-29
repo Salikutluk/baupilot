@@ -35,18 +35,24 @@ public struct PhotoTile: View {
     private let height: Height
     private let accessibilityLabel: String?
     private let chip: ColorToken
+    private let identifier: String?
+    private let action: (() -> Void)?
 
     /// `chip` is the guide tile's background; it varies per screen (IosAbnMangel:41).
     /// `accessibilityLabel` overrides the spoken label, for a guide tile without visible title
     /// whose illustration carries the `role=img` label.
+    /// `identifier` and `action` apply to the `.add` tile only: the action is attached as a tap gesture
+    /// when it is not nil; the other kinds are not tappable.
     public init(
         kind: Kind, height: Height, chip: ColorToken = Tokens.chip.core,
-        accessibilityLabel: String? = nil
+        accessibilityLabel: String? = nil, identifier: String? = nil, action: (() -> Void)? = nil
     ) {
         self.chip = chip
         self.kind = kind
         self.height = height
         self.accessibilityLabel = accessibilityLabel
+        self.identifier = identifier
+        self.action = action
     }
 
     private var shape: RoundedRectangle {
@@ -155,5 +161,14 @@ public struct PhotoTile: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(accessibilityLabel ?? label ?? "")
         .accessibilityAddTraits(.isButton)
+        .optionalIdentifier(identifier)
+        .optionalTap(action)
+    }
+}
+
+private extension View {
+    @ViewBuilder
+    func optionalTap(_ action: (() -> Void)?) -> some View {
+        if let action { onTapGesture(perform: action) } else { self }
     }
 }

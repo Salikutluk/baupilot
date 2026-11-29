@@ -9,6 +9,7 @@ final class EarlyTradesUITests: XCTestCase {
     override func setUp() async throws {
         continueAfterFailure = false
         app = XCUIApplication()
+        app.launchArguments += ["-BaupilotStore", "memory"]
         app.launch()
     }
 

@@ -6,6 +6,7 @@ struct AppShell: View {
     let data: AppData
     @State private var profileToggles: [String: Bool]
     @State private var documentsFilter: Int
+    @Environment(\.appActions) private var actions
 
     init(navigation: Binding<AppNavigation>, data: AppData) {
         _navigation = navigation
@@ -32,6 +33,7 @@ struct AppShell: View {
             }
         }
         .ignoresSafeArea()
+        .onChange(of: navigation) { _, new in actions.navigationChanged(new) }
     }
 
     /// The open-defects view draws the tab bar's top border in its own token (IosAbnMaengel.dc.html:56).
@@ -65,7 +67,7 @@ struct AppShell: View {
         case .schedule:
             ScheduleScreen(model: data.schedule, onAction: handle)
         case .profile:
-            ProfileScreen(model: data.profile, toggles: $profileToggles)
+            ProfileScreen(model: data.profile, toggles: $profileToggles, onAction: handle)
         case .documents:
             DocumentsScreen(model: data.documents, filter: $documentsFilter, onAction: handle)
         case .inspections:
@@ -120,7 +122,9 @@ struct AppShell: View {
             inspectionDestination(tradeId, route: route, backLabel: backLabel, onBack: onBack, fallback: fallback)
         case let .inspectionStep(tradeId, elementId, step):
             if let model = data.inspectionSteps[route] {
-                InspectionStepScreen(model: model, backLabel: backLabel, onBack: onBack, onAction: handle)
+                InspectionStepScreen(
+                    model: model, backLabel: backLabel, onBack: onBack,
+                    onAction: { perform(AppShellRouting.effect($0), route: route) })
             } else {
                 PlaceholderScreen(title: data.routeTitles.title(route), presentation: fallback)
                     .accessibilityIdentifier("screen.inspection.\(tradeId).\(elementId).step.\(step)")
@@ -129,24 +133,38 @@ struct AppShell: View {
             DefectFormScreen(model: data.defectForm, onAction: handle)
         case let .signOff(inspectionId):
             if let model = data.signOffs[inspectionId] {
-                SignOffScreen(model: model, backLabel: backLabel, onBack: onBack, onAction: handle)
+                SignOffScreen(
+                    model: model, backLabel: backLabel, onBack: onBack,
+                    onAction: { handle($0, inspectionId: inspectionId) })
             } else {
                 PlaceholderScreen(title: data.routeTitles.title(route), presentation: fallback)
                     .accessibilityIdentifier("screen.inspection.\(inspectionId).sign")
             }
         case let .inspectionCheck(tradeId, check):
             if let model = data.measureChecks[route] {
-                RohbauMasseScreen(model: model, backLabel: backLabel, onBack: onBack, onAction: handle)
+                RohbauMasseScreen(
+                    model: model, backLabel: backLabel, onBack: onBack,
+                    onAction: { perform(AppShellRouting.effect($0), route: route) })
             } else if let model = data.roomChecks[route] {
-                ElRaumScreen(model: model, backLabel: backLabel, onBack: onBack, onAction: handle)
+                ElRaumScreen(
+                    model: model, backLabel: backLabel, onBack: onBack,
+                    onAction: { perform(AppShellRouting.effect($0), route: route) })
             } else if let model = data.panelChecks[route] {
-                ElVerteilerScreen(model: model, backLabel: backLabel, onBack: onBack, onAction: handle)
+                ElVerteilerScreen(
+                    model: model, backLabel: backLabel, onBack: onBack,
+                    onAction: { perform(AppShellRouting.effect($0), route: route) })
             } else if let model = data.smokeChecks[route] {
-                ElRauchmelderScreen(model: model, backLabel: backLabel, onBack: onBack, onAction: handle)
+                ElRauchmelderScreen(
+                    model: model, backLabel: backLabel, onBack: onBack,
+                    onAction: { perform(AppShellRouting.effect($0), route: route) })
             } else if let model = data.pressureChecks[route] {
-                SanDruckScreen(model: model, backLabel: backLabel, onBack: onBack)
+                SanDruckScreen(
+                    model: model, backLabel: backLabel, onBack: onBack,
+                    onAction: { perform(AppShellRouting.effect($0), route: route) })
             } else if let model = data.flatnessChecks[route] {
-                EsEbenheitScreen(model: model, backLabel: backLabel, onBack: onBack, onAction: handle)
+                EsEbenheitScreen(
+                    model: model, backLabel: backLabel, onBack: onBack,
+                    onAction: { perform(AppShellRouting.effect($0), route: route) })
             } else if let model = data.readinessChecks[route] {
                 EsBelegreifeScreen(model: model, backLabel: backLabel, onBack: onBack)
             } else {
@@ -155,20 +173,30 @@ struct AppShell: View {
             }
         case let .inspectionRoom(tradeId, roomId):
             if let model = data.roomChecks[route] {
-                ElRaumScreen(model: model, backLabel: backLabel, onBack: onBack, onAction: handle)
+                ElRaumScreen(
+                    model: model, backLabel: backLabel, onBack: onBack,
+                    onAction: { perform(AppShellRouting.effect($0), route: route) })
             } else if let model = data.objectChecks[route] {
-                SanBadScreen(model: model, backLabel: backLabel, onBack: onBack)
+                SanBadScreen(
+                    model: model, backLabel: backLabel, onBack: onBack,
+                    onAction: { perform(AppShellRouting.effect($0), route: route) })
             } else if let model = data.tileChecks[route] {
-                FlBadScreen(model: model, backLabel: backLabel, onBack: onBack, onAction: handle)
+                FlBadScreen(
+                    model: model, backLabel: backLabel, onBack: onBack,
+                    onAction: { perform(AppShellRouting.effect($0), route: route) })
             } else if let model = data.paintChecks[route] {
-                MaRaumScreen(model: model, backLabel: backLabel, onBack: onBack, onAction: handle)
+                MaRaumScreen(
+                    model: model, backLabel: backLabel, onBack: onBack,
+                    onAction: { perform(AppShellRouting.effect($0), route: route) })
             } else {
                 PlaceholderScreen(title: data.routeTitles.title(route), presentation: fallback)
                     .accessibilityIdentifier("screen.inspection.\(tradeId).room.\(roomId)")
             }
         case let .inspectionCheckItem(tradeId, check, item):
             if let model = data.slopeChecks[route] {
-                SanGefaelleScreen(model: model, backLabel: backLabel, onBack: onBack, onAction: handle)
+                SanGefaelleScreen(
+                    model: model, backLabel: backLabel, onBack: onBack,
+                    onAction: { perform(AppShellRouting.effect($0), route: route) })
             } else {
                 PlaceholderScreen(title: data.routeTitles.title(route), presentation: fallback)
                     .accessibilityIdentifier("screen.inspection.\(tradeId).\(check).\(item)")
@@ -258,12 +286,14 @@ struct AppShell: View {
         switch action {
         case let .openDocument(id): navigation.open(.document(id: id))
         case let .openCompare(tradeId): navigation.open(.compare(tradeId: tradeId))
+        case let .importOffer(tradeId): importDocument(tradeId: tradeId, kind: DocumentKind.offer.rawValue)
         }
     }
 
     private func handle(_ action: DocumentsAction) {
         switch action {
         case let .openDocument(id): navigation.open(.document(id: id))
+        case let .importDocument(kind): importDocument(tradeId: nil, kind: kind.rawValue)
         }
     }
 
@@ -304,18 +334,22 @@ struct AppShell: View {
         }
     }
 
-    private func handle(_ action: StepAction) {
-        switch action {
-        case let .open(route): navigation.open(route)
-        }
-    }
-
     private func handle(_ action: DefectFormAction) {
         switch action {
         case .cancel:
             navigation.pop()
-        case let .save(tradeId):
-            navigation.saveDefect(formTradeId: tradeId, hasSignOff: data.signOffs[tradeId] != nil)
+        case let .save(tradeId, values):
+            let hasSignOff = data.signOffs[tradeId] != nil
+            let actions = actions
+            let navigation = $navigation
+            Task {
+                await AppShellRouting.saveDefect(
+                    tradeId: tradeId, values: values, hasSignOff: hasSignOff, actions: actions,
+                    navigation: navigation)
+            }
+        case .photo:
+            let actions = actions
+            Task { await actions.captureDraftPhoto() }
         }
     }
 
@@ -331,40 +365,41 @@ struct AppShell: View {
         }
     }
 
-    private func handle(_ action: MeasureAction) {
-        switch action {
-        case let .open(route): navigation.open(route)
-        }
-    }
-
-    private func handle(_ action: CheckStepAction) {
-        switch action {
-        case let .open(route): navigation.open(route)
-        }
-    }
-
     private func handle(_ action: OverviewAction) {
         switch action {
         case let .open(route): navigation.open(route)
         }
     }
 
-    private func handle(_ action: SlopeAction) {
+    private func handle(_ action: SignOffAction, inspectionId: String) {
         switch action {
-        case let .open(route): navigation.open(route)
+        case let .finish(target, strokes):
+            let actions = actions
+            let navigation = $navigation
+            Task {
+                await AppShellRouting.finishSignOff(
+                    inspectionId: inspectionId, target: target, strokes: strokes, actions: actions,
+                    navigation: navigation)
+            }
         }
     }
 
-    private func handle(_ action: FlatnessAction) {
+    private func handle(_ action: ProfileAction) {
         switch action {
-        case let .open(route): navigation.open(route)
+        case .signOut:
+            let actions = actions
+            let navigation = $navigation
+            Task { await AppShellRouting.signOut(actions: actions, navigation: navigation) }
         }
     }
 
-    private func handle(_ action: SignOffAction) {
-        switch action {
-        case let .finish(target): navigation.go(target)
-        }
+    private func perform(_ effect: AppShellRouting.Effect, route: AppRoute) {
+        AppShellRouting.run(effect, route: route, actions: actions, navigation: $navigation)
+    }
+
+    private func importDocument(tradeId: String?, kind: String) {
+        let actions = actions
+        Task { await actions.importDocument(tradeId: tradeId, kind: kind) }
     }
 
     private static func barTab(_ tab: AppTab) -> TabBar.Tab {

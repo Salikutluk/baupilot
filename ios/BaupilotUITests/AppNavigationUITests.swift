@@ -10,6 +10,7 @@ final class AppNavigationUITests: XCTestCase {
         continueAfterFailure = false
         app = XCUIApplication()
         if !name.contains("testLaunchHookOpensScreenDirectly") {
+            app.launchArguments += ["-BaupilotStore", "memory"]
             app.launch()
         }
     }

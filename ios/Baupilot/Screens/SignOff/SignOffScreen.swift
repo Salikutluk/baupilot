@@ -1,7 +1,7 @@
 import SwiftUI
 
 enum SignOffAction {
-    case finish(NavigationTarget)
+    case finish(NavigationTarget, strokes: SignatureStrokes)
 }
 
 /// Abnahme & Unterschrift (IosAbnSignatur.dc.html:18-74). The owner's strokes live in the screen (D10) and write
@@ -53,7 +53,7 @@ struct SignOffScreen: View {
             .fixedSize(horizontal: false, vertical: true)
         } bottomBar: {
             BottomActionBar(bottomPadding: .withCaption, caption: model.note, border: Tokens.border.abnSignatur) {
-                PrimaryButton(model.finishLabel, action: { onAction(.finish(model.finishTarget)) })
+                PrimaryButton(model.finishLabel, action: { onAction(.finish(model.finishTarget, strokes: strokes)) })
                     .accessibilityIdentifier("sign.finish")
             }
         }

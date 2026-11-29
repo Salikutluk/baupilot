@@ -1,12 +1,30 @@
 import SwiftUI
 
+enum LoginAction {
+    case submit(email: String, password: String), apple
+}
+
 /// Login (Main.dc.html): own layout, no `ScreenScaffold`. The bottom block is pinned to the bottom.
 struct LoginScreen: View {
     let model: LoginModel
-    let onSubmit: () -> Void
+    let onAction: (LoginAction) -> Void
 
     @State private var email = ""
     @State private var password = ""
+
+    init(model: LoginModel, onAction: @escaping (LoginAction) -> Void = { _ in }) {
+        self.model = model
+        self.onAction = onAction
+    }
+
+    /// The pre-action entry point: `.submit` maps to `onSubmit`, `.apple` stays inert.
+    init(model: LoginModel, onSubmit: @escaping () -> Void) {
+        self.init(
+            model: model,
+            onAction: { action in
+                if case .submit = action { onSubmit() }
+            })
+    }
 
     private var brand: some View {
         HStack(spacing: 10) {
@@ -96,9 +114,11 @@ struct LoginScreen: View {
 
     private var actions: some View {
         VStack(spacing: 10) {
-            PrimaryButton(model.submit, height: .tall, action: onSubmit)
+            PrimaryButton(
+                model.submit, height: .tall,
+                action: { onAction(.submit(email: email, password: password)) })
                 .accessibilityIdentifier("login.submit")
-            InvertedButton(model.social, icon: .apple, action: nil)
+            InvertedButton(model.social, icon: .apple, action: { onAction(.apple) })
                 .accessibilityIdentifier("ph.Login.apple")
             newHere
         }

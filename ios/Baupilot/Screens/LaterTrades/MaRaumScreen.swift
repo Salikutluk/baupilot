@@ -51,7 +51,7 @@ struct MaRaumScreen: View {
                 text: model.current.text, size: 15, weight: .regular, color: Tokens.muted, lineHeight: .factor(1.45))
             walls
             HStack(alignment: .top, spacing: 10) {
-                PhotoButton(label: model.photoLabel, action: nil)
+                PhotoButton(label: model.photoLabel, action: { onAction(.photo(part: "paint")) })
                     .accessibilityIdentifier("paint.photo")
                 DefectButton(model.defectLabel, size: .small, action: { onAction(.open(model.defectTarget)) })
                     .frame(width: Self.buttonWidth)
