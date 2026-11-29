@@ -21,4 +21,13 @@ class ComparisonLayoutTest {
         assertEquals(104f, widths.label, delta)
         assertEquals(0f, widths.value, delta)
     }
+
+    @Test
+    fun columnsFollowANarrowerCard() {
+        // A 374 dp screen: 374 - 2 x 16 content padding = 342 dp card, (342 - 32 - 104 - 20) / 2 = 93.
+        val widths = columns(cardWidth = 342f, padding = 16f, gap = 10f, labelColumn = 104f)
+
+        assertEquals(104f, widths.label, delta)
+        assertEquals(93f, widths.value, delta)
+    }
 }

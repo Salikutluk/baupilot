@@ -2,6 +2,7 @@ package de.baupilot.designsystem
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.unit.dp
@@ -37,9 +38,13 @@ class ComponentMetricsListsChipsTest {
     val paparazzi = baupilotPaparazzi(handler = NoopSnapshotHandler)
 
     private val heights = mutableMapOf<String, Int>()
+    private val widths = mutableMapOf<String, Int>()
 
     private fun Modifier.record(key: String): Modifier =
         onGloballyPositioned { heights[key] = it.size.height }
+
+    private fun Modifier.recordWidth(key: String): Modifier =
+        onGloballyPositioned { widths[key] = it.size.width }
 
     @Test
     fun chipIs32() {
@@ -57,6 +62,27 @@ class ComponentMetricsListsChipsTest {
         listOf("assist", "filterOn", "filterOff", "done", "now", "open").forEach {
             assertEquals(it, 32 * 3, heights.getValue(it))
         }
+    }
+
+    /**
+     * The three Dokumente filter chips (AndDokumente.dc.html:27, :98, :103) as `DocumentsScreen` draws them. The
+     * reference `Dokumente_light.png` / `_dark.png` has them at x 48-248, 273-566 and 591-863 px, that is 67, 98 and
+     * 91 dp (measured at y 345 px, 3 px = 1 dp). Since the Roboto 2.137 swap (M8 D-P1) the third chip is no longer
+     * 1 dp too wide; this pins it.
+     */
+    @Test
+    fun documentsFilterChipsAreChromeWidths() {
+        paparazzi.snapshot {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilterChip("Alle 26", selected = true, onClick = {}, modifier = Modifier.recordWidth("all"))
+                FilterChip("Angebote 7", selected = false, onClick = {}, modifier = Modifier.recordWidth("offers"))
+                FilterChip("Verträge 3", selected = false, onClick = {}, modifier = Modifier.recordWidth("contracts"))
+            }
+        }
+
+        assertEquals("all", 67 * 3, widths.getValue("all"))
+        assertEquals("offers", 98 * 3, widths.getValue("offers"))
+        assertEquals("contracts", 91 * 3, widths.getValue("contracts"))
     }
 
     @Test

@@ -60,7 +60,8 @@ private fun ChipFrame(
 /**
  * Chrome paints a chip's edges on whole dp and its text advances are narrower than Layoutlib's whole-pixel ones
  * (a 14 sp label is up to 1 dp wider here), so the chip is the whole dp at or below its natural width. Measured on the
- * Dokumente filter row: the reference chips are 67, 98 and 91 dp wide, the natural ones 67.67, 98.33 and 92.
+ * Dokumente filter row: the reference chips are 67, 98 and 91 dp wide, and with Roboto 2.137 (M8 D-P1) the rendered ones
+ * are too (with Roboto 3.015 the third was 92; pinned by `ComponentMetricsListsChipsTest`).
  */
 private fun Modifier.wholeDpWidth(): Modifier = layout { measurable, constraints ->
     val density = this.density
