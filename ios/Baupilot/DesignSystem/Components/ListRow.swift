@@ -196,7 +196,8 @@ public struct ListRow: View {
     @ViewBuilder
     private func subtitleView(_ text: String) -> some View {
         if subtitleLines == .greedy {
-            GreedyLabel(text: text, size: 13, weight: .regular, color: Tokens.muted, lineHeight: .normal)
+            GreedyLabel(
+                text: text, size: 13, weight: .regular, color: Tokens.muted, lineHeight: .normal, snapsBaseline: true)
         } else {
             Text(text)
                 .interText(13, .regular, lines: subtitleLines)

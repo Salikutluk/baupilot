@@ -53,11 +53,14 @@ struct InspectionStepScreen: View {
     /// IosAbnPruefung:43-69: the tile grid (3 columns, gap 8) and the two buttons (2 columns, gap 10).
     private var currentCard: some View {
         CurrentStepCard(number: model.current.n, title: model.current.title) {
-            // 15 muted, line-height 1.45 as a CSS block: n line boxes tall (`.block`; `CurrentStepCard.body` adds the
-            // leading between lines only and ends 6 px short of the reference).
-            Text(model.current.text)
-                .interText(15, .regular, lineHeight: .factor(1.45), lines: .block)
-                .foregroundStyle(Tokens.muted.color)
+            // IosAbnPruefung:47: `line-height: 1.45` is 21.75 pt a line, but Chrome puts the baselines of the three lines
+            // 22 pt apart inside a 65 pt block (same case as `EsEbenheitScreen.swift:84-90`): a 22 pt line box with
+            // 1 pt trimmed off the bottom reproduces both.
+            GreedyLabel(
+                text: model.current.text, size: 15, weight: .regular, color: Tokens.muted,
+                lineHeight: .factor(22.0 / 15.0)
+            )
+            .padding(.bottom, -1)
             HStack(spacing: 8) {
                 PhotoTile(
                     kind: .guide(

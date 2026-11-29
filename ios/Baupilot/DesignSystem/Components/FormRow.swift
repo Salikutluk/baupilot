@@ -55,6 +55,9 @@ public struct FormRow: View {
                 .layoutPriority(1)
         case .toggle(let isOn, let onColor, let label, let action):
             IosToggle(isOn: isOn, onColor: onColor, accessibilityLabel: label, action: action)
+                // IosAbnMangel.dc.html:79-80: the 31 pt switch has (48 - 31) / 2 = 8.5 pt free above it in the row;
+                // Chrome rounds the box to 9, so the switch sits 0.5 pt lower than a centred one.
+                .padding(.top, 1)
                 .accessibilityIdentifier(toggleIdentifier ?? "")
         }
     }

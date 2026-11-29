@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.unit.dp
 import de.baupilot.designsystem.components.ButtonSize
@@ -25,7 +26,6 @@ import de.baupilot.inspection.Extent
 import de.baupilot.inspection.Point
 import de.baupilot.inspection.SignatureStrokes
 import de.baupilot.screens.signoff.SignatureStrokesSaver
-import de.baupilot.snapshot.NoopSnapshotHandler
 import de.baupilot.snapshot.baupilotPaparazzi
 import androidx.compose.runtime.saveable.SaverScope
 import org.junit.Assert.assertEquals
@@ -34,8 +34,10 @@ import org.junit.Test
 
 /** Geometry of the sign-off parts, measured from the layout (px = dp x 3) and the strokes saver. */
 class ComponentMetricsSignOffTest {
+    private val frames = FrameCapture()
+
     @get:Rule
-    val paparazzi = baupilotPaparazzi(handler = NoopSnapshotHandler)
+    val paparazzi = baupilotPaparazzi(handler = frames)
 
     private val sizes = mutableMapOf<String, Pair<Int, Int>>()
 
@@ -102,6 +104,41 @@ class ComponentMetricsSignOffTest {
         assertEquals(98 * 3, sizes.getValue("area").second)
     }
 
+    /**
+     * AndAbnMangel:59: the selected, prefixed cell draws its label 1 dp (3 px) below an unselected cell's. Both cells read
+     * "EEE" so the cap tops are comparable; the last "E" of each label is found from the cell's right ink edge.
+     */
+    @Test
+    fun selectedPrefixedLabelSits1dpLower() {
+        var bounds = androidx.compose.ui.geometry.Rect.Zero
+        paparazzi.snapshot {
+            Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+                SegmentedButtons(
+                    items = listOf("EEE", "EEE"),
+                    selectedIndex = 0,
+                    selectedPrefix = "\u2713 ",
+                    identifiers = listOf("a", "b"),
+                    onSelect = {},
+                    modifier = Modifier.onGloballyPositioned { bounds = it.boundsInRoot() },
+                )
+            }
+        }
+        val image = frames.image ?: error("no frame")
+        val cellWidth = (bounds.width / 2).toInt()
+        fun lastLetterTop(cellLeft: Int): Int {
+            // Sample the cell colour at mid height, clear of the rounded corners and the centred label.
+            val background = image.getRGB(cellLeft + 30, ((bounds.top + bounds.bottom) / 2).toInt())
+            val rows = (bounds.top.toInt() + 4) until (bounds.bottom.toInt() - 4)
+            // The middle half of the cell: clear of the rounded border, the label is centred in it.
+            val columns = (cellLeft + cellWidth / 4) until (cellLeft + cellWidth * 3 / 4)
+            val right = columns.last { x -> rows.any { y -> image.getRGB(x, y) != background } }
+            return rows.first { y -> (right - 12..right).any { x -> image.getRGB(x, y) != background } }
+        }
+        val selectedTop = lastLetterTop(bounds.left.toInt())
+        val plainTop = lastLetterTop(bounds.left.toInt() + cellWidth)
+        assertEquals(3, selectedTop - plainTop)
+    }
+
     @Test
     fun photoTilesAre80And76High() {
         paparazzi.snapshot {
@@ -137,4 +174,24 @@ class ComponentMetricsSignOffTest {
         assertEquals(listOf(listOf(Point(1f, 2f), Point(3f, 4f)), listOf(Point(5f, 6f))), restored.strokes)
         assertEquals(false, restored.isDrawing)
     }
+}
+
+/** Keeps the last frame of a snapshot as an image (the metric tests otherwise measure through the layout tree). */
+private class FrameCapture : app.cash.paparazzi.SnapshotHandler {
+    var image: java.awt.image.BufferedImage? = null
+        private set
+
+    override fun newFrameHandler(
+        snapshot: app.cash.paparazzi.Snapshot,
+        frameCount: Int,
+        fps: Int,
+    ): app.cash.paparazzi.SnapshotHandler.FrameHandler = object : app.cash.paparazzi.SnapshotHandler.FrameHandler {
+        override fun handle(image: java.awt.image.BufferedImage) {
+            this@FrameCapture.image = image
+        }
+
+        override fun close() = Unit
+    }
+
+    override fun close() = Unit
 }

@@ -81,6 +81,7 @@ Aus dem Plan (§3), in Kurzform. D1, D4, D5, D7, D8 (Teil), D12, D15, D16 und D1
 ## Bekannte Lücken
 
 - **R1 / R2 / AC1 (offen):** Alle 24 M4-Snapshots sind rot (siehe Tabelle unten). Die Toleranzen sind unverändert (iOS 0,995 / 0,98, Android 0,5 %). Die in den Screen-Schritten per `diff-report` gefundenen Layoutursachen wurden dort behoben; die verbleibende Abweichung besteht aus Glyphen-Raster (M2 R11: CoreText bzw. Layoutlib gegen Skia) **und** zwei sichtbaren Umbruch-Unterschieden mit eigener Ursache (siehe „Ursache je Screen“ unten); beide sind gemessen und belegt, aber nicht behebbar, ohne Text oder Toleranz anzufassen. Android Signatur liegt mit 0,94 / 0,97 % beim Doppelten der Schwelle. Roboto hat kein U+2713 (R2): „✓ Mittel“ (Mangel) kommt auf Android aus einer Ersatzschrift und kann anders gerastert sein als in Chrome; es bleibt Text (Pflicht-Text). Der Anteil dieses Effekts an den Android-Werten wurde nicht einzeln gemessen. Kein Test wurde gelockert oder umgeschrieben.
+  - Stand 29.11.2026: Android 12 von 12 grün (M8: 68 von 68), iOS weiter 0 von 12; P1, P4 bis P7 behoben, P2 schon vorher geschlossen, ✓-Form (P3) bleibt Lücke, siehe docs/m4-abschluss-offene-punkte.md
 - **R15:** Versteckte iOS-Tabs verlieren ihren `@State` (Mangel-Formular, Striche der Unterschrift) beim Tab-Wechsel. Angenommen: flüchtiges, ungespeichertes Formular (M4 speichert nichts).
 - **R16:** Touch-Ziele unter 44 / 48 (Android-Chips 32, iOS-Chips 34 mit Hit-Bereich 44 über `contentShape`) folgen der M1-Konvention; Geräteprüfung in M7.
 - **R20:** Android behält die Zustände verlassener Routen (`SaveableStateProvider`, kein `removeState`): Wird Mangel oder Unterschrift in gleicher Tiefe erneut geöffnet, erscheinen die früheren Eingaben bzw. Striche wieder; iOS beginnt frisch. Angenommen (flüchtig, nichts gespeichert, I8 unberührt).
@@ -108,6 +109,8 @@ Lauf am Ende von Phase 14 auf dem Worktree `feat/m4`: iOS `xcodebuild test … -
 | 12 | Offene Mängel & Fristen | dunkel | 0,9831 rot | 11,4455 % | 0,6300 % rot | 2,1806 % |
 
 **Stand AC1:** iOS 0 von 12 grün, Android 0 von 12 grün: **0 von 24 grün**, 24 rot. AC1 ist nicht erfüllt. Die Gründe stehen unter „Bekannte Lücken“ (R1/R2). Zum Vergleich mit Step 0 (I9) siehe „Verifikation (Step 14)“ unten: Die M2/M3-Snapshots wurden im Endlauf neu gemessen.
+
+Stand 29.11.2026: Android 12 von 12 grün, iOS 0 von 12 grün (Werte 0,9745 bis 0,9838, AC1 für iOS offen), siehe docs/m4-abschluss-offene-punkte.md
 
 Die Bilder liegen unter `build/snapshots/{ios,android}/` (je 30 Dateien: 18 M2/M3 + 12 M4). Die Quellen der Werte: iOS aus den `xcodebuild`-Fehlermeldungen (`/tmp/m4-p14-ios-abn.log`), Android aus den Paparazzi-JUnit-Berichten (`android/app/build/test-results/testDebugUnitTest`).
 
@@ -157,6 +160,8 @@ Nach der Review (Zyklus 1) neu untersucht: Ist- gegen Referenzbild nebeneinander
 | AbnSignatur Android | **Umbruch durch Textbreite, nicht durch die Umbruchstrategie.** Die Vorbehaltszeile bricht vor „Mängel“ statt danach. `LineBreak.Simple` an dieser Zeile änderte den Wert nicht (0,971134 % unverändert) und wurde zurückgenommen. Gemessen: Layoutlib setzt dieselben Texte rund 0,8 % breiter als Chrome (Titel „F2 · Flügel fällt zu“: 369 statt 366 px; die Referenzzeile „… der aufgeführten Mängel“ ist 1062 px breit, die Spalte 1074 px, mit 0,8 % Zuschlag passt sie nicht mehr). Das ist der Glyphen-Advance-Rest von R1, hier sichtbar als Umbruch. |
 | Übrige Android-Screens | Glyphen-Raster R1; AbnMangel zusätzlich R2 („✓ Mittel“ aus einer Ersatzschrift). Kleine Offsets: Mängel-Schaltflächen (Erinnern etwa 1 dp schmaler). |
 | Übrige iOS-Screens | Glyphen-Raster R1. Kleine Offsets: Schalter in AbnMangel, Umriss der aktuellen Karte in AbnPruefung, Segmentumrisse in AbnElemente. |
+
+Stand 29.11.2026: AbnGewerke iOS bricht jetzt wie die Referenz (P1); AbnSignatur Android bricht seit M7/M8 wie die Referenz (P2); bei den übrigen Android-Screens ist der Versatz von „Erinnern“ und der „✓ Mittel“-Zeile behoben, die ✓-Form bleibt; bei den übrigen iOS-Screens sind Schalter, Umriss der aktuellen Karte und Segmentkanten behoben (P3 bis P7), siehe docs/m4-abschluss-offene-punkte.md
 
 Nicht ausschließlich Raster: die zwei Umbrüche oben. Alles andere ist aus den Bildern als Raster beziehungsweise Sub-Pixel-Versatz belegt, aber nicht pro Pixel aufgeschlüsselt.
 
