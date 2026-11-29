@@ -121,13 +121,19 @@ jobs:
       # The k3s runner image has no Android SDK (ubuntu-latest had one preinstalled), nor the unzip that
       # setup-android needs to unpack it.
       - run: command -v unzip || { sudo apt-get update -q && sudo apt-get install -yq --no-install-recommends unzip; }
-      - uses: android-actions/setup-android@v3
-      - uses: gradle/actions/setup-gradle@v4
+      # Node first: the runner image has none, and the always() diff-report steps below need it even when
+      # a later setup step fails.
       - uses: actions/setup-node@v4
         with:
           node-version: 24
+      - uses: android-actions/setup-android@v3
+        with:
+          # The action's default package list is "tools", which current cmdline-tools no longer have
+          # ("Failed to find package 'tools'"). AGP downloads anything else it needs.
+          packages: platform-tools platforms;android-36
+      - uses: gradle/actions/setup-gradle@v4
       - name: Unit and snapshot tests
-        # The runner's ANDROID_HOME is used; no local.properties.
+        # ANDROID_HOME comes from setup-android above; no local.properties.
         # compileReleaseKotlin proves the release variant compiles without the debug-only gallery.
         run: cd android && ./gradlew --continue :app:testDebugUnitTest :app:compileReleaseKotlin
       - name: Diff report
