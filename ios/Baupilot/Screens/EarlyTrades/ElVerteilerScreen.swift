@@ -53,10 +53,14 @@ struct ElVerteilerScreen: View {
             HStack(alignment: .top, spacing: 10) {
                 DefectButton(
                     model.outcomes[0], size: .small,
-                    action: { onAction(.open(model.defectTarget)) }
+                    action: {
+                        onAction(.record(status: .defect, values: [:]))
+                        onAction(.open(model.defectTarget))
+                    }
                 )
                 .accessibilityIdentifier("step.defect")
-                OkButton(model.outcomes[1], size: .small, action: nil)
+                OkButton(
+                    model.outcomes[1], size: .small, action: { onAction(.record(status: .ok, values: [:])) })
                     .accessibilityIdentifier("step.ok")
             }
         }

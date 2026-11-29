@@ -3,6 +3,7 @@ import SwiftUI
 enum GewerkAction {
     case openDocument(String)
     case openCompare(String)
+    case importOffer(tradeId: String)
 }
 
 /// Gewerk-Detail (IosGewerk.dc.html): back bar, title block, fact strip, offers, next steps, action bar.
@@ -27,7 +28,9 @@ struct GewerkScreen: View {
                 HStack(spacing: 10) {
                     PrimaryButton(model.compareLabel, action: compareAction)
                         .accessibilityIdentifier("trade.compare")
-                    SecondaryIconButton(icon: .plusW22, label: model.addLabel, action: nil)
+                    SecondaryIconButton(
+                        icon: .plusW22, label: model.addLabel,
+                        action: { onAction(.importOffer(tradeId: model.tradeId)) })
                         .accessibilityIdentifier("ph.Gewerk.add")
                 }
             }

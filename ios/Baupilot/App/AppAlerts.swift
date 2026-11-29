@@ -1,0 +1,30 @@
+import Foundation
+
+/// The fixed German alert texts of the app (D15, §5.10). The raw value is the text shown.
+enum AppAlert: String, CaseIterable, Sendable {
+    case loginInvalidCredentials = "Anmeldung fehlgeschlagen. E-Mail und Passwort prüfen."
+    case loginOffline = "Keine Verbindung. Die Anmeldung braucht Internet."
+    case loginRateLimited = "Zu viele Versuche. Bitte später erneut versuchen."
+    case loginNotConfigured = "Backend nicht eingerichtet."
+    case loginUnknown = "Anmeldung fehlgeschlagen."
+    case signOffNeedsSignature = "Bitte zuerst unterschreiben."
+    case importNotPDF = "Nur PDF-Dateien können importiert werden."
+    case importTooLarge = "Die Datei ist größer als 50 MB."
+    case noCamera = "Keine Kamera verfügbar."
+    /// Storage error, unknown project, discarded draft, purged project and picker failure.
+    case saveFailed = "Speichern fehlgeschlagen."
+
+    var text: String { rawValue }
+
+    /// The alert of a refused login; a cancelled Apple login shows none.
+    static func login(_ error: AuthError) -> AppAlert? {
+        switch error {
+        case .invalidCredentials: .loginInvalidCredentials
+        case .offline: .loginOffline
+        case .rateLimited: .loginRateLimited
+        case .notConfigured: .loginNotConfigured
+        case .unknown: .loginUnknown
+        case .cancelled: nil
+        }
+    }
+}

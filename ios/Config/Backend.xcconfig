@@ -1,0 +1,8 @@
+// Tracked, no ids. Operator values live in the git-ignored Local.xcconfig:
+//   BAUPILOT_APPWRITE_PROJECT_ID = <Appwrite project id>
+//   BAUPILOT_APNS_PROVIDER_ID = apns
+//   DEVELOPMENT_TEAM = <team id>
+BAUPILOT_APPWRITE_PROJECT_ID =
+BAUPILOT_APNS_PROVIDER_ID =
+
+#include? "Local.xcconfig"

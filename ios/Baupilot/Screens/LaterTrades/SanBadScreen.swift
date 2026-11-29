@@ -4,10 +4,25 @@ import SwiftUI
 /// object tabs (wrapping chips), the card of the selected object with its ✕ / ✓ checks and the note about the next
 /// object. The tabs and the ✓ / ✕ buttons are shown as buttons and have no action (D12, §6). The check titles, hints and
 /// the note wrap greedily like Chrome (D13).
+enum ObjectCheckAction {
+    case record(status: StepStatus?, values: [String: WireJSON], part: String?)
+}
+
 struct SanBadScreen: View {
     let model: ObjectCheckModel
     let backLabel: String
     let onBack: () -> Void
+    let onAction: (ObjectCheckAction) -> Void
+
+    init(
+        model: ObjectCheckModel, backLabel: String, onBack: @escaping () -> Void,
+        onAction: @escaping (ObjectCheckAction) -> Void = { _ in }
+    ) {
+        self.model = model
+        self.backLabel = backLabel
+        self.onBack = onBack
+        self.onAction = onAction
+    }
 
     private var identifier: String {
         guard case let .inspectionRoom(tradeId, roomId) = model.route else { return "screen.inspection.plumbing.room.bathUpper" }
@@ -58,7 +73,9 @@ struct SanBadScreen: View {
                         divider: Tokens.border.core,
                         okAccessibilityLabel: "\(check.label)\(Self.okSuffix)",
                         defectAccessibilityLabel: "\(check.label)\(Self.defectSuffix)",
-                        identifiers: (ok: "object.check.\(index).ok", defect: "object.check.\(index).defect"))
+                        identifiers: (ok: "object.check.\(index).ok", defect: "object.check.\(index).defect"),
+                        okAction: { onAction(.record(status: .ok, values: [:], part: "object/\(index)")) },
+                        defectAction: { onAction(.record(status: .defect, values: [:], part: "object/\(index)")) })
                 }
             }
         }

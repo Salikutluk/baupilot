@@ -1,0 +1,200 @@
+import Foundation
+
+enum SyncSchema {
+    static let databaseId = "baupilot"
+
+    enum Table: String, CaseIterable, Sendable {
+        case projects, members, trades, offers, documents, inspections
+        case steps, defects, signatures, notifications, photos, protocols
+    }
+
+    enum Bucket: String, Sendable {
+        case photos, pdfs
+    }
+
+    /// Remote column type. Sizes are the minimum the backend column must offer.
+    enum Kind: Equatable, Sendable {
+        case text(Int)
+        case json(Int)
+        case long
+        case bool
+        case longText(maxBytes: Int)
+    }
+
+    struct Column: Equatable, Sendable {
+        let name: String
+        let kind: Kind
+
+        init(_ name: String, _ kind: Kind) {
+            self.name = name
+            self.kind = kind
+        }
+    }
+
+    /// Columns present on every remote row.
+    static let commonColumns: [Column] = [
+        Column("projectId", .text(64)),
+        Column("sortKey", .long),
+        Column("stamps", .longText(maxBytes: 1_000_000)),
+        Column("deleted", .bool),
+    ]
+
+    private static let id = Kind.text(64)
+    private static let timestamp = Kind.text(40)
+    private static let longText = Kind.longText(maxBytes: 1_000_000)
+
+    /// Exactly the stored property names of the fixture record type, in declaration order.
+    static func fixtureColumns(_ t: Table) -> [Column] {
+        switch t {
+        case .projects:
+            [
+                Column("id", id),
+                Column("buildingType", .text(64)),
+                Column("address", .text(255)),
+                Column("constructionStart", .text(32)),
+                Column("moveIn", .text(32)),
+                Column("phase", .json(512)),
+                Column("unreadNotifications", .long),
+                Column("owner", .json(1024)),
+            ]
+        case .members:
+            [
+                Column("userId", id),
+                Column("role", .text(16)),
+            ]
+        case .trades:
+            [
+                Column("id", id),
+                Column("name", .text(128)),
+                Column("phase", .long),
+                Column("window", .json(128)),
+                Column("scheduleState", .text(32)),
+                Column("askNow", .bool),
+                Column("weekLabel", .text(64)),
+                Column("statusLabel", .text(128)),
+                Column("detail", longText),
+            ]
+        case .offers:
+            [
+                Column("id", id),
+                Column("tradeId", id),
+                Column("firm", .text(128)),
+                Column("price", .text(64)),
+                Column("best", .bool),
+                Column("pending", .bool),
+                Column("meta", .json(512)),
+                Column("documentId", id),
+            ]
+        case .documents:
+            [
+                Column("id", id),
+                Column("kind", .text(32)),
+                Column("tradeId", id),
+                Column("title", .text(255)),
+                Column("meta", .json(512)),
+                Column("amount", .text(64)),
+                Column("viewer", longText),
+                Column("statusLabel", .text(128)),
+                Column("due", .text(64)),
+            ]
+        case .inspections:
+            [
+                Column("tradeId", id),
+                Column("name", .text(128)),
+                Column("sub", .json(512)),
+                Column("status", .text(32)),
+                Column("route", .text(255)),
+            ]
+        case .steps:
+            [
+                Column("stepKey", .text(128)),
+                Column("tradeId", id),
+                Column("status", .text(16)),
+                Column("values", .json(2048)),
+                Column("capturedAt", timestamp),
+            ]
+        case .defects:
+            [
+                Column("id", id),
+                Column("tradeId", id),
+                Column("trade", .json(512)),
+                Column("title", .text(255)),
+                Column("deadline", .text(32)),
+                Column("deadlineLabel", .text(64)),
+                Column("dueLabel", .text(64)),
+                Column("urgency", .text(32)),
+                Column("meta", .text(255)),
+                Column("photos", .long),
+                Column("severity", .text(32)),
+                Column("description", .text(2048)),
+                Column("elementId", id),
+                Column("responsible", .text(128)),
+                Column("notifyByEmail", .bool),
+            ]
+        case .signatures:
+            [
+                Column("inspectionId", id),
+                Column("role", .text(16)),
+                Column("name", .text(128)),
+                Column("strokes", longText),
+                Column("signedAt", timestamp),
+            ]
+        case .notifications:
+            [
+                Column("id", id),
+                Column("kind", .text(32)),
+                Column("title", .text(255)),
+                Column("text", .text(512)),
+                Column("when", .text(64)),
+                Column("unread", .bool),
+                Column("target", .text(255)),
+            ]
+        case .photos:
+            [
+                Column("ownerTable", .text(16)),
+                Column("ownerId", id),
+                Column("fileId", id),
+                Column("sha256", .text(64)),
+                Column("takenAt", timestamp),
+                Column("bytes", .long),
+            ]
+        case .protocols:
+            [
+                Column("inspectionId", id),
+                Column("fileId", id),
+                Column("fileSha256", .text(64)),
+                Column("contentSha256", .text(64)),
+                Column("contentJson", longText),
+                Column("createdAt", timestamp),
+            ]
+        }
+    }
+
+    /// Sync-only columns that never reach a fixture decoder.
+    static func extraColumns(_ t: Table) -> [Column] {
+        switch t {
+        case .documents:
+            [
+                Column("fileId", id),
+                Column("fileSha256", .text(64)),
+                Column("sizeBytes", .long),
+                Column("origin", .text(16)),
+                Column("importedAt", timestamp),
+            ]
+        case .inspections:
+            [
+                Column("signedAt", timestamp),
+                Column("protocolId", id),
+            ]
+        case .defects:
+            [
+                Column("stepKey", .text(128)),
+                Column("origin", .text(16)),
+            ]
+        case .notifications:
+            [Column("group", .text(128))]
+        case .projects, .members, .trades, .offers, .steps, .signatures, .photos, .protocols:
+            []
+        }
+    }
+}

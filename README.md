@@ -272,18 +272,23 @@ Fonts are embedded as TTF and also used in the test path.
 | `ios/Baupilot/Resources/Fonts/Inter-Medium.ttf` | same | `97ad806f526e41546d46365bb3a393145f75b7b1568913db74549ad8b8dba872` |
 | `ios/Baupilot/Resources/Fonts/Inter-SemiBold.ttf` | same | `78a843fade9d4612a5567302fb595b56976eb5fcebf4fea5a5912d638bafcde3` |
 | `ios/Baupilot/Resources/Fonts/Inter-Bold.ttf` | same | `288316099b1e0a47a4716d159098005eef7c0066921f34e3200393dbdb01947f` |
-| `android/app/src/main/res/font/roboto_regular.ttf` | Roboto v3.015, `Roboto_v3.015.zip` → `unhinted/static/Roboto-Regular.ttf` | `867580681a6272f69537e220ae9049f082286daf46c1a4a4d21fa55b2cee89fc` |
-| `android/app/src/main/res/font/roboto_medium.ttf` | same, `Roboto-Medium.ttf` | `5f4b733aa0214e1610d2870765f9a68b0380b1bfa5a871f0b1eb20e2a86bee59` |
-| `android/app/src/main/res/font/roboto_bold.ttf` | same, `Roboto-Bold.ttf` | `f02bf7a9869c58b9bb61130f55c6b1a489ea85f2ac1de75b3421dcb133bc57f3` |
+| `android/app/src/main/res/font/roboto_regular.ttf` | Roboto v2.137, `google/fonts@724bf98` → `apache/roboto/Roboto-Regular.ttf` | `79e851404657dac2106b3d22ad256d47824a9a5765458edb72c9102a45816d95` |
+| `android/app/src/main/res/font/roboto_medium.ttf` | same, `Roboto-Medium.ttf` | `f205cc511821ea56078a105557fcea6253129404d411c997e1866fbd006abb68` |
+| `android/app/src/main/res/font/roboto_bold.ttf` | same, `Roboto-Bold.ttf` | `7d0b991ee3e0be7af01ad7ea8cd2beea6c00a25e679a0226b6737f079aafff86` |
 
 Download URLs:
 
 - Inter: `https://github.com/rsms/inter/releases/download/v4.1/Inter-4.1.zip`
-- Roboto (repository `googlefonts/roboto-3-classic`): `https://github.com/googlefonts/roboto-3-classic/releases/download/v3.015/Roboto_v3.015.zip`
+- Roboto (Repository `google/fonts`, Commit `724bf98e9f5cb98a1d3d5044f45a2e286b817401`):
+  - `https://github.com/google/fonts/raw/724bf98e9f5cb98a1d3d5044f45a2e286b817401/apache/roboto/Roboto-Regular.ttf`
+  - `https://github.com/google/fonts/raw/724bf98e9f5cb98a1d3d5044f45a2e286b817401/apache/roboto/Roboto-Medium.ttf`
+  - `https://github.com/google/fonts/raw/724bf98e9f5cb98a1d3d5044f45a2e286b817401/apache/roboto/Roboto-Bold.ttf`
+
+Warum v2.137: Build der Android-Referenzbilder; v3.x ist je Zeichen 1 Einheit breiter und bricht AndFlBad anders um.
 
 ## Licences
 
-Both font families are under the SIL Open Font License 1.1.
+Inter steht unter der SIL Open Font License 1.1, Roboto unter Apache-2.0.
 
-- Inter: `ios/Baupilot/Resources/Fonts/OFL.txt`
-- Roboto: `android/third_party/roboto/OFL.txt`
+- Inter (OFL 1.1): `ios/Baupilot/Resources/Fonts/OFL.txt`
+- Roboto (Apache-2.0): `android/third_party/roboto/LICENSE.txt`

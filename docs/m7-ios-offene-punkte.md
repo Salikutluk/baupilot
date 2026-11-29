@@ -628,6 +628,8 @@ Die Unit-Tests wurden im Gesamtlauf `p13-xctest.log` einmal komplett gelaufen; d
 
 ## Operator-Checkliste
 
+Konsolidiert in `docs/operator-checkliste.md`.
+
 Der manuelle Accessibility-Inspector-Lauf (R16) kann ein Agent nicht ausführen; er ist offen, bis ein Mensch ihn macht.
 
 **Vorbereitung:** `xcodegen generate`, Debug-Build auf iPhone 15 (Simulator). Screens direkt öffnen mit `xcrun simctl launch booted <bundle-id> -BaupilotScreen <Name>` (Namen und Reihenfolge: `design/screens.md`, 34 Screens). Xcode → Open Developer Tool → Accessibility Inspector, Ziel Simulator.

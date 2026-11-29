@@ -17,7 +17,7 @@ final class AccessibilityAuditUITests: XCTestCase {
 
     private func launchApp() {
         if app.state != .notRunning { app.terminate() }
-        app.launchArguments = []
+        app.launchArguments = ["-BaupilotStore", "memory"]
         app.launch()
     }
 

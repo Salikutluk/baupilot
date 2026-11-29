@@ -56,12 +56,16 @@ struct ElRauchmelderScreen: View {
             HStack(alignment: .top, spacing: 10) {
                 DefectButton(
                     model.outcomes[0], size: .small,
-                    action: { onAction(.open(model.defectTarget)) }
+                    action: {
+                        onAction(.record(status: .defect, values: [:]))
+                        onAction(.open(model.defectTarget))
+                    }
                 )
                 .accessibilityIdentifier("step.defect")
                 OkButton(
                     model.outcomes[1], size: .small, ok: Tokens.ok.elRauchmelder,
-                    okInk: Tokens.okInk.elRauchmelder, action: nil
+                    okInk: Tokens.okInk.elRauchmelder,
+                    action: { onAction(.record(status: .ok, values: [:])) }
                 )
                 .accessibilityIdentifier("step.ok")
             }

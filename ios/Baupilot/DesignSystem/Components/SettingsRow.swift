@@ -2,7 +2,7 @@ import SwiftUI
 
 /// One row of a Profil settings group (IosProfil:36-50): label with a link value and chevron, a toggle,
 /// or nothing. Place rows inside a `Card(padding: EdgeInsets())`; the divider sits on top of every row
-/// that is not the first. The row has no action of its own; only the toggle flips its binding.
+/// that is not the first. The row has no action unless one is passed; the toggle flips its binding either way.
 public struct SettingsRow: View {
     public enum Trailing {
         case link(value: String?)
@@ -30,17 +30,21 @@ public struct SettingsRow: View {
     private let tone: Tone
     private let showsDivider: Bool
     private let identifier: String?
+    private let action: (() -> Void)?
 
     /// `identifier` goes on the label text: an identifier on the whole row would make the audit see one text node
     /// with no font it can check (Dynamic Type finding).
+    /// `action`, when not nil, is attached as a tap gesture on the row below the divider.
     public init(
-        label: String, trailing: Trailing, tone: Tone = .regular, showsDivider: Bool, identifier: String? = nil
+        label: String, trailing: Trailing, tone: Tone = .regular, showsDivider: Bool, identifier: String? = nil,
+        action: (() -> Void)? = nil
     ) {
         self.label = label
         self.trailing = trailing
         self.tone = tone
         self.showsDivider = showsDivider
         self.identifier = identifier
+        self.action = action
     }
 
     public var body: some View {
@@ -58,6 +62,7 @@ public struct SettingsRow: View {
             }
             .padding(.horizontal, Metrics.horizontal)
             .frame(minHeight: Metrics.minHeight)
+            .optionalTap(action)
         }
     }
 
@@ -81,5 +86,13 @@ public struct SettingsRow: View {
                 action: { isOn.wrappedValue.toggle() }
             )
         }
+    }
+}
+
+private extension View {
+    /// Makes the whole row tappable (not only the glyphs) when `action` is not nil; unchanged otherwise.
+    @ViewBuilder
+    func optionalTap(_ action: (() -> Void)?) -> some View {
+        if let action { contentShape(Rectangle()).onTapGesture(perform: action) } else { self }
     }
 }

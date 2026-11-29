@@ -346,4 +346,21 @@ final class AppNavigationTests: XCTestCase {
         empty.saveDefect(formTradeId: "windows", hasSignOff: true)
         XCTAssertEqual(empty, emptyBefore)
     }
+
+    func testLogOutResetsToInitialState() {
+        var nav = loggedIn()
+        nav.open(.notifications)
+        nav.select(.inspections)
+        nav.open(.inspection(tradeId: "windows"))
+        nav.showDefects()
+        nav.select(.schedule)
+        nav.push(.trade(id: "screed"))
+        nav.logOut()
+        XCTAssertFalse(nav.isLoggedIn)
+        XCTAssertTrue(nav.paths.isEmpty)
+        for tab in AppTab.allCases { XCTAssertEqual(nav.path(for: tab), [], "\(tab)") }
+        XCTAssertEqual(nav.selectedTab, AppNavigation().selectedTab)
+        XCTAssertEqual(nav.inspectionsView, AppNavigation().inspectionsView)
+        XCTAssertEqual(nav, AppNavigation())
+    }
 }

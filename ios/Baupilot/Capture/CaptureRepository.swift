@@ -1,0 +1,71 @@
+import Foundation
+
+/// The status of a captured inspection step. The raw values are the wire values of `steps.status`.
+enum StepStatus: String, Sendable {
+    case ok, defect
+}
+
+/// Why a capture write was refused. A refusal writes nothing (I4).
+enum CaptureError: Error, Equatable {
+    /// The signature is empty.
+    case unsigned
+    /// The imported file is not a PDF.
+    case notPDF
+    /// The imported file is larger than 50 MiB.
+    case tooLarge
+    case unknownProject
+    /// A photo arrived for a draft that was discarded.
+    case draftDiscarded
+    /// The project was purged or deleted before the write could commit.
+    case purged
+    case io(String)
+}
+
+/// What the Mangel form hands out on "Sichern": its local state at the moment of the tap. `severity` and
+/// `deadlineIndex` index the form's severities and deadline options; `deadlineText` is the shown date ("Fr, 15.01.2027").
+struct DefectFormValues: Equatable, Sendable {
+    let severity: Int
+    let deadlineIndex: Int
+    let deadlineText: String
+    let notify: Bool
+    let description: String
+}
+
+/// The write side of the app. Every write commits its records, its outbox ops and the `dataVersion` bump in one
+/// transaction (I3), and every refusal is a `CaptureError`.
+protocol CaptureRepository: Sendable {
+    /// Writes the step row of `route` (and `part`) and returns its record id.
+    func recordStep(
+        projectId: String, route: AppRoute, part: String?, status: StepStatus?, values: [String: WireJSON]
+    ) async throws -> String
+
+    /// Stores `jpeg` as a photo of the step and returns the photo id. Creates the step row when it is missing.
+    func addStepPhoto(projectId: String, route: AppRoute, part: String?, jpeg: Data) async throws -> String
+
+    /// Stores `jpeg` as a photo of a defect draft. Nothing is queued until the defect is saved.
+    func addDraftPhoto(projectId: String, draftId: String, jpeg: Data) async throws -> String
+
+    func discardDraft(draftId: String) async throws
+
+    /// Saves the defect form as the defect `draftId` and returns that id.
+    func saveDefect(
+        projectId: String, draftId: String, tradeId: String, stepKey: String?, values: DefectFormValues
+    ) async throws -> String
+
+    /// Imports a PDF as a document and returns its id.
+    func importDocument(
+        projectId: String, tradeId: String?, kind: String, fileName: String?, data: Data
+    ) async throws -> String
+
+    /// Persists a signed inspection: the owner signature, the protocol record and the inspection's sign-off fields,
+    /// with the exported PDF queued for upload. Returns the protocol id. An inspection that is signed already writes
+    /// nothing and returns its existing protocol id. The PDF at `protocol.fileURL` is deleted again on every
+    /// refusal, failure and already-signed path.
+    func saveSignOff(
+        projectId: String, inspectionId: String, strokes: SignatureStrokes, protocol: ExportedProtocol
+    ) async throws -> String
+
+    func ensureMember(projectId: String, userId: String, role: String) async throws
+
+    func deleteProject(projectId: String) async throws
+}

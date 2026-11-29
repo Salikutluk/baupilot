@@ -2,6 +2,8 @@ import SwiftUI
 
 enum MeasureAction {
     case open(AppRoute)
+    case record(status: StepStatus?, values: [String: WireJSON])
+    case photo(part: String?)
 }
 
 /// Rohbau "Maße & Lot" (Nr. 18, IosRohbauMasse.dc.html:17-74). The measure value is local `@State` and is never
@@ -47,6 +49,11 @@ struct RohbauMasseScreen: View {
         .accessibilityIdentifier(identifier)
     }
 
+    /// The stepped actual dimensions in mm (plan §5.6 `{actualW, actualH}`).
+    private var recordValues: [String: WireJSON] {
+        ["actualW": .int(Int64(measure.actual.width)), "actualH": .int(Int64(measure.actual.height))]
+    }
+
     /// IosRohbauMasse:31-54: the current card (2 pt accent border, padding 16, gap 12).
     private var measureCard: some View {
         Card(style: .standard, padding: EdgeInsets(top: 16, leading: 16, bottom: 16, trailing: 16), border: .current) {
@@ -59,7 +66,7 @@ struct RohbauMasseScreen: View {
                 }
                 result
                 HStack(alignment: .top, spacing: 10) {
-                    PhotoButton(label: model.photoLabel, action: nil)
+                    PhotoButton(label: model.photoLabel, action: { onAction(.photo(part: "measure")) })
                         .accessibilityIdentifier("measure.photo")
                     DefectButton(
                         model.defectLabel, size: .small,
@@ -67,7 +74,7 @@ struct RohbauMasseScreen: View {
                     )
                     .frame(width: Self.buttonWidth)
                     .accessibilityIdentifier("measure.defect")
-                    PrimaryButton(model.saveLabel, size: .small, action: nil)
+                    PrimaryButton(model.saveLabel, size: .small, action: { onAction(.record(status: nil, values: recordValues)) })
                         .frame(width: Self.buttonWidth)
                         .accessibilityIdentifier("measure.save")
                 }

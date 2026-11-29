@@ -36,7 +36,7 @@ internal fun fontWeightFor(w: Int): FontWeight = when (w) {
     else -> throw IllegalArgumentException("Gewicht $w nicht eingebettet")
 }
 
-/** Roboto v3.015 hhea metrics and the rounded line box Chrome draws for "normal" line height (D1). */
+/** Roboto v2.137 hhea metrics and the rounded line box Chrome draws for "normal" line height (D1). */
 object RobotoMetrics {
     const val ascender = 1900
     const val descender = 500

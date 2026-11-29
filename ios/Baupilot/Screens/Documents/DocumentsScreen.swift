@@ -2,6 +2,7 @@ import SwiftUI
 
 enum DocumentsAction {
     case openDocument(String)
+    case importDocument(kind: DocumentKind)
 }
 
 /// Dokumente (IosDokumente.dc.html): title with add button, search, type filters, invoice hint and the document list.
@@ -15,6 +16,12 @@ struct DocumentsScreen: View {
 
     private var filterIdentifiers: [String] {
         model.filters.map { "documents.filter.\($0.kind?.rawValue ?? "all")" }
+    }
+
+    /// D20: the import takes the active filter's category, `plan` for "Alle".
+    private var importKind: DocumentKind {
+        guard model.filters.indices.contains(filter) else { return .plan }
+        return model.filters[filter].kind ?? .plan
     }
 
     private struct Style {
@@ -80,7 +87,8 @@ struct DocumentsScreen: View {
         ScreenScaffold(kind: .tabRoot) {
             LargeTitleHeader(
                 title: model.title, kicker: model.kicker,
-                trailing: .add(label: model.addLabel, action: nil), trailingIdentifier: "ph.Dokumente.add")
+                trailing: .add(label: model.addLabel, action: { onAction(.importDocument(kind: importKind)) }),
+                trailingIdentifier: "ph.Dokumente.add")
             SearchField(
                 text: $query, placeholder: model.searchPlaceholder, accessibilityLabel: model.searchLabel,
                 background: Tokens.chip.dokumente)

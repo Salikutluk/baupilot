@@ -1,0 +1,138 @@
+import SwiftUI
+
+/// The pure part of `AppShell`'s action routing (D6, D7): which screen action writes, and when a navigation may
+/// follow. A navigation that depends on an async result happens only after a `true` from the `AppActions`; with
+/// `NoAppActions` every such result is `true`, so the demo behaves as in M7.
+@MainActor
+enum AppShellRouting {
+    /// What a step-like screen action asks of the host: navigate, write the step, or take a photo of it.
+    enum Effect: Equatable {
+        case open(AppRoute)
+        case record(part: String?, status: StepStatus?, values: [String: WireJSON])
+        case photo(part: String?)
+    }
+
+    static func effect(_ action: StepAction) -> Effect {
+        switch action {
+        case let .open(route): return .open(route)
+        case let .record(status, values): return .record(part: nil, status: status, values: values)
+        case let .photo(part): return .photo(part: part)
+        }
+    }
+
+    static func effect(_ action: CheckStepAction) -> Effect {
+        switch action {
+        case let .open(route): return .open(route)
+        case let .record(status, values): return .record(part: nil, status: status, values: values)
+        case let .photo(part): return .photo(part: part)
+        }
+    }
+
+    static func effect(_ action: MeasureAction) -> Effect {
+        switch action {
+        case let .open(route): return .open(route)
+        case let .record(status, values): return .record(part: nil, status: status, values: values)
+        case let .photo(part): return .photo(part: part)
+        }
+    }
+
+    static func effect(_ action: SlopeAction) -> Effect {
+        switch action {
+        case let .open(route): return .open(route)
+        case let .record(status, values): return .record(part: nil, status: status, values: values)
+        case let .photo(part): return .photo(part: part)
+        }
+    }
+
+    static func effect(_ action: FlatnessAction) -> Effect {
+        switch action {
+        case let .open(route): return .open(route)
+        case let .record(status, values): return .record(part: nil, status: status, values: values)
+        case let .photo(part): return .photo(part: part)
+        }
+    }
+
+    static func effect(_ action: ObjectCheckAction) -> Effect {
+        switch action {
+        case let .record(status, values, part): return .record(part: part, status: status, values: values)
+        }
+    }
+
+    static func effect(_ action: PressureAction) -> Effect {
+        switch action {
+        case let .photo(part): return .photo(part: part)
+        }
+    }
+
+    static func effect(_ action: ElectricalAction) -> Effect {
+        switch action {
+        case let .open(route): return .open(route)
+        }
+    }
+
+    static func effect(_ action: OverviewAction) -> Effect {
+        switch action {
+        case let .open(route): return .open(route)
+        }
+    }
+
+    /// Runs `effect` for the screen of `route`. Navigation is immediate; a write or a photo runs in the returned
+    /// task, started before any navigation that follows it (a defect step records `.defect`, then opens the form).
+    @discardableResult
+    static func run(
+        _ effect: Effect, route: AppRoute, actions: any AppActions, navigation: Binding<AppNavigation>
+    ) -> Task<Void, Never>? {
+        switch effect {
+        case let .open(target):
+            navigation.wrappedValue.open(target)
+            return nil
+        case let .record(part, status, values):
+            return Task { await actions.recordStep(route: route, part: part, status: status, values: values) }
+        case let .photo(part):
+            return Task { await actions.capturePhoto(route: route, part: part) }
+        }
+    }
+
+    /// The step route directly below `.newDefect` on `path`; `nil` when the form is not on the stack or that route
+    /// is not a step route.
+    static func stepRoute(below path: [AppRoute]) -> AppRoute? {
+        guard let index = path.lastIndex(of: .newDefect), index > 0 else { return nil }
+        let below = path[index - 1]
+        return StepKeys.of(below) == nil ? nil : below
+    }
+
+    static func logIn(
+        _ action: LoginAction, actions: any AppActions, navigation: Binding<AppNavigation>
+    ) async {
+        let succeeded: Bool
+        switch action {
+        case let .submit(email, password): succeeded = await actions.logIn(email: email, password: password)
+        case .apple: succeeded = await actions.logInWithApple()
+        }
+        if succeeded { navigation.wrappedValue.logIn() }
+    }
+
+    static func saveDefect(
+        tradeId: String, values: DefectFormValues, hasSignOff: Bool, actions: any AppActions,
+        navigation: Binding<AppNavigation>
+    ) async {
+        let nav = navigation.wrappedValue
+        let stepRoute = stepRoute(below: nav.path(for: nav.selectedTab))
+        guard await actions.saveDefect(tradeId: tradeId, stepRoute: stepRoute, values: values) else { return }
+        navigation.wrappedValue.saveDefect(formTradeId: tradeId, hasSignOff: hasSignOff)
+    }
+
+    static func finishSignOff(
+        inspectionId: String, target: NavigationTarget, strokes: SignatureStrokes, actions: any AppActions,
+        navigation: Binding<AppNavigation>
+    ) async {
+        guard await actions.finishSignOff(inspectionId: inspectionId, strokes: strokes) else { return }
+        navigation.wrappedValue.go(target)
+    }
+
+    static func signOut(actions: any AppActions, navigation: Binding<AppNavigation>) async {
+        // A dropped tap (a logout is running) and the demo environment (D6) return `false`: nothing navigates.
+        guard await actions.logOut() else { return }
+        navigation.wrappedValue.logOut()
+    }
+}
