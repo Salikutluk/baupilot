@@ -32,9 +32,18 @@ sealed interface SectionHeaderStyle {
     class Compact(val link: SectionLink? = null) : SectionHeaderStyle
 }
 
-/** Section heading in `primary`; [style] sets size, height, padding and the optional trailing link. */
+/**
+ * Section heading in `primary`; [style] sets size, height, padding and the optional trailing link. [titleTestTag] tags
+ * the title text itself (a tag in [modifier] stays on the header's row), like the iOS `SectionHeader(identifier:)`.
+ */
 @Composable
-fun SectionHeader(title: String, style: SectionHeaderStyle, modifier: Modifier = Modifier) {
+fun SectionHeader(
+    title: String,
+    style: SectionHeaderStyle,
+    modifier: Modifier = Modifier,
+    titleTestTag: String? = null,
+) {
+    val titleTag = if (titleTestTag != null) Modifier.testTag(titleTestTag) else Modifier
     when (style) {
         is SectionHeaderStyle.Overview -> Row(
             modifier = modifier.fillMaxWidth().heightIn(min = if (style.link != null) 40.dp else 32.dp),
@@ -46,6 +55,7 @@ fun SectionHeader(title: String, style: SectionHeaderStyle, modifier: Modifier =
                 size = 16.sp,
                 weight = 500,
                 color = Tokens.primary,
+                modifier = titleTag,
             )
             if (style.link != null) {
                 TextButton(
@@ -67,6 +77,7 @@ fun SectionHeader(title: String, style: SectionHeaderStyle, modifier: Modifier =
                 size = 14.sp,
                 weight = 500,
                 color = Tokens.primary,
+                modifier = titleTag,
             )
             if (style.link != null) {
                 TextButton(
@@ -83,7 +94,7 @@ fun SectionHeader(title: String, style: SectionHeaderStyle, modifier: Modifier =
             size = 14.sp,
             weight = 500,
             color = Tokens.primary,
-            modifier = modifier.padding(PaddingValues(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 4.dp)),
+            modifier = modifier.padding(PaddingValues(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 4.dp)).then(titleTag),
         )
     }
 }

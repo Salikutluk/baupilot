@@ -75,6 +75,8 @@ public struct ObjectCheckRow: View {
             .overlay {
                 if !filled { shape.strokeBorder(outline.color, lineWidth: 1) }
             }
+            // The unfilled button is clear: without a shape only the glyph and the stroke take a tap.
+            .contentShape(shape)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(Text(label))
             .accessibilityAddTraits(.isButton)

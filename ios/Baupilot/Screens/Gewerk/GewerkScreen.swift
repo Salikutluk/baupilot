@@ -93,10 +93,7 @@ struct GewerkScreen: View {
 
     private var steps: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text(model.stepsHeading)
-                .interText(20, .bold)
-                .foregroundStyle(Tokens.text.color)
-                .accessibilityAddTraits(.isHeader)
+            SectionHeader(model.stepsHeading, style: .title())
             VStack(alignment: .leading, spacing: 10) {
                 ForEach(Array(model.steps.enumerated()), id: \.offset) { _, step in
                     ChecklistRow(title: step.label, done: step.done)

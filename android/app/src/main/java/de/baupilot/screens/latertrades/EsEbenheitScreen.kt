@@ -30,6 +30,8 @@ import de.baupilot.designsystem.components.FilledButton
 import de.baupilot.designsystem.components.FilledContainer
 import de.baupilot.designsystem.components.Nav
 import de.baupilot.designsystem.components.OutlinedIconButton
+import de.baupilot.designsystem.components.SectionHeader
+import de.baupilot.designsystem.components.SectionHeaderStyle
 import de.baupilot.designsystem.components.StatusChip
 import de.baupilot.designsystem.components.StatusChipColors
 import de.baupilot.designsystem.components.StatusChipSize
@@ -148,12 +150,10 @@ private fun MeasureBody(
 @Composable
 private fun MeasuredSection(model: FlatnessCheckModel, flatness: FlatnessViewModel, onAction: (FlatnessAction) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        BaupilotText(
-            text = String.format(Locale.ROOT, model.measuredFormat, flatness.points.size),
-            size = 14.sp,
-            weight = 500,
-            color = Tokens.primary,
-            modifier = Modifier.testTag("flatness.count"),
+        SectionHeader(
+            String.format(Locale.ROOT, model.measuredFormat, flatness.points.size),
+            SectionHeaderStyle.Compact(),
+            titleTestTag = "flatness.count",
         )
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             flatness.points.forEachIndexed { i, point ->

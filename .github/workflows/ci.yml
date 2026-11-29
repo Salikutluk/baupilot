@@ -16,7 +16,7 @@ jobs:
         with:
           node-version: 24
       - name: Script unit tests
-        run: cd scripts && node --test test/
+        run: cd scripts && node --test
       - name: Token drift check
         run: scripts/gen-tokens --check
       - name: Hex literal lint

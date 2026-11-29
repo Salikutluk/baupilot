@@ -37,8 +37,12 @@ public struct FilterChips: View {
                 }
             }
             .padding(.horizontal, 20)
+            // The chips' 4 pt hit band would be clipped by the scroll view; the padding gives it room and the
+            // negative padding below takes it out of the layout again, like the horizontal 20.
+            .padding(.vertical, 4)
         }
         .padding(.horizontal, -20)
+        .padding(.vertical, -4)
         .accessibilityElement(children: .contain)
         .accessibilityLabel(accessibilityLabel)
     }

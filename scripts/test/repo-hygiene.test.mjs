@@ -23,3 +23,23 @@ test('no .DS_Store is tracked', () => {
   const files = tracked().filter((f) => f.split('/').pop() === '.DS_Store');
   assert.deepEqual(files, [], `tracked .DS_Store: ${files.join(', ')}`);
 });
+
+test('node --test gets no directory argument', () => {
+  // Node 24 on the CI runner treats `node --test test/` as a module path and fails with
+  // "Cannot find module '…/scripts/test'"; Node 26 accepts a directory. Without an argument
+  // both discover scripts/test/*.test.mjs.
+  const files = ['.github/workflows/ci.yml', 'scripts/package.json', 'README.md'];
+  const offenders = [];
+  for (const file of files) {
+    readFileSync(join(ROOT, file), 'utf8')
+      .split('\n')
+      .forEach((line, i) => {
+        if (/node --test\s+(\.\/)?test\/?(?![\w-])/.test(line)) offenders.push(`${file}:${i + 1}: ${line.trim()}`);
+      });
+  }
+  assert.deepEqual(
+    offenders,
+    [],
+    `"node --test" must have no path argument (Node 24 on the CI runner rejects a directory):\n${offenders.join('\n')}`,
+  );
+});

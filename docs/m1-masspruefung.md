@@ -145,6 +145,8 @@ CSS `box-shadow: 0 y B c` ist eine Gauß-Unschärfe mit σ = B / 2.
 
 Die Abbildung ist hergeleitet, nicht gemessen. Sie ist nur über die Galerie-Goldens festgenagelt. Bekannte Lücke: Auf API 26–27 zeichnen Hardware-Layer keinen Schatten-Layer auf Formen, der FAB zeigt dort keinen Schatten (siehe `docs/m1-offene-punkte.md`).
 
+Stand 29.11.2026: Die Abbildung ist gemessen (`scripts/test/android-shadow.test.mjs`, Zahlen in `docs/m1-abschluss-offene-punkte.md`), und `cssShadow` hat für API 26–27 einen Bitmap-Rückfall. Die Sätze „hergeleitet, nicht gemessen“ und „zeigt dort keinen Schatten“ oben sind damit überholt.
+
 ## Platzhalterfarbe (D5)
 
 Der Prototyp setzt in den Suchfeldern keine Platzhalterfarbe (`IosDokumente.dc.html:31`, `AndDokumente.dc.html:21`). Die Referenzbilder zeigen deshalb den Chrome-Standardwert. Er ist in `scripts/tokens-supplement.json` als Token `placeholder` für beide Plattformen eingetragen, hell und dunkel `#757575`.

@@ -2,15 +2,12 @@ package de.baupilot.screens.profile
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -34,6 +31,7 @@ import de.baupilot.designsystem.components.Leading
 import de.baupilot.designsystem.components.ListItemHeight
 import de.baupilot.designsystem.components.SectionHeader
 import de.baupilot.designsystem.components.SectionHeaderStyle
+import de.baupilot.designsystem.components.TabScreenScaffold
 import de.baupilot.designsystem.components.TitleStyle
 import de.baupilot.designsystem.components.TonalButton
 import de.baupilot.designsystem.components.Trailing
@@ -58,54 +56,56 @@ fun ProfileScreen(model: ProfileModel, onSignOut: () -> Unit = {}) {
     val toggles = rememberSaveable(saver = TOGGLE_SAVER) {
         model.groups.flatMap { it.rows }.map { it.isToggle && it.checked == true }.toMutableStateList()
     }
-    Box(Modifier.fillMaxSize().background(Tokens.bg.color()).testTag("screen.profile")) {
-        Column(Modifier.fillMaxSize()) {
+    TabScreenScaffold(
+        topBar = {
             BaupilotTopAppBar(
                 title = ScreenCopy.Profil.TITLE,
                 padding = BarPadding.TitleOnly,
                 titleStyle = TitleStyle.Large,
             )
-            Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
-                ProfileRow(model)
-                var index = 0
-                model.groups.forEach { group ->
-                    Column(
-                        Modifier
-                            .fillMaxWidth()
-                            .background(Tokens.divider.color())
-                            .padding(top = 1.dp)
-                            .background(Tokens.bg.color())
-                            .padding(vertical = 4.dp),
-                    ) {
-                        SectionHeader(group.title, SectionHeaderStyle.Settings)
-                        group.rows.forEach { row ->
-                            val position = index++
-                            val signOut = row.label == ScreenCopy.Profil.SIGN_OUT
-                            BaupilotListItem(
-                                title = row.label,
-                                subtitle = row.sub?.takeIf { it.isNotEmpty() },
-                                leading = Leading.Icon(
-                                    ScreenCopy.Profil.ROW_ICONS[position],
-                                    if (signOut) Tokens.error else Tokens.muted,
-                                ),
-                                trailing = if (row.isToggle) {
-                                    Trailing.Switch {
-                                        BaupilotSwitch(
-                                            checked = toggles[position],
-                                            contentDescription = row.label,
-                                            onCheckedChange = { toggles[position] = it },
-                                        )
-                                    }
-                                } else {
-                                    null
-                                },
-                                minHeight = ListItemHeight.H56,
-                                titleColor = if (signOut) Tokens.error else Tokens.text,
-                                onClick = if (position == SIGN_OUT_ROW) onSignOut else null,
-                                modifier = if (row.isToggle) Modifier else Modifier.testTag("ph.Profil.row.$position"),
-                            )
-                        }
-                    }
+        },
+        spacing = 0.dp,
+        contentPadding = PaddingValues(0.dp),
+        modifier = Modifier.testTag("screen.profile"),
+    ) {
+        ProfileRow(model)
+        var index = 0
+        model.groups.forEach { group ->
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .background(Tokens.divider.color())
+                    .padding(top = 1.dp)
+                    .background(Tokens.bg.color())
+                    .padding(vertical = 4.dp),
+            ) {
+                SectionHeader(group.title, SectionHeaderStyle.Settings)
+                group.rows.forEach { row ->
+                    val position = index++
+                    val signOut = row.label == ScreenCopy.Profil.SIGN_OUT
+                    BaupilotListItem(
+                        title = row.label,
+                        subtitle = row.sub?.takeIf { it.isNotEmpty() },
+                        leading = Leading.Icon(
+                            ScreenCopy.Profil.ROW_ICONS[position],
+                            if (signOut) Tokens.error else Tokens.muted,
+                        ),
+                        trailing = if (row.isToggle) {
+                            Trailing.Switch {
+                                BaupilotSwitch(
+                                    checked = toggles[position],
+                                    contentDescription = row.label,
+                                    onCheckedChange = { toggles[position] = it },
+                                )
+                            }
+                        } else {
+                            null
+                        },
+                        minHeight = ListItemHeight.H56,
+                        titleColor = if (signOut) Tokens.error else Tokens.text,
+                        onClick = if (position == SIGN_OUT_ROW) onSignOut else null,
+                        modifier = if (row.isToggle) Modifier else Modifier.testTag("ph.Profil.row.$position"),
+                    )
                 }
             }
         }
