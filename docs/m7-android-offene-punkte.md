@@ -391,6 +391,8 @@ Laufzeiten (aus den Notizen): Snapshot-Lauf 14m 02s bis 16m 30s (`step2.md`); Ge
 
 ## Operator-Checkliste
 
+Konsolidiert in `docs/operator-checkliste.md`.
+
 Manueller Lauf des Android Accessibility Scanners (R20). Der Fallback-Audit prüft keinen Farbkontrast; dieser Lauf schließt die Lücke R4. Ein Agent kann ihn nicht ausführen.
 
 1. Gerät oder Emulator mit Android 8+ (API 26) vorbereiten; die Debug-App aus `android/` installieren (`./gradlew :app:installDebug` mit dem JBR aus „Befehle“).

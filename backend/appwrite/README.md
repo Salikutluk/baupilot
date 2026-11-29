@@ -30,6 +30,8 @@ Tests (ohne Netzwerk, ohne Abhängigkeiten): `cd backend/appwrite && node --test
 
 ## Betreiber-Checkliste
 
+Konsolidiert in `docs/operator-checkliste.md`.
+
 Das braucht Ihre Konten und wird nicht vom Entwicklungsteam ausgeführt.
 
 1. Appwrite-Cloud-Projekt in der **Region Frankfurt** anlegen. Android-Plattform mit Paket `de.baupilot` hinzufügen.

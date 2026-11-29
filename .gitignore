@@ -17,6 +17,9 @@ android/captures/
 *.keystore
 *.jks
 
+# Paket-Archive (M0 Punkt 7)
+*.zip
+
 # Editors
 .idea/
 .vscode/
