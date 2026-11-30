@@ -162,6 +162,7 @@ struct InterTextModifier: ViewModifier {
     let lines: TextLines
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.paintsOnWholePoints) private var paintsOnWholePoints
 
     @ViewBuilder
     func body(content: Content) -> some View {
@@ -169,13 +170,15 @@ struct InterTextModifier: ViewModifier {
         let grown = category > .large
         // The glyphs grow with the environment on their own (`Font.custom`); the boxes follow the same curve.
         let effective = InterMetrics.scaledSize(size, category: category)
-        let (box, baseline) = lineHeight.box(for: size, category: category)
+        let (unitBox, baseline) = lineHeight.box(for: size, category: category)
+        // R19 screens: Chrome floors a fractional line height to 1/64 px (LayoutUnit), which moves the flow below it.
+        let box = paintsOnWholePoints ? WholePoint.layoutUnit(unitBox) : unitBox
         let styled = content.font(.inter(size, weight)).tracking(tracking)
         switch lines {
         case .single where grown:
             styled
                 .alignmentGuide(.top) { $0[.firstTextBaseline] - baseline }
-                .frame(minHeight: box, alignment: .top)
+                .frame(minHeight: unitBox, alignment: .top)
                 .fixedSize(horizontal: false, vertical: true)
                 .alignmentGuide(.firstTextBaseline) { _ in baseline }
         case .single, .singleTruncating:
@@ -184,6 +187,8 @@ struct InterTextModifier: ViewModifier {
                 .alignmentGuide(.top) { $0[.firstTextBaseline] - baseline }
                 .frame(height: box, alignment: .top)
                 .alignmentGuide(.firstTextBaseline) { _ in baseline }
+                // R19: paint the baseline on Chrome's whole point (IosElVerteiler etc.); a no-op unless the screen opts in.
+                .wholePointPaint(baseline: baseline, ascent: InterMetrics.ascender / InterMetrics.unitsPerEm * effective)
         case .multi:
             styled.lineSpacing(max(0, box - InterMetrics.naturalHeight(effective)))
         case .block, .greedy:
@@ -197,6 +202,8 @@ struct InterTextModifier: ViewModifier {
             ) {
                 styled.lineSpacing(leading)
             }
+            // R19: every wrapped line's baseline on a whole point; a no-op unless the screen opts in.
+            .modifier(LineSnapModifier(box: box, baseline: baseline))
         }
     }
 }

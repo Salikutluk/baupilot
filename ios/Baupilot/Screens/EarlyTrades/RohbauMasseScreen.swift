@@ -47,6 +47,7 @@ struct RohbauMasseScreen: View {
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier(identifier)
+        .environment(\.paintsOnWholePoints, true)
     }
 
     /// The stepped actual dimensions in mm (plan §5.6 `{actualW, actualH}`).
@@ -58,9 +59,10 @@ struct RohbauMasseScreen: View {
     private var measureCard: some View {
         Card(style: .standard, padding: EdgeInsets(top: 16, leading: 16, bottom: 16, trailing: 16), border: .current) {
             VStack(alignment: .leading, spacing: 12) {
-                Text(model.instruction)
-                    .interText(15, .regular, lineHeight: .factor(1.45), lines: .block)
-                    .foregroundStyle(Tokens.muted.color)
+                // IosRohbauMasse.dc.html:32 (15 px, line-height 1.45): a UILabel line has the exact CSS pitch, so
+                // R19 can put every baseline on a whole point; SwiftUI's wrapped Text cannot.
+                GreedyLabel(
+                    text: model.instruction, size: 15, weight: .regular, color: Tokens.muted, lineHeight: .factor(1.45))
                 ForEach(model.dimensions, id: \.label) { dimension in
                     row(dimension)
                 }

@@ -50,10 +50,33 @@ public struct IconTile: View {
 /// A label that draws from the top of its bounds and never drops a line. `UILabel` centres its text vertically and
 /// leaves out the last line when SwiftUI snaps the frame a hair below the text height (37.8 pt -> 37.67 pt).
 final class TopAlignedLabel: UILabel {
+    /// Line box, UIKit's baseline before the rise, the rise and Chrome's baseline (all from the box top) and display
+    /// scale when every line's baseline is painted on a whole point (R19, docs/m5-offene-punkte.md); nil draws exactly as before.
+    /// Combined with `GreedyLabel.snapsBaseline`: the offset is computed from the rise that `snapsBaseline` already applied.
+    var lineSnap: (box: CGFloat, uikitBaseline: CGFloat, rise: CGFloat, chromeBaseline: CGFloat, scale: CGFloat)?
+
     override func drawText(in rect: CGRect) {
         let unbounded = CGRect(origin: rect.origin, size: CGSize(width: rect.width, height: .greatestFiniteMagnitude))
         let needed = textRect(forBounds: unbounded, limitedToNumberOfLines: numberOfLines)
-        super.drawText(in: CGRect(origin: rect.origin, size: CGSize(width: rect.width, height: needed.height)))
+        let drawRect = CGRect(origin: rect.origin, size: CGSize(width: rect.width, height: needed.height))
+        guard let snap = lineSnap, snap.box > 0, let context = UIGraphicsGetCurrentContext() else {
+            super.drawText(in: drawRect)
+            return
+        }
+        // Chrome rounds each line's baseline separately: draw the text once per line band with that line's offset.
+        let top = convert(rect.origin, to: nil).y
+        let count = max(1, Int((needed.height / snap.box).rounded()))
+        for index in 0..<count {
+            let offset = WholePoint.labelLineOffset(
+                top: top, index: index, box: snap.box, uikitBaseline: snap.uikitBaseline,
+                rise: snap.rise, chromeBaseline: snap.chromeBaseline, scale: snap.scale)
+            let bandTop = index == 0 ? rect.minY - snap.box : rect.minY + CGFloat(index) * snap.box
+            let bandBottom = index == count - 1 ? rect.maxY + 2 * snap.box : rect.minY + CGFloat(index + 1) * snap.box
+            context.saveGState()
+            context.clip(to: CGRect(x: rect.minX - 20, y: bandTop, width: rect.width + 40, height: bandBottom - bandTop))
+            super.drawText(in: drawRect.offsetBy(dx: 0, dy: offset))
+            context.restoreGState()
+        }
     }
 }
 
@@ -98,6 +121,7 @@ private struct GreedyLabelRepresentable: UIViewRepresentable {
     @Environment(\.colorScheme) private var scheme
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.displayScale) private var displayScale
+    @Environment(\.paintsOnWholePoints) private var paintsOnWholePoints
 
     private var category: UIContentSizeCategory { UIContentSizeCategory(dynamicTypeSize) }
 
@@ -111,7 +135,11 @@ private struct GreedyLabelRepresentable: UIViewRepresentable {
         return label
     }
 
-    private var lineBox: (box: CGFloat, baseline: CGFloat) { lineHeight.box(for: size, category: category) }
+    private var lineBox: (box: CGFloat, baseline: CGFloat) {
+        let (box, baseline) = lineHeight.box(for: size, category: category)
+        // R19 screens: Chrome floors a fractional line height to 1/64 px (LayoutUnit).
+        return (paintsOnWholePoints ? WholePoint.layoutUnit(box) : box, baseline)
+    }
 
     /// UIKit sits the baseline of a fixed-height line at `box − descender`; CSS puts it at the (half-leading
     /// floored) rounded ascent. The difference is how far the glyphs are raised to land on Chrome's baseline.
@@ -135,6 +163,15 @@ private struct GreedyLabelRepresentable: UIViewRepresentable {
                 .paragraphStyle: style,
                 .baselineOffset: baselineRise,
             ])
+        if paintsOnWholePoints {
+            let uikitBaseline =
+                lineBox.box
+                - InterMetrics.descender * InterMetrics.scaledSize(size, category: category) / InterMetrics.unitsPerEm
+            label.lineSnap = (lineBox.box, uikitBaseline, baselineRise, lineBox.baseline, displayScale)
+            label.setNeedsDisplay()
+        } else {
+            label.lineSnap = nil
+        }
     }
 
     func sizeThatFits(_ proposal: ProposedViewSize, uiView: TopAlignedLabel, context: Context) -> CGSize? {

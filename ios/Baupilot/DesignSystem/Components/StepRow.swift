@@ -33,6 +33,7 @@ public struct StepRow: View {
                 Icon(.checkW35, size: 12, color: okInk.color)
             }
             .frame(width: 22, height: 22)
+            .wholePointPaint()
         }
     }
 
@@ -59,6 +60,7 @@ public struct StepRow: View {
     private let ok: ColorToken
     private let okInk: ColorToken
     private let titleLines: TextLines
+    @Environment(\.paintsOnWholePoints) private var paintsOnWholePoints
 
     public init(
         number: Int,
@@ -99,7 +101,13 @@ public struct StepRow: View {
         .padding(.horizontal, 14)
         .frame(minHeight: minHeight)
         .fixedSize(horizontal: false, vertical: titleLines == .greedy)
-        .background(Tokens.surface.color, in: RoundedRectangle(cornerRadius: 12))
+        .background {
+            if paintsOnWholePoints {
+                WholePointFrame { RoundedRectangle(cornerRadius: 12).fill(Tokens.surface.color) }
+            } else {
+                RoundedRectangle(cornerRadius: 12).fill(Tokens.surface.color)
+            }
+        }
         .accessibilityElement(children: .combine)
     }
 

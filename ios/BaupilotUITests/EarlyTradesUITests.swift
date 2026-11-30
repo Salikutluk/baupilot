@@ -93,6 +93,38 @@ final class EarlyTradesUITests: XCTestCase {
         XCTAssertTrue(result.label.contains("Innerhalb der Toleranz"), result.label)
     }
 
+    /// R19 swaps and overlays the banner text paint; the combined label of the banner must keep both lines
+    /// (fixture `inspections.byTrade.{shell,earthworks}.banner`).
+    func testProtocolBannersKeepTitleAndTextLabels() {
+        openRohbau()
+        let shell = element("protocol.banner").firstMatch
+        XCTAssertTrue(shell.waitForExistence(timeout: 5))
+        XCTAssertTrue(shell.label.contains("Abgenommen mit Vorbehalt"), shell.label)
+        XCTAssertTrue(shell.label.contains("1 Mangel offen · Frist 15.12.2026"), shell.label)
+        back(to: "inspections.view.trades")
+        openTrade("earthworks", screen: "screen.inspection.earthworks")
+        let earthworks = element("protocol.banner").firstMatch
+        XCTAssertTrue(earthworks.waitForExistence(timeout: 5))
+        XCTAssertTrue(earthworks.label.contains("Abgenommen am 14.04.2026"), earthworks.label)
+        XCTAssertTrue(earthworks.label.contains("Unterschrieben · keine Mängel"), earthworks.label)
+    }
+
+    /// R19 draws the RohbauMasse instruction and the ElVerteiler callout through `GreedyLabel`: the text must stay
+    /// reachable for VoiceOver (strings: `ScreenCopy.swift` instruction, fixture `checks.panel.subtitle`).
+    func testRohbauMasseInstructionAndElVerteilerCalloutStayReadable() {
+        let instruction = "Zollstock oben, mittig und unten anlegen. Den kleinsten Wert eintragen – das Fenster muss überall passen."
+        let callout = "Nur von außen prüfen. Keine Abdeckungen abschrauben – das macht der Elektriker."
+        openMeasure()
+        let predicate = { (text: String) in NSPredicate(format: "label CONTAINS %@", text) }
+        XCTAssertTrue(app.descendants(matching: .any).matching(predicate(instruction)).firstMatch.waitForExistence(timeout: 5))
+        back(to: "screen.inspection.shell")
+        back(to: "inspections.view.trades")
+        openTrade("electrical", screen: "screen.inspection.electrical")
+        tap("electrical.row.0.0")
+        expectScreen("screen.inspection.electrical.panel")
+        XCTAssertTrue(app.descendants(matching: .any).matching(predicate(callout)).firstMatch.waitForExistence(timeout: 5))
+    }
+
     func testShellLinks() {
         openRohbau()
         tap("protocol.banner")

@@ -41,6 +41,7 @@ struct ElRaumScreen: View {
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier(identifier)
+        .environment(\.paintsOnWholePoints, true)
     }
 
     /// IosElRaum:31-62: the current card (gap 14): text, socket tiles (4 columns, gap 8), progress row, buttons (gap 10).

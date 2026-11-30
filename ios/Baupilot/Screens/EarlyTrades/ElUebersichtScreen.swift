@@ -31,6 +31,7 @@ struct ElUebersichtScreen: View {
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("screen.inspection.\(model.tradeId)")
+        .environment(\.paintsOnWholePoints, true)
     }
 
     @ViewBuilder

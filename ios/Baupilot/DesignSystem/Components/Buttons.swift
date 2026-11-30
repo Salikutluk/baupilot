@@ -56,6 +56,7 @@ private struct TextButtonFace: View {
     let outline: ColorToken?
     var height: CGFloat = ButtonMetrics.height
     var iconSpacing: CGFloat = 6
+    @Environment(\.paintsOnWholePoints) private var paintsOnWholePoints
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: ButtonMetrics.radius)
@@ -71,14 +72,22 @@ private struct TextButtonFace: View {
         .frame(height: height)
         .background {
             if let background {
-                shape.fill(background.color)
+                if paintsOnWholePoints {
+                    WholePointFrame { shape.fill(background.color) }
+                } else {
+                    shape.fill(background.color)
+                }
             }
         }
         // The outline lies outside the 50 pt content box (content-box `<a>`), so it adds 2 x width.
         .padding(outline == nil ? 0 : ButtonMetrics.outlineWidth)
         .overlay {
             if let outline {
-                shape.strokeBorder(outline.color, lineWidth: ButtonMetrics.outlineWidth)
+                if paintsOnWholePoints {
+                    WholePointFrame { shape.strokeBorder(outline.color, lineWidth: ButtonMetrics.outlineWidth) }
+                } else {
+                    shape.strokeBorder(outline.color, lineWidth: ButtonMetrics.outlineWidth)
+                }
             }
         }
         .contentShape(shape)

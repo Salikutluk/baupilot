@@ -10,6 +10,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.assertHasNoClickAction
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -33,6 +37,7 @@ import de.baupilot.designsystem.components.ProtocolDocumentShape
 import de.baupilot.designsystem.components.StatusChip
 import de.baupilot.designsystem.components.StatusChipColors
 import de.baupilot.designsystem.components.StatusChipSize
+import de.baupilot.designsystem.components.StepperTags
 import de.baupilot.designsystem.components.ValueStepper
 import de.baupilot.snapshot.NoopSnapshotHandler
 import de.baupilot.snapshot.baupilotPaparazzi
@@ -40,6 +45,8 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
 
 /** Geometry of the protocol parts, measured from the layout (px = dp x 3). */
 class ComponentMetricsEarlyTradesTest {
@@ -275,3 +282,61 @@ class ComponentMetricsEarlyTradesTest {
     }
 }
 
+/**
+ * R11 (docs/m5-offene-punkte.md): the 40 dp stepper buttons keep their 40 dp layout; Compose widens a `clickable`'s
+ * touch bounds to the 48 dp minimum without moving anything (it is not `minimumInteractiveComponentSize`).
+ */
+@RunWith(RobolectricTestRunner::class)
+class ValueStepperTouchTargetTest {
+    @get:Rule
+    val rule = createComposeRule()
+
+    @Test
+    fun stepperButtonsAre40WithA48TouchTarget() {
+        rule.setContent {
+            ValueStepper(
+                label = "Höhe", value = "1.260", onDecrement = {}, onIncrement = {},
+                tags = StepperTags("minus", "value", "plus"),
+            )
+        }
+        val density = rule.density.density
+        for (tag in listOf("minus", "plus")) {
+            val node = rule.onNodeWithTag(tag).fetchSemanticsNode()
+            assertEquals(tag, 40f, node.size.width / density, 0.5f)
+            assertEquals(tag, 40f, node.size.height / density, 0.5f)
+            assertTrue(tag, node.touchBoundsInRoot.width / density >= 48f - 0.5f)
+            assertTrue(tag, node.touchBoundsInRoot.height / density >= 48f - 0.5f)
+        }
+    }
+}
+
+/**
+ * R11: the protocol banner's PDF button is a placeholder without action (CLAUDE.md), so it exposes no click target
+ * today. If an action is attached, `clickable` sits before `heightIn(38)`, so the touch bounds grow to 48 dp while the
+ * layout stays 38 dp.
+ */
+@RunWith(RobolectricTestRunner::class)
+class ProtocolDocumentButtonTouchTargetTest {
+    @get:Rule
+    val rule = createComposeRule()
+
+    @Test
+    fun withAnActionTheTouchTargetIs48AndTheLayoutStays38() {
+        rule.setContent {
+            ProtocolDocumentButton("PDF", Tokens.okFg, onClick = {}, modifier = Modifier.testTag("pdf"))
+        }
+        val node = rule.onNodeWithTag("pdf").fetchSemanticsNode()
+        val density = rule.density.density
+        assertEquals(38f, node.size.height / density, 0.5f)
+        assertTrue(node.touchBoundsInRoot.height / density >= 48f - 0.5f)
+        assertTrue(node.touchBoundsInRoot.width / density >= 48f - 0.5f)
+    }
+
+    @Test
+    fun withoutAnActionThereIsNoClickTarget() {
+        rule.setContent {
+            ProtocolDocumentButton("PDF", Tokens.okFg, onClick = null, modifier = Modifier.testTag("pdf"))
+        }
+        rule.onNodeWithTag("pdf").assertHasNoClickAction()
+    }
+}
