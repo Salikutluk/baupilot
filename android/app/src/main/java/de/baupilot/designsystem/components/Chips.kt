@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
@@ -163,13 +164,16 @@ fun TagChip(label: String, style: TagChipStyle, modifier: Modifier = Modifier) {
     }
 }
 
+/** The check mark (U+2713) Roboto lacks: a label that carries it is drawn from a fallback font (AndMaRaum:91, "Nord \u2713"). */
+private const val TICK = "\u2713"
+
 /** State of an [ObjectChip] (AndSanBad:30). */
 enum class ObjectChipState { Done, Now, Open }
 
 /**
  * Object chip: `Done` is green with a check, `Now` is `secondaryContainer`, `Open` is outlined. It is a tab for
  * accessibility (`Role.Tab`, [selected] is the selected state, `Now` by default) and has no action. [showDoneIcon]
- * is false where the label carries its own tick (MaRaum walls, "Nord ✓").
+ * is false where the label carries its own tick (MaRaum walls, "Nord ✓"); such a label sits 1 dp lower.
  */
 @Composable
 fun ObjectChip(
@@ -204,7 +208,15 @@ fun ObjectChip(
         padding = PaddingValues(horizontal = 12.dp),
     ) {
         if (state == ObjectChipState.Done && showDoneIcon) Icon(BaupilotIcon.CheckW30, 16.dp, foreground.color())
-        BaupilotText(text = label, size = 14.sp, weight = 500, color = foreground)
+        BaupilotText(
+            text = label,
+            size = 14.sp,
+            weight = 500,
+            color = foreground,
+            // AndMaRaum:54,91: Chrome's line box grows for the fallback glyph of the "✓" in the label, which puts it 1 dp
+            // below the other chips' labels in the reference (same cause as SegmentedButtons:77-79). Layout offset only.
+            modifier = if (TICK in label) Modifier.offset(y = 1.dp) else Modifier,
+        )
     }
 }
 

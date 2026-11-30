@@ -15,6 +15,8 @@ import de.baupilot.designsystem.components.CaptionedActionBar
 import de.baupilot.designsystem.components.CountTile
 import de.baupilot.designsystem.components.FilledButton
 import de.baupilot.designsystem.components.FilledContainer
+import de.baupilot.designsystem.components.ObjectChip
+import de.baupilot.designsystem.components.ObjectChipState
 import de.baupilot.designsystem.components.BaupilotOutlinedTextArea
 import de.baupilot.designsystem.components.PhotoTile
 import de.baupilot.designsystem.components.PhotoTileKind
@@ -137,6 +139,42 @@ class ComponentMetricsSignOffTest {
         val selectedTop = lastLetterTop(bounds.left.toInt())
         val plainTop = lastLetterTop(bounds.left.toInt() + cellWidth)
         assertEquals(3, selectedTop - plainTop)
+    }
+
+    /**
+     * AndMaRaum:54,91: an object chip whose label carries the tick ("Nord \u2713") draws that label 1 dp (3 px) below a
+     * plain label's (Chrome's line box grows for the fallback glyph). Both chips read "Nord"; the first letter is
+     * compared, because the tick follows the word.
+     */
+    @Test
+    fun tickCarryingObjectChipLabelSits1dpLower() {
+        var tickBounds = androidx.compose.ui.geometry.Rect.Zero
+        var plainBounds = androidx.compose.ui.geometry.Rect.Zero
+        paparazzi.snapshot {
+            Row(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                ObjectChip(
+                    "Nord \u2713",
+                    ObjectChipState.Done,
+                    Modifier.onGloballyPositioned { tickBounds = it.boundsInRoot() },
+                    showDoneIcon = false,
+                )
+                ObjectChip(
+                    "Nord",
+                    ObjectChipState.Done,
+                    Modifier.onGloballyPositioned { plainBounds = it.boundsInRoot() },
+                    showDoneIcon = false,
+                )
+            }
+        }
+        val image = frames.image ?: error("no frame")
+        fun firstLetterTop(bounds: androidx.compose.ui.geometry.Rect): Int {
+            // The chip fill, sampled at mid height inside the 12 dp padding, clear of the rounded corners.
+            val background = image.getRGB(bounds.left.toInt() + 18, ((bounds.top + bounds.bottom) / 2).toInt())
+            val columns = (bounds.left.toInt() + 36) until (bounds.left.toInt() + 44)
+            return ((bounds.top.toInt() + 4) until (bounds.bottom.toInt() - 4))
+                .first { y -> columns.any { x -> image.getRGB(x, y) != background } }
+        }
+        assertEquals(3, firstLetterTop(tickBounds) - firstLetterTop(plainBounds))
     }
 
     @Test
