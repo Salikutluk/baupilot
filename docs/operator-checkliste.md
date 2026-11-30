@@ -4,7 +4,7 @@ Braucht Konten, Geräte oder Push-Rechte des Nutzers; in Agentenläufen nicht au
 
 Stand 29.11.2026. Jeder Schritt steht genau einmal hier; die älteren Abschnitte in den Berichten bleiben als Laufprotokoll und verweisen hierher. Spalte „Schließt“ nennt das Abnahmekriterium, das der Schritt belegt.
 
-D24 (Android) und D6 (iOS) sind **kein** Operator-Schritt mehr (übernommen, `docs/m8-abschluss-offene-punkte.md` D-P2). Einspruch gegen D-P2 → Rücknahme R31 (nur `RootActions` und die Parameter mit Vorgabewert; `docs/m8-android-offene-punkte.md`).
+D24 (Android) und D6 (iOS) sind **kein** Operator-Schritt mehr (übernommen, `docs/m8-abschluss-offene-punkte.md` D-P2). Einspruch gegen D-P2 → Rücknahme R31 (nur `RootActions` und die Parameter mit Vorgabewert; `docs/m8-android-offene-punkte.md`). Stand 30.11.2026: vom Nutzer bestätigt (Klarstellung „d24-confirmation“: D24 bleibt übernommen, die Ausnahme in CLAUDE.md bleibt), siehe `docs/m8-abschluss-nachpruefung.md`.
 
 ## Repo & CI
 

@@ -14,7 +14,7 @@ Step 0 wurde nicht als eigener Lauf ausgeführt (kein Voll-Baseline-Lauf, keine 
 | D-P1a | Der Pfeil ↑ (U+2191, `LegendRow`) bekommt keine Zusatzschrift. | Neue Schrift wäre ein neues Asset; zum Grünwerden nicht nötig. Kosmetische Lücke auf echten Geräten (Systemschrift-Fallback). |
 | D-P1b | Die 60 Galerie-Goldens wurden neu aufgenommen, erst nachdem die ganze Suite mit den alten Goldens grün war. | Siehe M7-Präzedenzfall; ein Golden mit einer nicht mehr ausgelieferten Schrift würde Toleranzbudget verbrauchen. |
 | D-P1c | `android/third_party/roboto/OFL.txt` ersetzt durch `LICENSE.txt` (Apache-2.0, selber Commit). | v2.137 ist Apache-2.0. |
-| D-P2 | D24 (Android) und D6 (iOS) sind übernommen, kein Codewechsel. `CLAUDE.md` bekommt eine Ausnahme-Zeile; beide M8-Berichte tragen eine Statuszeile. | Planer-Vorgabe, **keine neue ausdrückliche Bestätigung des Nutzers** für Android (für iOS bestätigte der Nutzer „wie Android D24“). Rücknahme R31 bleibt möglich. |
+| D-P2 | D24 (Android) und D6 (iOS) sind übernommen, kein Codewechsel. `CLAUDE.md` bekommt eine Ausnahme-Zeile; beide M8-Berichte tragen eine Statuszeile. | Planer-Vorgabe, **keine neue ausdrückliche Bestätigung des Nutzers** für Android (für iOS bestätigte der Nutzer „wie Android D24“). Rücknahme R31 bleibt möglich. Stand 30.11.2026: vom Nutzer bestätigt (Klarstellung „d24-confirmation“: D24 bleibt übernommen, die Ausnahme in CLAUDE.md bleibt), siehe `docs/m8-abschluss-nachpruefung.md`. |
 | D-P3 | Alle Operator-Schritte stehen einmal in `docs/operator-checkliste.md`; die alten Abschnitte verweisen dorthin. | Vorher sechs Dateien, die sich bei D24 widersprachen. |
 | D-P4 | Beide Zips per `git rm --cached` entfernt, `*.zip` in `.gitignore`; Dateien bleiben auf der Platte. | Antwort `m0-points-action`. |
 | D-P5 | Der Freeze-Befehl aus M0 Schritt 4 ist korrigiert (`-- baupilot/design baupilot/README.md design`). | Ausgabe jetzt genau die zwei `.DS_Store`-Löschungen. |
@@ -27,7 +27,7 @@ Step 0 wurde nicht als eigener Lauf ausgeführt (kein Voll-Baseline-Lauf, keine 
 - R8, R9, R21 bis R26 und R30 aus `docs/m8-android-offene-punkte.md` bleiben offen (nur Verweis).
 - Alle Operator-Schritte sind **nicht ausgeführt** (`docs/operator-checkliste.md`); kein Push, kein Tag-Push.
 - Die Historie enthält die zwei Zips weiter (34 MB); kein History-Rewrite.
-- D-P2 ist ein Planer-Standard, siehe oben.
+- D-P2 ist ein Planer-Standard, siehe oben. Stand 30.11.2026: vom Nutzer bestätigt (Klarstellung „d24-confirmation“: D24 bleibt übernommen, die Ausnahme in CLAUDE.md bleibt), siehe `docs/m8-abschluss-nachpruefung.md`.
 - Kein Voll-Baseline-Lauf (siehe Baseline). Kein iOS-`xcodebuild`-Lauf; I8 garantiert, dass iOS-Quellen unverändert sind.
 - Das rote-zuerst-Beobachten von `repo-hygiene.test.mjs` wurde nicht sichtbar protokolliert (Filter verdeckte die Ausgabe); die Rot-Phase der Schrifttests (2 von 4 rot) wurde beobachtet.
 
@@ -78,3 +78,5 @@ Hinweis: Zwei gleichzeitig laufende Gradle-Aufrufe im selben Projekt überschrei
 ### Abweichungen vom Plan
 
 Keine. Zusätzlich zu den Plan-Zeilen wurde in `docs/m8-android-offene-punkte.md` die Zeile D24 selbst auf „übernommen“ gesetzt, und die M0-Punkte 6, 7 und 11 tragen eine Statuszeile.
+
+Nachprüfung vom 30.11.2026: `docs/m8-abschluss-nachpruefung.md`.
