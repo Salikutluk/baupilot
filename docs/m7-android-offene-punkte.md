@@ -1,6 +1,6 @@
 # M7 Android · Offene Punkte
 
-Dieses Dokument ist das einzige Dokument des M7-Android-Umfangs (Plan D-R3). `README.md`, `docs/m7-offene-punkte.md`, `docs/m5-*` und `docs/m6-*` bleiben unverändert. Jede Zahl steht mit Quelle da: `build/m7/android/notes/*.md` (`step0.md`, `step2.md`, `step6-spike.md`, `levers.md`, `exit-table.md`, `large-text-*.md`), `reports/summary-android.{json,md}` oder ein in diesem Lauf erneut ausgeführter Befehl (benannt). Der Stand ist der Arbeitsbaum von Branch `worca-cc/implement-the-plan-47b609b7` (Basis `048cd7c`); die Schritte 0–9 liegen dort noch nicht als Commits vor (Quelle: `step2.md`, Hinweis zu p2t1/p2t2). Der Abschnitt „Verifikation“ trägt den Lauf von Step 11; der Abschnitt „Nachbesserung nach Review (Zyklus 2)“ am Ende nennt, was danach geändert wurde und gilt anstelle der älteren Zahlen.
+Dieses Dokument ist das einzige Dokument des M7-Android-Umfangs (Plan D-R3). `README.md`, `docs/m7-offene-punkte.md`, `docs/m5-*` und `docs/m6-*` bleiben unverändert. Jede Zahl steht mit Quelle da: `build/m7/android/notes/*.md` (`step0.md`, `step2.md`, `step6-spike.md`, `levers.md`, `exit-table.md`, `large-text-*.md`), `reports/summary-android.{json,md}` oder ein in diesem Lauf erneut ausgeführter Befehl (benannt). Der Stand ist der Arbeitsbaum von Branch `worca-cc/implement-the-plan-47b609b7` (Basis `048cd7c`); die Schritte 0–9 liegen dort noch nicht als Commits vor (Quelle: `step2.md`, Hinweis zu p2t1/p2t2). Der Abschnitt „Verifikation“ trägt den Lauf von Step 11; der Abschnitt „Nachbesserung nach Review (Zyklus 2)“ am Ende nennt, was danach geändert wurde und gilt anstelle der älteren Zahlen. **Der aktuelle Stand ist auf Branch `feat/implement-m7-android-offene-punkte-md` (Basis `3f02be1`) gemessen**; er steht im Abschnitt „Abschluss der offenen Punkte (Stand 30.11.2026)“ am Ende, und die Abschnitte darüber nennen ihn als „Stand jetzt“. Ältere Zahlen (Step 11, Hebel 9a) bleiben nur dort stehen, wo sie als Verlauf gekennzeichnet sind.
 
 ## Baseline
 
@@ -104,96 +104,96 @@ Aus dem Plan (§3), die Android-relevanten Entscheidungen der Vorlage v3 in Kurz
 Je Eintrag: Ursache, Ergebnis und was sie klären würde. Messwerte stehen im nächsten Abschnitt.
 
 - **R4 / R20 (offen, Kontrast und manueller Scanner-Lauf):** Der Fallback-Audit prüft keinen Farbkontrast; es wurde keine Regel dafür erfunden (D-R9, `step6-spike.md`). Ein Token-Kontrastproblem wäre maschinell unentdeckt. Der Accessibility-Scanner-Lauf auf einem Gerät kann nicht von einem Agenten erledigt werden; er steht als Operator-Checkliste unten. **Bekannte Lücke, bis ein Operator ihn ausgeführt hat.**
-- **R25 / AC1 (teilweise offen):** Von 68 Android-Snapshots sind 64 grün, 4 rot (EsBelegreife und FlBad, je hell und dunkel; 0.6343–0.6825 %); Quelle `reports/summary-android.json` (`totals`: 64 / 4 / 0). Baseline waren 12 grün (`step0.md`). Toleranz (0.5 %, `BaupilotPaparazzi.kt:11`) und Referenzen sind unverändert (I1, I2). Ursache und Hebel je rote Zeile stehen in der Tabelle unten.
+- **R25 / AC1 (erfüllt, Stand jetzt):** Von 68 Android-Snapshots sind 68 grün, 0 rot, 0 fehlen (`reports/summary-android.json`, `totals.android`: 68 / 0 / 0; `scripts/diff-report --all --platform android`, Exit 0, in diesem Lauf). EsBelegreife ist durch `TitleStyle.Detail` grün; FlBad ist durch die ganzen dp der Kachelspalten grün (`offByTwoPercent` hell 0.2218, dunkel 0.2008). Verlauf: nach Hebel 9a waren es 64 grün, 4 rot (0.6343–0.6825 %); nach Zyklus 2 laut Bericht 66 grün, 2 rot (FlBad hell 0.5866, dunkel 0.5764). Der Vergleichsbericht `docs/m8-android-offene-punkte.md` nennt für seinen Stand ebenfalls 66 von 68; auf `3f02be1` wurde das in diesem Lauf **nicht** reproduziert (siehe „Abschluss der offenen Punkte“, Befund 1). Toleranz (0.5 %, `BaupilotPaparazzi.kt:11`) und Referenzen sind unverändert (I1, I2). Baseline waren 12 grün (`step0.md`).
 - **R2 (Hebel behandelt):** `TextMotion.Animated` änderte Rendering und Metriken; D17 war erfüllt, der Hebel wurde behalten (`levers.md`, Abschnitt 9a). Die Metrik-Tests (M3 `wholeDpWidth`, M6 D14) blieben grün, nichts wurde neu abgeleitet. Die Galerie-Goldens (60 Dateien unter `android/app/src/test/goldens/`) wurden neu aufgenommen, vorher angesehen: gleiche Größe, nur Glyphkanten, keine Box-, Abstands- oder Farbänderung; `*Gallery*SnapshotTest` danach grün (`levers.md`).
 - **R3 (eingetreten, Fallback):** ATF läuft unter Robolectric nicht belastbar (Abschnitt „Audit“).
 - **R13 (bekannte Schwäche):** Ein wirkungsloser Koordinaten-Tipp kann nicht beweisen, dass er die Kachel 3 getroffen hat; `tapTile` prüft nur, dass sich `StateDescription` und Screen-Menge nicht ändern.
-- **R-f / Large Text (bekannte Lücke):** `LargeFontLayoutTest[DokViewer]` ist rot (19 Befunde im festen Seitenraster der Dokumentvorschau, `DocumentPreview.kt`); siehe „Large-text review“. Nach Hebel 9a kam `LargeFontLayoutTest[Dokumente]` hinzu (beabsichtigte Ellipse, aber noch kein Allowlist-Eintrag; `levers.md`, „Neuer Fund“). Stand der Gesamtsuite nach 9a: 733 Tests, 6 rot (`levers.md`).
-- **Step 9b (nach Review nachgeholt):** EsBelegreife-Titel 22 sp → 20 sp (`TitleStyle.Detail`, `AndEsBelegreife.dc.html:22`) und FlBad-Fliesenspalten auf ganze dp gerastert (`TileGrid.kt`, `AndFlBad.dc.html:51`); Messung in „Nachbesserung nach Review (Zyklus 2)“. Der Stand der Tabellen darüber ist der von Step 11.
+- **R-f / Large Text (geschlossen):** `LargeFontLayoutTest` ist 34 von 34 grün (`*LargeFont*` 72 / 0 in diesem Lauf). Dokumente: Eintrag in `LargeFontAllowlist.ellipsis` (`documents.row.title`, `AndDokumente.dc.html:53`). DokViewer: Entscheidung „festes Seitenraster 250 × 320 dp, Papiervorschau bei Schriftskala 1, `fixedGeometryGaps` höchstens 1.00 dp, nur Höhe“ (Nutzerentscheidung; die Papiervorschau wächst nicht mit der Schrift). Beide Einträge prüft `LargeFontAllowlist.unmatched` auf Veralten (ein Eintrag ohne Überlauf macht den Screen-Test rot). Verlauf: Stand nach 9a war `[DokViewer]` mit 19 Befunden und `[Dokumente]` rot; 733 Tests, 6 rot (`levers.md`).
+- **Step 9b (erledigt):** EsBelegreife-Titel 22 sp → 20 sp (`TitleStyle.Detail`, `AndEsBelegreife.dc.html:22`, gepinnt von `M7ClosedItemsTest.esBelegreifeTitleIs20sp`) und FlBad-Fliesenspalten auf ganze dp gerastert (`TileGrid.kt`, `AndFlBad.dc.html:51`, gepinnt von `ComponentMetricsLaterTradesTest.tileGridColumnsSitOnWholeDpEdgesAndTheGridIs156Tall`). Beide Änderungen kamen mit Commit `37e43f0` in den Baum; die Messung dieses Laufs steht in „Abschluss der offenen Punkte“.
 - **R1 (bekannt, Rest):** Glyphen-Raster (Layoutlib gegen Skia, M2 R11) bleibt Teil der vier roten Zeilen; die Bildband-Zerlegung in `levers.md` zeigt die Anteile.
 
 ## Messwerte der 68 Android-Snapshots
 
-Quellen: `reports/summary-android.json` (Lauf nach 9a, `diff-report --all --platform android`, Exit 0 gegen `build/m7/android/after-9a/summary.json`), `reports/summary-android.md`, `build/m7/android/notes/exit-table.md`, `build/m7/android/notes/levers.md`. „Testwert“ ist bei roten Zeilen der Paparazzi-`value`, bei grünen `offByTwoPercent` (Grenze 0.5). „Diff %“ ist die Spalte aus `diff-report` (exakt abweichende Pixel, ohne Toleranz; nur untereinander vergleichbar). „Lagenanteil“ ist `positionShare`. Grüne Zeilen brauchen keine Ursachenklasse („–“). Die Tabelle ist aus den Berichten erzeugt, nicht abgeschrieben.
+Quellen: `reports/summary-android.json` (Stand jetzt: `scripts/diff-report --all --platform android` in diesem Lauf auf Branch `feat/implement-m7-android-offene-punkte-md`, Basis `3f02be1`, Exit 0; die Tabelle ist daraus neu erzeugt), `build/m7/android/notes/exit-table.md` und `build/m7/android/notes/levers.md` (Verlauf bis Step 11; im frischen Worktree nicht vorhanden). „Testwert“ ist bei roten Zeilen der Paparazzi-`value`, bei grünen `offByTwoPercent` (Grenze 0.5). „Diff %“ ist die Spalte aus `diff-report` (exakt abweichende Pixel, ohne Toleranz; nur untereinander vergleichbar). „Lagenanteil“ ist `positionShare`. Grüne Zeilen brauchen keine Ursachenklasse („–“). Die Tabelle ist aus den Berichten erzeugt, nicht abgeschrieben.
 
-Summe: 68 Zeilen, 64 grün, 4 rot (`exit-table.md`, `summary-android.json`). Summe `offByTwoPercent`: Baseline 44.2457, nach 9a 18.1061 (`levers.md`; letztere Zahl in diesem Lauf aus `summary-android.json` mit `jq` nachgerechnet: 18.106137…). Keine Zeile wurde schlechter (`levers.md`).
+Summe: 68 Zeilen, 68 grün, 0 rot, 0 fehlt (`summary-android.json`, `totals`). Summe `offByTwoPercent`: Baseline 44.2457 (Step 2), nach 9a 18.1061 (`levers.md`), Stand jetzt 10.3886 (in diesem Lauf aus `summary-android.json` mit `python3` gerechnet: 10.388584…). Der größte Einzelwert ist SanGefaelle hell mit 0.3292; der Rand zur Toleranz 0.5 ist bei jeder Zeile positiv. Die Werte der Zeilen unten sind niedriger als die aus Step 11, weil seitdem `37e43f0` (und die folgenden Meilensteine) im Baum liegen; die Zahlen von 9a stehen im Absatz „Hebel 9a“.
 
 | Nr | Screen | Modus | Testwert % | ✓/✗ | Diff % | Lagenanteil | Ursachenklasse | Versuchte Hebel |
 |---|---|---|---|---|---|---|---|---|
-| 1 | Login | dark | 0.2215 | ✓ | 1.5806 | 0.0000 | – | – |
-| 1 | Login | light | 0.2373 | ✓ | 1.5889 | 0.0000 | – | – |
-| 2 | Home | dark | 0.2637 | ✓ | 1.8581 | 0.1021 | – | – |
-| 2 | Home | light | 0.2872 | ✓ | 1.8554 | 0.0929 | – | – |
-| 3 | Zeitplan | dark | 0.2382 | ✓ | 1.5998 | 0.2096 | – | – |
-| 3 | Zeitplan | light | 0.2730 | ✓ | 1.5939 | 0.2147 | – | – |
-| 4 | Profil | dark | 0.1654 | ✓ | 1.5814 | 0.1232 | – | – |
-| 4 | Profil | light | 0.1811 | ✓ | 1.5807 | 0.1103 | – | – |
-| 5 | Gewerk | dark | 0.1661 | ✓ | 1.4122 | 0.0000 | – | – |
-| 5 | Gewerk | light | 0.1830 | ✓ | 1.4142 | 0.0000 | – | – |
-| 6 | Dokumente | dark | 0.2265 | ✓ | 2.1309 | 0.0000 | – | – |
-| 6 | Dokumente | light | 0.2496 | ✓ | 2.2275 | 0.0000 | – | – |
-| 7 | DokViewer | dark | 0.1555 | ✓ | 1.3001 | 0.0000 | – | – |
-| 7 | DokViewer | light | 0.1603 | ✓ | 1.2984 | 0.0000 | – | – |
-| 8 | Vergleich | dark | 0.1564 | ✓ | 1.7669 | 0.0000 | – | – |
-| 8 | Vergleich | light | 0.1904 | ✓ | 1.7826 | 0.0000 | – | – |
-| 9 | Mitteilungen | dark | 0.1625 | ✓ | 1.5523 | 0.0000 | – | – |
-| 9 | Mitteilungen | light | 0.1764 | ✓ | 1.5622 | 0.0000 | – | – |
-| 10 | AbnGewerke | dark | 0.2030 | ✓ | 2.1297 | 0.0000 | – | – |
-| 10 | AbnGewerke | light | 0.2209 | ✓ | 2.1201 | 0.0000 | – | – |
-| 11 | AbnElemente | dark | 0.2541 | ✓ | 1.8226 | 0.0000 | – | – |
-| 11 | AbnElemente | light | 0.2734 | ✓ | 1.8277 | 0.0000 | – | – |
-| 12 | AbnPruefung | dark | 0.2554 | ✓ | 2.3151 | 0.0000 | – | – |
-| 12 | AbnPruefung | light | 0.2708 | ✓ | 2.3161 | 0.0000 | – | – |
-| 13 | AbnMangel | dark | 0.2836 | ✓ | 1.6423 | 0.1300 | – | – |
-| 13 | AbnMangel | light | 0.3173 | ✓ | 1.6377 | 0.1287 | – | – |
-| 14 | AbnSignatur | dark | 0.2638 | ✓ | 1.7555 | 0.0213 | – | – |
-| 14 | AbnSignatur | light | 0.2747 | ✓ | 1.7594 | 0.0199 | – | – |
-| 15 | AbnMaengel | dark | 0.2113 | ✓ | 1.5969 | 0.0000 | – | – |
-| 15 | AbnMaengel | light | 0.2323 | ✓ | 1.6028 | 0.0000 | – | – |
-| 16 | Erd | dark | 0.2989 | ✓ | 2.2820 | 0.0000 | – | – |
-| 16 | Erd | light | 0.3307 | ✓ | 2.2853 | 0.0000 | – | – |
-| 17 | Rohbau | dark | 0.2847 | ✓ | 2.2243 | 0.0000 | – | – |
-| 17 | Rohbau | light | 0.3098 | ✓ | 2.2303 | 0.0000 | – | – |
-| 18 | RohbauMasse | dark | 0.2302 | ✓ | 1.8430 | 0.0000 | – | – |
-| 18 | RohbauMasse | light | 0.2590 | ✓ | 1.8490 | 0.0000 | – | – |
-| 19 | Zimmerer | dark | 0.2639 | ✓ | 2.0848 | 0.0000 | – | – |
-| 19 | Zimmerer | light | 0.2938 | ✓ | 2.0868 | 0.0000 | – | – |
-| 20 | ElUebersicht | dark | 0.1787 | ✓ | 1.9389 | 0.0000 | – | – |
-| 20 | ElUebersicht | light | 0.1987 | ✓ | 1.9357 | 0.0000 | – | – |
-| 21 | ElRaum | dark | 0.3217 | ✓ | 2.4168 | 0.0412 | – | – |
-| 21 | ElRaum | light | 0.3457 | ✓ | 2.4116 | 0.0458 | – | – |
-| 22 | ElVerteiler | dark | 0.2877 | ✓ | 2.2802 | 0.0000 | – | – |
-| 22 | ElVerteiler | light | 0.3107 | ✓ | 2.2766 | 0.0000 | – | – |
-| 23 | ElRauchmelder | dark | 0.2241 | ✓ | 1.7904 | 0.0043 | – | – |
-| 23 | ElRauchmelder | light | 0.2603 | ✓ | 1.7962 | 0.0076 | – | – |
-| 24 | SanUebersicht | dark | 0.2043 | ✓ | 2.1805 | 0.0000 | – | – |
-| 24 | SanUebersicht | light | 0.2225 | ✓ | 2.1857 | 0.0000 | – | – |
-| 25 | SanGefaelle | dark | 0.4015 | ✓ | 2.0680 | 0.1766 | – | – |
-| 25 | SanGefaelle | light | 0.4272 | ✓ | 2.0961 | 0.1819 | – | – |
-| 26 | SanDruck | dark | 0.2240 | ✓ | 1.6625 | 0.0169 | – | – |
-| 26 | SanDruck | light | 0.2416 | ✓ | 1.6628 | 0.0159 | – | – |
-| 27 | SanBad | dark | 0.2306 | ✓ | 2.2273 | 0.0000 | – | – |
-| 27 | SanBad | light | 0.2441 | ✓ | 2.2335 | 0.0000 | – | – |
-| 28 | EsUebersicht | dark | 0.1951 | ✓ | 2.0759 | 0.0000 | – | – |
-| 28 | EsUebersicht | light | 0.2199 | ✓ | 2.0850 | 0.0000 | – | – |
-| 29 | EsEbenheit | dark | 0.2079 | ✓ | 1.5088 | 0.0000 | – | – |
-| 29 | EsEbenheit | light | 0.2172 | ✓ | 1.5142 | 0.0000 | – | – |
-| 30 | EsBelegreife | dark | 0.6466 | ✗ | 2.6531 | 0.0353 | Layout BaupilotTopAppBar (Titel 22 sp statt 20 px, AndEsBelegreife.dc.html:22) + Glyphen-Raster (R1) | 9a TextMotion.Animated (behalten): 0.9359 → 0.6466; 9b: keiner (Zeile > 0.55, außerhalb Aufgabenumfang) |
-| 30 | EsBelegreife | light | 0.6825 | ✗ | 2.6556 | 0.0333 | Layout BaupilotTopAppBar (Titel 22 sp statt 20 px, AndEsBelegreife.dc.html:22) + Glyphen-Raster (R1) | 9a TextMotion.Animated (behalten): 0.9740 → 0.6825; 9b: keiner (Zeile > 0.55, außerhalb Aufgabenumfang) |
-| 31 | FlUebersicht | dark | 0.1745 | ✓ | 1.8021 | 0.0000 | – | – |
-| 31 | FlUebersicht | light | 0.1974 | ✓ | 1.7999 | 0.0000 | – | – |
-| 32 | FlBad | dark | 0.6343 | ✗ | 2.7486 | 0.0000 | Umbruch (Absatz „…leicht auf jede“ bricht vor „jede“) + Layout SocketGrid (8×1fr-Spalten, Beobachtung am Panel: Spalten 1–3 px versetzt, AndFlBad.dc.html:51) + Glyphen-Raster (R1) | 9a TextMotion.Animated (behalten): 0.8712 → 0.6343; 9b: keiner (Zeile > 0.55, außerhalb Aufgabenumfang) |
-| 32 | FlBad | light | 0.6622 | ✗ | 2.7504 | 0.0000 | Umbruch (Absatz „…leicht auf jede“ bricht vor „jede“) + Layout SocketGrid (8×1fr-Spalten, Beobachtung am Panel: Spalten 1–3 px versetzt, AndFlBad.dc.html:51) + Glyphen-Raster (R1) | 9a TextMotion.Animated (behalten): 0.8972 → 0.6622; 9b: keiner (Zeile > 0.55, außerhalb Aufgabenumfang) |
-| 33 | MaUebersicht | dark | 0.1456 | ✓ | 1.4206 | 0.0000 | – | – |
-| 33 | MaUebersicht | light | 0.1499 | ✓ | 1.4110 | 0.0000 | – | – |
-| 34 | MaRaum | dark | 0.3023 | ✓ | 3.4010 | 0.0108 | – | – |
-| 34 | MaRaum | light | 0.3219 | ✓ | 3.3971 | 0.0371 | – | – |
+| 1 | Login | dark | 0.0830 | ✓ | 1.3478 | 0.0000 | – | – |
+| 1 | Login | light | 0.1032 | ✓ | 1.3607 | 0.0000 | – | – |
+| 2 | Home | dark | 0.1903 | ✓ | 1.7283 | 0.1940 | – | – |
+| 2 | Home | light | 0.2171 | ✓ | 1.7283 | 0.1666 | – | – |
+| 3 | Zeitplan | dark | 0.1937 | ✓ | 1.5184 | 0.3007 | – | – |
+| 3 | Zeitplan | light | 0.2313 | ✓ | 1.5148 | 0.2792 | – | – |
+| 4 | Profil | dark | 0.1059 | ✓ | 1.4701 | 0.2079 | – | – |
+| 4 | Profil | light | 0.1292 | ✓ | 1.4772 | 0.1621 | – | – |
+| 5 | Gewerk | dark | 0.1118 | ✓ | 1.3170 | 0.0000 | – | – |
+| 5 | Gewerk | light | 0.1324 | ✓ | 1.3240 | 0.0000 | – | – |
+| 6 | Dokumente | dark | 0.1437 | ✓ | 1.9723 | 0.0000 | – | – |
+| 6 | Dokumente | light | 0.1752 | ✓ | 2.0785 | 0.0000 | – | – |
+| 7 | DokViewer | dark | 0.1165 | ✓ | 1.2223 | 0.0000 | – | – |
+| 7 | DokViewer | light | 0.1239 | ✓ | 1.2231 | 0.0000 | – | – |
+| 8 | Vergleich | dark | 0.0659 | ✓ | 1.5866 | 0.0000 | – | – |
+| 8 | Vergleich | light | 0.1001 | ✓ | 1.6016 | 0.0000 | – | – |
+| 9 | Mitteilungen | dark | 0.0473 | ✓ | 1.3439 | 0.0000 | – | – |
+| 9 | Mitteilungen | light | 0.0667 | ✓ | 1.3589 | 0.0000 | – | – |
+| 10 | AbnGewerke | dark | 0.1049 | ✓ | 1.9445 | 0.0000 | – | – |
+| 10 | AbnGewerke | light | 0.1307 | ✓ | 1.9423 | 0.0000 | – | – |
+| 11 | AbnElemente | dark | 0.2160 | ✓ | 1.7869 | 0.0000 | – | – |
+| 11 | AbnElemente | light | 0.2436 | ✓ | 1.8842 | 0.0000 | – | – |
+| 12 | AbnPruefung | dark | 0.1489 | ✓ | 2.1253 | 0.0000 | – | – |
+| 12 | AbnPruefung | light | 0.1723 | ✓ | 2.1278 | 0.0000 | – | – |
+| 13 | AbnMangel | dark | 0.1971 | ✓ | 1.4802 | 0.2544 | – | – |
+| 13 | AbnMangel | light | 0.2307 | ✓ | 1.4815 | 0.2287 | – | – |
+| 14 | AbnSignatur | dark | 0.2204 | ✓ | 1.6701 | 0.0274 | – | – |
+| 14 | AbnSignatur | light | 0.2370 | ✓ | 1.6741 | 0.0250 | – | – |
+| 15 | AbnMaengel | dark | 0.1378 | ✓ | 1.4622 | 0.0000 | – | – |
+| 15 | AbnMaengel | light | 0.1620 | ✓ | 1.4647 | 0.0000 | – | – |
+| 16 | Erd | dark | 0.1788 | ✓ | 2.0744 | 0.0000 | – | – |
+| 16 | Erd | light | 0.2181 | ✓ | 2.0819 | 0.0000 | – | – |
+| 17 | Rohbau | dark | 0.1438 | ✓ | 1.9853 | 0.0000 | – | – |
+| 17 | Rohbau | light | 0.1785 | ✓ | 2.0017 | 0.0000 | – | – |
+| 18 | RohbauMasse | dark | 0.0810 | ✓ | 1.4606 | 0.0000 | – | – |
+| 18 | RohbauMasse | light | 0.1015 | ✓ | 1.4721 | 0.0000 | – | – |
+| 19 | Zimmerer | dark | 0.1493 | ✓ | 1.8866 | 0.0000 | – | – |
+| 19 | Zimmerer | light | 0.1865 | ✓ | 1.8944 | 0.0000 | – | – |
+| 20 | ElUebersicht | dark | 0.0661 | ✓ | 1.7383 | 0.0000 | – | – |
+| 20 | ElUebersicht | light | 0.0939 | ✓ | 1.7384 | 0.0000 | – | – |
+| 21 | ElRaum | dark | 0.1835 | ✓ | 2.1548 | 0.0678 | – | – |
+| 21 | ElRaum | light | 0.2161 | ✓ | 2.1593 | 0.0699 | – | – |
+| 22 | ElVerteiler | dark | 0.1492 | ✓ | 2.0288 | 0.0162 | – | – |
+| 22 | ElVerteiler | light | 0.1785 | ✓ | 2.0452 | 0.0226 | – | – |
+| 23 | ElRauchmelder | dark | 0.1228 | ✓ | 1.6055 | 0.0000 | – | – |
+| 23 | ElRauchmelder | light | 0.1631 | ✓ | 1.6168 | 0.0066 | – | – |
+| 24 | SanUebersicht | dark | 0.0799 | ✓ | 1.9442 | 0.0000 | – | – |
+| 24 | SanUebersicht | light | 0.1096 | ✓ | 1.9577 | 0.0000 | – | – |
+| 25 | SanGefaelle | dark | 0.3001 | ✓ | 1.8807 | 0.2477 | – | – |
+| 25 | SanGefaelle | light | 0.3292 | ✓ | 1.9146 | 0.2457 | – | – |
+| 26 | SanDruck | dark | 0.1450 | ✓ | 1.5260 | 0.0361 | – | – |
+| 26 | SanDruck | light | 0.1686 | ✓ | 1.5291 | 0.0296 | – | – |
+| 27 | SanBad | dark | 0.1189 | ✓ | 2.0264 | 0.0000 | – | – |
+| 27 | SanBad | light | 0.1449 | ✓ | 2.0301 | 0.0000 | – | – |
+| 28 | EsUebersicht | dark | 0.0872 | ✓ | 1.8563 | 0.0000 | – | – |
+| 28 | EsUebersicht | light | 0.1201 | ✓ | 1.8793 | 0.0000 | – | – |
+| 29 | EsEbenheit | dark | 0.1363 | ✓ | 1.3731 | 0.0015 | – | – |
+| 29 | EsEbenheit | light | 0.1489 | ✓ | 1.3815 | 0.0004 | – | – |
+| 30 | EsBelegreife | dark | 0.1867 | ✓ | 2.0211 | 0.0000 | – | 9a (behalten); 9b `TitleStyle.Detail` (behalten) |
+| 30 | EsBelegreife | light | 0.2155 | ✓ | 2.0301 | 0.0000 | – | 9a (behalten); 9b `TitleStyle.Detail` (behalten) |
+| 31 | FlUebersicht | dark | 0.0843 | ✓ | 1.6223 | 0.0000 | – | – |
+| 31 | FlUebersicht | light | 0.1150 | ✓ | 1.6307 | 0.0000 | – | – |
+| 32 | FlBad | dark | 0.2008 | ✓ | 1.8635 | 0.0000 | – | 9a (behalten); 9b `TileGrid` ganze dp (behalten) |
+| 32 | FlBad | light | 0.2218 | ✓ | 1.8723 | 0.0000 | – | 9a (behalten); 9b `TileGrid` ganze dp (behalten) |
+| 33 | MaUebersicht | dark | 0.0823 | ✓ | 1.2974 | 0.0000 | – | – |
+| 33 | MaUebersicht | light | 0.0938 | ✓ | 1.2960 | 0.0000 | – | – |
+| 34 | MaRaum | dark | 0.1630 | ✓ | 3.1357 | 0.0315 | – | – |
+| 34 | MaRaum | light | 0.1873 | ✓ | 3.1385 | 0.0738 | – | – |
 
-**Hebel 9a (`levers.md`):** `TextMotion.Animated` in `Typography.kt` (zentraler `BaupilotText`-`TextStyle`), `TextField.kt`, `SearchBar.kt`, `TextArea.kt`; kein Maß, keine Dimension geändert. Grüne Snapshots 12 → 64; rote 56 → 4 (EsBelegreife 0.9359 → 0.6466 dunkel, 0.9740 → 0.6825 hell; FlBad 0.8712 → 0.6343 dunkel, 0.8972 → 0.6622 hell). Ein Kontrolllauf ohne Hebel auf demselben Baum ergab 12 grün / 56 rot und `diff-report` Exit 0: die Verbesserung stammt vom Hebel. **Versucht und verworfen:** nichts (9b hat keinen Hebel ausprobiert).
+**Hebel 9a (`levers.md`):** `TextMotion.Animated` in `Typography.kt` (zentraler `BaupilotText`-`TextStyle`), `TextField.kt`, `SearchBar.kt`, `TextArea.kt`; kein Maß, keine Dimension geändert. Grüne Snapshots 12 → 64 (Verlauf, Stand nach 9a); rote 56 → 4 (EsBelegreife 0.9359 → 0.6466 dunkel, 0.9740 → 0.6825 hell; FlBad 0.8712 → 0.6343 dunkel, 0.8972 → 0.6622 hell). Ein Kontrolllauf ohne Hebel auf demselben Baum ergab 12 grün / 56 rot und `diff-report` Exit 0: die Verbesserung stammt vom Hebel. **Versucht und verworfen:** nichts. **Hebel 9b (behalten):** `TitleStyle.Detail` für EsBelegreife (`EsBelegreifeScreen.kt:50`) und ganze-dp-Spalten in `TileGrid` (`TileGrid.kt`, `Layout` mit `floor(k·(Spur+Abstand)+0.5)`); Stand jetzt beide Screens grün (nach `offByTwoPercent` EsBelegreife hell 0.2155, dunkel 0.1867; FlBad hell 0.2218, dunkel 0.2008).
 
-**Befunde an den roten Zeilen** (`levers.md`, Anteil am Testwert je Bildband; nur gemessen, nicht behoben, weil über 0.55 %):
+**Befunde an den damals roten Zeilen (Verlauf, Stand nach 9a; `levers.md`, Anteil am Testwert je Bildband).** Behoben durch 9b, siehe oben:
 
-- *EsBelegreife hell (0.6825):* Band y 0–330 trägt 0.3589. Der Titel „Aufheizen & Belegreife“ ist im Ist etwa 10 % breiter (≈ 220 dp statt ≈ 200 dp): `EsBelegreifeScreen.kt:44` nutzt den Default `TitleStyle.Large` (22 sp), der Prototyp hat `font-size: 20px` (`AndEsBelegreife.dc.html:22`). `TitleStyle.Detail` (20 sp) existiert und wird von MaUebersicht, SanGefaelle, SanBad genutzt. Empfehlung Folgeschritt: `titleStyle = TitleStyle.Detail` mit Kommentar `// AndEsBelegreife.dc.html:22`.
+- *EsBelegreife hell (0.6825):* Band y 0–330 trägt 0.3589. Der Titel „Aufheizen & Belegreife“ ist im Ist etwa 10 % breiter (≈ 220 dp statt ≈ 200 dp): `EsBelegreifeScreen.kt:44` nutzt den Default `TitleStyle.Large` (22 sp), der Prototyp hat `font-size: 20px` (`AndEsBelegreife.dc.html:22`). `TitleStyle.Detail` (20 sp) existiert und wird von MaUebersicht, SanGefaelle, SanBad genutzt. Behoben: `titleStyle = TitleStyle.Detail` mit Kommentar `// AndEsBelegreife.dc.html:22`.
 - *FlBad hell (0.6622):* Band y 300–1200 trägt 0.5257. Der Absatz „Mit dem Griff eines Schraubendrehers leicht auf jede Bodenfliese …“ bricht im Ist vor „jede“, in der Referenz danach; die 8 Fliesenspalten (`AndFlBad.dc.html:51`, `repeat(8, minmax(0,1fr))`, Abstand 4, Padding 8) liegen 1–3 px versetzt (Beobachtung am Panel, nicht gemessen); „↑ Wand mit Dusche“ nutzt ein anderes Pfeilglyph (R1).
 - Dunkel-Zeilen zeigen dasselbe Muster, nicht einzeln zerlegt.
 
@@ -203,7 +203,7 @@ Summe: 68 Zeilen, 64 grün, 4 rot (`exit-table.md`, `summary-android.json`). Sum
 
 Skalierung 1.3. Sammler: Robolectric `GraphicsMode.NATIVE` (`@Config(fontScale = 1.3f, qualifiers = "w411dp-h3000dp")`); er misst Text, der Paparazzi-Sammler als Rückfall war nicht nötig. Paparazzi läuft die parametrisierte `LargeFontRenderTest` unter `forkEvery = 1` (R14), `LargeFontSnapshotTests.kt` wurde nicht angelegt; Ausgabe `build/snapshots/android-large/<Name>_130.png`, 34 Dateien. Quelle: `build/m7/android/notes/large-text-sites.md`.
 
-Ausgangslage (`large-text-sites.md`): `LargeFontLayoutTest` 34 Tests, 23 rot, 11 grün; `LargeFontRenderTest` 34 Tests, 0 rot; die Allowlist war leer. Nach Step 8 (`large-text-heights.md`): 33 von 34 grün, nur DokViewer rot. Nach Hebel 9a (`levers.md`): zusätzlich `[Dokumente]` rot, also 32 von 34 grün (zwei offene Zeilen).
+Ausgangslage (`large-text-sites.md`): `LargeFontLayoutTest` 34 Tests, 23 rot, 11 grün; `LargeFontRenderTest` 34 Tests, 0 rot; die Allowlist war leer. Nach Step 8 (`large-text-heights.md`): 33 von 34 grün, nur DokViewer rot. Nach Hebel 9a (`levers.md`): zusätzlich `[Dokumente]` rot, also 32 von 34 grün (zwei offene Zeilen). **Stand jetzt: 34 von 34 grün** (`*LargeFont*` 72 Tests, 0 rot, in diesem Lauf; `LargeFontLayoutTest` 34, `LargeFontRenderTest` 34, `LargeFontLineBoxTest` 4).
 
 **Sichtprüfung der 34 Screens** (`build/m7/android/notes/large-text-review.md`; PNGs `build/snapshots/android-large/<Name>_130.png`). Gemeinsam bei allen Tab-Screens: „Dokumente“ in der unteren Navigation bricht in „Dokument / e“ (Beschriftung passt nicht in die Tab-Breite); bleibt, keine Überlappung.
 
@@ -246,7 +246,7 @@ Ausgangslage (`large-text-sites.md`): `LargeFontLayoutTest` 34 Tests, 23 rot, 11
 
 ### Entscheidungen je `.height`-Stelle (`build/m7/android/notes/large-text-heights.md`)
 
-Klassen: 28 Stellen umgebaut, 7 gelistete Stellen plus Nicht-Text-Höhen fest gelassen, 1 Allowlist-Eintrag, 1 Lücke (DokViewer-Seitenraster).
+Klassen: 28 Stellen umgebaut, 7 gelistete Stellen plus Nicht-Text-Höhen fest gelassen, 1 Allowlist-Eintrag, 1 akzeptierte Lücke (`fixedGeometryGaps`, DokViewer-Seitenraster).
 
 **Ursache, die nicht in der Stellenliste stand (`Typography.kt`):** Alle 22 „Überlappungs“-Befunde (Titel × Untertitel in `TopAppBar`, Zeilentitel × Untertitel in den Screens) kamen nicht von festen Höhen. `TopAppBar.kt:183` auf `heightIn(min)` zu stellen änderte nichts. Gemessen: Der Textknoten eines `BaupilotText` liegt durch `robotoLineBox` / `cssLineHeightBaseline` `shift` px (Grundlinie − erste) ober- bzw. unterhalb seines äußeren Layoutkastens; `boundsInRoot` ragt dadurch 1–2 px in die Zeile darüber (Home: Titel 38..70, Untertitel 69..89; Vergleich: Titel 41..70, Untertitel 68..88 bei Dichte 1). Korrektur: Oberhalb von `fontScale` 1.05 (die Schwelle `LARGE_FONT_SCALE`, die die Zeilenkasten-Rechnung schon nutzt) sind Beschnitt und Grundlinienversatz aus; bei Skala ≤ 1.05 ist der Pfad byteidentisch. Galerie und Gate bei Skala 1 unverändert. Abweichung von Plan Step 8.3 (dort: `ceil(value/size × size.sp.toPx())` oberhalb 1.05): oberhalb der Schwelle sind Beschnitt und Grundlinienversatz aus (`excess = 0`, `shift = 0`), der `ceil`-Zweig von `lineBoxValuePx` wirkt im Layout nicht und läuft nur im Test. `LargeFontLineBoxTest` (4 Tests: `lineBoxMatchesComposeLineHeightAt130`, `baselineMatchesComposeAt130`, `helpersUnchangedAtScale1`, `helpersUnchangedAt104`).
 
@@ -280,9 +280,9 @@ Klassen: 28 Stellen umgebaut, 7 gelistete Stellen plus Nicht-Text-Höhen fest ge
 
 **Allowlist (1):** `LargeFontAllowlist.ellipsis`: `Zeitplan` / Tag `schedule.row.name` / `AndZeitplan.dc.html:57` (`white-space: nowrap; overflow: hidden; text-overflow: ellipsis`). Bei 1.3 werden „Fenster & Türen“ und „Sanitär & Heizung“ in der 118-dp-Namensspalte zu „Fenster & Tür…“ / „Sanitär & Heiz…“ (PNG geprüft). Die Diagrammzeilen selbst bleiben im `ROW_PITCH`; 33 dp Inhalt fassen eine 13 sp × 1.3-Zeile (≈ 17 dp).
 
-**Lücke DokViewer (Stand Step 8; im Zyklus 2 gemessen und in `fixedGeometryGaps` geführt, siehe Nachbesserung).** `DocumentPreview.kt`, festes Seitenraster 250 × 320 dp, 7-sp-Text bei Zeilenhöhe 1.35: 19 Überläufe bei 1.3 (Absender-Adresse, Angebotskopf Zeile 2, Positionen 1–5, Positionstexte, Preise, „Gesamt brutto“, Summe). Geschätzt aus den Zeilenkästen (**nicht** vom Test gemessen, der meldet nur die Achse): 7-sp-Zeile 9.45 dp → ≈ 12.3 dp bei 1.3; Kopfblock 24 → ≈ 32 dp; Summenzeile 18 → ≈ 22 dp. Das PNG zeigt Adresse, Angebotskopf Zeile 2 und Positionstexte unten angeschnitten. Die Behebung braucht die Entscheidung, ob eine Papiervorschau mit der Schrift skaliert; die Aufgabe hielt das Raster fest.
+**Lücke DokViewer (Stand Step 8; entschieden und akzeptiert, siehe unten und Nachbesserung).** `DocumentPreview.kt`, festes Seitenraster 250 × 320 dp, 7-sp-Text bei Zeilenhöhe 1.35: 19 Überläufe bei 1.3 (Absender-Adresse, Angebotskopf Zeile 2, Positionen 1–5, Positionstexte, Preise, „Gesamt brutto“, Summe). Geschätzt aus den Zeilenkästen (**nicht** vom Test gemessen, der meldet nur die Achse): 7-sp-Zeile 9.45 dp → ≈ 12.3 dp bei 1.3; Kopfblock 24 → ≈ 32 dp; Summenzeile 18 → ≈ 22 dp. Das PNG zeigt Adresse, Angebotskopf Zeile 2 und Positionstexte unten angeschnitten. Die Behebung brauchte die Entscheidung, ob eine Papiervorschau mit der Schrift skaliert; die Aufgabe hielt das Raster fest. **Entscheidung (Nutzer, 30.11.2026):** Das feste Seitenraster 250 × 320 dp bleibt; die Papiervorschau skaliert nicht mit der Schrift (sie wird bei Schriftskala 1 gelegt, wie eine gedruckte Seite) und die verbleibende Lücke ist als akzeptiert in `LargeFontAllowlist.fixedGeometryGaps` geführt: höchstens 1.00 dp, nur Höhe, 13 Texte (11 × 10.00 dp in 9.00 dp, 2 × 13.00 dp in 12.00 dp), kein Large-Text-Effekt, sondern die ganze-dp-Rasterung gebrochener CSS-Höhen. Die Alternative (Skalierung oberhalb 1.05) wurde nicht gebaut. Mehr als 1.00 dp oder ein Breitenüberlauf bleibt ein Befund (`AuditAllowlistTest.fixedGeometryGapAllowsOnlyTheMeasuredHeightOverflowOfTheDokViewerPageText`); dass die Vorschau bei Systemskala 1.3 wirklich bei 1 liegt, pinnt `M7ClosedItemsTest.documentPreviewIsLaidOutAtFontScale1AtAnySystemScale`.
 
-**Neuer Fund nach 9a: Dokumente (behoben im Zyklus 2, siehe Nachbesserung)** (`levers.md`). Bei 1.3 melden „Angebot Fließestrich Hahn“ und „Angebot Estrichbau Wagner“ (Titel der Dokumentzeilen, `lines=1`) `didOverflowHeight`: mit Hebel 9a sind die Glyph-Advances minimal breiter, der Titel wird bei `maxLines = 1` + `Ellipsis` abgeschnitten (`ListItem.kt:136`). Der Prototyp verlangt das (`AndDokumente.dc.html:53`, `white-space: nowrap; overflow: hidden; text-overflow: ellipsis`), es ist beabsichtigte Ellipse, kein Layoutfehler. Behebung = Eintrag in `LargeFontAllowlist.ellipsis` (`Dokumente`, Tag der Titelzeile, `AndDokumente.dc.html:53`); das lag außerhalb der Dateiliste von p14t1 und ist **nicht** geändert. Stand dieser Datei: `LargeFontAllowlist.ellipsis` enthält nur den Zeitplan-Eintrag; Gate 0 für `Dokumente` bleibt rot, bis ein Folgeschritt den Eintrag setzt.
+**Neuer Fund nach 9a: Dokumente (behoben im Zyklus 2, siehe Nachbesserung)** (`levers.md`). Bei 1.3 melden „Angebot Fließestrich Hahn“ und „Angebot Estrichbau Wagner“ (Titel der Dokumentzeilen, `lines=1`) `didOverflowHeight`: mit Hebel 9a sind die Glyph-Advances minimal breiter, der Titel wird bei `maxLines = 1` + `Ellipsis` abgeschnitten (`ListItem.kt:136`). Der Prototyp verlangt das (`AndDokumente.dc.html:53`, `white-space: nowrap; overflow: hidden; text-overflow: ellipsis`), es ist beabsichtigte Ellipse, kein Layoutfehler. Behebung = Eintrag in `LargeFontAllowlist.ellipsis` (`Dokumente`, Tag der Titelzeile, `AndDokumente.dc.html:53`); das lag außerhalb der Dateiliste von p14t1 und ist **nicht** geändert. Stand damals (Step 11): `LargeFontAllowlist.ellipsis` enthielt nur den Zeitplan-Eintrag und Gate 0 für `Dokumente` war rot. **Stand jetzt:** `LargeFontAllowlist.ellipsis` führt Zeitplan (`schedule.row.name`) und Dokumente (`documents.row.title`); `LargeFontLayoutTest[Dokumente]` ist grün, und dass die Zeilentitel das Tag tragen, pinnt `M7ClosedItemsTest.documentsRowTitlesCarryTheLargeFontAllowlistTag`.
 
 ## Audit
 
@@ -294,6 +294,8 @@ Klassen: 28 Stellen umgebaut, 7 gelistete Stellen plus Nicht-Text-Höhen fest ge
 **Gewählter Pfad:** der Fallback `SemanticsAudit` (`SemanticsAudit.check(root): List<Finding>`; Regeln `no-label`, `image-without-description`, `touch-target` (< 48 dp − 0.5 px), `duplicate-bounds`), über allen 34 Screens in `AccessibilityAuditLightTest` / `AccessibilityAuditDarkTest` (Modus je Test geprüft), mit je einem eingepflanzten Fehler pro Regel in `SemanticsAuditTest`. Es verbleibt keine ATF-Abhängigkeit in den Gradle-Dateien. **Nicht geprüft vom Fallback:** Farbkontrast (Plan D-R9; bekannte Lücke R4, manueller Scanner-Lauf R20).
 
 **Allowlist (Stand `AccessibilityAuditTest.kt`):** `AuditAllowlist.entries` = leer, `AuditAllowlist.staged` = leer. AC3 gilt damit als erfüllt, sofern die Audit-Klassen grün laufen; deren Ergebnis steht unter „Verifikation“ (68 / 0, `TouchTargetTest` 34 grün).
+
+**Large-text-Allowlist (Stand jetzt):** 2 `ellipsis`-Einträge (Zeitplan `schedule.row.name`, Dokumente `documents.row.title`) und 1 `fixedGeometryGaps`-Eintrag (DokViewer `docpreview.text`, ≤ 1.00 dp, nur Höhe). `LargeFontAllowlist.unmatched` meldet je Screen jeden Eintrag, der in dem Lauf nichts unterdrückt hat; `LargeFontLayoutTest` verlangt eine leere Liste (G-11 für den Large-text-Test). In diesem Lauf sind alle drei Einträge genutzt (34 von 34 grün).
 
 **Touch-Ziele (Step 7):** `TouchTargetTest` (34 Screens, ungemergter Baum, ≥ 48 × 48 dp − 0.5 px, hell). Im Baum steht keine `minimumInteractiveComponentSize`-Verwendung in `android/app/src/main` (`grep` ohne Treffer): Die Ziele sind eigene `Modifier.clickable`, Compose erweitert die Zeigerprüfung auf 48 dp (siehe „Notiz“). Bekannte kleinere Ziele: FlBad-Kacheln 35,25 × 44 dp (M6 R11, ohne Aktion, ohne Klick-Semantik), `VerdictToggle`-Zellen 48 × 40 dp (Berührungsfläche reicht bis 48).
 
@@ -321,19 +323,22 @@ Beobachtet; die Quelle steht je Zeile.
 
 | Block | Ergebnis | Quelle |
 |---|---|---|
-| `(cd scripts && node --test test/)` | 140 Tests, 140 grün, 0 rot (in diesem Lauf erneut ausgeführt) | Befehl |
+| `(cd scripts && node --test test/)` | Stand jetzt: 147 Tests, 147 grün, 0 rot (4.9 s, in diesem Lauf). Verlauf: 140 (Step 11), 141 (Zyklus 2) | Befehl |
 | davon `links.test.mjs` | 8 Tests, 8 grün (4 übernommen, 4 neu) | Befehl |
 | Android Step 0 (`:app:testDebugUnitTest`, pristine) | 483 Tests, 427 grün, 56 rot | `step0.md` |
-| Android Snapshot-Lauf | 71 Testfälle (56 rot in Step 2; nach 9a 4 rot) | `step2.md`, `levers.md` |
-| Android Gesamtsuite nach 9a | 733 Tests, 6 rot: 4 Snapshots (EsBelegreife, FlBad), `LargeFontLayoutTest[DokViewer]` (19 Funde), `LargeFontLayoutTest[Dokumente]` | `levers.md` |
+| Android Snapshot-Lauf | Stand jetzt: 71 Testfälle, 0 rot. Verlauf: 56 rot in Step 2; nach 9a 4 rot | Befehl (Gesamtlauf), `step2.md`, `levers.md` |
+| Android Gesamtsuite nach 9a (Verlauf) | 733 Tests, 6 rot: 4 Snapshots (EsBelegreife, FlBad), `LargeFontLayoutTest[DokViewer]` (19 Funde), `LargeFontLayoutTest[Dokumente]` | `levers.md` |
 | `LargeFontLayoutTest` vor p13t1 | 34 Tests, 23 rot, 11 grün | `large-text-sites.md` |
 | `LargeFontLayoutTest` nach p13t1 | 33 von 34 grün (nur DokViewer rot) | `large-text-heights.md` |
 | `LargeFontRenderTest` | 34 Tests, 0 rot, 34 PNG | `large-text-sites.md` |
-| `LargeFontLineBoxTest` | 4 Tests | `@Test`-Zählung im Baum (`grep -c`) |
-| `AuditAllowlistTest` | 3 Tests | `@Test`-Zählung im Baum |
-| `diff-report --all --platform android` | 68 Zeilen, 64 grün, 4 rot, 0 fehlt | `reports/summary-android.json` |
+| `LargeFontLineBoxTest` | 4 Tests, 0 rot | Befehl (Gesamtlauf) |
+| `AuditAllowlistTest` | Stand jetzt: 8 Tests, 0 rot (5 vorhanden, 3 neu: `largeFontAllowsOnlyTheListedScreenAndTag`, `largeFontUnmatchedListsAnEntryThatSuppressedNothing`, `largeFontUnmatchedIgnoresOtherScreensAndCountsGaps`) | Befehl (Gesamtlauf) |
+| `M7ClosedItemsTest` | 3 Tests, 0 rot | Befehl (Gesamtlauf) |
+| `LargeFontLayoutTest` | Stand jetzt: 34 von 34 grün (mit der `unmatched`-Prüfung) | Befehl (Gesamtlauf) |
+| Android Gesamtsuite, Stand jetzt | 987 Tests, 0 rot, 0 Fehler, 0 übersprungen (158 Ergebnisdateien); `compileReleaseKotlin` erfolgreich; 21 min 11 s. Ohne die 6 neuen Tests: 981 Tests, 0 rot (21 min 20 s) | Befehl, Summe der `tests`/`failures`/`errors`/`skipped`-Attribute unter `android/app/build/test-results/testDebugUnitTest/` |
+| `diff-report --all --platform android` | Stand jetzt: 68 Zeilen, 68 grün, 0 rot, 0 fehlt (Verlauf: 64 / 4 nach 9a) | `reports/summary-android.json` |
 
-Zählweise `@Test` ist statisch; nur Zeilen mit „Befehl“ oder einer Notiz-Quelle sind ausgeführte Läufe. Der Gesamtlauf nach dem letzten Stand gehört zu Step 11.
+Zeilen mit „Befehl“ sind in diesem Lauf ausgeführt und aus den Ergebnisdateien gezählt; Zeilen mit einer Notiz-Quelle sind der Verlauf von Step 0–11.
 
 ### Invarianten (Plan §9)
 
@@ -350,10 +355,10 @@ Ergebnisspalte von Step 11 eingetragen (beobachtet in diesem Lauf, Quelle je Zei
 | I7 | Kein sichtbarer Text hinzugefügt; einziger neuer nicht sichtbarer Text ist D11 | `git diff 048cd7c -- android/app/src/main/java/de/baupilot/screens/ScreenCopy.kt` zeigt nur `object Signature`; `ScreenCopyTest` | erfüllt: der Diff von `ScreenCopy.kt` gegen `048cd7c` fügt nur `object Signature` (`STATE_EMPTY`, `STATE_SIGNED`) hinzu; `ScreenCopyTest` grün |
 | I8 | Zeilenkasten bei Skala 1 (und ≤ 1.05) unverändert | `LargeFontLineBoxTest.helpersUnchangedAtScale1` / `At104`; Gate nach Step 8 | erfüllt: `LargeFontLineBoxTest` 4 Tests grün, darunter `helpersUnchangedAtScale1` und `helpersUnchangedAt104` |
 | I9 | Das Testurteil hängt nie vom Sidecar-Parsen ab; dieselbe Fehlerinstanz wird erneut geworfen | `sidecarWrittenOnFailureAndSameErrorRethrown` (`assertSame`), `sidecarParsesDecimalComma` | erfüllt: `sidecarWrittenOnFailureAndSameErrorRethrown` und `sidecarParsesDecimalComma` (`ReferenceSnapshotHandlerTest`) grün |
-| I10 | Kein bei Step 2 grüner Snapshot wird rot | letzter `--baseline build/m7/android/baseline/summary.json`-Lauf: kein `test.passed true → false` in `changed` | erfüllt: letzter `--baseline`-Lauf Exit 4, 312 `geändert`-Zeilen in 34 Screens (je hell/dunkel), 0 × `test.passed: true -> false`, 52 × `false -> true`; die Änderungen stammen vom behaltenen Hebel 9a (`levers.md`) |
-| I11 | Jeder M2–M6-Android-UI-Test besteht weiter (Änderungen nur wie in Step 5 gelistet) | Plan §12 | erfüllt mit Einschränkung: Gesamtlauf 733 Tests, 6 rot; keiner der 6 ist ein M2–M6-UI-Test (4 Snapshots EsBelegreife/FlBad, `LargeFontLayoutTest[Dokumente]`, `[DokViewer]`) |
+| I10 | Kein bei Step 2 grüner Snapshot wird rot | letzter `--baseline build/m7/android/baseline/summary.json`-Lauf: kein `test.passed true → false` in `changed`; in diesem Lauf nicht wiederholbar (die Baseline-Datei fehlt im frischen Worktree), ersetzt durch die Grün-Menge von Step 0 | erfüllt (Stand Step 11): letzter `--baseline`-Lauf Exit 4, 312 `geändert`-Zeilen in 34 Screens (je hell/dunkel), 0 × `test.passed: true -> false`, 52 × `false -> true`; die Änderungen stammen vom behaltenen Hebel 9a (`levers.md`). **Stand jetzt:** alle 12 bei Step 0 grünen Screens (DokViewer, Gewerk, Login, MaUebersicht je hell und dunkel; ElUebersicht, FlUebersicht, Home, Zeitplan dunkel) sind grün: 68 von 68 grün in `summary-android.json` |
+| I11 | Jeder M2–M6-Android-UI-Test besteht weiter (Änderungen nur wie in Step 5 gelistet) | Plan §12 | erfüllt: Gesamtlauf Stand jetzt 987 Tests, 0 rot (Verlauf, Step 11: 733 Tests, 6 rot, keiner davon ein M2–M6-UI-Test) |
 | I12 | Galerie-Goldens und Kanarienvogel schreiben keinen Sidecar; Galerie-Urteile grün; ein Golden ändert sich nur durch einen behaltenen Hebel (D17) | `goldenWritesNoSidecar`, `canaryWithoutArtifactWritesNoSidecar`; `Gallery*SnapshotTest` grün | erfüllt: `goldenWritesNoSidecar`, `canaryWithoutArtifactWritesNoSidecar` grün; `GalleryLightSnapshotTest`, `GalleryDarkSnapshotTest` grün (0 rot) |
-| I13 | Unter `ios/`, `docs/plans/`, `docs/milestones/` und `README.md` ändert sich nichts | `git diff --stat 048cd7c -- ios docs/plans docs/milestones README.md` leer | erfüllt: `git diff --stat 048cd7c -- ios docs/plans docs/milestones README.md` leer |
+| I13 | Unter `ios/`, `docs/plans/`, `docs/milestones/` und `README.md` ändert sich nichts | `git diff --stat 3f02be1 -- ios docs/plans docs/milestones README.md` leer (Basis dieses Branches; `048cd7c` galt für Step 11, M8 hat `ios/` seitdem legitim geändert) | erfüllt: `git diff --stat 3f02be1 -- ios docs/plans docs/milestones README.md docs/m7-offene-punkte.md docs/m8-android-offene-punkte.md` leer (in diesem Lauf) |
 | I14 | Änderungen an `scripts/` sind rückwärtskompatibel | die zwei Kompatibilitätstests (`--all` ohne `--platform` mit 136 Zeilen; `validateCoverage` ohne `platforms`); die übernommenen Tests unverändert im Verhalten | erfüllt: `--all writes summary.md with 136 rows for a full synthetic tree` und `validateCoverage without a platforms flag checks both platforms` grün |
 | I15 | Die `ios`-Felder von `link-coverage.json` sind gegenüber `fe905f7` unverändert | `jq -c '[.links[].ios, .placeholders[].ios]'` gleich für `fe905f7` und HEAD | erfüllt: `jq -c '[.links[].ios, .placeholders[].ios]'` für `fe905f7` und HEAD gleich (md5 `31419cbc5783007e56a03b24609b2231`) |
 | I16 | Jedes Android-Platzhalter-`element` existiert als Tag in `src/main` | Drift-Prüfung im Test des echten Manifests | erfüllt: `the real manifest covers every pair and placeholder` grün |
@@ -373,8 +378,10 @@ scripts/diff-report --all --platform android --baseline build/m7/android/baselin
 # Exit 0, wenn kein Hebel behalten wurde; sonst Exit 4 mit `changed` nur in Zeilen behaltener Hebel und ohne test.passed true→false (I10)
 
 git status --porcelain -- design fixtures scripts/icons.json                 # leer
-git diff --stat 048cd7c -- ios docs/plans docs/milestones README.md          # leer
+git diff --stat 3f02be1 -- ios docs/plans docs/milestones README.md          # leer (Basis dieses Branches)
 ```
+
+**Frische Baseline** (die Artefakte unter `build/m7/…` und `reports/` sind git-ignoriert und fehlen in einem frischen Worktree): nach dem Gesamtlauf `scripts/diff-report --all --platform android` und `mkdir -p build/m7-close/android/baseline && cp reports/summary-android.json build/m7-close/android/baseline/summary.json`; spätere Läufe prüfen mit `--baseline build/m7-close/android/baseline/summary.json` (Exit 0 = kein Pixel bewegt).
 
 **Gate** (nach jedem Schritt 3 bis 8; muss mit Exit 0 enden):
 
@@ -385,7 +392,7 @@ scripts/diff-report --all --platform android --baseline build/m7/android/baselin
 
 Exit-Codes von `diff-report`: 1 Referenz fehlt (gewinnt über 3 und 4), 2 Aufruf- oder PNG-Fehler, 3 fehlendes Ist-Bild oder fehlendes Ergebnis, 4 `--baseline` fand Änderungen (`actualSha256`, `test.passed`, `test.value`, `percentDifferent`, `offByTwoPercent`). Rote Zeilen allein machen den Exit-Code nicht ungleich 0.
 
-**Gezielte Läufe** (je mit `--tests`): `'de.baupilot.app.LinkCoverageUiTest'`, `'*PlaceholderUiTest'`, `'*AccessibilityAudit*'`, `'*TouchTargetTest'`, `'*LargeFont*'`, `'*SemanticsTest'`, `'de.baupilot.snapshot.*SnapshotTest'`.
+**Gezielte Läufe** (je mit `--tests`): `'de.baupilot.app.LinkCoverageUiTest'`, `'*PlaceholderUiTest'`, `'*AccessibilityAudit*'`, `'*TouchTargetTest'`, `'*LargeFont*'`, `'de.baupilot.app.M7ClosedItemsTest'`, `'de.baupilot.app.AuditAllowlistTest'`, `'*SemanticsTest'`, `'de.baupilot.snapshot.*SnapshotTest'`.
 
 Laufzeiten (aus den Notizen): Snapshot-Lauf 14m 02s bis 16m 30s (`step2.md`); Gesamtlauf 19m17s (`step0.md`). Ein Lauf über 10 Minuten braucht den Hintergrundmodus mit langem Timeout.
 
@@ -444,17 +451,19 @@ Laufzeit des `diff-report`-Paars: etwa 3 Minuten (zwei Läufe).
 
 Die vier roten Snapshots und die zwei roten `LargeFontLayoutTest`-Fälle sind dieselben sechs wie nach Hebel 9a (`levers.md`).
 
+Die Tabelle „Befehle und Ergebnisse“ ist der Lauf von Step 11 (Verlauf); die Befehle und Ergebnisse dieses Laufs stehen im Abschnitt „Abschluss der offenen Punkte“.
+
 ### Abnahme (Plan §7)
 
 | Kriterium | Stand | Beleg |
 |---|---|---|
-| AC1: 68 von 68 Android-Snapshots grün | **nicht erfüllt**: 64 von 68 | `totals.android` 64 / 4 / 0; rot: EsBelegreife und FlBad, je hell und dunkel (siehe „Messwerte“) |
-| AC2 | Stand Step 11: **nicht erfüllt** (2 Nicht-Snapshot-Tests rot: `LargeFontLayoutTest[Dokumente]`, `[DokViewer]`). Nach Zyklus 2: beide grün (`*LargeFont*` 72 / 0); rot bleiben nur die zwei FlBad-Snapshots (AC1) | Gesamtlauf, „Nachbesserung“ |
+| AC1: 68 von 68 Android-Snapshots grün | Stand jetzt: **erfüllt**, 68 von 68 (`totals.android` 68 / 0 / 0). Stand Step 11: nicht erfüllt, 64 von 68 (EsBelegreife und FlBad, je hell und dunkel); nach Zyklus 2 laut Bericht 66 von 68 | `reports/summary-android.json`, Befehl dieses Laufs (siehe „Messwerte“) |
+| AC2 | Stand jetzt: **erfüllt**, kein Nicht-Snapshot-Test rot (Gesamtlauf 987 Tests, 0 rot; `*LargeFont*` 72 / 0). Stand Step 11: nicht erfüllt (`LargeFontLayoutTest[Dokumente]`, `[DokViewer]` rot) | Gesamtlauf dieses Laufs, „Abschluss der offenen Punkte“ |
 | AC3: Audit | erfüllt für den Fallback-Audit: `AuditAllowlist.entries` und `staged` leer (`AccessibilityAuditTest.kt:32,35`), `AccessibilityAuditLightTest`/`DarkTest` je 34 grün, `TouchTargetTest` 34 grün. Farbkontrast ist nicht abgedeckt; der manuelle Scanner-Lauf (R20) ist ein Operator-Schritt und nicht ausgeführt | Gesamtlauf, Abschnitt „Audit“ |
-| AC4 | erfüllt: `scripts`-Tests grün (140 in Step 11, 141 nach Zyklus 2) | Befehl oben |
-| T1–T6 | `scripts`-Tests 140/140 grün (darunter T-DS-3, Links, `diff-report`) | Befehl oben |
+| AC4 | erfüllt: `scripts`-Tests grün (147 in diesem Lauf; Verlauf: 140 in Step 11, 141 nach Zyklus 2) | Befehl oben, „Abschluss der offenen Punkte“ |
+| T1–T6 | `scripts`-Tests grün (Stand jetzt 147/147; Step 11: 140/140), darunter T-DS-3, Links, `diff-report` | Befehl oben |
 
-Bekannte Lücken: R4/R20 (Scanner-Lauf, Kontrast), R25/AC1 (4 rote Snapshots), R-f (`LargeFontLayoutTest[DokViewer]`, `[Dokumente]`), R13, R1. Sie stehen unverändert unter „Bekannte Lücken“. Der Einleitungssatz oben ist im Zyklus 2 angepasst.
+Bekannte Lücken (Stand jetzt): R4/R20 (Scanner-Lauf, Kontrast), R13, R1 (Glyphen-Raster, kein Snapshot rot). R25/AC1 und R-f sind geschlossen (siehe „Abschluss der offenen Punkte“). Stand Step 11 waren es R25/AC1 (4 rote Snapshots) und R-f. Der Einleitungssatz oben ist im Zyklus 2 angepasst.
 
 ## Nachbesserung nach Review (Zyklus 2)
 
@@ -466,3 +475,50 @@ Befehle: `(cd android && ./gradlew --offline --continue :app:testDebugUnitTest -
 - **FlBad (m5), gemessen am Referenz-PNG (Zeile y = 1103):** linke Kachelkanten Referenz 122 / 239 / 359 / 476 / 593 / 710 / 830 / 947 px, Ist vorher 122 / 239 / 356 / 474 / 592 / 710 / 828 / 946 px (Versatz 0 / 0 / −3 / −2 / −1 / 0 / −2 / −1 px). Chrome rastert jede Spaltenkante des Grids (Spur 35.25 dp, Teilung 39.25 dp) auf ganze dp; `Row` + `weight` rundet dagegen jede Breite auf ein Pixel. Behoben: `TileGrid` legt die Kacheln mit `Layout` und auf ganze dp gerundeten Kanten (`TileGrid.kt`, `AndFlBad.dc.html:51`). Danach stimmen alle acht Kanten und Breiten mit der Referenz überein. Testwert hell 0.6622 → 0.5866, dunkel 0.6343 → 0.5764: weiter über 0.5, also **rot**. Rest: der Absatz „Mit dem Griff eines Schraubendrehers …“ bricht vor „jede“ statt danach (Glyphen-Advances, R1) und das Pfeilglyph „↑“; Band y 800–900 trägt den größten Anteil der abweichenden Pixel.
 - **Stand:** AC1 66 von 68 (`totals.android` 66 / 2 / 0; rot nur FlBad hell und dunkel). Galerie-Goldens und `TileGrid`-Tests unverändert grün.
 - **Weitere Review-Punkte:** m1 (`AuditAllowlist.isAllowed` beachtet `dark`, neuer Test), m2/m3 (Zeilenkasten-Paare aus `src/main` abgeleitet, Skala wird bestätigt), m7 (`--platform` mit Baseline ohne `platform`: Exit 2; `after` einer fehlenden Zeile ist der Status), s1 (`ProtocolStub` entfernt). Nicht behandelt: m4 (der tote `ceil`-Zweig bleibt, die Abweichung ist oben vermerkt), m6, m9 (der Orchestrator committet), s2–s4.
+
+## Abschluss der offenen Punkte (Stand 30.11.2026)
+
+Branch `feat/implement-m7-android-offene-punkte-md`, Basis `3f02be1`. Auftrag: die offenen Punkte dieses Dokuments schließen (Step 9b: EsBelegreife-Titel 20 sp und FlBad-Kachelspalten; der Dokumente-Allowlist-Eintrag; die DokViewer-Lücke bei großer Schrift) und es mit den gemessenen Zahlen aktualisieren. Toleranz (0.5), Referenzen, Goldens, `design/`, `fixtures/` und `android/app/src/main` blieben unverändert.
+
+### Was offen war und was schon im Baum stand
+
+Alle vier Korrekturen waren bereits im Baum (Commit `37e43f0`, Abschnitt „Nachbesserung nach Review (Zyklus 2)“): `TitleStyle.Detail` in `EsBelegreifeScreen.kt:50`, die ganzen dp in `TileGrid.kt`, der Dokumente-Eintrag samt `titleTag` in `DocumentsScreen.kt`, `DocumentPreview` bei Schriftskala 1 samt `fixedGeometryGaps`. Offen war der **Beleg**: drei der vier Korrekturen hätte kein Nicht-Snapshot-Test bemerkt, wenn man sie zurückgenommen hätte; der Large-text-Allowlist fehlte eine Prüfung auf veraltete Einträge (G-11 kannte nur der Audit); der Bericht nannte in seinem Hauptteil noch den Stand von Step 11. Quellcode in `src/main` wurde deshalb nicht geändert.
+
+### Neue Tests (nur `src/test`)
+
+| Test | Pinnt | Mutation (zurückgenommen) und Ergebnis |
+|---|---|---|
+| `M7ClosedItemsTest.esBelegreifeTitleIs20sp` | EsBelegreife-Titel 20 sp | `TitleStyle.Large` gesetzt → rot (`expected 20.0.sp but was 22.0.sp`) |
+| `M7ClosedItemsTest.documentsRowTitlesCarryTheLargeFontAllowlistTag` | jede Dokumentzeile hat genau einen Titelknoten `documents.row.title` mit dem Zeilentitel | `titleTag = …` entfernt → rot (`row doc-offer-hahn has exactly one title node expected 1 but was 0`) |
+| `M7ClosedItemsTest.documentPreviewIsLaidOutAtFontScale1AtAnySystemScale` | Papiervorschau bei `fontScale` 1 unter Systemskala 1.3 | `Density(…, fontScale = 1f)` durch `density` ersetzt → rot (`expected 1.0 but was 1.3`) |
+| `AuditAllowlistTest.largeFontAllowsOnlyTheListedScreenAndTag`, `largeFontUnmatchedListsAnEntryThatSuppressedNothing`, `largeFontUnmatchedIgnoresOtherScreensAndCountsGaps` | Allowlist-Abgleich und `unmatched` | zuerst rot (kompilierten ohne `audit`/`unmatched` nicht), dann grün |
+| `LargeFontLayoutTest[…]` (`unmatched`-Prüfung) | jeder Allowlist-Eintrag unterdrückt etwas | Eintrag `IntendedEllipsis("Home", "home.nothing", "x")` ergänzt → `[Home]` rot (`allowlist entries that suppressed nothing (remove them): [ellipsis Home/home.nothing (x)]`) |
+
+Die Mutationen liefen zusammen in einem gezielten Lauf (6 von 37 Tests rot: die 3 neuen Tests, `[Home]`, sowie `[Dokumente]` und `[DokViewer]`, die die Rücknahme ebenfalls trifft); danach waren alle Änderungen zurückgenommen (`git diff 3f02be1 -- android/app/src/main` leer). Die FlBad-Spalten pinnt weiter `ComponentMetricsLaterTradesTest.tileGridColumnsSitOnWholeDpEdgesAndTheGridIs156Tall`. `LargeFontLayout.check` ist unverändert im Ergebnis (`check = audit().findings`); in diesem Lauf sind alle drei Allowlist-Einträge genutzt.
+
+### Messung (Befehle dieses Laufs)
+
+| Befehl | Ergebnis |
+|---|---|
+| `(cd scripts && node --test test/)` | 147 Tests, 147 grün |
+| `gen-tokens --check`, `gen-icons --check`, `lint-hex`, `design-freeze --check` | Exit 0 (276 Dateien) |
+| `(cd android && ./gradlew --continue :app:testDebugUnitTest :app:compileReleaseKotlin)` vor den neuen Tests (Baseline) | BUILD SUCCESSFUL, 981 Tests, 0 rot, 21 min 20 s |
+| gezielt: `AuditAllowlistTest`, `M7ClosedItemsTest`, `*LargeFont*` | BUILD SUCCESSFUL: 8, 3 und 34 + 34 + 4 Tests, alle grün |
+| derselbe Gesamtlauf mit den neuen Tests | BUILD SUCCESSFUL, 987 Tests, 0 rot, 0 Fehler, 0 übersprungen, 21 min 11 s |
+| `scripts/diff-report --all --platform android` | Exit 0, 68 Zeilen, 68 grün, 0 rot, 0 fehlt |
+| `… --baseline build/m7-close/android/baseline/summary.json` | Exit 0 (kein Pixel bewegt) |
+| `git status --porcelain -- design fixtures scripts/icons.json android/app/src/main android/app/src/test/goldens` | leer |
+| `git diff --stat 3f02be1 -- ios docs/plans docs/milestones README.md docs/m7-offene-punkte.md docs/m8-android-offene-punkte.md` | leer |
+| `grep MAX_PERCENT_DIFFERENCE BaupilotPaparazzi.kt` | `= 0.5` |
+
+Die frische Baseline `build/m7-close/android/baseline/summary.json` (git-ignoriert) stammt aus dem ersten `diff-report`-Lauf dieses Laufs. Die Baseline `build/m7/android/baseline/summary.json` aus Step 2 existiert in diesem Worktree nicht; I10 ist daher gegen die Grün-Menge von Step 0 formuliert (siehe Invarianten).
+
+### Befunde
+
+1. **Der Stand weicht von der Erwartung ab.** Erwartet waren nach dem dokumentierten Stand 66 grün, 2 rot (FlBad hell 0.586558 %, dunkel 0.576402 %; `docs/m8-android-offene-punkte.md`). Gemessen auf `3f02be1` sind es **68 grün, 0 rot**; auch `FlBadLightSnapshotTest` und `FlBadDarkSnapshotTest` sind grün (`offByTwoPercent` hell 0.2218, dunkel 0.2008; Gradle ohne roten Test). Die Ursache der Abweichung wurde nicht untersucht (anderes Rendering seit den Meilensteinen M4–M6 oder anderer Maschinenstand sind möglich). Nichts wurde dafür gelockert oder neu aufgenommen; die Tabelle der Messwerte gibt die gemessenen Werte an.
+2. Die Artefakte `build/m7/android/notes/*.md`, `build/m7/android/baseline/summary.json` und `reports/` der älteren Läufe fehlen in diesem Worktree; Zahlen aus Step 0–11 stehen mit ihrer Notiz-Quelle als Verlauf da und wurden nicht neu gemessen.
+3. Der Hauptteil dieses Dokuments nannte noch den Stand von Step 11 (64 / 4, `LargeFontLayoutTest` 6 rot); er ist in diesem Lauf auf den gemessenen Stand gebracht, der Verlauf bleibt als solcher gekennzeichnet.
+
+### Stand
+
+AC1 (68 von 68) und AC2 (kein Nicht-Snapshot-Test rot) sind erfüllt; kein Snapshot ist rot. Bleibende Lücken: R4/R20 (Farbkontrast, manueller Scanner-Lauf), R13, R1 (Glyphen-Raster); als akzeptierte Lücke geführt: DokViewer bei großer Schrift (`fixedGeometryGaps`, ≤ 1.00 dp, nur Höhe). R25/AC1 und R-f sind geschlossen.
