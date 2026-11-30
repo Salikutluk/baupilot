@@ -29,7 +29,10 @@ import de.baupilot.designsystem.ColorToken
 import de.baupilot.designsystem.Icon
 import de.baupilot.designsystem.Tokens
 
-/** Size of a [FilledButton] or [OutlinedButton]: `Regular` fills the width, `Compact` wraps with padding 16. */
+/**
+ * Size of a [FilledButton] or [OutlinedButton]: `Regular` fills the width, `Compact` wraps with padding 16
+ * (17 for the outlined one: its 1 border sits outside the padding box in CSS).
+ */
 enum class ButtonSize { Regular, Compact }
 
 /** Container of a [FilledButton]: primary or the error button colours. */
@@ -106,7 +109,8 @@ fun FilledButton(
 }
 
 /**
- * Outlined pill button: 1 border, transparent background, radius 24. Height 48 border-box, or
+ * Outlined pill button: 1 border, transparent background, radius 24. A [ButtonSize.Compact] one is label + 34 wide
+ * (AndAbnMaengel:39). Height 48 border-box, or
  * 50 when [borderOutside] is set (the prototype's `<a>` buttons draw the border outside the box).
  * [leading] is drawn before the label with a gap of 10 (the Google mark, AndLogin:46). [iconSize] is the edge of the
  * [icon] (the Druck photo button draws 20, AndSanDruck:71).
@@ -131,7 +135,9 @@ fun OutlinedButton(
             .clip(ButtonShape)
             .border(1.dp, borderColor.color(), ButtonShape)
             .pressable(onClick)
-            .padding(horizontal = if (size == ButtonSize.Compact) 16.dp else 0.dp),
+            // AndAbnMaengel:39 `padding: 0 16px; border: 1px solid`: CSS draws the border outside the padding box, so a
+            // compact button is label + 34 wide. The border is drawn inside here, hence 17.
+            .padding(horizontal = if (size == ButtonSize.Compact) 17.dp else 0.dp),
         contentAlignment = Alignment.Center,
     ) {
         ButtonContent(label, size, icon, contentColor, leading = leading, iconSize = iconSize)

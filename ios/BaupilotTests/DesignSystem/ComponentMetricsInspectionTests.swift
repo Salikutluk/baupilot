@@ -13,9 +13,10 @@ final class ComponentMetricsInspectionTests: XCTestCase {
         XCTAssertEqual(measured.width, 322)
     }
 
-    /// Opaque runs along the middle row, in points: each run is one segment, so its ends are the snapped edges.
+    /// Opaque runs along the middle row: each run is one segment, so its ends are the edges. The reference puts them on
+    /// whole points (IosAbnElemente:27-31), whatever the device scale.
     func testSegmentedProgressSegmentsStartAndEndOnTheSnappedEdges() {
-        let scale: CGFloat = 2
+        let scale: CGFloat = 3
         let bar = SegmentedProgress(
             segments: [Tokens.ok.core, Tokens.err.abnElemente, Tokens.track.abnElemente], height: 8,
             accessibilityLabel: "3 Segmente")
@@ -30,10 +31,28 @@ final class ComponentMetricsInspectionTests: XCTestCase {
         }
         if let first = start { runs.append(first...(pixels.width - 1)) }
 
-        let edges = SegmentLayout.edges(count: 3, width: 322, gap: 3, scale: scale)
+        let edges = SegmentLayout.edges(count: 3, width: 322, gap: 3, scale: 1)
         XCTAssertEqual(runs.count, 3)
         XCTAssertEqual(runs.map { $0.lowerBound }, edges.map { Int($0.start * scale) })
         XCTAssertEqual(runs.map { $0.upperBound + 1 }, edges.map { Int($0.end * scale) })
+    }
+
+    /// IosAbnElemente:33-36: Chrome rounds the bar's box to a whole point; the bar below a 0.5 pt offset follows.
+    func testSegmentedProgressSnapsItsTopEdgeToAWholePoint() {
+        let scale: CGFloat = 3
+        let bar = SegmentedProgress(
+            segments: [Tokens.ok.core, Tokens.err.abnElemente, Tokens.track.abnElemente], height: 6,
+            accessibilityLabel: "3 Segmente")
+        let page = VStack(spacing: 0) {
+            Color.clear.frame(height: 0.5)
+            bar
+            Spacer(minLength: 0)
+        }
+        let pixels = render(page, size: CGSize(width: 322, height: 20), scale: scale)
+        let column = Int(40 * scale)
+        let first = (0..<pixels.height).first { pixels.pixel(column, $0)[3] > 200 }
+        XCTAssertNotNil(first)
+        XCTAssertEqual((first ?? 1) % Int(scale), 0)
     }
 
     func testProgressLegendIsOneLineBoxTall() {

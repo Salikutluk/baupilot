@@ -3,6 +3,7 @@ package de.baupilot.designsystem
 import androidx.compose.foundation.layout.Column
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.unit.sp
 import de.baupilot.designsystem.components.ActionRow
 import de.baupilot.designsystem.components.ButtonSize
 import de.baupilot.designsystem.components.ExtendedFab
@@ -60,6 +61,42 @@ class ComponentMetricsButtonsFabTest {
         assertEquals(48 * 3, sizes.getValue("filledRegular").second)
         assertEquals(48 * 3, sizes.getValue("filledCompact").second)
         assertEquals(48 * 3, sizes.getValue("outlined").second)
+    }
+
+    /** AndAbnMaengel:39 `padding: 0 16px` (+ `border: 1px` for the outlined one, drawn outside the padding box in CSS). */
+    @Test
+    fun compactOutlinedButtonIsLabelPlus34Wide() {
+        paparazzi.snapshot {
+            Column {
+                BaupilotText(text = "Erinnern", size = 14.sp, weight = 500, color = Tokens.primary, modifier = Modifier.record("text"))
+                OutlinedButton(
+                    label = "Erinnern",
+                    size = ButtonSize.Compact,
+                    onClick = null,
+                    modifier = Modifier.record("outlinedCompact"),
+                )
+            }
+        }
+
+        assertEquals(sizes.getValue("text").first + 34 * 3, sizes.getValue("outlinedCompact").first)
+    }
+
+    @Test
+    fun compactFilledButtonIsLabelPlus32Wide() {
+        paparazzi.snapshot {
+            Column {
+                BaupilotText(text = "Melden", size = 14.sp, weight = 500, color = Tokens.onPrimary, modifier = Modifier.record("text"))
+                FilledButton(
+                    label = "Melden",
+                    size = ButtonSize.Compact,
+                    container = FilledContainer.Primary,
+                    onClick = null,
+                    modifier = Modifier.record("filledCompact"),
+                )
+            }
+        }
+
+        assertEquals(sizes.getValue("text").first + 32 * 3, sizes.getValue("filledCompact").first)
     }
 
     @Test

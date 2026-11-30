@@ -71,6 +71,71 @@ final class ComponentMetricsListRowTests: XCTestCase {
         XCTAssertGreaterThan(size(of: block, width: 200).height, 54)
     }
 
+    /// Text ink on the white page `renderHosted` paints: a clearly non-white pixel (the muted text is mid grey).
+    private func isInk(_ pixels: Pixels, _ x: Int, _ y: Int) -> Bool {
+        pixels.pixel(x, y)[0] < 200
+    }
+
+    /// Width of the ink in the pixel rows `[top, bottom)` of a render, in points (0 when the rows are empty).
+    private func inkWidth(_ pixels: Pixels, rows: Range<Int>, scale: CGFloat) -> CGFloat {
+        var first = pixels.width
+        var last = -1
+        for y in rows {
+            for x in 0..<pixels.width where isInk(pixels, x, y) {
+                first = min(first, x)
+                last = max(last, x)
+            }
+        }
+        return last < first ? 0 : CGFloat(last - first + 1) / scale
+    }
+
+    private func firstInkRow(_ pixels: Pixels) -> Int? {
+        (0..<pixels.height).first { y in (0..<pixels.width).contains { isInk(pixels, $0, y) } }
+    }
+
+    /// IosAbnGewerke:34: Chrome breaks "9 Prüfschritte · abgenommen 14.04." after "abgenommen" in the 186.33 pt text
+    /// column; `.block` (SwiftUI `Text`) pushes "abgenommen" down to line 2.
+    func testGreedySubtitleKeepsAbgenommenOnTheFirstLine() {
+        BaupilotFonts.registerIfNeeded()
+        let scale: CGFloat = 3
+        let row = ListRow(
+            title: "Elektro", subtitle: "9 Prüfschritte · abgenommen 14.04.", titleSize: .large,
+            density: .padded(v: 0), showsDivider: false, subtitleLines: .greedy, action: nil)
+        let width: CGFloat = 186.33 + 28
+        let height = size(of: row, width: width).height
+        let pixels = renderHosted(row, size: CGSize(width: width, height: height), scale: scale)
+        let lineBox = InterMetrics.lineBox(13)
+        let secondLine = Int(((height - lineBox) * scale).rounded())..<pixels.height
+        XCTAssertGreaterThan(height, 2 * lineBox, "title plus two subtitle lines")
+        let firstLine = 0..<Int((height - lineBox) * scale)
+        XCTAssertGreaterThan(inkWidth(pixels, rows: firstLine, scale: scale), 100, "the render shows the text")
+        let line2 = inkWidth(pixels, rows: secondLine, scale: scale)
+        XCTAssertGreaterThan(line2, 20, "line 2 holds the date")
+        XCTAssertLessThan(line2, 60, "only \"14.04.\" on line 2")
+    }
+
+    /// `GreedyLabel` draws 13 pt text 1 device px below `Text`; `snapsBaseline` puts it on the same row.
+    func testSnappedGreedySubtitleInkMatchesText() {
+        BaupilotFonts.registerIfNeeded()
+        let scale: CGFloat = 3
+        let canvas = CGSize(width: 200, height: 40)
+        let text = "Prüfschritte"
+        let reference = renderHosted(
+            Text(text).interText(13, .regular, lines: .block).foregroundStyle(Tokens.muted.color),
+            size: canvas, scale: scale)
+        let snapped = renderHosted(
+            GreedyLabel(
+                text: text, size: 13, weight: .regular, color: Tokens.muted, lineHeight: .normal, snapsBaseline: true),
+            size: canvas, scale: scale)
+        let plain = renderHosted(
+            GreedyLabel(text: text, size: 13, weight: .regular, color: Tokens.muted, lineHeight: .normal),
+            size: canvas, scale: scale)
+        let expected = firstInkRow(reference)
+        XCTAssertNotNil(expected)
+        XCTAssertEqual(firstInkRow(snapped), expected)
+        XCTAssertEqual(firstInkRow(plain), expected.map { $0 + 1 })
+    }
+
     func testListRowAmountTrailingStacksBadgeUnderAmountWithGap4() {
         let amount = ListRow(
             title: "Wagner", trailing: .amount("4.820 €", size: 15, weight: .bold, color: Tokens.text),

@@ -124,6 +124,24 @@ final class InspectionFlowUITests: XCTestCase {
         XCTAssertFalse(element("screen.inspection.roofing").exists)
     }
 
+    /// IosAbnGewerke:34: the `.greedy` subtitle is drawn by a `UILabel`; the combined row label still carries the
+    /// fixture text verbatim (`fixtures/baupilot.json`, `ios` subtitles of earthworks and carpentry).
+    func testTradeRowLabelKeepsSubtitleVerbatim() {
+        logIn()
+        tap("tab.inspections")
+        expectScreen("screen.inspections")
+        let subtitles = [
+            "earthworks": "9 Prüfschritte · abgenommen 14.04.",
+            "carpentry": "8 Prüfschritte · abgenommen 27.11.",
+        ]
+        for (tradeId, subtitle) in subtitles {
+            let row = element("inspections.trade.\(tradeId)")
+            XCTAssertTrue(row.waitForExistence(timeout: 5), tradeId)
+            if !app.frame.contains(row.frame) { app.swipeUp() }
+            XCTAssertTrue(row.label.contains(subtitle), "\(tradeId): \(row.label)")
+        }
+    }
+
     func testCancelDefectReturnsToStep() {
         logIn()
         openDefectFormFromStep()

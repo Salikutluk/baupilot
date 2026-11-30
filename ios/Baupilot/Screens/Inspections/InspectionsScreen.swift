@@ -38,13 +38,15 @@ struct InspectionsScreen: View {
         }
     }
 
+    /// `IosAbnGewerke.dc.html:34`: the subtitle is 13 px with a normal line height and Chrome breaks it greedily, so
+    /// "abgenommen" stays on line 1 and only the date wraps (reference). SwiftUI `Text` would push it down.
     private func tradeRow(_ row: InspectionTradeRow, index: Int) -> some View {
         let target = row.target
         return ListRow(
             title: row.name, subtitle: row.subtitle,
             trailing: .badgeAndChevron(StatusBadge(row.statusLabel, tone: tone(row.status)), .small),
             titleSize: .large, density: .minHeight(54), showsDivider: index > 0,
-            background: row.status == .today ? Tokens.hi : nil, subtitleLines: .block,
+            background: row.status == .today ? Tokens.hi : nil, subtitleLines: .greedy,
             action: target.map { route in { onAction(.open(route)) } }
         )
         .accessibilityElement(children: .combine)

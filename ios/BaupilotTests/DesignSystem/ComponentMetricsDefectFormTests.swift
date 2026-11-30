@@ -33,6 +33,20 @@ final class ComponentMetricsDefectFormTests: XCTestCase {
         XCTAssertEqual(size(of: divided, width: 350).height, 49)
     }
 
+    /// IosAbnMangel:79-80: the 31 pt switch in a 48 pt row has 8.5 pt free above it; Chrome rounds the box to 9, so the
+    /// track starts at pixel 27 at scale 3.
+    func testFormRowToggleTopIs9() {
+        let row = FormRow(
+            title: "Handwerker per E-Mail informieren",
+            trailing: .toggle(isOn: true, onColor: Tokens.ok.abnMangel, accessibilityLabel: "x") {},
+            showsDivider: false, divider: Tokens.border.abnMangel)
+        let scale: CGFloat = 3
+        let pixels = render(row, size: CGSize(width: 350, height: 48), scale: scale)
+        let rightColumns = Int(300 * scale)..<pixels.width
+        let first = (0..<pixels.height).first { y in rightColumns.contains { pixels.pixel($0, y)[3] > 200 } }
+        XCTAssertEqual(first, 27)
+    }
+
     func testOptionChipsAre34Tall() {
         let chips = OptionChips(
             items: ["+ 14 Tage", "+ 4 Wochen", "Eigenes Datum"], selection: 1, border: Tokens.border.abnMangel

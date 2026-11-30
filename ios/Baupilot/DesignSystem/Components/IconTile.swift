@@ -66,6 +66,9 @@ struct GreedyLabel: View {
     let weight: InterWeight
     let color: ColorToken
     let lineHeight: LineHeight
+    /// Rounds UIKit's baseline to the device pixel grid before Chrome's is subtracted. Plain `GreedyLabel` text sits
+    /// 1 device px lower than SwiftUI `Text` at 13 pt; the `ListRow` subtitle opts in to land on the same row as `Text`.
+    var snapsBaseline: Bool = false
 
     /// Inter at `size`, grown along the body text-style curve like `Font.custom` does (the factor is 1 at `.large` and below).
     /// A `UIFontMetrics` font at every size: the accessibility audit counts a plain `UIFont` as unsupported Dynamic Type.
@@ -78,7 +81,8 @@ struct GreedyLabel: View {
     /// The label is never interactive: without `allowsHitTesting(false)` the representable swallows taps
     /// that belong to the `Button` it sits in (list rows, text links).
     var body: some View {
-        GreedyLabelRepresentable(text: text, size: size, weight: weight, color: color, lineHeight: lineHeight)
+        GreedyLabelRepresentable(
+            text: text, size: size, weight: weight, color: color, lineHeight: lineHeight, snapsBaseline: snapsBaseline)
             .allowsHitTesting(false)
     }
 }
@@ -89,9 +93,11 @@ private struct GreedyLabelRepresentable: UIViewRepresentable {
     let weight: InterWeight
     let color: ColorToken
     let lineHeight: LineHeight
+    let snapsBaseline: Bool
 
     @Environment(\.colorScheme) private var scheme
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.displayScale) private var displayScale
 
     private var category: UIContentSizeCategory { UIContentSizeCategory(dynamicTypeSize) }
 
@@ -110,8 +116,10 @@ private struct GreedyLabelRepresentable: UIViewRepresentable {
     /// UIKit sits the baseline of a fixed-height line at `box − descender`; CSS puts it at the (half-leading
     /// floored) rounded ascent. The difference is how far the glyphs are raised to land on Chrome's baseline.
     private var baselineRise: CGFloat {
-        lineBox.box - InterMetrics.descender * InterMetrics.scaledSize(size, category: category) / InterMetrics.unitsPerEm
-            - lineBox.baseline
+        let uikitBaseline =
+            lineBox.box - InterMetrics.descender * InterMetrics.scaledSize(size, category: category) / InterMetrics.unitsPerEm
+        let placed = snapsBaseline ? (uikitBaseline * displayScale).rounded() / displayScale : uikitBaseline
+        return placed - lineBox.baseline
     }
 
     func updateUIView(_ label: TopAlignedLabel, context: Context) {

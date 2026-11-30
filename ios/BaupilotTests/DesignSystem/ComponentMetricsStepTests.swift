@@ -39,4 +39,15 @@ final class ComponentMetricsStepTests: XCTestCase {
         XCTAssertEqual(size(of: Card(border: .current) { content }, width: 350).height, 132)
         XCTAssertEqual(size(of: Card(border: .overdue()) { content }, width: 350).height, 130)
     }
+
+    /// IosAbnPruefung:47: three lines of `line-height: 1.45` are 22 pt each in a 65 pt block in Chrome. Inner width of the
+    /// current card: 390 - 2 x 16 page - 2 x 2 border - 2 x 16 padding = 322.
+    func testThreeLineChromeParagraphIs65Tall() {
+        BaupilotFonts.registerIfNeeded()
+        let paragraph = GreedyLabel(
+            text: "Wasserwaage oben und seitlich an den Rahmen halten – die Blase muss jeweils mittig stehen.",
+            size: 15, weight: .regular, color: Tokens.muted, lineHeight: .factor(22.0 / 15.0)
+        ).padding(.bottom, -1)
+        XCTAssertEqual(size(of: paragraph, width: 322).height, 65)
+    }
 }

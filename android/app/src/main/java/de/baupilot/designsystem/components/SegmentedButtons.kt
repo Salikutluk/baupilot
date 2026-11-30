@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -73,6 +74,9 @@ fun SegmentedButtons(
                     size = 14.sp,
                     weight = 500,
                     color = if (selected) Tokens.onSecondaryContainer else Tokens.text,
+                    // AndAbnMangel:59: Chrome's line box grows for the fallback glyph of the "✓ " prefix, which puts the
+                    // selected label 1 dp below its neighbours in the reference. Layout offset only; text unchanged.
+                    modifier = if (selected && selectedPrefix.isNotEmpty()) Modifier.offset(y = 1.dp) else Modifier,
                 )
             }
         }
