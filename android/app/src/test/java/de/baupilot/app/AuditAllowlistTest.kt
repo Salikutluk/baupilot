@@ -6,7 +6,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** Pure JVM test of [AuditAllowlist.unmatched] (G-11) against a fixture list, not the real entries. */
+/** Pure JVM test of [AuditAllowlist.unmatched] (G-11) and of the large-text allowlist lookups, against fixture lists. */
 class AuditAllowlistTest {
     private val entries = listOf(
         AllowedFinding("Home", SemanticsAudit.TOUCH_TARGET, "tile", "both modes"),
@@ -56,5 +56,34 @@ class AuditAllowlistTest {
         assertFalse(LargeFontAllowlist.allowsGap("DokViewer", PAGE_TEXT_TAG, 1.01))
         assertFalse(LargeFontAllowlist.allowsGap("Home", PAGE_TEXT_TAG, 1.0))
         assertFalse(LargeFontAllowlist.allowsGap("DokViewer", null, 1.0))
+    }
+
+    private val ellipsisA = IntendedEllipsis("S", "s.a", "Proto.dc.html:1")
+    private val ellipsisB = IntendedEllipsis("S", "s.b", "Proto.dc.html:2")
+    private val ellipsisOther = IntendedEllipsis("T", "t.a", "Proto.dc.html:3")
+    private val gapS = FixedGeometryGap("S", "s.gap", 1.0, "fixed grid")
+
+    private fun audit(usedEllipsis: Set<IntendedEllipsis> = emptySet(), usedGaps: Set<FixedGeometryGap> = emptySet()) =
+        LargeFontAudit(emptyList(), usedEllipsis, usedGaps)
+
+    @Test
+    fun largeFontAllowsOnlyTheListedScreenAndTag() {
+        assertTrue(LargeFontAllowlist.allows("Dokumente", "documents.row.title"))
+        assertFalse(LargeFontAllowlist.allows("Dokumente", "documents.row.subtitle"))
+        assertFalse(LargeFontAllowlist.allows("Home", "documents.row.title"))
+        assertFalse(LargeFontAllowlist.allows("Dokumente", null))
+    }
+
+    @Test
+    fun largeFontUnmatchedListsAnEntryThatSuppressedNothing() {
+        val unmatched = LargeFontAllowlist.unmatched("S", audit(usedEllipsis = setOf(ellipsisA)), listOf(ellipsisA, ellipsisB), emptyList())
+        assertEquals(listOf("ellipsis S/s.b (Proto.dc.html:2)"), unmatched)
+    }
+
+    @Test
+    fun largeFontUnmatchedIgnoresOtherScreensAndCountsGaps() {
+        val used = audit(usedEllipsis = setOf(ellipsisA), usedGaps = setOf(gapS))
+        assertEquals(emptyList<String>(), LargeFontAllowlist.unmatched("S", used, listOf(ellipsisA, ellipsisOther), listOf(gapS)))
+        assertEquals(listOf("gap S/s.gap ≤ 1.0 dp"), LargeFontAllowlist.unmatched("S", audit(setOf(ellipsisA)), listOf(ellipsisA), listOf(gapS)))
     }
 }

@@ -35,6 +35,13 @@ data class FixedGeometryGap(val screen: String, val tag: String, val maxOverDp: 
 /** One finding of [LargeFontLayoutTest]: [kind] is `overflow` or `overlap`; [element] names the node(s). */
 data class LayoutFinding(val kind: String, val element: String, val detail: String)
 
+/** Result of [LargeFontLayout.audit]: the findings plus the allowlist entries that suppressed an overflow. */
+data class LargeFontAudit(
+    val findings: List<LayoutFinding>,
+    val usedEllipsis: Set<IntendedEllipsis>,
+    val usedGaps: Set<FixedGeometryGap>,
+)
+
 /**
  * Allowlist of intended one-line ellipsis (plan 5.10, D16): matched by screen and test tag, with the prototype line
  * (`white-space: nowrap` / `text-overflow: ellipsis`) that justifies it. One entry per prototype line.
@@ -56,11 +63,29 @@ object LargeFontAllowlist {
         FixedGeometryGap("DokViewer", PAGE_TEXT_TAG, 1.0, "AndDokViewer.dc.html:35-59, fractional line heights on a whole-dp grid"),
     )
 
-    fun allowsGap(screen: String, tag: String?, overDp: Double): Boolean =
-        tag != null && fixedGeometryGaps.any { it.screen == screen && it.tag == tag && overDp <= it.maxOverDp + 0.001 }
+    fun ellipsisFor(screen: String, tag: String?): IntendedEllipsis? =
+        if (tag == null) null else ellipsis.firstOrNull { it.screen == screen && it.tag == tag }
 
-    fun allows(screen: String, tag: String?): Boolean = tag != null && ellipsis.any { it.screen == screen && it.tag == tag }
+    fun gapFor(screen: String, tag: String?, overDp: Double): FixedGeometryGap? =
+        if (tag == null) null else fixedGeometryGaps.firstOrNull { it.screen == screen && it.tag == tag && overDp <= it.maxOverDp + 0.001 }
+
+    fun allowsGap(screen: String, tag: String?, overDp: Double): Boolean = gapFor(screen, tag, overDp) != null
+
+    fun allows(screen: String, tag: String?): Boolean = ellipsisFor(screen, tag) != null
 }
+
+/**
+ * The entries of [screen] that suppressed nothing in [audit]: a stale entry (G-11, like [AuditAllowlist.unmatched]) means
+ * the screen no longer needs its exception, so the entry has to go. Entries of other screens are ignored.
+ */
+fun LargeFontAllowlist.unmatched(
+    screen: String,
+    audit: LargeFontAudit,
+    ellipsis: List<IntendedEllipsis> = this.ellipsis,
+    gaps: List<FixedGeometryGap> = this.fixedGeometryGaps,
+): List<String> =
+    ellipsis.filter { it.screen == screen && it !in audit.usedEllipsis }.map { "ellipsis ${it.screen}/${it.tag} (${it.prototypeLine})" } +
+        gaps.filter { it.screen == screen && it !in audit.usedGaps }.map { "gap ${it.screen}/${it.tag} ≤ ${it.maxOverDp} dp" }
 
 /** Pure checks over a semantics tree, shared by the screen test and the control tests. */
 object LargeFontLayout {
@@ -94,7 +119,11 @@ object LargeFontLayout {
 
     private fun TextNode.name(): String = (tag?.let { "tag=$it " } ?: "") + "\"$text\""
 
-    fun check(screen: String, root: SemanticsNode, density: Float): List<LayoutFinding> {
+    fun check(screen: String, root: SemanticsNode, density: Float): List<LayoutFinding> = audit(screen, root, density).findings
+
+    fun audit(screen: String, root: SemanticsNode, density: Float): LargeFontAudit {
+        val usedEllipsis = mutableSetOf<IntendedEllipsis>()
+        val usedGaps = mutableSetOf<FixedGeometryGap>()
         val texts = root.descendants()
             .filter { it.config.contains(SemanticsActions.GetTextLayoutResult) }
             .map { TextNode(it, it.label(), it.tag()) }
@@ -103,11 +132,19 @@ object LargeFontLayout {
         for (t in texts) {
             val result = t.node.layoutResult() ?: continue
             if (!(result.didOverflowHeight || result.didOverflowWidth)) continue
-            if (LargeFontAllowlist.allows(screen, t.tag)) continue
+            val ellipsis = LargeFontAllowlist.ellipsisFor(screen, t.tag)
+            if (ellipsis != null) {
+                usedEllipsis += ellipsis
+                continue
+            }
             val axes = listOfNotNull("height".takeIf { result.didOverflowHeight }, "width".takeIf { result.didOverflowWidth })
             val maxHeight = result.layoutInput.constraints.maxHeight
             val overDp = (result.multiParagraph.height - maxHeight) / density.toDouble()
-            if (result.didOverflowHeight && !result.didOverflowWidth && LargeFontAllowlist.allowsGap(screen, t.tag, overDp)) continue
+            val gap = if (result.didOverflowHeight && !result.didOverflowWidth) LargeFontAllowlist.gapFor(screen, t.tag, overDp) else null
+            if (gap != null) {
+                usedGaps += gap
+                continue
+            }
             val measured = "text %.2f dp, available %.2f dp, over %.2f dp".format(
                 result.multiParagraph.height / density,
                 maxHeight / density,
@@ -129,7 +166,7 @@ object LargeFontLayout {
                 findings += LayoutFinding("overlap", "${texts[i].name()} x ${texts[j].name()}", "%.1f dp^2".format(area))
             }
         }
-        return findings
+        return LargeFontAudit(findings, usedEllipsis, usedGaps)
     }
 }
 
@@ -159,12 +196,15 @@ class LargeFontLayoutTest(private val screen: String) {
         rule.waitForIdle()
         assertEquals("$screen must be laid out at font scale 1.3", 1.3f, fontScale, 0.001f)
         val root = rule.onRoot(useUnmergedTree = true).fetchSemanticsNode()
-        val findings = LargeFontLayout.check(screen, root, density)
+        val audit = LargeFontLayout.audit(screen, root, density)
+        val findings = audit.findings
         assertTrue(
             "$screen at font scale 1.3: ${findings.size} findings\n" +
                 findings.joinToString("\n") { "  ${it.kind}: ${it.element} (${it.detail})" },
             findings.isEmpty(),
         )
+        val unmatched = LargeFontAllowlist.unmatched(screen, audit)
+        assertTrue("$screen: allowlist entries that suppressed nothing (remove them): $unmatched", unmatched.isEmpty())
     }
 
     companion object {
