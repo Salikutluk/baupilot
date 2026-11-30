@@ -66,12 +66,15 @@ Aus dem Plan (§3), in Kurzform. D1, D2, D6, D9, D10, D11, D15 und D16 (Routen, 
 Je Eintrag: Ursache und was sie klären würde. Messwerte stehen unten (Endlauf Phase 18).
 
 - **R1 / AC1 (bekannt, ggf. teilweise offen):** Das Glyphen-Raster (CoreText bzw. Layoutlib gegen Skia, M2 R11 / M4 R1) hält Snapshots außerhalb der Toleranz, auch bei exaktem Layout. M4 endete bei 0 von 24 grün. Layoutursachen, die `diff-report` findet, werden behoben; der Rest wird je Screen gemessen und dokumentiert. Die Toleranzen sind unverändert (iOS 0,995 / 0,98, Android 0,5 %). AC1 kann teilweise unerfüllt bleiben; das wird berichtet, nicht verborgen. Geklärt wäre es nur durch eine Änderung der Render-Umgebung oder der Toleranz, beides nicht vorgesehen.
+  - Stand 29.11.2026: Android 16 von 16 grün (68 von 68), iOS 0 von 16 grün (0 von 68; bester M5-Wert 0,98038 gegen 0,995, Rest Glyphen-Raster), siehe docs/m5-abschluss-offene-punkte.md
 - **R2 (behandelt, Restrisiko):** SwiftUI bricht ein einzelnes letztes Wort anders als Chrome. Behandelt mit `GreedyLabel` und `TextLines.greedy` (D13), je Screen mit `diff-report` geprüft; ein Restrisiko bleibt, weil CoreText und Chrome Breiten minimal unterschiedlich messen.
 - **R3 (geschlossen, gemessen):** Die iOS-ElRaum-Zeile „Jeder Schalter schaltet das richtige Licht“ bricht wie die Referenz um; die Zeilenköpfe stimmen auf das Pixel überein (Messung unter „Ursache der Reste je Screen“). Der Text wurde nie gekürzt, keine Breite geändert.
 - **R6 (angenommen, D5):** Das Mangel-Formular aus einem M5-Screen zeigt den Fenster-F2-Kontext „F2 · Wohnen · Schritt 1“, weil die Fixture genau ein Formular enthält. Geklärt wäre es durch ein Formular je Prüfung in der Fixture (M8).
 - **R8 (dokumentierte Abweichung von D3):** Das Verringern unter 0 ist ein No-op; der Prototyp hat keine Grenze, eine negative Öffnung ist aber bedeutungslos. Geklärt wäre es durch eine Vorgabe des Designs.
 - **R19 (offen, iOS):** Chrome rundet Boxkanten und Textgrundlinien auf ganze pt, SwiftUI malt auf dem 1/3-pt-Raster; bei den Zeilenhöhen 1,4 und 1,45 bleibt dadurch ein Lage-Versatz von 0,33–0,67 pt (iOS-Lagenanteil am Rest 31–46 % bei `ElRaum`, `ElVerteiler`, `ElRauchmelder`, `RohbauMasse`). Klärung: allgemeines Malen auf ganze Punkte in den betroffenen Komponenten, gegen alle M2–M5-Goldens gemessen (I8).
+  - Stand 29.11.2026: als Opt-in `paintsOnWholePoints` auf den M5-Screens umgesetzt (Σ +0,045212 über 16 Zeilen, M2–M4 und Galerie unverändert); Restversätze von 1 px bleiben, siehe docs/m5-abschluss-offene-punkte.md
 - **R11 (Android-PDF-Trefferfläche, offen):** Die Touch-Ziele (iOS Stepper 40, PDF 36; Android PDF 38) werden ohne Layoutänderung vergrößert (`contentShape` / `minimumInteractiveComponentSize`). Verschiebt der Modifier auf Android das Layout der PDF-Schaltfläche, bleibt sie eine Lücke (Konvention M3 R13). Geklärt wäre es durch die Geräteprüfung in M7.
+  - Stand 29.11.2026: geschlossen ohne Layoutänderung; Android nutzt kein `minimumInteractiveComponentSize`, Compose weitet `clickable` auf 48 dp; der PDF-Button bleibt ohne Aktion; durch Tests festgeschrieben, siehe docs/m5-abschluss-offene-punkte.md
 - **R14 (offen bis M4 gemergt ist):** M4 liegt noch nicht auf `main`. Wird M4 per Squash gemergt, trägt `feat/m5` die M4-Commits doppelt; vor dem PR hilft `git rebase --onto main 8a72c08`. Wird M4 als Merge-Commit übernommen, zeigt der M5-PR nur M5-Commits.
 - **R15 (angenommen):** Versteckte iOS-Tabs verlieren ihren `@State` (Stepper, Erinnerungsschalter) beim Tab-Wechsel; Android behält Zustände verlassener Routen (M4 R20), sodass Maße & Lot in gleicher Tiefe die früheren Werte wieder zeigt. Flüchtig und ungespeichert wie in M4; würde mit der Persistenz in M8 entfallen.
 - **Ohne Aktion, sichtbar (Plan §1):** „Speichern“, Kamera/Foto, „PDF“, „Alle 9“, Steckdosenkacheln, „S6 in Ordnung“, „FI 2 ausgelöst“, „Piept – OK“ und Zeilen mit `null`-Route. Die M6-Gewerke öffnen weiter den gepushten Platzhalter.
@@ -101,6 +104,8 @@ Lauf am Ende von Phase 18 auf `feat/m5` (Befehle aus Plan §12; iOS `xcodebuild 
 
 **Stand AC1 (M5):** iOS 0 von 16 grün, Android 1 von 16 grün (nur `ElUebersicht` dunkel, Test grün; Paparazzi meldet bei grünen Tests keinen Wert): **1 von 32 grün, 31 rot.** AC1 ist nicht erfüllt. Die Toleranzen wurden nicht gelockert und keine Referenz neu aufgenommen.
 
+Stand 29.11.2026: Android 16 von 16 grün, iOS 0 von 16 grün (Werte vorher und nachher), siehe docs/m5-abschluss-offene-punkte.md.
+
 **Ursache der Reste je Screen (gemessen im Review-Fix, Zyklus 2):** Verfahren: das gerenderte Bild (`build/snapshots/`) gegen die Referenz in 60-px-Bändern (iOS, 3×) bzw. 14 Bändern (Android); je Band die beste senkrechte Verschiebung von −6 bis +6 px. „Lagenanteil“ ist der Anteil der mittleren Pixelabweichung, der durch diese Verschiebung verschwindet, also Lage-Versatz und nicht Glyphen-Raster; „Bänder“ zählt die Bänder, in denen eine Verschiebung die Abweichung um mindestens 20 % senkt. Ein Rest, den keine Verschiebung senkt, ist Glyphen-Raster (R1).
 
 | Screen | iOS Lagenanteil (hell / dunkel) | iOS Bänder (hell) | Android Lagenanteil (hell / dunkel) | Ursache |
@@ -115,6 +120,8 @@ Lauf am Ende von Phase 18 auf `feat/m5` (Befehle aus Plan §12; iOS `xcodebuild 
 | Zimmerer | 10 % / 10 % | 3 von 42 | 0 % / 0 % | überwiegend Raster |
 
 Android hat bei allen 16 Screens höchstens 2 % Lagenanteil: Boxen und Zeilen stehen auf den Referenzpixeln, der gesamte Rest ist Glyphen-Raster (Layoutlib gegen Skia, R1). Auch Android `ElRaum` (0,857 % / 0,827 %) und `ElRauchmelder` (0,843 %) liegen im Raster, nicht im Layout.
+
+Stand 29.11.2026: Nach den Hebeln von docs/m5-abschluss-offene-punkte.md fällt der iOS-Lagenanteil bei Rohbau, Erdarbeiten und Zimmerer auf 0, bei ElVerteiler auf 0,20, ElRauchmelder 0,21, RohbauMasse 0,24, ElRaum 0,28; siehe docs/m5-abschluss-offene-punkte.md.
 
 **iOS-Ursache des Lage-Versatzes (belegt an `ElVerteiler`):** Chrome rundet Boxkanten und Textgrundlinien beim Zeichnen auf ganze CSS-Pixel (pt), während der Fluss mit Bruchteilen weiterrechnet. SwiftUI zeichnet auf dem 1/3-pt-Raster der Bildschirmpixel. Die Zeilenhöhen 1,4 (14 px → 19,6) und 1,45 (15 px → 21,75) ergeben Bruchteile:
 - Die Warnbox (2 × 19,6 + 24 = 63,2 pt) steht bei y = 152 pt; die Referenz malt sie 63 pt hoch (Kante bei 645 px), iOS 63,2 pt (646 px). Alle Boxkanten darunter (Erledigt-Zeilen 681 → 682 px, Karte, Verteilerliste) liegen dadurch um 1 px tiefer; die Referenz rundet jede Kante einzeln, der Fluss ist in beiden gleich.

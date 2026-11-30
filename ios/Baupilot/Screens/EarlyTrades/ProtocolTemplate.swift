@@ -25,6 +25,7 @@ struct ProtocolTemplate: View {
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("screen.inspection.\(model.tradeId)")
+        .environment(\.paintsOnWholePoints, true)
     }
 
     private var banner: some View {

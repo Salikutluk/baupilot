@@ -37,6 +37,7 @@ public struct Card<Content: View>: View {
     private let padding: EdgeInsets
     private let border: Border?
     private let content: Content
+    @Environment(\.paintsOnWholePoints) private var paintsOnWholePoints
 
     public init(
         style: Style = .standard,
@@ -50,18 +51,35 @@ public struct Card<Content: View>: View {
         self.content = content()
     }
 
+    @ViewBuilder
     public var body: some View {
         let shape = RoundedRectangle(cornerRadius: style.radius)
-        content
-            .padding(padding)
-            .padding(border?.width ?? 0)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Tokens.surface.color, in: shape)
-            .clipShape(shape)
-            .overlay {
-                if let border {
-                    shape.strokeBorder(border.color.color, lineWidth: border.width)
+        if paintsOnWholePoints {
+            // R19: fill, clip and border follow Chrome's whole-point box edges (paint only, the frame is unchanged).
+            // A mask reads only opacity, so any opaque token colour will do (lint-hex forbids a named colour).
+            content
+                .padding(padding)
+                .padding(border?.width ?? 0)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background { WholePointFrame { shape.fill(Tokens.surface.color) } }
+                .mask { WholePointFrame { shape.fill(Tokens.surface.color) } }
+                .overlay {
+                    if let border {
+                        WholePointFrame { shape.strokeBorder(border.color.color, lineWidth: border.width) }
+                    }
                 }
-            }
+        } else {
+            content
+                .padding(padding)
+                .padding(border?.width ?? 0)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(Tokens.surface.color, in: shape)
+                .clipShape(shape)
+                .overlay {
+                    if let border {
+                        shape.strokeBorder(border.color.color, lineWidth: border.width)
+                    }
+                }
+        }
     }
 }

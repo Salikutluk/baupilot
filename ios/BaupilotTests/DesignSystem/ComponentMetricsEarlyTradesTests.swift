@@ -310,4 +310,129 @@ final class ComponentMetricsEarlyTradesTests: XCTestCase {
         XCTAssertEqual(
             size(of: title, width: 350).height - size(of: bare, width: 350).height, 6 + 2 * 14 * 1.4, accuracy: 0.34)
     }
+
+    // MARK: R19 whole-point painting (docs/m5-offene-punkte.md)
+
+    /// Chrome paints a box edge at `floor(y + 0.5)` whole points; the offset moves the SwiftUI edge there.
+    func testWholePointDeltaRoundsHalfUpLikeChrome() {
+        XCTAssertEqual(WholePoint.delta(152.4), -0.4, accuracy: 1e-9)
+        XCTAssertEqual(WholePoint.delta(152.5), 0.5, accuracy: 1e-9)
+        XCTAssertEqual(WholePoint.delta(63.2), -0.2, accuracy: 1e-9)
+    }
+
+    /// A fixed bias for every text moved ElUebersicht by −0.0048 (R2): a baseline already on a whole point stays.
+    func testTextOffsetIsZeroWhenTheBaselineAlreadySitsOnAWholePoint() {
+        let ascent = InterMetrics.ascender / InterMetrics.unitsPerEm * 14
+        let (_, baseline) = LineHeight.normal.box(for: 14)
+        // top chosen so that top + baseline is a whole point and both origin positions are device pixels.
+        let top = 100 - baseline
+        let origin = top + baseline - ascent
+        let offset = WholePoint.textOffset(top: top, baseline: baseline, ascent: ascent, scale: 3)
+        let pixel = { (v: CGFloat) in (v * 3).rounded() / 3 }
+        XCTAssertEqual(pixel(origin) + offset + pixel(ascent), 100, accuracy: 1e-9)
+        XCTAssertLessThan(abs(offset), 1.0 / 3 + 1e-9, "at most a device pixel, never a fixed bias")
+    }
+
+    func testTextOffsetMovesAThirdPointBaselineOntoTheWholePoint() {
+        let ascent = InterMetrics.ascender / InterMetrics.unitsPerEm * 14
+        let (_, baseline) = LineHeight.normal.box(for: 14)
+        let top: CGFloat = 152.333
+        let offset = WholePoint.textOffset(top: top, baseline: baseline, ascent: ascent, scale: 3)
+        let pixel = { (v: CGFloat) in (v * 3).rounded() / 3 }
+        let painted = pixel(top + baseline - ascent) + offset + pixel(ascent)
+        XCTAssertEqual(painted, (top + baseline + 0.5).rounded(.down), accuracy: 1.0 / 3)
+    }
+
+    /// UIKit draws the four lines at 48, 114, 179, 244 px (@3) and moves a drawing by whole device pixels: each line
+    /// gets the whole-pixel offset to Chrome's whole points 16, 38, 60, 81 pt = 48, 114, 180, 243 px.
+    func testLabelLineOffsetIsTheWholePixelStepFromTheSnappedLineToChromesWholePoint() {
+        let offsets = (0..<4).map {
+            WholePoint.labelLineOffset(
+                top: 0, index: $0, box: 21.75, uikitBaseline: 18.12, rise: 2.12, chromeBaseline: 16, scale: 3)
+        }
+        let expected: [CGFloat] = [0, 0, 1.0 / 3, -1.0 / 3]
+        for (offset, want) in zip(offsets, expected) { XCTAssertEqual(offset, want, accuracy: 1e-9) }
+    }
+
+    /// The exact half (59.5 pt) rounds up like Chrome's `LayoutUnit` rounding, also when the top carries float noise.
+    func testLabelLineOffsetRoundsExactHalvesUpDespiteFloatNoise() {
+        for top in [0, 1e-12, -1e-12, 0.1 + 0.2 - 0.3] as [CGFloat] {
+            let offset = WholePoint.labelLineOffset(
+                top: top, index: 2, box: 21.75, uikitBaseline: 18.12, rise: 2.12, chromeBaseline: 16, scale: 3)
+            XCTAssertEqual(offset, 1.0 / 3, accuracy: 1e-9, "line 3 targets 60 pt, not 59")
+        }
+    }
+
+    /// IosElRauchmelder:25,37 (line-height 1.4): Chrome truncates 14 × 1.4 = 19.6 to 19.59375 (LayoutUnit, 1/64 px).
+    func testLayoutUnitTruncatesFractionalLineHeightsToSixtyFourths() {
+        XCTAssertEqual(WholePoint.layoutUnit(19.6), 19.59375, accuracy: 1e-9)
+        XCTAssertEqual(WholePoint.layoutUnit(18.2), 18.1875, accuracy: 1e-9)
+        XCTAssertEqual(WholePoint.layoutUnit(15 * 1.45), 21.75, accuracy: 1e-9, "exact steps stay")
+        XCTAssertEqual(WholePoint.layoutUnit(19), 19)
+    }
+
+    /// The truncation applies only on the R19 screens. SwiftUI reports sizes on the 1/3 pt grid, so 80 lines of 14/1.4
+    /// (1568 pt, 1567.5 pt in layout units) show the 0.25 pt difference.
+    func testBlockTextHeightFollowsLayoutUnitsOnlyWhenOptedIn() {
+        BaupilotFonts.registerIfNeeded()
+        let words = Array(repeating: "HHHH", count: 80).joined(separator: " ")
+        let block = Text(words).interText(14, .regular, lineHeight: .factor(1.4), lines: .block)
+        let label = GreedyLabel(text: words, size: 14, weight: .regular, color: Tokens.muted, lineHeight: .factor(1.4))
+        for view in [AnyView(block), AnyView(label)] {
+            let plain = size(of: view, width: 50).height
+            let units = size(of: view.environment(\.paintsOnWholePoints, true), width: 50).height
+            XCTAssertEqual(plain, 1568, accuracy: 0.34)
+            XCTAssertLessThan(units, plain - 0.2)
+        }
+    }
+
+    /// Rows `[0, height)` of column `x` that are not white (the page `renderHosted` paints is white).
+    private func filledRows(_ pixels: Pixels, column x: Int) -> Int {
+        (0..<pixels.height).filter { pixels.pixel(x, $0)[0..<3].contains { $0 < 250 } }.count
+    }
+
+    /// IosElVerteiler:28: the warn box is 2 x 19.6 + 24 = 63.2 pt of flow; Chrome paints it 63 pt tall (189 px at @3).
+    func testWarnCalloutIsPainted63TallWhenOptedIn() {
+        BaupilotFonts.registerIfNeeded()
+        let scale: CGFloat = 3
+        let callout = InfoCallout(
+            text: "Erst den Hauptschalter aus, dann die Abdeckung lösen", icon: .boltW22, tone: .warn, textSize: 14,
+            iconSize: 20, textLines: .block)
+        let width: CGFloat = 260
+        let canvas = CGSize(width: width, height: 90)
+        let plain = renderHosted(callout, size: canvas, scale: scale)
+        let snapped = renderHosted(callout.environment(\.paintsOnWholePoints, true), size: canvas, scale: scale)
+        let column = Int(width / 2 * scale)
+        XCTAssertEqual(filledRows(plain, column: column), 190)
+        XCTAssertEqual(filledRows(snapped, column: column), 189)
+    }
+
+    /// Bottom edges (row after the last inked row) of the ink runs of a render: the baseline of flat-bottomed capitals.
+    private func inkBottoms(_ pixels: Pixels) -> [Int] {
+        var bottoms: [Int] = []
+        var previous = false
+        for y in 0...pixels.height {
+            let ink = y < pixels.height && (0..<pixels.width).contains { pixels.pixel($0, y)[0] < 200 }
+            if !ink && previous { bottoms.append(y) }
+            previous = ink
+        }
+        return bottoms
+    }
+
+    /// 15/1.45 is a 21.75 pt line pitch: Chrome's baselines of four lines (16, 37.75, 59.5, 81.25 pt) round to the whole
+    /// points 16, 38, 60, 81 = 48, 114, 180, 243 px at @3. `GreedyLabel` puts them where UIKit draws them (plain: 48,
+    /// 114, 179, 244); with the flag every line gets its own offset and all four land on Chrome's pixels.
+    func testGreedyLabelLinePitchIsWholePointsWhenOptedIn() {
+        BaupilotFonts.registerIfNeeded()
+        let scale: CGFloat = 3
+        let label = GreedyLabel(
+            text: "HHHH HHHH HHHH HHHH", size: 15, weight: .regular, color: Tokens.muted, lineHeight: .factor(1.45))
+        let canvas = CGSize(width: 60, height: 100)
+        let snapped = inkBottoms(renderHosted(label.environment(\.paintsOnWholePoints, true), size: canvas, scale: scale))
+        let plain = inkBottoms(renderHosted(label, size: canvas, scale: scale))
+        XCTAssertEqual(snapped.count, 4, "four lines")
+        XCTAssertEqual(plain.count, 4)
+        XCTAssertEqual(snapped, [48, 114, 180, 243], "16, 38, 60 and 81 pt: every line on Chrome's whole point")
+        XCTAssertEqual(plain, [48, 114, 179, 244])
+    }
 }

@@ -18,6 +18,7 @@ public struct StatusList: View {
     private let rows: [Row]
     private let background: ColorToken
     private let divider: ColorToken
+    @Environment(\.paintsOnWholePoints) private var paintsOnWholePoints
 
     public init(rows: [Row], background: ColorToken, divider: ColorToken) {
         self.rows = rows
@@ -29,7 +30,7 @@ public struct StatusList: View {
         VStack(spacing: 0) {
             ForEach(Array(rows.enumerated()), id: \.offset) { index, row in
                 if index > 0 {
-                    Rectangle().fill(divider.color).frame(height: 1)
+                    Rectangle().fill(divider.color).frame(height: 1).wholePointPaint()
                 }
                 HStack(spacing: 10) {
                     VStack(alignment: .leading, spacing: 1) {
@@ -49,7 +50,13 @@ public struct StatusList: View {
             }
         }
         .frame(maxWidth: .infinity)
-        .background(background.color)
+        .background {
+            if paintsOnWholePoints {
+                WholePointFrame { RoundedRectangle(cornerRadius: 12).fill(background.color) }
+            } else {
+                background.color
+            }
+        }
         .clipShape(RoundedRectangle(cornerRadius: 12))
     }
 }

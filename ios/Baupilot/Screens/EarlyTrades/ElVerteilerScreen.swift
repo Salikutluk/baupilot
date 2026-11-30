@@ -37,6 +37,7 @@ struct ElVerteilerScreen: View {
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier(identifier)
+        .environment(\.paintsOnWholePoints, true)
     }
 
     /// IosElVerteiler:38-64: the current card (gap 12): numbered instructions, the FI list, two buttons (grid, gap 10).

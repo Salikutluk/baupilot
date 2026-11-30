@@ -39,6 +39,7 @@ struct ElRauchmelderScreen: View {
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier(identifier)
+        .environment(\.paintsOnWholePoints, true)
     }
 
     /// IosElRauchmelder:28-42: the accent-bordered card (gap 12): the check hints, then the two buttons (grid, gap 10).
