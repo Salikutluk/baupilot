@@ -10,7 +10,10 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import de.baupilot.capture.PdfSource
 import de.baupilot.capture.StepStatus
+import de.baupilot.screens.ScreenCopy
+import de.baupilot.screens.pdf.PdfScreen
 import de.baupilot.designsystem.Tokens
 import de.baupilot.designsystem.components.BaupilotNavigationBar
 import de.baupilot.designsystem.components.Tab
@@ -118,6 +121,7 @@ private fun providerKey(tab: AppTab, path: List<AppRoute>, view: InspectionsView
         is AppRoute.InspectionCheck -> "check:${route.tradeId}/${route.check}"
         is AppRoute.InspectionRoom -> "room:${route.tradeId}/${route.roomId}"
         is AppRoute.InspectionCheckItem -> "item:${route.tradeId}/${route.check}/${route.item}"
+        is AppRoute.Pdf -> "pdf:${route.source.name}/${route.id}"
     }
     return "${tab.route}/${path.size}/$top"
 }
@@ -219,6 +223,8 @@ private fun TabContent(
                             when (action) {
                                 is DocViewerAction.OpenCompare ->
                                     onStateChange(state.open(AppRoute.Compare(action.tradeId)))
+                                DocViewerAction.Share -> actions.sharePdf(PdfSource.Document, model.id, model.title)
+                                DocViewerAction.Change -> actions.changeDocument(model.id)
                             }
                         },
                     )
@@ -237,6 +243,9 @@ private fun TabContent(
                 val onProtocol = { action: ProtocolAction ->
                     when (action) {
                         is ProtocolAction.Open -> onStateChange(state.go(action.target))
+                        ProtocolAction.Pdf -> actions.openProtocol(route.tradeId) { pdf ->
+                            if (latestState.path(tab).lastOrNull() == route) latestChange(latestState.open(pdf))
+                        }
                     }
                 }
                 if (elements != null) {
@@ -486,6 +495,21 @@ private fun TabContent(
                         onBack,
                     )
                 }
+            }
+
+            is AppRoute.Pdf -> {
+                val title = when (route.source) {
+                    PdfSource.Document -> data.documents.rows.firstOrNull { it.id == route.id }?.title
+                    PdfSource.Protocol -> data.tradeProtocols[route.id]?.title ?: data.tradeNames[route.id]
+                } ?: route.id
+                PdfScreen(
+                    route = route,
+                    title = title,
+                    shareLabel = ScreenCopy.DokViewer.SHARE,
+                    onBack = onBack,
+                    load = actions::loadPdf,
+                    onShare = { actions.sharePdf(route.source, route.id, title) },
+                )
             }
 
             AppRoute.Notifications -> NotificationsScreen(

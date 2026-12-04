@@ -13,6 +13,8 @@ import de.baupilot.capture.CaptureResult
 import de.baupilot.capture.DefectDraft
 import de.baupilot.capture.ImportRequest
 import de.baupilot.capture.ImportSource
+import de.baupilot.capture.PdfCache
+import de.baupilot.capture.PdfSource
 import de.baupilot.capture.PhotoOwner
 import de.baupilot.capture.SignOffCapture
 import de.baupilot.capture.StepCapture
@@ -21,6 +23,7 @@ import de.baupilot.capture.StepStatus
 import de.baupilot.data.Firm
 import de.baupilot.data.RepositoryException
 import de.baupilot.inspection.SignatureStrokes
+import de.baupilot.sync.RemoteException
 import java.io.File
 import java.io.IOException
 import java.util.UUID
@@ -115,6 +118,12 @@ interface RootEnvironment {
 
     /** W8: opens the device's mail app; false when none exists. */
     fun mail(to: String, subject: String): Boolean = false
+
+    /** W9: the system share sheet for a PDF; false when nothing can receive it. */
+    fun share(file: File, title: String): Boolean = false
+
+    /** W11: a system list dialog; [onPick] gets the index on the main thread. */
+    fun choose(title: String, items: List<String>, onPick: (Int) -> Unit) = Unit
 }
 
 /** The fixed German refusal texts (D12); not part of the prototype. */
@@ -136,6 +145,13 @@ object RootToasts {
     fun reminderQueued(firm: String) = "Erinnerung an $firm wird gesendet."
     fun awardQueued(firm: String) = "Auftragsmitteilung an $firm wird gesendet."
     fun askSubject(firm: String, price: String) = "Rückfrage zu Ihrem Angebot ($firm, $price)"
+    const val NO_FILE = "Zu diesem Dokument gibt es keine PDF-Datei."
+    const val NO_PROTOCOL = "Für dieses Gewerk liegt noch kein unterschriebenes Protokoll vor."
+    const val DOWNLOAD_FAILED = "Die PDF-Datei konnte nicht geladen werden."
+    const val NO_SHARE_APP = "Keine App zum Teilen gefunden."
+    const val CHANGE_TITLE = "Gewerk oder Typ ändern"
+    const val CHANGE_TRADE = "Gewerk"
+    const val CHANGE_KIND = "Dokumentart"
 
     fun of(reason: LoginRefusal): String = when (reason) {
         LoginRefusal.InvalidCredentials -> INVALID_CREDENTIALS
@@ -299,6 +315,64 @@ class RootActions(
     override fun markAllNotificationsRead() {
         val ids = data()?.notifications?.groups?.flatMap { group -> group.items.filter { it.unread }.map { it.id } }.orEmpty()
         if (ids.isNotEmpty()) write { services.repository.markNotificationsRead(ids) }
+    }
+
+    private val pdfs by lazy { PdfCache(services.database, services.files, services.remote) }
+
+    /** The local PDF, downloaded when needed; a failed download is null after its Toast. */
+    private suspend fun pdfOrNull(source: PdfSource, id: String): File? = try {
+        withContext(services.io) { pdfs.file(source, id) }
+    } catch (e: RemoteException) {
+        Log.w(TAG, "PDF download failed", e)
+        environment.toast(RootToasts.DOWNLOAD_FAILED)
+        null
+    } catch (e: IOException) {
+        Log.w(TAG, "PDF could not be stored", e)
+        environment.toast(RootToasts.DOWNLOAD_FAILED)
+        null
+    }
+
+    override fun loadPdf(route: AppRoute.Pdf, onReady: (File?) -> Unit) {
+        startOnMain { onReady(pdfOrNull(route.source, route.id)) }
+    }
+
+    override fun sharePdf(source: PdfSource, id: String, title: String) {
+        startOnMain {
+            if (!withContext(services.io) { pdfs.hasFile(source, id) }) {
+                environment.toast(RootToasts.NO_FILE)
+                return@startOnMain
+            }
+            val file = pdfOrNull(source, id) ?: return@startOnMain
+            if (!environment.share(file, title)) environment.toast(RootToasts.NO_SHARE_APP)
+        }
+    }
+
+    override fun openProtocol(tradeId: String, onOpen: (AppRoute.Pdf) -> Unit) {
+        startOnMain {
+            if (withContext(services.io) { pdfs.hasFile(PdfSource.Protocol, tradeId) }) {
+                onOpen(AppRoute.Pdf(PdfSource.Protocol, tradeId))
+            } else {
+                environment.toast(RootToasts.NO_PROTOCOL)
+            }
+        }
+    }
+
+    override fun changeDocument(documentId: String) {
+        val current = data() ?: return
+        environment.choose(RootToasts.CHANGE_TITLE, listOf(RootToasts.CHANGE_TRADE, RootToasts.CHANGE_KIND)) { which ->
+            if (which == 0) {
+                val trades = current.tradeNames.entries.toList()
+                environment.choose(RootToasts.CHANGE_TRADE, trades.map { it.value }) { pick ->
+                    write { services.repository.updateDocument(documentId, tradeId = trades[pick].key, kind = null) }
+                }
+            } else {
+                // The chip texts carry a count ("Angebote 7"); the dialog shows only the label.
+                val kinds = current.documents.filters.mapNotNull { filter -> filter.kind?.let { it to filter.text.substringBeforeLast(' ') } }
+                environment.choose(RootToasts.CHANGE_KIND, kinds.map { it.second }) { pick ->
+                    write { services.repository.updateDocument(documentId, tradeId = null, kind = kinds[pick].first.key) }
+                }
+            }
+        }
     }
 
     /** Background work that reads the store first; a storage failure becomes the storage Toast. */

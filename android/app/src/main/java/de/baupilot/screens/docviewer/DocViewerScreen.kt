@@ -42,6 +42,8 @@ import de.baupilot.designsystem.components.TitleStyle
 /** Actions the viewer raises; the shell turns them into navigation. */
 sealed interface DocViewerAction {
     data class OpenCompare(val tradeId: String) : DocViewerAction
+    data object Share : DocViewerAction
+    data object Change : DocViewerAction
 }
 
 /**
@@ -65,7 +67,9 @@ fun DocViewerScreen(
                 navigation = Nav.Back(onClick = onBack),
                 subtitle = model.subtitle,
                 titleStyle = TitleStyle.Compact,
-                actions = listOf(Action.Icon(BaupilotIcon.ShareNetwork, model.shareLabel, null, testTag = "ph.DokViewer.share")),
+                actions = listOf(
+                    Action.Icon(BaupilotIcon.ShareNetwork, model.shareLabel, { onAction(DocViewerAction.Share) }, testTag = "ph.DokViewer.share"),
+                ),
             )
         },
         contentPadding = PaddingValues(0.dp),
@@ -123,6 +127,7 @@ fun DocViewerScreen(
                 leading = Leading.Icon(BaupilotIcon.Edit),
                 minHeight = ListItemHeight.H56,
                 horizontalPadding = 0.dp,
+                onClick = { onAction(DocViewerAction.Change) },
                 modifier = Modifier.testTag("ph.DokViewer.change"),
             )
         }

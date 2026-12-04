@@ -29,4 +29,7 @@ interface BackendRepository {
 
     /** W2: the stored settings switches by prefs key; none means the fixture's `checked`. */
     suspend fun preferences(): Map<String, Boolean> = emptyMap()
+
+    /** W9: ids of the documents whose record names a PDF file (imported or synced); none for the fixture. */
+    suspend fun documentFiles(): Set<String> = emptySet()
 }

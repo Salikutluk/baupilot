@@ -86,6 +86,9 @@ class AppwriteGateway(private val client: Client) : RemoteGateway {
         }
     }
 
+    override suspend fun downloadFile(bucket: SyncBucket, fileId: String): ByteArray =
+        call { storage.getFileDownload(bucket.id, fileId) }
+
     /**
      * `Storage.createFile` sends a file of [CHUNK_SIZE] or more through `Client.chunkedUpload` with an id parameter name,
      * and that first asks the server for the file by id, which answers 404 for a new id and aborts the upload (SDK 25.2.0).

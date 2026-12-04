@@ -245,6 +245,28 @@ private class AndroidRootEnvironment(private val context: Context, private val v
         false
     }
 
+    override fun share(file: File, title: String): Boolean = try {
+        val send = Intent(Intent.ACTION_SEND)
+            .setType("application/pdf")
+            .putExtra(Intent.EXTRA_STREAM, uriFor(file))
+            .putExtra(Intent.EXTRA_SUBJECT, title)
+            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        context.startActivity(Intent.createChooser(send, title))
+        true
+    } catch (e: ActivityNotFoundException) {
+        false
+    } catch (e: IllegalArgumentException) {
+        false
+    }
+
+    override fun choose(title: String, items: List<String>, onPick: (Int) -> Unit) {
+        AlertDialog.Builder(context)
+            .setTitle(title)
+            .setItems(items.toTypedArray()) { _, which -> onPick(which) }
+            .setNegativeButton(CANCEL, null)
+            .show()
+    }
+
     override fun confirm() {
         val kind = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             HapticFeedbackConstants.CONFIRM

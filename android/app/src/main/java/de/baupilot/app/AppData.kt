@@ -1,6 +1,7 @@
 package de.baupilot.app
 
 import de.baupilot.capture.LiveStep
+import de.baupilot.capture.PdfSource
 import de.baupilot.capture.Preferences
 import de.baupilot.data.BackendRepository
 import de.baupilot.data.DefectFormCheck
@@ -433,8 +434,14 @@ data class AppData(
             val notificationGroups = repository.notifications()
             val comparisonList = trades.mapNotNull { repository.comparison(it.id) }
             val withViewer = documentItems.items.filter { it.viewer != null }.map { it.id }.toSet()
-            fun documentTarget(documentId: String?): AppRoute? =
-                documentId?.takeIf { it in withViewer }?.let { AppRoute.Document(it) }
+            val withFile = repository.documentFiles()
+            // W9: the drawn page of the fixture, else the real PDF; a document with neither has no link.
+            fun documentTarget(documentId: String?): AppRoute? = when (documentId) {
+                null -> null
+                in withViewer -> AppRoute.Document(documentId)
+                in withFile -> AppRoute.Pdf(PdfSource.Document, documentId)
+                else -> null
+            }
 
             val gewerkText = repository.screenText("Gewerk", GewerkScreenText.serializer())
             val dokumenteText = repository.screenText("Dokumente", DokumenteScreenText.serializer())

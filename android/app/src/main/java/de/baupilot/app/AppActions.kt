@@ -47,6 +47,18 @@ interface AppActions {
     /** W6: "Alle gelesen". */
     fun markAllNotificationsRead() = Unit
 
+    /** W9/W10: fetches the PDF of [route]; [onReady] gets the file, or null when there is none. Without live actions never. */
+    fun loadPdf(route: AppRoute.Pdf, onReady: (java.io.File?) -> Unit) = Unit
+
+    /** W9: the system share sheet for the document's or protocol's PDF; a hint when there is no file. */
+    fun sharePdf(source: de.baupilot.capture.PdfSource, id: String, title: String) = Unit
+
+    /** W10: "PDF" on Erdarbeiten/Zimmerer opens the signed protocol of [tradeId] through [onOpen]. */
+    fun openProtocol(tradeId: String, onOpen: (AppRoute.Pdf) -> Unit) = Unit
+
+    /** W11: "Gewerk oder Typ ändern" through system choice dialogs. */
+    fun changeDocument(documentId: String) = Unit
+
     /**
      * F4: "In Ordnung" on an element step; [onPassed] runs once the capture is stored and opens the next step. The
      * default only records, so [None] and test doubles keep the placeholder rule (no navigation).

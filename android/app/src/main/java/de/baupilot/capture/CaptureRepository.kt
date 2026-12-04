@@ -33,4 +33,7 @@ interface CaptureRepository {
      * mail is queued when the offer names a firm. One transaction.
      */
     suspend fun awardOffer(offerId: String, userId: String?): CaptureResult
+
+    /** W11: a new trade and/or kind for a document; null keeps the field. */
+    suspend fun updateDocument(documentId: String, tradeId: String?, kind: String?): CaptureResult
 }
