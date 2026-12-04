@@ -1,10 +1,16 @@
 package de.baupilot.data
 
+import de.baupilot.capture.LiveStep
 import java.time.LocalDate
 import kotlinx.serialization.json.JsonElement
 
 interface BackendRepository {
+    /** The date the app shows as today (F1). */
     suspend fun now(): LocalDate
+
+    /** The day the fixture was designed on (`meta.now`); frozen design texts such as the default Frist are relative to it. */
+    suspend fun designNow(): LocalDate = now()
+
     suspend fun project(): Project
     suspend fun trades(): List<Trade>
     suspend fun schedule(): Schedule
@@ -17,4 +23,7 @@ interface BackendRepository {
     suspend fun inspections(): JsonElement
     suspend fun measurements(): JsonElement
     suspend fun screen(name: String): JsonElement?
+
+    /** Captured steps (F2); none means the read models show exactly the fixture. */
+    suspend fun steps(): List<LiveStep> = emptyList()
 }

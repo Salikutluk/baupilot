@@ -16,10 +16,12 @@ import de.baupilot.capture.ExifScrubber
 import de.baupilot.capture.FileStore
 import de.baupilot.capture.ImportRequest
 import de.baupilot.capture.ImportSource
+import de.baupilot.capture.LiveStep
 import de.baupilot.capture.PhotoOwner
 import de.baupilot.capture.SignOffCapture
 import de.baupilot.capture.StepCapture
 import de.baupilot.capture.StepKeys
+import de.baupilot.capture.StepStatus
 import de.baupilot.data.Comparison
 import de.baupilot.data.Defect
 import de.baupilot.data.DocumentCategory
@@ -32,10 +34,12 @@ import de.baupilot.data.NotificationGroup
 import de.baupilot.data.NotificationItem
 import de.baupilot.data.Offer
 import de.baupilot.data.OverviewRow
+import de.baupilot.data.PhotoRecord
 import de.baupilot.data.Project
 import de.baupilot.data.RepositoryException
 import de.baupilot.data.ResolvedDefects
 import de.baupilot.data.Schedule
+import de.baupilot.data.StepRecord
 import de.baupilot.data.Trade
 import de.baupilot.data.BackendRepository
 import de.baupilot.inspection.DeadlineMath
@@ -52,6 +56,7 @@ import java.io.File
 import java.io.IOException
 import java.time.Clock
 import java.time.DateTimeException
+import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.temporal.ChronoUnit
@@ -62,6 +67,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerializationException
@@ -91,7 +97,8 @@ class LocalRepository(
     val skippedRecords: Int get() = skipped.size
 
     /** Bumped whenever the stored data changes; the UI reloads on a new value. */
-    val dataVersion: Flow<Long> = db.state().observe(DATA_VERSION_KEY).map { it?.toLongOrNull() ?: 0L }
+    val dataVersion: Flow<Long> =
+        db.state().observe(DATA_VERSION_KEY).map { it?.toLongOrNull() ?: 0L }.distinctUntilChanged()
 
     /** Seeds the D3 content from the bundled fixture. Idempotent; see [FixtureSeeder]. */
     suspend fun ensureSeeded() {
@@ -99,10 +106,35 @@ class LocalRepository(
         storage { FixtureSeeder.seed(db, source) }
     }
 
-    override suspend fun now(): LocalDate = try {
+    /** F1 (R21): the device date in Europe/Berlin; the capture stamps keep the injected [clock] (D4). */
+    override suspend fun now(): LocalDate = LocalDate.now(clock.withZone(BERLIN))
+
+    override suspend fun designNow(): LocalDate = try {
         LocalDate.parse(source().fixture.meta.now)
     } catch (e: DateTimeException) {
         throw RepositoryException.Decoding("meta.now")
+    }
+
+    /** F2: the decodable step records with the number of photos each owns; an unknown status reads as none. */
+    override suspend fun steps(): List<LiveStep> {
+        val photos = decodeRecords(SyncTable.Photos, PhotoRecord.serializer())
+            .filter { it.value.ownerTable == SyncTable.Steps.id }
+            .groupingBy { it.value.ownerId }
+            .eachCount()
+        return decodeRecords(SyncTable.Steps, StepRecord.serializer()).map { record ->
+            val step = record.value
+            LiveStep(
+                key = step.stepKey,
+                tradeId = step.tradeId,
+                status = StepStatus.entries.firstOrNull { it.name.lowercase(Locale.ROOT) == step.status },
+                capturedOn = try {
+                    LocalDate.ofInstant(Instant.parse(step.capturedAt), BERLIN)
+                } catch (e: DateTimeException) {
+                    null
+                },
+                photos = photos[record.key.substringAfter('/')] ?: 0,
+            )
+        }
     }
 
     /**
@@ -197,14 +229,26 @@ class LocalRepository(
         return Documents(counts, categories, items.map { it.value })
     }
 
-    override suspend fun defects(): List<Defect> =
-        decodeRecords(SyncTable.Defects, Defect.serializer()) { record ->
+    /** F1: due text and urgency count from today; a defect whose deadline does not parse keeps its stored texts. */
+    override suspend fun defects(): List<Defect> {
+        val today = now()
+        return decodeRecords(SyncTable.Defects, Defect.serializer()) { record ->
             when {
                 record.value.trade.value == null -> "defect without android trade"
                 !decodes { DefectUrgency.of(record.value.urgency, "defects.urgency") } -> "defect with an unknown urgency"
                 else -> null
             }
-        }.map { it.value }
+        }.map { record ->
+            val defect = record.value
+            val deadline = try {
+                LocalDate.parse(defect.deadline)
+            } catch (e: DateTimeException) {
+                return@map defect
+            }
+            val days = ChronoUnit.DAYS.between(today, deadline)
+            defect.copy(dueLabel = DueLabels.dueLabel(days), urgency = DueLabels.urgency(days))
+        }
+    }
 
     override suspend fun resolvedDefects(): ResolvedDefects = source().fixture.resolvedDefects
 

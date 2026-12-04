@@ -293,7 +293,13 @@ private fun TabContent(
                                     actions.record(route, StepStatus.DEFECT)
                                     onStateChange(state.open(action.route))
                                 }
-                                StepAction.Ok -> actions.record(route, StepStatus.OK)
+                                // F4: on to the next open step, after the last one back to the element list.
+                                StepAction.Ok -> actions.passStep(route) {
+                                    if (latestState.path(tab).lastOrNull() == route) {
+                                        val back = latestState.pop()
+                                        latestChange(model.nextOpen?.let { back.open(it) } ?: back)
+                                    }
+                                }
                                 StepAction.AddPhoto -> actions.capturePhoto(route, null)
                             }
                         },

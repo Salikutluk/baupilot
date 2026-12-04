@@ -17,6 +17,13 @@ interface AppActions {
     fun finishSignOff(inspectionId: String, strokes: SignatureStrokes, onSuccess: () -> Unit)
     fun importDocument(tradeId: String?, kind: String?)
 
+    /**
+     * F4: "In Ordnung" on an element step; [onPassed] runs once the capture is stored and opens the next step. The
+     * default only records, so [None] and test doubles keep the placeholder rule (no navigation).
+     */
+    fun passStep(route: AppRoute.InspectionStep, onPassed: () -> Unit) =
+        recordStep(route, null, StepStatus.OK, JsonObject(emptyMap()))
+
     object None : AppActions {
         override fun logIn(email: String, password: String, onSuccess: () -> Unit) = onSuccess()
         override fun signOut(onDone: () -> Unit) = Unit

@@ -557,7 +557,8 @@ class AppDataTest {
     @Test
     fun loadsStepModel() = runTest {
         val steps = AppData.load(repository).inspectionSteps
-        assertEquals(setOf<AppRoute>(AppRoute.InspectionStep("windows", "F8", 3)), steps.keys)
+        // F4: one screen per step of F8; the fixture's step 3 is unchanged (LiveStatusTest).
+        assertEquals((1..6).map { AppRoute.InspectionStep("windows", "F8", it) }.toSet<AppRoute>(), steps.keys)
         val step = steps.getValue(AppRoute.InspectionStep("windows", "F8", 3))
         assertEquals("3 / 6", step.counter)
         assertEquals("F8 · Schlafen", step.title)

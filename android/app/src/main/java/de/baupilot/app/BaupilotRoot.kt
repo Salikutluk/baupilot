@@ -48,7 +48,7 @@ import de.baupilot.designsystem.Tokens
 import de.baupilot.screens.login.LoginScreen
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.FileNotFoundException
@@ -57,8 +57,8 @@ import java.io.InputStream
 private const val TAG = "BaupilotRoot"
 
 /**
- * App root (D5, D11, D17): seeds and loads [AppData] from the local repository, and reloads it on the activity's
- * `ON_START` only when the stored data changed since the last load. The previous data stays on screen during a
+ * App root (D5, D11, D17, F3): seeds and loads [AppData] from the local repository, and reloads it whenever the
+ * stored data version changes while the activity is started (and on `ON_START` when it changed meanwhile). The previous data stays on screen during a
  * reload and after a failed one. Navigation state survives configuration changes; a cached session starts logged
  * in (I14). Back is consumed only while a pushed route is open (R14). A [pendingTarget] (deep link) is applied once
  * logged in and then cleared. After the first successful login the notification permission is requested, when
@@ -115,12 +115,14 @@ fun BaupilotRoot(
             val repository = services.repository
             if (!seeded) seeded = seedOrFalse(repository)
             if (!seeded) return@repeatOnLifecycle
-            val version = repository.dataVersion.first()
-            if (data == null || version != loadedVersion) {
-                val fresh = loadOrNull { repository }
-                if (fresh != null) {
-                    data = fresh
-                    loadedVersion = version
+            // F3: every new version while started (an own capture, a pull) reloads, not only the next foreground.
+            repository.dataVersion.collectLatest { version ->
+                if (data == null || version != loadedVersion) {
+                    val fresh = loadOrNull { repository }
+                    if (fresh != null) {
+                        data = fresh
+                        loadedVersion = version
+                    }
                 }
             }
         }

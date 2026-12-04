@@ -356,12 +356,15 @@ object ScreenCopy {
          * AndElUebersicht.dc.html:66: the status label decides the row tone. Offen is open, Läuft running,
          * In Ordnung and Vorhanden ok, Fehlt missing; any other label is not in the table.
          */
+        private val LIVE_DEFECT = Regex("^[1-9][0-9]* (Mangel|Mängel)$")
+
         fun tone(statusLabel: String): ElectricalTone? = when (statusLabel) {
             "Offen" -> ElectricalTone.Open
             "Läuft" -> ElectricalTone.Running
             "In Ordnung", "Vorhanden" -> ElectricalTone.Ok
             "Fehlt" -> ElectricalTone.Missing
-            else -> null
+            // F2: a captured defect; the prototype has no defect badge here, Fehlt's error tone is the closest.
+            else -> if (LIVE_DEFECT.matches(statusLabel)) ElectricalTone.Missing else null
         }
 
         /**
@@ -414,7 +417,8 @@ object ScreenCopy {
         /** design/screens.md rows 24, 28, 31 and 33: the trades that open an overview with checks. */
         val TRADES = listOf("plumbing", "screed", "tiles", "painting")
 
-        private val DEFECT_LABEL = Regex("^[1-9][0-9]* Mangel$")
+        /** "1 Mangel" (fixture) or a live count "2 Mängel" (F2). */
+        private val DEFECT_LABEL = Regex("^[1-9][0-9]* (Mangel|Mängel)$")
 
         /**
          * AndSanUebersicht.dc.html:66, AndEsUebersicht.dc.html:68, AndFlUebersicht.dc.html:63 and AndMaUebersicht.dc.html:61:

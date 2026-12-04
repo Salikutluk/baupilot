@@ -210,6 +210,14 @@ class RootActions(
         write { services.repository.recordStep(StepCapture(stepKey, tradeId, status, values)) }
     }
 
+    override fun passStep(route: AppRoute.InspectionStep, onPassed: () -> Unit) {
+        val stepKey = StepKeys.of(route) ?: return
+        val work = writeAsync {
+            services.repository.recordStep(StepCapture(stepKey, route.tradeId, StepStatus.OK, JsonObject(emptyMap())))
+        }
+        startOnMain { if (work.await() is CaptureResult.Ok) onPassed() }
+    }
+
     override fun capturePhoto(route: AppRoute, part: String?) {
         val owner = ownerOf(route, part) ?: return
         // Taps while a camera is open or its target is being looked up would overwrite the pending capture (M8).
@@ -375,15 +383,22 @@ class RootActions(
 
     /** A repository write off the main thread; a refusal or a storage failure becomes a Toast. */
     private fun write(block: suspend () -> CaptureResult) {
-        services.appScope.launch {
-            val result = try {
-                block()
-            } catch (e: RepositoryException) {
-                Log.w(TAG, "Write failed", e)
-                CaptureResult.Refused(CaptureRefusal.StorageFailed)
-            }
-            if (result is CaptureResult.Refused) environment.toast(RootToasts.of(result.reason))
+        services.appScope.launch { store(block) }
+    }
+
+    /** Like [write], with the result for the caller (F4). */
+    private fun writeAsync(block: suspend () -> CaptureResult): Deferred<CaptureResult> =
+        services.appScope.async { store(block) }
+
+    private suspend fun store(block: suspend () -> CaptureResult): CaptureResult {
+        val result = try {
+            block()
+        } catch (e: RepositoryException) {
+            Log.w(TAG, "Write failed", e)
+            CaptureResult.Refused(CaptureRefusal.StorageFailed)
         }
+        if (result is CaptureResult.Refused) environment.toast(RootToasts.of(result.reason))
+        return result
     }
 
     private fun startOnMain(block: suspend CoroutineScope.() -> Unit) {
