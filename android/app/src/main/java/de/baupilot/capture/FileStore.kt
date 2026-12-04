@@ -54,6 +54,12 @@ class FileStore(private val root: File) {
         return digest.digest().joinToString("") { "%02x".format(it) }
     }
 
+    /** S3: every project's files (photos, documents, protocols); true when nothing is left. */
+    fun deleteAll(): Boolean {
+        val dir = projectsDir()
+        return !dir.exists() || dir.deleteRecursively()
+    }
+
     fun deleteProject(projectId: String): Boolean {
         val dir = projectDir(projectId)
         return !dir.exists() || dir.deleteRecursively()

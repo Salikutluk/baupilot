@@ -182,3 +182,38 @@ Seit PR 2 (#27) und 3a (#28) schlugen auf `main` neben den bekannten 68 `ScreenS
 | `(cd scripts && node --test test/)` | 148 / 148 |
 | `(cd backend/appwrite && node --test test/)` | 47 / 47 |
 | Neue Tests | `M9StepsUiTest` (10): W3, W12–W20; `LiveValuesTest` (7); `CaptureRepositoryTest.valuesAreMergedKeyByKey` |
+
+## PR 4 · S2 (merge-row im Sync) und S3 (Löschen beim Abmelden)
+
+### Entscheidungen
+
+| # | Entscheidung | Begründung |
+|---|---|---|
+| M9-D47 | S2: `RemoteGateway.mergeRow` (Vorgabe `null`); `AppwriteGateway` führt die Function `merge-row` synchron aus (`Functions.createExecution`, POST, Körper `{ table, rowId, row }` in gespeicherter Form) und liest die zusammengeführte Zeile aus der Antwort (`MergeRowCodec`). `SyncEngine.pushUpsert` nimmt dieses Ergebnis; ohne Function (nicht deployt, abgelehnt, Antwort ≠ 200 oder kein `{ ok: true, row }`) bleibt der alte Weg `getRow` + lokales Zusammenführen + `upsertRow`. Netzfehler und abgelaufene Sitzung werfen wie bisher (Retry). | „Alter Weg bleibt als Fallback, bis beide Plattformen umgestellt sind.“ iOS nutzt die Function noch nicht. |
+| M9-D48 | S3: beim Abmelden zählt `RootActions` die Outbox. Leer: Abmelden wie bisher (D22), danach `LocalRepository.wipe()` (alle Tabellen, alle Dateien unter `projects/`, Fixture neu gesät, Datenversion weiter). Nicht leer: Systemdialog „Nicht übertragene Erfassungen verwerfen?“ mit der Zahl; „Verwerfen und abmelden“ löscht, „Abbrechen“ behält Sitzung und Daten. | R25 geschlossen; ersetzt D22 („lokale Daten und Outbox bleiben“). Neu säen hält die App im gleichen Zustand wie nach einer Neuinstallation. |
+
+### Offene Punkte
+
+- **P18:** S2 wirkt erst mit deployter Function `merge-row` (Operator-Schritt 21); bis dahin und auf iOS läuft der alte Weg.
+- **P19:** S3 löscht auch Push-unabhängige Einstellungen auf dem Gerät (`pref:*`, W2); die Benachrichtigungs-Schalter liegen weiter in den Nutzer-Prefs bei Appwrite.
+
+## Abnahme M9 · Android (Stand PR 4)
+
+| Kriterium | Stand | Beleg |
+|---|---|---|
+| 68 Android-Snapshots grün gegen das Fixture, Toleranzen unverändert, `diff-report` grün | erfüllt | jede PR: `android: 68 grün, 0 rot, 0 fehlt`; `BaupilotPaparazzi`/Toleranzen ohne Diff |
+| Ein offline erfasster Prüfschritt ändert sofort Status und Fortschritt auf Element-, Gewerk- und Übersichtsscreen | erfüllt (Gerät: Operator) | F2/F3: `LiveStatusTest`, `LiveDataUiTest`, `RootReloadUiTest`; zweites Gerät nach Pull: Operator-Schritt 11 |
+| Fristen und Tageszähler rechnen mit dem echten Datum | erfüllt | F1: `LocalRepositoryTest.nowIsTheClockDayInBerlin`, `defectDueTextsCountFromToday` |
+| W1–W20 unter `links` mit grünem Android-UI-Test; mit `AppActions.None` ohne Aktion | erfüllt | `M9ActionsUiTest`, `M9DocumentsUiTest`, `M9StepsUiTest`; `PlaceholderUiTest` unverändert grün; `links.test.mjs` |
+| `firm-mail` und `merge-row` mit grünen Tests unter `backend/appwrite/test/`; „Erinnern“ kommt als E-Mail an | Tests erfüllt; E-Mail: Operator-Schritt 24 | `firm-mail.test.mjs`, `merge-row.test.mjs` |
+| Volle Android-Suite grün; Bericht mit Entscheidungen und offenen Punkten | erfüllt | Verifikation je PR; dieser Bericht |
+
+### Verifikation PR 4
+
+| Befehl | Ergebnis |
+|---|---|
+| `(cd android && ./gradlew --offline --continue :app:testDebugUnitTest :app:compileReleaseKotlin)` | Exit 0, `BUILD SUCCESSFUL in 18m 40s`: 1035 Tests, 0 Fehler; Release-Kompilierung erfolgreich |
+| `scripts/diff-report --all --platform android` | Exit 0: `android: 68 grün, 0 rot, 0 fehlt` |
+| `(cd scripts && node --test test/)` | 148 / 148 |
+| `(cd backend/appwrite && node --test test/)` | 47 / 47 |
+| Neue Tests | `SyncEngineTest.s2PushUsesTheServerMergeAndKeepsItsResult`, `s2WithoutTheFunctionThePushFallsBackToGetAndUpsert`, `MergeRowCodecTest` (2), `M9SignOutUiTest` (2) |

@@ -109,6 +109,18 @@ class LocalRepository(
     }
 
     /** F1 (R21): the device date in Europe/Berlin; the capture stamps keep the injected [clock] (D4). */
+    /**
+     * S3 (R25): every record, the outbox, the sync state and every file are deleted, then the bundled fixture is seeded
+     * again, as on a new install. The data version moves on, so the UI reloads.
+     */
+    suspend fun wipe() {
+        storage { db.clearAllTables() }
+        skipped.clear()
+        files.deleteAll()
+        ensureSeeded()
+        transaction { bumpDataVersion() }
+    }
+
     override suspend fun now(): LocalDate = LocalDate.now(clock.withZone(BERLIN))
 
     override suspend fun designNow(): LocalDate = try {

@@ -183,9 +183,14 @@ class SyncEngine(
             return
         }
         val spec = SyncSchema.tables.getValue(table)
-        val remoteRow = gateway.getRow(table, op.rowId)?.restrictedTo(table, spec)
-        val sent = remoteRow?.let { FieldMerge.merge(local, it.toSyncRecord(table)) } ?: local
-        gateway.upsertRow(table, sent.toRemoteRow())
+        // S2: the server merges; without the function the old path (fetch, merge here, write) stays.
+        val sent = gateway.mergeRow(table, local.toRemoteRow())?.restrictedTo(table, spec)?.toSyncRecord(table)
+            ?: run {
+                val remoteRow = gateway.getRow(table, op.rowId)?.restrictedTo(table, spec)
+                val merged = remoteRow?.let { FieldMerge.merge(local, it.toSyncRecord(table)) } ?: local
+                gateway.upsertRow(table, merged.toRemoteRow())
+                merged
+            }
         db.withTransaction {
             val current = db.records().get(table.id, op.rowId)?.let(Converters::toRecord)
             if (current != null) {

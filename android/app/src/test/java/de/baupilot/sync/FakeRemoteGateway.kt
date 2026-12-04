@@ -92,6 +92,17 @@ class FakeRemoteGateway : RemoteGateway {
         uploads.putIfAbsent("${bucket.id}/$fileId", name)
     }
 
+    /** S2: whether the `merge-row` function is deployed; it merges with [FieldMerge] like the server's `merge.js`. */
+    var mergeFunction = false
+
+    override suspend fun mergeRow(table: SyncTable, row: RemoteRow): RemoteRow? {
+        if (!mergeFunction) return null
+        enter("mergeRow", table, row.id)
+        val merged = row(table, row.id)?.let { FieldMerge.merge(it.toSyncRecord(table), row.toSyncRecord(table)).toRemoteRow() } ?: row
+        put(table, merged)
+        return row(table, row.id)
+    }
+
     /** Files the fake bucket can serve, by `"<bucket>/<fileId>"`. */
     val files = mutableMapOf<String, ByteArray>()
 
