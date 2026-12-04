@@ -1,6 +1,8 @@
 package de.baupilot.app
 
+import android.app.AlertDialog
 import android.content.ActivityNotFoundException
+import android.content.Intent
 import android.content.Context
 import android.net.Uri
 import android.Manifest
@@ -184,6 +186,9 @@ fun BaupilotAppContent(
     }
 }
 
+/** The dismiss button of the M9 system dialogs (not in the prototype). */
+private const val CANCEL = "Abbrechen"
+
 /** FileProvider authority of the manifest; the camera writes into the app-private photo store through it. */
 private const val FILE_AUTHORITY = "de.baupilot.files"
 
@@ -219,6 +224,25 @@ private class AndroidRootEnvironment(private val context: Context, private val v
 
         override fun open(): InputStream =
             context.contentResolver.openInputStream(uri) ?: throw FileNotFoundException(uri.toString())
+    }
+
+    override fun ask(title: String, message: String, confirmLabel: String, onConfirm: () -> Unit) {
+        AlertDialog.Builder(context)
+            .setTitle(title)
+            .setMessage(message)
+            .setPositiveButton(confirmLabel) { _, _ -> onConfirm() }
+            .setNegativeButton(CANCEL, null)
+            .show()
+    }
+
+    override fun mail(to: String, subject: String): Boolean = try {
+        val intent = Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:"))
+            .putExtra(Intent.EXTRA_EMAIL, arrayOf(to))
+            .putExtra(Intent.EXTRA_SUBJECT, subject)
+        context.startActivity(intent)
+        true
+    } catch (e: ActivityNotFoundException) {
+        false
     }
 
     override fun confirm() {

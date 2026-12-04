@@ -51,3 +51,14 @@ data class MemberRecord(
     val userId: String,
     val role: String,
 )
+
+/** One mail request for `firm-mail` (M9 `outgoing` table); `sentAt` and `error` are written by the function only. */
+@Serializable
+data class OutgoingRecord(
+    val kind: String,
+    val refId: String,
+    val firmId: String,
+    val createdBy: String,
+    val sentAt: String? = null,
+    val error: String? = null,
+)

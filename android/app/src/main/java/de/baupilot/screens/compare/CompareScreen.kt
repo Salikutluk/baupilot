@@ -37,6 +37,9 @@ private const val AWARD_WEIGHT = 201f
 /** Actions the comparison raises; the shell turns them into navigation. */
 sealed interface CompareAction {
     data class OpenDocument(val id: String) : CompareAction
+    data class Remind(val offerId: String) : CompareAction
+    data class Ask(val offerId: String) : CompareAction
+    data class Award(val offerId: String, val label: String) : CompareAction
 }
 
 /**
@@ -73,12 +76,14 @@ fun CompareScreen(
                     modifier = Modifier.weight(ASK_WEIGHT).testTag("ph.Vergleich.ask"),
                     contentColor = Tokens.primary,
                     borderOutside = true,
+                    onClick = model.awardOfferId?.let { id -> { onAction(CompareAction.Ask(id)) } },
                 )
                 FilledButton(
                     label = model.awardLabel,
                     size = ButtonSize.Regular,
                     container = FilledContainer.Primary,
                     modifier = Modifier.weight(AWARD_WEIGHT).align(Alignment.Top).testTag("ph.Vergleich.award"),
+                    onClick = model.awardOfferId?.let { id -> { onAction(CompareAction.Award(id, model.awardLabel)) } },
                 )
             }
         },
@@ -98,6 +103,14 @@ fun CompareScreen(
             contentDescription = model.tableLabel,
         )
         InfoCallout(model.note)
-        model.pending?.let { ActionRow(it.firm, it.text, model.remindLabel, Modifier.testTag("ph.Vergleich.remind")) }
+        model.pending?.let { pending ->
+            ActionRow(
+                pending.firm,
+                pending.text,
+                model.remindLabel,
+                Modifier.testTag("ph.Vergleich.remind"),
+                onClick = { onAction(CompareAction.Remind(pending.offerId)) },
+            )
+        }
     }
 }

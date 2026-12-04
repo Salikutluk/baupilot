@@ -42,6 +42,8 @@ import de.baupilot.designsystem.components.Trailing
 /** Actions the Mängel view raises; the shell turns them into navigation. */
 sealed interface DefectsAction {
     data class SelectView(val view: InspectionsView) : DefectsAction
+    data class Remind(val defectId: String) : DefectsAction
+    data class Resolve(val defectId: String) : DefectsAction
 }
 
 /** Chip colours of a card's due label (AndAbnMaengel.dc.html:78-80: late `errBg`, soon `warnBg`, later `surfaceContainerHigh`). */
@@ -92,7 +94,7 @@ fun DefectsScreen(
             modifier = Modifier.fillMaxWidth().testTag("inspections.view.defects"),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            model.cards.forEach { card -> DefectCardView(card, model) }
+            model.cards.forEach { card -> DefectCardView(card, model, onAction) }
             BaupilotListItem(
                 title = model.resolvedLabel,
                 leading = Leading.Icon(BaupilotIcon.CheckW26, Tokens.okFg),
@@ -106,7 +108,7 @@ fun DefectsScreen(
 }
 
 @Composable
-private fun DefectCardView(card: DefectCard, model: DefectsBoardModel) {
+private fun DefectCardView(card: DefectCard, model: DefectsBoardModel, onAction: (DefectsAction) -> Unit) {
     val late = card.urgency == DefectUrgency.Late
     BaupilotCard(
         modifier = Modifier.fillMaxWidth().testTag("defect.${card.id}"),
@@ -138,8 +140,19 @@ private fun DefectCardView(card: DefectCard, model: DefectsBoardModel) {
                     modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
                 ) {
-                    OutlinedButton(model.remindLabel, Modifier.testTag("ph.AbnMaengel.remind.${card.id}"), size = ButtonSize.Compact)
-                    FilledButton(model.resolveLabel, ButtonSize.Compact, FilledContainer.Primary, Modifier.testTag("ph.AbnMaengel.resolve.${card.id}"))
+                    OutlinedButton(
+                        model.remindLabel,
+                        Modifier.testTag("ph.AbnMaengel.remind.${card.id}"),
+                        size = ButtonSize.Compact,
+                        onClick = { onAction(DefectsAction.Remind(card.id)) },
+                    )
+                    FilledButton(
+                        model.resolveLabel,
+                        ButtonSize.Compact,
+                        FilledContainer.Primary,
+                        Modifier.testTag("ph.AbnMaengel.resolve.${card.id}"),
+                        onClick = { onAction(DefectsAction.Resolve(card.id)) },
+                    )
                 }
             }
         }

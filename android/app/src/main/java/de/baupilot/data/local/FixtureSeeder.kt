@@ -36,7 +36,7 @@ internal class FixtureSource(val text: String) {
     }
 }
 
-/** Seeds the D3 records (project, trades, offers, documents, inspection rows, defects, notifications). */
+/** Seeds the D3 records (project, trades, offers, firms, documents, inspection rows, defects, notifications). */
 internal object FixtureSeeder {
     const val SHA_KEY = "seededFixtureSha"
 
@@ -84,6 +84,7 @@ internal object FixtureSeeder {
         add(SyncTable.Projects, projectId, 0, root.getValue("project").jsonObject)
         rows(root["trades"], SyncTable.Trades, "id")
         rows(root["offers"], SyncTable.Offers, "id")
+        rows(root["firms"], SyncTable.Firms, "id")
         rows(root.getValue("documents").jsonObject["items"], SyncTable.Documents, "id")
         rows(
             root.getValue("inspections").jsonObject.getValue("overview").jsonObject["rows"],

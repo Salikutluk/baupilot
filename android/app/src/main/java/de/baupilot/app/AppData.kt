@@ -1,6 +1,7 @@
 package de.baupilot.app
 
 import de.baupilot.capture.LiveStep
+import de.baupilot.capture.Preferences
 import de.baupilot.data.BackendRepository
 import de.baupilot.data.DefectFormCheck
 import de.baupilot.data.DrainSlopeDto
@@ -85,7 +86,8 @@ data class HomeDocTile(val label: String, val count: String, val icon: BaupilotI
 data class HomeModel(
     val projectLabel: String,
     val notificationsAria: String,
-    val badge: String,
+    /** The unread count (W6); null hides the badge. */
+    val badge: String?,
     val phaseLabel: String,
     val phaseTitle: String,
     val progress: Float,
@@ -105,7 +107,8 @@ data class ScheduleModel(
     val tabs: List<TabText>,
 )
 
-data class ProfileRow(val label: String, val sub: String?, val isToggle: Boolean, val checked: Boolean?)
+/** [prefKey] names the user pref a switch stores (W2); null for the other rows. */
+data class ProfileRow(val label: String, val sub: String?, val isToggle: Boolean, val checked: Boolean?, val prefKey: String? = null)
 
 data class ProfileGroup(val title: String, val rows: List<ProfileRow>)
 
@@ -177,7 +180,7 @@ data class CompareColumn(val offerId: String, val name: String, val best: Boolea
 /** `highlighted` is `a != b && !strong` (D12); views do no maths. */
 data class CompareRow(val label: String, val a: String, val b: String, val strong: Boolean, val highlighted: Boolean)
 
-data class PendingOffer(val firm: String, val text: String)
+data class PendingOffer(val firm: String, val text: String, val offerId: String = "")
 
 data class CompareModel(
     val tradeId: String,
@@ -191,6 +194,8 @@ data class CompareModel(
     val remindLabel: String,
     val askLabel: String,
     val awardLabel: String,
+    /** W7/W8: the offer "beauftragen" awards and "Rückfrage" asks about (the best column). */
+    val awardOfferId: String? = null,
 )
 
 data class DocumentFilter(val text: String, val kind: DocumentKind?)
@@ -204,6 +209,8 @@ data class DocumentRow(
     val meta: String,
     val amount: String?,
     val target: AppRoute?,
+    /** W1: the firm the document comes from (viewer issuer or offer firm); searched with title and meta. */
+    val firm: String? = null,
 )
 
 data class DocumentsModel(
@@ -219,10 +226,17 @@ data class DocumentsModel(
     val byTradeLabel: String,
     val rows: List<DocumentRow>,
 ) {
-    /** Index 0 shows all, i >= 1 the kind of filter i; out of range shows all. */
-    fun rows(filter: Int): List<DocumentRow> {
-        val kind = filters.getOrNull(filter)?.kind ?: return rows
-        return rows.filter { it.kind == kind }
+    /**
+     * Index 0 shows all, i >= 1 the kind of filter i; out of range shows all. A non-blank [query] (W1) keeps the rows
+     * whose title, firm or meta contain it, ignoring case.
+     */
+    fun rows(filter: Int, query: String = ""): List<DocumentRow> {
+        val kind = filters.getOrNull(filter)?.kind
+        val needle = query.trim()
+        return rows.filter { row ->
+            (kind == null || row.kind == kind) &&
+                (needle.isEmpty() || listOfNotNull(row.title, row.firm, row.meta).any { it.contains(needle, ignoreCase = true) })
+        }
     }
 }
 
@@ -360,10 +374,12 @@ data class AppData(
                 social = loginText.social,
                 create = loginText.create,
             )
+            val unread = repository.notifications().sumOf { group -> group.items.count { it.unread } }
             val home = HomeModel(
                 projectLabel = homeText.projectLabel,
-                notificationsAria = homeText.notificationsAria,
-                badge = homeText.badge,
+                // W6: the bell follows the unread count; the fixture texts keep their wording.
+                notificationsAria = LiveStatus.withNumbers(homeText.notificationsAria, unread),
+                badge = if (unread == 0) null else LiveStatus.withNumbers(homeText.badge, unread),
                 phaseLabel = homeText.phaseLabel,
                 phaseTitle = phaseTitle,
                 progress = project.phase.progressPercent / 100f,
@@ -395,6 +411,8 @@ data class AppData(
                 layout = ScheduleLayout.make(trades, schedule, CHART_WIDTH),
                 tabs = zeitplanText.tabs,
             )
+            val preferences = repository.preferences()
+            var toggleIndex = 0
             val profile = ProfileModel(
                 initials = project.owner.initials,
                 name = project.owner.name,
@@ -402,7 +420,10 @@ data class AppData(
                 groups = profilText.groups.map { group ->
                     ProfileGroup(
                         group.title,
-                        group.rows.map { ProfileRow(it.label, it.sub, it.isToggle, it.checked) },
+                        group.rows.map { row ->
+                            val key = if (row.isToggle) Preferences.KEYS.getOrNull(toggleIndex++) else null
+                            ProfileRow(row.label, row.sub, row.isToggle, key?.let { preferences[it] } ?: row.checked, key)
+                        },
                     )
                 },
                 tabs = profilText.tabs,
@@ -478,11 +499,13 @@ data class AppData(
                         PendingOffer(
                             it.firm,
                             comparison.pending.value ?: throw RepositoryException.Decoding("comparisons.pending"),
+                            it.id,
                         )
                     },
                     remindLabel = ScreenCopy.Vergleich.REMIND,
                     askLabel = ScreenCopy.Vergleich.ASK,
                     awardLabel = ScreenCopy.Vergleich.AWARD,
+                    awardOfferId = columnOffers.firstOrNull { it!!.best }?.id,
                 )
             }
 
@@ -509,6 +532,7 @@ data class AppData(
                 recentLabel = dokumenteText.recentLabel,
                 byTradeLabel = dokumenteText.byTradeLabel,
                 rows = documentItems.items.map { item ->
+                    val firm = item.viewer?.issuer?.name ?: offers.firstOrNull { it.documentId == item.id }?.firm
                     DocumentRow(
                         id = item.id,
                         kind = DocumentKind.of(item.kind, "documents.items.kind"),
@@ -516,6 +540,7 @@ data class AppData(
                         meta = item.meta.value ?: throw RepositoryException.Decoding("documents.items.meta"),
                         amount = item.amount,
                         target = documentTarget(item.id),
+                        firm = firm,
                     )
                 },
             )

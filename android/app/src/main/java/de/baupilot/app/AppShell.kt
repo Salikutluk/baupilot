@@ -198,6 +198,9 @@ private fun TabContent(
                             when (action) {
                                 is CompareAction.OpenDocument ->
                                     onStateChange(state.open(AppRoute.Document(action.id)))
+                                is CompareAction.Remind -> actions.remindOffer(action.offerId)
+                                is CompareAction.Ask -> actions.askOffer(action.offerId)
+                                is CompareAction.Award -> actions.awardOffer(action.offerId, action.label)
                             }
                         },
                     )
@@ -491,8 +494,11 @@ private fun TabContent(
                 onAction = { action ->
                     when (action) {
                         is NotificationsAction.Open -> onStateChange(state.go(action.target))
+                        is NotificationsAction.MarkRead -> actions.markNotificationRead(action.id)
+                        NotificationsAction.MarkAll -> actions.markAllNotificationsRead()
                     }
                 },
+                live = actions.live,
             )
         }
         return
@@ -540,6 +546,8 @@ private fun TabContent(
                 onAction = { action ->
                     when (action) {
                         is DefectsAction.SelectView -> onStateChange(state.selectInspectionsView(action.view))
+                        is DefectsAction.Remind -> actions.remindDefect(action.defectId)
+                        is DefectsAction.Resolve -> actions.resolveDefect(action.defectId)
                     }
                 },
             )
@@ -549,11 +557,13 @@ private fun TabContent(
             model = data.documents,
             onOpen = { onStateChange(state.open(it)) },
             onImport = { kind -> actions.importDocument(null, kind ?: "plan") },
+            searchable = actions.live,
         )
 
         AppTab.Profile -> ProfileScreen(
             model = data.profile,
             onSignOut = { actions.signOut { latestChange(latestState.logOut()) } },
+            onToggle = actions::setPreference,
         )
     }
 }

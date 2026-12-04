@@ -59,3 +59,8 @@ sealed interface CaptureResult {
     data class Ok(val id: String) : CaptureResult
     data class Refused(val reason: CaptureRefusal) : CaptureResult
 }
+
+/** W2: the user-prefs keys of the Profil switches „Fristen & Termine“, „Neue Dokumente“, „Wochenrückblick“ (row order). */
+object Preferences {
+    val KEYS = listOf("notifyDeadlines", "notifyDocuments", "weeklyDigest")
+}

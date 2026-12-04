@@ -18,6 +18,7 @@ import de.baupilot.capture.SignOffCapture
 import de.baupilot.capture.StepCapture
 import de.baupilot.capture.StepKeys
 import de.baupilot.capture.StepStatus
+import de.baupilot.data.Firm
 import de.baupilot.data.RepositoryException
 import de.baupilot.inspection.SignatureStrokes
 import java.io.File
@@ -108,6 +109,12 @@ interface RootEnvironment {
     fun source(uri: Uri): ImportSource
 
     fun confirm()
+
+    /** M9: a system confirmation dialog; [onConfirm] runs on the main thread after [confirmLabel]. */
+    fun ask(title: String, message: String, confirmLabel: String, onConfirm: () -> Unit) = Unit
+
+    /** W8: opens the device's mail app; false when none exists. */
+    fun mail(to: String, subject: String): Boolean = false
 }
 
 /** The fixed German refusal texts (D12); not part of the prototype. */
@@ -121,6 +128,14 @@ object RootToasts {
     const val NOT_PDF = "Nur PDF-Dateien können importiert werden."
     const val TOO_LARGE = "Die Datei ist größer als 50 MB."
     const val STORAGE_FAILED = "Speichern fehlgeschlagen."
+    const val NO_FIRM_EMAIL = "Für diese Firma ist keine E-Mail-Adresse hinterlegt."
+    const val NO_MAIL_APP = "Kein E-Mail-Programm gefunden."
+    const val AWARD_MESSAGE = "Die anderen Angebote dieses Gewerks werden abgelehnt, und die Firma erhält eine Auftragsmitteilung."
+    const val AWARD_CONFIRM = "Beauftragen"
+
+    fun reminderQueued(firm: String) = "Erinnerung an $firm wird gesendet."
+    fun awardQueued(firm: String) = "Auftragsmitteilung an $firm wird gesendet."
+    fun askSubject(firm: String, price: String) = "Rückfrage zu Ihrem Angebot ($firm, $price)"
 
     fun of(reason: LoginRefusal): String = when (reason) {
         LoginRefusal.InvalidCredentials -> INVALID_CREDENTIALS
@@ -208,6 +223,96 @@ class RootActions(
         val stepKey = StepKeys.of(route, part) ?: return
         val tradeId = tradeIdOf(route) ?: return
         write { services.repository.recordStep(StepCapture(stepKey, tradeId, status, values)) }
+    }
+
+    override val live: Boolean get() = true
+
+    override fun setPreference(key: String, on: Boolean) {
+        services.appScope.launch {
+            guarded("setPreference") { services.repository.setPreference(key, on) }
+            // Only the notification switches matter to the backend (deadline-reminders reads notifyDeadlines).
+            guarded("updatePrefs") { services.auth.updatePrefs(services.repository.preferences()) }
+        }
+    }
+
+    override fun resolveDefect(defectId: String) {
+        write { services.repository.resolveDefect(defectId, services.auth.cachedUserId) }
+    }
+
+    override fun remindDefect(defectId: String) {
+        mailWith("remindDefect") {
+            val defect = services.repository.defects().firstOrNull { it.id == defectId } ?: return@mailWith
+            val firm = services.repository.firms().firstOrNull { it.name == defect.responsible }
+            queueTo(firm, "defect-reminder", defectId)
+        }
+    }
+
+    override fun remindOffer(offerId: String) {
+        mailWith("remindOffer") {
+            val offer = services.repository.offers(null).firstOrNull { it.id == offerId } ?: return@mailWith
+            queueTo(services.repository.firms().firstOrNull { it.id == offer.firmId }, "offer-reminder", offerId)
+        }
+    }
+
+    /** W5: queues the mail, or says there is no address to send it to. */
+    private suspend fun queueTo(firm: Firm?, kind: String, refId: String) {
+        if (firm == null || firm.email.isNullOrBlank()) {
+            environment.toast(RootToasts.NO_FIRM_EMAIL)
+            return
+        }
+        val result = store { services.repository.queueMail(kind, refId, firm.id, services.auth.cachedUserId) }
+        if (result is CaptureResult.Ok) environment.toast(RootToasts.reminderQueued(firm.name))
+    }
+
+    override fun awardOffer(offerId: String, label: String) {
+        environment.ask("$label?", RootToasts.AWARD_MESSAGE, RootToasts.AWARD_CONFIRM) {
+            mailWith("awardOffer") {
+                val offer = services.repository.offers(null).firstOrNull { it.id == offerId } ?: return@mailWith
+                val result = store { services.repository.awardOffer(offerId, services.auth.cachedUserId) }
+                if (result !is CaptureResult.Ok) return@mailWith
+                val firm = services.repository.firms().firstOrNull { it.id == offer.firmId }
+                environment.toast(
+                    if (firm == null || firm.email.isNullOrBlank()) RootToasts.NO_FIRM_EMAIL else RootToasts.awardQueued(firm.name),
+                )
+            }
+        }
+    }
+
+    override fun askOffer(offerId: String) {
+        mailWith("askOffer") {
+            val offer = services.repository.offers(null).firstOrNull { it.id == offerId } ?: return@mailWith
+            val email = services.repository.firms().firstOrNull { it.id == offer.firmId }?.email
+            if (email.isNullOrBlank()) {
+                environment.toast(RootToasts.NO_FIRM_EMAIL)
+                return@mailWith
+            }
+            withContext(Dispatchers.Main) {
+                if (!environment.mail(email, RootToasts.askSubject(offer.firm, offer.price))) environment.toast(RootToasts.NO_MAIL_APP)
+            }
+        }
+    }
+
+    override fun markNotificationRead(id: String) {
+        write { services.repository.markNotificationsRead(listOf(id)) }
+    }
+
+    override fun markAllNotificationsRead() {
+        val ids = data()?.notifications?.groups?.flatMap { group -> group.items.filter { it.unread }.map { it.id } }.orEmpty()
+        if (ids.isNotEmpty()) write { services.repository.markNotificationsRead(ids) }
+    }
+
+    /** Background work that reads the store first; a storage failure becomes the storage Toast. */
+    private fun mailWith(step: String, block: suspend () -> Unit) {
+        services.appScope.launch {
+            try {
+                block()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: RepositoryException) {
+                Log.w(TAG, "$step failed", e)
+                environment.toast(RootToasts.STORAGE_FAILED)
+            }
+        }
     }
 
     override fun passStep(route: AppRoute.InspectionStep, onPassed: () -> Unit) {

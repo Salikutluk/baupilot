@@ -101,6 +101,12 @@ class AppwriteAuth(
         prefs.edit().remove(KEY_USER).remove(KEY_ROLE).apply()
     }
 
+    /** Read-modify-write: other keys in the user's prefs stay. Throws on a network or server error. */
+    override suspend fun updatePrefs(prefs: Map<String, Boolean>) {
+        val current = account.getPrefs().data
+        account.updatePrefs(current + prefs)
+    }
+
     private companion object {
         const val CURRENT_SESSION = "current"
         const val KEY_USER = "auth.userId"

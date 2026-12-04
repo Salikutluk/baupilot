@@ -16,6 +16,9 @@ interface AuthGateway {
     suspend fun logOut()
 
     fun clearCachedUser()
+
+    /** W2: merges [prefs] into the signed-in user's prefs; a gateway without a backend keeps nothing. */
+    suspend fun updatePrefs(prefs: Map<String, Boolean>) = Unit
 }
 
 private val ROLE_PRIORITY = listOf("bauherr", "architekt", "handwerker")

@@ -13,6 +13,8 @@ enum class SyncTable(val id: String) {
     Notifications("notifications"),
     Photos("photos"),
     Protocols("protocols"),
+    Firms("firms"),
+    Outgoing("outgoing"),
 }
 
 enum class SyncBucket(val id: String) {
@@ -106,7 +108,8 @@ object SyncSchema {
                 "documentId" to ID,
                 "firmId" to ID,
             ),
-            extraFields = emptyMap(),
+            // M9 W7: the award state of an offer.
+            extraFields = linkedMapOf("state" to ColumnKind.Text(16), "awardedAt" to TIMESTAMP),
         ),
         TableSpec(
             SyncTable.Documents,
@@ -176,6 +179,10 @@ object SyncSchema {
             extraFields = linkedMapOf(
                 "stepKey" to ColumnKind.Text(128),
                 "origin" to ColumnKind.Text(16),
+                // M9 W4: `open` | `resolved`.
+                "status" to ColumnKind.Text(16),
+                "resolvedAt" to TIMESTAMP,
+                "resolvedBy" to ID,
             ),
         ),
         TableSpec(
@@ -200,7 +207,8 @@ object SyncSchema {
                 "unread" to ColumnKind.Bool,
                 "target" to ColumnKind.Text(255),
             ),
-            extraFields = linkedMapOf("group" to ColumnKind.Text(128)),
+            // M9 W6: `readAt` is the read state; `unread` stays for old clients.
+            extraFields = linkedMapOf("group" to ColumnKind.Text(128), "readAt" to TIMESTAMP),
         ),
         TableSpec(
             SyncTable.Photos,
@@ -223,6 +231,29 @@ object SyncSchema {
                 "contentSha256" to ColumnKind.Text(64),
                 "contentJson" to LONG_TEXT,
                 "createdAt" to TIMESTAMP,
+            ),
+            extraFields = emptyMap(),
+        ),
+        // M9: firm contacts and the mails the apps ask `firm-mail` to send.
+        TableSpec(
+            SyncTable.Firms,
+            fixtureFields = linkedMapOf(
+                "id" to ID,
+                "name" to ColumnKind.Text(128),
+                "email" to ColumnKind.Text(254),
+                "phone" to ColumnKind.Text(32),
+            ),
+            extraFields = emptyMap(),
+        ),
+        TableSpec(
+            SyncTable.Outgoing,
+            fixtureFields = linkedMapOf(
+                "kind" to ColumnKind.Text(32),
+                "refId" to ID,
+                "firmId" to ID,
+                "createdBy" to ID,
+                "sentAt" to TIMESTAMP,
+                "error" to ColumnKind.Text(64),
             ),
             extraFields = emptyMap(),
         ),

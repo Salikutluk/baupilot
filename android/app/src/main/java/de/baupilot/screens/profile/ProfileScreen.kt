@@ -52,7 +52,7 @@ private val TOGGLE_SAVER = listSaver<SnapshotStateList<Boolean>, Boolean>(
  * non-persisted state (D16); the settings rows and "Bearbeiten" have no action; only row 6, "Abmelden", raises [onSignOut].
  */
 @Composable
-fun ProfileScreen(model: ProfileModel, onSignOut: () -> Unit = {}) {
+fun ProfileScreen(model: ProfileModel, onSignOut: () -> Unit = {}, onToggle: (key: String, on: Boolean) -> Unit = { _, _ -> }) {
     // Keyed by the flat row index; starts from the fixture's `checked` value and survives tab switches and
     // activity recreation (M1).
     val toggles = rememberSaveable(saver = TOGGLE_SAVER) {
@@ -93,7 +93,11 @@ fun ProfileScreen(model: ProfileModel, onSignOut: () -> Unit = {}) {
                                         BaupilotSwitch(
                                             checked = toggles[position],
                                             contentDescription = row.label,
-                                            onCheckedChange = { toggles[position] = it },
+                                            modifier = Modifier.testTag("profile.switch.$position"),
+                                            onCheckedChange = { on ->
+                                                toggles[position] = on
+                                                row.prefKey?.let { onToggle(it, on) }
+                                            },
                                         )
                                     }
                                 } else {

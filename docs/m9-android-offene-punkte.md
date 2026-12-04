@@ -71,3 +71,38 @@ Gemeinsam mit iOS; nichts davon bestand schon auf `main`. Nichts ist deployt (Op
 | `(cd scripts && node --test test/)` | 147 Tests, 147 grün (Anti-Erfindung und Referenzen um `firms` erweitert) |
 | `(cd android && ./gradlew --offline --continue :app:testDebugUnitTest :app:compileReleaseKotlin)` | Exit 0, `BUILD SUCCESSFUL in 18m 27s`: 993 Tests, 0 Fehler; Release-Kompilierung erfolgreich |
 | `scripts/diff-report --all --platform android` | Exit 0: `android: 68 grün, 0 rot, 0 fehlt` |
+
+## PR 3a · Verdrahtung W1, W2, W4–W8 (Listen, Mängel, Mitteilungen, Vergleich)
+
+PR 3 aus dem Auftrag kommt in drei Teilen, damit jeder PR überschaubar bleibt: 3a (dieser), 3b W9–W11 (PDF-Viewer, Teilen, Gewerk/Typ), 3c W3 und W12–W20 (Prüfschritte, Login).
+
+### Entscheidungen
+
+| # | Entscheidung | Begründung |
+|---|---|---|
+| M9-D18 | `AppActions` bekommt die M9-Aktionen mit leerer Vorgabe und `live` (Vorgabe `false`). Nur `RootActions` handelt (`live = true`). Lokale Bildschirm-Logik ohne Speichern (Suche W1) hängt an `live`, damit auch sie mit `AppActions.None` ohne Wirkung bleibt. | Regel des Meilensteins; Snapshots, Galerie, `LinkHost` und Test-Doubles bleiben unverändert. |
+| M9-D19 | Sync: neue Tabellen `firms` (aus dem Fixture gesät) und `outgoing`; Extra-Spalten `defects.status/resolvedAt/resolvedBy`, `offers.state/awardedAt`, `notifications.readAt`. Zeitpunkt-Spalten im Backend auf 40 Zeichen (wie alle `TIMESTAMP`-Spalten der App); `project-cleanup` löscht auch `firms` und `outgoing`. | Der Schema-Test verlangt mindestens die App-Größe. |
+| M9-D20 | W1: die Suche filtert Titel, Firma (Aussteller des Viewers oder Firma des Angebots) und Meta ohne Groß-/Kleinschreibung, zusammen mit dem aktiven Chip. | „nach Titel, Firma und Meta“; Dokumente haben kein Firmenfeld. |
+| M9-D21 | W2: die drei Schalter werden auf dem Gerät gespeichert (`pref:<key>` im Sync-Zustand, nicht synchronisiert) und vollständig in die Appwrite-Nutzer-Prefs gemischt (`account.updatePrefs`, andere Prefs-Schlüssel bleiben). Fehler beim Prefs-Schreiben werden nur protokolliert. | Ohne Netz bleibt der Schalter lokal richtig; der nächste Wechsel schreibt alle drei Werte. |
+| M9-D22 | W4: „Behoben“ setzt `status = resolved`, `resolvedAt`, `resolvedBy`; die Liste lässt den Mangel weg, „Behobene Mängel“ zählt ihn dazu. | – |
+| M9-D23 | W5: die Firma eines Mangels ist die `firms`-Zeile mit dem Namen aus `responsible`, die eines Angebots `offers.firmId`. Ohne Firma oder Adresse kommt der Hinweis „Für diese Firma ist keine E-Mail-Adresse hinterlegt.“, sonst eine `outgoing`-Zeile und „Erinnerung an <Firma> wird gesendet.“ | Das Fixture hat für die überfälligen Mängel keine verantwortliche Firma; der Hinweis-Weg ist dort der richtige. |
+| M9-D24 | W6: mit `live` ist jede Zeile antippbar; Öffnen markiert sie gelesen (`readAt`, `unread = false`) und navigiert, wenn sie ein Ziel hat. Glocke und Beschriftung „Mitteilungen, n neu“ folgen der Zahl; bei 0 verschwindet das Abzeichen. | „Der Zähler an der Glocke folgt.“ |
+| M9-D25 | W7: Systemdialog „<Beschriftung>?“ mit „Beauftragen“/„Abbrechen“. Danach in einer Transaktion: Angebot `awarded`, die anderen Angebote des Gewerks `declined`, Gewerk-Status „Beauftragt“, `outgoing` Art `award`. Beauftragt wird die beste Spalte des Vergleichs. | „Beauftragt“ ist der Status beauftragter Gewerke im Fixture. |
+| M9-D26 | W8: „Rückfrage“ öffnet `mailto:` an die Firma der besten Spalte, Betreff „Rückfrage zu Ihrem Angebot (<Firma>, <Preis>)“. | Der Vergleich nennt die beste Spalte im Auftrags-Knopf. |
+| M9-D27 | `scripts/link-coverage.json`: ein Eintrag unter `links` ist jetzt entweder ein Screen-Paar (`from`/`to`, wie bisher, genau 100) oder eine Aktion (`screen`, `element`, `platforms: ["android"]`, Android-Test). Der Platzhalter bleibt für iOS stehen (`platforms: ["ios"]`), bis M9 · iOS ihn verschiebt. `links.mjs` prüft Aktionen ohne Paar-Abgleich, aber mit Test und Tag im Android-Quelltext. Neue Tags `documents.search`, `profile.switch.<n>`. | Die gemeinsame Datei trägt beide Plattformen; ein reines Verschieben hätte den iOS-Platzhalter-Test entwertet. |
+| M9-D28 | `PlaceholderUiTest` bleibt unverändert: er tippt die Steuerelemente weiter mit `AppActions.None` und belegt so „ohne Aktion“. | Abnahme: „mit `AppActions.None` bleibt es ohne Aktion“. |
+
+### Offene Punkte
+
+- **P10:** Toast-Texte von W5–W8 stehen nicht im Prototyp (wie D12 in M8).
+- **P11:** W7 ändert nur den Gewerk-Status (Gewerk-Screen); die festen Startseiten-Zeilen („Anfragen“ für Estrich) sind Screen-Text und bleiben.
+
+### Verifikation
+
+| Befehl | Ergebnis |
+|---|---|
+| `(cd android && ./gradlew --offline --continue :app:testDebugUnitTest :app:compileReleaseKotlin)` | Exit 0, `BUILD SUCCESSFUL in 18m 14s`: 1002 Tests, 0 Fehler; Release-Kompilierung erfolgreich |
+| `scripts/diff-report --all --platform android` | Exit 0: `android: 68 grün, 0 rot, 0 fehlt` |
+| `(cd scripts && node --test test/)` | 148 Tests, 148 grün (neu: Aktions-Links in `links.test.mjs`) |
+| `(cd backend/appwrite && node --test test/)` | 47 Tests, 47 grün (`cleanup` jetzt mit 13 Projekttabellen) |
+| Neue UI-Tests | `M9ActionsUiTest` (9): W1, W2, W4, W5 (Mangel ohne Adresse, Angebot), W6, W7 (bestätigt, abgebrochen), W8 |

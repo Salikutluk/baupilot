@@ -56,6 +56,8 @@ fun DocumentsScreen(
     modifier: Modifier = Modifier,
     onOpen: (AppRoute) -> Unit = {},
     onImport: (kind: String?) -> Unit = {},
+    /** W1: the query filters the rows (only with live actions; the snapshots ignore it). */
+    searchable: Boolean = false,
 ) {
     var query by rememberSaveable { mutableStateOf("") }
     var filter by rememberSaveable { mutableIntStateOf(model.initialFilter) }
@@ -78,6 +80,7 @@ fun DocumentsScreen(
             placeholder = model.searchLabel,
             trailingText = model.countBadge,
             onQueryChange = { query = it },
+            modifier = Modifier.testTag("documents.search"),
         )
         Box(Modifier.bleedHorizontally(16.dp)) {
             Row(
@@ -112,7 +115,7 @@ fun DocumentsScreen(
             modifier = Modifier.trimBottom(8.dp + 12.dp),
         )
         Column(Modifier.bleedHorizontally(16.dp)) {
-            model.rows(filter).forEach { row -> DocumentListRow(row, onOpen) }
+            model.rows(filter, if (searchable) query else "").forEach { row -> DocumentListRow(row, onOpen) }
         }
     }
 }
