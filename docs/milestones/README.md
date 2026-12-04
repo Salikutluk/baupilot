@@ -15,5 +15,11 @@ Stand 05.11.2026. Vollständiger Plan als Doc: „Baupilot – Implementierungsp
 | M7 · iOS | Interaktion, Barrierefreiheit & Feinschliff | – | 68 | [docs/milestones/M7-ios.md](milestones/M7-ios.md) |
 | M8 · Android | Echte Daten (nach visueller Abnahme) | – | – | [docs/milestones/M8-android.md](milestones/M8-android.md) |
 | M8 · iOS | Echte Daten (nach visueller Abnahme) | – | – | [docs/milestones/M8-ios.md](milestones/M8-ios.md) |
+| M9 · Android | Live-Daten & Aktionen | – | – | [docs/milestones/M9-android.md](milestones/M9-android.md) |
+| M9 · iOS | Live-Daten & Aktionen | – | – | [docs/milestones/M9-ios.md](milestones/M9-ios.md) |
+| M10 · Android | Neue Screens & Prüfinhalte | – | – | [docs/milestones/M10-android.md](milestones/M10-android.md) |
+| M10 · iOS | Neue Screens & Prüfinhalte | – | – | [docs/milestones/M10-ios.md](milestones/M10-ios.md) |
 
 Reihenfolge strikt M0 → M8. Ein Milestone startet erst, wenn alle Tests des vorigen grün sind; M8 erst nach der visuellen Abnahme von M7. Ab M7 läuft jede Plattform für sich: M7 · Android → M8 · Android und M7 · iOS → M8 · iOS, unabhängig voneinander; M8 einer Plattform erst nach der visuellen Abnahme von M7 derselben Plattform.
+
+M9 und M10 (Plan vom 01.12.2026) laufen je Plattform parallel nach M8 derselben Plattform; N6 aus M10 braucht W4 aus M9.
