@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Baupilot · Neues Passwort</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 26rem; margin: 3rem auto; padding: 0 1rem; color: #1b1c1a; }
+    label { display: block; margin-top: 1rem; font-weight: 600; }
+    input { width: 100%; box-sizing: border-box; padding: .75rem; margin-top: .25rem; font-size: 1rem; }
+    button { margin-top: 1.5rem; width: 100%; min-height: 48px; font-size: 1rem; }
+    #message { margin-top: 1rem; }
+  </style>
+</head>
+<body>
+  <h1>Neues Passwort</h1>
+  <form id="reset">
+    <label for="password">Neues Passwort</label>
+    <input id="password" name="password" type="password" autocomplete="new-password" minlength="8" required>
+    <label for="repeat">Passwort wiederholen</label>
+    <input id="repeat" name="repeat" type="password" autocomplete="new-password" minlength="8" required>
+    <button id="submit" name="submit" type="submit">Passwort speichern</button>
+  </form>
+  <p id="message" role="status" aria-live="polite"></p>
+  <script type="module" src="reset.js"></script>
+</body>
+</html>

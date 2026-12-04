@@ -104,6 +104,7 @@ object SyncSchema {
                 "pending" to ColumnKind.Bool,
                 "meta" to ColumnKind.Json(512),
                 "documentId" to ID,
+                "firmId" to ID,
             ),
             extraFields = emptyMap(),
         ),

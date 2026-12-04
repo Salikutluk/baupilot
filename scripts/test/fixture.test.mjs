@@ -125,6 +125,7 @@ test('referential integrity', () => {
     documents: fixture.documents.items.map((d) => d.id),
     defects: fixture.defects.map((d) => d.id),
     notifications: fixture.notifications.flatMap((g) => g.items.map((n) => n.id)),
+    firms: fixture.firms.map((f) => f.id),
   };
   for (const [name, list] of Object.entries(ids)) assert.equal(new Set(list).size, list.length, `duplicate ids in ${name}`);
 
@@ -140,6 +141,7 @@ test('referential integrity', () => {
     if (key === 'tradeIds') assert.ok(tradeIds.has(value), `${path}: unknown trade ${value}`);
     if (key === 'offerIds') assert.ok(offerIds.has(value), `${path}: unknown offer ${value}`);
     if (key === 'documentId') assert.ok(documentIds.has(value), `${path}: unknown document ${value}`);
+    if (key === 'firmId') assert.ok(ids.firms.includes(value), `${path}: unknown firm ${value}`);
     if (key === 'measurementKey') assert.ok(measurementKeys.has(value), `${path}: unknown measurement ${value}`);
     if (key === 'route' || key === 'target') {
       assert.ok(routePatterns.some((re) => re.test(value)), `${path}: ${value} is not a screens.md route`);
@@ -217,6 +219,9 @@ function findInvented(data) {
       if (!/^[A-Za-z0-9][A-Za-z0-9_-]*$/.test(value)) bad.push(`${path}: ${value} is not an id`);
     } else if (key === 'route' || key === 'target' || key === 'measurementKey') {
       // checked by referential integrity
+    } else if (key === 'email' && path.startsWith('firms[')) {
+      // M9: firm contacts are contact data, not prototype text; only example.com addresses are allowed.
+      if (!/^[a-z0-9.-]+@example\.com$/.test(value)) bad.push(`${path}: ${value} is not an example.com address`);
     } else if (key === 'deadline') {
       if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) bad.push(`${path}: ${value} is not an ISO date`);
     } else if (key === 'screen') {

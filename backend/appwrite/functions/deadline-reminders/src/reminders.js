@@ -53,6 +53,13 @@ export function composePush(count, untilIso) {
   };
 }
 
+/** Prefs key of the Profil switch „Fristen & Termine“ (W2). Missing or unreadable prefs mean on, like the switch. */
+export const DEADLINE_PREF = 'notifyDeadlines';
+
+export function wantsDeadlines(prefs) {
+  return prefs?.[DEADLINE_PREF] !== false;
+}
+
 async function listAll(sdk, table, projectId) {
   const out = [];
   let after;
@@ -67,7 +74,8 @@ async function listAll(sdk, table, projectId) {
 /**
  * Sends one push per project with due defects to the project's members.
  * `sdk`: `listRows(table, { projectId?, limit, after })` -> `{ rows }` and
- * `createPush({ messageId, title, body, users, data })`, which throws an error with `code: 409` for a known id.
+ * `createPush({ messageId, title, body, users, data })`, which throws an error with `code: 409` for a known id, and
+ * `getPrefs(userId)` -> the user's prefs or null. A member who switched „Fristen & Termine“ off gets no push.
  */
 export async function runReminders(sdk, nowUtc) {
   const today = berlinToday(nowUtc);
@@ -77,7 +85,9 @@ export async function runReminders(sdk, nowUtc) {
     result.projects += 1;
     const due = selectDue(await listAll(sdk, 'defects', project.$id), today);
     if (due.length === 0) continue;
-    const users = [...new Set((await listAll(sdk, 'members', project.$id)).map((m) => m.userId).filter(Boolean))];
+    const members = [...new Set((await listAll(sdk, 'members', project.$id)).map((m) => m.userId).filter(Boolean))];
+    const users = [];
+    for (const userId of members) if (wantsDeadlines(await sdk.getPrefs(userId))) users.push(userId);
     if (users.length === 0) continue;
     const { title, body } = composePush(due.length, until);
     try {

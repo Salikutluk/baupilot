@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { berlinToday, selectDue, messageIdFor, composePush, runReminders } from '../functions/deadline-reminders/src/reminders.js';
+import { berlinToday, selectDue, messageIdFor, composePush, runReminders, wantsDeadlines } from '../functions/deadline-reminders/src/reminders.js';
 
 test('berlinToday rolls over at Berlin midnight (winter and summer time)', () => {
   assert.equal(berlinToday(new Date('2026-12-18T23:30:00Z')), '2026-12-19');
@@ -48,7 +48,7 @@ test('composePush: singular, plural, date format and no defect title (D20)', () 
 });
 
 // Fake SDK over in-memory tables; pages like Appwrite (limit + after cursor).
-function fakeSdk({ projects = [], defects = [], members = [], pushErrors = {} } = {}) {
+function fakeSdk({ projects = [], defects = [], members = [], pushErrors = {}, prefs = {} } = {}) {
   const tables = { projects, defects, members };
   const pushes = [];
   const calls = { listRows: [] };
@@ -60,6 +60,9 @@ function fakeSdk({ projects = [], defects = [], members = [], pushErrors = {} } 
       let rows = tables[table].filter((r) => projectId === undefined || r.projectId === projectId);
       if (after) rows = rows.slice(rows.findIndex((r) => r.$id === after) + 1);
       return { rows: rows.slice(0, limit) };
+    },
+    async getPrefs(userId) {
+      return prefs[userId] ?? null;
     },
     async createPush(msg) {
       if (pushErrors[msg.messageId]) throw pushErrors[msg.messageId];
@@ -132,4 +135,19 @@ test('push addresses users only, so APNs and FCM targets both receive it', async
   const main = readFileSync(new URL('../functions/deadline-reminders/src/main.js', import.meta.url), 'utf8');
   assert.ok(main.includes('messaging.createPush({ messageId, title, body, users, data })'));
   assert.ok(!/providerId|targets|topics/.test(main));
+});
+
+test('W2: a member who switched „Fristen & Termine“ off gets no push; missing prefs mean on', async () => {
+  assert.equal(wantsDeadlines(null), true);
+  assert.equal(wantsDeadlines({}), true);
+  assert.equal(wantsDeadlines({ notifyDeadlines: true }), true);
+  assert.equal(wantsDeadlines({ notifyDeadlines: false }), false);
+  const sdk = fakeSdk({
+    projects: [{ $id: 'pA' }, { $id: 'pB' }],
+    defects: [defect(1, 'pA'), defect(2, 'pB')],
+    members: [member(1, 'pA', 'u1'), member(2, 'pA', 'u2'), member(3, 'pB', 'u3')],
+    prefs: { u1: { notifyDeadlines: false }, u2: { notifyDocuments: false }, u3: { notifyDeadlines: false } },
+  });
+  assert.deepEqual(await runReminders(sdk, NOW), { projects: 2, pushed: 1, skipped: 0 });
+  assert.deepEqual(sdk.pushes.map((p) => p.users), [['u2']]);
 });

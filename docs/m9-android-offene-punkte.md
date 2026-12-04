@@ -40,3 +40,34 @@ Lauf auf dem PR-1-Stand, JBR aus Android Studio, `--offline`, ein Gradle-Lauf zu
 | Geänderte Tests | `RootReloadUiTest` (Neuladen ohne Vordergrund, F3), `AppDataTest.loadsStepModel` (6 Schritt-Screens, F4), `LocalRepositoryTest` (feste Uhr am 18.12.2026 statt Systemzeit) |
 
 `scripts/` und `backend/appwrite/` sind in PR 1 nicht berührt, deshalb kein `node --test`. Nichts unter `ios/`, Toleranzen und Referenzbilder unverändert.
+
+## PR 2 · Regeln und Backend
+
+Gemeinsam mit iOS; nichts davon bestand schon auf `main`. Nichts ist deployt (Operator-Schritte 21 bis 24 in `docs/operator-checkliste.md`).
+
+### Entscheidungen
+
+| # | Entscheidung | Begründung |
+|---|---|---|
+| M9-D11 | `CLAUDE.md`: die Ausnahme-Zeile gilt für M8 und M9, mit `docs/milestones/M9-*.md` als Quelle. | Aufgabe „Regeln und Backend“. |
+| M9-D12 | `appwrite.config.json`: `defects.status` (Vorgabe `open`), `resolvedAt`, `resolvedBy`; `offers.state`, `awardedAt`, `firmId`; `notifications.readAt`; neue Tabellen `firms` (`id`, `name`, `email`, `phone`; Rechte wie `offers`) und `outgoing` (`kind`, `refId`, `firmId`, `createdBy`, `sentAt`, `error`; Rechte wie `steps`). Werte als `varchar`, Zeitpunkte ISO-Text wie `capturedAt`. | Nur anlegen/erweitern; bestehende Spalten und Rechte unverändert (`config.test.mjs`). `error` ist zusätzlich, damit ein Nicht-Versand sichtbar ist. |
+| M9-D13 | `firm-mail`: Auslöser `outgoing.rows.*.create` und `.update`. Firmen sind keine Appwrite-Nutzer; die Function legt je Firma einen reinen Mail-Nutzer `firm-<sha256>` mit der Firmen-Adresse an und schickt per `Messaging.createEmail` an ihn. Nachrichten-ID fest je Zeilen-ID (409 = schon gesendet), danach `sentAt`. Ohne Firma/Adresse/Bezug wird einmal `error` gesetzt und nichts gesendet. | Appwrite Messaging adressiert nur Nutzer, Ziele oder Topics. Die eigene Zeilen-Änderung löst `update` erneut aus und endet dann bei `skipped:sent`. |
+| M9-D14 | `merge-row`: Ausführung für die drei Teams; prüft die Teamzugehörigkeit des Aufrufers gegen die Tabellenrechte (die Function schreibt mit API-Schlüssel), verweigert ungültige IDs und einen Projektwechsel einer Zeile (409), führt in der gespeicherten Zeilenform zusammen und gibt das Ergebnis zurück. | Ein API-Schlüssel umgeht die Tabellenrechte; ohne Prüfung könnte ein `handwerker` über die Function Angebote schreiben. |
+| M9-D15 | Prefs-Schlüssel der Profil-Schalter: `notifyDeadlines`, `notifyDocuments`, `weeklyDigest`. `deadline-reminders` lässt Mitglieder mit `notifyDeadlines: false` aus; fehlende oder nicht lesbare Prefs gelten als an (Fixture-Schalter „Fristen & Termine“ ist an). | W2 schreibt diese Schlüssel in PR 3. |
+| M9-D16 | Reset-Seite: statisches HTML plus ES-Modul ohne Build-Schritt; `PUT /account/recovery` per `fetch`. `ENDPOINT`/`PROJECT_ID` müssen der Konfiguration entsprechen (Test). | Keine Abhängigkeit, in Node testbar. |
+| M9-D17 | Fixture: `firms` mit den vier Firmen des Prototyps und `…@example.com`-Adressen, `phone: null`; `offers[].firmId`. Der Anti-Erfindungs-Test erlaubt unter `firms[].email` nur `example.com`-Adressen und prüft `firmId` referenziell. Android: `Fixture.firms`, `Firm`, `Offer.firmId`, `SyncSchema` Offers + `firmId`. | Firmenkontakte sind keine Prototyp-Texte. Android dekodiert streng, deshalb muss das Modell mitwachsen. |
+
+### Offene Punkte
+
+- **P7:** iOS dekodiert das Fixture mit `Decodable` (unbekannte Schlüssel werden ignoriert); `firms` und `offers[].firmId` sind auf iOS ungenutzt, bis M9 · iOS sie aufnimmt. Kein iOS-Lauf in diesem PR.
+- **P8:** Die Android-Synchronisierung kennt `firms`, `outgoing` und die neuen Spalten noch nicht (außer `offers.firmId`); sie kommen mit den Aktionen in PR 3, `merge-row` im Sync mit PR 4 (S2).
+- **P9:** Telefonnummern der Firmen sind leer (der Prototyp nennt keine).
+
+### Verifikation
+
+| Befehl | Ergebnis |
+|---|---|
+| `(cd backend/appwrite && node --test test/)` | 47 Tests, 47 grün (neu: `firm-mail.test.mjs` 5, `merge-row.test.mjs` 9, `reset-site.test.mjs` 4, `reminders.test.mjs` +1; `config.test.mjs` auf 14 Tabellen und 4 Functions erweitert) |
+| `(cd scripts && node --test test/)` | 147 Tests, 147 grün (Anti-Erfindung und Referenzen um `firms` erweitert) |
+| `(cd android && ./gradlew --offline --continue :app:testDebugUnitTest :app:compileReleaseKotlin)` | Exit 0, `BUILD SUCCESSFUL in 18m 27s`: 993 Tests, 0 Fehler; Release-Kompilierung erfolgreich |
+| `scripts/diff-report --all --platform android` | Exit 0: `android: 68 grün, 0 rot, 0 fehlt` |

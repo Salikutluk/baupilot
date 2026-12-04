@@ -51,6 +51,15 @@ D24 (Android) und D6 (iOS) sind **kein** Operator-Schritt mehr (übernommen, `do
 | 19 | **iOS Accessibility Inspector** (R16): `xcodegen generate`, Debug-Build auf iPhone 15 (Simulator); Screens mit `xcrun simctl launch booted <bundle-id> -BaupilotScreen <Name>` öffnen; je Screen hell und dunkel Audit, Fokusreihenfolge, Labels und Touch-Ziele (≥ 44 pt) prüfen; die besonderen Fokus-Stopps (Gefälle-Karte, Kachelraster, Zeitplan-Diagramm, Unterschriftsfeld, Vorschau, Vergleichstabelle) und die XL-Prüfung (Stichprobe xxxL: AbnGewerke, Home, Zeitplan, SanBad) nach `docs/m7-ios-offene-punkte.md:629-649`. | `docs/m7-ios-offene-punkte.md:629-649` | R16 |
 | 20 | **iOS M7 AC3, Entscheidung:** Token-Paar `ok`/`okInk` (dunkel) in `design/tokens.json` ändern bzw. die Suchfeld-Goldens neu freigeben; beides ist eine Entscheidung des Nutzers, bis dahin bleiben zwei Einträge in der `AuditAllowlist`. | `docs/m7-ios-offene-punkte.md:306,496` | M7 AC3 |
 
+## M9 (Live-Daten & Aktionen)
+
+| # | Schritt | Quelle | Schließt |
+|---|---|---|---|
+| 21 | Backend neu pushen: `cd backend/appwrite && appwrite push tables && appwrite push functions` (neue Spalten in `defects`, `offers`, `notifications`; neue Tabellen `firms`, `outgoing`; Functions `firm-mail`, `merge-row`; `deadline-reminders` liest die Nutzer-Prefs). | `docs/m9-android-offene-punkte.md` (PR 2) | M9 Backend |
+| 22 | E-Mail-Versand: in der Konsole einen Messaging-SMTP-Anbieter (oder Mailgun/Sendgrid) anlegen. `firm-mail` legt je Firma einen reinen Mail-Nutzer `firm-…` an und schreibt an ihn. Die Firmen-Adressen in `firms` pflegen (Fixture: `…@example.com`, nicht zustellbar). | `backend/appwrite/README.md` | W5, W7 |
+| 23 | Reset-Seite: `backend/appwrite/sites/reset/` als statische Appwrite Site deployen; `PROJECT_ID` in `reset.js` wie in Schritt 2 setzen; die Site-Domain als Web-Plattform des Projekts zulassen und die URL (`https://<site>/`) den Apps als Recovery-URL eintragen. | `backend/appwrite/README.md` | W18 |
+| 24 | **Test „Erinnern“:** im Testprojekt eine Firma mit echter Adresse anlegen, in der App „Erinnern“ tippen; die E-Mail kommt an, die `outgoing`-Zeile trägt `sentAt`. | `docs/milestones/M9-android.md` (Abnahme) | M9 AC5 |
+
 ## Erledigt-Protokoll
 
 | Datum | Schritt | Ergebnis | Wer |

@@ -10,6 +10,7 @@ data class Fixture(
     val trades: List<Trade>,
     val schedule: Schedule,
     val offers: List<Offer>,
+    val firms: List<Firm>,
     val comparisons: List<Comparison>,
     val documents: Documents,
     val inspections: JsonElement,
@@ -97,6 +98,17 @@ data class Offer(
     val pending: Boolean,
     val meta: PlatformText,
     val documentId: String? = null,
+    /** M9: the firm of the offer (`firms` table). */
+    val firmId: String? = null,
+)
+
+/** A firm's contact (M9, `firms` table): the address of the reminder and award mails. */
+@Serializable
+data class Firm(
+    val id: String,
+    val name: String,
+    val email: String? = null,
+    val phone: String? = null,
 )
 
 @Serializable

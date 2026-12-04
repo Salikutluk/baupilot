@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 const raw = readFileSync(fileURLToPath(new URL('../appwrite.config.json', import.meta.url)), 'utf8');
 const config = JSON.parse(raw);
 
-const TABLE_IDS = ['projects', 'members', 'trades', 'offers', 'documents', 'inspections', 'steps', 'defects', 'signatures', 'notifications', 'photos', 'protocols'];
+const TABLE_IDS = ['projects', 'members', 'trades', 'offers', 'documents', 'inspections', 'steps', 'defects', 'signatures', 'notifications', 'photos', 'protocols', 'firms', 'outgoing'];
 const TEAMS = ['bauherr', 'architekt', 'handwerker'];
 const MB = 1024 * 1024;
 // Appwrite event reference, TablesDB (server 1.8, CLI 13.3): databases.[databaseId].tables.[tableId].rows.[rowId].delete
@@ -27,7 +27,7 @@ test('email/password auth is on', () => {
   assert.equal(config.settings.auth.methods['email-password'], true);
 });
 
-test('one database holds exactly the twelve tables', () => {
+test('one database holds exactly the fourteen tables', () => {
   assert.deepEqual(config.tablesDB, [{ $id: 'baupilot', name: 'baupilot', enabled: true }]);
   assert.deepEqual(config.tables.map((t) => t.$id).sort(), [...TABLE_IDS].sort());
   for (const t of config.tables) {
@@ -82,16 +82,18 @@ test('the fixture and extra fields of the plan exist with the planned kinds', ()
   const expected = {
     projects: ['id', 'buildingType', 'address', 'constructionStart', 'moveIn', 'phase', 'unreadNotifications', 'owner'],
     trades: ['id', 'name', 'phase', 'window', 'scheduleState', 'askNow', 'weekLabel', 'statusLabel', 'detail'],
-    offers: ['id', 'tradeId', 'firm', 'price', 'best', 'pending', 'meta', 'documentId'],
+    offers: ['id', 'tradeId', 'firm', 'price', 'best', 'pending', 'meta', 'documentId', 'state', 'awardedAt', 'firmId'],
     documents: ['id', 'kind', 'tradeId', 'title', 'meta', 'amount', 'due', 'statusLabel', 'viewer', 'fileId', 'fileSha256', 'sizeBytes', 'origin', 'importedAt'],
     inspections: ['tradeId', 'name', 'sub', 'status', 'route', 'signedAt', 'protocolId'],
     steps: ['stepKey', 'tradeId', 'status', 'values', 'capturedAt'],
-    defects: ['id', 'tradeId', 'trade', 'title', 'deadline', 'deadlineLabel', 'dueLabel', 'urgency', 'meta', 'photos', 'severity', 'description', 'elementId', 'responsible', 'notifyByEmail', 'stepKey', 'origin'],
+    defects: ['id', 'tradeId', 'trade', 'title', 'deadline', 'deadlineLabel', 'dueLabel', 'urgency', 'meta', 'photos', 'severity', 'description', 'elementId', 'responsible', 'notifyByEmail', 'stepKey', 'origin', 'status', 'resolvedAt', 'resolvedBy'],
     signatures: ['inspectionId', 'role', 'name', 'strokes', 'signedAt'],
-    notifications: ['id', 'kind', 'title', 'text', 'when', 'unread', 'target', 'group'],
+    notifications: ['id', 'kind', 'title', 'text', 'when', 'unread', 'target', 'group', 'readAt'],
     photos: ['ownerTable', 'ownerId', 'fileId', 'sha256', 'takenAt', 'bytes'],
     protocols: ['inspectionId', 'fileId', 'fileSha256', 'contentSha256', 'contentJson', 'createdAt'],
     members: ['userId', 'role'],
+    firms: ['id', 'name', 'email', 'phone'],
+    outgoing: ['kind', 'refId', 'firmId', 'createdBy', 'sentAt', 'error'],
   };
   for (const id of TABLE_IDS) {
     const keys = table(id).columns.map((c) => c.key).filter((k) => !['projectId', 'sortKey', 'stamps', 'deleted'].includes(k));
@@ -101,6 +103,9 @@ test('the fixture and extra fields of the plan exist with the planned kinds', ()
   assert.equal(column(table('protocols'), 'contentJson').type, 'longtext');
   assert.equal(column(table('trades'), 'askNow').type, 'boolean');
   assert.equal(column(table('photos'), 'bytes').type, 'integer');
+  // M9: defects default to open; `unread` stays next to `readAt` for old clients.
+  assert.equal(column(table('defects'), 'status').default, 'open');
+  assert.ok(column(table('notifications'), 'unread'));
 });
 
 test('buckets photos and pdfs', () => {
@@ -131,7 +136,9 @@ test('three teams', () => {
 test('functions', () => {
   const reminders = config.functions.find((f) => f.$id === 'deadline-reminders');
   const cleanup = config.functions.find((f) => f.$id === 'project-cleanup');
-  assert.equal(config.functions.length, 2);
+  const mail = config.functions.find((f) => f.$id === 'firm-mail');
+  const merge = config.functions.find((f) => f.$id === 'merge-row');
+  assert.equal(config.functions.length, 4);
   assert.equal(reminders.runtime, 'node-22');
   assert.equal(reminders.schedule, '0 6 * * *');
   assert.deepEqual(reminders.execute, []);
@@ -144,12 +151,22 @@ test('functions', () => {
   assert.deepEqual([...cleanup.scopes].sort(), ['files.read', 'files.write', 'rows.read', 'rows.write']);
   assert.equal(cleanup.path, 'functions/project-cleanup');
   assert.ok(!cleanup.schedule);
+  assert.equal(mail.runtime, 'node-22');
+  assert.deepEqual(mail.events, ['databases.baupilot.tables.outgoing.rows.*.create', 'databases.baupilot.tables.outgoing.rows.*.update']);
+  assert.deepEqual(mail.execute, []);
+  assert.deepEqual([...mail.scopes].sort(), ['messages.write', 'rows.read', 'rows.write', 'users.read', 'users.write']);
+  assert.equal(mail.path, 'functions/firm-mail');
+  assert.equal(merge.runtime, 'node-22');
+  assert.deepEqual(merge.events, []);
+  assert.deepEqual(merge.execute, TEAMS.map((t) => `team:${t}`));
+  assert.deepEqual([...merge.scopes].sort(), ['rows.read', 'rows.write', 'users.read']);
+  assert.equal(merge.path, 'functions/merge-row');
 });
 
 test('permission matrix', () => {
   const all = TEAMS;
-  const writers = ['steps', 'photos', 'signatures', 'protocols', 'defects', 'documents', 'members', 'inspections'];
-  const leads = ['projects', 'trades', 'offers', 'notifications'];
+  const writers = ['steps', 'photos', 'signatures', 'protocols', 'defects', 'documents', 'members', 'inspections', 'outgoing'];
+  const leads = ['projects', 'trades', 'offers', 'notifications', 'firms'];
   for (const id of TABLE_IDS) {
     const expected = [...team('read', ...all)];
     if (writers.includes(id)) expected.push(...team('create', ...all), ...team('update', ...all));
