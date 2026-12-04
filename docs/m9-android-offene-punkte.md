@@ -134,3 +134,16 @@ PR 3 aus dem Auftrag kommt in drei Teilen, damit jeder PR überschaubar bleibt: 
 | `(cd scripts && node --test test/)` | 148 / 148 |
 | `(cd backend/appwrite && node --test test/)` | 47 / 47 (unverändert) |
 | Neue Tests | `M9DocumentsUiTest` (6): W9 importierte PDF öffnen und teilen, W9 Hinweis ohne Datei, W10 Erd ohne Protokoll, W10 Zimmerer mit Protokoll, W11 Art, W11 Gewerk; `PdfCacheTest` (3) |
+
+## iOS-Schema-Nachzug (zwischen PR 3b und 3c)
+
+Seit PR 2 (#27) und 3a (#28) schlugen auf `main` neben den bekannten 68 `ScreenSnapshotTests` fünf iOS-Unit-Tests fehl: `SyncSchemaTests.testTablesMatchConfigAndEveryColumnIsCompatible` (4×: Spalten von `defects`, `offers`, `notifications` und die Tabellen `firms`, `outgoing`) und `LocalRepositoryTests.testSeededSnapshotEqualsFixture` (Fixture mit `firms` und `offers[].firmId`). Ausnahme von „nichts unter `ios/`“ vom Nutzer am 04.12.2026 im Projekt-Thread freigegeben („yes change ios“).
+
+| # | Entscheidung | Begründung |
+|---|---|---|
+| M9-D46 | iOS `SyncSchema`: Tabellen `firms`, `outgoing`; `offers.firmId` (Fixture-Spalte, `Offer.firmId`), `offers.state/awardedAt`, `defects.status/resolvedAt/resolvedBy`, `notifications.readAt` (Extra-Spalten). `Firm`-Typ, `FixtureSeeder` sät `firms`, `SnapshotAssembler` baut `firms` aus den Records. Kein UI- oder Verhaltenswechsel außer: iOS synchronisiert jetzt auch `firms`- und `outgoing`-Zeilen (liest sie nicht). | Kleinste Änderung, die die Tests wieder grün macht; das Fixture bleibt die Quelle wie auf Android. |
+
+| Befehl | Ergebnis |
+|---|---|
+| `xcodebuild test -project ios/Baupilot.xcodeproj -scheme Baupilot -destination 'platform=iOS Simulator,name=iPhone 15' -only-testing:BaupilotTests/SyncSchemaTests -only-testing:BaupilotTests/LocalRepositoryTests` | `TEST SUCCEEDED`: 28 Tests, 0 Fehler |
+| `xcodebuild test … -only-testing:BaupilotTests` | 870 Tests, 68 Fehler, alle `ScreenSnapshotTests` (bekannt, M7-iOS R1/R17); keine weiteren roten Tests, Exit 65 |

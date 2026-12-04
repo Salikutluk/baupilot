@@ -32,6 +32,7 @@ enum FixtureSeeder {
         add(.projects, projectId, 0, project)
         try rows(root["trades"], .trades, idKey: "id", path: "trades")
         try rows(root["offers"], .offers, idKey: "id", path: "offers")
+        try rows(root["firms"], .firms, idKey: "id", path: "firms")
         guard case let .object(documents)? = root["documents"] else { throw RepositoryError.decoding("documents") }
         try rows(documents["items"], .documents, idKey: "id", path: "documents.items")
         guard case let .object(inspections)? = root["inspections"], case let .object(overview)? = inspections["overview"] else {
