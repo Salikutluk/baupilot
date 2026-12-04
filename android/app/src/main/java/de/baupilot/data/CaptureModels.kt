@@ -3,13 +3,13 @@ package de.baupilot.data
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonObject
 
-/** One captured inspection step (`steps` table). `status` is `ok`, `defect` or null. */
+/** One captured inspection step (`steps` table). `status` is `ok`, `defect` or null; a status-only capture has no `values`. */
 @Serializable
 data class StepRecord(
     val stepKey: String,
     val tradeId: String,
     val status: String? = null,
-    val values: JsonObject,
+    val values: JsonObject = JsonObject(emptyMap()),
     val capturedAt: String,
 )
 

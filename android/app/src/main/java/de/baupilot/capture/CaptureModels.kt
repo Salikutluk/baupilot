@@ -6,6 +6,18 @@ import kotlinx.serialization.json.JsonObject
 
 enum class StepStatus { OK, DEFECT }
 
+/**
+ * A captured step as the read models see it (F2): [key] is the [StepKeys] key, [capturedOn] the Berlin date of the
+ * capture, [photos] the number of photos the step owns.
+ */
+data class LiveStep(
+    val key: String,
+    val tradeId: String,
+    val status: StepStatus?,
+    val capturedOn: LocalDate?,
+    val photos: Int = 0,
+)
+
 /** One captured Prüfschritt: [status] and [values] are written only when set. */
 data class StepCapture(
     val stepKey: String,

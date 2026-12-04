@@ -1,5 +1,6 @@
 package de.baupilot.app
 
+import de.baupilot.capture.LiveStep
 import de.baupilot.data.BackendRepository
 import de.baupilot.data.DefectFormCheck
 import de.baupilot.data.DrainSlopeDto
@@ -563,11 +564,12 @@ data class AppData(
                 },
                 unreadCount = notificationGroups.sumOf { group -> group.items.count { it.unread } },
             )
-            val inspection = loadInspections(repository)
-            val early = loadEarlyTrades(repository, inspection.inspections.rows)
+            val steps = repository.steps()
+            val inspection = loadInspections(repository, steps)
+            val early = loadEarlyTrades(repository, inspection.inspections.rows, steps)
             val earlyChecks: Set<AppRoute> =
                 early.measureChecks.keys + early.roomChecks.keys + early.panelChecks.keys + early.smokeChecks.keys
-            val later = loadLaterTrades(repository, earlyChecks)
+            val later = loadLaterTrades(repository, earlyChecks, steps)
             return AppData(
                 login = login,
                 home = home,
@@ -582,7 +584,7 @@ data class AppData(
                 inspections = inspection.inspections,
                 defectsBoard = inspection.defectsBoard,
                 inspectionElements = mapOf(INSPECTED_TRADE to inspection.elements),
-                inspectionSteps = mapOf<AppRoute, StepModel>(inspection.step.route to inspection.step),
+                inspectionSteps = inspection.steps.toMap(),
                 defectForm = inspection.defectForm,
                 signOffs = mapOf(INSPECTED_TRADE to inspection.signOff),
                 tradeProtocols = early.tradeProtocols,
@@ -606,7 +608,7 @@ data class AppData(
             val inspections: InspectionsModel,
             val defectsBoard: DefectsBoardModel,
             val elements: ElementsModel,
-            val step: StepModel,
+            val steps: Map<AppRoute.InspectionStep, StepModel>,
             val defectForm: DefectFormModel,
             val signOff: SignOffModel,
         )
@@ -614,7 +616,7 @@ data class AppData(
         /** The platform's side of [text]; null there is a decoding error at [field] (D16, I6). */
         private fun side(text: PlatformText, field: String): String = text.value ?: throw RepositoryException.Decoding(field)
 
-        private suspend fun loadInspections(repository: BackendRepository): InspectionParts {
+        private suspend fun loadInspections(repository: BackendRepository, steps: List<LiveStep>): InspectionParts {
             val now = repository.now()
             val defects = repository.defects()
             val resolved = repository.resolvedDefects()
@@ -640,7 +642,7 @@ data class AppData(
                 ScreenCopy.AbnGewerke.TRADES_VIEW,
                 String.format(Locale.ROOT, ScreenCopy.AbnGewerke.DEFECTS_VIEW_FORMAT, defects.size),
             )
-            val inspections = InspectionsModel(
+            val fixtureInspections = InspectionsModel(
                 title = tabTitle(gewerkeText, "AbnGewerke"),
                 templatesLabel = ScreenCopy.AbnGewerke.TEMPLATES,
                 views = views,
@@ -679,15 +681,18 @@ data class AppData(
                 resolvedCount = resolved.count,
             )
 
-            val elements = buildElements(elementsCheck)
-            val step = buildStep(stepCheck, elements.nextTarget as? AppRoute.InspectionStep
+            // F2: the fixture models are the baseline the captured steps are laid over.
+            val fixtureElements = buildElements(elementsCheck)
+            val step = buildStep(stepCheck, fixtureElements.nextTarget as? AppRoute.InspectionStep
                 ?: throw RepositoryException.Decoding("$CHECKS.elements.floors.items.route"), ::statusLabel)
+            val labels = step.done.map { it.label } + step.current.title + step.next.map { it.label }
+            val elements = LiveStatus.elements(fixtureElements, steps, labels.size, statusLabel("ok"), statusLabel("open"))
             return InspectionParts(
-                inspections = inspections,
+                inspections = LiveStatus.inspections(fixtureInspections, steps, elements, now, statusLabel("today")),
                 defectsBoard = defectsBoard,
                 elements = elements,
-                step = step,
-                defectForm = buildDefectForm(formCheck, now),
+                steps = LiveStatus.stepScreens(step, fixtureElements, steps, labels, statusLabel("ok"), statusLabel("open")),
+                defectForm = buildDefectForm(formCheck, now, repository.designNow()),
                 signOff = buildSignOff(signatureCheck),
             )
         }
@@ -708,7 +713,11 @@ data class AppData(
             text.takeIf { STEP_NUMBER.matches(it) }?.toIntOrNull() ?: throw RepositoryException.Decoding(field)
 
         /** Earthworks, shell, carpentry and electrical, with every check they link to (M5 D2, D7, D9). */
-        private suspend fun loadEarlyTrades(repository: BackendRepository, rows: List<InspectionTradeRow>): EarlyTradeParts {
+        private suspend fun loadEarlyTrades(
+            repository: BackendRepository,
+            rows: List<InspectionTradeRow>,
+            steps: List<LiveStep>,
+        ): EarlyTradeParts {
             for (name in M5_SCREENS) repository.screenText(name, EmptyScreenText.serializer())
             val defectLabel = repository.inspectionOverview().statusLabels["defect"]?.value
                 ?: throw RepositoryException.Decoding("$OVERVIEW.statusLabels")
@@ -779,7 +788,7 @@ data class AppData(
                 }
                 model
             }
-            val overview = buildElectrical(electrical)
+            val overview = LiveStatus.electrical(buildElectrical(electrical), steps, ScreenCopy.ElUebersicht::tone)
             overview.groups.flatMap { it.rows }.forEach { resolve(it.target, "${tradePath(ELECTRICAL_TRADE)}.groups.rows.route") }
             return EarlyTradeParts(
                 tradeProtocols = tradeProtocols,
@@ -806,7 +815,11 @@ data class AppData(
          * Sanitär, Estrich, Fliesen and Maler with every check they link to (M6 D2, D7, D8, D16).
          * [earlyChecks] are the M5 check routes; the resolve below runs over them and the M6 routes.
          */
-        private suspend fun loadLaterTrades(repository: BackendRepository, earlyChecks: Set<AppRoute>): LaterTradeParts {
+        private suspend fun loadLaterTrades(
+            repository: BackendRepository,
+            earlyChecks: Set<AppRoute>,
+            steps: List<LiveStep>,
+        ): LaterTradeParts {
             for (name in M6_SCREENS) repository.screenText(name, EmptyScreenText.serializer())
             val statusLabels = repository.inspectionOverview().statusLabels
             fun statusLabel(key: String): String =
@@ -893,7 +906,7 @@ data class AppData(
             }
 
             val overviews = trades.mapValues { (tradeId, dto) ->
-                val model = buildTradeOverview(tradeId, dto, acceptedLabel)
+                val model = LiveStatus.overview(buildTradeOverview(tradeId, dto, acceptedLabel), steps, ScreenCopy.TradeOverview::tone)
                 model.groups.flatMap { it.rows }.forEach { resolve(it.target, "${tradePath(tradeId)}.groups.rows.route") }
                 model
             }
@@ -1498,7 +1511,8 @@ data class AppData(
             )
         }
 
-        private fun buildDefectForm(check: DefectFormCheck, now: java.time.LocalDate): DefectFormModel {
+        /** F1: the options count from [now]; the frozen default Frist is matched against the design day [designNow]. */
+        private fun buildDefectForm(check: DefectFormCheck, now: java.time.LocalDate, designNow: java.time.LocalDate): DefectFormModel {
             val path = "$CHECKS.defectF2"
             val severity = check.severity.options.indexOf(check.severity.selected)
             if (severity < 0) throw RepositoryException.Decoding("$path.severity")
@@ -1509,7 +1523,7 @@ data class AppData(
             }
             val deadline = side(check.deadlineLabel, "$path.deadlineLabel")
             val initialDeadline = options.indexOfFirst { option ->
-                option.offsetDays?.let { DeadlineMath.label(now, it, DeadlineStyle.Android) } == deadline
+                option.offsetDays?.let { DeadlineMath.label(designNow, it, DeadlineStyle.Android) } == deadline
             }
             if (initialDeadline < 0) throw RepositoryException.Decoding("$path.deadlineLabel")
             return DefectFormModel(

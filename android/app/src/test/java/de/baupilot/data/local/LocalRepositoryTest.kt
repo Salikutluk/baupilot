@@ -7,7 +7,13 @@ import de.baupilot.data.MockRepository
 import de.baupilot.data.RepositoryException
 import de.baupilot.sync.StampClock
 import java.io.File
+import de.baupilot.capture.CaptureResult
+import de.baupilot.capture.LiveStep
+import de.baupilot.capture.StepCapture
+import de.baupilot.capture.StepStatus
 import java.time.Clock
+import java.time.Instant
+import java.time.ZoneOffset
 import java.time.LocalDate
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -53,12 +59,14 @@ class LocalRepositoryTest {
         db.close()
     }
 
-    private fun repository(json: () -> String = { fixture }): LocalRepository {
-        val clock = Clock.systemUTC()
-        return LocalRepository(db, json, FileStore(tmp.newFolder()), StampClock(clock, "device") { 0L }, clock) {}
-    }
+    /** The design day 18.12.2026, 10:00 in Berlin: today (F1) is the fixture's `meta.now`. */
+    private val designDay: Clock = Clock.fixed(Instant.parse("2026-12-18T09:00:00Z"), ZoneOffset.UTC)
 
-    private suspend fun seeded(): LocalRepository = repository().also { it.ensureSeeded() }
+    private fun repository(clock: Clock = designDay, json: () -> String = { fixture }): LocalRepository =
+        LocalRepository(db, json, FileStore(tmp.newFolder()), StampClock(clock, "device") { 0L }, clock) {}
+
+    private suspend fun seeded(clock: Clock = designDay): LocalRepository =
+        repository(clock = clock).also { it.ensureSeeded() }
 
     private suspend inline fun <reified E : Throwable> assertFailsWith(block: suspend () -> Unit) {
         val failure = runCatching { block() }.exceptionOrNull()
@@ -114,8 +122,37 @@ class LocalRepositoryTest {
     }
 
     @Test
-    fun nowIsMetaNow() = runTest {
-        assertEquals(LocalDate.of(2026, 12, 18), repository().now())
+    fun nowIsTheClockDayInBerlin() = runTest {
+        // 23:30 UTC on New Year's Eve is already 00:30 on 1 January in Berlin (F1).
+        val clock = Clock.fixed(Instant.parse("2026-12-31T23:30:00Z"), ZoneOffset.UTC)
+        assertEquals(LocalDate.of(2027, 1, 1), repository(clock = clock).now())
+        assertEquals(LocalDate.of(2026, 12, 18), repository(clock = clock).designNow())
+    }
+
+    @Test
+    fun defectDueTextsCountFromToday() = runTest {
+        // Four days after the design day: 15.12. is 7 days late, 08.01. 17 days away, 15.01. 24 days away.
+        val local = seeded(Clock.fixed(Instant.parse("2026-12-22T09:00:00Z"), ZoneOffset.UTC))
+        val defects = local.defects()
+        assertEquals(listOf("7 Tage überfällig", "noch 17 Tage", "noch 24 Tage"), defects.map { it.dueLabel })
+        assertEquals(listOf("late", "soon", "later"), defects.map { it.urgency })
+        assertEquals(mock.defects().map { it.deadlineLabel }, defects.map { it.deadlineLabel })
+    }
+
+    @Test
+    fun stepsReadTheStepRecords() = runTest {
+        val local = seeded()
+        assertEquals(emptyList<LiveStep>(), local.steps())
+        val key = "windows/element/F8/step/3"
+        assertTrue(local.recordStep(StepCapture(key, "windows", StepStatus.OK)) is CaptureResult.Ok)
+        local.recordStep(StepCapture("plumbing/check/pressure", "plumbing", null, JsonObject(mapOf("bar" to JsonPrimitive(6)))))
+        assertEquals(
+            setOf(
+                LiveStep(key, "windows", StepStatus.OK, LocalDate.of(2026, 12, 18), 0),
+                LiveStep("plumbing/check/pressure", "plumbing", null, LocalDate.of(2026, 12, 18), 0),
+            ),
+            local.steps().toSet(),
+        )
     }
 
     @Test

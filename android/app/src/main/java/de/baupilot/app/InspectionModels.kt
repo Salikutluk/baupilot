@@ -135,6 +135,8 @@ data class StepModel(
     val next: List<StepNextRow>,
     val defectTarget: AppRoute,
     val progress: Float,
+    /** F4: the step "In Ordnung" opens next; `null` returns to the element list. */
+    val nextOpen: AppRoute.InspectionStep? = null,
 )
 
 data class DeadlineOption(val label: String, val offsetDays: Int?)

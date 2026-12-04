@@ -23,7 +23,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 
-/** D5: the data reloads on the next foreground, only when the stored version changed, and never blanks the UI. */
+/** D5/F3: the data reloads as soon as the stored version changes, on a foreground only when it changed, and never blanks the UI. */
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "w411dp-h891dp")
 class RootReloadUiTest {
@@ -70,7 +70,7 @@ class RootReloadUiTest {
     }
 
     @Test
-    fun dataReloadsOnForegroundOnlyWhenVersionChanged() {
+    fun dataReloadsWhenTheVersionChanges() {
         openDefects()
         val before = defectCount()
         assertTrue(before > 0)
@@ -81,9 +81,7 @@ class RootReloadUiTest {
         assertEquals(before, defectCount())
 
         val id = write()
-        assertEquals("a write never reloads by itself", before, defectCount())
-
-        foreground()
+        // F3: a write reloads within the session, no foreground needed.
         rule.waitUntil(timeoutMillis = 5_000) {
             assertTrue("screen.inspections must stay during a reload", exists("screen.inspections"))
             exists("defect.$id")
