@@ -53,7 +53,22 @@ test('the real manifest covers every pair and placeholder', () => {
   const manifest = JSON.parse(readFileSync(join(root, 'scripts', 'link-coverage.json'), 'utf8'));
   const problems = validateCoverage(parseLinks(docs), manifest, readSources(root, manifest));
   assert.deepEqual(problems, []);
-  assert.equal(manifest.links.length, 100);
+  assert.equal(manifest.links.filter((l) => l.from !== undefined).length, 100);
+});
+
+test('M9 action links: no pair check, platform-scoped tests, the element must exist in the android sources', () => {
+  const manifest = {
+    links: [{ element: 'ph.Vergleich.award', screen: 8, platforms: ['android'], android: 'M9ActionsUiTest#award' }],
+    placeholders: [],
+  };
+  const sources = { ios: {}, android: { M9ActionsUiTest: ['award'] }, androidMainTags: ['ph.Vergleich.award'] };
+  assert.deepEqual(validateCoverage([], manifest, sources), []);
+  sources.android.M9ActionsUiTest = [];
+  sources.androidMainTags = [];
+  assert.deepEqual(validateCoverage([], manifest, sources), [
+    'android test M9ActionsUiTest#award not found',
+    'android element ph.Vergleich.award not found in sources',
+  ]);
 });
 
 const platformFixture = (iosEnabled) => ({

@@ -16,4 +16,21 @@ interface CaptureRepository {
     suspend fun importDocument(source: ImportSource, request: ImportRequest): CaptureResult
     suspend fun ensureMember(userId: String, role: String)
     suspend fun deleteProject(projectId: String): CaptureResult
+
+    // ---- M9 actions ----
+
+    /** W4: the defect becomes `resolved`; it leaves the open list. */
+    suspend fun resolveDefect(defectId: String, userId: String?): CaptureResult
+
+    /** W5/W7: an `outgoing` row for `firm-mail` (kind `defect-reminder`, `offer-reminder` or `award`). */
+    suspend fun queueMail(kind: String, refId: String, firmId: String, userId: String?): CaptureResult
+
+    /** W6: marks the notifications read (`readAt`, and `unread = false` for old clients). */
+    suspend fun markNotificationsRead(ids: Collection<String>): CaptureResult
+
+    /**
+     * W7: the offer is `awarded`, the trade's other offers `declined`, the trade's status `Beauftragt`, and an `award`
+     * mail is queued when the offer names a firm. One transaction.
+     */
+    suspend fun awardOffer(offerId: String, userId: String?): CaptureResult
 }

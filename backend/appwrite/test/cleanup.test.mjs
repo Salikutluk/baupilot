@@ -52,8 +52,8 @@ function seed(sdk, projectId, perTable = 250) {
 const rowCount = (sdk, projectId) => PROJECT_TABLES.reduce((n, t) => n + sdk.tables[t].filter((r) => r.projectId === projectId).length, 0);
 const fileCount = (sdk, projectId) => sdk.files.photos.concat(sdk.files.pdfs).filter((f) => f.name.startsWith(`${projectId}/`)).length;
 
-test('the eleven project tables', () => {
-  assert.deepEqual(PROJECT_TABLES, ['members', 'trades', 'offers', 'documents', 'inspections', 'steps', 'defects', 'signatures', 'notifications', 'photos', 'protocols']);
+test('the thirteen project tables', () => {
+  assert.deepEqual(PROJECT_TABLES, ['members', 'trades', 'offers', 'documents', 'inspections', 'steps', 'defects', 'signatures', 'notifications', 'photos', 'protocols', 'firms', 'outgoing']);
 });
 
 test('removes every row and file of project A (250 rows per table) and leaves B untouched', async () => {
@@ -63,9 +63,9 @@ test('removes every row and file of project A (250 rows per table) and leaves B 
   const result = await cleanupProject(sdk, 'A');
   assert.equal(rowCount(sdk, 'A'), 0);
   assert.equal(fileCount(sdk, 'A'), 0);
-  assert.equal(rowCount(sdk, 'B'), 11 * 30);
+  assert.equal(rowCount(sdk, 'B'), PROJECT_TABLES.length * 30);
   assert.equal(fileCount(sdk, 'B'), 30 + 10 + 30);
-  assert.deepEqual(result, { rows: 11 * 250, files: 250 + 10 + 250 });
+  assert.deepEqual(result, { rows: PROJECT_TABLES.length * 250, files: 250 + 10 + 250 });
 });
 
 test('is idempotent', async () => {
@@ -83,7 +83,7 @@ test('a file 404 is ignored and not counted', async () => {
   assert.ok(sdk.log.deleteFile.some(([, id]) => id === 'A-ghost-file'));
   assert.equal(rowCount(sdk, 'A'), 0);
   assert.equal(fileCount(sdk, 'A'), 0);
-  assert.deepEqual(result, { rows: 11 * 5 + 1, files: 5 + 5 + 5 });
+  assert.deepEqual(result, { rows: PROJECT_TABLES.length * 5 + 1, files: 5 + 5 + 5 });
 });
 
 test('other file errors are not swallowed', async () => {

@@ -71,10 +71,12 @@ const key = (p) => `${p.from}→${p.to}`;
 // `androidMainTags` (tag literals in android/app/src/main) switches the element drift check on.
 export function validateCoverage(pairs, manifest, sources) {
   const problems = [];
+  // M9: a link is a screen pair (`from`, `to`) or an action of one control (`element`, `screen`, `platforms`).
+  const pairLinks = manifest.links.filter((l) => l.from !== undefined);
   const docKeys = new Set(pairs.map(key));
-  const manifestKeys = new Set(manifest.links.map(key));
+  const manifestKeys = new Set(pairLinks.map(key));
   for (const p of pairs) if (!manifestKeys.has(key(p))) problems.push(`missing pair ${key(p)}`);
-  for (const l of manifest.links) if (!docKeys.has(key(l))) problems.push(`unknown pair ${key(l)}`);
+  for (const l of pairLinks) if (!docKeys.has(key(l))) problems.push(`unknown pair ${key(l)}`);
 
   const hasIos = (ref) => {
     if (typeof ref !== 'string') return false;
@@ -89,8 +91,13 @@ export function validateCoverage(pairs, manifest, sources) {
   // `platforms` switches a whole platform's checks on or off; a manifest without it checks both.
   const enabled = manifest.platforms ?? { ios: true, android: true };
   for (const l of manifest.links) {
-    if (enabled.ios && !hasIos(l.ios)) problems.push(`ios test ${l.ios} not found`);
-    if (enabled.android && !hasAndroid(l.android)) problems.push(`android test ${l.android} not found`);
+    const platforms = l.platforms ?? ['ios', 'android'];
+    if (enabled.ios && platforms.includes('ios') && !hasIos(l.ios)) problems.push(`ios test ${l.ios} not found`);
+    if (enabled.android && platforms.includes('android') && !hasAndroid(l.android)) problems.push(`android test ${l.android} not found`);
+    if (l.from === undefined && enabled.android && platforms.includes('android') && sources.androidMainTags &&
+      !sources.androidMainTags.some((t) => tagMatches(l.element, t))) {
+      problems.push(`android element ${l.element} not found in sources`);
+    }
   }
   for (const p of manifest.placeholders ?? []) {
     // `platforms` lists where the element exists; it defaults to both.

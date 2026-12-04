@@ -18,6 +18,36 @@ interface AppActions {
     fun importDocument(tradeId: String?, kind: String?)
 
     /**
+     * M9: true when the screens may act on their own (search, filters, selections). [None] and the snapshot paths keep
+     * every M9 control without action.
+     */
+    val live: Boolean get() = false
+
+    /** W2: a settings switch changed; [key] is a [de.baupilot.capture.Preferences] key. */
+    fun setPreference(key: String, on: Boolean) = Unit
+
+    /** W4: "Behoben" on an open defect. */
+    fun resolveDefect(defectId: String) = Unit
+
+    /** W5: "Erinnern" on an open defect. */
+    fun remindDefect(defectId: String) = Unit
+
+    /** W5: "Erinnern" on a pending offer. */
+    fun remindOffer(offerId: String) = Unit
+
+    /** W7: "<Firma> beauftragen", after the system confirmation. */
+    fun awardOffer(offerId: String, label: String) = Unit
+
+    /** W8: "Rückfrage" opens the device's mail app to the offer's firm. */
+    fun askOffer(offerId: String) = Unit
+
+    /** W6: a notification row was opened. */
+    fun markNotificationRead(id: String) = Unit
+
+    /** W6: "Alle gelesen". */
+    fun markAllNotificationsRead() = Unit
+
+    /**
      * F4: "In Ordnung" on an element step; [onPassed] runs once the capture is stored and opens the next step. The
      * default only records, so [None] and test doubles keep the placeholder rule (no navigation).
      */

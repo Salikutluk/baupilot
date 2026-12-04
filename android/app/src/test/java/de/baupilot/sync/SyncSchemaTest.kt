@@ -8,6 +8,8 @@ import de.baupilot.data.Offer
 import de.baupilot.data.OverviewRow
 import de.baupilot.data.PhotoRecord
 import de.baupilot.data.Project
+import de.baupilot.data.Firm
+import de.baupilot.data.OutgoingRecord
 import de.baupilot.data.ProtocolRecord
 import de.baupilot.data.SignatureRecord
 import de.baupilot.data.StepRecord
@@ -40,6 +42,8 @@ class SyncSchemaTest {
         SyncTable.Notifications to NotificationItem.serializer(),
         SyncTable.Photos to PhotoRecord.serializer(),
         SyncTable.Protocols to ProtocolRecord.serializer(),
+        SyncTable.Firms to Firm.serializer(),
+        SyncTable.Outgoing to OutgoingRecord.serializer(),
     )
 
     @Test

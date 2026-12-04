@@ -26,4 +26,7 @@ interface BackendRepository {
 
     /** Captured steps (F2); none means the read models show exactly the fixture. */
     suspend fun steps(): List<LiveStep> = emptyList()
+
+    /** W2: the stored settings switches by prefs key; none means the fixture's `checked`. */
+    suspend fun preferences(): Map<String, Boolean> = emptyMap()
 }

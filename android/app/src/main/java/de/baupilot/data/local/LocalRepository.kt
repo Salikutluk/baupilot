@@ -17,6 +17,7 @@ import de.baupilot.capture.FileStore
 import de.baupilot.capture.ImportRequest
 import de.baupilot.capture.ImportSource
 import de.baupilot.capture.LiveStep
+import de.baupilot.capture.Preferences
 import de.baupilot.capture.PhotoOwner
 import de.baupilot.capture.SignOffCapture
 import de.baupilot.capture.StepCapture
@@ -29,6 +30,7 @@ import de.baupilot.data.DocumentCounts
 import de.baupilot.data.DocumentItem
 import de.baupilot.data.Documents
 import de.baupilot.data.FixtureJson
+import de.baupilot.data.Firm
 import de.baupilot.data.PlatformText
 import de.baupilot.data.NotificationGroup
 import de.baupilot.data.NotificationItem
@@ -234,11 +236,12 @@ class LocalRepository(
         val today = now()
         return decodeRecords(SyncTable.Defects, Defect.serializer()) { record ->
             when {
+                record.fields["status"].asContent() == STATUS_RESOLVED -> null
                 record.value.trade.value == null -> "defect without android trade"
                 !decodes { DefectUrgency.of(record.value.urgency, "defects.urgency") } -> "defect with an unknown urgency"
                 else -> null
             }
-        }.map { record ->
+        }.filter { it.fields["status"].asContent() != STATUS_RESOLVED }.map { record ->
             val defect = record.value
             val deadline = try {
                 LocalDate.parse(defect.deadline)
@@ -250,7 +253,28 @@ class LocalRepository(
         }
     }
 
-    override suspend fun resolvedDefects(): ResolvedDefects = source().fixture.resolvedDefects
+    /** The fixture's count plus the defects resolved in the app (W4). */
+    override suspend fun resolvedDefects(): ResolvedDefects {
+        val base = source().fixture.resolvedDefects
+        val resolved = storage { db.records().list(SyncTable.Defects.id, activeProjectId()) }.count { row ->
+            !row.deleted && Converters.stringToFields(row.fields)["status"].asContent() == STATUS_RESOLVED
+        }
+        if (resolved == 0) return base
+        return base.count.toIntOrNull()?.let { ResolvedDefects((it + resolved).toString()) } ?: base
+    }
+
+    /** Firm contacts (M9). */
+    suspend fun firms(): List<Firm> = decodeRecords(SyncTable.Firms, Firm.serializer()).map { it.value }
+
+    override suspend fun preferences(): Map<String, Boolean> = storage {
+        Preferences.KEYS.mapNotNull { key -> db.state().get(PREF_PREFIX + key)?.toBooleanStrictOrNull()?.let { key to it } }.toMap()
+    }
+
+    /** W2: stores one settings switch on the device (not synced; the notification keys also go to the user prefs). */
+    suspend fun setPreference(key: String, on: Boolean) {
+        require(key in Preferences.KEYS) { "Unknown preference $key" }
+        storage { db.state().put(SyncStateEntity(PREF_PREFIX + key, on.toString())) }
+    }
 
     override suspend fun notifications(): List<NotificationGroup> {
         val groups = LinkedHashMap<String, MutableList<NotificationItem>>()
@@ -263,7 +287,9 @@ class LocalRepository(
             }
         }
         for (record in accepted) {
-            groups.getOrPut(record.fields["group"].asContent()!!) { ArrayList() } += record.value
+            val read = record.fields["readAt"].asContent() != null
+            groups.getOrPut(record.fields["group"].asContent()!!) { ArrayList() } +=
+                if (read) record.value.copy(unread = false) else record.value
         }
         return groups.map { (title, items) -> NotificationGroup(title, items) }
     }
@@ -605,6 +631,99 @@ class LocalRepository(
         return true
     }
 
+    override suspend fun resolveDefect(defectId: String, userId: String?): CaptureResult = refusable {
+        val projectId = activeProjectId()
+        val now = clock.instant().toString()
+        val known = transaction {
+            requireProject(projectId)
+            val row = db.records().get(SyncTable.Defects.id, defectId)
+            if (row == null || row.deleted || row.projectId != projectId) return@transaction false
+            val changes = linkedMapOf<String, JsonElement>("status" to JsonPrimitive(STATUS_RESOLVED), "resolvedAt" to JsonPrimitive(now))
+            userId?.let { changes["resolvedBy"] = JsonPrimitive(it) }
+            put(SyncTable.Defects, defectId, projectId, changes)
+            enqueueUpsert(SyncTable.Defects, defectId, projectId)
+            bumpDataVersion()
+            true
+        }
+        if (!known) return@refusable CaptureResult.Refused(CaptureRefusal.UnknownProject)
+        onOutboxChanged()
+        CaptureResult.Ok(defectId)
+    }
+
+    override suspend fun queueMail(kind: String, refId: String, firmId: String, userId: String?): CaptureResult = refusable {
+        require(kind in MAIL_KINDS) { "Unknown mail kind $kind" }
+        val projectId = activeProjectId()
+        val id = newId("og_")
+        transaction {
+            requireProject(projectId)
+            putMail(id, projectId, kind, refId, firmId, userId)
+            bumpDataVersion()
+        }
+        onOutboxChanged()
+        CaptureResult.Ok(id)
+    }
+
+    private suspend fun putMail(id: String, projectId: String, kind: String, refId: String, firmId: String, userId: String?) {
+        put(
+            SyncTable.Outgoing, id, projectId,
+            mapOf(
+                "kind" to JsonPrimitive(kind),
+                "refId" to JsonPrimitive(refId),
+                "firmId" to JsonPrimitive(firmId),
+                "createdBy" to JsonPrimitive(userId.orEmpty()),
+            ),
+        )
+        enqueueUpsert(SyncTable.Outgoing, id, projectId)
+    }
+
+    override suspend fun markNotificationsRead(ids: Collection<String>): CaptureResult = refusable {
+        val projectId = activeProjectId()
+        val now = clock.instant().toString()
+        val changed = transaction {
+            requireProject(projectId)
+            var count = 0
+            for (id in ids.toSet()) {
+                val row = db.records().get(SyncTable.Notifications.id, id) ?: continue
+                if (row.deleted || row.projectId != projectId) continue
+                if (Converters.stringToFields(row.fields)["readAt"].asContent() != null) continue
+                put(SyncTable.Notifications, id, projectId, mapOf("readAt" to JsonPrimitive(now), "unread" to JsonPrimitive(false)))
+                enqueueUpsert(SyncTable.Notifications, id, projectId)
+                count++
+            }
+            if (count > 0) bumpDataVersion()
+            count
+        }
+        if (changed > 0) onOutboxChanged()
+        CaptureResult.Ok(changed.toString())
+    }
+
+    override suspend fun awardOffer(offerId: String, userId: String?): CaptureResult = refusable {
+        val projectId = activeProjectId()
+        val now = clock.instant().toString()
+        val offers = liveOffers()
+        val offer = offers.firstOrNull { it.id == offerId } ?: return@refusable CaptureResult.Refused(CaptureRefusal.UnknownProject)
+        transaction {
+            requireProject(projectId)
+            for (other in offers.filter { it.tradeId == offer.tradeId }) {
+                val changes = if (other.id == offerId) {
+                    mapOf("state" to JsonPrimitive(STATE_AWARDED), "awardedAt" to JsonPrimitive(now))
+                } else {
+                    mapOf("state" to JsonPrimitive(STATE_DECLINED))
+                }
+                put(SyncTable.Offers, other.id, projectId, changes)
+                enqueueUpsert(SyncTable.Offers, other.id, projectId)
+            }
+            if (db.records().get(SyncTable.Trades.id, offer.tradeId)?.deleted == false) {
+                put(SyncTable.Trades, offer.tradeId, projectId, mapOf("statusLabel" to JsonPrimitive(TRADE_AWARDED)))
+                enqueueUpsert(SyncTable.Trades, offer.tradeId, projectId)
+            }
+            offer.firmId?.let { putMail(newId("og_"), projectId, "award", offerId, it, userId) }
+            bumpDataVersion()
+        }
+        onOutboxChanged()
+        CaptureResult.Ok(offerId)
+    }
+
     override suspend fun deleteProject(projectId: String): CaptureResult = refusable {
         val known = transaction {
             val project = db.records().get(SyncTable.Projects.id, projectId)
@@ -906,6 +1025,14 @@ class LocalRepository(
         const val DISCARDED_PREFIX = "discarded:"
         const val VIEWER_FACTS = 3
         val DOCUMENT_KINDS = setOf("offer", "contract", "invoice", "plan")
+        const val STATUS_RESOLVED = "resolved"
+        const val STATE_AWARDED = "awarded"
+        const val STATE_DECLINED = "declined"
+
+        /** The trade status after an award, as the fixture's commissioned trades ("Beauftragt"). */
+        const val TRADE_AWARDED = "Beauftragt"
+        val MAIL_KINDS = setOf("defect-reminder", "offer-reminder", "award")
+        const val PREF_PREFIX = "pref:"
         const val ORIGIN_IMPORT = "import"
         const val ORIGIN_APP = "app"
         const val PDF_MIME = "application/pdf"

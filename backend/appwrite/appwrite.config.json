@@ -549,7 +549,7 @@
           "type": "varchar",
           "required": false,
           "array": false,
-          "size": 32
+          "size": 40
         },
         {
           "key": "firmId",
@@ -1124,7 +1124,7 @@
           "type": "varchar",
           "required": false,
           "array": false,
-          "size": 32
+          "size": 40
         },
         {
           "key": "resolvedBy",
@@ -1347,7 +1347,7 @@
           "type": "varchar",
           "required": false,
           "array": false,
-          "size": 32
+          "size": 40
         }
       ],
       "indexes": [
@@ -1734,7 +1734,7 @@
           "type": "varchar",
           "required": false,
           "array": false,
-          "size": 32
+          "size": 40
         },
         {
           "key": "error",

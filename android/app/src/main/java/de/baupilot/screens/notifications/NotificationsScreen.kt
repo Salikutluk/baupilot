@@ -21,6 +21,8 @@ import de.baupilot.screens.ScreenCopy
 /** Actions the notifications raise; the shell turns them into navigation. */
 sealed interface NotificationsAction {
     data class Open(val target: NavigationTarget) : NotificationsAction
+    data class MarkRead(val id: String) : NotificationsAction
+    data object MarkAll : NotificationsAction
 }
 
 /**
@@ -34,6 +36,8 @@ fun NotificationsScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
     onAction: (NotificationsAction) -> Unit = {},
+    /** W6: with live actions every row marks itself read when opened, and "Alle gelesen" acts. */
+    live: Boolean = false,
 ) {
     DetailScreenScaffold(
         topBar = {
@@ -42,7 +46,14 @@ fun NotificationsScreen(
                 padding = BarPadding.Nav,
                 navigation = Nav.Back(onClick = onBack),
                 titleStyle = TitleStyle.Large,
-                actions = listOf(Action.Text(model.markAllLabel, height = 48, testTag = "ph.Mitteilungen.markall")),
+                actions = listOf(
+                    Action.Text(
+                        model.markAllLabel,
+                        height = 48,
+                        onClick = { onAction(NotificationsAction.MarkAll) },
+                        testTag = "ph.Mitteilungen.markall",
+                    ),
+                ),
             )
         },
         contentPadding = PaddingValues(0.dp),
@@ -62,7 +73,16 @@ fun NotificationsScreen(
                     whenLabel = item.`when`,
                     text = item.text,
                     unread = item.unread,
-                    onClick = target?.let { { onAction(NotificationsAction.Open(it)) } },
+                    onClick = when {
+                        live -> {
+                            {
+                                onAction(NotificationsAction.MarkRead(item.id))
+                                target?.let { onAction(NotificationsAction.Open(it)) }
+                            }
+                        }
+                        target != null -> ({ onAction(NotificationsAction.Open(target)) })
+                        else -> null
+                    },
                     modifier = Modifier.testTag("notification.${item.id}"),
                 )
             }
