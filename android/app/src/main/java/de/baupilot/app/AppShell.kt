@@ -100,6 +100,8 @@ private fun AppActions.record(route: AppRoute, status: StepStatus, part: String?
 
 private fun AppActions.record(route: AppRoute, values: JsonObject) = recordStep(route, null, null, values)
 
+private const val ELECTRICAL = "electrical"
+
 private fun valuesOf(vararg entries: Pair<String, Int>) =
     JsonObject(entries.associate { (key, value) -> key to JsonPrimitive(value) })
 
@@ -257,6 +259,7 @@ private fun TabContent(
                                 is ElementsAction.Open -> onStateChange(state.open(action.route))
                             }
                         },
+                        live = actions.live,
                     )
                 } else if (protocol != null) {
                     when (route.tradeId) {
@@ -373,7 +376,11 @@ private fun TabContent(
                 val readiness = data.readinessChecks[route]
                 val onStep = { action: CheckStepAction ->
                     when (action) {
-                        is CheckStepAction.Open -> onStateChange(state.open(action.route))
+                        is CheckStepAction.Open -> {
+                            // W16: like iOS, "Mangel" on an electrical check stores the defect before the form opens.
+                            if (route.tradeId == ELECTRICAL) actions.record(route, StepStatus.DEFECT)
+                            onStateChange(state.open(action.route))
+                        }
                         CheckStepAction.Ok -> actions.record(route, StepStatus.OK)
                     }
                 }
@@ -393,7 +400,12 @@ private fun TabContent(
                 } else if (panel != null) {
                     ElVerteilerScreen(model = panel, onClose = onBack, onAction = onStep)
                 } else if (smoke != null) {
-                    ElRauchmelderScreen(model = smoke, onBack = onBack, onAction = onStep)
+                    ElRauchmelderScreen(
+                        model = smoke,
+                        onBack = onBack,
+                        onAction = onStep,
+                        onReminder = { on -> actions.setSmokeReminder(route, on, smoke.title, smoke.reminder) },
+                    )
                 } else if (pressure != null) {
                     SanDruckScreen(
                         model = pressure,
@@ -401,8 +413,13 @@ private fun TabContent(
                         onAction = { action ->
                             when (action) {
                                 SanDruckAction.Photo -> actions.capturePhoto(route, null)
+                                // W12: start and end reading live together in the step's values.
+                                SanDruckAction.Start ->
+                                    actions.record(route, JsonObject(mapOf("startedAt" to JsonPrimitive(java.time.Instant.now().toString()))))
+                                is SanDruckAction.End -> actions.record(route, JsonObject(mapOf("endBar" to JsonPrimitive(action.value))))
                             }
                         },
+                        live = actions.live,
                     )
                 } else if (flatness != null) {
                     EsEbenheitScreen(
@@ -420,7 +437,11 @@ private fun TabContent(
                         },
                     )
                 } else if (readiness != null) {
-                    EsBelegreifeScreen(model = readiness, onBack = onBack)
+                    EsBelegreifeScreen(
+                        model = readiness,
+                        onBack = onBack,
+                        onRecord = if (actions.live) ({ actions.enterReading(route, readiness.nextDay, readiness.storedDays) }) else null,
+                    )
                 } else {
                     PushedPlaceholder(route.check, "screen.inspection.${route.tradeId}.${route.check}", onBack)
                 }
@@ -433,7 +454,10 @@ private fun TabContent(
                 val paint = data.paintChecks[route]
                 val onStep = { action: CheckStepAction ->
                     when (action) {
-                        is CheckStepAction.Open -> onStateChange(state.open(action.route))
+                        is CheckStepAction.Open -> {
+                            if (route.tradeId == ELECTRICAL) actions.record(route, StepStatus.DEFECT)
+                            onStateChange(state.open(action.route))
+                        }
                         CheckStepAction.Ok -> actions.record(route, StepStatus.OK)
                     }
                 }
@@ -458,8 +482,15 @@ private fun TabContent(
                             when (action) {
                                 is TileAction.Open -> onStateChange(state.open(action.route))
                                 TileAction.NoFindings -> actions.record(route, StepStatus.OK)
+                                is TileAction.Toggle -> {
+                                    val hollow = tiles.tiles.filter { it.hollow }.map { it.id }.toMutableSet()
+                                    if (!hollow.add(action.tileId)) hollow.remove(action.tileId)
+                                    val ordered = tiles.tiles.map { it.id }.filter { it in hollow }
+                                    actions.record(route, JsonObject(mapOf("hollow" to JsonArray(ordered.map { JsonPrimitive(it) }))))
+                                }
                             }
                         },
+                        live = actions.live,
                     )
                 } else if (paint != null) {
                     MaRaumScreen(
@@ -467,6 +498,7 @@ private fun TabContent(
                         onClose = onBack,
                         onAction = onStep,
                         onPhoto = { actions.capturePhoto(route, null) },
+                        onWall = if (actions.live) ({ wall -> actions.record(route, JsonObject(mapOf("wall" to JsonPrimitive(wall)))) }) else null,
                     )
                 } else {
                     PushedPlaceholder(route.roomId, "screen.inspection.${route.tradeId}.room.${route.roomId}", onBack)

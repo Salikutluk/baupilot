@@ -4,6 +4,9 @@ data class ReminderPayload(val title: String, val body: String, val target: Stri
 
 object ReminderPayloads {
     const val TARGET_DEFECTS = "defects"
+
+    /** M9 W3: the local smoke alarm reminder opens Rauchwarnmelder; never accepted from a push. */
+    const val TARGET_SMOKE = "inspection/electrical/smoke"
     private val allowedTargets = setOf(TARGET_DEFECTS)
 
     /** Unknown data keys are ignored. A missing or non-allow-listed target becomes "defects". */

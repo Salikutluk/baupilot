@@ -148,6 +148,33 @@ object LiveStatus {
     }
 
     /**
+     * M9 W17: the elements "Alle n" adds to each floor. Floor i holds the elements i·n+1 … i·n+n (EG F1–F6, OG F7–F12, as
+     * the fixture numbers them); the listed ones are left out. The status is the progress segment; the prototype has no
+     * room or type for them, so the row shows the id only.
+     */
+    fun floorMore(model: ElementsModel, okLabel: String, defectLabel: String, openLabel: String): ElementsModel {
+        val prefix = model.floors.flatMap { it.items }.firstOrNull()?.id?.takeWhile { it.isLetter() } ?: return model
+        return model.copy(
+            floors = model.floors.mapIndexed { index, floor ->
+                val size = NUMBER.find(floor.moreLabel)?.value?.toIntOrNull() ?: return@mapIndexed floor
+                val listed = floor.items.map { it.id }.toSet()
+                val more = (index * size + 1..index * size + size).mapNotNull { number ->
+                    val id = "$prefix$number"
+                    if (id in listed) return@mapNotNull null
+                    val status = model.progress.getOrNull(number - 1) ?: return@mapNotNull null
+                    val label = when (status) {
+                        ElementStatus.Ok -> okLabel
+                        ElementStatus.Defect -> defectLabel
+                        else -> openLabel
+                    }
+                    ElementRow(id = id, room = id, type = "", label = label, status = status, target = null)
+                }
+                floor.copy(more = more)
+            },
+        )
+    }
+
+    /**
      * The step screens of the element of [base] (AbnPruefung), one per step (F4). [labels] are the step titles in
      * order; the fixture step keeps its card, the others take their title from [labels] and the photo texts of
      * [base]. Done rows show the captured status; `nextOpen` is the first later step without a status.

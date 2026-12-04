@@ -147,3 +147,38 @@ Seit PR 2 (#27) und 3a (#28) schlugen auf `main` neben den bekannten 68 `ScreenS
 |---|---|
 | `xcodebuild test -project ios/Baupilot.xcodeproj -scheme Baupilot -destination 'platform=iOS Simulator,name=iPhone 15' -only-testing:BaupilotTests/SyncSchemaTests -only-testing:BaupilotTests/LocalRepositoryTests` | `TEST SUCCEEDED`: 28 Tests, 0 Fehler |
 | `xcodebuild test … -only-testing:BaupilotTests` | 870 Tests, 68 Fehler, alle `ScreenSnapshotTests` (bekannt, M7-iOS R1/R17); keine weiteren roten Tests, Exit 65 |
+
+## PR 3c · Verdrahtung W3, W12–W20 (Prüfschritte, Login)
+
+### Entscheidungen
+
+| # | Entscheidung | Begründung |
+|---|---|---|
+| M9-D35 | Werte am Schritt: `LiveStep.values`; `LocalRepository.recordStep` mischt `values` jetzt Schlüssel für Schlüssel in die gespeicherten (vorher ersetzt). `LiveValues` legt sie als reine Funktionen über die Fixture-Modelle (ohne Werte: Eingabe unverändert, `assertSame`). | W12 speichert Start und Endwert getrennt; ein Ersetzen hätte den Start gelöscht. Die M8-Eingaben schreiben ihre Werte immer vollständig, für sie ändert sich nichts. |
+| M9-D36 | W12: beim ersten Öffnen mit `live` wird `startedAt` gespeichert; der Ring zählt ab dort sekündlich, Prüfdauer 30 Minuten (`ScreenCopy.SanDruck.TEST_MINUTES`, aus 12:40 bei 58 % abgeleitet, der Prototyp nennt keine Dauer). Der Endwert wird beim Tippen gespeichert (`endBar`). Ring, Restzeit, „Start (hh:mm)“ und die Barrierefreiheits-Beschriftung ersetzen nur Zahlen und Uhrzeit im Fixture-Text. Der Screen hat kein „In Ordnung“; der Schritt-Weg ist `recordStep`. | – |
+| M9-D37 | W13: mit `live` ist jede Fliese ein eigener Schalter (`toggleable`, Rolle Switch, Beschriftung der Fliese); ohne bleibt das Raster ein Knoten wie in M7 (D8). Gespeichert wird `hollow` (Liste der IDs); die Ergebniszeile zählt („1 Fliese klingt hohl“, „3 Fliesen klingen hohl“), die Ortsangabe des Fixtures entfällt, sobald die Auswahl abweicht. | Die Fliesen sind 35 dp breit (bekannte Ausnahme der Touch-Ziele, M7). |
+| M9-D38 | W14: `ObjectChip` bekommt ein optionales `onClick`; ein Wandchip speichert `wall` (Name), die Wand wird „jetzt“, eine erledigte bleibt erledigt. Foto und „In Ordnung“ gehören zu dieser Wand über denselben Schritt-Record. | – |
+| M9-D39 | W15: Systemdialog mit Zahlenfeld („Tag n eintragen“, Hinweis „Vorlauf in °C“); gespeichert `days` (Tag → °C). Gespeicherte Tage werden als erfasste Balken mit eigener Höhe gezeichnet, die Schaltfläche nennt den nächsten Tag. | – |
+| M9-D40 | W3: der Schalter speichert `reminder`; eingeschaltet plant `AlarmManager` (ungenau, ohne Exact-Alarm-Recht) die lokale Mitteilung ein Jahr nach heute (F1) um 09:00 Berlin, ausgeschaltet wird sie gelöscht. Titel und Text aus dem Fixture („Rauchwarnmelder“, „Jährlich an Test erinnern“); ein Tipp öffnet die Rauchwarnmelder-Prüfung (`MainActivity` erlaubt dieses Ziel zusätzlich, nie aus einem Push). | WorkManager ist im Testpfad nicht initialisiert (D23); `AlarmManager` überlebt keinen Neustart des Geräts (offener Punkt). |
+| M9-D41 | W16: „Mangel“ auf ElRaum, ElVerteiler und ElRauchmelder speichert `defect` am Schritt, dann öffnet das Formular (wie iOS). | – |
+| M9-D42 | W17: Chips filtern alle / offen (auch das laufende Element) / Mangel. „Alle 6“ klappt das Geschoss auf und zeigt dessen übrige Elemente (EG F1–F6, OG F7–F12) mit Status aus dem Fortschritt; der Prototyp hat für sie weder Raum noch Typ, die Zeile zeigt die ID. | – |
+| M9-D43 | W18: Systemdialog „Passwort vergessen?“ mit E-Mail-Feld, dann `account.createRecovery(email, resetUrl)`; `resetUrl` kommt aus `baupilot.appwrite.resetUrl` (Gradle/`local.properties`, BuildConfig). Ohne URL: „Backend nicht eingerichtet.“ Die Antwort verrät nicht, ob es ein Konto gibt. | Operator-Schritt 23 deployt die Seite. |
+| M9-D44 | W19: `AuthGateway.logInWithGoogle(activity)`; `AppwriteAuth` nutzt `createOAuth2Session(activity, GOOGLE)` und denselben Anmelde-Ablauf wie E-Mail (Rolle, Cache, `afterLogin`). `CallbackActivity` mit Schema `appwrite-callback-<projectId>` im Manifest (Platzhalter aus der Projekt-ID). `DemoAuth` (Debug ohne Backend) nimmt an wie beim E-Mail-Login. | Ablauf wie Apple auf iOS. |
+| M9-D45 | W20: die Angebotszeile verlinkt ihr Dokument, sobald es einen Viewer oder eine Datei hat (Weg aus W9). Lorenz hat im Fixture kein Dokument und bleibt ohne Aktion. | „sobald das Fixture sie verknüpft“. |
+
+### Offene Punkte
+
+- **P14:** W19 braucht den Google-OAuth-Client in der Appwrite-Konsole (Operator) und einen Geräte-Test; unter Robolectric läuft nur der `DemoAuth`-Weg.
+- **P15:** W18 ohne deployte Reset-Seite und `baupilot.appwrite.resetUrl` zeigt nur den Hinweis.
+- **P16:** W3: eine mit `AlarmManager` geplante Erinnerung geht bei einem Neustart des Geräts verloren (kein `BOOT_COMPLETED`-Empfänger); die nächste Änderung des Schalters plant sie neu.
+- **P17:** W17: die zusätzlichen Elemente zeigen nur ID und Status (keine Daten im Fixture) und haben keinen Prüfschritt.
+
+### Verifikation
+
+| Befehl | Ergebnis |
+|---|---|
+| `(cd android && ./gradlew --offline --continue :app:testDebugUnitTest :app:compileReleaseKotlin)` | Exit 0, `BUILD SUCCESSFUL in 17m 26s`: 1029 Tests, 0 Fehler; Release-Kompilierung erfolgreich (der Lauf davor hatte 1 rot: `LocalRepositoryTest.stepsReadTheStepRecords` erwartete noch leere `values`; nur die Erwartung angepasst) |
+| `scripts/diff-report --all --platform android` | Exit 0: `android: 68 grün, 0 rot, 0 fehlt` |
+| `(cd scripts && node --test test/)` | 148 / 148 |
+| `(cd backend/appwrite && node --test test/)` | 47 / 47 |
+| Neue Tests | `M9StepsUiTest` (10): W3, W12–W20; `LiveValuesTest` (7); `CaptureRepositoryTest.valuesAreMergedKeyByKey` |

@@ -135,6 +135,7 @@ class LocalRepository(
                     null
                 },
                 photos = photos[record.key.substringAfter('/')] ?: 0,
+                values = step.values,
             )
         }
     }
@@ -353,7 +354,11 @@ class LocalRepository(
                 "capturedAt" to JsonPrimitive(clock.instant().toString()),
             )
             capture.status?.let { changes["status"] = JsonPrimitive(it.name.lowercase(Locale.ROOT)) }
-            if (capture.values.isNotEmpty()) changes["values"] = capture.values
+            if (capture.values.isNotEmpty()) {
+                // M9: values are merged key by key, so one input (W12 end reading) keeps the others (start time).
+                val stored = db.records().get(SyncTable.Steps.id, id)?.let { Converters.stringToFields(it.fields)["values"] as? JsonObject }
+                changes["values"] = JsonObject(stored.orEmpty() + capture.values)
+            }
             put(SyncTable.Steps, id, projectId, changes)
             enqueueUpsert(SyncTable.Steps, id, projectId)
             bumpDataVersion()

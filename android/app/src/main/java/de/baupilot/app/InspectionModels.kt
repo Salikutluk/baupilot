@@ -99,7 +99,8 @@ data class ElementRow(
     val target: AppRoute?,
 )
 
-data class FloorSection(val title: String, val moreLabel: String, val items: List<ElementRow>)
+/** [more] are the floor's other elements "Alle n" opens (M9 W17); they come from the progress, without room or type. */
+data class FloorSection(val title: String, val moreLabel: String, val items: List<ElementRow>, val more: List<ElementRow> = emptyList())
 
 /** `progress` holds ok / defect / open only; `chips` is [all, open, defect] (AndAbnElemente.dc.html:44-49). */
 data class ElementsModel(

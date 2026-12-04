@@ -149,7 +149,7 @@ class LocalRepositoryTest {
         assertEquals(
             setOf(
                 LiveStep(key, "windows", StepStatus.OK, LocalDate.of(2026, 12, 18), 0),
-                LiveStep("plumbing/check/pressure", "plumbing", null, LocalDate.of(2026, 12, 18), 0),
+                LiveStep("plumbing/check/pressure", "plumbing", null, LocalDate.of(2026, 12, 18), 0, JsonObject(mapOf("bar" to JsonPrimitive(6)))),
             ),
             local.steps().toSet(),
         )

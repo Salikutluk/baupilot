@@ -61,12 +61,27 @@ class AppwriteAuth(
     override val cachedUserId: String? get() = prefs.getString(KEY_USER, null)
     override val cachedRole: String? get() = prefs.getString(KEY_ROLE, null)
 
-    override suspend fun logIn(email: String, password: String): LoginResult {
+    override suspend fun logIn(email: String, password: String): LoginResult = signIn {
+        retryAfterStaleSession(
+            attempt = { account.createEmailPasswordSession(email, password).userId },
+            dropSession = { account.deleteSession(CURRENT_SESSION) },
+        )
+    }
+
+    /** W19: the browser flow of Appwrite OAuth; the session is the account's afterwards. */
+    override suspend fun logInWithGoogle(activity: androidx.activity.ComponentActivity): LoginResult = signIn {
+        account.createOAuth2Session(activity, io.appwrite.enums.OAuthProvider.GOOGLE)
+        account.get().id
+    }
+
+    override suspend fun createRecovery(email: String, url: String) {
+        account.createRecovery(email, url)
+    }
+
+    /** Runs [session], which returns the user id, then caches the user and role like every sign-in. */
+    private suspend fun signIn(session: suspend () -> String): LoginResult {
         val userId = try {
-            retryAfterStaleSession(
-                attempt = { account.createEmailPasswordSession(email, password).userId },
-                dropSession = { account.deleteSession(CURRENT_SESSION) },
-            )
+            session()
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {

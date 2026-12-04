@@ -1,5 +1,10 @@
 package de.baupilot.screens.latertrades
 
+import de.baupilot.app.LiveValues
+import java.time.Instant
+import kotlinx.coroutines.delay
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -39,6 +44,12 @@ import de.baupilot.designsystem.components.TitleStyle
 sealed interface SanDruckAction {
     /** The camera button. */
     data object Photo : SanDruckAction
+
+    /** M9 W12: the test starts now (stored once, on the first live opening). */
+    data object Start : SanDruckAction
+
+    /** M9 W12: the end reading changed. */
+    data class End(val value: String) : SanDruckAction
 }
 
 /**
@@ -53,8 +64,11 @@ fun SanDruckScreen(
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
     onAction: (SanDruckAction) -> Unit = {},
+    /** M9 W12: with live actions the start is stored and the timer counts from it. */
+    live: Boolean = false,
 ) {
     val route = model.route
+    if (live && model.startedAt == null) LaunchedEffect(route) { onAction(SanDruckAction.Start) }
     DetailScreenScaffold(
         topBar = {
             BaupilotTopAppBar(
@@ -82,7 +96,7 @@ fun SanDruckScreen(
                         number = model.current.n,
                         title = model.current.title,
                         state = StepState.Current,
-                        body = { CurrentBody(model, onAction) },
+                        body = { CurrentBody(model, onAction, live) },
                     ),
                 ),
                 variant = StepperVariant.Compact,
@@ -117,9 +131,19 @@ private fun nextSteps(model: PressureCheckModel): List<Step> = model.next.mapInd
 
 /** AndSanDruck:35-81: the ring row, the two readings and the photo button, gap 14. */
 @Composable
-private fun CurrentBody(model: PressureCheckModel, onAction: (SanDruckAction) -> Unit) {
-    val timer = model.timer
-    var end by rememberSaveable { mutableStateOf("") }
+private fun CurrentBody(model: PressureCheckModel, onAction: (SanDruckAction) -> Unit, live: Boolean) {
+    val start = model.startedAt
+    var now by remember { mutableStateOf(Instant.now()) }
+    if (live && start != null) {
+        LaunchedEffect(start) {
+            while (true) {
+                now = Instant.now()
+                delay(1_000)
+            }
+        }
+    }
+    val timer = if (live && start != null) LiveValues.pressureTimer(model.timer, start, now) else model.timer
+    var end by rememberSaveable { mutableStateOf(model.endReading.orEmpty()) }
     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
             TimerRing(
@@ -149,7 +173,10 @@ private fun CurrentBody(model: PressureCheckModel, onAction: (SanDruckAction) ->
                 BaupilotOutlinedTextField(
                     label = timer.endLabel,
                     value = end,
-                    onValueChange = { end = it },
+                    onValueChange = {
+                        end = it
+                        if (live) onAction(SanDruckAction.End(it))
+                    },
                     placeholder = timer.endPlaceholder,
                     look = FieldLook.Focused,
                     notch = Tokens.surfaceContainer,

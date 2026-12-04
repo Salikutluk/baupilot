@@ -513,6 +513,12 @@ object ScreenCopy {
         /** AndSanDruck.dc.html:51: the timer ring is hard-coded at 58 percent. */
         const val RING_FRACTION = 0.58f
 
+        /**
+         * M9 W12: the test duration the live timer counts down. The fixture shows 12:40 left at 58 % elapsed, which is a
+         * test of about 30 minutes; the prototype names no duration ("legt der Installateur fest").
+         */
+        const val TEST_MINUTES = 30L
+
         /** AndSanDruck.dc.html:71 (placeholder, no action) */
         const val PHOTO = "Manometer fotografieren"
     }

@@ -19,6 +19,13 @@ interface AuthGateway {
 
     /** W2: merges [prefs] into the signed-in user's prefs; a gateway without a backend keeps nothing. */
     suspend fun updatePrefs(prefs: Map<String, Boolean>) = Unit
+
+    /** W18: asks Appwrite to mail a recovery link to [email] that opens [url]. Throws on a network or server error. */
+    suspend fun createRecovery(email: String, url: String) = Unit
+
+    /** W19: Google sign-in through the browser (Appwrite OAuth); a gateway without a backend refuses. */
+    suspend fun logInWithGoogle(activity: androidx.activity.ComponentActivity): LoginResult =
+        LoginResult.Refused(LoginRefusal.NotConfigured)
 }
 
 private val ROLE_PRIORITY = listOf("bauherr", "architekt", "handwerker")

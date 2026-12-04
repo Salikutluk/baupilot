@@ -36,6 +36,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 
 private const val TAG = "RootActions"
 
@@ -124,6 +125,15 @@ interface RootEnvironment {
 
     /** W11: a system list dialog; [onPick] gets the index on the main thread. */
     fun choose(title: String, items: List<String>, onPick: (Int) -> Unit) = Unit
+
+    /** W15, W18: a system dialog with one text field; [onValue] gets the trimmed text after OK. */
+    fun prompt(title: String, hint: String, numeric: Boolean, onValue: (String) -> Unit) = Unit
+
+    /** W3: schedules (or with null [atMillis] cancels) the local smoke alarm reminder. */
+    fun scheduleSmokeReminder(atMillis: Long?, title: String, text: String) = Unit
+
+    /** W19: the activity the OAuth browser flow returns to; null outside an activity. */
+    fun activity(): androidx.activity.ComponentActivity? = null
 }
 
 /** The fixed German refusal texts (D12); not part of the prototype. */
@@ -152,6 +162,12 @@ object RootToasts {
     const val CHANGE_TITLE = "Gewerk oder Typ ändern"
     const val CHANGE_TRADE = "Gewerk"
     const val CHANGE_KIND = "Dokumentart"
+    const val READING_HINT = "Vorlauf in °C"
+    fun readingTitle(day: Int) = "Tag $day eintragen"
+    const val RECOVERY_TITLE = "Passwort vergessen?"
+    const val RECOVERY_HINT = "E-Mail"
+    const val RECOVERY_SENT = "Wenn es ein Konto zu dieser E-Mail gibt, kommt gleich ein Link zum Zurücksetzen."
+    const val RECOVERY_FAILED = "Der Link konnte nicht angefordert werden."
 
     fun of(reason: LoginRefusal): String = when (reason) {
         LoginRefusal.InvalidCredentials -> INVALID_CREDENTIALS
@@ -371,6 +387,71 @@ class RootActions(
                 environment.choose(RootToasts.CHANGE_KIND, kinds.map { it.second }) { pick ->
                     write { services.repository.updateDocument(documentId, tradeId = null, kind = kinds[pick].first.key) }
                 }
+            }
+        }
+    }
+
+    override fun setSmokeReminder(route: AppRoute, on: Boolean, title: String, text: String) {
+        val step = StepKeys.of(route) ?: return
+        val tradeId = tradeIdOf(route) ?: return
+        val values = JsonObject(mapOf("reminder" to JsonPrimitive(on)))
+        services.appScope.launch {
+            val result = store { services.repository.recordStep(StepCapture(step, tradeId, null, values)) }
+            if (result !is CaptureResult.Ok) return@launch
+            // F1: a year after today, 09:00 in Berlin.
+            val at = if (on) {
+                services.repository.now().plusYears(1).atTime(REMINDER_HOUR, 0).atZone(BERLIN).toInstant().toEpochMilli()
+            } else {
+                null
+            }
+            withContext(Dispatchers.Main) { environment.scheduleSmokeReminder(at, title, text) }
+        }
+    }
+
+    override fun enterReading(route: AppRoute, day: Int, stored: Map<Int, Int>) {
+        val step = StepKeys.of(route) ?: return
+        val tradeId = tradeIdOf(route) ?: return
+        environment.prompt(RootToasts.readingTitle(day), RootToasts.READING_HINT, numeric = true) { text ->
+            val celsius = text.toIntOrNull() ?: return@prompt
+            val days = (stored + (day to celsius)).toSortedMap()
+            val values = JsonObject(mapOf("days" to JsonObject(days.map { (d, c) -> d.toString() to JsonPrimitive(c) }.toMap())))
+            write { services.repository.recordStep(StepCapture(step, tradeId, null, values)) }
+        }
+    }
+
+    override fun forgotPassword() {
+        environment.prompt(RootToasts.RECOVERY_TITLE, RootToasts.RECOVERY_HINT, numeric = false) { email ->
+            if (email.isBlank()) return@prompt
+            val url = services.config.resetUrl
+            if (url.isBlank()) {
+                environment.toast(RootToasts.NOT_CONFIGURED)
+                return@prompt
+            }
+            services.appScope.launch {
+                try {
+                    services.auth.createRecovery(email, url)
+                    environment.toast(RootToasts.RECOVERY_SENT)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    Log.w(TAG, "Recovery failed", e)
+                    environment.toast(RootToasts.RECOVERY_FAILED)
+                }
+            }
+        }
+    }
+
+    override fun logInWithGoogle(onSuccess: () -> Unit) {
+        val activity = environment.activity() ?: return
+        val work = inBackground(LOGIN) {
+            val result = services.auth.logInWithGoogle(activity)
+            if (result is LoginResult.Success) afterLogin(result.userId)
+            result
+        } ?: return
+        startOnMain {
+            when (val result = work.await()) {
+                is LoginResult.Success -> onSuccess()
+                is LoginResult.Refused -> environment.toast(RootToasts.of(result.reason))
             }
         }
     }
@@ -615,5 +696,7 @@ class RootActions(
         const val LOGIN = "login"
         const val SIGN_OUT = "signOut"
         const val SIGN_OFF = "signOff"
+        const val REMINDER_HOUR = 9
+        val BERLIN: java.time.ZoneId = java.time.ZoneId.of("Europe/Berlin")
     }
 }

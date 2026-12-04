@@ -39,6 +39,9 @@ sealed interface TileAction {
 
     /** "Keine Hohlstellen" on `tiles.none`: the shell records the step as passed. */
     data object NoFindings : TileAction
+
+    /** M9 W13: a tile's "hohl" mark flips. */
+    data class Toggle(val tileId: String) : TileAction
 }
 
 /**
@@ -62,6 +65,8 @@ fun FlBadScreen(
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
     onAction: (TileAction) -> Unit = {},
+    /** M9 W13: tiles toggle only with live actions. */
+    live: Boolean = false,
 ) {
     val route = model.route
     DetailScreenScaffold(
@@ -96,7 +101,7 @@ fun FlBadScreen(
                         number = model.current.n,
                         title = model.current.title,
                         state = StepState.Current,
-                        body = { CurrentBody(model, onAction) },
+                        body = { CurrentBody(model, onAction, live) },
                     ),
                 ),
                 variant = StepperVariant.Compact,
@@ -118,7 +123,7 @@ fun FlBadScreen(
 }
 
 @Composable
-private fun CurrentBody(model: TileCheckModel, onAction: (TileAction) -> Unit) {
+private fun CurrentBody(model: TileCheckModel, onAction: (TileAction) -> Unit, live: Boolean) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         BaupilotText(text = model.current.text, size = 14.sp, lineHeight = 20.sp, color = Tokens.muted)
         LegendRow(direction = model.wallLabel, mark = model.markHint)
@@ -130,6 +135,7 @@ private fun CurrentBody(model: TileCheckModel, onAction: (TileAction) -> Unit) {
                     label = tile.label,
                     contentDescription = tile.accessibilityLabel,
                     modifier = Modifier.testTag("tiles.tile.${tile.id}"),
+                    onClick = if (live) ({ onAction(TileAction.Toggle(tile.id)) }) else null,
                 )
             },
             columns = model.columns,

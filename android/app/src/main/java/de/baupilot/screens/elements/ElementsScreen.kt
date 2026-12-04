@@ -1,5 +1,13 @@
 package de.baupilot.screens.elements
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.SnapshotStateList
+import androidx.compose.runtime.toMutableStateList
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -71,7 +79,11 @@ fun ElementsScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
     onAction: (ElementsAction) -> Unit = {},
+    /** M9 W17: the chips filter and "Alle n" opens the floor, only with live actions. */
+    live: Boolean = false,
 ) {
+    var chip by rememberSaveable { mutableIntStateOf(0) }
+    val expanded = rememberSaveable(saver = EXPANDED_SAVER) { mutableStateListOf<Int>() }
     DetailScreenScaffold(
         topBar = {
             BaupilotTopAppBar(
@@ -130,8 +142,9 @@ fun ElementsScreen(
                 model.chips.forEachIndexed { index, label ->
                     FilterChip(
                         label = label,
-                        selected = index == 0,
-                        showCheck = index == 0,
+                        selected = index == chip,
+                        showCheck = index == chip,
+                        onClick = if (live) ({ chip = index }) else null,
                         modifier = Modifier.testTag("ph.AbnElemente.chip.$index"),
                     )
                 }
@@ -140,13 +153,32 @@ fun ElementsScreen(
         model.floors.forEachIndexed { floorIndex, floor ->
             SectionHeader(
                 title = floor.title,
-                style = SectionHeaderStyle.Compact(SectionLink(floor.moreLabel, testTag = "ph.AbnElemente.more.$floorIndex")),
+                style = SectionHeaderStyle.Compact(
+                    SectionLink(
+                        floor.moreLabel,
+                        testTag = "ph.AbnElemente.more.$floorIndex",
+                        onClick = if (live) ({ if (floorIndex in expanded) expanded.remove(floorIndex) else expanded.add(floorIndex) }) else null,
+                    ),
+                ),
                 modifier = Modifier.padding(PaddingValues(start = 16.dp, top = 6.dp, end = 16.dp)),
             )
-            floor.items.forEach { row -> ElementListRow(row, onAction) }
+            val rows = if (floorIndex in expanded) (floor.items + floor.more).sortedBy { it.id.filter(Char::isDigit).toIntOrNull() ?: 0 } else floor.items
+            rows.filter { it.status.matches(chip) }.forEach { row -> ElementListRow(row, onAction) }
         }
     }
 }
+
+/** Chip 0 shows all, 1 the open ones (also the one in progress), 2 those with a defect (AndAbnElemente.dc.html:44-49). */
+private fun ElementStatus.matches(chip: Int): Boolean = when (chip) {
+    1 -> this == ElementStatus.Open || this == ElementStatus.Now
+    2 -> this == ElementStatus.Defect
+    else -> true
+}
+
+private val EXPANDED_SAVER = listSaver<SnapshotStateList<Int>, Int>(
+    save = { it.toList() },
+    restore = { it.toMutableStateList() },
+)
 
 @Composable
 private fun ElementListRow(row: ElementRow, onAction: (ElementsAction) -> Unit) {

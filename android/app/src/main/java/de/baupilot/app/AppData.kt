@@ -718,7 +718,12 @@ data class AppData(
             val step = buildStep(stepCheck, fixtureElements.nextTarget as? AppRoute.InspectionStep
                 ?: throw RepositoryException.Decoding("$CHECKS.elements.floors.items.route"), ::statusLabel)
             val labels = step.done.map { it.label } + step.current.title + step.next.map { it.label }
-            val elements = LiveStatus.elements(fixtureElements, steps, labels.size, statusLabel("ok"), statusLabel("open"))
+            val elements = LiveStatus.floorMore(
+                LiveStatus.elements(fixtureElements, steps, labels.size, statusLabel("ok"), statusLabel("open")),
+                statusLabel("ok"),
+                statusLabel("defect"),
+                statusLabel("open"),
+            )
             return InspectionParts(
                 inspections = LiveStatus.inspections(fixtureInspections, steps, elements, now, statusLabel("today")),
                 defectsBoard = defectsBoard,
@@ -739,6 +744,12 @@ data class AppData(
         )
 
         private fun tradePath(tradeId: String) = "inspections.byTrade.$tradeId"
+
+        /** M9: the values stored at the step of [route] (no part), or null. */
+        private fun valuesAt(steps: List<LiveStep>, route: AppRoute): kotlinx.serialization.json.JsonObject? {
+            val key = de.baupilot.capture.StepKeys.of(route) ?: return null
+            return steps.firstOrNull { it.key == key }?.values?.takeIf { it.isNotEmpty() }
+        }
 
         /** A step number: a JSON string holding a positive integer; anything else is a decoding error at [field]. */
         private fun stepNumber(text: String, field: String): Int =
@@ -794,10 +805,9 @@ data class AppData(
                         }
                         "ElRauchmelder" -> {
                             val route = AppRoute.InspectionCheck(tradeId, key)
-                            smokeChecks[route] = buildSmoke(
-                                route,
-                                repository.inspectionCheck(tradeId, key, SmokeCheckDto.serializer()),
-                                path,
+                            smokeChecks[route] = LiveValues.smoke(
+                                buildSmoke(route, repository.inspectionCheck(tradeId, key, SmokeCheckDto.serializer()), path),
+                                valuesAt(steps, route),
                             )
                         }
                         else -> throw RepositoryException.Decoding(path)
@@ -883,8 +893,10 @@ data class AppData(
                         }
                         "SanDruck" -> {
                             val route = AppRoute.InspectionCheck(tradeId, key)
+                            val values = valuesAt(steps, route)
                             pressureChecks[route] =
                                 buildPressure(route, repository.inspectionCheck(tradeId, key, PressureCheckDto.serializer()), path)
+                                    .copy(startedAt = LiveValues.startedAt(values), endReading = LiveValues.endReading(values))
                         }
                         "SanBad" -> {
                             val route = AppRoute.InspectionRoom(tradeId, key)
@@ -903,21 +915,23 @@ data class AppData(
                             val check = repository.inspectionCheck(tradeId, key, ReadinessCheckDto.serializer())
                             if (check.measurementKey != "screedHeating") throw RepositoryException.Decoding("$path.measurementKey")
                             val heating = repository.measurementSlice(check.measurementKey, ScreedHeatingDto.serializer())
-                            readinessChecks[route] = buildReadiness(route, check, heating)
+                            val values = valuesAt(steps, route)
+                            val stored = LiveValues.days(values)
+                            readinessChecks[route] = LiveValues.readiness(buildReadiness(route, check, heating), values, heating.recordedDays)
+                                .copy(nextDay = LiveValues.nextDay(heating.recordedDays, stored), storedDays = stored)
                         }
                         "FlBad" -> {
                             val route = AppRoute.InspectionRoom(tradeId, key)
-                            tileChecks[route] =
-                                buildTiles(route, repository.inspectionCheck(tradeId, key, TileCheckDto.serializer()), path)
+                            tileChecks[route] = LiveValues.tiles(
+                                buildTiles(route, repository.inspectionCheck(tradeId, key, TileCheckDto.serializer()), path),
+                                valuesAt(steps, route),
+                            )
                         }
                         "MaRaum" -> {
                             val route = AppRoute.InspectionRoom(tradeId, key)
-                            paintChecks[route] = buildPaint(
-                                route,
-                                repository.inspectionCheck(tradeId, key, PaintCheckDto.serializer()),
-                                defectLabel,
-                                okLabel,
-                                path,
+                            paintChecks[route] = LiveValues.paint(
+                                buildPaint(route, repository.inspectionCheck(tradeId, key, PaintCheckDto.serializer()), defectLabel, okLabel, path),
+                                valuesAt(steps, route),
                             )
                         }
                         else -> throw RepositoryException.Decoding("$path.screen")

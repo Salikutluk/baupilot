@@ -5,6 +5,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import de.baupilot.app.BaupilotRoot
+import de.baupilot.app.AppRoute
 import de.baupilot.app.NavigationTarget
 import de.baupilot.push.ReminderNotifier
 import de.baupilot.push.ReminderPayloads
@@ -42,7 +43,11 @@ class MainActivity : ComponentActivity() {
             } catch (e: RuntimeException) {
                 null
             }
-            return if (value == ReminderPayloads.TARGET_DEFECTS) NavigationTarget.Defects else null
+            return when (value) {
+                ReminderPayloads.TARGET_DEFECTS -> NavigationTarget.Defects
+                ReminderPayloads.TARGET_SMOKE -> NavigationTarget.Push(AppRoute.InspectionCheck("electrical", "smoke"))
+                else -> null
+            }
         }
     }
 }

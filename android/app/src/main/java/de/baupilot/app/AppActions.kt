@@ -59,6 +59,18 @@ interface AppActions {
     /** W11: "Gewerk oder Typ ändern" through system choice dialogs. */
     fun changeDocument(documentId: String) = Unit
 
+    /** W3: the reminder switch on Rauchwarnmelder; stored at the step, on schedules the yearly local reminder. */
+    fun setSmokeReminder(route: AppRoute, on: Boolean, title: String, text: String) = Unit
+
+    /** W15: "Tag n eintragen" asks for the reading in a system dialog and stores it with the [stored] ones. */
+    fun enterReading(route: AppRoute, day: Int, stored: Map<Int, Int>) = Unit
+
+    /** W18: "Passwort vergessen?" asks for the e-mail and starts Appwrite's recovery. */
+    fun forgotPassword() = Unit
+
+    /** W19: "Mit Google anmelden" through Appwrite OAuth; [onSuccess] logs the app in. */
+    fun logInWithGoogle(onSuccess: () -> Unit) = Unit
+
     /**
      * F4: "In Ordnung" on an element step; [onPassed] runs once the capture is stored and opens the next step. The
      * default only records, so [None] and test doubles keep the placeholder rule (no navigation).
