@@ -130,6 +130,19 @@ enum AppShellRouting {
         navigation.wrappedValue.go(target)
     }
 
+    /// M9 F4: after a stored "In Ordnung" the step is replaced by `next`, or popped back to the element list without
+    /// one. Nothing moves when the write was not stored (`false`, also from `NoAppActions`) or the step is no longer on top.
+    static func passStep(
+        route: AppRoute, next: AppRoute?, actions: any AppActions, navigation: Binding<AppNavigation>
+    ) async {
+        guard await actions.passStep(route: route) else { return }
+        var nav = navigation.wrappedValue
+        guard nav.path(for: nav.selectedTab).last == route else { return }
+        nav.pop()
+        if let next { nav.open(next) }
+        navigation.wrappedValue = nav
+    }
+
     static func signOut(actions: any AppActions, navigation: Binding<AppNavigation>) async {
         // A dropped tap (a logout is running) and the demo environment (D6) return `false`: nothing navigates.
         guard await actions.logOut() else { return }

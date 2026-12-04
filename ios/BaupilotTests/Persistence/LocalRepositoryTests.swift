@@ -18,7 +18,8 @@ final class LocalRepositoryTests: XCTestCase {
         let fixture = try fixtureData()
         let store = try LocalStore.make(inMemory: true, url: nil)
         try await store.seedIfNeeded(fixture: fixture)
-        return (store, LocalRepository(store: store, fixture: fixture), fixture)
+        // The design day 18.12.2026, 10:00 in Berlin: today (M9 F1) is the fixture's `meta.now`.
+        return (store, LocalRepository(store: store, fixture: fixture, clock: { Date(timeIntervalSince1970: 1_797_584_400) }), fixture)
     }
 
     private func mutatedFixture(_ change: (inout [String: WireJSON]) -> Void) throws -> Data {
@@ -172,9 +173,31 @@ final class LocalRepositoryTests: XCTestCase {
 
     // MARK: - reads
 
-    func testNowIsFixtureDate() async throws {
-        let (_, repo, _) = try await seededStore()
-        let now = try await repo.now()
+    /// M9 F1: due texts count from today; on the design day they are the fixture's.
+    func testDefectDueTextsCountFromToday() async throws {
+        let (store, repo, fixture) = try await seededStore()
+        let onDesignDay = try await repo.defects()
+        XCTAssertEqual(onDesignDay.map(\.dueLabel), ["3 Tage überfällig", "noch 21 Tage", "noch 28 Tage"])
+        // Four days later: 22.12.2026.
+        let later = LocalRepository(store: store, fixture: fixture, clock: { Date(timeIntervalSince1970: 1_797_930_000) })
+        let defects = try await later.defects()
+        XCTAssertEqual(defects.map(\.dueLabel), ["7 Tage überfällig", "noch 17 Tage", "noch 24 Tage"])
+        XCTAssertEqual(defects.map(\.urgency), ["late", "soon", "later"])
+    }
+
+    /// M9 F1: today is the clock's day in Berlin; `designNow` stays the fixture's day.
+    func testNowIsTheClockDayInBerlin() async throws {
+        let (store, _, fixture) = try await seededStore()
+        // 23:30 UTC on New Year's Eve is already 1 January in Berlin.
+        let late = LocalRepository(store: store, fixture: fixture, clock: { Date(timeIntervalSince1970: 1_798_759_800) })
+        let day = DateFormatter()
+        day.calendar = Calendar(identifier: .gregorian)
+        day.timeZone = TimeZone(identifier: "Europe/Berlin")
+        day.locale = Locale(identifier: "en_US_POSIX")
+        day.dateFormat = "yyyy-MM-dd"
+        let today = try await late.now()
+        XCTAssertEqual(day.string(from: today), "2027-01-01")
+        let now = try await late.designNow()
         let formatter = DateFormatter()
         formatter.calendar = Calendar(identifier: .gregorian)
         formatter.timeZone = TimeZone(identifier: "Europe/Berlin")

@@ -144,6 +144,15 @@ final class ProbeActions: AppActions {
         append("step \(key) \(recorded ? (status?.rawValue ?? "-") : "refused")")
     }
 
+    /// M9 F4: same log line as `recordStep` with `.ok`; the real result decides the navigation.
+    func passStep(route: AppRoute) async -> Bool {
+        let mark = tap.eventCount
+        let ok = await inner.passStep(route: route)
+        let recorded = Self.id(of: "step", in: tap.events(since: mark)) != nil
+        append("step \(StepKeys.of(route) ?? "-") \(recorded ? "ok" : "refused")")
+        return ok
+    }
+
     func capturePhoto(route: AppRoute, part: String?) async {
         let mark = tap.eventCount
         await inner.capturePhoto(route: route, part: part)

@@ -42,15 +42,15 @@ struct TradeOverviewModel: Sendable, Equatable {
     struct Row: Sendable, Equatable {
         let name: String
         let sub: String
-        let statusLabel: String
-        let tone: OverviewTone
+        var statusLabel: String
+        var tone: OverviewTone
         let leading: OverviewLeading
         let target: AppRoute?
     }
 
     struct Group: Sendable, Equatable {
         let title: String
-        let rows: [Row]
+        var rows: [Row]
     }
 
     let tradeId: String
@@ -59,7 +59,7 @@ struct TradeOverviewModel: Sendable, Equatable {
     let header: OverviewHeader
     /// The banner text under the header; nil without a banner.
     let notice: String?
-    let groups: [Group]
+    var groups: [Group]
 }
 
 enum SectionStatus: Sendable, Equatable { case ok, defect, now, open }

@@ -364,6 +364,8 @@ struct AppData: Sendable {
         let defects = try await repo.defects()
         let resolved = try await repo.resolvedDefects()
         let now = try await repo.now()
+        let designNow = try await repo.designNow()
+        let steps = try await repo.steps()
 
         let tradeNames = Dictionary(trades.map { ($0.id, $0.name) }, uniquingKeysWith: { first, _ in first })
         guard let phaseTitle = tradeNames[project.phase.tradeId] else {
@@ -374,12 +376,24 @@ struct AppData: Sendable {
             ScreenCopy.AbnGewerke.tradesView,
             String(format: ScreenCopy.AbnGewerke.defectsViewFormat, defects.count),
         ]
-        let inspectionsModel = try inspectionsModel(overview, tabs: gewerkeText.tabs, views: views)
+        let fixtureInspections = try inspectionsModel(overview, tabs: gewerkeText.tabs, views: views)
         let defectsBoard = try defectsBoardModel(
             defects, tabs: maengelText.tabs, views: views, resolvedCount: resolved.count)
-        let (elements, stepRoute) = try elementsModel(elementsCheck)
+        // M9 F2: the fixture models are the baseline the captured steps are laid over.
+        let (fixtureElements, stepRoute) = try elementsModel(elementsCheck)
         let step = try stepModel(stepCheck, route: stepRoute, statusLabels: overview.statusLabels)
-        let form = try defectFormModel(formCheck, now: now)
+        let okLabel = try statusLabel("ok", in: overview.statusLabels)
+        let openLabel = try statusLabel("open", in: overview.statusLabels)
+        let stepLabels = step.done.map(\.label) + [step.current.title] + step.next.map(\.label)
+        let elements = LiveStatus.elements(
+            fixtureElements, steps: steps, total: stepLabels.count, okLabel: okLabel, openLabel: openLabel)
+        let stepScreens = LiveStatus.stepScreens(
+            step, elements: fixtureElements, steps: steps, labels: stepLabels, okLabel: okLabel, openLabel: openLabel)
+        guard let berlin = TimeZone(identifier: "Europe/Berlin") else { throw RepositoryError.fixtureMissing("Europe/Berlin") }
+        let inspectionsModel = LiveStatus.inspections(
+            fixtureInspections, steps: steps, elements: elements, today: CalendarDay.from(now, timeZone: berlin),
+            todayLabel: try statusLabel("today", in: overview.statusLabels))
+        let form = try defectFormModel(formCheck, now: now, designNow: designNow)
         let signOff = try signOffModel(signatureCheck)
         let early = try await earlyTrades(repo, overview: overview)
         let later = try await laterTrades(repo, overview: overview, earlyRoutes: Set(early.checkTitles.keys))
@@ -394,7 +408,7 @@ struct AppData: Sendable {
             notificationsTitle: ScreenCopy.notificationsTitle,
             inspectionTitles: Dictionary(
                 overview.rows.map { ($0.tradeId, $0.name) }, uniquingKeysWith: { first, _ in first }),
-            stepTitles: [stepRoute: step.title],
+            stepTitles: stepScreens.mapValues(\.title),
             newDefectTitle: ScreenCopy.AbnMangel.title,
             signOffTitles: [signOff.inspectionId: signOff.title],
             checkTitles: early.checkTitles.merging(later.checkTitles) { first, _ in first },
@@ -469,16 +483,20 @@ struct AppData: Sendable {
             inspections: inspectionsModel,
             defectsBoard: defectsBoard,
             inspectionElements: [elements.tradeId: elements],
-            inspectionSteps: [stepRoute: step],
+            inspectionSteps: stepScreens,
             defectForm: form,
             signOffs: [signOff.inspectionId: signOff],
             tradeProtocols: early.protocols,
-            electricalOverviews: early.electrical,
+            electricalOverviews: early.electrical.mapValues {
+                LiveStatus.electrical($0, steps: steps, tone: ScreenCopy.ElUebersicht.tone(statusLabel:))
+            },
             measureChecks: early.measure,
             roomChecks: early.room,
             panelChecks: early.panel,
             smokeChecks: early.smoke,
-            tradeOverviews: later.overviews,
+            tradeOverviews: later.overviews.mapValues {
+                LiveStatus.overview($0, steps: steps, tone: ScreenCopy.TradeOverview.tone(statusLabel:))
+            },
             slopeChecks: later.slope,
             pressureChecks: later.pressure,
             flatnessChecks: later.flatness,
@@ -631,7 +649,10 @@ struct AppData: Sendable {
             defectTarget: .newDefect)
     }
 
-    private nonisolated static func defectFormModel(_ check: DefectFormCheck, now: Date) throws -> DefectFormModel {
+    /// M9 F1: the options count from `now`; the frozen default Frist is matched against the design day `designNow`.
+    private nonisolated static func defectFormModel(
+        _ check: DefectFormCheck, now: Date, designNow: Date
+    ) throws -> DefectFormModel {
         let path = "\(checksPath).defectF2"
         guard let severity = check.severity.options.firstIndex(of: check.severity.selected) else {
             throw RepositoryError.decoding("\(path).severity")
@@ -640,6 +661,7 @@ struct AppData: Sendable {
             throw RepositoryError.fixtureMissing("Europe/Berlin")
         }
         let base = CalendarDay.from(now, timeZone: berlin)
+        let designBase = CalendarDay.from(designNow, timeZone: berlin)
         let offsets = ScreenCopy.AbnMangel.deadlineOffsets
         let options = try check.deadlineOptions.enumerated().map { index, text in
             DefectFormModel.DeadlineOption(
@@ -648,7 +670,7 @@ struct AppData: Sendable {
         }
         let deadline = try iosText(check.deadlineLabel, "\(path).deadlineLabel")
         guard let initial = options.firstIndex(where: {
-            $0.offsetDays.map { DeadlineMath.label(base: base, offsetDays: $0, style: .ios) } == deadline
+            $0.offsetDays.map { DeadlineMath.label(base: designBase, offsetDays: $0, style: .ios) } == deadline
         }) else { throw RepositoryError.decoding("\(path).deadlineLabel") }
         return DefectFormModel(
             tradeId: windowsId,

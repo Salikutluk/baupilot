@@ -68,6 +68,15 @@ final class M8ActionsUITests: XCTestCase {
         expectProbeLine("step windows/element/F8/step/3 ok")
     }
 
+    /// M9 F4: after a stored "In Ordnung" the next open step opens; after the last one the element list.
+    func testStepOkOpensTheNextOpenStep() {
+        launchProbe(screen: "AbnPruefung")
+        XCTAssertTrue(element("screen.inspection.windows.F8.step.3").waitForExistence(timeout: 10))
+        tap("ph.AbnPruefung.ok")
+        expectProbeLine("step windows/element/F8/step/3 ok")
+        XCTAssertTrue(element("screen.inspection.windows.F8.step.4").waitForExistence(timeout: 10))
+    }
+
     /// Finishing the sign-off without a signature raises the alert and stays on the sign-off screen.
     func testSignOffWithoutSignatureShowsAlert() {
         launchProbe(screen: "AbnSignatur")

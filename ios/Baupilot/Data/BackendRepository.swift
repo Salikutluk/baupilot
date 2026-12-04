@@ -14,4 +14,13 @@ protocol BackendRepository: Sendable {
     func inspections() async throws -> JSONValue
     func measurements() async throws -> JSONValue
     func screen(_ name: String) async throws -> JSONValue?
+    /// M9: the day the fixture was designed on (`meta.now`); frozen design texts such as the default Frist are relative to it.
+    func designNow() async throws -> Date
+    /// M9 F2: the captured steps; none means the read models show exactly the fixture.
+    func steps() async throws -> [LiveStep]
+}
+
+extension BackendRepository {
+    func designNow() async throws -> Date { try await now() }
+    func steps() async throws -> [LiveStep] { [] }
 }

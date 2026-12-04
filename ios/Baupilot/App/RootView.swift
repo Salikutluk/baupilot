@@ -69,6 +69,15 @@ struct RootView: View {
                 if let reloaded = await services.reloadIfChanged() { data = reloaded }
             }
         }
+        // M9 F3: while active, a new data version (an own capture, a pull) reloads within the session. The check is one
+        // state read per second; the shown data stays until the new load is there.
+        .task(id: scenePhase) {
+            guard scenePhase == .active else { return }
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(1))
+                if let services, let reloaded = await services.reloadIfChanged() { data = reloaded }
+            }
+        }
         .onChange(of: services?.pendingReminder.payload) { _, _ in openReminder() }
         .onChange(of: navigation.isLoggedIn) { _, _ in openReminder() }
     }

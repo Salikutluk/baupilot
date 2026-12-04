@@ -276,7 +276,8 @@ enum ScreenCopy {
             case "Läuft": return .running
             case "In Ordnung", "Vorhanden": return .ok
             case "Fehlt": return .missing
-            default: return nil
+            // M9 F2: a captured defect; the prototype has no defect badge here, Fehlt's error tone is the closest.
+            default: return LiveStatus.isDefectLabel(statusLabel) ? .missing : nil
             }
         }
 
@@ -348,10 +349,8 @@ enum ScreenCopy {
             case "Geplant": return .planned
             case "Pflicht": return .required
             default:
-                let suffix = " Mangel"
-                guard statusLabel.hasSuffix(suffix), positiveNumber(String(statusLabel.dropLast(suffix.count))) != nil
-                else { return nil }
-                return .defect
+                // "1 Mangel" (fixture) or a live count "2 Mängel" (M9 F2).
+                return LiveStatus.isDefectLabel(statusLabel) ? .defect : nil
             }
         }
 

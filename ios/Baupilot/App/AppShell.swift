@@ -124,7 +124,14 @@ struct AppShell: View {
             if let model = data.inspectionSteps[route] {
                 InspectionStepScreen(
                     model: model, backLabel: backLabel, onBack: onBack,
-                    onAction: { perform(AppShellRouting.effect($0), route: route) })
+                    onAction: { action in
+                        // M9 F4: "In Ordnung" moves on to the next open step, after the last back to the elements.
+                        if case .record(status: .ok, values: let values) = action, values.isEmpty {
+                            passStep(route: route, next: model.nextOpen)
+                        } else {
+                            perform(AppShellRouting.effect(action), route: route)
+                        }
+                    })
             } else {
                 PlaceholderScreen(title: data.routeTitles.title(route), presentation: fallback)
                     .accessibilityIdentifier("screen.inspection.\(tradeId).\(elementId).step.\(step)")
@@ -395,6 +402,12 @@ struct AppShell: View {
 
     private func perform(_ effect: AppShellRouting.Effect, route: AppRoute) {
         AppShellRouting.run(effect, route: route, actions: actions, navigation: $navigation)
+    }
+
+    private func passStep(route: AppRoute, next: AppRoute?) {
+        let actions = actions
+        let navigation = $navigation
+        Task { await AppShellRouting.passStep(route: route, next: next, actions: actions, navigation: navigation) }
     }
 
     private func importDocument(tradeId: String?, kind: String) {
