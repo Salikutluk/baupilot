@@ -31,6 +31,9 @@ import de.baupilot.designsystem.components.Trailing
 /** Actions of the protocol screens (Erdarbeiten, Rohbau, Zimmerer); the shell turns them into navigation (D2). */
 sealed interface ProtocolAction {
     data class Open(val target: NavigationTarget) : ProtocolAction
+
+    /** W10: the banner's "PDF" button. */
+    data object Pdf : ProtocolAction
 }
 
 /**
@@ -105,7 +108,8 @@ private fun Banner(banner: ProtocolBannerModel, documentTag: String, onAction: (
         modifier = Modifier.padding(PaddingValues(start = 16.dp, top = 8.dp, end = 16.dp)).testTag("protocol.banner"),
         trailing = when {
             !ok -> BannerTrailing.Chevron
-            banner.documentLabel != null -> BannerTrailing.Document(banner.documentLabel, testTag = documentTag)
+            banner.documentLabel != null ->
+                BannerTrailing.Document(banner.documentLabel, onClick = { onAction(ProtocolAction.Pdf) }, testTag = documentTag)
             else -> BannerTrailing.None
         },
         onClick = if (ok) null else target?.let { { onAction(ProtocolAction.Open(it)) } },

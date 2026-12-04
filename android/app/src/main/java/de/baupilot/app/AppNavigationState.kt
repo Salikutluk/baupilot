@@ -24,6 +24,9 @@ sealed interface AppRoute {
     data class InspectionCheckItem(val tradeId: String, val check: String, val item: String) : AppRoute
     data object NewDefect : AppRoute
     data class SignOff(val inspectionId: String) : AppRoute
+
+    /** W9/W10: a PDF on the device or in the `pdfs` bucket; [id] is the document id or, for a protocol, the trade. */
+    data class Pdf(val source: de.baupilot.capture.PdfSource, val id: String) : AppRoute
 }
 
 /** The two views of the Abnahmen tab root (D2); part of the navigation state, so snapshots can render either. */
@@ -155,6 +158,7 @@ data class AppNavigationState(
 
         private const val TRADE_PREFIX = "trade:"
         private const val COMPARE_PREFIX = "compare:"
+        private const val PDF_PREFIX = "pdf:"
         private const val DOCUMENT_PREFIX = "document:"
         private const val NOTIFICATIONS = "notifications"
         private const val INSPECTION_PREFIX = "inspection:"
@@ -179,6 +183,7 @@ data class AppNavigationState(
             is AppRoute.InspectionCheck -> "$CHECK_PREFIX${route.tradeId}/${route.check}"
             is AppRoute.InspectionRoom -> "$ROOM_PREFIX${route.tradeId}/${route.roomId}"
             is AppRoute.InspectionCheckItem -> "$ITEM_PREFIX${route.tradeId}/${route.check}/${route.item}"
+            is AppRoute.Pdf -> "$PDF_PREFIX${route.source.name}/${route.id}"
         }
 
         /** Throws on an unknown string, so [Saver] restores nothing instead of guessing a route (I7). */
@@ -194,6 +199,9 @@ data class AppNavigationState(
             text.startsWith(CHECK_PREFIX) -> decodePair(text, CHECK_PREFIX, AppRoute::InspectionCheck)
             text.startsWith(ROOM_PREFIX) -> decodePair(text, ROOM_PREFIX, AppRoute::InspectionRoom)
             text.startsWith(ITEM_PREFIX) -> decodeTriple(text)
+            text.startsWith(PDF_PREFIX) -> decodePair(text, PDF_PREFIX) { source, id ->
+                AppRoute.Pdf(de.baupilot.capture.PdfSource.valueOf(source), id)
+            }
             else -> throw IllegalArgumentException("Unknown route: $text")
         }
 

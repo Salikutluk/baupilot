@@ -724,6 +724,33 @@ class LocalRepository(
         CaptureResult.Ok(offerId)
     }
 
+    override suspend fun updateDocument(documentId: String, tradeId: String?, kind: String?): CaptureResult = refusable {
+        require(kind == null || kind in DOCUMENT_KINDS) { "Unknown document kind $kind" }
+        val projectId = activeProjectId()
+        val changes = linkedMapOf<String, JsonElement>()
+        tradeId?.let { changes["tradeId"] = JsonPrimitive(it) }
+        kind?.let { changes["kind"] = JsonPrimitive(it) }
+        if (changes.isEmpty()) return@refusable CaptureResult.Ok(documentId)
+        val known = transaction {
+            requireProject(projectId)
+            val row = db.records().get(SyncTable.Documents.id, documentId)
+            if (row == null || row.deleted || row.projectId != projectId) return@transaction false
+            put(SyncTable.Documents, documentId, projectId, changes)
+            enqueueUpsert(SyncTable.Documents, documentId, projectId)
+            bumpDataVersion()
+            true
+        }
+        if (!known) return@refusable CaptureResult.Refused(CaptureRefusal.UnknownProject)
+        onOutboxChanged()
+        CaptureResult.Ok(documentId)
+    }
+
+    override suspend fun documentFiles(): Set<String> =
+        storage { db.records().list(SyncTable.Documents.id, activeProjectId()) }
+            .filter { !it.deleted && Converters.stringToFields(it.fields)["fileId"].asContent() != null }
+            .map { it.id }
+            .toSet()
+
     override suspend fun deleteProject(projectId: String): CaptureResult = refusable {
         val known = transaction {
             val project = db.records().get(SyncTable.Projects.id, projectId)

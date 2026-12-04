@@ -92,6 +92,14 @@ class FakeRemoteGateway : RemoteGateway {
         uploads.putIfAbsent("${bucket.id}/$fileId", name)
     }
 
+    /** Files the fake bucket can serve, by `"<bucket>/<fileId>"`. */
+    val files = mutableMapOf<String, ByteArray>()
+
+    override suspend fun downloadFile(bucket: SyncBucket, fileId: String): ByteArray {
+        enter("downloadFile", null, fileId)
+        return files["${bucket.id}/$fileId"] ?: throw RemoteException(RemoteErrorKind.NotFound, 404, "no file $fileId")
+    }
+
     private fun isAfter(row: RemoteRow, cursor: PullCursor): Boolean {
         val byTime = instant(row.updatedAt!!).compareTo(instant(cursor.updatedAt))
         return byTime > 0 || (byTime == 0 && row.id > cursor.id)

@@ -42,6 +42,9 @@ interface RemoteGateway {
 
     /** An existing file id (409) is success. */
     suspend fun uploadFile(bucket: SyncBucket, fileId: String, name: String, file: File, mime: String)
+
+    /** W9: the bytes of a stored file; a missing file throws a [RemoteException] of kind NotFound. */
+    suspend fun downloadFile(bucket: SyncBucket, fileId: String): ByteArray
 }
 
 internal fun SyncRecord.toRemoteRow(): RemoteRow = RemoteRow(

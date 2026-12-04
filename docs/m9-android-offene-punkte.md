@@ -106,3 +106,31 @@ PR 3 aus dem Auftrag kommt in drei Teilen, damit jeder PR überschaubar bleibt: 
 | `(cd scripts && node --test test/)` | 148 Tests, 148 grün (neu: Aktions-Links in `links.test.mjs`) |
 | `(cd backend/appwrite && node --test test/)` | 47 Tests, 47 grün (`cleanup` jetzt mit 13 Projekttabellen) |
 | Neue UI-Tests | `M9ActionsUiTest` (9): W1, W2, W4, W5 (Mangel ohne Adresse, Angebot), W6, W7 (bestätigt, abgebrochen), W8 |
+
+## PR 3b · Verdrahtung W9–W11 (Dokumente, Protokoll-PDF)
+
+### Entscheidungen
+
+| # | Entscheidung | Begründung |
+|---|---|---|
+| M9-D29 | W9: neue Route `AppRoute.Pdf(source, id)` (`Document` mit Dokument-ID, `Protocol` mit der Gewerk-ID der Abnahme), gespeichert als `pdf:<Source>/<id>`. Eine Dokumentzeile verlinkt die gezeichnete Seite, wenn das Fixture einen Viewer hat, sonst die echte PDF, wenn der Record eine Datei nennt (`BackendRepository.documentFiles()`, Vorgabe leer), sonst nichts. | „Fixture-Dokumente ohne Datei zeigen weiter die gezeichnete Seite.“ |
+| M9-D30 | `PdfCache`: die Datei auf dem Gerät gilt, wenn ihr SHA-256 zum Record passt; sonst `Storage.getFileDownload` aus `pdfs`, Prüfung auf `%PDF-` und SHA-256, Ablage am Ort, den der Orphan-Sweep kennt (`projects/<id>/documents|protocols/<fileId>.pdf`). Ohne Backend (Debug unkonfiguriert) nur lokale Dateien. Neue Methode `RemoteGateway.downloadFile`. | Zwischenspeichern ohne neuen Speicherort und ohne Sweep-Sonderfall. |
+| M9-D31 | `PdfScreen`: Zurück-Leiste mit Titel und Teilen-Aktion (`pdf.share`), darunter die Seiten auf `well`, je Seite ein Bild aus `PdfRenderer` (1080 px breit, auf Bildschirmbreite skaliert, `contentDescription` „Seite n von m“). Ladetext und Fehlertext stehen nicht im Prototyp. Kein neues Design-System-Teil: nur vorhandene Komponenten und `Image`. Robolectric hat keinen nativen Renderer; dort zeigt der Screen den Fehlertext (der Test akzeptiert Seite oder Fehlertext). | Der Prototyp hat keinen Viewer für echte PDFs; ein neues Galerie-Bauteil hätte neue Goldens verlangt. |
+| M9-D32 | Teilen: `ACTION_SEND` `application/pdf` über den vorhandenen `FileProvider` im System-Auswahlmenü. Auf dem gezeichneten Fixture-Dokument ohne Datei kommt der Hinweis „Zu diesem Dokument gibt es keine PDF-Datei.“ | „Teilen über das System-Teilen-Menü.“ |
+| M9-D33 | W10: „PDF“ auf Erdarbeiten/Zimmerer öffnet das neueste `protocols`-Record mit `inspectionId` = Gewerk; gibt es keins (das Fixture-Gewerk wurde nie in der App unterschrieben), kommt „Für dieses Gewerk liegt noch kein unterschriebenes Protokoll vor.“ | Das Fixture hat keine Protokoll-Dateien. |
+| M9-D34 | W11: erst eine Systemliste „Gewerk“/„Dokumentart“, dann die Gewerknamen bzw. die Chip-Bezeichnungen ohne Zahl; geschrieben werden `documents.tradeId` bzw. `kind`. | „über eine Systemauswahl“. |
+
+### Offene Punkte
+
+- **P12:** Die gezeichnete Seite und die Fakten-Chips im Viewer kommen aus dem Fixture; nach W11 zeigen Liste und Filter die neue Art, die Chips im Viewer weiter die alte.
+- **P13:** Der PDF-Viewer ist auf einem Gerät zu prüfen (Operator): Robolectric rendert keine Seiten.
+
+### Verifikation
+
+| Befehl | Ergebnis |
+|---|---|
+| `(cd android && ./gradlew --offline --continue :app:testDebugUnitTest :app:compileReleaseKotlin)` | Exit 0, `BUILD SUCCESSFUL in 19m 19s`: 1011 Tests, 0 Fehler; Release-Kompilierung erfolgreich |
+| `scripts/diff-report --all --platform android` | Exit 0: `android: 68 grün, 0 rot, 0 fehlt` |
+| `(cd scripts && node --test test/)` | 148 / 148 |
+| `(cd backend/appwrite && node --test test/)` | 47 / 47 (unverändert) |
+| Neue Tests | `M9DocumentsUiTest` (6): W9 importierte PDF öffnen und teilen, W9 Hinweis ohne Datei, W10 Erd ohne Protokoll, W10 Zimmerer mit Protokoll, W11 Art, W11 Gewerk; `PdfCacheTest` (3) |
