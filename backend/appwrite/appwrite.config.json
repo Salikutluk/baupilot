@@ -60,6 +60,53 @@
         "files.write"
       ],
       "path": "functions/project-cleanup"
+    },
+    {
+      "$id": "firm-mail",
+      "name": "firm-mail",
+      "runtime": "node-22",
+      "execute": [],
+      "events": [
+        "databases.baupilot.tables.outgoing.rows.*.create",
+        "databases.baupilot.tables.outgoing.rows.*.update"
+      ],
+      "schedule": "",
+      "timeout": 60,
+      "enabled": true,
+      "logging": true,
+      "entrypoint": "src/main.js",
+      "commands": "npm install",
+      "scopes": [
+        "rows.read",
+        "rows.write",
+        "users.read",
+        "users.write",
+        "messages.write"
+      ],
+      "path": "functions/firm-mail"
+    },
+    {
+      "$id": "merge-row",
+      "name": "merge-row",
+      "runtime": "node-22",
+      "execute": [
+        "team:bauherr",
+        "team:architekt",
+        "team:handwerker"
+      ],
+      "events": [],
+      "schedule": "",
+      "timeout": 30,
+      "enabled": true,
+      "logging": true,
+      "entrypoint": "src/main.js",
+      "commands": "npm install",
+      "scopes": [
+        "rows.read",
+        "rows.write",
+        "users.read"
+      ],
+      "path": "functions/merge-row"
     }
   ],
   "tablesDB": [
@@ -489,6 +536,27 @@
           "size": 64,
           "required": false,
           "array": false
+        },
+        {
+          "key": "state",
+          "type": "varchar",
+          "required": false,
+          "array": false,
+          "size": 16
+        },
+        {
+          "key": "awardedAt",
+          "type": "varchar",
+          "required": false,
+          "array": false,
+          "size": 32
+        },
+        {
+          "key": "firmId",
+          "type": "varchar",
+          "required": false,
+          "array": false,
+          "size": 64
         }
       ],
       "indexes": [
@@ -1042,6 +1110,28 @@
           "size": 16,
           "required": false,
           "array": false
+        },
+        {
+          "key": "status",
+          "type": "varchar",
+          "required": false,
+          "array": false,
+          "size": 16,
+          "default": "open"
+        },
+        {
+          "key": "resolvedAt",
+          "type": "varchar",
+          "required": false,
+          "array": false,
+          "size": 32
+        },
+        {
+          "key": "resolvedBy",
+          "type": "varchar",
+          "required": false,
+          "array": false,
+          "size": 64
         }
       ],
       "indexes": [
@@ -1251,6 +1341,13 @@
           "size": 128,
           "required": false,
           "array": false
+        },
+        {
+          "key": "readAt",
+          "type": "varchar",
+          "required": false,
+          "array": false,
+          "size": 32
         }
       ],
       "indexes": [
@@ -1455,6 +1552,196 @@
           "size": 40,
           "required": false,
           "array": false
+        }
+      ],
+      "indexes": [
+        {
+          "key": "idx_projectId",
+          "type": "key",
+          "columns": [
+            "projectId"
+          ],
+          "orders": [
+            "asc"
+          ]
+        }
+      ]
+    },
+    {
+      "$id": "firms",
+      "$permissions": [
+        "read(\"team:bauherr\")",
+        "read(\"team:architekt\")",
+        "read(\"team:handwerker\")",
+        "create(\"team:bauherr\")",
+        "create(\"team:architekt\")",
+        "update(\"team:bauherr\")",
+        "update(\"team:architekt\")"
+      ],
+      "databaseId": "baupilot",
+      "name": "Firms",
+      "enabled": true,
+      "rowSecurity": false,
+      "columns": [
+        {
+          "key": "projectId",
+          "type": "varchar",
+          "size": 64,
+          "required": true,
+          "array": false,
+          "default": null
+        },
+        {
+          "key": "sortKey",
+          "type": "integer",
+          "required": true,
+          "array": false,
+          "default": null
+        },
+        {
+          "key": "stamps",
+          "type": "longtext",
+          "required": true,
+          "array": false,
+          "default": null
+        },
+        {
+          "key": "deleted",
+          "type": "boolean",
+          "required": false,
+          "array": false,
+          "default": false
+        },
+        {
+          "key": "id",
+          "type": "varchar",
+          "required": false,
+          "array": false,
+          "size": 64
+        },
+        {
+          "key": "name",
+          "type": "varchar",
+          "required": false,
+          "array": false,
+          "size": 128
+        },
+        {
+          "key": "email",
+          "type": "varchar",
+          "required": false,
+          "array": false,
+          "size": 254
+        },
+        {
+          "key": "phone",
+          "type": "varchar",
+          "required": false,
+          "array": false,
+          "size": 32
+        }
+      ],
+      "indexes": [
+        {
+          "key": "idx_projectId",
+          "type": "key",
+          "columns": [
+            "projectId"
+          ],
+          "orders": [
+            "asc"
+          ]
+        }
+      ]
+    },
+    {
+      "$id": "outgoing",
+      "$permissions": [
+        "read(\"team:bauherr\")",
+        "read(\"team:architekt\")",
+        "read(\"team:handwerker\")",
+        "create(\"team:bauherr\")",
+        "create(\"team:architekt\")",
+        "create(\"team:handwerker\")",
+        "update(\"team:bauherr\")",
+        "update(\"team:architekt\")",
+        "update(\"team:handwerker\")"
+      ],
+      "databaseId": "baupilot",
+      "name": "Outgoing",
+      "enabled": true,
+      "rowSecurity": false,
+      "columns": [
+        {
+          "key": "projectId",
+          "type": "varchar",
+          "size": 64,
+          "required": true,
+          "array": false,
+          "default": null
+        },
+        {
+          "key": "sortKey",
+          "type": "integer",
+          "required": true,
+          "array": false,
+          "default": null
+        },
+        {
+          "key": "stamps",
+          "type": "longtext",
+          "required": true,
+          "array": false,
+          "default": null
+        },
+        {
+          "key": "deleted",
+          "type": "boolean",
+          "required": false,
+          "array": false,
+          "default": false
+        },
+        {
+          "key": "kind",
+          "type": "varchar",
+          "required": false,
+          "array": false,
+          "size": 32
+        },
+        {
+          "key": "refId",
+          "type": "varchar",
+          "required": false,
+          "array": false,
+          "size": 64
+        },
+        {
+          "key": "firmId",
+          "type": "varchar",
+          "required": false,
+          "array": false,
+          "size": 64
+        },
+        {
+          "key": "createdBy",
+          "type": "varchar",
+          "required": false,
+          "array": false,
+          "size": 64
+        },
+        {
+          "key": "sentAt",
+          "type": "varchar",
+          "required": false,
+          "array": false,
+          "size": 32
+        },
+        {
+          "key": "error",
+          "type": "varchar",
+          "required": false,
+          "array": false,
+          "size": 64
         }
       ],
       "indexes": [

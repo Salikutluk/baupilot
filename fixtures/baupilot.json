@@ -228,7 +228,8 @@
         "ios": "PDF · eingegangen 10.12.",
         "android": "PDF · 10.12.2026"
       },
-      "documentId": "doc-offer-wagner"
+      "documentId": "doc-offer-wagner",
+      "firmId": "firm-wagner"
     },
     {
       "id": "offer-hahn",
@@ -241,7 +242,8 @@
         "ios": "PDF · eingegangen 14.12.",
         "android": "PDF · 14.12.2026"
       },
-      "documentId": "doc-offer-hahn"
+      "documentId": "doc-offer-hahn",
+      "firmId": "firm-hahn"
     },
     {
       "id": "offer-lorenz",
@@ -250,7 +252,34 @@
       "price": "Ausstehend",
       "best": false,
       "pending": true,
-      "meta": "Angefragt am 05.12."
+      "meta": "Angefragt am 05.12.",
+      "firmId": "firm-lorenz"
+    }
+  ],
+  "firms": [
+    {
+      "id": "firm-weber",
+      "name": "Fensterbau Weber GmbH",
+      "email": "weber@example.com",
+      "phone": null
+    },
+    {
+      "id": "firm-wagner",
+      "name": "Estrichbau Wagner",
+      "email": "wagner@example.com",
+      "phone": null
+    },
+    {
+      "id": "firm-hahn",
+      "name": "Fließestrich Hahn",
+      "email": "hahn@example.com",
+      "phone": null
+    },
+    {
+      "id": "firm-lorenz",
+      "name": "Bodenbau Lorenz",
+      "email": "lorenz@example.com",
+      "phone": null
     }
   ],
   "comparisons": [

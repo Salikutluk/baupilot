@@ -17,7 +17,7 @@ Plan: docs/implementierungsplan.md (Übersicht) und docs/milestones/M0.md … M8
 - Toleranzen nie lockern. Bei Abweichung: scripts/diff-report, Ursache beheben, erneut testen.
 - Touch-Ziele ≥ 44 pt (iOS) / ≥ 48 dp (Android); Accessibility-Labels aus aria-label.
 - Platzhalter-Links (href="#") bleiben sichtbar, ohne Aktion.
-- Ausnahme M8 (Android D24, iOS D6): die dort gelisteten Platzhalter handeln nur über `RootActions`; mit `AppActions.None` / `NoAppActions` (Snapshots, Galerie, Demo, Platzhalter-Tests) bleiben sie ohne Aktion. Quelle: `docs/m8-abschluss-offene-punkte.md`.
+- Ausnahme M8 (Android D24, iOS D6) und M9: die dort gelisteten bzw. in M9 verdrahteten Platzhalter handeln nur über `RootActions`; mit `AppActions.None` / `NoAppActions` (Snapshots, Galerie, Demo, Platzhalter-Tests) bleiben sie ohne Aktion. Quelle: `docs/m8-abschluss-offene-punkte.md`, `docs/milestones/M9-android.md`, `docs/milestones/M9-ios.md`.
 
 ## Arbeitsweise
 - Ein Screen = ein Branch + PR. Reihenfolge laut design/screens.md und Milestone.
