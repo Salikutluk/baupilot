@@ -1,0 +1,26 @@
+{
+  "pipelineId": "b55607eb",
+  "runRootMode": "detached",
+  "isWorkspace": false,
+  "members": [
+    {
+      "projectKey": "baupilot-2270495f",
+      "projectName": "baupilot",
+      "projectDir": "/Users/fatihsalikutluk/Development/repository/baupilot",
+      "worktreeDir": "/Users/fatihsalikutluk/.worca-cc/runs/b55607eb/repos/2270495f"
+    }
+  ],
+  "retain": {
+    "reason": "checkout",
+    "at": "2026-11-20T17:56:19.541Z",
+    "members": [
+      {
+        "projectKey": "baupilot-2270495f",
+        "worktreeDir": "/Users/fatihsalikutluk/.worca-cc/runs/b55607eb/repos/2270495f",
+        "branch": "feat/m7",
+        "policy": "on-demand",
+        "at": "2026-11-20T17:56:19.541Z"
+      }
+    ]
+  }
+}
