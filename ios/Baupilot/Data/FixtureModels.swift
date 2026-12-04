@@ -104,6 +104,16 @@ struct Offer: Decodable, Sendable {
     let pending: Bool
     let meta: PlatformText
     let documentId: String?
+    /// M9: the offer's firm (`firms`); not read on iOS yet.
+    let firmId: String?
+}
+
+/// A firm contact (M9 `firms`); seeded and synced, not read on iOS yet.
+struct Firm: Decodable, Sendable {
+    let id: String
+    let name: String
+    let email: String?
+    let phone: String?
 }
 
 struct Comparison: Decodable, Sendable {

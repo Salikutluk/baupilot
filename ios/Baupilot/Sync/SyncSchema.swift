@@ -6,6 +6,8 @@ enum SyncSchema {
     enum Table: String, CaseIterable, Sendable {
         case projects, members, trades, offers, documents, inspections
         case steps, defects, signatures, notifications, photos, protocols
+        /// M9 (backend, Android): firm contacts and the mails `firm-mail` sends. iOS syncs them; nothing reads them yet.
+        case firms, outgoing
     }
 
     enum Bucket: String, Sendable {
@@ -84,6 +86,7 @@ enum SyncSchema {
                 Column("pending", .bool),
                 Column("meta", .json(512)),
                 Column("documentId", id),
+                Column("firmId", id),
             ]
         case .documents:
             [
@@ -167,6 +170,22 @@ enum SyncSchema {
                 Column("contentJson", longText),
                 Column("createdAt", timestamp),
             ]
+        case .firms:
+            [
+                Column("id", id),
+                Column("name", .text(128)),
+                Column("email", .text(254)),
+                Column("phone", .text(32)),
+            ]
+        case .outgoing:
+            [
+                Column("kind", .text(32)),
+                Column("refId", id),
+                Column("firmId", id),
+                Column("createdBy", id),
+                Column("sentAt", timestamp),
+                Column("error", .text(64)),
+            ]
         }
     }
 
@@ -190,10 +209,15 @@ enum SyncSchema {
             [
                 Column("stepKey", .text(128)),
                 Column("origin", .text(16)),
+                Column("status", .text(16)),
+                Column("resolvedAt", timestamp),
+                Column("resolvedBy", id),
             ]
         case .notifications:
-            [Column("group", .text(128))]
-        case .projects, .members, .trades, .offers, .steps, .signatures, .photos, .protocols:
+            [Column("group", .text(128)), Column("readAt", timestamp)]
+        case .offers:
+            [Column("state", .text(16)), Column("awardedAt", timestamp)]
+        case .projects, .members, .trades, .steps, .signatures, .photos, .protocols, .firms, .outgoing:
             []
         }
     }

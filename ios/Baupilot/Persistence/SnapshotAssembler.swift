@@ -66,6 +66,7 @@ enum SnapshotAssembler {
             let trades = acceptedTrades()
             doc["trades"] = .array(trades)
             doc["offers"] = .array(offerObjects())
+            doc["firms"] = .array(accepted(.firms, as: Firm.self).map { .object($0.fields) })
             doc["comparisons"] = .array(comparisons())
             doc["documents"] = try documents()
             doc["inspections"] = try inspections()
