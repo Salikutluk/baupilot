@@ -357,6 +357,10 @@ struct AppData: Sendable {
             }
         }
         let viewerIds = Set(documents.items.filter { $0.viewer != nil }.map(\.id))
+        // M9 W9: the drawn page of the fixture, else the real PDF; a document with neither has no link.
+        var links: [String: AppRoute] = [:]
+        for id in await repo.documentFiles() { links[id] = .pdf(source: .document, id: id) }
+        for id in viewerIds { links[id] = .document(id: id) }
 
         let gewerkeText = try await repo.screenText("AbnGewerke", as: TabsScreenText.self)
         let maengelText = try await repo.screenText("AbnMaengel", as: TabsScreenText.self)
@@ -491,11 +495,11 @@ struct AppData: Sendable {
             routeTitles: routeTitles,
             trades: try gewerkModels(
                 trades: trades, offers: offers, steps: gewerkText.steps,
-                comparisonTradeIds: Set(comparisonsByTrade.keys), viewerIds: viewerIds),
-            comparisons: try compareModels(comparisonsByTrade, offers: offers, viewerIds: viewerIds),
+                comparisonTradeIds: Set(comparisonsByTrade.keys), links: links),
+            comparisons: try compareModels(comparisonsByTrade, offers: offers, links: links),
             documents: withFirms(
                 try documentsModel(
-                    documents, text: dokumenteText, viewerIds: viewerIds,
+                    documents, text: dokumenteText, links: links,
                     title: try tabItems(dokumenteText.tabs, in: "Dokumente").first { $0.tab == .documents }?.label),
                 items: documents.items, offers: offers),
             viewers: try viewerModels(documents.items, comparisonTradeIds: Set(comparisonsByTrade.keys)),
@@ -1470,7 +1474,7 @@ struct AppData: Sendable {
 
     private nonisolated static func gewerkModels(
         trades: [Trade], offers: [Offer], steps: [GewerkScreenText.Step],
-        comparisonTradeIds: Set<String>, viewerIds: Set<String>
+        comparisonTradeIds: Set<String>, links: [String: AppRoute]
     ) throws -> [String: GewerkModel] {
         var models: [String: GewerkModel] = [:]
         for trade in trades {
@@ -1494,7 +1498,7 @@ struct AppData: Sendable {
                     guard let meta = offer.meta.value else { throw RepositoryError.decoding("offers.meta") }
                     return GewerkModel.OfferRow(
                         id: offer.id, firm: offer.firm, meta: meta, price: offer.price, best: offer.best,
-                        pending: offer.pending, target: documentTarget(offer.documentId, viewerIds: viewerIds))
+                        pending: offer.pending, target: documentTarget(offer.documentId, links: links))
                 },
                 bestLabel: ScreenCopy.Gewerk.bestLabel,
                 stepsHeading: ScreenCopy.Gewerk.stepsHeading,
@@ -1507,14 +1511,13 @@ struct AppData: Sendable {
         return models
     }
 
-    /// `.document(id)` iff the document has a viewer (D5).
-    private nonisolated static func documentTarget(_ documentId: String?, viewerIds: Set<String>) -> AppRoute? {
-        guard let documentId, viewerIds.contains(documentId) else { return nil }
-        return .document(id: documentId)
+    /// `.document(id)` iff the document has a viewer (D5), else `.pdf` iff its record names a file (M9 W9).
+    private nonisolated static func documentTarget(_ documentId: String?, links: [String: AppRoute]) -> AppRoute? {
+        documentId.flatMap { links[$0] }
     }
 
     private nonisolated static func compareModels(
-        _ comparisons: [String: Comparison], offers: [Offer], viewerIds: Set<String>
+        _ comparisons: [String: Comparison], offers: [Offer], links: [String: AppRoute]
     ) throws -> [String: CompareModel] {
         try comparisons.mapValues { comparison in
             let columnOffers = comparison.offerIds.compactMap { id in
@@ -1538,7 +1541,7 @@ struct AppData: Sendable {
                 tableLabel: ScreenCopy.Vergleich.tableLabel,
                 columns: zip(comparison.columns, columnOffers).map { name, offer in
                     CompareModel.Column(
-                        offerId: offer.id, name: name, best: offer.best, target: documentTarget(offer.documentId, viewerIds: viewerIds))
+                        offerId: offer.id, name: name, best: offer.best, target: documentTarget(offer.documentId, links: links))
                 },
                 rows: comparison.rows.map {
                     CompareModel.Row(
@@ -1565,17 +1568,19 @@ struct AppData: Sendable {
     }
 
     private nonisolated static func documentsModel(
-        _ documents: Documents, text: DokumenteScreenText, viewerIds: Set<String>, title: String?
+        _ documents: Documents, text: DokumenteScreenText, links: [String: AppRoute], title: String?
     ) throws -> DocumentsModel {
         let filterPath = "screens.Dokumente.ios.filters"
         guard text.filters.count == documents.categories.count + 1 else { throw RepositoryError.decoding(filterPath) }
-        var filters = [DocumentsModel.Filter(text: text.filters[0].text, kind: nil)]
+        // The chip counts follow the live counts (an import adds one); with the fixture they are the prototype text.
+        let allLabel = text.filters[0].text.split(separator: " ").dropLast().joined(separator: " ")
+        var filters = [DocumentsModel.Filter(text: "\(allLabel) \(documents.counts.all)", kind: nil)]
         for (category, filter) in zip(documents.categories, text.filters.dropFirst()) {
-            guard category.label + " " + category.count == filter.text else { throw RepositoryError.decoding(filterPath) }
+            guard filter.text.hasPrefix(category.label + " ") else { throw RepositoryError.decoding(filterPath) }
             guard let kind = DocumentKind(rawValue: category.kind) else {
                 throw RepositoryError.decoding("documents.categories.kind")
             }
-            filters.append(DocumentsModel.Filter(text: filter.text, kind: kind))
+            filters.append(DocumentsModel.Filter(text: category.label + " " + category.count, kind: kind))
         }
         guard let title else { throw RepositoryError.decoding("screens.Dokumente.ios.tabs.route") }
         return DocumentsModel(
@@ -1598,7 +1603,7 @@ struct AppData: Sendable {
                 guard let meta = item.meta.value else { throw RepositoryError.decoding("documents.items.meta") }
                 return DocumentsModel.Row(
                     id: item.id, kind: kind, title: item.title, meta: meta, amount: item.amount,
-                    target: documentTarget(item.id, viewerIds: viewerIds))
+                    target: documentTarget(item.id, links: links))
             })
     }
 

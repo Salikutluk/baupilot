@@ -1,7 +1,8 @@
 import SwiftUI
 
 enum DocumentsAction {
-    case openDocument(String)
+    /// A document's viewer, or its PDF (M9 W9).
+    case openDocument(AppRoute)
     case importDocument(kind: DocumentKind)
 }
 
@@ -52,8 +53,8 @@ struct DocumentsScreen: View {
     private func row(_ row: DocumentsModel.Row, index: Int) -> some View {
         let style = style(row.kind)
         var action: (() -> Void)?
-        if case let .document(id)? = row.target {
-            action = { onAction(.openDocument(id)) }
+        if let target = row.target {
+            action = { onAction(.openDocument(target)) }
         }
         return ListRow(
             title: row.title, subtitle: row.meta,

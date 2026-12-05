@@ -288,7 +288,7 @@ final class AppDataTests: XCTestCase {
             var dokumente = screens["Dokumente"] as? [String: Any] ?? [:]
             var ios = dokumente["ios"] as? [String: Any] ?? [:]
             var filters = ios["filters"] as? [[String: Any]] ?? []
-            filters[2]["text"] = "Verträge 4"
+            filters[2]["text"] = "Rechnungen 3"  // the label must match; the count follows the live counts
             ios["filters"] = filters
             dokumente["ios"] = ios
             screens["Dokumente"] = dokumente

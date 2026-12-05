@@ -123,6 +123,19 @@ final class FakeGateway: RemoteGateway, @unchecked Sendable {
         locked { if uploadLog["\(bucket.rawValue)/\(fileId)"] == nil { uploadLog["\(bucket.rawValue)/\(fileId)"] = name } }
     }
 
+    /// Bytes `downloadFile` returns, by `<bucket>/<fileId>`.
+    var files: [String: Data] {
+        get { locked { fileStore } }
+        set { locked { fileStore = newValue } }
+    }
+    private var fileStore: [String: Data] = [:]
+
+    func downloadFile(bucket: SyncSchema.Bucket, fileId: String) async throws -> Data {
+        try enter("downloadFile", nil, fileId)
+        guard let data = locked({ fileStore["\(bucket.rawValue)/\(fileId)"] }) else { throw RemoteError.notFound }
+        return data
+    }
+
     func currentUserId() async throws -> String {
         try enter("currentUserId", nil, "")
         return "user"

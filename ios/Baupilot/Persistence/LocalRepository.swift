@@ -68,6 +68,13 @@ final class LocalRepository: BackendRepository {
         try await store.setState("pref:" + key, on ? "true" : "false")
     }
 
+    /// M9 W9: the documents whose record names a PDF file.
+    func documentFiles() async -> Set<String> {
+        guard let projectId = try? await store.localProjectIds().first,
+              let rows = try? await store.records(projectId: projectId, table: .documents) else { return [] }
+        return Set(rows.filter { !$0.deleted && LocalStore.string($0.fields["fileId"]) != nil }.map(\.id))
+    }
+
     /// M9 F2: the step records of the active project with the photos each owns.
     func steps() async throws -> [LiveStep] {
         try await store.liveSteps()

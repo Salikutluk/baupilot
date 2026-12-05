@@ -1,7 +1,8 @@
 import SwiftUI
 
 enum CompareAction {
-    case openDocument(String)
+    /// A document's viewer, or its PDF (M9 W9).
+    case openDocument(AppRoute)
     /// M9 W5, W7 (after the confirmation), W8.
     case remind(String)
     case award(String)
@@ -80,7 +81,7 @@ struct CompareScreen: View {
     }
 
     private func documentAction(_ target: AppRoute?) -> (() -> Void)? {
-        guard case let .document(id)? = target else { return nil }
-        return { onAction(.openDocument(id)) }
+        guard let target else { return nil }
+        return { onAction(.openDocument(target)) }
     }
 }

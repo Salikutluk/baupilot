@@ -1,7 +1,8 @@
 import SwiftUI
 
 enum GewerkAction {
-    case openDocument(String)
+    /// A document's viewer, or its PDF (M9 W9).
+    case openDocument(AppRoute)
     case openCompare(String)
     case importOffer(tradeId: String)
 }
@@ -87,8 +88,8 @@ struct GewerkScreen: View {
     }
 
     private func documentAction(_ target: AppRoute?) -> (() -> Void)? {
-        guard case let .document(id)? = target else { return nil }
-        return { onAction(.openDocument(id)) }
+        guard let target else { return nil }
+        return { onAction(.openDocument(target)) }
     }
 
     private var steps: some View {

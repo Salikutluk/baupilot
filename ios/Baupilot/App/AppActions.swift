@@ -38,6 +38,14 @@ protocol AppActions: Sendable {
     func markNotificationRead(_ id: String) async
     /// W6: "Alle gelesen".
     func markAllNotificationsRead(_ ids: [String]) async
+    /// W9/W10: the local PDF, downloaded when needed; `nil` when there is none (after a hint on a failed download).
+    func pdfFile(_ source: PdfSource, _ id: String) async -> URL?
+    /// W9: the system share sheet for the PDF; a hint when there is no file.
+    func sharePdf(_ source: PdfSource, _ id: String, title: String) async
+    /// W10: `true` when the trade has a signed protocol; the shell then opens it. Otherwise a hint.
+    func openProtocol(_ tradeId: String) async -> Bool
+    /// W11: a new trade or kind for a document, from the system choice.
+    func changeDocument(_ id: String, tradeId: String?, kind: String?) async
 }
 
 extension AppActions {
@@ -50,6 +58,10 @@ extension AppActions {
     func askOffer(_ offerId: String) async {}
     func markNotificationRead(_ id: String) async {}
     func markAllNotificationsRead(_ ids: [String]) async {}
+    func pdfFile(_ source: PdfSource, _ id: String) async -> URL? { nil }
+    func sharePdf(_ source: PdfSource, _ id: String, title: String) async {}
+    func openProtocol(_ tradeId: String) async -> Bool { false }
+    func changeDocument(_ id: String, tradeId: String?, kind: String?) async {}
 
     func passStep(route: AppRoute) async -> Bool {
         await recordStep(route: route, part: nil, status: .ok, values: [:])

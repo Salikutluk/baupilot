@@ -16,6 +16,9 @@ protocol RemoteGateway: Sendable {
     /// An existing file id (409) is success.
     func uploadFile(bucket: SyncSchema.Bucket, fileId: String, name: String, mime: String, url: URL) async throws
 
+    /// M9 W9: the bytes of a stored file.
+    func downloadFile(bucket: SyncSchema.Bucket, fileId: String) async throws -> Data
+
     func currentUserId() async throws -> String
 
     /// True when the session is authenticated as `userId` and `userId` has a live member row of `projectId`.

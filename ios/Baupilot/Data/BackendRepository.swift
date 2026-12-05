@@ -20,10 +20,13 @@ protocol BackendRepository: Sendable {
     func steps() async throws -> [LiveStep]
     /// M9 W2: the stored settings switches by prefs key; none means the fixture's `checked`.
     func preferences() async -> [String: Bool]
+    /// M9 W9: ids of the documents whose record names a PDF file (imported or synced); none for the fixture.
+    func documentFiles() async -> Set<String>
 }
 
 extension BackendRepository {
     func designNow() async throws -> Date { try await now() }
     func steps() async throws -> [LiveStep] { [] }
     func preferences() async -> [String: Bool] { [:] }
+    func documentFiles() async -> Set<String> { [] }
 }
