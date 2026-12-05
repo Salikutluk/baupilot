@@ -772,4 +772,63 @@ final class CaptureRepositoryTests: XCTestCase {
         XCTAssertEqual(after, before)
         XCTAssertEqual(after.files, [])
     }
+
+    // MARK: - M9 actions (W4–W7)
+
+    func testResolveMarksTheDefectAndTheSnapshotDropsIt() async throws {
+        let h = try await harness()
+        try await h.repo.resolveDefect(projectId: projectId, defectId: "defect-shell-crack", userId: "u1")
+        let row = try await record(h, .defects, "defect-shell-crack")
+        XCTAssertEqual(row.fields["status"], .string("resolved"))
+        XCTAssertEqual(row.fields["resolvedBy"], .string("u1"))
+        XCTAssertNotNil(row.fields["resolvedAt"])
+        let ops = try await h.store.outbox()
+        XCTAssertTrue(ops.contains { $0.rowId == "defect-shell-crack" })
+        let repo = LocalRepository(store: h.store, fixture: h.fixture, clock: { Date(timeIntervalSince1970: 1_797_584_400) })
+        let open = try await repo.defects()
+        XCTAssertFalse(open.contains { $0.id == "defect-shell-crack" })
+        let resolved = try await repo.resolvedDefects()
+        let fixtureCount = try await MockRepository(data: h.fixture).resolvedDefects().count
+        XCTAssertEqual(Int(resolved.count), Int(fixtureCount)! + 1)
+    }
+
+    func testQueueMailWritesAnOutgoingRowAndRefusesUnknownKinds() async throws {
+        let h = try await harness()
+        let id = try await h.repo.queueMail(projectId: projectId, kind: "offer-reminder", refId: "offer-lorenz", firmId: "firm-lorenz", userId: "u1")
+        let row = try await record(h, .outgoing, id)
+        XCTAssertEqual(row.fields["kind"], .string("offer-reminder"))
+        XCTAssertEqual(row.fields["firmId"], .string("firm-lorenz"))
+        XCTAssertEqual(row.fields["createdBy"], .string("u1"))
+        do {
+            _ = try await h.repo.queueMail(projectId: projectId, kind: "spam", refId: "x", firmId: "y", userId: nil)
+            XCTFail("unknown kind")
+        } catch {}
+    }
+
+    func testReadNotificationsAreNoLongerUnread() async throws {
+        let h = try await harness()
+        try await h.repo.markNotificationsRead(projectId: projectId, ids: ["notif-invoice-due", "nope"])
+        let row = try await record(h, .notifications, "notif-invoice-due")
+        XCTAssertNotNil(row.fields["readAt"])
+        XCTAssertEqual(row.fields["unread"], .bool(false))
+        let repo = LocalRepository(store: h.store, fixture: h.fixture)
+        let unread = try await repo.notifications().flatMap(\.items).filter(\.unread).map(\.id)
+        XCTAssertEqual(unread, ["notif-defect-overdue"])
+    }
+
+    func testAwardDeclinesTheOthersSetsTheTradeAndQueuesTheAwardMail() async throws {
+        let h = try await harness()
+        try await h.repo.awardOffer(projectId: projectId, offerId: "offer-wagner", userId: "u1")
+        let wagner = try await record(h, .offers, "offer-wagner")
+        XCTAssertEqual(wagner.fields["state"], .string("awarded"))
+        let hahn = try await record(h, .offers, "offer-hahn")
+        let lorenz = try await record(h, .offers, "offer-lorenz")
+        let trade = try await record(h, .trades, "screed")
+        XCTAssertEqual(hahn.fields["state"], .string("declined"))
+        XCTAssertEqual(lorenz.fields["state"], .string("declined"))
+        XCTAssertEqual(trade.fields["statusLabel"], .string("Beauftragt"))
+        let mails = try await h.store.records(projectId: projectId, table: .outgoing)
+        XCTAssertEqual(mails.map { $0.fields["kind"] }, [.string("award")])
+        XCTAssertEqual(mails.first?.fields["firmId"], .string("firm-wagner"))
+    }
 }

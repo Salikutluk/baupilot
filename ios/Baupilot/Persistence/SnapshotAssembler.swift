@@ -71,6 +71,7 @@ enum SnapshotAssembler {
             doc["documents"] = try documents()
             doc["inspections"] = try inspections()
             doc["defects"] = .array(defectObjects())
+            if let resolved = resolvedCount() { doc["resolvedDefects"] = resolved }
             doc["notifications"] = .array(notificationGroups())
             doc["project"] = .object(project(tradeIds: Set(trades.compactMap { Self.string($0, "id") })))
             return doc
@@ -164,10 +165,23 @@ enum SnapshotAssembler {
             return .object(base)
         }
 
+        /// The open defects; a resolved one (M9 W4) is left out without counting as skipped.
         private mutating func defectObjects() -> [WireJSON] {
             accepted(.defects, as: Defect.self) { defect, _ in
                 DefectUrgency(rawValue: defect.urgency) == nil ? "defect with an unknown urgency" : nil
-            }.map { .object($0.fields) }
+            }.filter { Self.string(.object($0.full), "status") != "resolved" }.map { .object($0.fields) }
+        }
+
+        /// M9 W4: the fixture's count plus the defects resolved in the app.
+        private func resolvedCount() -> WireJSON? {
+            let resolved = rows.filter { row in
+                guard row.table == .defects, !row.deleted, row.projectId == active,
+                      case let .object(fields)? = try? WireJSON(data: row.fields) else { return false }
+                return fields["status"] == .string("resolved")
+            }.count
+            guard resolved > 0, case let .object(base)? = root["resolvedDefects"], case let .string(count)? = base["count"],
+                  let n = Int(count) else { return nil }
+            return .object(["count": .string(String(n + resolved))])
         }
 
         private mutating func notificationGroups() -> [WireJSON] {
@@ -184,7 +198,10 @@ enum SnapshotAssembler {
             for item in items {
                 guard let title = Self.string(.object(item.full), "group") else { continue }
                 if grouped[title] == nil { titles.append(title) }
-                grouped[title, default: []].append(.object(item.fields))
+                // M9 W6: a read notification is no longer unread; `unread` stays for old clients.
+                var fields = item.fields
+                if Self.string(.object(item.full), "readAt") != nil { fields["unread"] = .bool(false) }
+                grouped[title, default: []].append(.object(fields))
             }
             return titles.map { .object(["title": .string($0), "items": .array(grouped[$0] ?? [])]) }
         }

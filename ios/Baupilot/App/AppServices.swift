@@ -35,6 +35,8 @@ private final class SessionBridgingAuth: AuthGateway {
 
     func cachedUser() async -> AuthUser? { await inner.cachedUser() }
 
+    func updatePrefs(_ prefs: [String: Bool]) async throws { try await inner.updatePrefs(prefs) }
+
     private func remember(_ user: AuthUser) -> AuthUser {
         session.set(userId: user.id, role: user.role?.rawValue)
         return user
@@ -240,6 +242,7 @@ final class AppServices {
             project: { try await repository.project() },
             requeueParked: { try await store.requeueParked() },
             registerForPush: configured ? registerForPush : nil)
+        rootActions.repository = repository
 
         let reminder = AppDelegate.pendingReminder
         reminder.isDemo = false

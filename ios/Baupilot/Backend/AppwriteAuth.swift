@@ -69,6 +69,15 @@ final class AppwriteAuth: AuthGateway {
         try? await state.setState(StateKey.cachedRole, nil)
     }
 
+    /// M9 W2: read-modify-write of `/account/prefs`; other keys stay. Throws on a network or server error.
+    func updatePrefs(_ prefs: [String: Bool]) async throws {
+        let data = try await request("GET", "/account/prefs")
+        var current: [String: WireJSON] = [:]
+        if case let .object(stored) = try WireJSON(data: data) { current = stored }
+        for (key, on) in prefs { current[key] = .bool(on) }
+        _ = try await request("PATCH", "/account/prefs", json: .object(["prefs": .object(current)]))
+    }
+
     func cachedUser() async -> AuthUser? {
         guard let id = await state.state(StateKey.cachedUser) else { return nil }
         let role = await state.state(StateKey.cachedRole).flatMap(Role.init(rawValue:))

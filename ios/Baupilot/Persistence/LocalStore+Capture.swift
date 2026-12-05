@@ -348,6 +348,30 @@ extension LocalStore {
         }
     }
 
+    /// M9: field changes to records of `projectId`, each queued, with one data version bump, in one transaction.
+    /// `existing` writes refuse (`unknownProject`) when the record is missing, deleted or of another project.
+    func captureChanges(
+        projectId: String,
+        _ writes: [(table: SyncSchema.Table, id: String, changes: [String: WireJSON], existing: Bool)],
+        stamp: FieldStamp,
+        hook: CommitHook?
+    ) throws {
+        try write {
+            try requireProjectInTransaction(projectId)
+            for w in writes {
+                if w.existing {
+                    guard let row = try recordEntity(table: w.table, id: w.id), !row.tombstone, row.projectId == projectId else {
+                        throw CaptureError.unknownProject
+                    }
+                }
+                try putInTransaction(table: w.table, id: w.id, projectId: projectId, changes: w.changes, stamp: stamp)
+                try enqueueUpsertInTransaction(table: w.table, rowId: w.id, projectId: projectId)
+            }
+            if !writes.isEmpty { try bumpDataVersionInTransaction() }
+            try hook?()
+        }
+    }
+
     /// Deletes the project's records and all its ops, then queues the remote deletion, in one transaction.
     func captureDeleteProject(projectId: String, hook: CommitHook?) throws {
         try write {
@@ -675,6 +699,70 @@ final class LocalCaptureRepository: CaptureRepository {
     func deleteProject(projectId: String) async throws {
         try await mapped { try await store.captureDeleteProject(projectId: projectId, hook: beforeCommit) }
         files.deleteProject(projectId)
+    }
+
+    // MARK: - M9 actions
+
+    private static let mailKinds: Set<String> = ["defect-reminder", "offer-reminder", "award"]
+
+    func resolveDefect(projectId: String, defectId: String, userId: String?) async throws {
+        var changes: [String: WireJSON] = ["status": .string("resolved"), "resolvedAt": .string(Self.iso(now()))]
+        if let userId { changes["resolvedBy"] = .string(userId) }
+        let stamp = await stamps.next()
+        try await mapped {
+            try await store.captureChanges(
+                projectId: projectId, [(.defects, defectId, changes, true)], stamp: stamp, hook: beforeCommit)
+        }
+    }
+
+    func queueMail(projectId: String, kind: String, refId: String, firmId: String, userId: String?) async throws -> String {
+        guard Self.mailKinds.contains(kind) else { throw CaptureError.io("mail kind") }
+        let id = makeId("og_")
+        let stamp = await stamps.next()
+        try await mapped {
+            try await store.captureChanges(
+                projectId: projectId, [(.outgoing, id, Self.mail(kind, refId, firmId, userId), false)], stamp: stamp,
+                hook: beforeCommit)
+        }
+        return id
+    }
+
+    private static func mail(_ kind: String, _ refId: String, _ firmId: String, _ userId: String?) -> [String: WireJSON] {
+        ["kind": .string(kind), "refId": .string(refId), "firmId": .string(firmId), "createdBy": .string(userId ?? "")]
+    }
+
+    func markNotificationsRead(projectId: String, ids: [String]) async throws {
+        let readAt = Self.iso(now())
+        var writes: [(table: SyncSchema.Table, id: String, changes: [String: WireJSON], existing: Bool)] = []
+        for id in Set(ids).sorted() {
+            guard let row = try await store.record(table: .notifications, id: id), !row.deleted,
+                  row.projectId == projectId, row.fields["readAt"] == nil else { continue }
+            writes.append((.notifications, id, ["readAt": .string(readAt), "unread": .bool(false)], true))
+        }
+        guard !writes.isEmpty else { return }
+        let stamp = await stamps.next()
+        try await mapped { try await store.captureChanges(projectId: projectId, writes, stamp: stamp, hook: beforeCommit) }
+    }
+
+    func awardOffer(projectId: String, offerId: String, userId: String?) async throws {
+        guard let offer = try await store.record(table: .offers, id: offerId), !offer.deleted,
+              case let .string(tradeId)? = offer.fields["tradeId"] else { throw CaptureError.unknownProject }
+        let at = Self.iso(now())
+        var writes: [(table: SyncSchema.Table, id: String, changes: [String: WireJSON], existing: Bool)] = []
+        for other in try await store.records(projectId: projectId, table: .offers)
+        where !other.deleted && other.fields["tradeId"] == .string(tradeId) {
+            let changes: [String: WireJSON] = other.id == offerId
+                ? ["state": .string("awarded"), "awardedAt": .string(at)] : ["state": .string("declined")]
+            writes.append((.offers, other.id, changes, true))
+        }
+        if let trade = try await store.record(table: .trades, id: tradeId), !trade.deleted {
+            writes.append((.trades, tradeId, ["statusLabel": .string("Beauftragt")], true))
+        }
+        if case let .string(firmId)? = offer.fields["firmId"] {
+            writes.append((.outgoing, makeId("og_"), Self.mail("award", offerId, firmId, userId), false))
+        }
+        let stamp = await stamps.next()
+        try await mapped { try await store.captureChanges(projectId: projectId, writes, stamp: stamp, hook: beforeCommit) }
     }
 
     // MARK: - helpers

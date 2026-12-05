@@ -14,6 +14,10 @@ final class AppAlertTests: XCTestCase {
             (.importTooLarge, "Die Datei ist größer als 50 MB."),
             (.noCamera, "Keine Kamera verfügbar."),
             (.saveFailed, "Speichern fehlgeschlagen."),
+            (.noFirmEmail, "Für diese Firma ist keine E-Mail-Adresse hinterlegt."),
+            (.reminderQueued, "Die Erinnerung an die Firma wird gesendet."),
+            (.awardQueued, "Die Auftragsmitteilung an die Firma wird gesendet."),
+            (.noMailApp, "Kein E-Mail-Programm gefunden."),
         ]
         XCTAssertEqual(Set(expected.map(\.0)), Set(AppAlert.allCases))
         for (alert, text) in expected {

@@ -2,6 +2,8 @@ import SwiftUI
 
 enum ProfileAction {
     case signOut
+    /// M9 W2: a settings switch changed (prefs key, new state).
+    case toggle(String, Bool)
 }
 
 /// Profil (IosProfil.dc.html): title, profile card and three settings groups. The card and the link
@@ -29,7 +31,12 @@ struct ProfileScreen: View {
 
     private func isOn(_ group: Int, _ row: Int) -> Binding<Bool> {
         let key = Self.key(group, row)
-        return Binding(get: { toggles[key] ?? false }, set: { toggles[key] = $0 })
+        let prefKey = model.groups.indices.contains(group) && model.groups[group].rows.indices.contains(row)
+            ? model.groups[group].rows[row].prefKey : nil
+        return Binding(get: { toggles[key] ?? false }, set: { on in
+            toggles[key] = on
+            if let prefKey { onAction(.toggle(prefKey, on)) }
+        })
     }
 
     private var profileCard: some View {
@@ -69,7 +76,7 @@ struct ProfileScreen: View {
                             trailing: trailing(row, group: groupIndex, index: index),
                             tone: isSignOut ? .danger : .regular,
                             showsDivider: index > 0,
-                            identifier: row.isToggle ? nil : "ph.Profil.row.\(groupIndex).\(index)",
+                            identifier: row.isToggle ? "profile.switch.\(groupIndex).\(index)" : "ph.Profil.row.\(groupIndex).\(index)",
                             action: isSignOut ? { onAction(.signOut) } : nil)
                     }
                 }

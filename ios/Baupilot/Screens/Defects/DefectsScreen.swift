@@ -2,6 +2,9 @@ import SwiftUI
 
 enum DefectsAction {
     case selectView(InspectionsView)
+    /// M9 W5, W4.
+    case remind(String)
+    case resolve(String)
 }
 
 /// Offene Mängel & Fristen (IosAbnMaengel.dc.html), view "Offene Mängel". The late-card buttons and the "Behobene
@@ -9,6 +12,8 @@ enum DefectsAction {
 struct DefectsScreen: View {
     let model: DefectsBoardModel
     let onAction: (DefectsAction) -> Void
+    /// M9: the late card's buttons act only with live actions.
+    var live = false
 
     var body: some View {
         ScreenScaffold(kind: .tabRoot) {
@@ -66,9 +71,10 @@ struct DefectsScreen: View {
                     if card.showsActions {
                         HStack(spacing: 8) {
                             PillButton(
-                                model.remindLabel, style: .outline(border: Tokens.border.abnMaengel), action: nil)
+                                model.remindLabel, style: .outline(border: Tokens.border.abnMaengel),
+                                action: live ? { onAction(.remind(card.id)) } : nil)
                             .accessibilityIdentifier("ph.AbnMaengel.remind.\(card.id)")
-                            PillButton(model.resolveLabel, style: .filled, action: nil)
+                            PillButton(model.resolveLabel, style: .filled, action: live ? { onAction(.resolve(card.id)) } : nil)
                                 .accessibilityIdentifier("ph.AbnMaengel.resolve.\(card.id)")
                         }
                     }

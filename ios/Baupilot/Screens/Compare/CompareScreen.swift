@@ -2,6 +2,10 @@ import SwiftUI
 
 enum CompareAction {
     case openDocument(String)
+    /// M9 W5, W7 (after the confirmation), W8.
+    case remind(String)
+    case award(String)
+    case ask(String)
 }
 
 /// Angebotsvergleich (IosVergleich.dc.html): back bar, title, comparison table, note, pending offer, action bar.
@@ -10,6 +14,9 @@ struct CompareScreen: View {
     let backLabel: String
     let onBack: () -> Void
     let onAction: (CompareAction) -> Void
+    /// M9: the award and the remind/ask buttons act only with live actions.
+    var live = false
+    @State private var confirmingAward = false
 
     /// Card width 350 = 390 - 2 x 20 gutter; padding 14, gap 10, label column 104 (IosVergleich.dc.html:33).
     private let widths = ComparisonLayout.columns(cardWidth: 350, padding: 14, gap: 10, labelColumn: 104)
@@ -35,16 +42,20 @@ struct CompareScreen: View {
             InfoCallout(text: model.note, icon: .infoW22, tone: .accent, radius: .r14, textSize: 14, textLines: .block)
             if let pending = model.pending {
                 ActionRow(
-                    title: pending.firm, subtitle: pending.text, actionTitle: model.remindLabel, action: nil)
+                    title: pending.firm, subtitle: pending.text, actionTitle: model.remindLabel,
+                    action: live ? { onAction(.remind(pending.offerId)) } : nil)
                     .accessibilityIdentifier("ph.Vergleich.remind")
             }
         } bottomBar: {
             BottomActionBar {
                 HStack(spacing: 10) {
-                    SecondaryButton(model.askLabel, size: .medium, chip: Tokens.chip.vergleich, action: nil)
+                    SecondaryButton(
+                        model.askLabel, size: .medium, chip: Tokens.chip.vergleich,
+                        action: live ? model.awardOfferId.map { id in { onAction(.ask(id)) } } : nil)
                         .frame(width: Self.barButtonWidths.ask)
                         .accessibilityIdentifier("ph.Vergleich.ask")
-                    PrimaryButton(model.awardLabel, size: .medium, action: nil)
+                    PrimaryButton(
+                        model.awardLabel, size: .medium, action: live && model.awardOfferId != nil ? { confirmingAward = true } : nil)
                         .frame(width: Self.barButtonWidths.award)
                         .accessibilityIdentifier("ph.Vergleich.award")
                 }
@@ -52,6 +63,14 @@ struct CompareScreen: View {
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("screen.compare.\(model.tradeId)")
+        // M9 W7: the system confirmation before an award.
+        .confirmationDialog(model.awardLabel + "?", isPresented: $confirmingAward, titleVisibility: .visible) {
+            Button("Beauftragen") { if let id = model.awardOfferId { onAction(.award(id)) } }
+                .accessibilityIdentifier("compare.award.confirm")
+            Button("Abbrechen", role: .cancel) {}
+        } message: {
+            Text("Die anderen Angebote dieses Gewerks werden abgelehnt, und die Firma erhält eine Auftragsmitteilung.")
+        }
     }
 
     private func column(_ column: CompareModel.Column) -> ComparisonTable.Column {

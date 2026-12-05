@@ -69,7 +69,7 @@ struct AppShell: View {
         case .profile:
             ProfileScreen(model: data.profile, toggles: $profileToggles, onAction: handle)
         case .documents:
-            DocumentsScreen(model: data.documents, filter: $documentsFilter, onAction: handle)
+            DocumentsScreen(model: data.documents, filter: $documentsFilter, onAction: handle, live: actions.live)
         case .inspections:
             inspectionsRoot
                 .accessibilityElement(children: .contain)
@@ -84,7 +84,7 @@ struct AppShell: View {
         case .trades:
             InspectionsScreen(model: data.inspections, onAction: handle)
         case .defects:
-            DefectsScreen(model: data.defectsBoard, onAction: handle)
+            DefectsScreen(model: data.defectsBoard, onAction: handle, live: actions.live)
         }
     }
 
@@ -96,7 +96,7 @@ struct AppShell: View {
         switch route {
         case .notifications:
             NotificationsScreen(
-                model: data.notifications, backLabel: backLabel, onBack: onBack, onAction: handle)
+                model: data.notifications, backLabel: backLabel, onBack: onBack, onAction: handle, live: actions.live)
         case let .trade(id):
             if let model = data.trades[id] {
                 GewerkScreen(model: model, backLabel: backLabel, onBack: onBack, onAction: handle)
@@ -106,7 +106,7 @@ struct AppShell: View {
             }
         case let .compare(tradeId):
             if let model = data.comparisons[tradeId] {
-                CompareScreen(model: model, backLabel: backLabel, onBack: onBack, onAction: handle)
+                CompareScreen(model: model, backLabel: backLabel, onBack: onBack, onAction: handle, live: actions.live)
             } else {
                 PlaceholderScreen(title: data.routeTitles.title(route), presentation: fallback)
                     .accessibilityIdentifier("screen.compare.\(tradeId)")
@@ -313,13 +313,24 @@ struct AppShell: View {
     private func handle(_ action: CompareAction) {
         switch action {
         case let .openDocument(id): navigation.open(.document(id: id))
+        case let .remind(id): run { await $0.remindOffer(id) }
+        case let .award(id): run { await $0.awardOffer(id) }
+        case let .ask(id): run { await $0.askOffer(id) }
         }
     }
 
     private func handle(_ action: NotificationsAction) {
         switch action {
         case let .open(target): navigation.go(target)
+        case let .markRead(id): run { await $0.markNotificationRead(id) }
+        case let .markAll(ids): run { await $0.markAllNotificationsRead(ids) }
         }
+    }
+
+    /// M9: an action that only writes; the reload (F3) shows its effect.
+    private func run(_ work: @escaping @Sendable (any AppActions) async -> Void) {
+        let actions = actions
+        Task { await work(actions) }
     }
 
     private func handle(_ action: InspectionsAction) {
@@ -332,6 +343,8 @@ struct AppShell: View {
     private func handle(_ action: DefectsAction) {
         switch action {
         case let .selectView(view): navigation.selectInspectionsView(view)
+        case let .remind(id): run { await $0.remindDefect(id) }
+        case let .resolve(id): run { await $0.resolveDefect(id) }
         }
     }
 
@@ -397,6 +410,8 @@ struct AppShell: View {
             let actions = actions
             let navigation = $navigation
             Task { await AppShellRouting.signOut(actions: actions, navigation: navigation) }
+        case let .toggle(key, on):
+            run { await $0.setPreference(key, on) }
         }
     }
 

@@ -2,6 +2,9 @@ import SwiftUI
 
 enum NotificationsAction {
     case open(NavigationTarget)
+    /// M9 W6.
+    case markRead(String)
+    case markAll([String])
 }
 
 /// Mitteilungen (IosMitteilungen.dc.html): back bar with "Alle gelesen", title, one card of rows per group.
@@ -10,11 +13,16 @@ struct NotificationsScreen: View {
     let backLabel: String
     let onBack: () -> Void
     let onAction: (NotificationsAction) -> Void
+    /// M9 W6: with live actions every row marks itself read when opened, and "Alle gelesen" acts.
+    var live = false
+
+    private var unreadIds: [String] { model.groups.flatMap(\.items).filter(\.unread).map(\.id) }
 
     var body: some View {
         ScreenScaffold(kind: .detailNoBar, sectionSpacing: .regular) {
             BackBar(
-                label: backLabel, action: onBack, trailing: .text(model.markAllLabel, action: nil),
+                label: backLabel, action: onBack,
+                trailing: .text(model.markAllLabel, action: live ? { onAction(.markAll(unreadIds)) } : nil),
                 trailingIdentifier: "ph.Mitteilungen.markall")
             Text(model.title)
                 .interText(32, .bold, tracking: -0.6)
@@ -53,6 +61,12 @@ struct NotificationsScreen: View {
     }
 
     private func action(_ item: NotificationsModel.Item) -> (() -> Void)? {
+        if live {
+            return {
+                onAction(.markRead(item.id))
+                if let target = item.target { onAction(.open(target)) }
+            }
+        }
         guard let target = item.target else { return nil }
         return { onAction(.open(target)) }
     }

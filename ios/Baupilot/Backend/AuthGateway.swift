@@ -45,6 +45,12 @@ protocol AuthGateway: Sendable {
     /// target is unregistered by the caller before this (`PushRegistrar.unregister()`).
     func logOut() async
     func cachedUser() async -> AuthUser?
+    /// M9 W2: merges `prefs` into the signed-in user's prefs; a gateway without a backend keeps nothing.
+    func updatePrefs(_ prefs: [String: Bool]) async throws
+}
+
+extension AuthGateway {
+    func updatePrefs(_ prefs: [String: Bool]) async throws {}
 }
 
 /// Where the cached user and role are kept: the `cachedUser` and `cachedRole` keys of the state entity (`StateKey`).

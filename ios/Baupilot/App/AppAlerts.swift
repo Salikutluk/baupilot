@@ -13,6 +13,11 @@ enum AppAlert: String, CaseIterable, Sendable {
     case noCamera = "Keine Kamera verfügbar."
     /// Storage error, unknown project, discarded draft, purged project and picker failure.
     case saveFailed = "Speichern fehlgeschlagen."
+    /// M9 W5/W7/W8 (not in the prototype, like the M8 texts).
+    case noFirmEmail = "Für diese Firma ist keine E-Mail-Adresse hinterlegt."
+    case reminderQueued = "Die Erinnerung an die Firma wird gesendet."
+    case awardQueued = "Die Auftragsmitteilung an die Firma wird gesendet."
+    case noMailApp = "Kein E-Mail-Programm gefunden."
 
     var text: String { rawValue }
 
