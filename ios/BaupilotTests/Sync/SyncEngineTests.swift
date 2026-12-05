@@ -128,6 +128,41 @@ final class SyncEngineTests: XCTestCase {
         XCTAssertEqual(known, "1")
     }
 
+    /// S2: with the `merge-row` Function the server merges; the engine neither reads nor writes the row itself.
+    func testPushUsesTheServerMergeWhenAvailable() async throws {
+        let h = try await Harness.make()
+        try await h.putRemoteProject()
+        h.gateway.mergesOnServer = true
+        let id = try await h.tradeIds()[0]
+        let base = try await h.record(.trades, id)
+        h.gateway.put(FieldMerge.touch(base, changes: ["statusLabel": .string("Remote")], stamp: FieldStamp(at: 50, by: "devB")))
+        try await h.edit(.trades, id, "weekLabel", "KW 12")
+
+        let outcome = await h.engine().drain()
+
+        XCTAssertEqual(outcome, .done(pushed: 1, pulled: 0, failed: 0, parked: 0))
+        XCTAssertTrue(h.gateway.calls.contains("mergeRow:trades/\(id)"))
+        XCTAssertFalse(h.gateway.calls.contains("getRow:trades/\(id)"))
+        XCTAssertFalse(h.gateway.calls.contains("upsertRow:trades/\(id)"))
+        let sent = try XCTUnwrap(h.gateway.record(.trades, id))
+        XCTAssertEqual(sent.fields["weekLabel"], .string("KW 12"))
+        XCTAssertEqual(sent.fields["statusLabel"], .string("Remote"))
+        let local = try await h.record(.trades, id)
+        XCTAssertEqual(h.text(local, "statusLabel"), "Remote")
+        let ops = try await h.store.outbox()
+        XCTAssertTrue(ops.isEmpty)
+    }
+
+    /// S2: an answer of the Function is used only when it is status 200 with `{ ok: true, row }`.
+    func testMergeRowAnswerIsCheckedBeforeUse() {
+        let row = #"{"ok":true,"row":{"projectId":"p","sortKey":1}}"#
+        let good: [String: WireJSON] = ["responseStatusCode": .int(200), "responseBody": .string(row)]
+        XCTAssertEqual(AppwriteGateway.mergedRow(good, id: "t1")?["$id"], .string("t1"))
+        XCTAssertNil(AppwriteGateway.mergedRow(["responseStatusCode": .int(500), "responseBody": .string(row)], id: "t1"))
+        XCTAssertNil(AppwriteGateway.mergedRow(["responseStatusCode": .int(200), "responseBody": .string(#"{"ok":false}"#)], id: "t1"))
+        XCTAssertNil(AppwriteGateway.mergedRow(["responseStatusCode": .int(200), "responseBody": .string("nope")], id: "t1"))
+    }
+
     func testRemoteNewerFieldSurvivesLocalPush() async throws {
         let h = try await Harness.make()
         try await h.putRemoteProject()

@@ -84,6 +84,27 @@ final class FakeGateway: RemoteGateway, @unchecked Sendable {
         return locked { tables[table]?[id] }
     }
 
+    /// S2: when set, `mergeRow` merges on the "server" like the `merge-row` Function; otherwise it is missing (`nil`).
+    var mergesOnServer: Bool {
+        get { locked { serverMerge } }
+        set { locked { serverMerge = newValue } }
+    }
+    private var serverMerge = false
+
+    func mergeRow(table: SyncSchema.Table, id: String, data: [String: WireJSON]) async throws -> [String: WireJSON]? {
+        try enter("mergeRow", table, id)
+        guard mergesOnServer else { return nil }
+        var row = data
+        row["$id"] = .string(id)
+        guard let incoming = RowCodec.decode(table: table, row: row) else { return nil }
+        var merged = incoming
+        if let current = record(table, id) { merged = try FieldMerge.merge(incoming, current) }
+        store(table: table, id: id, data: RowCodec.encode(merged), at: nil)
+        var out = RowCodec.encode(merged)
+        out["$id"] = .string(id)
+        return out
+    }
+
     func upsertRow(table: SyncSchema.Table, id: String, data: [String: WireJSON]) async throws {
         try enter("upsertRow", table, id)
         if let hook = locked({ beforeUpsert }) { await hook(table, id) }

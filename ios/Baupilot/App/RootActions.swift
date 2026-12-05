@@ -53,6 +53,9 @@ final class RootActions: AppActions {
     @ObservationIgnored var openURL: @MainActor (URL) async -> Bool = { await UIApplication.shared.open($0) }
     /// M9 W9/W10: the PDFs of documents and protocols; set by `AppServices`.
     @ObservationIgnored var pdfs: PdfCache?
+    /// M9 S3: counts the outbox and wipes every record and file after a sign-out; set by `AppServices`.
+    @ObservationIgnored var outboxCount: @Sendable () async -> Int = { 0 }
+    @ObservationIgnored var wipe: @Sendable () async throws -> Void = {}
     /// M9 W18: the reset page the recovery mail links to; `nil` in a build without it.
     @ObservationIgnored var resetURL: URL?
     /// M9 W3: plans (a date) or removes (`nil`) the yearly smoke detector reminder. Tests replace it.
@@ -153,7 +156,13 @@ final class RootActions: AppActions {
         await push.unregister()
         await auth.logOut()
         await sync.stop()
+        // S3 (R25): the local data, the outbox and the files go with the session; the fixture is seeded again.
+        do { try await wipe() } catch { Self.log.warning("wipe failed: \(String(describing: error), privacy: .public)") }
         return true
+    }
+
+    func pendingCaptures() async -> Int {
+        await outboxCount()
     }
 
     // MARK: - steps and photos

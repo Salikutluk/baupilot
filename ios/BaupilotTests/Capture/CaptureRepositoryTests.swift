@@ -913,4 +913,34 @@ final class CaptureRepositoryTests: XCTestCase {
         let url = try await cache.file(.signedProtocol, "carpentry")
         XCTAssertEqual(url?.lastPathComponent, "pr_1.pdf")
     }
+
+    // MARK: - M9 S3
+
+    func testWipeRemovesEveryCaptureAndSeedsTheFixtureAgain() async throws {
+        let h = try await harness()
+        let seeded = try await h.store.records(projectId: projectId, table: .steps).count
+        _ = try await h.repo.recordStep(projectId: projectId, route: step, part: nil, status: .ok, values: [:])
+        _ = try await h.repo.addStepPhoto(projectId: projectId, route: step, part: nil, jpeg: jpeg)
+        try await h.store.setState("pref:weeklyDigest", "false")
+        try await h.store.setState(StateKey.deviceId, "dev-1")
+        let before = await h.store.dataVersion()
+        try await h.store.wipe(fixture: h.fixture)
+        h.files.deleteAll()
+
+        let ops = try await h.store.outbox()
+        XCTAssertTrue(ops.isEmpty)
+        let steps = try await h.store.records(projectId: projectId, table: .steps).count
+        XCTAssertEqual(steps, seeded)
+        let photos = try await h.store.records(projectId: projectId, table: .photos)
+        XCTAssertTrue(photos.isEmpty)
+        let pref = await h.store.state("pref:weeklyDigest")
+        XCTAssertNil(pref)
+        let device = await h.store.state(StateKey.deviceId)
+        XCTAssertEqual(device, "dev-1")
+        let after = await h.store.dataVersion()
+        XCTAssertGreaterThan(after, before)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: h.files.root.appendingPathComponent("projects").path))
+        let project = try await h.store.record(table: .projects, id: projectId)
+        XCTAssertNotNil(project, "the fixture is seeded again")
+    }
 }

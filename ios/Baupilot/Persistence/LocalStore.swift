@@ -171,6 +171,25 @@ actor LocalStore {
         files?.deleteProject(projectId)
     }
 
+    /// M9 S3 (R25): every record, the outbox and the sync state go, then the bundled fixture is seeded again, as on a
+    /// new install. Kept: the device id, the stamp clock, the outbox sequence and the data version, which moves on so
+    /// the UI reloads.
+    func wipe(fixture: Data) throws {
+        let kept: Set<String> = [
+            StateKey.deviceId, StateKey.maxSeenAt, StateKey.lastStamp, StateKey.outboxSeq, StateKey.dataVersion,
+        ]
+        try write {
+            for row in try modelContext.fetch(FetchDescriptor<RecordEntity>()) { modelContext.delete(row) }
+            for op in try modelContext.fetch(FetchDescriptor<OutboxEntity>()) { modelContext.delete(op) }
+            for entry in try modelContext.fetch(FetchDescriptor<StateEntity>()) where !kept.contains(entry.key) {
+                modelContext.delete(entry)
+            }
+            try bumpDataVersionInTransaction()
+        }
+        try seedIfNeeded(fixture: fixture)
+        try write { try bumpDataVersionInTransaction() }
+    }
+
     // MARK: - state
 
     func state(_ key: String) -> String? {

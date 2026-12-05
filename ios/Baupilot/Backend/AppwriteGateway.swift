@@ -71,6 +71,35 @@ final class AppwriteGateway: RemoteGateway {
             "GET", "/storage/buckets/\(AppwriteHTTP.segment(bucket.rawValue))/files/\(AppwriteHTTP.segment(fileId))/download")
     }
 
+    /// S2: the Appwrite Function id (`backend/appwrite/appwrite.config.json`).
+    static let mergeFunction = "merge-row"
+
+    func mergeRow(table: SyncSchema.Table, id: String, data: [String: WireJSON]) async throws -> [String: WireJSON]? {
+        let body = WireJSON.object(["table": .string(table.rawValue), "rowId": .string(id), "row": .object(data)])
+        guard let text = String(data: body.data(), encoding: .utf8) else { return nil }
+        let execution: [String: WireJSON]
+        do {
+            execution = try await http.sendObject(
+                "POST", "/functions/\(AppwriteHTTP.segment(Self.mergeFunction))/executions",
+                json: .object(["body": .string(text), "async": .bool(false), "path": .string("/"), "method": .string("POST")]))
+        } catch let error as RemoteError {
+            // Offline or signed out: the push retries as usual. Anything else (function missing, refused): old path.
+            if error == .transient || error == .auth { throw error }
+            return nil
+        }
+        return Self.mergedRow(execution, id: id)
+    }
+
+    /// The merged row of an execution, untrusted: anything but status 200 with `{ ok: true, row: { … } }` is `nil`.
+    static func mergedRow(_ execution: [String: WireJSON], id: String) -> [String: WireJSON]? {
+        guard case let .int(status)? = execution["responseStatusCode"], status == 200,
+              case let .string(body)? = execution["responseBody"],
+              let parsed = try? WireJSON(data: Data(body.utf8)), case let .object(root) = parsed,
+              case .bool(true)? = root["ok"], case var .object(row)? = root["row"] else { return nil }
+        row["$id"] = .string(id)
+        return row
+    }
+
     func currentUserId() async throws -> String {
         let user = try await http.currentUser()
         guard case let .string(id)? = user["$id"] else { throw RemoteError.permanent("Account has no id") }
