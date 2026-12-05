@@ -52,7 +52,12 @@ private val TOGGLE_SAVER = listSaver<SnapshotStateList<Boolean>, Boolean>(
  * non-persisted state (D16); the settings rows and "Bearbeiten" have no action; only row 6, "Abmelden", raises [onSignOut].
  */
 @Composable
-fun ProfileScreen(model: ProfileModel, onSignOut: () -> Unit = {}, onToggle: (key: String, on: Boolean) -> Unit = { _, _ -> }) {
+fun ProfileScreen(
+    model: ProfileModel,
+    onSignOut: () -> Unit = {},
+    onToggle: (key: String, on: Boolean) -> Unit = { _, _ -> },
+    onEdit: (() -> Unit)? = null,
+) {
     // Keyed by the flat row index; starts from the fixture's `checked` value and survives tab switches and
     // activity recreation (M1).
     val toggles = rememberSaveable(saver = TOGGLE_SAVER) {
@@ -66,7 +71,7 @@ fun ProfileScreen(model: ProfileModel, onSignOut: () -> Unit = {}, onToggle: (ke
                 titleStyle = TitleStyle.Large,
             )
             Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
-                ProfileRow(model)
+                ProfileRow(model, onEdit)
                 var index = 0
                 model.groups.forEach { group ->
                     Column(
@@ -117,7 +122,7 @@ fun ProfileScreen(model: ProfileModel, onSignOut: () -> Unit = {}, onToggle: (ke
 }
 
 @Composable
-private fun ProfileRow(model: ProfileModel) {
+private fun ProfileRow(model: ProfileModel, onEdit: (() -> Unit)?) {
     Row(
         modifier = Modifier.fillMaxWidth().heightIn(min = 80.dp).padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -132,6 +137,7 @@ private fun ProfileRow(model: ProfileModel) {
                 color = Tokens.muted,
             )
         }
-        TonalButton(ScreenCopy.Profil.EDIT, Modifier.testTag("ph.Profil.card"))
+        // M10 N4: "Bearbeiten" opens "Profil bearbeiten".
+        TonalButton(ScreenCopy.Profil.EDIT, Modifier.testTag("ph.Profil.card"), onClick = onEdit)
     }
 }

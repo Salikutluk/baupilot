@@ -130,7 +130,8 @@
   {"screen": 1, "element": "ph.Login.apple", "platforms": ["android"], "android": "M9StepsUiTest#w19GoogleSignsIn", "note": "M9 W19: \"Mit Google anmelden\" through Appwrite OAuth"},
   {"screen": 5, "element": "trade.offer.offer-hahn", "platforms": ["android"], "android": "M9StepsUiTest#w20AnOfferWhoseDocumentHasAFileOpensIt", "note": "M9 W20: opens its document once it is linked (viewer or file)"},
   {"screen": 7, "element": "ph.DokViewer.fact.<n>", "platforms": ["ios"], "ios": "M9DocumentsUITests/testW11FactRowsChangeTradeAndKind", "note": "M9 W11: the fact rows „Gewerk“ (0) and „Typ“ (1) change the document through a system choice"},
-  {"screen": 34, "element": "step.ok", "platforms": ["ios"], "ios": "M9StepsUITests/testW14AWallChipPicksTheWallAndOkRecords", "note": "M9 W14: \"In Ordnung\" records the step (Android saved it already)"}
+  {"screen": 34, "element": "step.ok", "platforms": ["ios"], "ios": "M9StepsUITests/testW14AWallChipPicksTheWallAndOkRecords", "note": "M9 W14: \"In Ordnung\" records the step (Android saved it already)"},
+  {"screen": 4, "element": "ph.Profil.card", "platforms": ["android"], "android": "M10ProfileUiTest#editOpensProfileEditAndCloseReturns", "note": "M10 N4: \"Bearbeiten\" opens \"Profil bearbeiten\""}
  ],
  "placeholders": [
   {"screen": 1, "element": "ph.Login.create", "kind": "button", "ios": "PlaceholderUITests/testPlaceholdersLoginNoAction", "android": "PlaceholderUiTest#placeholdersLoginNoAction", "note": "iOS \"Bauvorhaben anlegen\", Android \"Neues Bauvorhaben anlegen\"."},
@@ -138,7 +139,7 @@
   {"screen": 2, "element": "ph.Home.alle", "kind": "link", "platforms": ["android"], "android": "AppNavigationUiTest#placeholderLinksHaveNoAction"},
   {"screen": 2, "element": "ph.Home.dokument", "kind": "link", "platforms": ["android"], "android": "AppNavigationUiTest#placeholderLinksHaveNoAction"},
   {"screen": 3, "element": "schedule.ask.1", "kind": "link", "ios": "PlaceholderUITests/testPlaceholdersZeitplanNoAction", "android": "PlaceholderUiTest#placeholdersZeitplanNoAction", "note": "Ask card \"Fliesen & Maler\" (target = null)."},
-  {"screen": 4, "element": "ph.Profil.card", "kind": "link", "ios": "PlaceholderUITests/testPlaceholdersProfilNoAction", "android": "PlaceholderUiTest#placeholdersProfilNoAction", "note": "iOS profile card, Android \"Bearbeiten\" (6.2)."},
+  {"screen": 4, "element": "ph.Profil.card", "kind": "link", "ios": "PlaceholderUITests/testPlaceholdersProfilNoAction", "note": "iOS profile card, Android \"Bearbeiten\" (6.2).", "platforms": ["ios"]},
   {"screen": 4, "element": "ph.Profil.row.0.0", "kind": "link", "platforms": ["ios"], "ios": "PlaceholderUITests/testPlaceholdersProfilNoAction", "note": "Found in the code, not in 6.2 (no action)."},
   {"screen": 4, "element": "ph.Profil.row.0.1", "kind": "link", "platforms": ["ios"], "ios": "PlaceholderUITests/testPlaceholdersProfilNoAction", "note": "Found in the code, not in 6.2 (no action)."},
   {"screen": 4, "element": "ph.Profil.row.0.2", "kind": "link", "platforms": ["ios"], "ios": "PlaceholderUITests/testPlaceholdersProfilNoAction", "note": "Found in the code, not in 6.2 (no action)."},
