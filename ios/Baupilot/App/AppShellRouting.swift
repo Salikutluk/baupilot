@@ -144,6 +144,14 @@ enum AppShellRouting {
         navigation.wrappedValue = nav
     }
 
+    /// M9 S3: the question before a sign-out that discards unsent captures.
+    static let unsentTitle = "Nicht übertragene Erfassungen verwerfen?"
+    static let unsentConfirm = "Verwerfen und abmelden"
+    static func unsent(_ count: Int) -> String {
+        (count == 1 ? "1 Erfassung ist" : "\(count) Erfassungen sind")
+            + " noch nicht übertragen. Beim Abmelden werden sie und alle Daten auf diesem Gerät gelöscht."
+    }
+
     static func signOut(actions: any AppActions, navigation: Binding<AppNavigation>) async {
         // A dropped tap (a logout is running) and the demo environment (D6) return `false`: nothing navigates.
         guard await actions.logOut() else { return }

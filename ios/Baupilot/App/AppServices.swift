@@ -248,6 +248,11 @@ final class AppServices {
         rootActions.resetURL = config.resetURL
         // M9 W3: the UI tests' in-memory store plans no notification (no permission prompt in the run).
         if inMemory { rootActions.scheduleReminder = { _, _, _ in } }
+        rootActions.outboxCount = { (try? await store.outbox().count) ?? 0 }
+        rootActions.wipe = {
+            try await store.wipe(fixture: fixture)
+            files.deleteAll()
+        }
 
         let reminder = AppDelegate.pendingReminder
         reminder.isDemo = false

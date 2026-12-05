@@ -310,6 +310,12 @@ final class ProbeActions: AppActions {
         for line in added.split(separator: "\n") { append(String(line)) }
     }
 
+    func pendingCaptures() async -> Int {
+        let count = await inner.pendingCaptures()
+        append("pending \(count)")
+        return count
+    }
+
     func requestPasswordReset(email: String) async -> Bool {
         let ok = await inner.requestPasswordReset(email: email)
         append("reset \(ok ? "ok" : "refused")")

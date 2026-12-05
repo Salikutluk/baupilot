@@ -74,6 +74,11 @@ struct FileStore {
         return (digest, Int64(data.count))
     }
 
+    /// M9 S3: every project's files (photos, documents, protocols).
+    func deleteAll() {
+        try? FileManager.default.removeItem(at: projectsDir)
+    }
+
     func deleteProject(_ pid: String) {
         guard Self.isValidSegment(pid) else { return }
         try? FileManager.default.removeItem(at: projectsDir.appendingPathComponent(pid, isDirectory: true))

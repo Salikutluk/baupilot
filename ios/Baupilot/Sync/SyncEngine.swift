@@ -218,6 +218,13 @@ actor SyncEngine {
             try await store.delete(op: op)
             return
         }
+        // S2: the server merges; without the function the old path (fetch, merge here, write) stays.
+        if let raw = try await gateway.mergeRow(table: table, id: op.rowId, data: RowCodec.encode(local)),
+           let merged = Self.restricted(RowCodec.decode(table: table, row: raw), table: table) {
+            await observe(merged)
+            try await store.completeUpsert(sent: merged, op: op, basedOn: local)
+            return
+        }
         var sent = local
         if let raw = try await gateway.getRow(table: table, id: op.rowId),
            let remote = Self.restricted(RowCodec.decode(table: table, row: raw), table: table) {

@@ -23,4 +23,14 @@ protocol RemoteGateway: Sendable {
 
     /// True when the session is authenticated as `userId` and `userId` has a live member row of `projectId`.
     func hasLiveMembership(projectId: String, userId: String) async throws -> Bool
+
+    /// M9 S2 (R8): the server merges `data` (the stored row form) into its row with the field rule of `FieldMerge`
+    /// (Function `merge-row`) and returns the merged row (with `$id`). `nil` when the function is not available (not
+    /// deployed, refused, a bad answer): the caller then falls back to `getRow` + local merge + `upsertRow`. A network
+    /// failure or an expired session throws as usual.
+    func mergeRow(table: SyncSchema.Table, id: String, data: [String: WireJSON]) async throws -> [String: WireJSON]?
+}
+
+extension RemoteGateway {
+    func mergeRow(table: SyncSchema.Table, id: String, data: [String: WireJSON]) async throws -> [String: WireJSON]? { nil }
 }

@@ -126,3 +126,25 @@ Nichts unter `android/`.
 | Neue Tests | `M9StepsUITests` (7), `LiveValuesTests` (8), `CaptureRepositoryTests.testStepValuesAreMergedKeyByKey` |
 
 Der In-Memory-Speicher der UI-Tests plant keine Mitteilung (keine Erlaubnis-Abfrage im Lauf).
+## PR 3 · S2 (merge-row im Sync) und S3 (Löschen beim Abmelden)
+
+### Entscheidungen
+
+| # | Entscheidung | Begründung |
+|---|---|---|
+| M9i-D30 | S2: `RemoteGateway.mergeRow` (Vorgabe `nil`); `AppwriteGateway` führt die Function `merge-row` synchron aus (`POST /functions/merge-row/executions`, Körper `{ table, rowId, row }` in gespeicherter Form) und nimmt die Zeile nur bei Status 200 und `{ ok: true, row }` (`AppwriteGateway.mergedRow`). `SyncEngine.pushUpsert` übernimmt sie; ohne Function (nicht deployt, abgelehnt, andere Antwort) bleibt `getRow` + `FieldMerge` + `upsertRow`. Netzfehler und abgelaufene Sitzung werfen wie bisher. | Wie Android M9-D47; „alter Weg bleibt als Fallback“. |
+| M9i-D31 | S3: vor dem Abmelden zählt die App die Outbox. Leer: Abmelden wie bisher, danach `LocalStore.wipe` (alle Records, Outbox, Sync-Zustand, `pref:*`; behalten: Geräte-ID, Stempel-Uhr, Outbox-Folge, Datenversion) und `FileStore.deleteAll`; das Fixture wird neu gesät. Nicht leer: Systemdialog „Nicht übertragene Erfassungen verwerfen?“ mit der Zahl, „Verwerfen und abmelden“ oder „Abbrechen“ (Sitzung und Daten bleiben). | Wie Android M9-D48; R25 geschlossen, ersetzt D22. |
+
+### Offene Punkte
+
+- **P9 (S2):** wirkt erst mit deployter Function `merge-row` (Operator); bis dahin läuft der alte Weg.
+- **P10 (S3):** wie Android P19: die Geräte-Schalter (`pref:*`) gehen mit; die Benachrichtigungs-Schalter bleiben in den Nutzer-Prefs bei Appwrite.
+
+### Verifikation
+
+| Befehl | Ergebnis |
+|---|---|
+| `xcodebuild test -project ios/Baupilot.xcodeproj -scheme Baupilot -destination 'platform=iOS Simulator,name=iPhone 15'` (alle Ziele) | `BaupilotTests`: 905 Tests, nur die 68 bekannten `ScreenSnapshotTests` rot; `BaupilotUITests`: 123 Tests, 0 Fehler (15 Klassen, neu `M9SignOutUITests`) |
+| Neue Tests | `SyncEngineTests.testPushUsesTheServerMergeWhenAvailable`, `testMergeRowAnswerIsCheckedBeforeUse`; `CaptureRepositoryTests.testWipeRemovesEveryCaptureAndSeedsTheFixtureAgain`; `M9SignOutUITests` (2: mit und ohne nicht übertragene Erfassungen) |
+
+Die Frage beim Abmelden ist ein `alert` (zwei Knöpfe immer sichtbar); ein Aktionsblatt zeigte auf dem iPhone kein „Abbrechen“.

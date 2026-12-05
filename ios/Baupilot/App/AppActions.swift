@@ -50,6 +50,8 @@ protocol AppActions: Sendable {
     func setReminder(route: AppRoute, on: Bool, title: String, text: String) async
     /// W18: "Vergessen?" with the entered email; `false` when the request could not be sent (after a hint).
     func requestPasswordReset(email: String) async -> Bool
+    /// S3: the captures not yet sent; the shell asks before a sign-out that would discard them.
+    func pendingCaptures() async -> Int
 }
 
 extension AppActions {
@@ -68,6 +70,7 @@ extension AppActions {
     func changeDocument(_ id: String, tradeId: String?, kind: String?) async {}
     func setReminder(route: AppRoute, on: Bool, title: String, text: String) async {}
     func requestPasswordReset(email: String) async -> Bool { false }
+    func pendingCaptures() async -> Int { 0 }
 
     func passStep(route: AppRoute) async -> Bool {
         await recordStep(route: route, part: nil, status: .ok, values: [:])

@@ -7,6 +7,8 @@ struct AppShell: View {
     @State private var profileToggles: [String: Bool]
     @State private var documentsFilter: Int
     @Environment(\.appActions) private var actions
+    /// M9 S3: the number of unsent captures while the sign-out asks whether to discard them.
+    @State private var unsent: Int?
 
     init(navigation: Binding<AppNavigation>, data: AppData) {
         _navigation = navigation
@@ -34,6 +36,16 @@ struct AppShell: View {
         }
         .ignoresSafeArea()
         .onChange(of: navigation) { _, new in actions.navigationChanged(new) }
+        .alert(
+            AppShellRouting.unsentTitle,
+            isPresented: Binding(get: { unsent != nil }, set: { if !$0 { unsent = nil } })
+        ) {
+            Button(AppShellRouting.unsentConfirm, role: .destructive) { signOut() }
+                .accessibilityIdentifier("signout.discard")
+            Button("Abbrechen", role: .cancel) {}
+        } message: {
+            Text(AppShellRouting.unsent(unsent ?? 0))
+        }
     }
 
     /// The open-defects view draws the tab bar's top border in its own token (IosAbnMaengel.dc.html:56).
@@ -437,12 +449,21 @@ struct AppShell: View {
     private func handle(_ action: ProfileAction) {
         switch action {
         case .signOut:
+            // S3: with unsent captures a system dialog asks first.
             let actions = actions
-            let navigation = $navigation
-            Task { await AppShellRouting.signOut(actions: actions, navigation: navigation) }
+            Task {
+                let pending = await actions.pendingCaptures()
+                if pending > 0 { unsent = pending } else { signOut() }
+            }
         case let .toggle(key, on):
             run { await $0.setPreference(key, on) }
         }
+    }
+
+    private func signOut() {
+        let actions = actions
+        let navigation = $navigation
+        Task { await AppShellRouting.signOut(actions: actions, navigation: navigation) }
     }
 
     private func perform(_ effect: AppShellRouting.Effect, route: AppRoute) {
