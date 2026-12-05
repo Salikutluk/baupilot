@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Baupilot Android – Dokumente nach Gewerk</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#9C4300}a:hover{color:#753400}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; position: relative; box-sizing: border-box; background: {{t.bg}}; color: {{t.text}}; font-family: Roboto, system-ui, sans-serif; overflow: hidden">
+  <header style="height: 64px; margin-top: 32px; padding: 0 4px; display: flex; align-items: center; gap: 4px">
+    <a href="AndDokumente.dc.html" aria-label="Zurück" style="width: 48px; height: 48px; display: flex; align-items: center; justify-content: center; color: {{t.text}}"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"></path></svg></a>
+    <span style="flex: 1; font-size: 22px">Nach Gewerk</span>
+  </header>
+  <p style="margin: 0; padding: 0 16px 8px; font-size: 14px; color: {{t.muted}}">26 Dokumente in 11 Gewerken</p>
+  <sc-for list="{{groups}}" as="g" hint-placeholder-count="3">
+    <section style="display: flex; flex-direction: column; padding: 4px 0; border-top: 1px solid {{t.divider}}">
+      <div style="display: flex; align-items: center; justify-content: space-between; padding: 8px 16px 4px">
+        <h2 style="margin: 0; font-size: 14px; font-weight: 500; color: {{t.primary}}">{{g.title}}</h2>
+        <a href="#" style="font-size: 14px; font-weight: 500; color: {{t.primary}}; text-decoration: none; min-height: 48px; display: flex; align-items: center; margin: -12px 0">Alle {{g.count}}</a>
+      </div>
+      <sc-for list="{{g.docs}}" as="r" hint-placeholder-count="2">
+        <div style="display: flex; align-items: center; gap: 16px; min-height: 64px; padding: 8px 16px; box-sizing: border-box">
+          <div style="width: 40px; height: 40px; border-radius: 20px; background: {{t.primaryContainer}}; color: {{t.onPrimaryContainer}}; display: flex; align-items: center; justify-content: center; flex: none">
+            <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6"></path></svg>
+          </div>
+          <div style="flex: 1; display: flex; flex-direction: column; gap: 2px">
+            <span style="font-size: 16px">{{r.title}}</span>
+            <span style="font-size: 14px; color: {{t.muted}}">{{r.meta}}</span>
+          </div>
+        </div>
+      </sc-for>
+    </section>
+  </sc-for>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":false},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const d = this.props.dark ?? false;
+    const t = d
+      ? { bg: '#16130F', text: '#ECE0D8', muted: '#D7C3B8', outline: '#A08D83', outlineVariant: '#52443C', divider: '#3A332E', primary: '#FFB68E', onPrimary: '#532200', primaryContainer: '#753400', onPrimaryContainer: '#FFDBCA', secondaryContainer: '#5C4032', onSecondaryContainer: '#FFDBCA', surfaceContainer: '#231F1B', surfaceContainerHigh: '#2E2925', offTrack: '#38302B', error: '#FFB4AB', okBg: '#1F3A22', okFg: '#A6F0A6', infoBg: '#1E3150', infoFg: '#C7DBFF', warnBg: '#3D3110', warnFg: '#F5D27A' }
+      : { bg: '#FFF8F5', text: '#221A15', muted: '#52443C', outline: '#85736A', outlineVariant: '#D7C3B8', divider: '#E4D7CF', primary: '#9C4300', onPrimary: '#FFFFFF', primaryContainer: '#FFDBCA', onPrimaryContainer: '#331200', secondaryContainer: '#FFDBCA', onSecondaryContainer: '#2B160B', surfaceContainer: '#F7ECE6', surfaceContainerHigh: '#F1E6DF', offTrack: '#F2E3DA', error: '#BA1A1A', okBg: '#D7F5D3', okFg: '#14501C', infoBg: '#DCE6FF', infoFg: '#163C7A', warnBg: '#FCEBC0', warnFg: '#5C3F00' };
+
+    const groups = [
+      { title: 'Estrich', count: '3', docs: [['Angebot Estrichbau Wagner', 'Angebot · 10.12.'], ['Angebot Fließestrich Hahn', 'Angebot · 14.12.']] },
+      { title: 'Fenster & Türen', count: '4', docs: [['2. Abschlagsrechnung', 'Rechnung · 08.12. · offen'], ['Werkvertrag Fensterbau Weber', 'Vertrag · 03.09.']] },
+      { title: 'Elektro', count: '2', docs: [['Werkvertrag Elektro Schmitt', 'Vertrag · 01.12.']] }
+    ];
+    groups.forEach((g) => { g.docs = g.docs.map(([title, meta]) => ({ title, meta })); });
+    return { t, groups };
+  }
+}
+</script>
+</body>
+</html>
