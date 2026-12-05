@@ -1,7 +1,7 @@
 {
   "projectId": "baupilot",
   "projectName": "Baupilot",
-  "endpoint": "https://fra.cloud.appwrite.io/v1",
+  "endpoint": "https://api.mybaupilot.app/v1",
   "settings": {
     "services": {
       "account": true,

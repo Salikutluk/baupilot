@@ -1,26 +1,51 @@
 # Baupilot · Appwrite-Backend
 
-Gemeinsames Backend für die Apps (Android zuerst, iOS kann es mitnutzen). Alles liegt als Code in diesem Ordner. **Nichts davon ist deployt**: Das Deployment braucht Ihre Appwrite-Zugangsdaten und veröffentlicht auf einen externen Dienst, deshalb ist es ein Betreiberschritt (siehe unten).
+Gemeinsames Backend für die Apps (Android zuerst, iOS kann es mitnutzen). Alles liegt als Code in diesem Ordner. Server: selbst gehostetes Appwrite 2.7 (Proxmox-VM) hinter dem Cloudflare Tunnel, Endpunkt `https://api.mybaupilot.app/v1`. Deployt wird über den Workflow **Backend deploy** (`.github/workflows/backend-deploy.yml`, Skript `deploy/deploy.sh`), siehe „Deployment“.
 
 ## Inhalt
 
 | Datei | Zweck |
 |---|---|
-| `appwrite.config.json` | Appwrite-CLI-Konfiguration (CLI 13.3): Endpunkt Frankfurt, Datenbank `baupilot` mit 14 Tabellen, zwei Buckets, drei Teams, E-Mail-Anmeldung, Rechte, vier Functions |
+| `appwrite.config.json` | Appwrite-CLI-Konfiguration (geprüft mit CLI 28.19): Endpunkt `https://api.mybaupilot.app/v1`, Projekt-ID `baupilot`, Datenbank `baupilot` mit 14 Tabellen, zwei Buckets, drei Teams, E-Mail-Anmeldung, Rechte, vier Functions |
 | `functions/deadline-reminders/` | täglich 06:00 UTC: Push „Fristen-Erinnerung“ über Appwrite Messaging (FCM/APNs) |
 | `functions/project-cleanup/` | beim Löschen einer `projects`-Zeile: entfernt alle Zeilen und Dateien des Projekts |
 | `functions/firm-mail/` | bei jeder neuen/geänderten `outgoing`-Zeile: Mangel-Erinnerung, Angebots-Erinnerung oder Auftragsmitteilung als E-Mail an die Firma; idempotent je Zeilen-ID, setzt `sentAt` |
 | `functions/merge-row/` | von den Apps ausgeführt (`{ table, rowId, row }`): vergleicht die Feld-Stempel auf dem Server und schreibt das Ergebnis (R8); prüft Teamrechte wie die Tabellen |
+| `deploy/deploy.sh` | legt das Projekt beim ersten Lauf an und gleicht es bei jedem Lauf ab (siehe „Deployment“) |
 | `sites/reset/` | statische Seite „Neues Passwort“ für den Recovery-Link (`updateRecovery`) |
 | `test/` | `node --test`-Tests für Konfiguration und die reine Logik der Functions |
 
-Tests (ohne Netzwerk, ohne Abhängigkeiten): `cd backend/appwrite && node --test test/`
+Tests (ohne Netzwerk, ohne Abhängigkeiten): `cd backend/appwrite && npm test` (`node --test`; ein Verzeichnis als Argument scheitert ab Node 22).
 
-## Wichtig vor dem ersten Push
+## Deployment
 
-- `projectId` in `appwrite.config.json` ist der **Platzhalter `baupilot`**. Er muss vor dem ersten `appwrite push` durch die echte Projekt-ID ersetzt werden, lokal oder in einem von Ihnen freigegebenen Commit.
-- Die Konfiguration enthält weder `vars` noch Schlüssel oder Geheimnisse und darf keine enthalten. Der Apple-Anbieter (OAuth) und der FCM-Anbieter stehen nicht in der Datei, weil ihre Geheimnisse nicht in Git gehören; beide legen Sie in der Konsole an.
-- Die Functions bekommen ihren API-Schlüssel zur Laufzeit über den dynamischen Schlüssel (`x-appwrite-key`) mit den Bereichen aus der Konfiguration.
+Workflow `.github/workflows/backend-deploy.yml` auf `k3s-runners`: läuft bei jedem Push auf `main`, der `backend/appwrite/**` ändert, und manuell („Run workflow“). Zuerst die Tests, dann `deploy/deploy.sh` (Appwrite-CLI 28.19.0, fest gepinnt). Das Skript ist idempotent:
+
+1. Anmeldung an der Konsole mit dem Betreiberkonto (E-Mail + Passwort; selbst gehostet geht das ohne Browser).
+2. Projekt `baupilot` („Baupilot“) anlegen, falls es fehlt; sonst nichts.
+3. Plattformen anlegen bzw. aktualisieren: Android `de.baupilot` (ID `android`), Apple `de.baupilot.app` (ID `ios`).
+4. `push settings` (Dienste, E-Mail-Anmeldung), `push table`, `push bucket`, `push team`, `push function` (wartet auf die Builds).
+5. Optional Messaging-Anbieter `fcm` und `apns`, wenn die Geheimnisse gesetzt sind.
+
+Gelöscht wird nie etwas (kein `--prune`): Spalten oder Tabellen, die aus der Konfiguration verschwinden, bleiben auf dem Server.
+
+GitHub-Einstellungen (Settings → Secrets and variables → Actions, Umgebung `appwrite-production` wird beim ersten Lauf angelegt):
+
+| Name | Art | Pflicht | Inhalt |
+|---|---|---|---|
+| `APPWRITE_EMAIL` | Secret | ja | E-Mail des Konsolen-Kontos (ohne MFA, sonst scheitert die Anmeldung im CI) |
+| `APPWRITE_PASSWORD` | Secret | ja | Passwort dazu |
+| `APPWRITE_ORGANIZATION_ID` | Variable | nein | Organisation für das neue Projekt; leer = die erste des Kontos |
+| `FCM_SERVICE_ACCOUNT_JSON` | Secret | nein | Firebase-Service-Account-JSON → Anbieter `fcm` |
+| `APNS_AUTH_KEY` | Secret | nein | Inhalt der `.p8`-Datei → Anbieter `apns` |
+| `APNS_AUTH_KEY_ID`, `APNS_TEAM_ID` | Secret | nein | Schlüssel-ID und Team-ID |
+| `APNS_SANDBOX` | Variable | nein | `true` (Vorgabe, Debug-Builds) oder `false` |
+
+Lokal ohne Netzwerk prüfen, welche Befehle laufen würden: `APPWRITE_EMAIL=x APPWRITE_PASSWORD=x DRY_RUN=1 deploy/deploy.sh`.
+
+Die Konfiguration enthält weder `vars` noch Schlüssel oder Geheimnisse und darf keine enthalten. Der Apple-OAuth-Anbieter steht nicht in der Datei; er wird in der Konsole angelegt. Die Functions bekommen ihren API-Schlüssel zur Laufzeit über den dynamischen Schlüssel (`x-appwrite-key`) mit den Bereichen aus der Konfiguration.
+
+Voraussetzungen auf dem Server: Laufzeit `node-22` in `_APP_FUNCTIONS_RUNTIMES` freigeschaltet; für `firm-mail` ein SMTP- oder Mail-Anbieter.
 
 ## Zugriffsmodell
 
@@ -38,15 +63,15 @@ Konsolidiert in `docs/operator-checkliste.md`.
 
 Das braucht Ihre Konten und wird nicht vom Entwicklungsteam ausgeführt.
 
-1. Appwrite-Cloud-Projekt in der **Region Frankfurt** anlegen. Android-Plattform mit Paket `de.baupilot` hinzufügen.
-2. Die Projekt-ID in `backend/appwrite/appwrite.config.json` eintragen (statt `baupilot`). Dann: `cd backend/appwrite && appwrite login && appwrite push settings && appwrite push tables && appwrite push buckets && appwrite push teams && appwrite push functions`.
-3. Firebase-Projekt: Android-App `de.baupilot` hinzufügen. Die vier Werte als `baupilot.fcm.*` in `android/local.properties` eintragen. In der Appwrite-Konsole den Messaging-FCM-Anbieter mit der ID **`fcm`** aus der Service-Account-JSON anlegen.
+1. GitHub-Secrets `APPWRITE_EMAIL` und `APPWRITE_PASSWORD` setzen (siehe „Deployment“).
+2. Workflow **Backend deploy** ausführen. Er legt das Projekt `baupilot` mit beiden Plattformen an und pusht Einstellungen, Tabellen, Buckets, Teams und Functions.
+3. Firebase-Projekt: Android-App `de.baupilot` hinzufügen. Die vier Werte als `baupilot.fcm.*` in `android/local.properties` eintragen. Die Service-Account-JSON als Secret `FCM_SERVICE_ACCOUNT_JSON` hinterlegen; der nächste Deploy legt den Anbieter **`fcm`** an.
 4. Apple-OAuth-Anbieter (gemeinsam mit iOS): Zugangsdaten in der Konsole eintragen. iOS nutzt das Rückruf-Schema `appwrite-callback-<projectId>`.
 5. Testnutzer den Teams `bauherr`, `architekt` oder `handwerker` hinzufügen.
 6. `baupilot.appwrite.projectId` in `android/local.properties` setzen, dann den Debug-Build auf `Medium_Phone_API_36.1` oder einem Gerät installieren.
 7. **Flugmodus-Test (A2):** online anmelden; Flugmodus an; auf dem Fensterschritt F8 „In Ordnung“ mit Foto und eine Messung speichern; App beenden; Flugmodus aus. Binnen weniger Minuten erscheinen die Zeilen in `steps` und `photos` und die Datei im Bucket in der Konsole, und die Outbox ist leer (`adb shell run-as de.baupilot sqlite3 databases/baupilot.db 'select count(*) from outbox'`).
 8. **Lösch-Test (A3b):** `deleteProject` über einen reinen Debug-Pfad auslösen (optional ein `adb shell am broadcast`-Empfänger in `src/debug`) oder die `projects`-Zeile in der Konsole löschen. Danach sind alle Zeilen des Projekts und alle Dateien unter `<projectId>/` in beiden Buckets weg.
-9. **iOS (APNs):** iOS-Plattform mit der Bundle-ID `de.baupilot.app` hinzufügen. In der Konsole den Messaging-APNs-Anbieter mit der ID **`apns`** anlegen: `.p8`-Schlüssel, Team-ID, Bundle-ID `de.baupilot.app`, für Debug-Builds im Sandbox-Modus. `deadline-reminders` bleibt unverändert: Der Push adressiert nur Nutzer (`users`), daher erreicht er FCM- und APNs-Ziele.
+9. **iOS (APNs):** Die iOS-Plattform `de.baupilot.app` legt der Deploy an. Für den Anbieter **`apns`** die Secrets `APNS_AUTH_KEY` (`.p8`-Inhalt), `APNS_AUTH_KEY_ID`, `APNS_TEAM_ID` setzen (Sandbox ist Vorgabe) und den Deploy erneut ausführen. `deadline-reminders` bleibt unverändert: Der Push adressiert nur Nutzer (`users`), daher erreicht er FCM- und APNs-Ziele.
 10. **iOS-Pushtest:** im Simulator mit `xcrun simctl push booted de.baupilot.app payload.apns` (Nutzlast mit `target: "defects"` und `projectId`); auf einem Gerät `deadline-reminders` manuell ausführen.
 11. `deadline-reminders` einmal manuell in der Konsole ausführen. Die Benachrichtigung kommt auf dem Gerät an; ein Tipp darauf öffnet die Mängelansicht.
 
@@ -56,7 +81,7 @@ Das braucht Ihre Konten und wird nicht vom Entwicklungsteam ausgeführt.
 - Nutzer-Prefs der Benachrichtigungs-Schalter (W2): `notifyDeadlines` („Fristen & Termine“), `notifyDocuments` („Neue Dokumente“), `weeklyDigest` („Wochenrückblick“). `deadline-reminders` lässt Mitglieder mit `notifyDeadlines: false` aus; fehlende Prefs gelten als an.
 - `merge-row`: gleiche Regel wie die Apps (höherer Stempel `(at, by)` gewinnt, bei gleichem Stempel der größere kanonische JSON-Wert, `deleted` ist ein Feld). Gleichstand mit verschiedenem Wert vergleicht der Server die gespeicherte Form (JSON-Spalten als Text); das betrifft nur dasselbe Gerät mit derselben Millisekunde.
 
-- Spaltentypen nach CLI 13.3: Text und JSON-Zeichenketten sind `varchar` mit Größe, große Nutzlasten (`stamps`, `detail`, `viewer`, `strokes`, `contentJson`) sind `longtext`. `required: true` verlangt in der CLI ausdrücklich `default: null`.
+- Spaltentypen (Format seit CLI 13.3, mit CLI 28.19 geprüft): Text und JSON-Zeichenketten sind `varchar` mit Größe, große Nutzlasten (`stamps`, `detail`, `viewer`, `strokes`, `contentJson`) sind `longtext`. `required: true` verlangt in der CLI ausdrücklich `default: null`.
 - Jede Tabelle hat den Index `idx_projectId`; `steps` und `members` zusätzlich einen eindeutigen Index auf (`projectId`, `stepKey`) bzw. (`projectId`, `userId`).
 - `project-cleanup` hört auf das Ereignis `databases.baupilot.tables.projects.rows.*.delete` (TablesDB-Ereignisformat von Appwrite 1.8); der Konfigurationstest hält die Zeichenkette fest.
 - Der Zeitplan `0 6 * * *` gilt in UTC (07:00 bzw. 08:00 Uhr in Berlin). Das „heute“ der Function wird in `Europe/Berlin` berechnet.
