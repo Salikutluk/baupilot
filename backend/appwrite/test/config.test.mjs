@@ -17,9 +17,10 @@ const column = (t, key) => t.columns.find((c) => c.key === key);
 const perms = (t) => [...t.$permissions].sort();
 const team = (right, ...ids) => ids.map((id) => `${right}("team:${id}")`);
 
-test('endpoint is the Frankfurt region and the project id a placeholder', () => {
-  assert.equal(new URL(config.endpoint).host, 'fra.cloud.appwrite.io');
-  assert.equal(config.endpoint, 'https://fra.cloud.appwrite.io/v1');
+test('endpoint is the self-hosted server behind the Cloudflare Tunnel and the project id is fixed', () => {
+  assert.equal(new URL(config.endpoint).host, 'api.mybaupilot.app');
+  assert.equal(config.endpoint, 'https://api.mybaupilot.app/v1');
+  // The deploy pipeline (deploy/deploy.sh) creates the project with exactly this id.
   assert.equal(config.projectId, 'baupilot');
 });
 

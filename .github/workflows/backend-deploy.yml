@@ -1,0 +1,64 @@
+name: Backend deploy
+
+# Creates (first run) and updates the Appwrite project on the self-hosted server behind the
+# Cloudflare Tunnel (https://api.mybaupilot.app/v1) from backend/appwrite/appwrite.config.json.
+# Script: backend/appwrite/deploy/deploy.sh. Secrets live only in GitHub (Settings → Secrets and variables → Actions).
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'backend/appwrite/**'
+      - '.github/workflows/backend-deploy.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Never run two deploys against the same server at once; a newer push waits for the running one.
+concurrency:
+  group: backend-deploy
+  cancel-in-progress: false
+
+jobs:
+  test:
+    runs-on: k3s-runners
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Backend unit tests (config + function logic)
+        run: cd backend/appwrite && npm test
+
+  deploy:
+    needs: test
+    runs-on: k3s-runners
+    # Optional protection rules (required reviewers, branch filter) can be added to this environment in the repo settings.
+    environment: appwrite-production
+    env:
+      # Pinned so a CLI release can't change what a deploy does. Bump deliberately.
+      APPWRITE_CLI_VERSION: 28.19.0
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Install Appwrite CLI
+        run: npm install --global "appwrite-cli@${APPWRITE_CLI_VERSION}" && appwrite --version
+      - name: Check the server is reachable
+        run: curl --fail --silent --show-error --max-time 20 https://api.mybaupilot.app/v1/health/version
+      - name: Deploy
+        env:
+          APPWRITE_EMAIL: ${{ secrets.APPWRITE_EMAIL }}
+          APPWRITE_PASSWORD: ${{ secrets.APPWRITE_PASSWORD }}
+          APPWRITE_ORGANIZATION_ID: ${{ vars.APPWRITE_ORGANIZATION_ID }}
+          FCM_SERVICE_ACCOUNT_JSON: ${{ secrets.FCM_SERVICE_ACCOUNT_JSON }}
+          APNS_AUTH_KEY: ${{ secrets.APNS_AUTH_KEY }}
+          APNS_AUTH_KEY_ID: ${{ secrets.APNS_AUTH_KEY_ID }}
+          APNS_TEAM_ID: ${{ secrets.APNS_TEAM_ID }}
+          APNS_SANDBOX: ${{ vars.APNS_SANDBOX || 'true' }}
+        run: backend/appwrite/deploy/deploy.sh
+      - name: Sign out
+        if: always()
+        run: appwrite logout --force || true

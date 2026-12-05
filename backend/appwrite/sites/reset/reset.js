@@ -1,8 +1,8 @@
 // Password reset page (M9 W18): Appwrite's recovery mail links here with `?userId=…&secret=…`; the form sets the new
 // password with `PUT /account/recovery` (Account.updateRecovery). Plain module, no build step, testable in Node.
 
-export const ENDPOINT = 'https://fra.cloud.appwrite.io/v1';
-// Operator: the Appwrite project id, like `projectId` in appwrite.config.json.
+export const ENDPOINT = 'https://api.mybaupilot.app/v1';
+// The Appwrite project id, the same as `projectId` in appwrite.config.json (created by the deploy pipeline).
 export const PROJECT_ID = 'baupilot';
 export const MIN_LENGTH = 8;
 

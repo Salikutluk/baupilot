@@ -5,7 +5,7 @@ import { ENDPOINT, PROJECT_ID, parseRecovery, submitRecovery, validate } from '.
 
 const config = JSON.parse(readFileSync(new URL('../appwrite.config.json', import.meta.url), 'utf8'));
 
-test('the page talks to the configured Frankfurt project', () => {
+test('the page talks to the configured self-hosted project', () => {
   assert.equal(ENDPOINT, config.endpoint);
   assert.equal(PROJECT_ID, config.projectId);
 });
@@ -27,7 +27,7 @@ test('submitRecovery sends updateRecovery and maps the answers', async () => {
   const fetchOk = async (url, init) => { calls.push({ url, init }); return { ok: true, status: 200 }; };
   const ok = await submitRecovery(fetchOk, { userId: 'u1', secret: 's3' }, 'langes-pw-1');
   assert.equal(ok.ok, true);
-  assert.equal(calls[0].url, 'https://fra.cloud.appwrite.io/v1/account/recovery');
+  assert.equal(calls[0].url, 'https://api.mybaupilot.app/v1/account/recovery');
   assert.equal(calls[0].init.method, 'PUT');
   assert.equal(calls[0].init.headers['X-Appwrite-Project'], 'baupilot');
   assert.deepEqual(JSON.parse(calls[0].init.body), { userId: 'u1', secret: 's3', password: 'langes-pw-1' });

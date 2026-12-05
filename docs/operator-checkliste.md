@@ -14,12 +14,12 @@ D24 (Android) und D6 (iOS) sind **kein** Operator-Schritt mehr (übernommen, `do
 | 2 | Den CI-Lauf von `.github/workflows/ci.yml` beobachten (Jobs `scripts`, `ios`, `android`). Erwartet: `scripts` grün; `ios` mit den bekannten 68 roten `ScreenSnapshotTests`; `android` ohne roten Snapshot. | `.github/workflows/ci.yml`, `docs/m0-offene-punkte.md` | M0 CI |
 | 3 | Beim ersten CI-Vergleich M0 Punkt 10 beachten (Intel- gegen arm64-Rendering): kleine Pixelabweichungen können von der Runner-Architektur kommen. | `docs/m0-offene-punkte.md` Punkt 10 | M0 Punkt 10 |
 
-## Backend (Appwrite Frankfurt)
+## Backend (Appwrite selbst gehostet, `https://api.mybaupilot.app/v1`)
 
 | # | Schritt | Quelle | Schließt |
 |---|---|---|---|
-| 4 | Appwrite-Cloud-Projekt in der **Region Frankfurt** anlegen. Android-Plattform mit Paket `de.baupilot` und iOS-Plattform mit Bundle-ID `de.baupilot.app` hinzufügen. | `docs/m8-android-offene-punkte.md:171`, `docs/m8-ios-offene-punkte.md:162`, `backend/appwrite/README.md:35,43` | A3a |
-| 5 | Die Projekt-ID in `backend/appwrite/appwrite.config.json` eintragen (statt `baupilot`). Dann: `cd backend/appwrite && appwrite login && appwrite push settings && appwrite push tables && appwrite push buckets && appwrite push teams && appwrite push functions`. | `docs/m8-android-offene-punkte.md:172`, `backend/appwrite/README.md:36` | A3a, T1 |
+| 4 | GitHub-Secrets `APPWRITE_EMAIL` und `APPWRITE_PASSWORD` (Konsolen-Konto ohne MFA) setzen; optional Variable `APPWRITE_ORGANIZATION_ID`. Details: `backend/appwrite/README.md` „Deployment“. | `docs/m8-android-offene-punkte.md:171`, `docs/m8-ios-offene-punkte.md:162`, `backend/appwrite/README.md:35,43` | A3a |
+| 5 | Workflow **Backend deploy** (`.github/workflows/backend-deploy.yml`) ausführen: legt das Projekt `baupilot` mit Android- (`de.baupilot`) und iOS-Plattform (`de.baupilot.app`) an und pusht Einstellungen, Tabellen, Buckets, Teams und Functions. Danach läuft er bei jedem Push auf `main` unter `backend/appwrite/`. | `docs/m8-android-offene-punkte.md:172`, `backend/appwrite/README.md:36` | A3a, T1 |
 | 6 | Apple-OAuth-Anbieter in der Konsole eintragen (gemeinsam für beide Plattformen); das iOS-Rückruf-Schema `appwrite-callback-<projectId>` zulassen. | `docs/m8-android-offene-punkte.md:174`, `docs/m8-ios-offene-punkte.md:164`, `backend/appwrite/README.md:38` | T1 |
 | 7 | Testnutzer den Teams `bauherr`, `architekt` oder `handwerker` hinzufügen. | `docs/m8-android-offene-punkte.md:175`, `backend/appwrite/README.md:39` | A2, A3b |
 | 8 | `deadline-reminders` einmal manuell in der Konsole ausführen; die Benachrichtigung kommt auf dem Gerät an, ein Tipp darauf öffnet die Mängelansicht. (Der Push adressiert nur Nutzer, daher erreicht er FCM- und APNs-Ziele; die Function bleibt unverändert.) | `docs/m8-android-offene-punkte.md:183`, `docs/m8-ios-offene-punkte.md:167`, `backend/appwrite/README.md:45` | T5 |
@@ -28,7 +28,7 @@ D24 (Android) und D6 (iOS) sind **kein** Operator-Schritt mehr (übernommen, `do
 
 | # | Schritt | Quelle | Schließt |
 |---|---|---|---|
-| 9 | Firebase-Projekt: Android-App `de.baupilot` hinzufügen. Die vier Werte als `baupilot.fcm.applicationId`, `.apiKey`, `.projectId`, `.senderId` in `android/local.properties` eintragen (nicht committen). In der Appwrite-Konsole den Messaging-FCM-Anbieter mit der ID **`fcm`** aus der Service-Account-JSON anlegen. | `docs/m8-android-offene-punkte.md:173`, `backend/appwrite/README.md:37` | T5 |
+| 9 | Firebase-Projekt: Android-App `de.baupilot` hinzufügen. Die vier Werte als `baupilot.fcm.applicationId`, `.apiKey`, `.projectId`, `.senderId` in `android/local.properties` eintragen (nicht committen). Die Service-Account-JSON als GitHub-Secret `FCM_SERVICE_ACCOUNT_JSON` setzen; der nächste Deploy legt den Anbieter **`fcm`** an. | `docs/m8-android-offene-punkte.md:173`, `backend/appwrite/README.md:37` | T5 |
 | 10 | `baupilot.appwrite.projectId` in `android/local.properties` setzen; den Debug-Build auf `Medium_Phone_API_36.1` oder einem Gerät installieren. | `docs/m8-android-offene-punkte.md:176`, `backend/appwrite/README.md:40` | Voraussetzung für 11, 12 |
 | 11 | **Flugmodus-Test (A2):** online anmelden; Flugmodus an; auf dem Fensterschritt F8 „In Ordnung“ mit Foto und eine Messung speichern; App beenden; Flugmodus aus. Binnen weniger Minuten erscheinen die Zeilen in `steps` und `photos` und die Datei im Bucket, und die Outbox ist leer (`adb shell run-as de.baupilot sqlite3 databases/baupilot.db 'select count(*) from outbox'`). | `docs/m8-android-offene-punkte.md:177`, `backend/appwrite/README.md:41` | A2 |
 | 12 | **Lösch-Ende-zu-Ende (A3b):** `deleteProject` über einen reinen Debug-Pfad auslösen (optional ein `adb shell am broadcast`-Empfänger in `src/debug`) oder die `projects`-Zeile in der Konsole löschen. Danach sind alle Zeilen des Projekts und alle Dateien unter `<projectId>/` in beiden Buckets weg. | `docs/m8-android-offene-punkte.md:184`, `backend/appwrite/README.md:42` | A3b |
@@ -37,7 +37,7 @@ D24 (Android) und D6 (iOS) sind **kein** Operator-Schritt mehr (übernommen, `do
 
 | # | Schritt | Quelle | Schließt |
 |---|---|---|---|
-| 13 | APNs-Anbieter mit der ID **`apns`** in der Konsole anlegen: `.p8`-Schlüssel, Schlüssel-ID, Team-ID, Bundle-ID `de.baupilot.app`; Sandbox für Debug-Builds. | `docs/m8-ios-offene-punkte.md:163`, `backend/appwrite/README.md:43` | T5 |
+| 13 | APNs-Anbieter **`apns`**: GitHub-Secrets `APNS_AUTH_KEY` (`.p8`-Inhalt), `APNS_AUTH_KEY_ID`, `APNS_TEAM_ID` setzen (Sandbox ist Vorgabe, Variable `APNS_SANDBOX=false` für Produktion), dann den Deploy erneut ausführen. | `docs/m8-ios-offene-punkte.md:163`, `backend/appwrite/README.md:43` | T5 |
 | 14 | In `ios/Config/Local.xcconfig` `BAUPILOT_APPWRITE_PROJECT_ID`, `BAUPILOT_APNS_PROVIDER_ID` und `DEVELOPMENT_TEAM` setzen; die Push-Capability für die App-ID aktivieren. | `docs/m8-ios-offene-punkte.md:165` | Voraussetzung für 15 bis 17 |
 | 15 | **Gerätetest A2:** einen Schritt und ein Foto im Flugmodus erfassen; Flugmodus aus; die Zeilen und die Datei in der Konsole prüfen. | `docs/m8-ios-offene-punkte.md:166` | A2 |
 | 16 | **Lösch-Ende-zu-Ende A3b:** das Projekt als `bauherr` löschen; die Zeilen und die Bucket-Dateien sind weg, das zweite Gerät bereinigt. | `docs/m8-ios-offene-punkte.md:167` | A3b |
@@ -55,9 +55,9 @@ D24 (Android) und D6 (iOS) sind **kein** Operator-Schritt mehr (übernommen, `do
 
 | # | Schritt | Quelle | Schließt |
 |---|---|---|---|
-| 21 | Backend neu pushen: `cd backend/appwrite && appwrite push tables && appwrite push functions` (neue Spalten in `defects`, `offers`, `notifications`; neue Tabellen `firms`, `outgoing`; Functions `firm-mail`, `merge-row`; `deadline-reminders` liest die Nutzer-Prefs). | `docs/m9-android-offene-punkte.md` (PR 2) | M9 Backend |
+| 21 | Backend neu pushen: erledigt der Workflow **Backend deploy** bei jedem Push auf `main` (neue Spalten in `defects`, `offers`, `notifications`; neue Tabellen `firms`, `outgoing`; Functions `firm-mail`, `merge-row`; `deadline-reminders` liest die Nutzer-Prefs). | `docs/m9-android-offene-punkte.md` (PR 2) | M9 Backend |
 | 22 | E-Mail-Versand: in der Konsole einen Messaging-SMTP-Anbieter (oder Mailgun/Sendgrid) anlegen. `firm-mail` legt je Firma einen reinen Mail-Nutzer `firm-…` an und schreibt an ihn. Die Firmen-Adressen in `firms` pflegen (Fixture: `…@example.com`, nicht zustellbar). | `backend/appwrite/README.md` | W5, W7 |
-| 23 | Reset-Seite: `backend/appwrite/sites/reset/` als statische Appwrite Site deployen; `PROJECT_ID` in `reset.js` wie in Schritt 2 setzen; die Site-Domain als Web-Plattform des Projekts zulassen und die URL (`https://<site>/`) den Apps als Recovery-URL eintragen. | `backend/appwrite/README.md` | W18 |
+| 23 | Reset-Seite: `backend/appwrite/sites/reset/` als statische Appwrite Site deployen; `PROJECT_ID` in `reset.js` ist `baupilot`; die Site-Domain als Web-Plattform des Projekts zulassen und die URL (`https://<site>/`) den Apps als Recovery-URL eintragen. | `backend/appwrite/README.md` | W18 |
 | 24 | **Test „Erinnern“:** im Testprojekt eine Firma mit echter Adresse anlegen, in der App „Erinnern“ tippen; die E-Mail kommt an, die `outgoing`-Zeile trägt `sentAt`. | `docs/milestones/M9-android.md` (Abnahme) | M9 AC5 |
 
 ## Erledigt-Protokoll
