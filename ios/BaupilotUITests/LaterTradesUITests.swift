@@ -154,22 +154,14 @@ final class LaterTradesUITests: XCTestCase {
         openTradeFromHome("tiles")
         tapRow("overview.row.1.0")
         expectScreen("screen.inspection.tiles.room.bath")
-        // I11 (kept): a tap on a tile does nothing. D8: the grid is one element, so the tile is hit by coordinate.
-        let grid = element("tiles.grid").firstMatch
-        XCTAssertTrue(grid.waitForExistence(timeout: 5))
-        if !app.frame.contains(grid.frame) { app.swipeUpAndSettle(grid) }
-        let valueBefore = grid.value as? String
-        XCTAssertFalse(valueBefore?.isEmpty ?? true, "the tile grid must report a value")
-        let tileWidth = (grid.frame.width - 2 * 8 - 7 * 4) / 8
-        let column: CGFloat = 2
-        let centre = CGVector(
-            dx: (8 + column * (tileWidth + 4) + tileWidth / 2) / grid.frame.width,
-            dy: (8 + 44 / 2) / grid.frame.height)
-        grid.coordinate(withNormalizedOffset: centre).tap()
+        // M9 W13: with live actions each tile is a toggle; a tap marks it „hohl“ and stays on the screen.
+        let tile = element("tiles.tile.tile-5").firstMatch
+        XCTAssertTrue(tile.waitForExistence(timeout: 5))
+        if !tile.isHittable { app.swipeUpAndSettle(tile) }
+        tile.tap()
         expectScreen("screen.inspection.tiles.room.bath")
+        XCTAssertTrue(app.staticTexts["3 Fliesen klingen hohl"].waitForExistence(timeout: 5))
         XCTAssertFalse(element("screen.defect.new").exists)
-        XCTAssertEqual(grid.value as? String, valueBefore)
-        XCTAssertFalse(element("tiles.tile.tile-3").exists)
         back(to: "screen.inspection.tiles")
         back(to: "screen.inspections")
 

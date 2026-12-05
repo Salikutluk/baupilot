@@ -28,6 +28,7 @@ targets:
         NSCameraUsageDescription: Fotos zu Prüfschritten und Mängeln aufnehmen.
         BaupilotAppwriteProjectId: $(BAUPILOT_APPWRITE_PROJECT_ID)
         BaupilotApnsProviderId: $(BAUPILOT_APNS_PROVIDER_ID)
+        BaupilotAppwriteResetUrl: $(BAUPILOT_APPWRITE_RESET_URL)
         BGTaskSchedulerPermittedIdentifiers:
           - de.baupilot.sync
         UIBackgroundModes:

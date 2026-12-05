@@ -78,6 +78,11 @@ final class AppwriteAuth: AuthGateway {
         _ = try await request("PATCH", "/account/prefs", json: .object(["prefs": .object(current)]))
     }
 
+    func createRecovery(email: String, url: URL) async throws {
+        _ = try await request(
+            "POST", "/account/recovery", json: .object(["email": .string(email), "url": .string(url.absoluteString)]))
+    }
+
     func cachedUser() async -> AuthUser? {
         guard let id = await state.state(StateKey.cachedUser) else { return nil }
         let role = await state.state(StateKey.cachedRole).flatMap(Role.init(rawValue:))

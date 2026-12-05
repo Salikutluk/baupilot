@@ -2,6 +2,7 @@ import Foundation
 import Observation
 import OSLog
 import UIKit
+import UserNotifications
 
 /// What `RootActions` needs of the sync scheduler. `SyncScheduler` conforms; tests inject a fake.
 protocol SyncTriggering: Sendable {
@@ -52,6 +53,10 @@ final class RootActions: AppActions {
     @ObservationIgnored var openURL: @MainActor (URL) async -> Bool = { await UIApplication.shared.open($0) }
     /// M9 W9/W10: the PDFs of documents and protocols; set by `AppServices`.
     @ObservationIgnored var pdfs: PdfCache?
+    /// M9 W18: the reset page the recovery mail links to; `nil` in a build without it.
+    @ObservationIgnored var resetURL: URL?
+    /// M9 W3: plans (a date) or removes (`nil`) the yearly smoke detector reminder. Tests replace it.
+    @ObservationIgnored var scheduleReminder: @MainActor (Date?, String, String) async -> Void = RootActions.systemReminder
     /// M9 W9: the system share sheet for a file. Tests replace it.
     @ObservationIgnored var share: @MainActor (URL, String) -> Void = RootActions.systemShare
 
@@ -450,6 +455,60 @@ final class RootActions: AppActions {
         } catch {
             fail("updateDocument", error)
         }
+    }
+
+    func setReminder(route: AppRoute, on: Bool, title: String, text: String) async {
+        await recordStep(route: route, part: nil, status: nil, values: ["reminder": .bool(on)])
+        await scheduleReminder(on ? Self.reminderDate(after: clock()) : nil, title, text)
+    }
+
+    /// W3: one year after today (F1), 09:00 in Berlin.
+    static func reminderDate(after now: Date) -> Date? {
+        var berlin = Calendar(identifier: .gregorian)
+        berlin.timeZone = TimeZone(identifier: "Europe/Berlin") ?? .gmt
+        guard let nextYear = berlin.date(byAdding: .year, value: 1, to: now) else { return nil }
+        return berlin.date(bySettingHour: 9, minute: 0, second: 0, of: nextYear)
+    }
+
+    static let reminderId = "smoke-reminder"
+
+    /// The local notification; asks for the permission first when it was never asked.
+    private static func systemReminder(_ date: Date?, _ title: String, _ text: String) async {
+        let center = UNUserNotificationCenter.current()
+        center.removePendingNotificationRequests(withIdentifiers: [reminderId])
+        guard let date else { return }
+        _ = try? await center.requestAuthorization(options: [.alert, .sound])
+        let content = UNMutableNotificationContent()
+        content.title = title
+        content.body = text
+        var berlin = Calendar(identifier: .gregorian)
+        berlin.timeZone = TimeZone(identifier: "Europe/Berlin") ?? .gmt
+        let parts = berlin.dateComponents(in: berlin.timeZone, from: date)
+        let trigger = UNCalendarNotificationTrigger(
+            dateMatching: DateComponents(
+                calendar: berlin, timeZone: berlin.timeZone, year: parts.year, month: parts.month, day: parts.day,
+                hour: parts.hour, minute: parts.minute),
+            repeats: false)
+        try? await center.add(UNNotificationRequest(identifier: reminderId, content: content, trigger: trigger))
+    }
+
+    func requestPasswordReset(email: String) async -> Bool {
+        guard let resetURL else {
+            alert = .loginNotConfigured
+            return false
+        }
+        do {
+            try await auth.createRecovery(email: email, url: resetURL)
+            // The answer never says whether there is an account for the address.
+            alert = .resetSent
+            return true
+        } catch AuthError.notConfigured {
+            alert = .loginNotConfigured
+        } catch {
+            Self.log.warning("recovery failed: \(String(describing: error), privacy: .public)")
+            alert = .resetFailed
+        }
+        return false
     }
 
     /// The share sheet over the top-most view controller of the key window.

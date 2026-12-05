@@ -61,6 +61,7 @@ enum AppShellRouting {
     static func effect(_ action: PressureAction) -> Effect {
         switch action {
         case let .photo(part): return .photo(part: part)
+        case let .record(values): return .record(part: nil, status: nil, values: values)
         }
     }
 

@@ -6,6 +6,8 @@ import SwiftUI
 /// the open step titles wrap greedily like Chrome (D13).
 enum PressureAction {
     case photo(part: String?)
+    /// M9 W12: the start time (on opening) or the end reading, stored at the step.
+    case record(values: [String: WireJSON])
 }
 
 struct SanDruckScreen: View {
@@ -13,7 +15,8 @@ struct SanDruckScreen: View {
     let backLabel: String
     let onBack: () -> Void
     let onAction: (PressureAction) -> Void
-    @State private var end = ""
+    @State private var end: String
+    @Environment(\.appActions) private var actions
 
     init(
         model: PressureCheckModel, backLabel: String, onBack: @escaping () -> Void,
@@ -23,6 +26,7 @@ struct SanDruckScreen: View {
         self.backLabel = backLabel
         self.onBack = onBack
         self.onAction = onAction
+        _end = State(initialValue: model.endReading ?? "")
     }
 
     private var identifier: String {
@@ -50,35 +54,57 @@ struct SanDruckScreen: View {
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier(identifier)
+        .task {
+            // M9 W12: the first opening starts the test.
+            if actions.live, model.startedAt == nil {
+                onAction(.record(values: ["startedAt": .string(ISO8601DateFormatter().string(from: Date()))]))
+            }
+        }
+    }
+
+    /// M9 W12: with a stored start the ring counts live; otherwise the fixture timer.
+    @ViewBuilder
+    private var currentCard: some View {
+        if let start = model.startedAt {
+            TimelineView(.periodic(from: .now, by: 1)) { context in
+                card(LiveValues.pressureTimer(model.timer, start: start, now: context.date))
+            }
+        } else {
+            card(model.timer)
+        }
     }
 
     /// IosSanDruck:38-79: the current card (gap 14): ring and note, the two reading columns of 152 (gap 10), the photo.
-    private var currentCard: some View {
+    private func card(_ timer: PressureCheckModel.Timer) -> some View {
         CurrentStepCard(number: model.current.n, title: model.current.title, spacing: 14) {
             HStack(spacing: 14) {
                 TimerRing(
-                    text: model.timer.remaining, fraction: model.timer.fraction,
-                    accessibilityLabel: model.timer.accessibilityLabel, fill: Tokens.accent,
+                    text: timer.remaining, fraction: timer.fraction,
+                    accessibilityLabel: timer.accessibilityLabel, fill: Tokens.accent,
                     track: Tokens.track.sanDruck, hole: Tokens.surface, holeDiameter: 56, textWeight: .bold)
                     .accessibilityIdentifier("pressure.timer")
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(model.timer.remainingLabel)
+                    Text(timer.remainingLabel)
                         .interText(15, .semibold)
                         .foregroundStyle(Tokens.text.color)
                     GreedyLabel(
-                        text: model.timer.note, size: 13, weight: .regular, color: Tokens.muted,
+                        text: timer.note, size: 13, weight: .regular, color: Tokens.muted,
                         lineHeight: .factor(1.4))
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
             HStack(alignment: .top, spacing: 10) {
                 ReadingField(
-                    label: model.timer.startLabel, content: .value(model.timer.startValue),
+                    label: timer.startLabel, content: .value(timer.startValue),
                     identifier: "pressure.start")
                 ReadingField(
-                    label: model.timer.endLabel,
-                    content: .input(text: $end, placeholder: model.timer.endPlaceholder),
+                    label: timer.endLabel,
+                    content: .input(text: $end, placeholder: timer.endPlaceholder),
                     identifier: "pressure.end")
+                    .onSubmit {
+                        // M9 W12: the end reading is stored when the entry is done.
+                        if actions.live { onAction(.record(values: ["endBar": .string(end)])) }
+                    }
             }
             PhotoButton.wide(model.photoLabel, action: { onAction(.photo(part: "pressure")) })
                 .accessibilityIdentifier("pressure.photo")

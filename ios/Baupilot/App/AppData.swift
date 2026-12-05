@@ -506,7 +506,9 @@ struct AppData: Sendable {
             notifications: try notificationsModel(notificationGroups),
             inspections: inspectionsModel,
             defectsBoard: defectsBoard,
-            inspectionElements: [elements.tradeId: elements],
+            inspectionElements: [elements.tradeId: LiveStatus.floorMore(
+                elements, okLabel: okLabel, defectLabel: try statusLabel("defect", in: overview.statusLabels),
+                openLabel: openLabel)],
             inspectionSteps: stepScreens,
             defectForm: form,
             signOffs: [signOff.inspectionId: signOff],
@@ -517,17 +519,17 @@ struct AppData: Sendable {
             measureChecks: early.measure,
             roomChecks: early.room,
             panelChecks: early.panel,
-            smokeChecks: early.smoke,
+            smokeChecks: LiveValues.apply(early.smoke, steps, LiveValues.smoke),
             tradeOverviews: later.overviews.mapValues {
                 LiveStatus.overview($0, steps: steps, tone: ScreenCopy.TradeOverview.tone(statusLabel:))
             },
             slopeChecks: later.slope,
-            pressureChecks: later.pressure,
+            pressureChecks: LiveValues.apply(later.pressure, steps, LiveValues.pressure),
             flatnessChecks: later.flatness,
-            readinessChecks: later.readiness,
+            readinessChecks: LiveValues.apply(later.readiness, steps, LiveValues.readiness),
             objectChecks: later.object,
-            tileChecks: later.tile,
-            paintChecks: later.paint)
+            tileChecks: LiveValues.apply(later.tile, steps, LiveValues.tiles),
+            paintChecks: LiveValues.apply(later.paint, steps, LiveValues.paint))
     }
 
     // MARK: - M4 inspection models
@@ -1327,7 +1329,9 @@ struct AppData: Sendable {
             cm: ReadinessCheckModel.Cm(
                 title: dto.cmTitle, tag: dto.cmTag, text: dto.cmText,
                 rows: dto.cm.map { ReadinessCheckModel.CmRow(label: $0.label, meta: $0.meta, done: $0.done) },
-                note: dto.cmNote))
+                note: dto.cmNote),
+            recordedDays: heating.recordedDays,
+            nextDay: heating.recordedDays + 1)
     }
 
     private nonisolated static func tileModel(

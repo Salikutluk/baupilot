@@ -36,6 +36,7 @@ private final class SessionBridgingAuth: AuthGateway {
     func cachedUser() async -> AuthUser? { await inner.cachedUser() }
 
     func updatePrefs(_ prefs: [String: Bool]) async throws { try await inner.updatePrefs(prefs) }
+    func createRecovery(email: String, url: URL) async throws { try await inner.createRecovery(email: email, url: url) }
 
     private func remember(_ user: AuthUser) -> AuthUser {
         session.set(userId: user.id, role: user.role?.rawValue)
@@ -238,12 +239,15 @@ final class AppServices {
         let rootActions = RootActions(
             auth: SessionBridgingAuth(inner: selected, session: session), capture: capture, sync: scheduler,
             push: push, photos: photoSource, documents: documentSource, haptics: SystemHaptics(), files: files,
-            clock: { Date() }, presenter: WebAuthPresenter(anchor: keyWindow),
+            clock: clock, presenter: WebAuthPresenter(anchor: keyWindow),
             project: { try await repository.project() },
             requeueParked: { try await store.requeueParked() },
             registerForPush: configured ? registerForPush : nil)
         rootActions.repository = repository
         rootActions.pdfs = PdfCache(store: store, files: files, remote: gateway)
+        rootActions.resetURL = config.resetURL
+        // M9 W3: the UI tests' in-memory store plans no notification (no permission prompt in the run).
+        if inMemory { rootActions.scheduleReminder = { _, _, _ in } }
 
         let reminder = AppDelegate.pendingReminder
         reminder.isDemo = false

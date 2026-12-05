@@ -434,7 +434,14 @@ extension LocalStore {
             "stepKey": .string(step.stepKey), "tradeId": .string(step.tradeId), "capturedAt": .string(step.capturedAt),
         ]
         if let status = step.status { changes["status"] = .string(status.rawValue) }
-        if !step.values.isEmpty { changes["values"] = .object(step.values) }
+        if !step.values.isEmpty {
+            // M9: values are merged key by key, so one input (W12 end reading) keeps the others (start time).
+            var merged: [String: WireJSON] = [:]
+            if let stored = try recordEntity(table: .steps, id: step.id)?.syncRecord(), !stored.deleted,
+               case let .object(values)? = stored.fields["values"] { merged = values }
+            merged.merge(step.values) { _, new in new }
+            changes["values"] = .object(merged)
+        }
         try putInTransaction(table: .steps, id: step.id, projectId: step.projectId, changes: changes, stamp: step.stamp)
     }
 

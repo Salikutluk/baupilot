@@ -107,13 +107,13 @@ struct PressureCheckModel: Sendable, Equatable {
     }
 
     struct Timer: Sendable, Equatable {
-        let fraction: Double
-        let remaining: String
+        var fraction: Double
+        var remaining: String
         /// `timer.progressLabel`, the accessibility label of the ring.
-        let accessibilityLabel: String
-        let remainingLabel: String
+        var accessibilityLabel: String
+        var remainingLabel: String
         let note: String
-        let startLabel: String
+        var startLabel: String
         let startValue: String
         let endLabel: String
         /// `timer.end.value`: the text of the end field until a value is entered.
@@ -132,9 +132,12 @@ struct PressureCheckModel: Sendable, Equatable {
     let subtitle: String
     let done: [Done]
     let current: Current
-    let timer: Timer
+    var timer: Timer
     let next: [Next]
     let photoLabel: String = ScreenCopy.SanDruck.photoLabel
+    /// M9 W12: the stored start of the test (the timer counts from it) and the stored end reading.
+    var startedAt: Date?
+    var endReading: String?
 }
 
 struct ObjectCheckModel: Sendable, Equatable {
@@ -183,19 +186,19 @@ struct FlatnessCheckModel: Sendable, Equatable {
 
 struct ReadinessCheckModel: Sendable, Equatable {
     struct Bar: Sendable, Equatable {
-        let height: Int
-        let kind: HeatingBarKind
+        var height: Int
+        var kind: HeatingBarKind
     }
 
     struct Chart: Sendable, Equatable {
-        let bars: [Bar]
+        var bars: [Bar]
         let accessibilityLabel: String
         let start: String
         let max: String
         let end: String
         let today: String
         let plan: String
-        let action: String
+        var action: String
     }
 
     struct CmRow: Sendable, Equatable {
@@ -218,8 +221,12 @@ struct ReadinessCheckModel: Sendable, Equatable {
     let cardTitle: String
     let counter: String
     let text: String
-    let chart: Chart
+    var chart: Chart
     let cm: Cm
+    /// M9 W15: the fixture's recorded days, the day "Tag n eintragen" records and the stored readings (day → °C).
+    var recordedDays = 0
+    var nextDay = 0
+    var storedDays: [Int: Int] = [:]
 }
 
 struct TileCheckModel: Sendable, Equatable {
@@ -236,9 +243,9 @@ struct TileCheckModel: Sendable, Equatable {
 
     struct Tile: Sendable, Equatable {
         let id: String
-        let hollow: Bool
-        let label: String?
-        let accessibilityLabel: String
+        var hollow: Bool
+        var label: String?
+        var accessibilityLabel: String
     }
 
     let route: AppRoute
@@ -249,11 +256,11 @@ struct TileCheckModel: Sendable, Equatable {
     let current: Current
     let next: [Next]
     let columns: Int = ScreenCopy.FlBad.columns
-    let tiles: [Tile]
+    var tiles: [Tile]
     let wallLabel: String
     let markHint: String
     let gridAccessibilityLabel: String
-    let result: String
+    var result: String
     let defectLabel: String = ScreenCopy.FlBad.defectLabel
     let noneLabel: String = ScreenCopy.FlBad.noneLabel
     let defectTarget: AppRoute = .newDefect
@@ -268,7 +275,7 @@ struct PaintCheckModel: Sendable, Equatable {
 
     struct Wall: Sendable, Equatable {
         let name: String
-        let state: CheckItemState
+        var state: CheckItemState
     }
 
     struct Next: Sendable, Equatable {
@@ -283,7 +290,7 @@ struct PaintCheckModel: Sendable, Equatable {
     let done: [String]
     let doneSwatch: PaintColor = ScreenCopy.MaRaum.doneSwatch
     let current: Current
-    let walls: [Wall]
+    var walls: [Wall]
     let wallsLabel: String = ScreenCopy.MaRaum.wallsLabel
     let next: [Next]
     let defectLabel: String

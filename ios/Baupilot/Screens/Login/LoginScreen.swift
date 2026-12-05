@@ -11,6 +11,13 @@ struct LoginScreen: View {
 
     @State private var email = ""
     @State private var password = ""
+    @State private var forgetting = false
+    @State private var recoveryEmail = ""
+    @Environment(\.appActions) private var appActions
+
+    /// M9 W18: the recovery prompt; its texts are not in the prototype.
+    static let recoveryTitle = "Passwort vergessen?"
+    static let recoveryHint = "E-Mail"
 
     init(model: LoginModel, onAction: @escaping (LoginAction) -> Void = { _ in }) {
         self.model = model
@@ -87,7 +94,10 @@ struct LoginScreen: View {
                 label: model.passwordLabel, text: $password,
                 placeholder: ScreenCopy.passwordPlaceholder, kind: .password,
                 border: Tokens.border.login,
-                trailingLink: FormField.Link(title: model.forgot, action: nil, identifier: "login.forgot"))
+                trailingLink: FormField.Link(
+                    title: model.forgot,
+                    action: appActions.live ? { recoveryEmail = email; forgetting = true } : nil,
+                    identifier: "login.forgot"))
         }
         .padding(.top, 4)
     }
@@ -140,5 +150,19 @@ struct LoginScreen: View {
         .background(Tokens.bg.color)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("screen.login")
+        .alert(Self.recoveryTitle, isPresented: $forgetting) {
+            TextField(Self.recoveryHint, text: $recoveryEmail)
+                .keyboardType(.emailAddress)
+                .textInputAutocapitalization(.never)
+                .accessibilityIdentifier("login.recovery.email")
+            Button("OK") {
+                let address = recoveryEmail.trimmingCharacters(in: .whitespaces)
+                guard !address.isEmpty else { return }
+                let actions = appActions
+                Task { _ = await actions.requestPasswordReset(email: address) }
+            }
+            .accessibilityIdentifier("login.recovery.send")
+            Button("Abbrechen", role: .cancel) {}
+        }
     }
 }

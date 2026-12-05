@@ -41,11 +41,16 @@ public struct TileGrid: View {
     private let tileHeight: CGFloat
     private let background: ColorToken
     private let accessibilityLabel: String
+    /// M9 W13: with a handler each tile is its own toggle button (`tiles.tile.<id>`); without, the grid stays one
+    /// element without action (M7 D8).
+    private let onToggle: ((String) -> Void)?
 
     public init(
         tiles: [Tile], columns: Int, gap: CGFloat = 4, padding: CGFloat = 8, radius: CGFloat, tileRadius: CGFloat,
-        tileHeight: CGFloat = 44, background: ColorToken, accessibilityLabel: String
+        tileHeight: CGFloat = 44, background: ColorToken, accessibilityLabel: String,
+        onToggle: ((String) -> Void)? = nil
     ) {
+        self.onToggle = onToggle
         self.tiles = tiles
         self.columns = columns
         self.gap = gap
@@ -70,6 +75,21 @@ public struct TileGrid: View {
     }
 
     public var body: some View {
+        if onToggle == nil {
+            grid
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(Text(accessibilityLabel))
+                .accessibilityValue(Text(Self.accessibilityValue(tiles: tiles)))
+                .accessibilityIdentifier("tiles.grid")
+        } else {
+            grid
+                .accessibilityElement(children: .contain)
+                .accessibilityLabel(Text(accessibilityLabel))
+                .accessibilityIdentifier("tiles.grid")
+        }
+    }
+
+    private var grid: some View {
         VStack(spacing: gap) {
             ForEach(rows, id: \.self) { row in
                 HStack(spacing: gap) {
@@ -86,13 +106,22 @@ public struct TileGrid: View {
         .padding(padding)
         .frame(maxWidth: .infinity)
         .background(background.color, in: RoundedRectangle(cornerRadius: radius))
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text(accessibilityLabel))
-        .accessibilityValue(Text(Self.accessibilityValue(tiles: tiles)))
-        .accessibilityIdentifier("tiles.grid")
     }
 
+    @ViewBuilder
     private func tileView(_ tile: Tile) -> some View {
+        if let onToggle {
+            Button { onToggle(tile.id) } label: { tileFace(tile) }
+                .buttonStyle(.plain)
+                .accessibilityLabel(Text(tile.accessibilityLabel))
+                .accessibilityAddTraits(tile.style.border != nil ? .isSelected : [])
+                .accessibilityIdentifier("tiles.tile.\(tile.id)")
+        } else {
+            tileFace(tile)
+        }
+    }
+
+    private func tileFace(_ tile: Tile) -> some View {
         let shape = RoundedRectangle(cornerRadius: tileRadius)
         return Color.clear
             .frame(maxWidth: .infinity)

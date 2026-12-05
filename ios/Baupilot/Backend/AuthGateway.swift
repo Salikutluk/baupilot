@@ -47,10 +47,13 @@ protocol AuthGateway: Sendable {
     func cachedUser() async -> AuthUser?
     /// M9 W2: merges `prefs` into the signed-in user's prefs; a gateway without a backend keeps nothing.
     func updatePrefs(_ prefs: [String: Bool]) async throws
+    /// M9 W18: asks the backend to mail a reset link that opens `url`; a gateway without a backend refuses.
+    func createRecovery(email: String, url: URL) async throws
 }
 
 extension AuthGateway {
     func updatePrefs(_ prefs: [String: Bool]) async throws {}
+    func createRecovery(email: String, url: URL) async throws { throw AuthError.notConfigured }
 }
 
 /// Where the cached user and role are kept: the `cachedUser` and `cachedRole` keys of the state entity (`StateKey`).

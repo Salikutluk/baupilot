@@ -10,6 +10,7 @@ struct ElRauchmelderScreen: View {
     let onBack: () -> Void
     let onAction: (CheckStepAction) -> Void
     @State private var reminderOn: Bool
+    @Environment(\.appActions) private var actions
 
     init(
         model: SmokeCheckModel, backLabel: String, onBack: @escaping () -> Void,
@@ -103,7 +104,13 @@ struct ElRauchmelderScreen: View {
             ToggleRow(
                 title: model.reminder, subtitle: model.battery, isOn: reminderOn,
                 onColor: Tokens.ok.elRauchmelder, accessibilityLabel: model.reminder,
-                action: { reminderOn.toggle() }
+                action: {
+                    reminderOn.toggle()
+                    // M9 W3: stored at the step; on plans the yearly reminder, off removes it.
+                    guard actions.live else { return }
+                    let (actions, route, on, title, text) = (actions, model.route, reminderOn, model.title, model.reminder)
+                    Task { await actions.setReminder(route: route, on: on, title: title, text: text) }
+                }
             )
             .accessibilityIdentifier("smoke.reminder")
         }
