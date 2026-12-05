@@ -176,7 +176,15 @@ final class AppServices {
             log.error("Seeding the store failed: \(String(describing: error), privacy: .public)")
         }
 
-        let repository = LocalRepository(store: store, fixture: fixture)
+        // M9 F1: the probe (DEBUG UI tests) keeps the design day 18.12.2026, 10:00 Berlin, so due texts and late
+        // defects match the fixture whatever the simulator's date.
+        let clock: @Sendable () -> Date
+        if isProbe {
+            clock = { Date(timeIntervalSince1970: 1_797_584_400) }
+        } else {
+            clock = { Date() }
+        }
+        let repository = LocalRepository(store: store, fixture: fixture, clock: clock)
         let stamps = await stampClock(store)
         let configured = config.projectId != nil && !isProbe
         let urlSession = AppwriteHTTP.makeSession()
