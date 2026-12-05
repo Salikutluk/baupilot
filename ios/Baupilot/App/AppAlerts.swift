@@ -21,6 +21,8 @@ enum AppAlert: String, CaseIterable, Sendable {
     case noFile = "Zu diesem Dokument gibt es keine PDF-Datei."
     case noProtocol = "Für dieses Gewerk liegt noch kein unterschriebenes Protokoll vor."
     case downloadFailed = "Die PDF-Datei konnte nicht geladen werden."
+    case resetSent = "Wenn es ein Konto zu dieser E-Mail gibt, kommt gleich ein Link zum Zurücksetzen."
+    case resetFailed = "Der Link konnte nicht angefordert werden."
 
     var text: String { rawValue }
 

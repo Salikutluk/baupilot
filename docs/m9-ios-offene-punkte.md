@@ -94,3 +94,35 @@ Nichts unter `android/`.
 | Nachlauf `-only-testing:` `PlaceholderUITests`, `TouchTargetUITests`, `TradeFlowUITests` | `TEST SUCCEEDED`: 43 UI-Tests, 0 Fehler |
 | `cd scripts && node --test test/` | 148 grün; `link-coverage.json`: `ph.DokViewer.share`, `pdf.share`, `ph.Erd.pdf`, `ph.Zimmerer.pdf`, `ph.DokViewer.fact.<n>` auf iOS als Aktionslinks; Platzhalter nur noch `ph.DokViewer.fact.2` |
 | Neue Tests | `M9DocumentsUITests` (5): W9 Import → Viewer → Teilen, W9 Hinweis ohne Datei, W10 Erd/Zimmerer ohne Protokoll, W11 Gewerk und Typ; `CaptureRepositoryTests` (+4: `updateDocument`, `PdfCache` lokal, Download mit Prüfung, Protokoll des Gewerks) |
+## PR 2c · Aktionen W3, W12–W15, W17, W18, W20
+
+### Entscheidungen
+
+| # | Entscheidung | Begründung |
+|---|---|---|
+| M9i-D21 | Werte am Schritt: `recordStep` mischt `values` Schlüssel für Schlüssel in die gespeicherten (vorher ersetzt). `LiveValues` legt sie als reine Funktionen über die Prüf-Modelle; ohne Werte bleibt jedes Modell gleich dem Fixture. Die Probe-Zeile `step …` nennt die geschriebenen Wert-Schlüssel. | Wie Android M9-D35; W12 speichert Start und Endwert getrennt. |
+| M9i-D22 | W12: beim ersten Öffnen mit `live` wird `startedAt` gespeichert; mit gespeichertem Start zählt der Ring sekündlich (`TimelineView`), Prüfdauer 30 Minuten (`LiveValues.pressureTimer`). Ring, Restzeit, Uhrzeit in „Start (hh:mm)“ und die Ring-Beschriftung ersetzen nur Zahlen und Uhrzeit des Fixture-Texts. Der Endwert wird beim Abschluss der Eingabe gespeichert (`endBar`). | Wie Android M9-D36. |
+| M9i-D23 | W13: `TileGrid` bekommt ein optionales `onToggle`; mit `live` ist jede Fliese ein eigener Knopf (`tiles.tile.<id>`, ausgewählt = hohl), ohne bleibt das Raster ein Element (M7 D8). Gespeichert wird `hollow` (IDs); die Ergebniszeile zählt („1 Fliese klingt hohl“, „3 Fliesen klingen hohl“), die Ortsangabe des Fixtures entfällt, sobald die Auswahl abweicht. Galerie unverändert (Vorgabe `nil`). | Wie Android M9-D37. |
+| M9i-D24 | W14: mit `live` sind die Wandchips Knöpfe und speichern `wall`; die Wand wird „jetzt“, eine erledigte bleibt erledigt. „In Ordnung“ speichert den Schritt (`ok`). | Plan: „`MaRaumScreen.swift` hat `action: nil`“. |
+| M9i-D25 | W15: Systemdialog (`alert` mit Zahlenfeld) mit dem Knopftext als Titel („Tag 6 eintragen“) und Hinweis „Vorlauf in °C“; gespeichert `days` (Tag → °C, mit den schon gespeicherten). Gespeicherte Tage werden als erfasste Balken mit eigener Höhe gezeichnet, der Knopf nennt den nächsten Tag. | Wie Android M9-D39. |
+| M9i-D26 | W3: der Schalter speichert `reminder`; eingeschaltet plant `UNUserNotificationCenter` die lokale Mitteilung ein Jahr nach heute (F1) um 09:00 Berlin (fragt beim ersten Mal nach der Erlaubnis), ausgeschaltet wird sie entfernt. Titel und Text aus dem Fixture. Die Probe plant nichts und protokolliert `reminderAt <Tag>`. `RootActions` nutzt in den Testmodi die Uhr des Entwurfstags (wie M9i-D1a). | Wie Android M9-D40, ohne Exact-Alarm-Sonderfall. |
+| M9i-D27 | W17: „Alle 6“ klappt das Geschoss auf und zeigt dessen übrige Elemente (EG F1–F6, OG F7–F12) mit Status aus dem Fortschritt (`LiveStatus.floorMore`); der Prototyp hat für sie weder Raum noch Typ, die Zeile zeigt die ID. Ein zweiter Tipp klappt zu. | Wie Android M9-D42; iOS hat keine Filter-Chips. |
+| M9i-D28 | W18: Systemdialog „Passwort vergessen?“ mit E-Mail-Feld, dann `POST /account/recovery` mit der URL der Reset-Seite aus `BAUPILOT_APPWRITE_RESET_URL` (Info.plist `BaupilotAppwriteResetUrl`). Ohne URL oder Backend: „Backend nicht eingerichtet.“; sonst „Wenn es ein Konto zu dieser E-Mail gibt, kommt gleich ein Link zum Zurücksetzen.“ bzw. „Der Link konnte nicht angefordert werden.“ | Wie Android M9-D43. |
+| M9i-D29 | W20: die Angebotszeilen nutzen den Weg aus W9 (Viewer, sonst Datei). Hahn und Lorenz haben im Fixture weder Viewer noch Datei und bleiben ohne Aktion (`trade.offer.offer-hahn` bleibt iOS-Platzhalter). Der Weg ist derselbe wie in den Dokumentzeilen (`documentTarget`), belegt durch `M9DocumentsUITests.testW9AnImportedPdfOpensInTheViewerAndShares`. | „sobald das Fixture sie verknüpft“. |
+
+### Offene Punkte
+
+- **P6 (W3):** ein Tipp auf die Erinnerung öffnet nur die App, nicht die Rauchwarnmelder-Prüfung.
+- **P7 (W18):** ohne deployte Reset-Seite und `BAUPILOT_APPWRITE_RESET_URL` zeigt der Dialog nur den Hinweis (Operator).
+- **P8 (W17):** die zusätzlichen Elemente zeigen nur ID und Status und haben keinen Prüfschritt (wie Android P17).
+
+### Verifikation
+
+| Befehl | Ergebnis |
+|---|---|
+| `xcodebuild test -project ios/Baupilot.xcodeproj -scheme Baupilot -destination 'platform=iOS Simulator,name=iPhone 15'` (alle Ziele) | `BaupilotTests`: 902 Tests, nur die 68 bekannten `ScreenSnapshotTests` rot; `BaupilotUITests`: 88 Tests, 2 rot mit alten M7-Erwartungen (`EarlyTradesUITests.testSmokeReminderToggles`: der Schalter wird jetzt gespeichert; `LaterTradesUITests.testTilesAndPaintingLinks`: Fliesen sind jetzt Knöpfe) – beide an W3/W13 angepasst |
+| Nachlauf `-only-testing:` die zwei Tests und `M9StepsUITests` | `TEST SUCCEEDED`: 9 Tests, 0 Fehler |
+| `cd scripts && node --test test/` | 148 grün; W3, W12–W15, W17, W18 und MaRaum „In Ordnung“ auf iOS als Aktionslinks |
+| Neue Tests | `M9StepsUITests` (7), `LiveValuesTests` (8), `CaptureRepositoryTests.testStepValuesAreMergedKeyByKey` |
+
+Der In-Memory-Speicher der UI-Tests plant keine Mitteilung (keine Erlaubnis-Abfrage im Lauf).

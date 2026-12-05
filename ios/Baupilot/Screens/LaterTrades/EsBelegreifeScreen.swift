@@ -8,6 +8,12 @@ struct EsBelegreifeScreen: View {
     let model: ReadinessCheckModel
     let backLabel: String
     let onBack: () -> Void
+    @Environment(\.appActions) private var actions
+    @State private var entering = false
+    @State private var reading = ""
+
+    /// M9 W15: the hint of the reading field; the prototype has none.
+    static let readingHint = "Vorlauf in °C"
 
     private var identifier: String {
         guard case let .inspectionCheck(tradeId, check) = model.route else { return "screen.inspection.screed.readiness" }
@@ -26,6 +32,25 @@ struct EsBelegreifeScreen: View {
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier(identifier)
+        .alert(model.chart.action, isPresented: $entering) {
+            TextField(Self.readingHint, text: $reading)
+                .keyboardType(.numberPad)
+                .accessibilityIdentifier("readiness.reading")
+            Button("Speichern") { save() }
+                .accessibilityIdentifier("readiness.save")
+            Button("Abbrechen", role: .cancel) {}
+        }
+    }
+
+    /// M9 W15: stores the reading of the next day with the ones stored before.
+    private func save() {
+        guard let celsius = Int(reading.trimmingCharacters(in: .whitespaces)) else { return }
+        var days: [String: WireJSON] = [:]
+        for (day, value) in model.storedDays { days[String(day)] = .int(Int64(value)) }
+        days[String(model.nextDay)] = .int(Int64(celsius))
+        let actions = actions
+        let route = model.route
+        Task { await actions.recordStep(route: route, part: nil, status: nil, values: ["days": .object(days)]) }
     }
 
     private func barColor(_ kind: HeatingBarKind) -> ColorToken {
@@ -99,7 +124,9 @@ struct EsBelegreifeScreen: View {
                     .foregroundStyle(Tokens.text.color)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            PrimaryButton(model.chart.action, size: .compact, action: nil)
+            PrimaryButton(
+                model.chart.action, size: .compact,
+                action: actions.live ? { reading = ""; entering = true } : nil)
                 .accessibilityIdentifier("readiness.action")
         }
         .padding(.vertical, 12)

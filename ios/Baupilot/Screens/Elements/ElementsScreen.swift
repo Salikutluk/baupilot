@@ -10,6 +10,9 @@ struct ElementsScreen: View {
     let backLabel: String
     let onBack: () -> Void
     let onAction: (ElementsAction) -> Void
+    @Environment(\.appActions) private var actions
+    /// M9 W17: the floors whose "Alle n" is open.
+    @State private var expanded: Set<Int> = []
 
     var body: some View {
         ScreenScaffold(kind: .detail) {
@@ -52,14 +55,24 @@ struct ElementsScreen: View {
         VStack(alignment: .leading, spacing: 8) {
             SectionHeader(
                 floor.title, style: .caps(inset: 4, link: SectionHeader.Link(
-                        title: floor.moreLabel, size: 13, action: nil, identifier: "ph.AbnElemente.more.\(index)")))
+                        title: floor.moreLabel, size: 13, action: moreAction(index),
+                        identifier: "ph.AbnElemente.more.\(index)")))
             Card(padding: EdgeInsets()) {
                 VStack(alignment: .leading, spacing: 0) {
-                    ForEach(Array(floor.items.enumerated()), id: \.element.id) { index, item in
+                    let rows = floor.items + (expanded.contains(index) ? floor.more : [])
+                    ForEach(Array(rows.enumerated()), id: \.element.id) { index, item in
                         elementRow(item, index: index)
                     }
                 }
             }
+        }
+    }
+
+    /// M9 W17: "Alle n" opens (and closes) the floor's other elements.
+    private func moreAction(_ index: Int) -> (() -> Void)? {
+        guard actions.live else { return nil }
+        return {
+            if expanded.contains(index) { expanded.remove(index) } else { expanded.insert(index) }
         }
     }
 

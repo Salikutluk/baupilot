@@ -8,6 +8,7 @@ struct FlBadScreen: View {
     let backLabel: String
     let onBack: () -> Void
     let onAction: (CheckStepAction) -> Void
+    @Environment(\.appActions) private var actions
 
     private var identifier: String {
         guard case let .inspectionRoom(tradeId, roomId) = model.route else { return "screen.inspection.tiles.room.bath" }
@@ -45,7 +46,8 @@ struct FlBadScreen: View {
                 .padding(.bottom, -6)
             TileGrid(
                 tiles: model.tiles.map(tile), columns: model.columns, radius: 10, tileRadius: 3,
-                background: Tokens.grout, accessibilityLabel: model.gridAccessibilityLabel)
+                background: Tokens.grout, accessibilityLabel: model.gridAccessibilityLabel,
+                onToggle: tileToggle)
             Text(model.result)
                 .interText(13, .semibold)
                 .foregroundStyle(Tokens.eFg.color)
@@ -58,6 +60,18 @@ struct FlBadScreen: View {
                     .accessibilityIdentifier("tiles.none")
             }
         }
+    }
+
+    private var tileToggle: ((String) -> Void)? {
+        guard actions.live else { return nil }
+        return { toggle($0) }
+    }
+
+    /// M9 W13: a tap marks or clears „hohl“; the whole set is stored at the step.
+    private func toggle(_ id: String) {
+        var hollow = Set(model.tiles.filter(\.hollow).map(\.id))
+        if hollow.contains(id) { hollow.remove(id) } else { hollow.insert(id) }
+        onAction(.record(status: nil, values: ["hollow": .array(hollow.sorted().map { .string($0) })]))
     }
 
     private func tile(_ tile: TileCheckModel.Tile) -> TileGrid.Tile {

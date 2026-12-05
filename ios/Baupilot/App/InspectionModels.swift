@@ -77,6 +77,8 @@ struct ElementsModel: Sendable, Equatable {
         let title: String
         let moreLabel: String
         var items: [ElementRow]
+        /// M9 W17: the floor's other elements "Alle n" opens; from the progress, without room or type.
+        var more: [ElementRow] = []
     }
 
     let tradeId: String

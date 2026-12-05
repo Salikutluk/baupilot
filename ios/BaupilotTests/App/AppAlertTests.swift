@@ -21,6 +21,8 @@ final class AppAlertTests: XCTestCase {
             (.noFile, "Zu diesem Dokument gibt es keine PDF-Datei."),
             (.noProtocol, "Für dieses Gewerk liegt noch kein unterschriebenes Protokoll vor."),
             (.downloadFailed, "Die PDF-Datei konnte nicht geladen werden."),
+            (.resetSent, "Wenn es ein Konto zu dieser E-Mail gibt, kommt gleich ein Link zum Zurücksetzen."),
+            (.resetFailed, "Der Link konnte nicht angefordert werden."),
         ]
         XCTAssertEqual(Set(expected.map(\.0)), Set(AppAlert.allCases))
         for (alert, text) in expected {

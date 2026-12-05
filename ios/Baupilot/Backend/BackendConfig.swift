@@ -8,6 +8,8 @@ struct BackendConfig: Equatable, Sendable {
 
     let projectId: String?
     let apnsProviderId: String
+    /// M9 W18: the deployed reset page (`backend/appwrite/sites/reset`); `nil` when not set.
+    var resetURL: URL?
 
     static func fromInfoPlist(_ bundle: Bundle = .main) -> BackendConfig {
         from(info: bundle.infoDictionary ?? [:])
@@ -16,7 +18,8 @@ struct BackendConfig: Equatable, Sendable {
     static func from(info: [String: Any]) -> BackendConfig {
         BackendConfig(
             projectId: value(info["BaupilotAppwriteProjectId"]),
-            apnsProviderId: value(info["BaupilotApnsProviderId"]) ?? defaultApnsProviderId
+            apnsProviderId: value(info["BaupilotApnsProviderId"]) ?? defaultApnsProviderId,
+            resetURL: value(info["BaupilotAppwriteResetUrl"]).flatMap(URL.init(string:))
         )
     }
 

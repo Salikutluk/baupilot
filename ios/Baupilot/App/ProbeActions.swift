@@ -146,6 +146,10 @@ final class ProbeActions: AppActions {
         self.tap = tap
         // W9: the probe presents no share sheet; it notes the file instead.
         inner.share = { [weak self] url, _ in self?.append("share \(url.lastPathComponent)") }
+        // W3: no notification is planned; the probe notes the Berlin day instead.
+        inner.scheduleReminder = { [weak self] date, _, _ in
+            self?.append("reminderAt \(date.map(ProbeActions.berlinDay) ?? "none")")
+        }
     }
 
     func logIn(email: String, password: String) async -> Bool {
@@ -171,7 +175,8 @@ final class ProbeActions: AppActions {
         await inner.recordStep(route: route, part: part, status: status, values: values)
         let key = StepKeys.of(route, part: part) ?? "-"
         let recorded = Self.id(of: "step", in: tap.events(since: mark)) != nil
-        append("step \(key) \(recorded ? (status?.rawValue ?? "-") : "refused")")
+        let keys = values.isEmpty ? "" : " " + values.keys.sorted().joined(separator: ",")
+        append("step \(key) \(recorded ? (status?.rawValue ?? "-") : "refused")\(keys)")
     }
 
     /// M9 F4: same log line as `recordStep` with `.ok`; the real result decides the navigation.
@@ -291,6 +296,31 @@ final class ProbeActions: AppActions {
         let mark = tap.eventCount
         await inner.changeDocument(id, tradeId: tradeId, kind: kind)
         append("change \(Self.id(of: "change", in: tap.events(since: mark)) ?? "refused")")
+    }
+
+    func setReminder(route: AppRoute, on: Bool, title: String, text: String) async {
+        let mark = tap.eventCount
+        let before = probeLog
+        await inner.setReminder(route: route, on: on, title: title, text: text)
+        // The step line goes before the `reminderAt` line the inner call noted.
+        let recorded = Self.id(of: "step", in: tap.events(since: mark)) != nil
+        let added = String(probeLog.dropFirst(before.count))
+        probeLog = before
+        append("step \(StepKeys.of(route) ?? "-") \(recorded ? "-" : "refused") reminder")
+        for line in added.split(separator: "\n") { append(String(line)) }
+    }
+
+    func requestPasswordReset(email: String) async -> Bool {
+        let ok = await inner.requestPasswordReset(email: email)
+        append("reset \(ok ? "ok" : "refused")")
+        return ok
+    }
+
+    nonisolated static func berlinDay(_ date: Date) -> String {
+        let format = DateFormatter()
+        format.timeZone = TimeZone(identifier: "Europe/Berlin")
+        format.dateFormat = "yyyy-MM-dd HH:mm"
+        return format.string(from: date)
     }
 
     private func append(_ line: String) {

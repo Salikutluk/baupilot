@@ -8,6 +8,7 @@ struct MaRaumScreen: View {
     let backLabel: String
     let onBack: () -> Void
     let onAction: (CheckStepAction) -> Void
+    @Environment(\.appActions) private var actions
 
     /// Width of "Mangel" and "In Ordnung": (314 − 50 − 2 × 10) / 2 in the card's content box (grid 50 + 2 × 1fr, gap 10).
     private static let buttonWidth: CGFloat = 122
@@ -56,7 +57,9 @@ struct MaRaumScreen: View {
                 DefectButton(model.defectLabel, size: .small, action: { onAction(.open(model.defectTarget)) })
                     .frame(width: Self.buttonWidth)
                     .accessibilityIdentifier("step.defect")
-                OkButton(model.okLabel, size: .small, action: nil)
+                OkButton(
+                    model.okLabel, size: .small,
+                    action: actions.live ? { onAction(.record(status: .ok, values: [:])) } : nil)
                     .frame(width: Self.buttonWidth)
                     .accessibilityIdentifier("step.ok")
             }
@@ -67,10 +70,19 @@ struct MaRaumScreen: View {
     private var walls: some View {
         FlowLayout(spacing: 6, lineSpacing: 6) {
             ForEach(Array(model.walls.enumerated()), id: \.offset) { index, wall in
-                SelectionChip(
+                let chip = SelectionChip(
                     wall.name, state: Self.state(wall.state), openBorder: Tokens.border.maRaum, showsTick: false,
                     borderBox: true, accessibilityLabel: wall.name, isButton: true)
+                if actions.live {
+                    // M9 W14: the chip picks the wall that photo and result belong to.
+                    Button { onAction(.record(status: nil, values: ["wall": .string(wall.name)])) } label: {
+                        chip.contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
                     .accessibilityIdentifier("paint.wall.\(index)")
+                } else {
+                    chip.accessibilityIdentifier("paint.wall.\(index)")
+                }
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)

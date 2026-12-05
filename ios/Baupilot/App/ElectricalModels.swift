@@ -161,6 +161,6 @@ struct SmokeCheckModel: Sendable, Equatable {
     let rooms: [Room]
     let reminder: String
     let battery: String
-    let reminderInitiallyOn: Bool = ScreenCopy.ElRauchmelder.reminderInitiallyOn
+    var reminderInitiallyOn: Bool = ScreenCopy.ElRauchmelder.reminderInitiallyOn
     let defectTarget: AppRoute = .newDefect
 }

@@ -46,6 +46,10 @@ protocol AppActions: Sendable {
     func openProtocol(_ tradeId: String) async -> Bool
     /// W11: a new trade or kind for a document, from the system choice.
     func changeDocument(_ id: String, tradeId: String?, kind: String?) async
+    /// W3: the smoke detector reminder switch; stores `reminder` at the step and plans or removes the yearly reminder.
+    func setReminder(route: AppRoute, on: Bool, title: String, text: String) async
+    /// W18: "Vergessen?" with the entered email; `false` when the request could not be sent (after a hint).
+    func requestPasswordReset(email: String) async -> Bool
 }
 
 extension AppActions {
@@ -62,6 +66,8 @@ extension AppActions {
     func sharePdf(_ source: PdfSource, _ id: String, title: String) async {}
     func openProtocol(_ tradeId: String) async -> Bool { false }
     func changeDocument(_ id: String, tradeId: String?, kind: String?) async {}
+    func setReminder(route: AppRoute, on: Bool, title: String, text: String) async {}
+    func requestPasswordReset(email: String) async -> Bool { false }
 
     func passStep(route: AppRoute) async -> Bool {
         await recordStep(route: route, part: nil, status: .ok, values: [:])

@@ -54,6 +54,28 @@ nonisolated enum LiveStatus {
         return out
     }
 
+    /// M9 W17: the elements "Alle n" adds to each floor. Floor i holds the elements i·n+1 … i·n+n (EG F1–F6, OG F7–F12, as
+    /// the fixture numbers them); the listed ones are left out. The status is the progress segment; the prototype has no
+    /// room or type for them, so the row shows the id only.
+    static func floorMore(_ model: ElementsModel, okLabel: String, defectLabel: String, openLabel: String) -> ElementsModel {
+        guard let prefix = model.floors.flatMap(\.items).first.map({ String($0.id.prefix { $0.isLetter }) }) else { return model }
+        var out = model
+        out.floors = model.floors.enumerated().map { index, floor in
+            guard let size = Int(floor.moreLabel.filter(\.isNumber)), size > 0 else { return floor }
+            let listed = Set(floor.items.map(\.id))
+            var f = floor
+            f.more = (index * size + 1...index * size + size).compactMap { number in
+                let id = "\(prefix)\(number)"
+                guard !listed.contains(id), number - 1 < model.progress.count else { return nil }
+                let status = model.progress[number - 1]
+                let label = status == .ok ? okLabel : status == .defect ? defectLabel : openLabel
+                return ElementsModel.ElementRow(id: id, room: id, type: "", label: label, status: status, target: nil)
+            }
+            return f
+        }
+        return out
+    }
+
     /// `<trade>/element/<id>/step/<n>` → (trade, element, n).
     private static func elementStep(_ key: String) -> (String, String, Int)? {
         let parts = key.split(separator: "/", omittingEmptySubsequences: false).map(String.init)

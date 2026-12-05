@@ -161,12 +161,15 @@ final class EarlyTradesUITests: XCTestCase {
         XCTAssertEqual(reminder.value as? String, "0")
         reminder.tap()
         XCTAssertEqual(reminder.value as? String, "1")
-        // Nothing is saved (I6): the switch starts on again.
+        // M9 W3: the switch is stored at the step, so it opens as it was left.
         reminder.tap()
         XCTAssertEqual(reminder.value as? String, "0")
         back(to: "screen.inspection.electrical")
         tap("electrical.row.0.1")
         expectScreen("screen.inspection.electrical.smoke")
-        XCTAssertEqual(app.switches["smoke.reminder"].value as? String, "1")
+        let stored = NSPredicate(format: "value == '0'")
+        XCTAssertEqual(
+            XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: stored, object: app.switches["smoke.reminder"])], timeout: 5),
+            .completed)
     }
 }

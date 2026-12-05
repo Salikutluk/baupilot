@@ -195,6 +195,15 @@ final class CaptureRepositoryTests: XCTestCase {
         XCTAssertEqual(Set(seqs).count, 3)
     }
 
+    /// M9: a second write keeps the stored values it does not name.
+    func testStepValuesAreMergedKeyByKey() async throws {
+        let h = try await harness()
+        _ = try await h.repo.recordStep(projectId: projectId, route: step, part: nil, status: nil, values: ["a": .int(1), "b": .int(2)])
+        _ = try await h.repo.recordStep(projectId: projectId, route: step, part: nil, status: nil, values: ["b": .int(3)])
+        let row = try await record(h, .steps, stepId)
+        XCTAssertEqual(row.fields["values"], .object(["a": .int(1), "b": .int(3)]))
+    }
+
     func testStepPhotoKeepsAnExistingStepRowUntouched() async throws {
         let h = try await harness()
         _ = try await h.repo.recordStep(projectId: projectId, route: step, part: nil, status: .ok, values: ["a": .int(1)])
