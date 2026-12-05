@@ -27,7 +27,7 @@ final class InspectionFlowUITests: XCTestCase {
     private func tap(_ identifier: String, file: StaticString = #filePath, line: UInt = #line) {
         let target = element(identifier)
         XCTAssertTrue(target.waitForExistence(timeout: 5), identifier, file: file, line: line)
-        if !(target.exists && app.frame.contains(target.frame)) { app.swipeUp() }
+        if !(target.exists && app.frame.contains(target.frame)) { app.swipeUpAndSettle(target) }
         target.tap()
     }
 
@@ -113,7 +113,7 @@ final class InspectionFlowUITests: XCTestCase {
         back(to: "screen.inspections")
         let plumbing = element("inspections.trade.plumbing")
         XCTAssertTrue(plumbing.waitForExistence(timeout: 5))
-        if !app.frame.contains(plumbing.frame) { app.swipeUp() }
+        if !app.frame.contains(plumbing.frame) { app.swipeUpAndSettle(plumbing) }
         plumbing.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.2)).tap()
         expectScreen("screen.inspection.plumbing")
         expectScreen("overview.phase.0")
@@ -137,7 +137,7 @@ final class InspectionFlowUITests: XCTestCase {
         for (tradeId, subtitle) in subtitles {
             let row = element("inspections.trade.\(tradeId)")
             XCTAssertTrue(row.waitForExistence(timeout: 5), tradeId)
-            if !app.frame.contains(row.frame) { app.swipeUp() }
+            if !app.frame.contains(row.frame) { app.swipeUpAndSettle(row) }
             XCTAssertTrue(row.label.contains(subtitle), "\(tradeId): \(row.label)")
         }
     }

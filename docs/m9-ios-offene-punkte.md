@@ -33,3 +33,11 @@ Bekannte Basis: `xcodebuild test … -only-testing:BaupilotTests` hat 68 rote `S
 | Neue/geänderte Tests | `LiveStatusTests` (11), `AppShellActionTests` (+3, F4), `LocalRepositoryTests.testDefectDueTextsCountFromToday`, `testNowIsTheClockDayInBerlin` (ersetzt `testNowIsFixtureDate`), `CaptureRepositoryTests.testDueLabelsCountFromToday` (ersetzt `testDueLabelsUseFixtureDate`), `AppDataTests.testLoadsStepModel` (6 Schritt-Screens) |
 
 Nichts unter `android/`.
+
+### Nachtrag · CI-Zeitabhängigkeiten der UI-Tests (05.12.2026)
+
+| # | Ursache | Behebung |
+|---|---|---|
+| M9i-D6 | `InspectionFlowUITests.testDefectFormControls` (CI, beide Läufe auf #33): mit F1 rechnete der In-Memory-Speicher der UI-Tests mit dem Simulator-Datum; der Chip „+ 14 Tage“ zeigte heute + 14 statt „Fr, 01.01.2027“. | M9i-D1a: Probe und In-Memory-Speicher nutzen den Entwurfstag. Lokal: alle Unit- und UI-Tests 918 grün, nur die 68 bekannten `ScreenSnapshotTests` rot. |
+| M9i-D7 | `testCancelDefectReturnsToStep`, `testSignOutReturnsToLogin` (CI, schon vor M9 · iOS): die Tests tippen direkt nach `swipeUp()`. Ein Tipp in eine noch abbremsende Liste stoppt nur das Scrollen und erreicht das Steuerelement nicht; auf dem langsameren CI-Runner häufiger. | `XCUIApplication.swipeUpAndSettle(_:)` wartet, bis das Ziel stillsteht; ersetzt die 18 Stellen „wischen, dann tippen“ in 8 UI-Test-Klassen (Audit-, Touch- und Großschrift-Tests wischen nur vor einem Audit und bleiben). |
+| – | `AccessibilityAuditUITests` „Audit failed to complete in time“ (CI, einmal) | Zeitlimit von Xcode auf dem Runner; nicht geändert. |

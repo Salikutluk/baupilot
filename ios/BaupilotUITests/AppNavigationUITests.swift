@@ -70,7 +70,7 @@ final class AppNavigationUITests: XCTestCase {
         logIn()
         let tile = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Angebote'")).firstMatch
         XCTAssertTrue(tile.waitForExistence(timeout: 5))
-        if !tile.isHittable { app.swipeUp() }
+        if !tile.isHittable { app.swipeUpAndSettle(tile) }
         tile.tap()
         XCTAssertTrue(element("screen.documents").waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["tab.documents"].isSelected)
@@ -82,7 +82,7 @@ final class AppNavigationUITests: XCTestCase {
         XCTAssertTrue(element("screen.profile").waitForExistence(timeout: 5))
         let toggle = app.switches["Wochenrückblick"]
         XCTAssertTrue(toggle.waitForExistence(timeout: 5))
-        if !toggle.isHittable { app.swipeUp() }
+        if !toggle.isHittable { app.swipeUpAndSettle(toggle) }
         XCTAssertEqual(toggle.value as? String, "0")
         toggle.tap()
         XCTAssertEqual(toggle.value as? String, "1")

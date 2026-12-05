@@ -96,7 +96,7 @@ final class M8ActionsUITests: XCTestCase {
         XCTAssertTrue(row.waitForExistence(timeout: 10))
         var attempts = 0
         while !app.frame.contains(row.frame), attempts < 4 {
-            app.swipeUp()
+            app.swipeUpAndSettle(row)
             attempts += 1
         }
         tap("ph.Profil.row.2.2")
