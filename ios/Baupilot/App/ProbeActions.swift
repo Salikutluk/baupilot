@@ -83,6 +83,27 @@ final class ProbeCaptureTap: CaptureRepository, @unchecked Sendable {
     func deleteProject(projectId: String) async throws {
         try await inner.deleteProject(projectId: projectId)
     }
+
+    func resolveDefect(projectId: String, defectId: String, userId: String?) async throws {
+        try await inner.resolveDefect(projectId: projectId, defectId: defectId, userId: userId)
+        note("resolve:\(defectId)")
+    }
+
+    func queueMail(projectId: String, kind: String, refId: String, firmId: String, userId: String?) async throws -> String {
+        let id = try await inner.queueMail(projectId: projectId, kind: kind, refId: refId, firmId: firmId, userId: userId)
+        note("mail:\(kind) \(refId) \(firmId)")
+        return id
+    }
+
+    func markNotificationsRead(projectId: String, ids: [String]) async throws {
+        try await inner.markNotificationsRead(projectId: projectId, ids: ids)
+        note("read:\(ids.sorted().joined(separator: ","))")
+    }
+
+    func awardOffer(projectId: String, offerId: String, userId: String?) async throws {
+        try await inner.awardOffer(projectId: projectId, offerId: offerId, userId: userId)
+        note("award:\(offerId)")
+    }
 }
 
 /// The camera of the probe mode: a tiny JPEG at once, nothing is presented.
@@ -188,6 +209,57 @@ final class ProbeActions: AppActions {
         let mark = tap.eventCount
         await inner.importDocument(tradeId: tradeId, kind: kind)
         append("import \(Self.id(of: "doc", in: tap.events(since: mark)) ?? "none") \(kind)")
+    }
+
+    // M9: forwarded; one line per call (`resolve <id>`, `mail <kind> <ref> <firm>|none`, `read <ids>`, `award <id>`,
+    // `ask <id>`, `pref <key> <on>`). Alerts of the inner actions show as usual.
+
+    var live: Bool { true }
+
+    func setPreference(_ key: String, _ on: Bool) async {
+        await inner.setPreference(key, on)
+        append("pref \(key) \(on)")
+    }
+
+    func resolveDefect(_ defectId: String) async {
+        let mark = tap.eventCount
+        await inner.resolveDefect(defectId)
+        append("resolve \(Self.id(of: "resolve", in: tap.events(since: mark)) ?? "refused")")
+    }
+
+    func remindDefect(_ defectId: String) async {
+        let mark = tap.eventCount
+        await inner.remindDefect(defectId)
+        append("mail \(Self.id(of: "mail", in: tap.events(since: mark)) ?? "none")")
+    }
+
+    func remindOffer(_ offerId: String) async {
+        let mark = tap.eventCount
+        await inner.remindOffer(offerId)
+        append("mail \(Self.id(of: "mail", in: tap.events(since: mark)) ?? "none")")
+    }
+
+    func awardOffer(_ offerId: String) async {
+        let mark = tap.eventCount
+        await inner.awardOffer(offerId)
+        append("award \(Self.id(of: "award", in: tap.events(since: mark)) ?? "refused")")
+    }
+
+    func askOffer(_ offerId: String) async {
+        await inner.askOffer(offerId)
+        append("ask \(offerId)")
+    }
+
+    func markNotificationRead(_ id: String) async {
+        let mark = tap.eventCount
+        await inner.markNotificationRead(id)
+        append("read \(Self.id(of: "read", in: tap.events(since: mark)) ?? "none")")
+    }
+
+    func markAllNotificationsRead(_ ids: [String]) async {
+        let mark = tap.eventCount
+        await inner.markAllNotificationsRead(ids)
+        append("read \(Self.id(of: "read", in: tap.events(since: mark)) ?? "none")")
     }
 
     private func append(_ line: String) {

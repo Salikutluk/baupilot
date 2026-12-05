@@ -68,4 +68,29 @@ protocol CaptureRepository: Sendable {
     func ensureMember(projectId: String, userId: String, role: String) async throws
 
     func deleteProject(projectId: String) async throws
+
+    // MARK: M9 actions (one transaction each)
+
+    /// W4: the defect becomes `resolved` (`resolvedAt`, `resolvedBy`) and leaves the open list.
+    func resolveDefect(projectId: String, defectId: String, userId: String?) async throws
+
+    /// W5/W7: an `outgoing` row for `firm-mail` (kind `defect-reminder`, `offer-reminder` or `award`); returns its id.
+    func queueMail(projectId: String, kind: String, refId: String, firmId: String, userId: String?) async throws -> String
+
+    /// W6: marks the notifications read (`readAt`, and `unread = false` for old clients).
+    func markNotificationsRead(projectId: String, ids: [String]) async throws
+
+    /// W7: the offer `awarded`, the trade's other offers `declined`, the trade's status "Beauftragt", and an `award`
+    /// mail when the offer names a firm.
+    func awardOffer(projectId: String, offerId: String, userId: String?) async throws
+}
+
+/// M9 actions are optional for test doubles: a repository that does not implement them refuses.
+extension CaptureRepository {
+    func resolveDefect(projectId: String, defectId: String, userId: String?) async throws { throw CaptureError.io("unsupported") }
+    func queueMail(projectId: String, kind: String, refId: String, firmId: String, userId: String?) async throws -> String {
+        throw CaptureError.io("unsupported")
+    }
+    func markNotificationsRead(projectId: String, ids: [String]) async throws { throw CaptureError.io("unsupported") }
+    func awardOffer(projectId: String, offerId: String, userId: String?) async throws { throw CaptureError.io("unsupported") }
 }

@@ -20,9 +20,37 @@ protocol AppActions: Sendable {
     /// M9 F4: "In Ordnung" on an element step. `true` once the capture is stored: the shell then opens the next open
     /// step. The default only records and returns `false`, so `NoAppActions` and test doubles never navigate.
     func passStep(route: AppRoute) async -> Bool
+    /// M9: true when screens may act on their own (search). `NoAppActions` keeps every M9 control without action.
+    var live: Bool { get }
+    /// W2: a settings switch changed; `key` is a `LocalRepository.preferenceKeys` key.
+    func setPreference(_ key: String, _ on: Bool) async
+    /// W4: "Behoben".
+    func resolveDefect(_ defectId: String) async
+    /// W5: "Erinnern" on an open defect.
+    func remindDefect(_ defectId: String) async
+    /// W5: "Erinnern" on a pending offer.
+    func remindOffer(_ offerId: String) async
+    /// W7: "<Firma> beauftragen", after the system confirmation.
+    func awardOffer(_ offerId: String) async
+    /// W8: "Rückfrage" opens the mail app to the offer's firm.
+    func askOffer(_ offerId: String) async
+    /// W6: a notification row was opened.
+    func markNotificationRead(_ id: String) async
+    /// W6: "Alle gelesen".
+    func markAllNotificationsRead(_ ids: [String]) async
 }
 
 extension AppActions {
+    var live: Bool { false }
+    func setPreference(_ key: String, _ on: Bool) async {}
+    func resolveDefect(_ defectId: String) async {}
+    func remindDefect(_ defectId: String) async {}
+    func remindOffer(_ offerId: String) async {}
+    func awardOffer(_ offerId: String) async {}
+    func askOffer(_ offerId: String) async {}
+    func markNotificationRead(_ id: String) async {}
+    func markAllNotificationsRead(_ ids: [String]) async {}
+
     func passStep(route: AppRoute) async -> Bool {
         await recordStep(route: route, part: nil, status: .ok, values: [:])
         return false

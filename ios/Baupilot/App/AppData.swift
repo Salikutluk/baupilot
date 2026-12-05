@@ -97,6 +97,8 @@ struct ProfileModel: Sendable {
         let isLink: Bool
         let isToggle: Bool
         let checked: Bool?
+        /// M9 W2: the user pref a switch stores; nil for the other rows.
+        var prefKey: String? = nil
     }
 
     struct Group: Sendable {
@@ -156,6 +158,8 @@ struct GewerkModel: Sendable {
 struct PendingOffer: Sendable, Equatable {
     let firm: String
     let text: String
+    /// M9 W5: the offer "Erinnern" reminds the firm about.
+    var offerId: String = ""
 }
 
 struct CompareModel: Sendable {
@@ -186,6 +190,8 @@ struct CompareModel: Sendable {
     let remindLabel: String
     let askLabel: String
     let awardLabel: String
+    /// M9 W7/W8: the offer the award button awards and "Rückfrage" asks about (the best column).
+    var awardOfferId: String? = nil
 }
 
 struct DocumentsModel: Sendable {
@@ -207,6 +213,8 @@ struct DocumentsModel: Sendable {
         let meta: String
         let amount: String?
         let target: AppRoute?
+        /// M9 W1: the firm the document comes from (viewer issuer or offer firm); searched with title and meta.
+        var firm: String? = nil
     }
 
     let kicker: String
@@ -221,12 +229,17 @@ struct DocumentsModel: Sendable {
     let banner: Banner
     let recentLabel: String
     let byTradeLabel: String
-    let rows: [Row]
+    var rows: [Row]
 
-    /// Index 0 shows all; index i >= 1 the kind of filter i; an index out of range shows all.
-    func rows(filter: Int) -> [Row] {
-        guard filters.indices.contains(filter), let kind = filters[filter].kind else { return rows }
-        return rows.filter { $0.kind == kind }
+    /// Index 0 shows all; index i >= 1 the kind of filter i; an index out of range shows all. A non-blank `query`
+    /// (M9 W1) keeps the rows whose title, firm or meta contain it, ignoring case.
+    func rows(filter: Int, query: String = "") -> [Row] {
+        let kind = filters.indices.contains(filter) ? filters[filter].kind : nil
+        let needle = query.trimmingCharacters(in: .whitespaces)
+        return rows.filter { row in
+            (kind == nil || row.kind == kind)
+                && (needle.isEmpty || [row.title, row.firm ?? "", row.meta].contains { $0.localizedCaseInsensitiveContains(needle) })
+        }
     }
 }
 
@@ -366,6 +379,9 @@ struct AppData: Sendable {
         let now = try await repo.now()
         let designNow = try await repo.designNow()
         let steps = try await repo.steps()
+        let preferences = await repo.preferences()
+        let toggleIndex = Counter()
+        let unread = notificationGroups.reduce(0) { $0 + $1.items.filter(\.unread).count }
 
         let tradeNames = Dictionary(trades.map { ($0.id, $0.name) }, uniquingKeysWith: { first, _ in first })
         guard let phaseTitle = tradeNames[project.phase.tradeId] else {
@@ -426,8 +442,9 @@ struct AppData: Sendable {
                 newHere: loginText.newHere, create: loginText.create),
             home: HomeModel(
                 projectLabel: homeText.projectLabel,
-                notificationsAria: homeText.notificationsAria,
-                hasUnreadNotifications: project.unreadNotifications > 0,
+                // M9 W6: the bell follows the unread notifications; the fixture text keeps its wording.
+                notificationsAria: LiveStatus.withNumbers(homeText.notificationsAria, unread),
+                hasUnreadNotifications: unread > 0,
                 phaseLabel: homeText.phaseLabel,
                 phaseTitle: phaseTitle,
                 progress: Double(project.phase.progressPercent) / 100,
@@ -463,9 +480,10 @@ struct AppData: Sendable {
                     ProfileModel.Group(
                         title: group.title,
                         rows: group.rows.map {
-                            ProfileModel.Row(
+                            let key = $0.isToggle ? LocalRepository.preferenceKeys[safe: toggleIndex.next()] : nil
+                            return ProfileModel.Row(
                                 label: $0.label, value: $0.value, isLink: $0.isLink,
-                                isToggle: $0.isToggle, checked: $0.checked)
+                                isToggle: $0.isToggle, checked: key.flatMap { preferences[$0] } ?? $0.checked, prefKey: key)
                         })
                 },
                 tabs: try tabItems(profilText.tabs, in: "Profil")),
@@ -475,9 +493,11 @@ struct AppData: Sendable {
                 trades: trades, offers: offers, steps: gewerkText.steps,
                 comparisonTradeIds: Set(comparisonsByTrade.keys), viewerIds: viewerIds),
             comparisons: try compareModels(comparisonsByTrade, offers: offers, viewerIds: viewerIds),
-            documents: try documentsModel(
-                documents, text: dokumenteText, viewerIds: viewerIds,
-                title: try tabItems(dokumenteText.tabs, in: "Dokumente").first { $0.tab == .documents }?.label),
+            documents: withFirms(
+                try documentsModel(
+                    documents, text: dokumenteText, viewerIds: viewerIds,
+                    title: try tabItems(dokumenteText.tabs, in: "Dokumente").first { $0.tab == .documents }?.label),
+                items: documents.items, offers: offers),
             viewers: try viewerModels(documents.items, comparisonTradeIds: Set(comparisonsByTrade.keys)),
             notifications: try notificationsModel(notificationGroups),
             inspections: inspectionsModel,
@@ -1508,7 +1528,7 @@ struct AppData: Sendable {
             var pending: PendingOffer?
             if let offer = offers.first(where: { $0.tradeId == comparison.tradeId && $0.pending }) {
                 guard let text = comparison.pending.value else { throw RepositoryError.decoding("comparisons.pending") }
-                pending = PendingOffer(firm: offer.firm, text: text)
+                pending = PendingOffer(firm: offer.firm, text: text, offerId: offer.id)
             }
             return CompareModel(
                 tradeId: comparison.tradeId,
@@ -1528,8 +1548,20 @@ struct AppData: Sendable {
                 pending: pending,
                 remindLabel: ScreenCopy.Vergleich.remindLabel,
                 askLabel: ScreenCopy.Vergleich.askLabel,
-                awardLabel: ScreenCopy.Vergleich.awardLabel)
+                awardLabel: ScreenCopy.Vergleich.awardLabel,
+                awardOfferId: columnOffers.first(where: \.best)?.id)
         }
+    }
+
+    /// M9 W1: each row's firm, the viewer's issuer or the firm of the offer that names the document.
+    private nonisolated static func withFirms(_ model: DocumentsModel, items: [DocumentItem], offers: [Offer]) -> DocumentsModel {
+        var out = model
+        out.rows = model.rows.map { row in
+            var r = row
+            r.firm = items.first { $0.id == row.id }?.viewer?.issuer.name ?? offers.first { $0.documentId == row.id }?.firm
+            return r
+        }
+        return out
     }
 
     private nonisolated static func documentsModel(
@@ -1628,4 +1660,18 @@ struct AppData: Sendable {
             return AppTabItem(tab: tab, label: item.label)
         }
     }
+}
+
+
+/// M9 W2: numbers the switches of the Profil groups in order while the rows are mapped.
+private final class Counter: @unchecked Sendable {
+    private var value = 0
+    func next() -> Int {
+        defer { value += 1 }
+        return value
+    }
+}
+
+extension Array {
+    subscript(safe index: Int) -> Element? { indices.contains(index) ? self[index] : nil }
 }

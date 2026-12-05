@@ -35,6 +35,39 @@ final class LocalRepository: BackendRepository {
 
     func designNow() async throws -> Date { try await snapshot().now() }
 
+    /// M9: firm contacts.
+    func firms() async throws -> [Firm] {
+        guard let projectId = try await store.localProjectIds().first else { return [] }
+        return try await store.records(projectId: projectId, table: .firms).compactMap { record in
+            guard !record.deleted, case let .string(id)? = record.fields["id"], case let .string(name)? = record.fields["name"] else {
+                return nil
+            }
+            var email: String?
+            if case let .string(text)? = record.fields["email"] { email = text }
+            var phone: String?
+            if case let .string(text)? = record.fields["phone"] { phone = text }
+            return Firm(id: id, name: name, email: email, phone: phone)
+        }
+    }
+
+    /// M9 W2: the prefs keys of the Profil switches „Fristen & Termine“, „Neue Dokumente“, „Wochenrückblick“ (row order).
+    static let preferenceKeys = ["notifyDeadlines", "notifyDocuments", "weeklyDigest"]
+
+    /// M9 W2: the stored switches; none means the fixture's `checked`.
+    func preferences() async -> [String: Bool] {
+        var out: [String: Bool] = [:]
+        for key in Self.preferenceKeys {
+            if let value = await store.state("pref:" + key) { out[key] = value == "true" }
+        }
+        return out
+    }
+
+    /// M9 W2: stores one switch on the device (not synced).
+    func setPreference(_ key: String, _ on: Bool) async throws {
+        guard Self.preferenceKeys.contains(key) else { return }
+        try await store.setState("pref:" + key, on ? "true" : "false")
+    }
+
     /// M9 F2: the step records of the active project with the photos each owns.
     func steps() async throws -> [LiveStep] {
         try await store.liveSteps()

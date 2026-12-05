@@ -1,6 +1,7 @@
 import Foundation
 import Observation
 import OSLog
+import UIKit
 
 /// What `RootActions` needs of the sync scheduler. `SyncScheduler` conforms; tests inject a fake.
 protocol SyncTriggering: Sendable {
@@ -44,6 +45,11 @@ final class RootActions: AppActions {
     @ObservationIgnored private let project: @Sendable () async throws -> Project
     @ObservationIgnored private let requeueParked: @Sendable () async throws -> Void
     @ObservationIgnored private let registerForPush: (@MainActor () async -> Void)?
+
+    /// M9: the reads behind the actions (firms, offers, defects, prefs); set by `AppServices`.
+    @ObservationIgnored var repository: LocalRepository?
+    /// M9 W8: opens a URL (the mail app); `false` when nothing can open it. Tests replace it.
+    @ObservationIgnored var openURL: @MainActor (URL) async -> Bool = { await UIApplication.shared.open($0) }
 
     @ObservationIgnored private var inFlight: Set<String> = []
     @ObservationIgnored private var tracker: DefectDraftTracker
@@ -296,6 +302,113 @@ final class RootActions: AppActions {
         case .notPDF: .importNotPDF
         case .tooLarge: .importTooLarge
         default: .saveFailed
+        }
+    }
+
+    // MARK: - M9 actions
+
+    var live: Bool { true }
+
+    func setPreference(_ key: String, _ on: Bool) async {
+        guard let repository else { return }
+        do {
+            try await repository.setPreference(key, on)
+        } catch {
+            fail("setPreference", error)
+            return
+        }
+        // Only the notification switches matter to the backend (deadline-reminders reads notifyDeadlines).
+        do { try await auth.updatePrefs(await repository.preferences()) } catch {
+            Self.log.warning("updatePrefs failed: \(String(describing: error), privacy: .public)")
+        }
+    }
+
+    func resolveDefect(_ defectId: String) async {
+        do {
+            let projectId = try await project().id
+            try await capture.resolveDefect(projectId: projectId, defectId: defectId, userId: await auth.cachedUser()?.id)
+            await sync.requestSync()
+        } catch {
+            fail("resolveDefect", error)
+        }
+    }
+
+    func remindDefect(_ defectId: String) async {
+        guard let repository,
+              let defect = try? await repository.defects().first(where: { $0.id == defectId }) else { return }
+        let firm = try? await repository.firms().first { $0.name == defect.responsible }
+        await queue(to: firm, kind: "defect-reminder", refId: defectId)
+    }
+
+    func remindOffer(_ offerId: String) async {
+        guard let repository, let offer = try? await repository.offers(tradeId: nil).first(where: { $0.id == offerId })
+        else { return }
+        let firm = try? await repository.firms().first { $0.id == offer.firmId }
+        await queue(to: firm, kind: "offer-reminder", refId: offerId)
+    }
+
+    /// W5: queues the mail, or says there is no address to send it to.
+    private func queue(to firm: Firm?, kind: String, refId: String) async {
+        guard let firm, let email = firm.email, !email.isEmpty else {
+            alert = .noFirmEmail
+            return
+        }
+        do {
+            let projectId = try await project().id
+            _ = try await capture.queueMail(
+                projectId: projectId, kind: kind, refId: refId, firmId: firm.id, userId: await auth.cachedUser()?.id)
+            await sync.requestSync()
+            alert = .reminderQueued
+        } catch {
+            fail("queueMail", error)
+        }
+    }
+
+    func awardOffer(_ offerId: String) async {
+        guard let repository, let offer = try? await repository.offers(tradeId: nil).first(where: { $0.id == offerId })
+        else { return }
+        do {
+            let projectId = try await project().id
+            try await capture.awardOffer(projectId: projectId, offerId: offerId, userId: await auth.cachedUser()?.id)
+            await sync.requestSync()
+        } catch {
+            fail("awardOffer", error)
+            return
+        }
+        let firm = try? await repository.firms().first { $0.id == offer.firmId }
+        alert = (firm?.email ?? "").isEmpty ? .noFirmEmail : .awardQueued
+    }
+
+    func askOffer(_ offerId: String) async {
+        guard let repository, let offer = try? await repository.offers(tradeId: nil).first(where: { $0.id == offerId })
+        else { return }
+        let firm = try? await repository.firms().first { $0.id == offer.firmId }
+        guard let email = firm?.email, !email.isEmpty else {
+            alert = .noFirmEmail
+            return
+        }
+        var parts = URLComponents()
+        parts.scheme = "mailto"
+        parts.path = email
+        parts.queryItems = [URLQueryItem(name: "subject", value: "Rückfrage zu Ihrem Angebot (\(offer.firm), \(offer.price))")]
+        guard let url = parts.url, await openURL(url) else {
+            alert = .noMailApp
+            return
+        }
+    }
+
+    func markNotificationRead(_ id: String) async {
+        await markAllNotificationsRead([id])
+    }
+
+    func markAllNotificationsRead(_ ids: [String]) async {
+        guard !ids.isEmpty else { return }
+        do {
+            let projectId = try await project().id
+            try await capture.markNotificationsRead(projectId: projectId, ids: ids)
+            await sync.requestSync()
+        } catch {
+            fail("markNotificationsRead", error)
         }
     }
 

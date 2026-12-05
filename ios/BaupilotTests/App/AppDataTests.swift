@@ -234,7 +234,7 @@ final class AppDataTests: XCTestCase {
         XCTAssertEqual(
             compare.note,
             "Hahn enthält das Belegreifheizen (ca. 600 €). Rechnet man es heraus, liegen beide nur rund 50 € auseinander.")
-        XCTAssertEqual(compare.pending, PendingOffer(firm: "Bodenbau Lorenz", text: "Angefragt am 05.12. · noch kein Angebot"))
+        XCTAssertEqual(compare.pending, PendingOffer(firm: "Bodenbau Lorenz", text: "Angefragt am 05.12. · noch kein Angebot", offerId: "offer-lorenz"))
         XCTAssertEqual([compare.remindLabel, compare.askLabel, compare.awardLabel], ["Erinnern", "Rückfrage", "Wagner beauftragen"])
     }
 

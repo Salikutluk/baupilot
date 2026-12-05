@@ -13,6 +13,8 @@ struct DocumentsScreen: View {
 
     /// D8: the search field starts empty and filters nothing.
     @State private var query = ""
+    /// M9 W1: the query filters the rows only with live actions; the snapshots ignore it.
+    var live = false
 
     private var filterIdentifiers: [String] {
         model.filters.map { "documents.filter.\($0.kind?.rawValue ?? "all")" }
@@ -74,7 +76,7 @@ struct DocumentsScreen: View {
                 style: .title(link: SectionHeader.Link(title: model.byTradeLabel, action: nil, identifier: "ph.Dokumente.bytrade")))
             Card(padding: EdgeInsets()) {
                 VStack(spacing: 0) {
-                    let rows = model.rows(filter: filter)
+                    let rows = model.rows(filter: filter, query: live ? query : "")
                     ForEach(Array(rows.enumerated()), id: \.element.id) { index, item in
                         row(item, index: index)
                     }
@@ -92,6 +94,7 @@ struct DocumentsScreen: View {
             SearchField(
                 text: $query, placeholder: model.searchPlaceholder, accessibilityLabel: model.searchLabel,
                 background: Tokens.chip.dokumente)
+            .accessibilityIdentifier("documents.search")
             FilterChips(
                 items: model.filters.map(\.text), selection: filter, accessibilityLabel: model.filtersLabel,
                 inactive: Tokens.chip.dokumente, identifiers: filterIdentifiers

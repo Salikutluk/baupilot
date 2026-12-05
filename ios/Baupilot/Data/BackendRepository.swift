@@ -18,9 +18,12 @@ protocol BackendRepository: Sendable {
     func designNow() async throws -> Date
     /// M9 F2: the captured steps; none means the read models show exactly the fixture.
     func steps() async throws -> [LiveStep]
+    /// M9 W2: the stored settings switches by prefs key; none means the fixture's `checked`.
+    func preferences() async -> [String: Bool]
 }
 
 extension BackendRepository {
     func designNow() async throws -> Date { try await now() }
     func steps() async throws -> [LiveStep] { [] }
+    func preferences() async -> [String: Bool] { [:] }
 }
