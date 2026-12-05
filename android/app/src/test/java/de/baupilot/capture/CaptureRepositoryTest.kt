@@ -229,6 +229,16 @@ class CaptureRepositoryTest {
     }
 
     @Test
+    fun valuesAreMergedKeyByKey() = runTest {
+        // M9 W12: the end reading is stored after the start time and must not drop it.
+        val key = "plumbing/check/pressure"
+        repo.recordStep(StepCapture(key, "plumbing", null, JsonObject(mapOf("startedAt" to JsonPrimitive("2026-12-18T09:00:00Z"), "endBar" to JsonPrimitive("1")))))
+        repo.recordStep(StepCapture(key, "plumbing", null, JsonObject(mapOf("endBar" to JsonPrimitive("9,8")))))
+        val values = fieldsOf("steps", StepKeys.recordId(project, key)).getValue("values").jsonObject
+        assertEquals(JsonObject(mapOf("startedAt" to JsonPrimitive("2026-12-18T09:00:00Z"), "endBar" to JsonPrimitive("9,8"))), values)
+    }
+
+    @Test
     fun secondEditCoalescesToTail() = runTest {
         val a = StepCapture("shell/element/W1/step/1", "shell", StepStatus.OK)
         val b = StepCapture("shell/element/W1/step/2", "shell", StepStatus.OK)

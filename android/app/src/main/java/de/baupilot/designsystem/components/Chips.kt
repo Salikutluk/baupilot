@@ -184,14 +184,21 @@ fun ObjectChip(
     openForeground: ColorToken = Tokens.muted,
     borderColor: ColorToken = Tokens.outline,
     showDoneIcon: Boolean = true,
+    /** M9 W14: a selectable chip (wall choice); null keeps it without action. */
+    onClick: (() -> Unit)? = null,
 ) {
     val foreground = when (state) {
         ObjectChipState.Done -> doneForeground
         ObjectChipState.Now -> nowForeground
         ObjectChipState.Open -> openForeground
     }
+    val clickable = if (onClick != null) {
+        Modifier.clip(RoundedCornerShape(Tokens.Radius.chip)).clickable(role = Role.Tab, onClick = onClick)
+    } else {
+        Modifier
+    }
     ChipFrame(
-        modifier = modifier.semantics(mergeDescendants = true) {
+        modifier = modifier.then(clickable).semantics(mergeDescendants = true) {
             role = Role.Tab
             this.selected = selected
         },

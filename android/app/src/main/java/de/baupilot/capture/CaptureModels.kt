@@ -16,6 +16,8 @@ data class LiveStep(
     val status: StepStatus?,
     val capturedOn: LocalDate?,
     val photos: Int = 0,
+    /** M9: the values stored with the step (W3, W12–W15). */
+    val values: JsonObject = JsonObject(emptyMap()),
 )
 
 /** One captured Prüfschritt: [status] and [values] are written only when set. */

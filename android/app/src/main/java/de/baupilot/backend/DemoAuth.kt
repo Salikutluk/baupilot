@@ -12,6 +12,9 @@ class DemoAuth(initialUser: String? = null, role: String? = null) : AuthGateway 
         return LoginResult.Success(DEMO_USER)
     }
 
+    /** W19 in debug without a backend: accepted like [logIn]. */
+    override suspend fun logInWithGoogle(activity: androidx.activity.ComponentActivity): LoginResult = logIn("", "")
+
     override suspend fun logOut() = clearCachedUser()
 
     override fun clearCachedUser() {

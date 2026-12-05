@@ -101,6 +101,10 @@ data class PressureCheckModel(
     val next: List<PressureNextRow>,
     val photoLabel: String,
     val progress: Float,
+    /** W12: the stored start of the test; with it the timer counts live. */
+    val startedAt: java.time.Instant? = null,
+    /** W12: the stored end reading. */
+    val endReading: String? = null,
 )
 
 /** State of a bathroom object tab (D7). */
@@ -167,6 +171,9 @@ data class ReadinessCheckModel(
     val text: String,
     val chart: HeatingChart,
     val cm: CmSection,
+    /** W15: the day "Tag n eintragen" records, and the readings stored so far (day → °C). */
+    val nextDay: Int = 0,
+    val storedDays: Map<Int, Int> = emptyMap(),
 )
 
 data class TileModel(val id: String, val hollow: Boolean, val label: String?, val accessibilityLabel: String)

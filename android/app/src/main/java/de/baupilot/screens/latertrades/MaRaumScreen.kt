@@ -68,6 +68,8 @@ fun MaRaumScreen(
     modifier: Modifier = Modifier,
     onAction: (CheckStepAction) -> Unit = {},
     onPhoto: () -> Unit = {},
+    /** M9 W14: a wall chip picks the wall; null keeps the chips without action. */
+    onWall: ((String) -> Unit)? = null,
 ) {
     val route = model.route
     DetailScreenScaffold(
@@ -107,7 +109,7 @@ fun MaRaumScreen(
                         number = model.current.n,
                         title = model.current.title,
                         state = StepState.Current,
-                        body = { CurrentBody(model, onAction, onPhoto) },
+                        body = { CurrentBody(model, onAction, onPhoto, onWall) },
                     ),
                 ),
                 variant = StepperVariant.Compact,
@@ -142,7 +144,12 @@ private fun PaintColor.token(): ColorToken = when (this) {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun CurrentBody(model: PaintCheckModel, onAction: (CheckStepAction) -> Unit, onPhoto: () -> Unit) {
+private fun CurrentBody(
+    model: PaintCheckModel,
+    onAction: (CheckStepAction) -> Unit,
+    onPhoto: () -> Unit,
+    onWall: ((String) -> Unit)?,
+) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         RakingLightSketch()
         BaupilotText(text = model.current.text, size = 14.sp, lineHeight = 20.sp, color = Tokens.muted)
@@ -161,6 +168,7 @@ private fun CurrentBody(model: PaintCheckModel, onAction: (CheckStepAction) -> U
                     },
                     modifier = Modifier.testTag("paint.wall.$index"),
                     showDoneIcon = false,
+                    onClick = onWall?.let { pick -> { pick(wall.name) } },
                 )
             }
         }

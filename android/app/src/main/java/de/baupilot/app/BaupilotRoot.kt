@@ -1,6 +1,12 @@
 package de.baupilot.app
 
+import android.app.AlarmManager
 import android.app.AlertDialog
+import android.app.PendingIntent
+import android.text.InputType
+import android.widget.EditText
+import androidx.activity.ComponentActivity
+import de.baupilot.push.SmokeReminderReceiver
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.content.Context
@@ -182,12 +188,20 @@ fun BaupilotAppContent(
         LoginScreen(
             model = data.login,
             onSubmit = { email, password -> actions.logIn(email, password) { latestChange(latestState.logIn()) } },
+            onForgot = if (actions.live) actions::forgotPassword else null,
+            onGoogle = if (actions.live) ({ actions.logInWithGoogle { latestChange(latestState.logIn()) } }) else null,
         )
     }
 }
 
 /** The dismiss button of the M9 system dialogs (not in the prototype). */
 private const val CANCEL = "Abbrechen"
+private const val OK = "OK"
+
+/** Test tag of the prompt's text field. */
+internal const val PROMPT_TAG = "prompt.field"
+
+private const val SMOKE_REQUEST = 3
 
 /** FileProvider authority of the manifest; the camera writes into the app-private photo store through it. */
 private const val FILE_AUTHORITY = "de.baupilot.files"
@@ -266,6 +280,35 @@ private class AndroidRootEnvironment(private val context: Context, private val v
             .setNegativeButton(CANCEL, null)
             .show()
     }
+
+    override fun prompt(title: String, hint: String, numeric: Boolean, onValue: (String) -> Unit) {
+        val field = EditText(context).apply {
+            this.hint = hint
+            inputType = if (numeric) {
+                InputType.TYPE_CLASS_NUMBER
+            } else {
+                InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS
+            }
+            tag = PROMPT_TAG
+        }
+        AlertDialog.Builder(context)
+            .setTitle(title)
+            .setView(field)
+            .setPositiveButton(OK) { _, _ -> onValue(field.text.toString().trim()) }
+            .setNegativeButton(CANCEL, null)
+            .show()
+    }
+
+    override fun scheduleSmokeReminder(atMillis: Long?, title: String, text: String) {
+        val alarms = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+        val intent = Intent(context, SmokeReminderReceiver::class.java)
+            .putExtra(SmokeReminderReceiver.EXTRA_TITLE, title)
+            .putExtra(SmokeReminderReceiver.EXTRA_TEXT, text)
+        val pending = PendingIntent.getBroadcast(context, SMOKE_REQUEST, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        if (atMillis == null) alarms.cancel(pending) else alarms.set(AlarmManager.RTC_WAKEUP, atMillis, pending)
+    }
+
+    override fun activity(): ComponentActivity? = context as? ComponentActivity
 
     override fun confirm() {
         val kind = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {

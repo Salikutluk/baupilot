@@ -12,7 +12,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.Layout
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.stateDescription
@@ -33,6 +36,8 @@ class TileItem(
     val label: String?,
     val contentDescription: String,
     val modifier: Modifier = Modifier,
+    /** M9 W13: toggles "hohl"; with it the tile is its own toggle node instead of being merged into the grid. */
+    val onClick: (() -> Unit)? = null,
 )
 
 private val TileShape = RoundedCornerShape(2.dp)
@@ -51,14 +56,21 @@ fun TileGrid(
     accessibilityLabel: String? = null,
 ) {
     val hollow = tiles.filter { it.hollow }.joinToString(", ") { it.contentDescription }
+    val interactive = tiles.any { it.onClick != null }
     Column(
         modifier = modifier
             .fillMaxWidth()
             .testTag("tiles.grid")
-            .clearAndSetSemantics {
-                if (accessibilityLabel != null) contentDescription = accessibilityLabel
-                if (hollow.isNotEmpty()) stateDescription = hollow
-            }
+            .then(
+                if (interactive) {
+                    Modifier.semantics { if (accessibilityLabel != null) contentDescription = accessibilityLabel }
+                } else {
+                    Modifier.clearAndSetSemantics {
+                        if (accessibilityLabel != null) contentDescription = accessibilityLabel
+                        if (hollow.isNotEmpty()) stateDescription = hollow
+                    }
+                },
+            )
             .background(Tokens.grout.color(), RoundedCornerShape(8.dp))
             .padding(8.dp),
     ) {
@@ -103,6 +115,11 @@ private fun TileRows(columns: Int, content: @Composable () -> Unit) {
 @Composable
 private fun Tile(tile: TileItem, modifier: Modifier) {
     var frame = modifier.then(tile.modifier).heightIn(min = 44.dp)
+    tile.onClick?.let { toggle ->
+        frame = frame
+            .toggleable(value = tile.hollow, role = Role.Switch, onValueChange = { toggle() })
+            .semantics { contentDescription = tile.contentDescription }
+    }
     frame = if (tile.hollow) {
         frame.background(Tokens.errBg.color(), TileShape).border(2.dp, Tokens.err.color(), TileShape)
     } else {

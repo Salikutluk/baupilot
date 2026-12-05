@@ -63,6 +63,8 @@ fun ElRauchmelderScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
     onAction: (CheckStepAction) -> Unit = {},
+    /** M9 W3: the reminder switch changed. */
+    onReminder: (Boolean) -> Unit = {},
 ) {
     var reminderOn by rememberSaveable { mutableStateOf(model.reminderInitiallyOn) }
     val route = model.route
@@ -95,7 +97,10 @@ fun ElRauchmelderScreen(
                     BaupilotSwitch(
                         checked = reminderOn,
                         contentDescription = model.reminder,
-                        onCheckedChange = { reminderOn = it },
+                        onCheckedChange = {
+                            reminderOn = it
+                            onReminder(it)
+                        },
                         modifier = Modifier.testTag("smoke.reminder"),
                     )
                 },

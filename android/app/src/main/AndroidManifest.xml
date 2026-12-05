@@ -20,6 +20,18 @@
             </intent-filter>
         </activity>
 
+        <!-- M9 W19: Appwrite OAuth (Google) returns through this activity. -->
+        <activity
+            android:name="io.appwrite.views.CallbackActivity"
+            android:exported="true">
+            <intent-filter android:label="android_web_auth">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="appwrite-callback-${appwriteProjectId}" />
+            </intent-filter>
+        </activity>
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="de.baupilot.files"
@@ -46,6 +58,11 @@
                 android:value="androidx.startup"
                 tools:node="remove" />
         </provider>
+
+        <!-- M9 W3: the yearly smoke alarm reminder. -->
+        <receiver
+            android:name=".push.SmokeReminderReceiver"
+            android:exported="false" />
 
         <service
             android:name=".push.BaupilotMessagingService"

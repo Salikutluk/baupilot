@@ -40,6 +40,8 @@ fun EsBelegreifeScreen(
     model: ReadinessCheckModel,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    /** M9 W15: "Tag n eintragen"; null keeps the button without action. */
+    onRecord: (() -> Unit)? = null,
 ) {
     DetailScreenScaffold(
         topBar = {
@@ -54,7 +56,7 @@ fun EsBelegreifeScreen(
         spacing = 12.dp,
         modifier = modifier.testTag("screen.inspection.${model.route.tradeId}.${model.route.check}"),
     ) {
-        HeatingCard(model)
+        HeatingCard(model, onRecord)
         CmCard(model)
         InfoCallout(
             text = model.cm.note,
@@ -68,7 +70,7 @@ fun EsBelegreifeScreen(
 
 /** AndEsBelegreife:25-49: the header on one baseline, the text, the chart with its axis and the today row (gap 12). */
 @Composable
-private fun HeatingCard(model: ReadinessCheckModel) {
+private fun HeatingCard(model: ReadinessCheckModel, onRecord: (() -> Unit)?) {
     val chart = model.chart
     BaupilotCard {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -114,6 +116,7 @@ private fun HeatingCard(model: ReadinessCheckModel) {
                     container = FilledContainer.Primary,
                     modifier = Modifier.testTag("readiness.action"),
                     horizontalPadding = 20.dp,
+                    onClick = onRecord,
                 )
             }
         }

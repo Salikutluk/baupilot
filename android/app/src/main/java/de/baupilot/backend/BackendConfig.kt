@@ -2,7 +2,8 @@ package de.baupilot.backend
 
 import de.baupilot.BuildConfig
 
-data class BackendConfig(val projectId: String, val fcm: FcmConfig?) {
+/** [resetUrl] is the password reset page (W18); empty when not deployed. */
+data class BackendConfig(val projectId: String, val fcm: FcmConfig?, val resetUrl: String = "") {
     val endpoint: String get() = FRANKFURT_ENDPOINT
     val isConfigured get() = projectId.isNotBlank()
 
@@ -17,7 +18,7 @@ data class BackendConfig(val projectId: String, val fcm: FcmConfig?) {
                 senderId = BuildConfig.FCM_SENDER_ID,
             )
             val complete = listOf(fcm.applicationId, fcm.apiKey, fcm.projectId, fcm.senderId).all { it.isNotBlank() }
-            return BackendConfig(BuildConfig.APPWRITE_PROJECT_ID, if (complete) fcm else null)
+            return BackendConfig(BuildConfig.APPWRITE_PROJECT_ID, if (complete) fcm else null, BuildConfig.APPWRITE_RESET_URL)
         }
     }
 }

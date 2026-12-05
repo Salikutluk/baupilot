@@ -50,7 +50,13 @@ private const val CHIPS_PER_ROW = 2
  * button, "Passwort vergessen?" and "Neues Bauvorhaben anlegen" are placeholders without action.
  */
 @Composable
-fun LoginScreen(model: LoginModel, onSubmit: (email: String, password: String) -> Unit = { _, _ -> }) {
+fun LoginScreen(
+    model: LoginModel,
+    onSubmit: (email: String, password: String) -> Unit = { _, _ -> },
+    /** M9 W18 / W19; null keeps the control without action. */
+    onForgot: (() -> Unit)? = null,
+    onGoogle: (() -> Unit)? = null,
+) {
     var email by rememberSaveable { mutableStateOf("") }
     var password by rememberSaveable { mutableStateOf("") }
     Column(
@@ -106,6 +112,7 @@ fun LoginScreen(model: LoginModel, onSubmit: (email: String, password: String) -
             // AndLogin.dc.html:42 (placeholder link, no action)
             TextButton(
                 label = model.forgot,
+                onClick = onForgot,
                 modifier = Modifier
                     .testTag("login.forgot")
                     .align(Alignment.End)
@@ -127,6 +134,7 @@ fun LoginScreen(model: LoginModel, onSubmit: (email: String, password: String) -
                 label = model.social,
                 modifier = Modifier.testTag("ph.Login.apple"),
                 contentColor = Tokens.text,
+                onClick = onGoogle,
                 leading = { GoogleMark(ScreenCopy.Login.SOCIAL_MARK) },
             )
             // AndLogin.dc.html:49 (placeholder link, no action)
