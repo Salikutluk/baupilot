@@ -16,6 +16,7 @@ import de.baupilot.BaupilotApplication
 import de.baupilot.MainActivity
 import de.baupilot.capture.StepKeys
 import de.baupilot.data.local.Converters
+import de.baupilot.data.local.SyncStateEntity
 import de.baupilot.sync.SyncTable
 import java.time.Instant
 import java.time.ZoneId
@@ -198,9 +199,17 @@ class M9StepsUiTest {
             val row = services.database.records().get(SyncTable.Documents.id, "doc-offer-hahn")!!
             val fields = JsonObject(Converters.stringToFields(row.fields) + ("fileId" to JsonPrimitive("doc-offer-hahn")))
             services.database.records().upsert(row.copy(fields = Converters.fieldsToString(fields)))
+            // Like a pull: the store's data version moves on, so the app (perhaps loaded already) reloads (F3).
+            val version = services.database.state().get("dataVersion")?.toLongOrNull() ?: 0L
+            services.database.state().put(SyncStateEntity("dataVersion", (version + 1).toString()))
         }
         logIn()
         rule.onNode(hasText("Estrich") and androidx.compose.ui.test.hasClickAction()).performClick()
+        // The row links its document once the reload has the file; tapping before would do nothing.
+        await {
+            rule.onAllNodes(androidx.compose.ui.test.hasTestTag("trade.offer.offer-hahn") and androidx.compose.ui.test.hasClickAction())
+                .fetchSemanticsNodes().isNotEmpty()
+        }
         tap("trade.offer.offer-hahn")
         await { exists("screen.pdf.document.doc-offer-hahn") }
     }

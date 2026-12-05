@@ -217,3 +217,13 @@ Seit PR 2 (#27) und 3a (#28) schlugen auf `main` neben den bekannten 68 `ScreenS
 | `(cd scripts && node --test test/)` | 148 / 148 |
 | `(cd backend/appwrite && node --test test/)` | 47 / 47 |
 | Neue Tests | `SyncEngineTest.s2PushUsesTheServerMergeAndKeepsItsResult`, `s2WithoutTheFunctionThePushFallsBackToGetAndUpsert`, `MergeRowCodecTest` (2), `M9SignOutUiTest` (2) |
+
+## Nachtrag · CI-Flakes nach 3c (05.12.2026)
+
+| # | Ursache | Behebung |
+|---|---|---|
+| M9-D49 | `CalledFromWrongThreadException` + `SlotTable`-Index (CI, je Lauf ein anderer Test: `TradeFlowUiTest.notificationOpensTrade`, `AppNavigationUiTest.stateSurvivesRecreation`): `repeatOnLifecycle` startet seinen Block im Kontext des Effekts, nicht auf Main. Die Compose-Testregel lässt Effekte ungebunden (unconfined) laufen; nach dem F3-Neuladen setzte der Block `data` darum auf dem Worker-Thread von `loadOrNull` fort und komponierte dort neu. In der App (Main-UI-Dispatcher) trat das nicht auf. | Der Block läuft in `withContext(Dispatchers.Main.immediate)`; ebenso das Schreiben der Seiten in `PdfScreen` und der Takt in `SanDruckScreen`. Neuer Test `RootReloadUiTest.reloadWritesStateOnTheMainThreadOnly` (beobachtet jeden Snapshot-Schreibzugriff): ohne Behebung rot (`DefaultDispatcher-worker-1`), mit Behebung grün. |
+| M9-D50 | `M9StepsUiTest.w20…` (`ComposeTimeoutException`): der Test schrieb die Datei-Referenz direkt in den Speicher, ohne die Datenversion zu erhöhen; lief das erste Laden schon vorher, blieb die Angebotszeile ohne Link. | Der Test erhöht die Datenversion wie ein Pull und wartet, bis die Zeile antippbar ist. |
+| M9-D51 | CI zeigt nur das Log. | `testLogging.exceptionFormat = FULL`: Fehler stehen mit ganzem Stacktrace im Log. |
+
+Belege: 20 Läufe hintereinander von `w20…`, `notificationOpensTrade`, `stateSurvivesRecreation` und `RootReloadUiTest` (lokal, ein Teil unter CPU-Last): 20 / 20 grün. Volle Suite: 1036 Tests, 0 Fehler; `diff-report` 68 / 68. Die übrigen roten CI-Läufe auf #33 sind Infrastruktur (`MavenArtifactFetcher`: Robolectric-Download).
