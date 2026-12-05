@@ -48,7 +48,7 @@ const keyOf = ({ svg, stroke, fill, lineCap, lineJoin }) =>
 
 function extractPrototype() {
   // The design-canvas screens; the M10 prototypes get their icons into the manifest when their screens are built.
-  const files = listPrototypes(PROTOTYPE).filter((p) => !p.dark).map((p) => p.file);
+  const files = listPrototypes(PROTOTYPE, { includeNew: true }).filter((p) => !p.dark).map((p) => p.file);
   const found = [];
   const other = [];
   for (const file of files) {

@@ -16,7 +16,7 @@ a{color:#9C4300}a:hover{color:#753400}
 </helmet>
 <div style="width: 390px; height: 844px; position: relative; box-sizing: border-box; background: {{t.bg}}; color: {{t.text}}; font-family: Roboto, system-ui, sans-serif; overflow: hidden">
   <header style="height: 64px; margin-top: 32px; padding: 0 4px; display: flex; align-items: center; gap: 4px">
-    <a href="AndGewerk.dc.html" aria-label="Schließen" style="width: 48px; height: 48px; display: flex; align-items: center; justify-content: center; color: {{t.text}}"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6L6 18M6 6l12 12"></path></svg></a>
+    <a href="AndGewerk.dc.html" aria-label="Schließen" style="width: 48px; height: 48px; display: flex; align-items: center; justify-content: center; color: {{t.text}}"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"></path></svg></a>
     <span style="flex: 1; font-size: 22px">Termine · Estrich</span>
     <a href="#" style="height: 40px; box-sizing: border-box; padding: 0 16px; border-radius: 20px; color: {{t.primary}}; display: flex; align-items: center; font-size: 14px; font-weight: 500; text-decoration: none">Sichern</a>
   </header>
@@ -50,7 +50,7 @@ a{color:#9C4300}a:hover{color:#753400}
           <span style="font-size: 12px; font-weight: 500; padding: 4px 8px; border-radius: 8px; background: {{r.badgeBg}}; color: {{r.badgeFg}}; white-space: nowrap">{{r.badge}}</span>
         </sc-if>
         <sc-if value="{{r.check}}" hint-placeholder-val="{{ false }}">
-          <svg role="img" aria-label="Aktiv" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="{{t.primary}}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"></path></svg>
+          <svg role="img" aria-label="Aktiv" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="{{t.primary}}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5l9-10"></path></svg>
         </sc-if>
         <sc-if value="{{r.isToggle}}" hint-placeholder-val="{{ false }}">
           <button type="button" role="switch" aria-checked="{{r.checked}}" aria-label="{{r.label}}" style="width: 52px; height: 32px; box-sizing: border-box; border-radius: 16px; border: 2px solid {{r.trackBorder}}; background: {{r.track}}; padding: 0 4px; display: flex; align-items: center; justify-content: {{r.align}}; flex: none">
@@ -62,7 +62,7 @@ a{color:#9C4300}a:hover{color:#753400}
   </section>
   <div style="padding: 0 16px; display: flex; flex-direction: column; gap: 16px">
     <div style="display: flex; align-items: flex-start; gap: 12px; padding: 16px; border-radius: 12px; background: {{t.warnBg}}; color: {{t.warnFg}}">
-      <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM12 16v-4M12 8h.01"></path></svg>
+      <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M12 16v-4M12 8h0.01M12 22a10 10 0 1 0 0-20a10 10 0 0 0 0 20z"></path></svg>
       <span style="font-size: 14px; line-height: 1.43">Belegreife frühestens 28 Tage nach Einbau (Zementestrich). Der Zeitplan verschiebt Fliesen und Maler mit.</span>
     </div>
   </div>

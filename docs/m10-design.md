@@ -22,3 +22,9 @@ Laufprotokoll zur Aufgabe „Design“ aus `docs/milestones/M10-android.md` und 
 
 - ~~**D-P1:** Visuelle Freigabe durch den Nutzer~~ – erteilt am 05.12.2026 („approved“).
 - **D-P2:** Neue Icons (Haken, Schließen, Archiv u. a.) kommen beim Bau der Screens in `scripts/icons.json`.
+
+## Nachtrag · Icons und Angleichung der Prototypen (06.12.2026)
+
+| # | Entscheidung | Begründung |
+|---|---|---|
+| M10-D6 | Die M10-Prototypen nutzen, wo es ein Icon schon gibt, dessen Geometrie (Haken `M5 12l5 5l9-10`, Info, Plus, Lupe-Klein, Schließen `ic_x`, Uhr, Haus, iOS-Zurück wie in `IosGewerk`); neu in `scripts/icons.json`: `ic_archive`, `ic_book`, `ic_building`, `ic_mail`, `ic_padlock`, `ic_search_large`, `ic_shield`, `ic_tick`, `ic_trash` (Quellen: M10-Prototypen). Der Icon-Test liest jetzt auch die M10-Prototypen. Die 64 Vorlagen-PNGs neu gerendert; Abweichung zur freigegebenen Fassung höchstens 0,11 % (nur Icon-Kanten). `gen-icons` schreibt Android und iOS gemeinsam; die iOS-Dateien dieses Schritts sind reine Generatorausgabe. | Weniger doppelte Icons; kleine, umkehrbare Angleichung (vom Nutzer für solche Fälle freigegeben, 06.12.2026). |
