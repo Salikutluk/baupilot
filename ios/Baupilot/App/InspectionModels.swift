@@ -20,9 +20,9 @@ nonisolated func positiveNumber(_ text: String) -> Int? {
 struct InspectionTradeRow: Sendable, Equatable {
     let tradeId: String
     let name: String
-    let subtitle: String
-    let status: InspectionStatus
-    let statusLabel: String
+    var subtitle: String
+    var status: InspectionStatus
+    var statusLabel: String
     let target: AppRoute?
 }
 
@@ -32,7 +32,7 @@ struct InspectionsModel: Sendable, Equatable {
     let templatesLabel: String
     let views: [String]
     let viewsLabel: String
-    let rows: [InspectionTradeRow]
+    var rows: [InspectionTradeRow]
 }
 
 struct DefectCard: Sendable, Equatable {
@@ -61,34 +61,34 @@ struct DefectsBoardModel: Sendable, Equatable {
 struct ElementsModel: Sendable, Equatable {
     struct LegendEntry: Sendable, Equatable {
         let status: ElementStatus
-        let label: String
+        var label: String
     }
 
     struct ElementRow: Sendable, Equatable {
         let id: String
         let room: String
         let type: String
-        let label: String
-        let status: ElementStatus
-        let target: AppRoute?
+        var label: String
+        var status: ElementStatus
+        var target: AppRoute?
     }
 
     struct FloorSection: Sendable, Equatable {
         let title: String
         let moreLabel: String
-        let items: [ElementRow]
+        var items: [ElementRow]
     }
 
     let tradeId: String
     let title: String
     let subtitle: String
-    let counter: String
+    var counter: String
     let guideLinkLabel: String
-    let progress: [ElementStatus]
-    let legend: [LegendEntry]
-    let floors: [FloorSection]
-    let nextLabel: String
-    let nextTarget: AppRoute
+    var progress: [ElementStatus]
+    var legend: [LegendEntry]
+    var floors: [FloorSection]
+    var nextLabel: String
+    var nextTarget: AppRoute
 }
 
 struct StepModel: Sendable, Equatable {
@@ -110,17 +110,19 @@ struct StepModel: Sendable, Equatable {
         let label: String
     }
 
-    let route: AppRoute
-    let counter: String
+    var route: AppRoute
+    var counter: String
     let title: String
     let subtitle: String
-    let done: [Done]
-    let current: Current
+    var done: [Done]
+    var current: Current
     let guideLabel: String
     let defectLabel: String
     let okLabel: String
-    let next: [Next]
+    var next: [Next]
     let defectTarget: AppRoute
+    /// F4: the step "In Ordnung" opens next; nil returns to the element list.
+    var nextOpen: AppRoute? = nil
 }
 
 struct DefectFormModel: Sendable, Equatable {

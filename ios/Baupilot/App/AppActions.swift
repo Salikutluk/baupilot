@@ -17,6 +17,16 @@ protocol AppActions: Sendable {
     func saveDefect(tradeId: String, stepRoute: AppRoute?, values: DefectFormValues) async -> Bool
     func finishSignOff(inspectionId: String, strokes: SignatureStrokes) async -> Bool
     func importDocument(tradeId: String?, kind: String) async
+    /// M9 F4: "In Ordnung" on an element step. `true` once the capture is stored: the shell then opens the next open
+    /// step. The default only records and returns `false`, so `NoAppActions` and test doubles never navigate.
+    func passStep(route: AppRoute) async -> Bool
+}
+
+extension AppActions {
+    func passStep(route: AppRoute) async -> Bool {
+        await recordStep(route: route, part: nil, status: .ok, values: [:])
+        return false
+    }
 }
 
 /// The demo behaviour: a login and a sign-off succeed at once, everything else does nothing (Apple login included).

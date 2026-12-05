@@ -40,6 +40,14 @@ enum DueLabels {
         return String(format: "%04d-%02d-%02d", c.year ?? 0, c.month ?? 0, c.day ?? 0)
     }
 
+    /// M9 F1: the `yyyy-MM-dd` of `date` in Europe/Berlin (the app's "today").
+    static func isoDay(_ date: Date) -> String {
+        var berlin = Calendar(identifier: .gregorian)
+        berlin.timeZone = TimeZone(identifier: "Europe/Berlin") ?? .gmt
+        let c = berlin.dateComponents([.year, .month, .day], from: date)
+        return String(format: "%04d-%02d-%02d", c.year ?? 0, c.month ?? 0, c.day ?? 0)
+    }
+
     private static func tag(_ count: Int) -> String { count == 1 ? "Tag" : "Tage" }
 
     private static let calendar: Calendar = {

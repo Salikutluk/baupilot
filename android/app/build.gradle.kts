@@ -105,4 +105,6 @@ tasks.withType<Test> {
 
 tasks.withType<Test>().matching { it.name.endsWith("UnitTest") }.configureEach {
     forkEvery = 1
+    // CI shows only the log: a failure prints its full stack trace there.
+    testLogging { exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL }
 }

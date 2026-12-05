@@ -34,7 +34,7 @@ final class TradeFlowUITests: XCTestCase {
     private func tap(_ identifier: String, file: StaticString = #filePath, line: UInt = #line) {
         let target = element(identifier)
         XCTAssertTrue(target.waitForExistence(timeout: 5), identifier, file: file, line: line)
-        if !isOnScreen(target) { app.swipeUp() }
+        if !isOnScreen(target) { app.swipeUpAndSettle(target) }
         target.tap()
     }
 
@@ -55,7 +55,7 @@ final class TradeFlowUITests: XCTestCase {
     private func openEstrich() {
         let row = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Estrich'")).firstMatch
         XCTAssertTrue(row.waitForExistence(timeout: 5))
-        if !row.isHittable { app.swipeUp() }
+        if !row.isHittable { app.swipeUpAndSettle(row) }
         row.tap()
         expectScreen("screen.trade.screed")
     }

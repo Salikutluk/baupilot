@@ -88,4 +88,25 @@ class RootReloadUiTest {
         }
         assertEquals(before + 1, defectCount())
     }
+
+    /**
+     * The reload writes the shown data on the main thread only. The Compose test rule runs effects unconfined, so a
+     * reload that resumed where `loadOrNull` finished wrote `data` on a worker thread and recomposed there (CI:
+     * CalledFromWrongThreadException plus a SlotTable index error).
+     */
+    @Test
+    fun reloadWritesStateOnTheMainThreadOnly() {
+        openDefects()
+        val offMain = java.util.concurrent.CopyOnWriteArrayList<String>()
+        val handle = androidx.compose.runtime.snapshots.Snapshot.registerGlobalWriteObserver {
+            if (android.os.Looper.myLooper() != android.os.Looper.getMainLooper()) offMain += Thread.currentThread().name
+        }
+        try {
+            val id = write()
+            rule.waitUntil(timeoutMillis = 5_000) { exists("defect.$id") }
+        } finally {
+            handle.dispose()
+        }
+        assertEquals(emptyList<String>(), offMain.toList())
+    }
 }

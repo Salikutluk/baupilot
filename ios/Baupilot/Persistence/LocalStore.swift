@@ -81,6 +81,32 @@ actor LocalStore {
         try recordEntity(table: table, id: id)?.syncRecord()
     }
 
+    /// M9 F2: the live step records of the active project, with the number of photos each owns.
+    func liveSteps() throws -> [LiveStep] {
+        guard let projectId = try localProjectIds().first else { return [] }
+        var photos: [String: Int] = [:]
+        for photo in try records(projectId: projectId, table: .photos) where !photo.deleted {
+            if case .string("steps")? = photo.fields["ownerTable"], case let .string(owner)? = photo.fields["ownerId"] {
+                photos[owner, default: 0] += 1
+            }
+        }
+        var berlin = Calendar(identifier: .gregorian)
+        berlin.timeZone = TimeZone(identifier: "Europe/Berlin") ?? .gmt
+        return try records(projectId: projectId, table: .steps).compactMap { record in
+            guard !record.deleted, case let .string(key)? = record.fields["stepKey"],
+                  case let .string(tradeId)? = record.fields["tradeId"] else { return nil }
+            var status: StepStatus?
+            if case let .string(raw)? = record.fields["status"] { status = StepStatus(rawValue: raw) }
+            var day: CalendarDay?
+            if case let .string(at)? = record.fields["capturedAt"], let date = ISO8601DateFormatter().date(from: at) {
+                day = CalendarDay.from(date, timeZone: berlin.timeZone)
+            }
+            var values: [String: WireJSON] = [:]
+            if case let .object(stored)? = record.fields["values"] { values = stored }
+            return LiveStep(key: key, tradeId: tradeId, status: status, capturedOn: day, photos: photos[record.id] ?? 0, values: values)
+        }
+    }
+
     /// Projects with a non-deleted `projects` record, in `(sortKey, id)` order.
     func localProjectIds() throws -> [String] {
         let name = SyncSchema.Table.projects.rawValue

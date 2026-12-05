@@ -29,7 +29,7 @@ final class LaterTradesUITests: XCTestCase {
         // A plain row container hands its identifier to the text children, so several elements can match.
         let target = element(identifier).firstMatch
         XCTAssertTrue(target.waitForExistence(timeout: 5), identifier, file: file, line: line)
-        if !(target.exists && app.frame.contains(target.frame)) { app.swipeUp() }
+        if !(target.exists && app.frame.contains(target.frame)) { app.swipeUpAndSettle(target) }
         target.tap()
     }
 
@@ -37,7 +37,7 @@ final class LaterTradesUITests: XCTestCase {
     private func tapRow(_ identifier: String, file: StaticString = #filePath, line: UInt = #line) {
         let row = element(identifier).firstMatch
         XCTAssertTrue(row.waitForExistence(timeout: 5), identifier, file: file, line: line)
-        if !app.frame.contains(row.frame) { app.swipeUp() }
+        if !app.frame.contains(row.frame) { app.swipeUpAndSettle(row) }
         row.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
     }
 
@@ -63,7 +63,7 @@ final class LaterTradesUITests: XCTestCase {
         expectScreen("inspections.view.trades", file: file, line: line)
         let row = element("inspections.trade.\(tradeId)")
         XCTAssertTrue(row.waitForExistence(timeout: 5), tradeId, file: file, line: line)
-        if !app.frame.contains(row.frame) { app.swipeUp() }
+        if !app.frame.contains(row.frame) { app.swipeUpAndSettle(row) }
         row.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.2)).tap()
         expectScreen(screen, file: file, line: line)
     }
@@ -157,7 +157,7 @@ final class LaterTradesUITests: XCTestCase {
         // I11 (kept): a tap on a tile does nothing. D8: the grid is one element, so the tile is hit by coordinate.
         let grid = element("tiles.grid").firstMatch
         XCTAssertTrue(grid.waitForExistence(timeout: 5))
-        if !app.frame.contains(grid.frame) { app.swipeUp() }
+        if !app.frame.contains(grid.frame) { app.swipeUpAndSettle(grid) }
         let valueBefore = grid.value as? String
         XCTAssertFalse(valueBefore?.isEmpty ?? true, "the tile grid must report a value")
         let tileWidth = (grid.frame.width - 2 * 8 - 7 * 4) / 8

@@ -39,6 +39,11 @@ private final class RecordingActions: AppActions {
         return signOffResult
     }
     func importDocument(tradeId: String?, kind: String) async {}
+    var passResult: Bool?
+    func passStep(route: AppRoute) async -> Bool {
+        calls.append("pass")
+        return passResult ?? false
+    }
 }
 
 @MainActor
@@ -176,5 +181,48 @@ final class AppShellActionTests: XCTestCase {
         let binding = Binding(get: { state }, set: { state = $0 })
         await AppShellRouting.signOut(actions: NoAppActions(), navigation: binding)
         XCTAssertEqual(state, before)
+    }
+
+    // MARK: - M9 F4
+
+    private func onStep(_ n: Int) -> (AppNavigation, AppRoute) {
+        var nav = loggedInNavigation()
+        nav.select(.inspections)
+        nav.open(.inspection(tradeId: "windows"))
+        let route = AppRoute.inspectionStep(tradeId: "windows", elementId: "F8", step: n)
+        nav.open(route)
+        return (nav, route)
+    }
+
+    func testPassedStepOpensTheNextOpenStep() async {
+        var (state, route) = onStep(3)
+        let binding = Binding(get: { state }, set: { state = $0 })
+        let actions = RecordingActions()
+        actions.passResult = true
+        let next = AppRoute.inspectionStep(tradeId: "windows", elementId: "F8", step: 4)
+        await AppShellRouting.passStep(route: route, next: next, actions: actions, navigation: binding)
+        XCTAssertEqual(state.path(for: .inspections), [.inspection(tradeId: "windows"), next])
+    }
+
+    func testTheLastStepReturnsToTheElements() async {
+        var (state, route) = onStep(6)
+        let binding = Binding(get: { state }, set: { state = $0 })
+        let actions = RecordingActions()
+        actions.passResult = true
+        await AppShellRouting.passStep(route: route, next: nil, actions: actions, navigation: binding)
+        XCTAssertEqual(state.path(for: .inspections), [.inspection(tradeId: "windows")])
+    }
+
+    func testWithoutAStoredPassNothingMoves() async {
+        var (state, route) = onStep(3)
+        let before = state
+        let binding = Binding(get: { state }, set: { state = $0 })
+        await AppShellRouting.passStep(
+            route: route, next: .inspectionStep(tradeId: "windows", elementId: "F8", step: 4),
+            actions: RecordingActions(), navigation: binding)
+        XCTAssertEqual(state, before)
+        // NoAppActions keeps the placeholder rule: it records nothing and does not move.
+        let none = await NoAppActions().passStep(route: route)
+        XCTAssertFalse(none)
     }
 }

@@ -345,9 +345,10 @@ final class CaptureRepositoryTests: XCTestCase {
         XCTAssertEqual(unknown.fields["trade"], .object(["ios": .string("unknown-trade"), "android": .string("UNKNOWN-TRADE")]))
     }
 
-    func testDueLabelsUseFixtureDate() async throws {
+    /// M9 F1: the day count runs from today (the injected clock, 18.12.2026 in Berlin here).
+    func testDueLabelsCountFromToday() async throws {
         let h = try await harness()
-        h.clock.set(millis: millis("2031-06-01T12:00:00Z"))
+        h.clock.set(millis: millis("2026-12-18T09:00:00Z"))
         _ = try await h.repo.saveDefect(
             projectId: projectId, draftId: "df_1", tradeId: "shell", stepKey: nil, values: defectValues(text: "Di, 15.12.2026")
         )

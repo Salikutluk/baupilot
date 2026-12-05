@@ -53,7 +53,7 @@ final class PlaceholderUITests: XCTestCase {
     private func reveal(_ target: XCUIElement) {
         var attempts = 0
         while !isOnScreen(target), attempts < 4 {
-            app.swipeUp()
+            app.swipeUpAndSettle(target)
             attempts += 1
         }
         attempts = 0

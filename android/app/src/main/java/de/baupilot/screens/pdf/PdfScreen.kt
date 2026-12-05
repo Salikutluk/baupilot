@@ -69,11 +69,14 @@ fun PdfScreen(
     LaunchedEffect(route) {
         load(route) { loaded -> if (loaded == null) failed = true else file = loaded }
     }
-    // Rendering runs off the main thread once the file is there.
+    // Rendering runs off the main thread once the file is there; the state is written back on Main (an unconfined
+    // effect dispatcher would otherwise resume on the IO thread).
     LaunchedEffect(file) {
         val current = file ?: return@LaunchedEffect
-        val rendered = withContext(Dispatchers.IO) { render(current) }
-        if (rendered == null) failed = true else pages = rendered
+        withContext(Dispatchers.Main.immediate) {
+            val rendered = withContext(Dispatchers.IO) { render(current) }
+            if (rendered == null) failed = true else pages = rendered
+        }
     }
     DetailScreenScaffold(
         topBar = {

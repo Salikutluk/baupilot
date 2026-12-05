@@ -29,7 +29,7 @@ final class EarlyTradesUITests: XCTestCase {
         // A plain row container hands its identifier to the text children, so several elements can match.
         let target = element(identifier).firstMatch
         XCTAssertTrue(target.waitForExistence(timeout: 5), identifier, file: file, line: line)
-        if !(target.exists && app.frame.contains(target.frame)) { app.swipeUp() }
+        if !(target.exists && app.frame.contains(target.frame)) { app.swipeUpAndSettle(target) }
         target.tap()
     }
 
@@ -47,7 +47,7 @@ final class EarlyTradesUITests: XCTestCase {
         expectScreen("inspections.view.trades", file: file, line: line)
         let row = element("inspections.trade.\(tradeId)")
         XCTAssertTrue(row.waitForExistence(timeout: 5), tradeId, file: file, line: line)
-        if !app.frame.contains(row.frame) { app.swipeUp() }
+        if !app.frame.contains(row.frame) { app.swipeUpAndSettle(row) }
         row.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.2)).tap()
         expectScreen(screen, file: file, line: line)
     }

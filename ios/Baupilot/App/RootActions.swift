@@ -155,6 +155,20 @@ final class RootActions: AppActions {
         }
     }
 
+    /// M9 F4: like `recordStep` with `.ok`, but reports whether the capture was stored.
+    func passStep(route: AppRoute) async -> Bool {
+        guard StepKeys.of(route) != nil else { return false }
+        do {
+            let projectId = try await project().id
+            _ = try await capture.recordStep(projectId: projectId, route: route, part: nil, status: .ok, values: [:])
+            await sync.requestSync()
+            return true
+        } catch {
+            fail("recordStep", error)
+            return false
+        }
+    }
+
     func capturePhoto(route: AppRoute, part: String?) async {
         guard StepKeys.of(route, part: part) != nil, begin("photo") else { return }
         defer { finish("photo") }

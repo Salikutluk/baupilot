@@ -120,16 +120,21 @@ fun BaupilotRoot(
     LaunchedEffect(services, lifecycleOwner) {
         var seeded = false
         lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
-            val repository = services.repository
-            if (!seeded) seeded = seedOrFalse(repository)
-            if (!seeded) return@repeatOnLifecycle
-            // F3: every new version while started (an own capture, a pull) reloads, not only the next foreground.
-            repository.dataVersion.collectLatest { version ->
-                if (data == null || version != loadedVersion) {
-                    val fresh = loadOrNull { repository }
-                    if (fresh != null) {
-                        data = fresh
-                        loadedVersion = version
+            // `repeatOnLifecycle` runs this block in the effect's own context, not on Main: under an unconfined
+            // dispatcher (the Compose test rule) it would resume after `loadOrNull` on a worker thread and write `data`
+            // there, which recomposes off the main thread. The state writes stay on Main.
+            withContext(Dispatchers.Main.immediate) {
+                val repository = services.repository
+                if (!seeded) seeded = seedOrFalse(repository)
+                if (!seeded) return@withContext
+                // F3: every new version while started (an own capture, a pull) reloads, not only the next foreground.
+                repository.dataVersion.collectLatest { version ->
+                    if (data == null || version != loadedVersion) {
+                        val fresh = loadOrNull { repository }
+                        if (fresh != null) {
+                            data = fresh
+                            loadedVersion = version
+                        }
                     }
                 }
             }

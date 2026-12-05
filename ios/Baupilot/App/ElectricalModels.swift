@@ -39,8 +39,8 @@ struct ElectricalOverviewModel: Sendable, Equatable {
         let name: String
         let sub: String
         let icon: ElectricalIcon
-        let statusLabel: String
-        let tone: ElectricalTone
+        var statusLabel: String
+        var tone: ElectricalTone
         let target: AppRoute?
     }
 
@@ -48,14 +48,14 @@ struct ElectricalOverviewModel: Sendable, Equatable {
         let title: String
         /// The "Alle 9" link of a group; nil without one.
         let moreLabel: String?
-        let rows: [Row]
+        var rows: [Row]
     }
 
     let tradeId: String
     let title: String
     let subtitle: String
     let phases: [PhaseModel]
-    let groups: [Group]
+    var groups: [Group]
 }
 
 struct RoomCheckModel: Sendable, Equatable {

@@ -574,7 +574,7 @@ final class LocalCaptureRepository: CaptureRepository {
         let form = try DefectForm(fixture: fixture)
         guard form.severities.indices.contains(values.severity) else { throw CaptureError.io("severity") }
         guard let deadline = Self.isoDate(in: values.deadlineText) ?? Self.isoDate(in: form.deadlineText),
-              let days = DueLabels.days(until: deadline),
+              let days = DueLabels.days(until: deadline, from: DueLabels.isoDay(now())),
               let label = DueLabels.deadlineLabel(deadline)
         else { throw CaptureError.io("deadline") }
         let write = DefectWrite(

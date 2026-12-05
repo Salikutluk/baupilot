@@ -511,7 +511,10 @@ final class AppDataTests: XCTestCase {
 
     func testLoadsStepModel() async throws {
         let loadedData = try await loaded()
-        XCTAssertEqual(Set(loadedData.inspectionSteps.keys), [stepRoute])
+        // M9 F4: one screen per step of F8; the fixture's step 3 is unchanged (LiveStatusTests).
+        XCTAssertEqual(
+            Set(loadedData.inspectionSteps.keys),
+            Set((1...6).map { AppRoute.inspectionStep(tradeId: "windows", elementId: "F8", step: $0) }))
         let step = try XCTUnwrap(loadedData.inspectionSteps[stepRoute])
         XCTAssertEqual(step.route, stepRoute)
         XCTAssertEqual(step.counter, "Schritt 3 von 6")

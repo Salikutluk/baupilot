@@ -3,6 +3,8 @@ package de.baupilot.screens.latertrades
 import de.baupilot.app.LiveValues
 import java.time.Instant
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.foundation.layout.Arrangement
@@ -135,10 +137,13 @@ private fun CurrentBody(model: PressureCheckModel, onAction: (SanDruckAction) ->
     val start = model.startedAt
     var now by remember { mutableStateOf(Instant.now()) }
     if (live && start != null) {
+        // On Main: after `delay` an unconfined effect dispatcher would resume on the timer thread.
         LaunchedEffect(start) {
-            while (true) {
-                now = Instant.now()
-                delay(1_000)
+            withContext(Dispatchers.Main.immediate) {
+                while (true) {
+                    now = Instant.now()
+                    delay(1_000)
+                }
             }
         }
     }
