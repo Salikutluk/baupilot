@@ -3,6 +3,7 @@
 // app projects (Inter for iOS, Roboto for Android), nothing is loaded from the network.
 //
 //   scripts/render-prototype IosProjektAnlegen.dc.html [more …] [--out design/reference] [--chrome <path>]
+//     [--web-fonts] [--flag=<chrome flag> …]
 //
 // The output name follows design/screens.md: <Name>_<light|dark>.png under <out>/<ios|android>/.
 import { execFileSync } from 'node:child_process';
@@ -80,11 +81,13 @@ export function renderBody(file, dark = false) {
   return expand(template, vals, (name, d) => renderBody(`${name}.dc.html`, d));
 }
 
-function page(file, family) {
+export function page(file, family, webFonts) {
   const html = readFileSync(join(PROTO, file), 'utf8');
   const style = /<helmet>[\s\S]*?<style>([\s\S]*?)<\/style>/.exec(html)?.[1] ?? '';
-  const faces = FONTS[family].map(([w, f]) => `@font-face{font-family:${family};font-weight:${w};src:url("file://${f}")}`).join('');
-  return `<!doctype html><html lang="de"><head><meta charset="utf-8"><style>${faces}${style}</style></head>`
+  // The app's TTFs by default (offline, reproducible); `--web-fonts` loads the helmet's Google Fonts <link> instead.
+  const link = webFonts ? (/<helmet>[\s\S]*?(<link\b[^>]*>)/.exec(html)?.[1] ?? '') : '';
+  const faces = webFonts ? '' : FONTS[family].map(([w, f]) => `@font-face{font-family:${family};font-weight:${w};src:url("file://${f}")}`).join('');
+  return `<!doctype html><html lang="de"><head><meta charset="utf-8">${link}<style>${faces}${style}</style></head>`
     + `<body>${renderBody(file)}</body></html>`;
 }
 
@@ -103,7 +106,7 @@ function chromePath(given) {
 
 function main() {
   const { values, positionals } = parseArgs({
-    allowPositionals: true, options: { out: { type: 'string' }, chrome: { type: 'string' } },
+    allowPositionals: true, options: { out: { type: 'string' }, chrome: { type: 'string' }, 'web-fonts': { type: 'boolean' }, flag: { type: 'string', multiple: true } },
   });
   const out = resolve(values.out ?? join(ROOT, 'design', 'reference'));
   const chrome = chromePath(values.chrome);
@@ -117,12 +120,12 @@ function main() {
       const platform = screen.iosFile === lightFile ? 'ios' : 'android';
       const mode = file.endsWith('Dark.dc.html') ? 'dark' : 'light';
       const html = join(tmp, `${basename(file, '.dc.html')}.html`);
-      writeFileSync(html, page(file, platform === 'ios' ? 'Inter' : 'Roboto'));
+      writeFileSync(html, page(file, platform === 'ios' ? 'Inter' : 'Roboto', Boolean(values['web-fonts'])));
       mkdirSync(join(out, platform), { recursive: true });
       const png = join(out, platform, `${screen.name}_${mode}.png`);
       execFileSync(chrome, [
         '--headless', '--hide-scrollbars', '--force-device-scale-factor=3', '--window-size=390,844',
-        '--allow-file-access-from-files', '--default-background-color=00000000', `--screenshot=${png}`, `file://${html}`,
+        '--allow-file-access-from-files', '--default-background-color=00000000', '--virtual-time-budget=10000', ...(values.flag ?? []), `--screenshot=${png}`, `file://${html}`,
       ], { stdio: 'ignore' });
       process.stdout.write(`${png}\n`);
     }
