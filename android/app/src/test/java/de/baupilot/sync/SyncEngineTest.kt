@@ -180,6 +180,43 @@ class SyncEngineTest {
     }
 
     @Test
+    fun s2PushUsesTheServerMergeAndKeepsItsResult() = runTest {
+        putRemoteProject()
+        remote.mergeFunction = true
+        val id = tradeIds().first()
+        // The server holds a newer status label from another device.
+        val remoteTrade = record(SyncTable.Trades, id).toRemoteRow()
+        remote.put(
+            SyncTable.Trades,
+            remoteTrade.copy(
+                fields = JsonObject(remoteTrade.fields + ("statusLabel" to JsonPrimitive("Beauftragt"))),
+                stamps = remoteTrade.stamps + ("statusLabel" to FieldStamp(Long.MAX_VALUE / 2, "devB")),
+            ),
+        )
+        edit(SyncTable.Trades, id, "name", "Neu")
+        engine().drain()
+        assertTrue(remote.calls.contains("mergeRow:trades/$id"))
+        assertFalse(remote.calls.contains("getRow:trades/$id"))
+        assertEquals(listOf("Neu", "Beauftragt"), listOf("name", "statusLabel").map { text(record(SyncTable.Trades, id), it) })
+        assertEquals(listOf("Neu", "Beauftragt"), listOf("name", "statusLabel").map {
+            (remote.row(SyncTable.Trades, id)!!.fields[it] as JsonPrimitive).content
+        })
+        assertTrue(outbox().isEmpty())
+    }
+
+    @Test
+    fun s2WithoutTheFunctionThePushFallsBackToGetAndUpsert() = runTest {
+        putRemoteProject()
+        val id = tradeIds().first()
+        edit(SyncTable.Trades, id, "name", "Neu")
+        engine().drain()
+        assertFalse(remote.calls.any { it.startsWith("mergeRow:") })
+        assertTrue(remote.calls.contains("getRow:trades/$id"))
+        assertTrue(remote.calls.contains("upsertRow:trades/$id"))
+        assertTrue(outbox().isEmpty())
+    }
+
+    @Test
     fun pushSendsMergedRowAndClearsOp() = runTest {
         putRemoteProject()
         val id = tradeIds().first()

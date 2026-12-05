@@ -162,6 +162,10 @@ object RootToasts {
     const val CHANGE_TITLE = "Gewerk oder Typ ändern"
     const val CHANGE_TRADE = "Gewerk"
     const val CHANGE_KIND = "Dokumentart"
+    const val UNSENT_TITLE = "Nicht übertragene Erfassungen verwerfen?"
+    const val UNSENT_CONFIRM = "Verwerfen und abmelden"
+    fun unsent(count: Int) = (if (count == 1) "1 Erfassung ist" else "$count Erfassungen sind") +
+        " noch nicht übertragen. Beim Abmelden werden sie und alle Daten auf diesem Gerät gelöscht."
     const val READING_HINT = "Vorlauf in °C"
     fun readingTitle(day: Int) = "Tag $day eintragen"
     const val RECOVERY_TITLE = "Passwort vergessen?"
@@ -231,8 +235,34 @@ class RootActions(
         }
     }
 
-    /** D22: the session, cached user and push target go, local data and the outbox stay. */
+    /**
+     * S3 (R25): with an empty outbox the sign-out goes ahead; otherwise a system dialog asks whether the captures not yet
+     * sent may be discarded, and "Abbrechen" keeps the session. The sign-out itself runs in the background like before.
+     */
     override fun signOut(onDone: () -> Unit) {
+        services.appScope.launch {
+            val pending = try {
+                services.database.outbox().all().size
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.w(TAG, "Outbox could not be read", e)
+                0
+            }
+            withContext(Dispatchers.Main) {
+                if (pending == 0) {
+                    finishSignOut(onDone)
+                } else {
+                    environment.ask(RootToasts.UNSENT_TITLE, RootToasts.unsent(pending), RootToasts.UNSENT_CONFIRM) {
+                        finishSignOut(onDone)
+                    }
+                }
+            }
+        }
+    }
+
+    /** D22 and S3: the session, cached user and push target go, then every local record, the outbox and every file. */
+    private fun finishSignOut(onDone: () -> Unit) {
         val work = inBackground(SIGN_OUT) {
             try {
                 services.push.unregister()
@@ -244,6 +274,7 @@ class RootActions(
             }
             services.auth.clearCachedUser()
             services.sync.cancelAll()
+            guarded("wipe") { services.repository.wipe() }
         } ?: return
         startOnMain {
             work.await()

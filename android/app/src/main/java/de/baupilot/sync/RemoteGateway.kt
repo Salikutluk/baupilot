@@ -43,6 +43,13 @@ interface RemoteGateway {
     /** An existing file id (409) is success. */
     suspend fun uploadFile(bucket: SyncBucket, fileId: String, name: String, file: File, mime: String)
 
+    /**
+     * S2 (R8): the server merges [row] into its stored row (Function `merge-row`, the field rule of [FieldMerge]) and
+     * returns the result. `null` when the function is not available (not deployed, refused): the caller then falls back
+     * to `getRow` + local merge + `upsertRow` until both platforms use the function.
+     */
+    suspend fun mergeRow(table: SyncTable, row: RemoteRow): RemoteRow? = null
+
     /** W9: the bytes of a stored file; a missing file throws a [RemoteException] of kind NotFound. */
     suspend fun downloadFile(bucket: SyncBucket, fileId: String): ByteArray
 }

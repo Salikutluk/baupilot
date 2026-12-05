@@ -15,7 +15,12 @@ import io.appwrite.Client
 import io.appwrite.exceptions.AppwriteException
 import io.appwrite.models.InputFile
 import io.appwrite.models.Row
+import io.appwrite.enums.ExecutionMethod
 import io.appwrite.services.Account
+import io.appwrite.services.Functions
+import de.baupilot.sync.MergeRowCodec
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import io.appwrite.services.Storage
 import io.appwrite.services.TablesDB
 import java.io.File
@@ -33,6 +38,7 @@ class AppwriteGateway(private val client: Client) : RemoteGateway {
     private val tables = TablesDB(client)
     private val storage = Storage(client)
     private val account = Account(client)
+    private val functions = Functions(client)
 
     override suspend fun hasAccess(projectId: String, userId: String): Boolean {
         val user = call { account.get() }
@@ -86,6 +92,31 @@ class AppwriteGateway(private val client: Client) : RemoteGateway {
         }
     }
 
+    /**
+     * S2: executes `merge-row` synchronously with the row in its stored form. A missing or failing function (404, an
+     * execution error, a non-200 answer) is `null`, so the sync falls back; a network error is thrown as usual.
+     */
+    override suspend fun mergeRow(table: SyncTable, row: RemoteRow): RemoteRow? {
+        val spec = spec(table)
+        val body = JsonObject(
+            mapOf(
+                "table" to JsonPrimitive(table.id),
+                "rowId" to JsonPrimitive(row.id),
+                "row" to MergeRowCodec.toJson(RowCodec.toData(row, spec)),
+            ),
+        )
+        val execution = try {
+            call { functions.createExecution(MERGE_FUNCTION, body.toString(), false, "/", ExecutionMethod.POST) }
+        } catch (e: RemoteException) {
+            // Offline or signed out: the push retries as usual. Anything else (function missing, refused): old path.
+            if (e.kind == RemoteErrorKind.Transient || e.kind == RemoteErrorKind.Auth) throw e
+            return null
+        }
+        if (execution.responseStatusCode != 200L) return null
+        val merged = MergeRowCodec.mergedRow(execution.responseBody) ?: return null
+        return RowCodec.fromData(row.id, merged, null, spec)
+    }
+
     override suspend fun downloadFile(bucket: SyncBucket, fileId: String): ByteArray =
         call { storage.getFileDownload(bucket.id, fileId) }
 
@@ -130,5 +161,8 @@ class AppwriteGateway(private val client: Client) : RemoteGateway {
     private companion object {
         /** The SDK's own chunk size: files of this size or more are uploaded in chunks. */
         const val CHUNK_SIZE = 5_242_880L
+
+        /** S2: the Appwrite Function id (`backend/appwrite/appwrite.config.json`). */
+        const val MERGE_FUNCTION = "merge-row"
     }
 }
