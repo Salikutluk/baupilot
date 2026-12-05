@@ -14,7 +14,12 @@ enum AppRoute: Hashable, Sendable {
     case inspectionCheck(tradeId: String, check: String)
     case inspectionRoom(tradeId: String, roomId: String)
     case inspectionCheckItem(tradeId: String, check: String, item: String)
+    /// M9 W9/W10: a PDF on the device or in the `pdfs` bucket; `id` is the document id or, for a protocol, the trade.
+    case pdf(source: PdfSource, id: String)
 }
+
+/// M9 W9/W10: an imported or synced document, or the signed protocol of an inspection.
+enum PdfSource: String, Hashable, Sendable { case document, signedProtocol = "protocol" }
 
 /// The two views of the Abnahmen tab root (the "Ansicht" tablist of IosAbnGewerke / IosAbnMaengel).
 enum InspectionsView: String, CaseIterable, Sendable { case trades, defects }

@@ -3,6 +3,8 @@ import SwiftUI
 /// Actions of the protocol screens (Erdarbeiten, Rohbau, Zimmerer); the shell turns them into navigation.
 enum ProtocolAction {
     case open(NavigationTarget)
+    /// M9 W10: the accepted banner's „PDF“ button.
+    case pdf(tradeId: String)
 }
 
 /// Shared body of the protocol screens (IosErd:17-54, IosRohbau): back bar, title block, the tone banner and one
@@ -13,6 +15,7 @@ struct ProtocolTemplate: View {
     let backLabel: String
     let onBack: () -> Void
     let onAction: (ProtocolAction) -> Void
+    @Environment(\.appActions) private var actions
 
     var body: some View {
         ScreenScaffold(kind: .protocol, sectionSpacing: .tight) {
@@ -42,7 +45,7 @@ struct ProtocolTemplate: View {
         .accessibilityIdentifier("protocol.banner")
     }
 
-    /// D20: the accepted banner's PDF button has no action; the identifier names the reference screen.
+    /// D20: the identifier names the reference screen. M9 W10: with live actions the button opens the signed protocol.
     private static func pdfIdentifier(tradeId: String) -> String? {
         switch tradeId {
         case "earthworks": return "ph.Erd.pdf"
@@ -54,7 +57,8 @@ struct ProtocolTemplate: View {
     private func trailing(_ banner: TradeProtocolModel.Banner, isOk: Bool) -> ProtocolBanner.Trailing {
         if !isOk { return .chevron }
         guard let label = banner.documentLabel else { return .none }
-        return .document(label: label, action: nil)
+        let tradeId = model.tradeId
+        return .document(label: label, action: actions.live ? { onAction(.pdf(tradeId: tradeId)) } : nil)
     }
 
     private func section(_ group: TradeProtocolModel.Group, groupIndex: Int) -> some View {

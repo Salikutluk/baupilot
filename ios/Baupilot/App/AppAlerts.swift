@@ -18,6 +18,9 @@ enum AppAlert: String, CaseIterable, Sendable {
     case reminderQueued = "Die Erinnerung an die Firma wird gesendet."
     case awardQueued = "Die Auftragsmitteilung an die Firma wird gesendet."
     case noMailApp = "Kein E-Mail-Programm gefunden."
+    case noFile = "Zu diesem Dokument gibt es keine PDF-Datei."
+    case noProtocol = "Für dieses Gewerk liegt noch kein unterschriebenes Protokoll vor."
+    case downloadFailed = "Die PDF-Datei konnte nicht geladen werden."
 
     var text: String { rawValue }
 

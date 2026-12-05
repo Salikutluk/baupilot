@@ -243,6 +243,7 @@ final class AppServices {
             requeueParked: { try await store.requeueParked() },
             registerForPush: configured ? registerForPush : nil)
         rootActions.repository = repository
+        rootActions.pdfs = PdfCache(store: store, files: files, remote: gateway)
 
         let reminder = AppDelegate.pendingReminder
         reminder.isDemo = false

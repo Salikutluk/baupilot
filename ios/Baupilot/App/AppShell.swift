@@ -113,7 +113,9 @@ struct AppShell: View {
             }
         case let .document(id):
             if let model = data.viewers[id] {
-                DocViewerScreen(model: model, backLabel: backLabel, onBack: onBack, onAction: handle)
+                DocViewerScreen(
+                    model: model, backLabel: backLabel, onBack: onBack, onAction: { handle($0, documentId: id) },
+                    live: actions.live, trades: tradeChoices, kinds: kindChoices)
             } else {
                 PlaceholderScreen(title: data.routeTitles.title(route), presentation: fallback)
                     .accessibilityIdentifier("screen.document.\(id)")
@@ -199,6 +201,12 @@ struct AppShell: View {
                 PlaceholderScreen(title: data.routeTitles.title(route), presentation: fallback)
                     .accessibilityIdentifier("screen.inspection.\(tradeId).room.\(roomId)")
             }
+        case let .pdf(source, id):
+            let title = data.routeTitles.title(route)
+            PdfScreen(
+                route: route, title: title, backLabel: backLabel, onBack: onBack,
+                load: { [actions] in await actions.pdfFile(source, id) },
+                onShare: { run { await $0.sharePdf(source, id, title: title) } })
         case let .inspectionCheckItem(tradeId, check, item):
             if let model = data.slopeChecks[route] {
                 SanGefaelleScreen(
@@ -291,7 +299,7 @@ struct AppShell: View {
 
     private func handle(_ action: GewerkAction) {
         switch action {
-        case let .openDocument(id): navigation.open(.document(id: id))
+        case let .openDocument(route): navigation.open(route)
         case let .openCompare(tradeId): navigation.open(.compare(tradeId: tradeId))
         case let .importOffer(tradeId): importDocument(tradeId: tradeId, kind: DocumentKind.offer.rawValue)
         }
@@ -299,20 +307,35 @@ struct AppShell: View {
 
     private func handle(_ action: DocumentsAction) {
         switch action {
-        case let .openDocument(id): navigation.open(.document(id: id))
+        case let .openDocument(route): navigation.open(route)
         case let .importDocument(kind): importDocument(tradeId: nil, kind: kind.rawValue)
         }
     }
 
-    private func handle(_ action: DocViewerAction) {
+    private func handle(_ action: DocViewerAction, documentId: String) {
         switch action {
         case let .openCompare(tradeId): navigation.open(.compare(tradeId: tradeId))
+        case .share:
+            let title = data.routeTitles.title(.document(id: documentId))
+            run { await $0.sharePdf(.document, documentId, title: title) }
+        case let .change(tradeId, kind): run { await $0.changeDocument(documentId, tradeId: tradeId, kind: kind) }
+        }
+    }
+
+    /// M9 W11: the trades by name, and the document kinds with the chip labels without their count.
+    private var tradeChoices: [(id: String, label: String)] {
+        data.routeTitles.tradeNames.map { (id: $0.key, label: $0.value) }.sorted { $0.label < $1.label }
+    }
+
+    private var kindChoices: [(id: String, label: String)] {
+        data.documents.filters.compactMap { filter in
+            filter.kind.map { (id: $0.rawValue, label: filter.text.split(separator: " ").dropLast().joined(separator: " ")) }
         }
     }
 
     private func handle(_ action: CompareAction) {
         switch action {
-        case let .openDocument(id): navigation.open(.document(id: id))
+        case let .openDocument(route): navigation.open(route)
         case let .remind(id): run { await $0.remindOffer(id) }
         case let .award(id): run { await $0.awardOffer(id) }
         case let .ask(id): run { await $0.askOffer(id) }
@@ -376,6 +399,13 @@ struct AppShell: View {
     private func handle(_ action: ProtocolAction) {
         switch action {
         case let .open(target): navigation.go(target)
+        case let .pdf(tradeId):
+            let actions = actions
+            let navigation = $navigation
+            Task {
+                guard await actions.openProtocol(tradeId) else { return }
+                navigation.wrappedValue.open(.pdf(source: .signedProtocol, id: tradeId))
+            }
         }
     }
 

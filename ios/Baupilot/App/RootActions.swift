@@ -50,6 +50,10 @@ final class RootActions: AppActions {
     @ObservationIgnored var repository: LocalRepository?
     /// M9 W8: opens a URL (the mail app); `false` when nothing can open it. Tests replace it.
     @ObservationIgnored var openURL: @MainActor (URL) async -> Bool = { await UIApplication.shared.open($0) }
+    /// M9 W9/W10: the PDFs of documents and protocols; set by `AppServices`.
+    @ObservationIgnored var pdfs: PdfCache?
+    /// M9 W9: the system share sheet for a file. Tests replace it.
+    @ObservationIgnored var share: @MainActor (URL, String) -> Void = RootActions.systemShare
 
     @ObservationIgnored private var inFlight: Set<String> = []
     @ObservationIgnored private var tracker: DefectDraftTracker
@@ -410,6 +414,53 @@ final class RootActions: AppActions {
         } catch {
             fail("markNotificationsRead", error)
         }
+    }
+
+    func pdfFile(_ source: PdfSource, _ id: String) async -> URL? {
+        guard let pdfs else { return nil }
+        do {
+            return try await pdfs.file(source, id)
+        } catch {
+            Self.log.warning("PDF failed: \(String(describing: error), privacy: .public)")
+            alert = .downloadFailed
+            return nil
+        }
+    }
+
+    func sharePdf(_ source: PdfSource, _ id: String, title: String) async {
+        guard let pdfs, await pdfs.hasFile(source, id) else {
+            alert = .noFile
+            return
+        }
+        guard let url = await pdfFile(source, id) else { return }
+        share(url, title)
+    }
+
+    func openProtocol(_ tradeId: String) async -> Bool {
+        if let pdfs, await pdfs.hasFile(.signedProtocol, tradeId) { return true }
+        alert = .noProtocol
+        return false
+    }
+
+    func changeDocument(_ id: String, tradeId: String?, kind: String?) async {
+        do {
+            let projectId = try await project().id
+            try await capture.updateDocument(projectId: projectId, documentId: id, tradeId: tradeId, kind: kind)
+            await sync.requestSync()
+        } catch {
+            fail("updateDocument", error)
+        }
+    }
+
+    /// The share sheet over the top-most view controller of the key window.
+    private static func systemShare(_ url: URL, _ title: String) {
+        let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+        guard var top = scenes.compactMap(\.keyWindow).first?.rootViewController else { return }
+        while let presented = top.presentedViewController { top = presented }
+        let sheet = UIActivityViewController(activityItems: [url], applicationActivities: nil)
+        sheet.title = title
+        sheet.popoverPresentationController?.sourceView = top.view
+        top.present(sheet, animated: true)
     }
 
     private func fail(_ what: String, _ error: Error) {

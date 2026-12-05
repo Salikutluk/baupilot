@@ -66,3 +66,31 @@ Nichts unter `android/`.
 | `cd scripts && node --test test/` | 148 grün; `link-coverage.json`: W1, W2, W4–W8 auf iOS als Aktionslinks, 7 iOS-Platzhalter entfernt |
 
 Nichts unter `android/`.
+
+## PR 2b · Aktionen W9–W11 (Dokumente, Protokoll-PDF)
+
+### Entscheidungen
+
+| # | Entscheidung | Begründung |
+|---|---|---|
+| M9i-D14 | W9: neue Route `AppRoute.pdf(source:id:)` (`PdfSource.document` mit Dokument-ID, `.signedProtocol` mit der Gewerk-ID der Abnahme). Eine Dokumentzeile (Dokumente, Gewerk, Vergleich) verlinkt die gezeichnete Seite, wenn das Fixture einen Viewer hat, sonst die echte PDF, wenn der Record eine Datei nennt (`BackendRepository.documentFiles()`, Vorgabe leer), sonst nichts. Die Aktionen `openDocument` tragen dafür die Route statt der ID. | Wie Android M9-D29. |
+| M9i-D15 | `PdfCache`: die Datei auf dem Gerät gilt, wenn ihr SHA-256 zum Record passt; sonst `RemoteGateway.downloadFile` (`GET /storage/buckets/pdfs/files/<id>/download`), Prüfung auf `%PDF-` und SHA-256, Ablage am Ort, den der Orphan-Sweep kennt. Ohne Backend nur lokale Dateien. | Wie Android M9-D30. |
+| M9i-D16 | `PdfScreen`: Zurück-Leiste mit Teilen-Symbol (`pdf.share`), Titel 22 pt, darunter PDFKit (`PDFView`, Einzelseiten fortlaufend) auf `well`. Lade- und Fehlertext („PDF wird geladen …“, „Die PDF-Datei kann nicht angezeigt werden.“) stehen nicht im Prototyp. Kein neues Design-System-Teil. | Wie Android M9-D31; der Prototyp hat keinen Viewer für echte PDFs. |
+| M9i-D17 | Teilen: `UIActivityViewController` über dem obersten View-Controller. Auf dem gezeichneten Fixture-Dokument ohne Datei der Hinweis „Zu diesem Dokument gibt es keine PDF-Datei.“; ein fehlgeschlagener Download „Die PDF-Datei konnte nicht geladen werden.“. Die Probe zeigt kein Teilen-Menü und protokolliert `share <datei>`. | Wie Android M9-D32. |
+| M9i-D18 | W10: „PDF“ auf Erdarbeiten/Zimmerer öffnet das neueste `protocols`-Record mit `inspectionId` = Gewerk; ohne eins „Für dieses Gewerk liegt noch kein unterschriebenes Protokoll vor.“. `ProtocolTemplate` liest `live` aus der Umgebung. | Wie Android M9-D33. |
+| M9i-D19 | W11: die Faktenzeilen „Gewerk“ (0) und „Typ“ (1) öffnen je einen `confirmationDialog` mit den Gewerknamen (alphabetisch) bzw. den Chip-Bezeichnungen ohne Zahl; geschrieben wird `documents.tradeId` bzw. `kind`. Die Zeile „Betrag“ bleibt Platzhalter (`ph.DokViewer.fact.2`). | „Die Faktenzeilen ändern Gewerk oder Dokumentart über eine Systemauswahl.“ |
+| M9i-D20 | Fehler aus M8 behoben: nach einem Import warf `AppData.load` (`screens.Dokumente.ios.filters`), weil die Chip-Zahl nicht mehr dem Prototyp-Text entsprach; der Screen blieb auf dem alten Stand. Die Chips zeigen jetzt die Bezeichnung des Prototyps mit der Live-Zahl; geprüft wird nur die Bezeichnung. Mit dem Fixture sind die Texte gleich. | Ohne Behebung erscheint ein importiertes Dokument nie in der Liste (W9). |
+
+### Offene Punkte
+
+- **P4 (W11):** wie Android P12: die gezeichnete Seite und die Fakten im Viewer kommen aus dem Fixture; nach W11 folgen Liste und Filter, die Faktenwerte nicht.
+- **P5 (W10):** der UI-Test belegt den Hinweis ohne Protokoll; das Öffnen eines unterschriebenen Protokolls belegen `CaptureRepositoryTests.testPdfCacheFindsTheProtocolOfTheTrade` und der Viewer-Test aus W9.
+
+### Verifikation
+
+| Befehl | Ergebnis |
+|---|---|
+| `xcodebuild test -project ios/Baupilot.xcodeproj -scheme Baupilot -destination 'platform=iOS Simulator,name=iPhone 15'` (alle Ziele) | `BaupilotTests`: 893 Tests, nur die 68 bekannten `ScreenSnapshotTests` rot; `BaupilotUITests`: 10 Klassen grün (darunter `M9DocumentsUITests` 5/5, `M9ActionsUITests`, `LinkCoverageUITests`); der Lauf brach danach ab |
+| Nachlauf `-only-testing:` `PlaceholderUITests`, `TouchTargetUITests`, `TradeFlowUITests` | `TEST SUCCEEDED`: 43 UI-Tests, 0 Fehler |
+| `cd scripts && node --test test/` | 148 grün; `link-coverage.json`: `ph.DokViewer.share`, `pdf.share`, `ph.Erd.pdf`, `ph.Zimmerer.pdf`, `ph.DokViewer.fact.<n>` auf iOS als Aktionslinks; Platzhalter nur noch `ph.DokViewer.fact.2` |
+| Neue Tests | `M9DocumentsUITests` (5): W9 Import → Viewer → Teilen, W9 Hinweis ohne Datei, W10 Erd/Zimmerer ohne Protokoll, W11 Gewerk und Typ; `CaptureRepositoryTests` (+4: `updateDocument`, `PdfCache` lokal, Download mit Prüfung, Protokoll des Gewerks) |

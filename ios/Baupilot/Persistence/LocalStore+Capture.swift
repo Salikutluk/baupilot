@@ -765,6 +765,19 @@ final class LocalCaptureRepository: CaptureRepository {
         try await mapped { try await store.captureChanges(projectId: projectId, writes, stamp: stamp, hook: beforeCommit) }
     }
 
+    func updateDocument(projectId: String, documentId: String, tradeId: String?, kind: String?) async throws {
+        if let kind, !Self.documentKinds.contains(kind) { throw CaptureError.io("document kind") }
+        var changes: [String: WireJSON] = [:]
+        if let tradeId { changes["tradeId"] = .string(tradeId) }
+        if let kind { changes["kind"] = .string(kind) }
+        guard !changes.isEmpty else { return }
+        let stamp = await stamps.next()
+        try await mapped {
+            try await store.captureChanges(
+                projectId: projectId, [(.documents, documentId, changes, true)], stamp: stamp, hook: beforeCommit)
+        }
+    }
+
     // MARK: - helpers
 
     /// Writes the photo file, then its records. A refusal or a failure deletes the file again.

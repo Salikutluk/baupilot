@@ -104,6 +104,11 @@ final class ProbeCaptureTap: CaptureRepository, @unchecked Sendable {
         try await inner.awardOffer(projectId: projectId, offerId: offerId, userId: userId)
         note("award:\(offerId)")
     }
+
+    func updateDocument(projectId: String, documentId: String, tradeId: String?, kind: String?) async throws {
+        try await inner.updateDocument(projectId: projectId, documentId: documentId, tradeId: tradeId, kind: kind)
+        note("change:\(documentId) \(tradeId ?? "-") \(kind ?? "-")")
+    }
 }
 
 /// The camera of the probe mode: a tiny JPEG at once, nothing is presented.
@@ -117,8 +122,10 @@ struct ProbePhotoSource: PhotoSource {
 /// The document picker of the probe mode: a minimal PDF at once, nothing is presented.
 @MainActor
 struct ProbeDocumentSource: DocumentSource {
+    /// One blank A4 page, so the PDF viewer (W9) has a page to show.
     func pick() async -> PickedDocument? {
-        PickedDocument(name: "probe.pdf", data: Data("%PDF-1.4\n%probe\n".utf8))
+        let data = UIGraphicsPDFRenderer(bounds: CGRect(x: 0, y: 0, width: 595, height: 842)).pdfData { $0.beginPage() }
+        return PickedDocument(name: "probe.pdf", data: data)
     }
 }
 
@@ -137,6 +144,8 @@ final class ProbeActions: AppActions {
     init(inner: RootActions, tap: ProbeCaptureTap) {
         self.inner = inner
         self.tap = tap
+        // W9: the probe presents no share sheet; it notes the file instead.
+        inner.share = { [weak self] url, _ in self?.append("share \(url.lastPathComponent)") }
     }
 
     func logIn(email: String, password: String) async -> Bool {
@@ -260,6 +269,28 @@ final class ProbeActions: AppActions {
         let mark = tap.eventCount
         await inner.markAllNotificationsRead(ids)
         append("read \(Self.id(of: "read", in: tap.events(since: mark)) ?? "none")")
+    }
+
+    func pdfFile(_ source: PdfSource, _ id: String) async -> URL? {
+        await inner.pdfFile(source, id)
+    }
+
+    func sharePdf(_ source: PdfSource, _ id: String, title: String) async {
+        let before = probeLog
+        await inner.sharePdf(source, id, title: title)
+        if probeLog == before { append("share none") }
+    }
+
+    func openProtocol(_ tradeId: String) async -> Bool {
+        let ok = await inner.openProtocol(tradeId)
+        append("protocol \(tradeId) \(ok ? "ok" : "none")")
+        return ok
+    }
+
+    func changeDocument(_ id: String, tradeId: String?, kind: String?) async {
+        let mark = tap.eventCount
+        await inner.changeDocument(id, tradeId: tradeId, kind: kind)
+        append("change \(Self.id(of: "change", in: tap.events(since: mark)) ?? "refused")")
     }
 
     private func append(_ line: String) {

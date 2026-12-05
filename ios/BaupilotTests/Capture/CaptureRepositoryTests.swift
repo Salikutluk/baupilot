@@ -831,4 +831,77 @@ final class CaptureRepositoryTests: XCTestCase {
         XCTAssertEqual(mails.map { $0.fields["kind"] }, [.string("award")])
         XCTAssertEqual(mails.first?.fields["firmId"], .string("firm-wagner"))
     }
+
+    func testUpdateDocumentSetsTradeAndKindAndRefusesUnknownKinds() async throws {
+        let h = try await harness()
+        try await h.repo.updateDocument(projectId: projectId, documentId: "doc-offer-wagner", tradeId: "tiles", kind: nil)
+        try await h.repo.updateDocument(projectId: projectId, documentId: "doc-offer-wagner", tradeId: nil, kind: "contract")
+        let row = try await record(h, .documents, "doc-offer-wagner")
+        XCTAssertEqual(row.fields["tradeId"], .string("tiles"))
+        XCTAssertEqual(row.fields["kind"], .string("contract"))
+        do {
+            try await h.repo.updateDocument(projectId: projectId, documentId: "doc-offer-wagner", tradeId: nil, kind: "spam")
+            XCTFail("unknown kind")
+        } catch {}
+        do {
+            try await h.repo.updateDocument(projectId: projectId, documentId: "nope", tradeId: "tiles", kind: nil)
+            XCTFail("unknown document")
+        } catch {}
+    }
+
+    // MARK: - M9 W9/W10 PdfCache
+
+    private let pdf = Data("%PDF-1.4\n%test\n".utf8)
+
+    func testPdfCacheUsesTheLocalFileAndNamesOnlyRecordsWithAFile() async throws {
+        let h = try await harness()
+        let id = try await h.repo.importDocument(projectId: projectId, tradeId: nil, kind: "offer", fileName: "a.pdf", data: pdf)
+        let cache = PdfCache(store: h.store, files: h.files, remote: nil)
+        let url = try await cache.file(.document, id)
+        XCTAssertEqual(try url.map { try Data(contentsOf: $0) }, pdf)
+        let hasFile = await cache.hasFile(.document, id)
+        let fixtureHasFile = await cache.hasFile(.document, "doc-offer-wagner")
+        XCTAssertTrue(hasFile)
+        XCTAssertFalse(fixtureHasFile, "fixture documents have no file")
+        let fixtureFile = try await cache.file(.document, "doc-offer-wagner")
+        XCTAssertNil(fixtureFile)
+        let repo = LocalRepository(store: h.store, fixture: h.fixture)
+        let withFile = await repo.documentFiles()
+        XCTAssertEqual(withFile, [id])
+    }
+
+    func testPdfCacheDownloadsAMissingFileAndChecksIt() async throws {
+        let h = try await harness()
+        let id = try await h.repo.importDocument(projectId: projectId, tradeId: nil, kind: "offer", fileName: "a.pdf", data: pdf)
+        let target = try h.files.url(projectId: projectId, kind: .documents, id: id)
+        try FileManager.default.removeItem(at: target)
+        let gateway = FakeGateway()
+        let cache = PdfCache(store: h.store, files: h.files, remote: gateway)
+        gateway.files["pdfs/\(id)"] = Data("%PDF-other".utf8)
+        let wrongHash = try await cache.file(.document, id)
+        XCTAssertNil(wrongHash, "a file that does not match the record's SHA-256 is refused")
+        gateway.files["pdfs/\(id)"] = pdf
+        let url = try await cache.file(.document, id)
+        XCTAssertEqual(url, target)
+        XCTAssertEqual(try Data(contentsOf: target), pdf)
+        gateway.setOnline(false)
+        let again = try await cache.file(.document, id)
+        XCTAssertEqual(again, target, "the kept file needs no second download")
+    }
+
+    func testPdfCacheFindsTheProtocolOfTheTrade() async throws {
+        let h = try await harness()
+        let cache = PdfCache(store: h.store, files: h.files, remote: nil)
+        let before = await cache.hasFile(.signedProtocol, "carpentry")
+        XCTAssertFalse(before)
+        try await h.store.captureChanges(
+            projectId: projectId,
+            [(.protocols, "pr_1", ["inspectionId": .string("carpentry"), "fileId": .string("pr_1"), "createdAt": .string("2026-12-18T10:00:00Z")], false)],
+            stamp: FieldStamp(at: 1, by: "dev-1"), hook: nil)
+        try h.files.write(pdf, to: try h.files.url(projectId: projectId, kind: .protocols, id: "pr_1"))
+        let after = await cache.hasFile(.signedProtocol, "carpentry")
+        XCTAssertTrue(after)
+        let url = try await cache.file(.signedProtocol, "carpentry")
+        XCTAssertEqual(url?.lastPathComponent, "pr_1.pdf")
+    }
 }

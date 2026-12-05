@@ -66,6 +66,11 @@ final class AppwriteGateway: RemoteGateway {
         }
     }
 
+    func downloadFile(bucket: SyncSchema.Bucket, fileId: String) async throws -> Data {
+        try await http.send(
+            "GET", "/storage/buckets/\(AppwriteHTTP.segment(bucket.rawValue))/files/\(AppwriteHTTP.segment(fileId))/download")
+    }
+
     func currentUserId() async throws -> String {
         let user = try await http.currentUser()
         guard case let .string(id)? = user["$id"] else { throw RemoteError.permanent("Account has no id") }
