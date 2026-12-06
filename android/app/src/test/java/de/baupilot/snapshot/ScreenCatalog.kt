@@ -74,6 +74,14 @@ object ScreenCatalog {
         "Benachrichtigungen" to AppNavigationState().logIn().select(AppTab.Profile).open(AppRoute.Settings(SettingsPage.Notifications)),
         "Datenexport" to AppNavigationState().logIn().select(AppTab.Profile).open(AppRoute.Settings(SettingsPage.Export)),
         "Hilfe" to AppNavigationState().logIn().select(AppTab.Profile).open(AppRoute.Settings(SettingsPage.Help)),
+        "Vorlagen" to AppNavigationState().logIn().select(AppTab.Inspections).open(AppRoute.Templates),
+        "BehobeneMaengel" to AppNavigationState().logIn().select(AppTab.Inspections).open(AppRoute.ResolvedDefects),
+        "Anleitung" to AppNavigationState().logIn().select(AppTab.Inspections).open(AppRoute.Inspection("windows"))
+            .open(AppRoute.Guide("windows")),
+        "DokumenteNachGewerk" to AppNavigationState().logIn().select(AppTab.Documents).open(AppRoute.DocumentsByTrade),
+        "GewerkMenue" to AppNavigationState().logIn().open(AppRoute.Trade("screed")).open(AppRoute.TradeMenu("screed")),
+        "TermineBearbeiten" to AppNavigationState().logIn().open(AppRoute.Trade("screed")).open(AppRoute.TradeDates("screed")),
+        "FirmaHinzufuegen" to AppNavigationState().logIn().open(AppRoute.Trade("screed")).open(AppRoute.TradeFirm("screed")),
         "Leerzustand" to AppNavigationState().logIn().open(AppRoute.NoProject),
     )
 

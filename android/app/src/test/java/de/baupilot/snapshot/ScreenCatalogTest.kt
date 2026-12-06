@@ -35,7 +35,7 @@ class ScreenCatalogTest {
     fun m10NamesAreScreensMdRows() {
         val rows = screensMdOrder(m10 = true)
         assertEquals(16, rows.size)
-        assertEquals(ScreenCatalog.m10.map { it.first }, rows.filter { name -> ScreenCatalog.m10.any { it.first == name } })
+        assertEquals(rows, ScreenCatalog.m10.map { it.first })
     }
 
     @Test

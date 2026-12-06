@@ -301,6 +301,7 @@ public enum Tokens {
     public static let photoSkyMid = ColorToken(light: 0x6F8090FF, dark: 0x6F8090FF)
     public static let photoSkyTop = ColorToken(light: 0xA9B7C0FF, dark: 0xA9B7C0FF)
     public static let placeholder = ColorToken(light: 0x757575FF, dark: 0x757575FF)
+    public static let scrim = ColorToken(light: 0x00000066, dark: 0x00000066)
     public static let segShadow = ColorToken(light: 0x0000001F, dark: 0x0000001F)
 
     public enum FontFamily {

@@ -295,6 +295,75 @@ object ScreenCopy {
         const val SIGN_OUT = "Abmelden"
     }
 
+    /** M10 N5–N9 (AndVorlagen, AndBehobeneMaengel, AndAnleitung, AndDokumenteNachGewerk, AndGewerkMenue, AndTermineBearbeiten, AndFirmaHinzufuegen). */
+    object M10Lists {
+        const val TEMPLATES = "Vorlagen"
+        const val TEMPLATES_SEARCH = "Vorlagen durchsuchen"
+        const val TEMPLATES_SECTION = "Mängeltexte"
+        const val TEMPLATES_ADD = "Vorlage anlegen"
+        val TEMPLATE_ROWS = listOf(
+            "Flügel schließt nicht dicht" to "Fenster & Türen · Fensterflügel liegt nicht umlaufend an der Dichtung an; Zugluft spürbar.",
+            "Riss im Putz" to "Rohbau · Haarriss > 0,2 mm im Innenputz, Länge ca. 40 cm, über Fenstersturz.",
+            "Hohlstelle Fliese" to "Fliesen · Fliese klingt beim Abklopfen hohl; Haftung prüfen, ggf. neu verlegen.",
+            "Steckdose ohne Funktion" to "Elektro · Steckdose führt keine Spannung; Anschluss und Sicherung prüfen.",
+            "Gefälle zu gering" to "Sanitär · Gefälle der Grundleitung unter 1 % (DIN EN 12056); Nachbesserung erforderlich.",
+            "Farbunterschied an der Wand" to "Maler · Ansatz im Streiflicht sichtbar; Fläche gleichmäßig nachstreichen.",
+        )
+
+        const val RESOLVED = "Behobene Mängel"
+        const val RESOLVED_SUB = "12 behoben · 6 neueste"
+        val RESOLVED_ROWS = listOf(
+            Triple("Kratzer am Fensterrahmen", "F3 · Kind · Fensterbau Weber", "behoben 14.12."),
+            Triple("Silikonfuge offen", "Bad OG · Sanitär Becker", "behoben 11.12."),
+            Triple("Abdeckung fehlt", "Küche · Elektro Schmitt", "behoben 09.12."),
+            Triple("Putzabplatzung", "Treppenhaus · Rohbau Kraft", "behoben 02.12."),
+            Triple("Dachfenster undicht", "Dach · Dachdeckerei Ost", "behoben 27.11."),
+            Triple("Schwelle zu hoch", "Terrassentür · Fensterbau Weber", "behoben 20.11."),
+        )
+
+        const val GUIDE = "Anleitung"
+        const val GUIDE_SUB = "Fenster & Türen · 6 Schritte je Element"
+        val GUIDE_ROWS = listOf(
+            "Sichtprüfung Rahmen und Glas" to "Kratzer, Glasbruch, Etikett mit Ug-Wert. Quelle: DIN 18355",
+            "Beschläge und Drehstellung" to "Flügel bleibt in jeder Stellung stehen, schließt leichtgängig.",
+            "Dichtung umlaufend" to "Papierstreifen klemmt überall gleich fest. Quelle: VOB/C ATV DIN 18355",
+            "Anschluss innen und außen" to "Fugen geschlossen, Anschlussband sichtbar überlappt (RAL-Montage).",
+            "Öffnungsbegrenzer und Griff" to "Griff fest, Kippstellung rastet ein.",
+            "Foto und Ergebnis" to "Ein Foto je Element; Mängel mit Frist erfassen.",
+        )
+        const val GUIDE_NOTE = "Prüfinhalte nach gängiger Praxis entworfen; fachlich geprüft am …"
+
+        const val BY_TRADE = "Nach Gewerk"
+        const val BY_TRADE_SUB = "26 Dokumente in 11 Gewerken"
+        class TradeGroup(val title: String, val count: String, val docs: List<Pair<String, String>>)
+        val BY_TRADE_GROUPS = listOf(
+            TradeGroup("Estrich", "3", listOf("Angebot Estrichbau Wagner" to "Angebot · 10.12.", "Angebot Fließestrich Hahn" to "Angebot · 14.12.")),
+            TradeGroup("Fenster & Türen", "4", listOf("2. Abschlagsrechnung" to "Rechnung · 08.12. · offen", "Werkvertrag Fensterbau Weber" to "Vertrag · 03.09.")),
+            TradeGroup("Elektro", "2", listOf("Werkvertrag Elektro Schmitt" to "Vertrag · 01.12.")),
+        )
+        fun all(count: String) = "Alle $count"
+
+        const val MENU_DATES = "Termine bearbeiten"
+        const val MENU_FIRM = "Firma hinzufügen"
+        const val MENU_DELETE = "Gewerk löschen"
+
+        const val DATES_TITLE = "Termine · Estrich"
+        const val SAVE = "Sichern"
+        val DATES = listOf("Beginn" to "11.01.2027", "Ende" to "22.01.2027", "Abnahme" to "25.01.2027")
+        const val DATES_SCHEDULE = "Im Zeitplan anzeigen"
+        const val DATES_REMIND = "Erinnerung vor der Abnahme"
+        const val DATES_NOTE = "Belegreife frühestens 28 Tage nach Einbau (Zementestrich). Der Zeitplan verschiebt Fliesen und Maler mit."
+
+        const val FIRM_TITLE = "Firma hinzufügen"
+        val FIRM_FIELDS = listOf(
+            "Firma" to "Estrichbau Wagner GmbH", "Ansprechpartner" to "Thomas Wagner",
+            "E-Mail" to "angebote@wagner-estrich.example", "Telefon" to "+49 30 1234567",
+        )
+        const val FIRM_TRADE = "Gewerk"
+        val FIRM_TRADES = listOf("Estrich", "Fliesen", "Maler")
+        const val FIRM_NOTE = "Mit E-Mail-Adresse kann Baupilot Erinnerungen und Auftragsmitteilungen an die Firma senden."
+    }
+
     /** Abnahmen root, shared by the Gewerke and Mängel views (M4 D6). */
     object AbnGewerke {
         /** AndAbnGewerke.dc.html:20 (placeholder link, no action) */

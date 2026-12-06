@@ -41,6 +41,15 @@ sealed interface AppRoute {
 
     /** M10 S4 (R26): the empty state without a project. */
     data object NoProject : AppRoute
+
+    /** M10 N5–N9. */
+    data object Templates : AppRoute
+    data object ResolvedDefects : AppRoute
+    data class Guide(val tradeId: String) : AppRoute
+    data object DocumentsByTrade : AppRoute
+    data class TradeMenu(val tradeId: String) : AppRoute
+    data class TradeDates(val tradeId: String) : AppRoute
+    data class TradeFirm(val tradeId: String) : AppRoute
 }
 
 /** The two views of the Abnahmen tab root (D2); part of the navigation state, so snapshots can render either. */
@@ -181,6 +190,13 @@ data class AppNavigationState(
         private const val PROJECT_NEW = "project/new"
         private const val INVITE = "project/invite"
         private const val NO_PROJECT = "empty"
+        private const val TEMPLATES = "templates"
+        private const val RESOLVED = "defects/resolved"
+        private const val BY_TRADE = "documents/by-trade"
+        private const val GUIDE_PREFIX = "guide:"
+        private const val MENU_PREFIX = "menu:"
+        private const val DATES_PREFIX = "dates:"
+        private const val FIRM_PREFIX = "firm:"
         private const val INSPECTION_PREFIX = "inspection:"
         private const val STEP_PREFIX = "step:"
         private const val NEW_DEFECT = "defect:new"
@@ -210,6 +226,13 @@ data class AppNavigationState(
             AppRoute.ProjectNew -> PROJECT_NEW
             AppRoute.Invite -> INVITE
             AppRoute.NoProject -> NO_PROJECT
+            AppRoute.Templates -> TEMPLATES
+            AppRoute.ResolvedDefects -> RESOLVED
+            AppRoute.DocumentsByTrade -> BY_TRADE
+            is AppRoute.Guide -> GUIDE_PREFIX + route.tradeId
+            is AppRoute.TradeMenu -> MENU_PREFIX + route.tradeId
+            is AppRoute.TradeDates -> DATES_PREFIX + route.tradeId
+            is AppRoute.TradeFirm -> FIRM_PREFIX + route.tradeId
         }
 
         /** Throws on an unknown string, so [Saver] restores nothing instead of guessing a route (I7). */
@@ -220,6 +243,13 @@ data class AppNavigationState(
             text == PROJECT_NEW -> AppRoute.ProjectNew
             text == INVITE -> AppRoute.Invite
             text == NO_PROJECT -> AppRoute.NoProject
+            text == TEMPLATES -> AppRoute.Templates
+            text == RESOLVED -> AppRoute.ResolvedDefects
+            text == BY_TRADE -> AppRoute.DocumentsByTrade
+            text.startsWith(GUIDE_PREFIX) -> AppRoute.Guide(text.removePrefix(GUIDE_PREFIX))
+            text.startsWith(MENU_PREFIX) -> AppRoute.TradeMenu(text.removePrefix(MENU_PREFIX))
+            text.startsWith(DATES_PREFIX) -> AppRoute.TradeDates(text.removePrefix(DATES_PREFIX))
+            text.startsWith(FIRM_PREFIX) -> AppRoute.TradeFirm(text.removePrefix(FIRM_PREFIX))
             text.startsWith(SETTINGS_PREFIX) ->
                 AppRoute.Settings(de.baupilot.screens.profile.SettingsPage.valueOf(text.removePrefix(SETTINGS_PREFIX)))
             text.startsWith(TRADE_PREFIX) -> AppRoute.Trade(text.removePrefix(TRADE_PREFIX))
