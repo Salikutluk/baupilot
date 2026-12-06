@@ -30,6 +30,8 @@ Workflow `.github/workflows/backend-deploy.yml` auf `k3s-runners`: läuft bei je
 4. `push settings` (Dienste, E-Mail-Anmeldung), `push table`, `push bucket`, `push team`, `push function` (wartet auf die Builds).
 5. Optional Messaging-Anbieter `fcm` und `apns`, wenn die Geheimnisse gesetzt sind.
 
+Anmeldemethoden: nur E-Mail + Passwort (dazu Einladungen und JWT); Magic-URL, E-Mail-OTP, Telefon und anonym sind aus. Meldet die CLI für eine einzelne Ressource `✗ Error` (sie endet dabei trotzdem mit 0), bricht das Skript ab.
+
 Gelöscht wird nie etwas (kein `--prune`): Spalten oder Tabellen, die aus der Konfiguration verschwinden, bleiben auf dem Server.
 
 GitHub-Einstellungen (Settings → Secrets and variables → Actions, Umgebung `appwrite-production` wird beim ersten Lauf angelegt):
