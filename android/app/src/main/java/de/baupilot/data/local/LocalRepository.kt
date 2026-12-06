@@ -283,6 +283,66 @@ class LocalRepository(
         Preferences.KEYS.mapNotNull { key -> db.state().get(PREF_PREFIX + key)?.toBooleanStrictOrNull()?.let { key to it } }.toMap()
     }
 
+    /** M10 N4: the profile saved on this device (name and phone), or `null` before the first „Sichern“. */
+    override suspend fun profile(): de.baupilot.data.SavedProfile? = storage {
+        val name = db.state().get(PROFILE_NAME_KEY) ?: return@storage null
+        de.baupilot.data.SavedProfile(name, db.state().get(PROFILE_PHONE_KEY).orEmpty())
+    }
+
+    /** M10 N4 „Sichern“ in „Profil bearbeiten“: kept on the device (not synced); the screens reload. */
+    suspend fun saveProfile(name: String, phone: String) {
+        transaction {
+            db.state().put(SyncStateEntity(PROFILE_NAME_KEY, name))
+            db.state().put(SyncStateEntity(PROFILE_PHONE_KEY, phone))
+            bumpDataVersion()
+        }
+    }
+
+    /**
+     * M10 N9 „Gewerk löschen“: the trade's record of the active project becomes a tombstone and is queued. Its row id is
+     * the trade id (fixture) or `<projectId>.<tradeId>` (a created project, M10A-D17). Unknown trade: refused. The trade
+     * of the current phase is never deleted (it would come back as the stand-in of I17); the caller checks [isPhaseTrade].
+     */
+    suspend fun deleteTrade(tradeId: String): CaptureResult = refusable {
+        if (isPhaseTrade(tradeId)) return@refusable CaptureResult.Refused(CaptureRefusal.UnknownProject)
+        val projectId = activeProjectId()
+        val deleted = transaction {
+            requireProject(projectId)
+            val row = db.records().list(SyncTable.Trades.id, projectId).firstOrNull { entity ->
+                !entity.deleted && Converters.stringToFields(entity.fields)["id"].asContent() == tradeId
+            } ?: return@transaction false
+            val record = Converters.toRecord(row)
+            db.records().upsert(Converters.toEntity(FieldMerge.touch(record, emptyMap(), stamps.next(), deleted = true)))
+            enqueueUpsert(SyncTable.Trades, row.id, projectId)
+            bumpDataVersion()
+            true
+        }
+        if (!deleted) return@refusable CaptureResult.Refused(CaptureRefusal.UnknownProject)
+        onOutboxChanged()
+        CaptureResult.Ok(tradeId)
+    }
+
+    /** M10 N9: the trade of the project's current phase (and the fixture's, which stands in for a missing one, I17). */
+    suspend fun isPhaseTrade(tradeId: String): Boolean =
+        tradeId == project().phase.tradeId || tradeId == source().fixture.project.phase.tradeId
+
+    /** M10 N9 „Firma hinzufügen“: a new `firms` record of the active project (name, e-mail, phone), queued. */
+    suspend fun addFirm(name: String, email: String, phone: String): CaptureResult = refusable {
+        val projectId = activeProjectId()
+        val id = newId("firm_")
+        transaction {
+            requireProject(projectId)
+            val fields = linkedMapOf<String, JsonElement>("id" to JsonPrimitive(id), "name" to JsonPrimitive(name))
+            if (email.isNotBlank()) fields["email"] = JsonPrimitive(email)
+            if (phone.isNotBlank()) fields["phone"] = JsonPrimitive(phone)
+            put(SyncTable.Firms, id, projectId, fields, nextSortKey(SyncTable.Firms, projectId))
+            enqueueUpsert(SyncTable.Firms, id, projectId)
+            bumpDataVersion()
+        }
+        onOutboxChanged()
+        CaptureResult.Ok(id)
+    }
+
     /** W2: stores one settings switch on the device (not synced; the notification keys also go to the user prefs). */
     suspend fun setPreference(key: String, on: Boolean) {
         require(key in Preferences.KEYS) { "Unknown preference $key" }
@@ -1157,6 +1217,8 @@ class LocalRepository(
         const val TAG = "LocalRepository"
         const val DATA_VERSION_KEY = "dataVersion"
         const val ACTIVE_PROJECT_KEY = "activeProject"
+        const val PROFILE_NAME_KEY = "profile:name"
+        const val PROFILE_PHONE_KEY = "profile:phone"
 
         /** The sync engine's „project seen on the server“ flag (`SyncEngine.knownKey`). */
         const val KNOWN_PREFIX = "known:"

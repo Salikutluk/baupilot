@@ -180,6 +180,13 @@ object RootToasts {
     const val RECOVERY_FAILED = "Der Link konnte nicht angefordert werden."
 
     const val NAME_MISSING = "Bitte einen Namen eingeben."
+    const val PROFILE_SAVED = "Profil gesichert."
+    const val TRADE_DELETE_TITLE = "Gewerk löschen?"
+    fun tradeDeleteMessage(name: String) = "„$name“ wird mit Terminen und Status aus diesem Bauvorhaben entfernt."
+    const val TRADE_DELETE_CONFIRM = "Löschen"
+    const val TRADE_DELETE_FORBIDDEN = "Gewerke löschen können Bauherr und Bauleitung."
+    const val TRADE_DELETE_PHASE = "Das Gewerk der aktuellen Bauphase kann nicht gelöscht werden."
+    const val FIRM_SAVED = "Firma gesichert."
     const val CREATE_FAILED = "Das Bauvorhaben konnte nicht angelegt werden. Das Anlegen braucht Internet."
     const val CREATE_FORBIDDEN = "Nur ein Bauherr kann ein Bauvorhaben anlegen."
     const val EMAIL_INVALID = "Bitte eine gültige E-Mail-Adresse eingeben."
@@ -500,6 +507,85 @@ class RootActions(
             when (val result = work.await()) {
                 is LoginResult.Success -> onSuccess()
                 is LoginResult.Refused -> environment.toast(RootToasts.of(result.reason))
+            }
+        }
+    }
+
+    /** M10 N4: stored on the device at once (the screens reload); the account name and phone follow when online. */
+    override fun saveProfile(firstName: String, lastName: String, phone: String, onDone: () -> Unit) {
+        val name = listOf(firstName.trim(), lastName.trim()).filter { it.isNotEmpty() }.joinToString(" ")
+        if (name.isEmpty()) {
+            environment.toast(RootToasts.NAME_MISSING)
+            return
+        }
+        val work = inBackground(PROFILE) {
+            try {
+                services.repository.saveProfile(name, phone.trim())
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: RepositoryException) {
+                Log.w(TAG, "Profile could not be stored", e)
+                return@inBackground false
+            }
+            services.appScope.launch { guarded("updateProfile") { services.auth.updateProfile(name, phone.trim()) } }
+            true
+        } ?: return
+        startOnMain {
+            if (work.await()) {
+                environment.toast(RootToasts.PROFILE_SAVED)
+                onDone()
+            } else {
+                environment.toast(RootToasts.STORAGE_FAILED)
+            }
+        }
+    }
+
+    /**
+     * M10 N9: only bauherr and architekt write trades (the `lead` table); a known other role is told so, an unknown one
+     * (no backend) goes ahead and the server decides. The system dialog asks first.
+     */
+    override fun deleteTrade(tradeId: String, tradeName: String, onDeleted: () -> Unit) {
+        val role = services.auth.cachedRole
+        if (role != null && role !in LEAD_ROLES) {
+            environment.toast(RootToasts.TRADE_DELETE_FORBIDDEN)
+            return
+        }
+        services.appScope.launch {
+            val phase = try {
+                services.repository.isPhaseTrade(tradeId)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: RepositoryException) {
+                Log.w(TAG, "Phase could not be read", e)
+                true
+            }
+            withContext(Dispatchers.Main) {
+                if (phase) {
+                    environment.toast(RootToasts.TRADE_DELETE_PHASE)
+                    return@withContext
+                }
+                environment.ask(RootToasts.TRADE_DELETE_TITLE, RootToasts.tradeDeleteMessage(tradeName), RootToasts.TRADE_DELETE_CONFIRM) {
+                    val work = writeAsync { services.repository.deleteTrade(tradeId) }
+                    startOnMain { if (work.await() is CaptureResult.Ok) onDeleted() }
+                }
+            }
+        }
+    }
+
+    override fun addFirm(name: String, email: String, phone: String, onDone: () -> Unit) {
+        if (name.isBlank()) {
+            environment.toast(RootToasts.NAME_MISSING)
+            return
+        }
+        if (email.isNotBlank() && !EMAIL.matches(email.trim())) {
+            environment.toast(RootToasts.EMAIL_INVALID)
+            return
+        }
+        val work = writeAsync { services.repository.addFirm(name.trim(), email.trim(), phone.trim()) }
+        startOnMain {
+            if (work.await() is CaptureResult.Ok) {
+                environment.toast(RootToasts.FIRM_SAVED)
+                onDone()
             }
         }
     }
@@ -881,6 +967,8 @@ class RootActions(
         const val SIGN_OUT = "signOut"
         const val SIGN_OFF = "signOff"
         const val PROJECT = "project"
+        const val PROFILE = "profile"
+        val LEAD_ROLES = setOf("bauherr", "architekt")
         const val INVITE = "invite"
         const val PROJECT_ID_HEX = 16
         val EMAIL = Regex("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$")

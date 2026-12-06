@@ -96,6 +96,15 @@ interface AppActions {
     /** N3 (S1): the invitation link was opened; [onJoined] once accepted (the session is then the invited user's). */
     fun acceptInvitation(invitation: de.baupilot.backend.Invitation, onJoined: () -> Unit) = Unit
 
+    /** M10 N4 „Sichern“ in „Profil bearbeiten“; [onDone] closes the form. */
+    fun saveProfile(firstName: String, lastName: String, phone: String, onDone: () -> Unit) = Unit
+
+    /** M10 N9 „Gewerk löschen“ after a system confirmation; [onDeleted] leaves the trade. */
+    fun deleteTrade(tradeId: String, tradeName: String, onDeleted: () -> Unit) = Unit
+
+    /** M10 N9 „Sichern“ in „Firma hinzufügen“; [onDone] closes the form. */
+    fun addFirm(name: String, email: String, phone: String, onDone: () -> Unit) = Unit
+
     object None : AppActions {
         override fun logIn(email: String, password: String, onSuccess: () -> Unit) = onSuccess()
         override fun signOut(onDone: () -> Unit) = Unit

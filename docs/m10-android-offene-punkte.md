@@ -18,7 +18,7 @@ Laufprotokoll zu `docs/milestones/M10-android.md`. Design, Vorlagen-PNGs und die
 ### Offene Punkte
 
 - **A-P1:** Android-Profil hat keinen Einstieg zu Benachrichtigungen und Daten exportieren; der Vorschlag nannte die Kopfleiste von Mitteilungen, die würde aber den freigegebenen Mitteilungen-Screen ändern. Bis zur Entscheidung des Nutzers sind beide Seiten nur über ihre Route erreichbar (Snapshot, Tests). Hilfe folgt mit der Anleitung (N7).
-- **A-P2:** „Sichern“, „Foto ändern“, Passwort ändern, Konto löschen und der ZIP-Export (N4) sind noch ohne Wirkung; sie folgen mit dem Backend-Schritt (Profil-Prefs, Datenexport).
+- **A-P2:** ~~„Sichern“~~ (M10A-D25); „Foto ändern“, Passwort ändern, Konto löschen und der ZIP-Export (N4) sind noch ohne Wirkung (siehe unten).
 - **A-P3:** „Design“ im Profil soll eine Systemauswahl Hell/Dunkel/System öffnen (Vorschlag); folgt in diesem Bereich.
 
 ### Verifikation
@@ -113,3 +113,34 @@ Backend: `docs/m10-s1.md`. Freigabe des Nutzers am 06.12.2026 („S1 yes wire it
 | iOS `SyncSchemaTests` (neue Spalten `projects.name`, `construction`) | `TEST SUCCEEDED` |
 | `cd backend/appwrite && npm test` | 61/61 |
 | Neue Tests | `ProjectsTest` (4), `ProjectDiscoveryTest` (3), `InvitationTest` (3); M10-Goldens unverändert |
+
+## PR · Offene Punkte A-P2/A-P6: Schreiben in den M10-Screens
+
+Auftrag vom 06.12.2026 (Koordinator, Regel des Nutzers für kleine Punkte): sichtbare, noch wirkungslose Steuerelemente verdrahten, ohne freigegebene Screens oder Goldens zu ändern.
+
+### Entscheidungen
+
+| # | Entscheidung | Begründung |
+|---|---|---|
+| M10A-D25 | „Sichern“ in Profil bearbeiten speichert Vor- und Nachname und Telefon auf dem Gerät (Sync-Zustand `profile:name`, `profile:phone`); Profil zeigt danach diesen Namen und die Initialen. Online gehen Name (`Account.updateName`) und Telefon (Prefs `phone`) an Appwrite. Ohne Live-Aktionen bleibt die Telefonnummer des Prototyps. | Kein neues Schema; der Projekt-`owner` bleibt, weil er der Bauherr des Projekts ist, nicht jeder Nutzer. |
+| M10A-D26 | „Gewerk löschen“: Systembestätigung („Gewerk löschen?“), dann wird der Datensatz des Gewerks im aktiven Projekt zum Tombstone und übertragen; zurück zur Liste. Das Gewerk der aktuellen Bauphase wird nie gelöscht (Hinweis), weil es nach I17 als Ersatz zurückkäme. Bekannte andere Rollen als Bauherr/Bauleitung bekommen einen Hinweis; der Server prüft ohnehin (`trades` ist eine `lead`-Tabelle). | A-P6; I17 bleibt unverändert. |
+| M10A-D27 | „Sichern“ in Firma hinzufügen legt eine Firma im aktiven Projekt an (Name, E-Mail, Telefon; Tabelle `firms`); die Form startet live leer. Ansprechpartner und Gewerk werden noch nicht gespeichert (keine Spalten, A-P11). | Ohne Schemaänderung; die Firma steht danach für Erinnerungen und Auftragsmitteilungen bereit (W5/W7). |
+| M10A-D28 | „Vorlage einsetzen“: ein Tipp auf eine Vorlage öffnet einen neuen Mangel mit ihrem Text als Beschreibung. | A-P6; die Vorlagenliste bleibt der Prototyp-Inhalt (Q7). |
+
+### Offene Punkte
+
+- **A-P1 (Einstiege Benachrichtigungen und Daten exportieren)** – braucht eine sichtbare Änderung am freigegebenen Profil-Screen; Optionen für den Nutzer:
+  1. **Empfohlen:** im Android-Profil die Gruppe „App“ um die Zeile „Daten exportieren“ ergänzen (wie iOS) und der Gruppe „Benachrichtigungen“ rechts einen Link „Alle“ geben (öffnet Benachrichtigungen). Folgen: `AndProfil`-Prototyp und Vorlagen-PNGs neu, Golden `Profil` neu (nur mit Freigabe des Nutzers, wie bei M10-D3).
+  2. Ohne Änderung am Profil: beide Seiten in „Konto“ verlinken (zwei Zeilen am Ende). Ändert eine freigegebene M10-Vorlage (Konto), ist aber weniger sichtbar als 1.
+  3. So lassen: die drei Schalter stehen schon im Profil; Daten exportieren nur auf iOS bis zum ZIP-Export (A-P2). Kein Aufwand, aber die Android-Seiten bleiben ohne Einstieg.
+- **A-P2 (Rest):** „Foto ändern“ braucht einen Speicherort für Profilbilder (neuer Bucket `avatars` mit Dateirechten pro Nutzer) und eine Avatar-Darstellung mit Bild – Backend-Änderung, Entscheidung des Nutzers. Passwort ändern, Konto löschen und ZIP-Export folgen mit dem Backend-Schritt.
+- **A-P6 (Rest):** „Termine bearbeiten → Sichern“ braucht Spalten für echte Daten am Gewerk (Beginn, Ende, Abnahme, Im Zeitplan, Erinnerung), z. B. `trades.startDate`, `endDate`, `acceptanceDate`, `showInSchedule`, `remind` – additive Schemaänderung, Entscheidung des Nutzers; der Zeitplan kommt ohnehin noch aus dem Fixture (A-P8). „Vorlage anlegen“ braucht die Tabelle `templates` (Backend).
+- **A-P11:** Ansprechpartner und Gewerk einer Firma: zwei optionale Spalten `firms.contact`, `firms.tradeId` – zusammen mit A-P6 entscheiden.
+
+### Verifikation
+
+| Befehl | Ergebnis |
+|---|---|
+| `(cd android && ./gradlew --offline --continue :app:testDebugUnitTest :app:compileReleaseKotlin)` | `BUILD SUCCESSFUL in 20m 20s`: 1142 Tests, 0 Fehler; Release-Kompilierung erfolgreich |
+| `cd scripts && node --test test/`; `node scripts/lint-hex.mjs` | 151/151; ohne Befund |
+| Neue Tests | `M10WritesUiTest` (5): Profil sichern, Gewerk löschen mit Bestätigung, Phasen-Gewerk bleibt, Firma sichern, Vorlage einsetzen; Goldens unverändert |

@@ -118,6 +118,11 @@ class AppwriteAuth(
         prefs.edit().remove(KEY_USER).remove(KEY_ROLE).apply()
     }
 
+    override suspend fun updateProfile(name: String, phone: String) {
+        account.updateName(name)
+        account.updatePrefs(account.getPrefs().data + ("phone" to phone))
+    }
+
     /** Read-modify-write: other keys in the user's prefs stay. Throws on a network or server error. */
     override suspend fun updatePrefs(prefs: Map<String, Boolean>) {
         val current = account.getPrefs().data

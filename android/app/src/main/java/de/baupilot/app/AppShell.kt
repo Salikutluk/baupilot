@@ -4,6 +4,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -177,6 +179,8 @@ fun AppShell(
     actions: AppActions = AppActions.None,
 ) {
     val holder = rememberSaveableStateHolder()
+    // M10 N5: the template text chosen in „Vorlagen“ for the next new defect; kept across the route change.
+    val template = rememberSaveable { mutableStateOf<String?>(null) }
     val tab = state.selectedTab
     Box(Modifier.fillMaxSize().background(Tokens.bg.color())) {
         val path = state.path(tab)
@@ -188,6 +192,7 @@ fun AppShell(
                 onStateChange = onStateChange,
                 data = data,
                 actions = actions,
+                template = template,
             )
         }
         if (state.showsTabBar) {
@@ -209,7 +214,9 @@ private fun TabContent(
     onStateChange: (AppNavigationState) -> Unit,
     data: AppData,
     actions: AppActions,
+    template: MutableState<String?>,
 ) {
+    var templateText by template
     val onBack = { onStateChange(state.pop()) }
     // Work that outlives the click (sign-off export, sign-out) navigates from the state of its end, not of its start.
     val latestState by rememberUpdatedState(state)
@@ -367,12 +374,16 @@ private fun TabContent(
             }
 
             AppRoute.NewDefect -> DefectFormScreen(
-                model = data.defectForm,
+                model = templateText?.let { data.defectForm.copy(description = it) } ?: data.defectForm,
                 onAction = { action ->
                     when (action) {
-                        DefectFormAction.Cancel -> onStateChange(state.pop())
+                        DefectFormAction.Cancel -> {
+                            templateText = null
+                            onStateChange(state.pop())
+                        }
                         DefectFormAction.AddPhoto -> actions.capturePhoto(AppRoute.NewDefect, null)
                         is DefectFormAction.Save -> {
+                            templateText = null
                             val path = state.path(tab)
                             actions.saveDefect(action.values, path.getOrNull(path.size - 2))
                             onStateChange(
@@ -586,11 +597,16 @@ private fun TabContent(
                 model = data.profile,
                 onClose = onBack,
                 onAccount = { onStateChange(state.open(AppRoute.Settings(SettingsPage.Account))) },
+                onSave = if (actions.live) ({ first, last, phone -> actions.saveProfile(first, last, phone) { latestChange(latestState.pop()) } }) else null,
             )
 
             is AppRoute.Settings -> SettingsScreen(page = route.page, onBack = onBack)
 
-            AppRoute.Templates -> TemplatesScreen(onBack = onBack)
+            AppRoute.Templates -> TemplatesScreen(
+                onBack = onBack,
+                // M10 N5: the template text opens a new defect with it as its description.
+                onUse = if (actions.live) ({ text -> templateText = text; onStateChange(state.open(AppRoute.NewDefect)) }) else null,
+            )
             AppRoute.ResolvedDefects -> ResolvedDefectsScreen(onBack = onBack)
             is AppRoute.Guide -> GuideScreen(onBack = onBack)
             AppRoute.DocumentsByTrade -> DocumentsByTradeScreen(onBack = onBack)
@@ -602,10 +618,19 @@ private fun TabContent(
                     onDates = { onStateChange(state.pop().open(AppRoute.TradeDates(route.tradeId))) },
                     onFirm = { onStateChange(state.pop().open(AppRoute.TradeFirm(route.tradeId))) },
                     onDismiss = onBack,
+                    onDelete = if (actions.live && model != null) {
+                        { actions.deleteTrade(route.tradeId, model.title) { latestChange(latestState.pop().pop()) } }
+                    } else {
+                        null
+                    },
                 )
             }
             is AppRoute.TradeDates -> TradeDatesScreen(onClose = onBack)
-            is AppRoute.TradeFirm -> TradeFirmScreen(onClose = onBack)
+            is AppRoute.TradeFirm -> TradeFirmScreen(
+                onClose = onBack,
+                onSave = if (actions.live) ({ name, email, phone -> actions.addFirm(name, email, phone) { latestChange(latestState.pop()) } }) else null,
+                sample = !actions.live,
+            )
 
             AppRoute.Projects -> {
                 // S1: the live list comes from the device's projects; without live actions the prototype's content.
