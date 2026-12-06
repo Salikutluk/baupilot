@@ -248,6 +248,53 @@ object ScreenCopy {
         const val HELP_NOTE = "Baupilot 1.0 (M10) · Prüfinhalte nach DIN und VOB/C, fachlich geprüft am …"
     }
 
+    /** M10 N3/S4: projects (AndProjektAnlegen, AndProjektWechseln, AndMitgliedEinladen, AndLeerzustand .dc.html). */
+    object Projekte {
+        const val CREATE_TITLE = "Bauvorhaben anlegen"
+        const val NAME = "Name"
+        const val NAME_VALUE = "Einfamilienhaus Musterweg 12"
+        const val ADDRESS = "Adresse"
+        const val ADDRESS_VALUE = "Musterweg 12, 12345 Musterstadt"
+        const val START = "Baubeginn"
+        const val START_VALUE = "März 2026"
+        const val BUILD = "Bauweise"
+        val BUILD_OPTIONS = listOf("Massiv", "Holz", "Fertighaus")
+        const val CREATE_NOTE = "Sie legen das Bauvorhaben als Bauherr an. Danach laden Sie Bauleitung und Handwerker ein."
+
+        const val LIST_TITLE = "Bauvorhaben"
+        const val MINE = "Meine Bauvorhaben"
+        const val INVITES = "Einladungen"
+        val PROJECTS = listOf(
+            "Einfamilienhaus Musterweg 12" to "Bauherr · Baubeginn März 2026",
+            "Garage Lindenstraße 4" to "Bauherr · Baubeginn Mai 2027",
+            "Anbau Am Hang 7" to "Bauleitung · eingeladen von J. Kraus",
+        )
+        const val INVITE_PROJECT = "Sanierung Gartenweg 2"
+        const val INVITE_SUB = "Einladung von P. Hoffmann · als Handwerker"
+        const val ACCEPT = "Annehmen"
+        const val NEW = "Neues Bauvorhaben anlegen"
+
+        const val INVITE_TITLE = "Beteiligte einladen"
+        const val SEND = "Senden"
+        const val EMAIL = "E-Mail"
+        const val EMAIL_VALUE = "anna.berger@example.com"
+        const val ROLE = "Rolle"
+        val ROLES = listOf("Bauherr", "Bauleitung", "Handwerker")
+        const val INVITE_NOTE = "Die Einladung kommt per E-Mail. Mit dem Link tritt die Person dem Bauvorhaben bei und sieht nur dessen Daten."
+        const val MEMBERS = "Beteiligte · Musterweg 12"
+        val MEMBER_ROWS = listOf(
+            Triple("Max Mustermann (Sie)", "Bauherr", BaupilotIcon.User),
+            Triple("Julia Kraus", "Bauleitung · Architektin", BaupilotIcon.User),
+            Triple("Fensterbau Weber GmbH", "Handwerker · Fenster & Türen", BaupilotIcon.Building),
+            Triple("Elektro Schmitt", "Handwerker · eingeladen am 02.12.", BaupilotIcon.Mail),
+        )
+        const val PENDING = "Offen"
+
+        const val EMPTY_TITLE = "Noch kein Bauvorhaben"
+        const val EMPTY_TEXT = "Legen Sie Ihr Bauvorhaben an oder öffnen Sie den Link aus einer Einladung per E-Mail."
+        const val SIGN_OUT = "Abmelden"
+    }
+
     /** Abnahmen root, shared by the Gewerke and Mängel views (M4 D6). */
     object AbnGewerke {
         /** AndAbnGewerke.dc.html:20 (placeholder link, no action) */

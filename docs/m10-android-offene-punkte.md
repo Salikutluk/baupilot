@@ -30,3 +30,27 @@ Laufprotokoll zu `docs/milestones/M10-android.md`. Design, Vorlagen-PNGs und die
 | `cd scripts && node --test test/` | 151/151 |
 | iOS `GallerySnapshotTests` (Icon-Seite neu aufgenommen, Icons-Schritt) | `TEST SUCCEEDED` |
 | Seite-an-Seite-Bilder für den Nutzer | https://claude.ai/artifact/YN8rdeX2xuPGAYuvWjv8iA |
+
+## PR · N3/S4 Projekte und Leerzustand (Oberfläche)
+
+### Entscheidungen
+
+| # | Entscheidung | Begründung |
+|---|---|---|
+| M10A-D7 | Neue Routen `Projects`, `ProjectNew`, `Invite`, `NoProject` (`projects`, `project/new`, `project/invite`, `empty`). Profil-Zeile 0 (Bauvorhaben) → Bauvorhaben wechseln, Zeile 1 (Beteiligte) → Beteiligte einladen; „Neues Bauvorhaben anlegen“ und „Bauvorhaben anlegen“ (Leerzustand) → Bauvorhaben anlegen; „Abmelden“ im Leerzustand meldet ab wie Profil. | Vorschlag des Nutzers (06.12.2026). |
+| M10A-D8 | Inhalte der Projekt-Screens (Projektliste, Einladung, Beteiligte) vorerst wörtlich aus den Prototypen (`ScreenCopy.Projekte`). „Anlegen“, „Senden“ und „Annehmen“ sind noch ohne Wirkung. | Projekte anlegen und einladen brauchen S1 (Team je Projekt, `rowSecurity`) – eine Sicherheits- und Schemaänderung, die auf den Nutzer wartet. |
+| M10A-D9 | Der Leerzustand ist eine eigene Route; die App zeigt ihn noch nicht von selbst, wenn kein Projekt da ist. | Braucht die Projektliste aus S1; bis dahin hat jede Installation das Fixture-Projekt. |
+| M10A-D10 | Design-System: `ListItemHeight.H40` und `BaupilotListItem.subtitleLineHeight` (Vorgabe ungesetzt) für die M10-Zeilen (Inhalt 40 plus Innenabstand 8, Untertitel mit `line-height: 1.35`); `FilterChip` mit `checkIcon`, `checkSize`, `checkPadding` (Vorgaben wie bisher). Bestehende Screens und Galerie bleiben unverändert (Galerie-Snapshots grün). | Abstände 1:1 aus den M10-Prototypen. |
+| M10A-D11 | Goldens gegen die Vorlage (hell/dunkel): Bauvorhaben anlegen 1,00/0,94 %, wechseln 1,09/1,06 %, Beteiligte einladen 1,04/1,02 %, Leerzustand 0,43/0,41 %. Mit D10 neu aufgenommen: Konto 0,53/0,53 %, Benachrichtigungen 1,18/1,18 %, Daten exportieren 1,25/1,26 %, Hilfe 0,55/0,54 %, Profil bearbeiten unverändert. | Dokumentierte Prüfung nach M10-D5. |
+
+### Offene Punkte
+
+- **A-P4 (S1):** Projekt-Isolation, Projekt anlegen und Einladung per E-Mail brauchen das Backend-Paket S1 (Teams je Projekt, Zeilenrechte, Migration). Wartet auf den Nutzer.
+
+### Verifikation
+
+| Befehl | Ergebnis |
+|---|---|
+| `(cd android && ./gradlew --offline --continue :app:testDebugUnitTest :app:compileReleaseKotlin)` | `BUILD SUCCESSFUL in 18m 59s`: 1087 Tests, 0 Fehler; Release-Kompilierung erfolgreich |
+| `cd scripts && node --test test/` | 151/151 |
+| Neue Tests | `M10ProjectsUiTest` (2), M10-Snapshots und Designprüfung für die 4 Screens |

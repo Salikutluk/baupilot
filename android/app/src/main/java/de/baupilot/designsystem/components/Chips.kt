@@ -112,6 +112,9 @@ fun FilterChip(
     selectedTextColor: ColorToken = Tokens.onSecondaryContainer,
     unselectedTextColor: ColorToken = Tokens.muted,
     borderColor: ColorToken = Tokens.outline,
+    checkIcon: BaupilotIcon = BaupilotIcon.CheckW26,
+    checkSize: Dp = 16.dp,
+    checkPadding: PaddingValues = PaddingValues(start = 8.dp, end = 12.dp),
 ) {
     val clickable = if (onClick != null) {
         Modifier
@@ -125,14 +128,14 @@ fun FilterChip(
         background = if (selected) selectedBackground else null,
         border = if (selected) null else borderColor,
         padding = if (showCheck) {
-            PaddingValues(start = 8.dp, end = 12.dp)
+            checkPadding
         } else {
             PaddingValues(horizontal = 12.dp)
         },
         wholeDpWidth = true,
     ) {
         val textColor = if (selected) selectedTextColor else unselectedTextColor
-        if (showCheck) Icon(BaupilotIcon.CheckW26, 16.dp, textColor.color())
+        if (showCheck) Icon(checkIcon, checkSize, textColor.color())
         BaupilotText(text = label, size = 14.sp, weight = 500, color = textColor)
     }
 }

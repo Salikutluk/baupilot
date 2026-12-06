@@ -65,12 +65,16 @@ object ScreenCatalog {
 
     /** M10 screens (design/screens.md rows 35 ff.), snapshotted against app goldens (CLAUDE.md, M10-D5). */
     val m10: List<Pair<String, AppNavigationState>> = listOf(
+        "ProjektAnlegen" to AppNavigationState().logIn().select(AppTab.Profile).open(AppRoute.Projects).open(AppRoute.ProjectNew),
+        "ProjektWechseln" to AppNavigationState().logIn().select(AppTab.Profile).open(AppRoute.Projects),
+        "MitgliedEinladen" to AppNavigationState().logIn().select(AppTab.Profile).open(AppRoute.Invite),
         "ProfilBearbeiten" to AppNavigationState().logIn().select(AppTab.Profile).open(AppRoute.ProfileEdit),
         "Konto" to AppNavigationState().logIn().select(AppTab.Profile).open(AppRoute.ProfileEdit)
             .open(AppRoute.Settings(SettingsPage.Account)),
         "Benachrichtigungen" to AppNavigationState().logIn().select(AppTab.Profile).open(AppRoute.Settings(SettingsPage.Notifications)),
         "Datenexport" to AppNavigationState().logIn().select(AppTab.Profile).open(AppRoute.Settings(SettingsPage.Export)),
         "Hilfe" to AppNavigationState().logIn().select(AppTab.Profile).open(AppRoute.Settings(SettingsPage.Help)),
+        "Leerzustand" to AppNavigationState().logIn().open(AppRoute.NoProject),
     )
 
     fun state(name: String): AppNavigationState =

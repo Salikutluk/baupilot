@@ -72,6 +72,10 @@ import de.baupilot.screens.profile.ProfileEditScreen
 import de.baupilot.screens.profile.ProfileScreen
 import de.baupilot.screens.profile.SettingsPage
 import de.baupilot.screens.profile.SettingsScreen
+import de.baupilot.screens.projects.EmptyStateScreen
+import de.baupilot.screens.projects.InviteScreen
+import de.baupilot.screens.projects.ProjectCreateScreen
+import de.baupilot.screens.projects.ProjectsScreen
 import de.baupilot.screens.schedule.ScheduleAction
 import de.baupilot.screens.schedule.ScheduleScreen
 import de.baupilot.screens.signoff.SignOffAction
@@ -129,6 +133,10 @@ private fun providerKey(tab: AppTab, path: List<AppRoute>, view: InspectionsView
         is AppRoute.Pdf -> "pdf:${route.source.name}/${route.id}"
         AppRoute.ProfileEdit -> "profile:edit"
         is AppRoute.Settings -> "settings:${route.page.name}"
+        AppRoute.Projects -> "projects"
+        AppRoute.ProjectNew -> "project:new"
+        AppRoute.Invite -> "project:invite"
+        AppRoute.NoProject -> "empty"
     }
     return "${tab.route}/${path.size}/$top"
 }
@@ -557,6 +565,14 @@ private fun TabContent(
 
             is AppRoute.Settings -> SettingsScreen(page = route.page, onBack = onBack)
 
+            AppRoute.Projects -> ProjectsScreen(onBack = onBack, onNew = { onStateChange(state.open(AppRoute.ProjectNew)) })
+            AppRoute.ProjectNew -> ProjectCreateScreen(onClose = onBack)
+            AppRoute.Invite -> InviteScreen(onClose = onBack)
+            AppRoute.NoProject -> EmptyStateScreen(
+                onCreate = { onStateChange(state.open(AppRoute.ProjectNew)) },
+                onSignOut = { actions.signOut { latestChange(latestState.logOut()) } },
+            )
+
             AppRoute.Notifications -> NotificationsScreen(
                 model = data.notifications,
                 onBack = onBack,
@@ -634,6 +650,8 @@ private fun TabContent(
             onSignOut = { actions.signOut { latestChange(latestState.logOut()) } },
             onToggle = actions::setPreference,
             onEdit = { onStateChange(state.open(AppRoute.ProfileEdit)) },
+            onProject = { onStateChange(state.open(AppRoute.Projects)) },
+            onMembers = { onStateChange(state.open(AppRoute.Invite)) },
         )
     }
 }

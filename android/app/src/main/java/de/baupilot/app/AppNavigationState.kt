@@ -33,6 +33,14 @@ sealed interface AppRoute {
 
     /** M10 N4: a settings page (Konto, Benachrichtigungen, Daten exportieren, Hilfe). */
     data class Settings(val page: de.baupilot.screens.profile.SettingsPage) : AppRoute
+
+    /** M10 N3: switch project, create one, invite members. */
+    data object Projects : AppRoute
+    data object ProjectNew : AppRoute
+    data object Invite : AppRoute
+
+    /** M10 S4 (R26): the empty state without a project. */
+    data object NoProject : AppRoute
 }
 
 /** The two views of the Abnahmen tab root (D2); part of the navigation state, so snapshots can render either. */
@@ -169,6 +177,10 @@ data class AppNavigationState(
         private const val NOTIFICATIONS = "notifications"
         private const val PROFILE_EDIT = "profile/edit"
         private const val SETTINGS_PREFIX = "settings:"
+        private const val PROJECTS = "projects"
+        private const val PROJECT_NEW = "project/new"
+        private const val INVITE = "project/invite"
+        private const val NO_PROJECT = "empty"
         private const val INSPECTION_PREFIX = "inspection:"
         private const val STEP_PREFIX = "step:"
         private const val NEW_DEFECT = "defect:new"
@@ -194,12 +206,20 @@ data class AppNavigationState(
             is AppRoute.Pdf -> "$PDF_PREFIX${route.source.name}/${route.id}"
             AppRoute.ProfileEdit -> PROFILE_EDIT
             is AppRoute.Settings -> SETTINGS_PREFIX + route.page.name
+            AppRoute.Projects -> PROJECTS
+            AppRoute.ProjectNew -> PROJECT_NEW
+            AppRoute.Invite -> INVITE
+            AppRoute.NoProject -> NO_PROJECT
         }
 
         /** Throws on an unknown string, so [Saver] restores nothing instead of guessing a route (I7). */
         private fun decode(text: String): AppRoute = when {
             text == NOTIFICATIONS -> AppRoute.Notifications
             text == PROFILE_EDIT -> AppRoute.ProfileEdit
+            text == PROJECTS -> AppRoute.Projects
+            text == PROJECT_NEW -> AppRoute.ProjectNew
+            text == INVITE -> AppRoute.Invite
+            text == NO_PROJECT -> AppRoute.NoProject
             text.startsWith(SETTINGS_PREFIX) ->
                 AppRoute.Settings(de.baupilot.screens.profile.SettingsPage.valueOf(text.removePrefix(SETTINGS_PREFIX)))
             text.startsWith(TRADE_PREFIX) -> AppRoute.Trade(text.removePrefix(TRADE_PREFIX))

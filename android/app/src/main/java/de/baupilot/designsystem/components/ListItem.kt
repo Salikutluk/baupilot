@@ -30,6 +30,7 @@ import de.baupilot.designsystem.wholeDpCentered
 
 /** Minimum row height. 56 is the single-line default, 72 is Dokumente, 64 is Home. */
 enum class ListItemHeight(val dp: Dp) {
+    H40(40.dp),
     H48(48.dp),
     H56(56.dp),
     H60(60.dp),
@@ -114,6 +115,7 @@ fun BaupilotListItem(
     titleSize: TextUnit = 16.sp,
     subtitleSize: TextUnit = 14.sp,
     titleTag: String? = null,
+    subtitleLineHeight: TextUnit = TextUnit.Unspecified,
 ) {
     var row = modifier.fillMaxWidth()
     if (background != null) row = row.background(background.color())
@@ -144,6 +146,7 @@ fun BaupilotListItem(
                     text = subtitle,
                     size = subtitleSize,
                     color = subtitleColor,
+                    lineHeight = subtitleLineHeight,
                     maxLines = if (ellipsis) 1 else Int.MAX_VALUE,
                     overflow = if (ellipsis) TextOverflow.Ellipsis else TextOverflow.Clip,
                 )

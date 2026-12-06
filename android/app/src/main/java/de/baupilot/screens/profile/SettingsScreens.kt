@@ -39,6 +39,9 @@ import de.baupilot.designsystem.components.SectionHeaderStyle
 import de.baupilot.designsystem.components.Trailing
 import de.baupilot.screens.ScreenCopy.Einstellungen as Copy
 
+/** M10 prototypes: list subtitles at `line-height: 1.35` (14 sp). */
+internal val M10_SUB_LINE_HEIGHT = 18.9.sp
+
 /** M10 N4: the settings pages (AndKonto, AndBenachrichtigungen, AndDatenexport, AndHilfe .dc.html). */
 enum class SettingsPage(val tag: String) { Account("account"), Notifications("notifications"), Export("export"), Help("help") }
 
@@ -102,7 +105,9 @@ private fun Section(title: String?, rows: List<Row>) {
                         )
                     }
                 },
-                minHeight = ListItemHeight.H56,
+                minHeight = ListItemHeight.H40,
+                subtitleLineHeight = M10_SUB_LINE_HEIGHT,
+                modifier = Modifier.padding(vertical = 8.dp),
                 titleColor = row.color,
                 onClick = row.onClick,
             )

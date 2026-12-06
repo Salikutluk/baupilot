@@ -104,7 +104,8 @@ class PlaceholderUiTest {
             .mapNotNull { it.config.getOrNull(SemanticsProperties.TestTag) }
         assertEquals(listOf("ph.Profil.row.0", "ph.Profil.row.1", "ph.Profil.row.5", "ph.Profil.row.6"), rows.sorted())
         // M10 N4: "Bearbeiten" (ph.Profil.card) opens "Profil bearbeiten" (M10ProfileUiTest).
-        noAction("Profil", "screen.profile", *rows.toTypedArray())
+        // M10 N3: rows 0 (Bauvorhaben wechseln) and 1 (Beteiligte einladen) have targets (M10ProjectsUiTest).
+        noAction("Profil", "screen.profile", *rows.filter { it != "ph.Profil.row.0" && it != "ph.Profil.row.1" }.toTypedArray())
     }
 
     @Test
