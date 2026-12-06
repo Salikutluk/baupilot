@@ -8,11 +8,13 @@ import org.junit.Test
 class ScreenCatalogTest {
     private val repoRoot = File(requireNotNull(System.getProperty("baupilot.repoRoot")) { "System property baupilot.repoRoot fehlt" })
 
-    /** Screen names in `design/screens.md` table order, taken from the reference column. */
-    private fun screensMdOrder(): List<String> =
-        File(repoRoot, "design/screens.md").readLines().mapNotNull { line ->
-            Regex("reference/\\{ios,android}/(\\w+)_\\{light,dark}\\.png").find(line)?.groupValues?.get(1)
-        }
+    /** Screen names in `design/screens.md` table order, taken from the reference column; [m10] picks rows 35 ff. */
+    private fun screensMdOrder(m10: Boolean = false): List<String> =
+        File(repoRoot, "design/screens.md").readLines()
+            .filter { it.trimEnd().endsWith("| M10 |") == m10 }
+            .mapNotNull { line ->
+                Regex("reference/\\{ios,android}/(\\w+)_\\{light,dark}\\.png").find(line)?.groupValues?.get(1)
+            }
 
     @Test
     fun has34NamesMatchingReferences() {
@@ -23,7 +25,8 @@ class ScreenCatalogTest {
             .toSet()
         val expected = screensMdOrder()
         assertEquals(34, expected.size)
-        assertEquals(stems, expected.toSet())
+        // M10 rows (35 ff.) have references but no catalog entry yet (CLAUDE.md, M10-D5).
+        assertEquals(stems, (expected + screensMdOrder(m10 = true)).toSet())
         assertEquals(expected, ScreenCatalog.all.map { it.first })
     }
 
