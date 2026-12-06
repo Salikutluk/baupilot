@@ -153,4 +153,15 @@ class M10DataUiTest {
         tap("empty.create")
         await { exists("screen.project.new") }
     }
+
+    /** M10A-D40: a stored profile photo replaces the initials on Profil. */
+    @Test
+    fun theProfilePhotoReplacesTheInitials() {
+        logIn()
+        val bitmap = android.graphics.Bitmap.createBitmap(8, 8, android.graphics.Bitmap.Config.ARGB_8888)
+        services.files.avatarFile().outputStream().use { bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
+        runBlocking { services.repository.bumpAvatar() }
+        tap("tab.profile")
+        await { exists("avatar.photo") }
+    }
 }

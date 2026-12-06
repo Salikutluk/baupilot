@@ -598,6 +598,7 @@ private fun TabContent(
                 onClose = onBack,
                 onAccount = { onStateChange(state.open(AppRoute.Settings(SettingsPage.Account))) },
                 onSave = if (actions.live) ({ first, last, phone -> actions.saveProfile(first, last, phone) { latestChange(latestState.pop()) } }) else null,
+                onPhoto = if (actions.live) actions::changePhoto else null,
             )
 
             is AppRoute.Settings -> SettingsScreen(
@@ -605,6 +606,7 @@ private fun TabContent(
                 onBack = onBack,
                 onPassword = if (actions.live) actions::changePassword else null,
                 onDeleteAccount = if (actions.live) ({ actions.deleteAccount { latestChange(latestState.logOut()) } }) else null,
+                onAction = { page -> if (actions.live && page == SettingsPage.Export) actions.exportProject() },
             )
 
             AppRoute.Templates -> {

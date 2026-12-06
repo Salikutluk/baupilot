@@ -16,6 +16,7 @@ import de.baupilot.capture.ImportSource
 import de.baupilot.capture.PdfCache
 import de.baupilot.capture.PdfSource
 import de.baupilot.capture.PhotoOwner
+import de.baupilot.capture.ProjectExport
 import de.baupilot.capture.SignOffCapture
 import de.baupilot.capture.StepCapture
 import de.baupilot.capture.StepKeys
@@ -51,6 +52,9 @@ private const val TAG = "RootActions"
 sealed interface PendingCapture {
     data class Photo(val photoId: String, val projectId: String, val owner: PhotoOwner) : PendingCapture
     data class Import(val tradeId: String?, val kind: String) : PendingCapture
+
+    /** M10 „Foto ändern“: the picker chooses the profile photo. */
+    data object Avatar : PendingCapture
 }
 
 /**
@@ -71,6 +75,7 @@ class CaptureSession {
         private const val STEP = "step"
         private const val DRAFT = "draft"
         private const val IMPORT = "import"
+        private const val AVATAR = "avatar"
 
         /** `[type, a, b, c, d, draftId]`, empty strings for null and unused slots. */
         val Saver: Saver<CaptureSession, Any> = listSaver<CaptureSession, Any>(
@@ -84,6 +89,7 @@ class CaptureSession {
                             listOf(DRAFT, pending.photoId, pending.projectId, owner.draftId, "", draft)
                     }
                     is PendingCapture.Import -> listOf(IMPORT, pending.tradeId.orEmpty(), pending.kind, "", "", draft)
+                    PendingCapture.Avatar -> listOf(AVATAR, "", "", "", "", draft)
                     null -> listOf("", "", "", "", "", draft)
                 }
             },
@@ -95,6 +101,7 @@ class CaptureSession {
                         STEP -> PendingCapture.Photo(saved[1], saved[2], PhotoOwner.Step(saved[3], saved[4]))
                         DRAFT -> PendingCapture.Photo(saved[1], saved[2], PhotoOwner.DefectDraft(saved[3]))
                         IMPORT -> PendingCapture.Import(saved[1].ifEmpty { null }, saved[2])
+                        AVATAR -> PendingCapture.Avatar
                         else -> null
                     }
                 }
@@ -115,7 +122,7 @@ interface RootEnvironment {
     fun launchCamera(target: Uri)
 
     /** Throws [ActivityNotFoundException] when no document app exists. */
-    fun launchDocument()
+    fun launchDocument(types: Array<String> = arrayOf("application/pdf"))
 
     fun source(uri: Uri): ImportSource
 
@@ -127,8 +134,8 @@ interface RootEnvironment {
     /** W8: opens the device's mail app; false when none exists. */
     fun mail(to: String, subject: String): Boolean = false
 
-    /** W9: the system share sheet for a PDF; false when nothing can receive it. */
-    fun share(file: File, title: String): Boolean = false
+    /** W9: the system share sheet for a PDF (or a file of [mime]); false when nothing can receive it. */
+    fun share(file: File, title: String, mime: String = "application/pdf"): Boolean = false
 
     /** W11: a system list dialog; [onPick] gets the index on the main thread. */
     fun choose(title: String, items: List<String>, onPick: (Int) -> Unit) = Unit
@@ -194,6 +201,10 @@ object RootToasts {
     const val ACCOUNT_DELETE_TITLE = "Konto löschen?"
     const val ACCOUNT_DELETE_CONFIRM = "Konto löschen"
     const val ACCOUNT_DELETE_FAILED = "Das Konto konnte nicht gelöscht werden. Das Löschen braucht Internet."
+    const val PHOTO_SAVED = "Foto gesichert."
+    const val PHOTO_INVALID = "Bitte ein JPG- oder PNG-Bild bis 5 MB wählen."
+    const val PHOTO_UPLOAD_FAILED = "Das Foto ist auf diesem Gerät gesichert, aber noch nicht hochgeladen."
+    const val EXPORT_FAILED = "Das ZIP konnte nicht erstellt werden."
     const val PASSWORD_TITLE = "Passwort ändern"
     const val PASSWORD_CURRENT = "Aktuelles Passwort"
     const val PASSWORD_NEW = "Neues Passwort (mindestens 8 Zeichen)"
@@ -717,6 +728,68 @@ class RootActions(
         }
     }
 
+    override fun changePhoto() {
+        if (session.pending != null || session.resolving) return
+        launchPending(PendingCapture.Avatar) { environment.launchDocument(arrayOf("image/jpeg", "image/png")) }
+    }
+
+    /**
+     * M10 „Foto ändern“ (S1-D10): only JPEG or PNG up to 5 MB (checked by content); kept on the device first, so the
+     * profile shows it at once, then uploaded under the user id. A failed upload keeps the local photo with a hint.
+     */
+    internal fun storeAvatar(source: ImportSource) {
+        val work = inBackground(PHOTO) {
+            withContext(services.io) {
+                val bytes = source.open().use { readAtMost(it, AVATAR_MAX_BYTES + 1) }
+                val mime = avatarMime(bytes) ?: return@withContext null
+                if (bytes.size > AVATAR_MAX_BYTES) return@withContext null
+                services.files.avatarFile().writeBytes(bytes)
+                services.repository.bumpAvatar()
+                try {
+                    services.projects.uploadAvatar(services.files.avatarFile(), mime)
+                    true
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    Log.w(TAG, "Avatar upload failed", e)
+                    false
+                }
+            }
+        } ?: return
+        startOnMain {
+            val text = when (work.await()) {
+                null -> RootToasts.PHOTO_INVALID
+                true -> RootToasts.PHOTO_SAVED
+                false -> RootToasts.PHOTO_UPLOAD_FAILED
+            }
+            environment.toast(text)
+        }
+    }
+
+    /** M10 „ZIP erstellen und teilen“ (M10A-D41): the ZIP of the active project goes to the share sheet. */
+    override fun exportProject() {
+        val work = inBackground(EXPORT) {
+            withContext(services.io) {
+                val (projectId, tables) = services.repository.exportTables()
+                val out = services.files.newExportFile("baupilot-$projectId.zip")
+                ProjectExport.write(out, tables, services.files.projectDir(projectId))
+                out
+            }
+        } ?: return
+        startOnMain {
+            val file = try {
+                work.await()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.w(TAG, "Export failed", e)
+                environment.toast(RootToasts.EXPORT_FAILED)
+                return@startOnMain
+            }
+            if (!environment.share(file, ScreenCopy.Einstellungen.EXPORT, "application/zip")) environment.toast(RootToasts.NO_SHARE_APP)
+        }
+    }
+
     override fun chooseAppearance() {
         environment.choose(ScreenCopy.Profil.DESIGN, ScreenCopy.Profil.APPEARANCES.map { it.first }) { index ->
             val value = ScreenCopy.Profil.APPEARANCES.getOrNull(index)?.second ?: return@choose
@@ -1049,6 +1122,11 @@ class RootActions(
 
     /** The picker's answer; no pick (null) imports nothing. */
     fun onDocumentResult(uri: Uri?) {
+        if (session.pending == PendingCapture.Avatar) {
+            session.pending = null
+            if (uri != null) storeAvatar(environment.source(uri))
+            return
+        }
         val pending = session.pending as? PendingCapture.Import ?: return
         session.pending = null
         if (uri == null) return
@@ -1145,6 +1223,30 @@ class RootActions(
         const val PROJECT = "project"
         const val PROFILE = "profile"
         const val ACCOUNT = "account"
+        const val PHOTO = "photo"
+        const val EXPORT = "export"
+        const val AVATAR_MAX_BYTES = 5 * 1024 * 1024
+
+        /** JPEG or PNG by its first bytes (the picker's type is only a hint); null for anything else. */
+        fun avatarMime(bytes: ByteArray): String? = when {
+            bytes.size > 3 && bytes[0] == 0xFF.toByte() && bytes[1] == 0xD8.toByte() && bytes[2] == 0xFF.toByte() -> "image/jpeg"
+            bytes.size > 8 && bytes.copyOfRange(0, 8).contentEquals(PNG_MAGIC) -> "image/png"
+            else -> null
+        }
+
+        private val PNG_MAGIC = byteArrayOf(0x89.toByte(), 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A)
+
+        /** Up to [limit] bytes of [input] (InputStream.readNBytes needs API 33). */
+        fun readAtMost(input: java.io.InputStream, limit: Int): ByteArray {
+            val out = java.io.ByteArrayOutputStream()
+            val buffer = ByteArray(8192)
+            while (out.size() < limit) {
+                val read = input.read(buffer, 0, minOf(buffer.size, limit - out.size()))
+                if (read < 0) break
+                out.write(buffer, 0, read)
+            }
+            return out.toByteArray()
+        }
         private val GERMAN_DATE: java.time.format.DateTimeFormatter = java.time.format.DateTimeFormatter.ofPattern("dd.MM.uuuu")
             .withResolverStyle(java.time.format.ResolverStyle.STRICT)
 

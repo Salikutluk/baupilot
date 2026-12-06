@@ -334,6 +334,11 @@ class LocalRepository(
         de.baupilot.data.SavedProfile(name, db.state().get(PROFILE_PHONE_KEY).orEmpty())
     }
 
+    override suspend fun avatar(): java.io.File? = files.avatarFile().takeIf { it.isFile }
+
+    /** M10 „Foto ändern“: the screens reload with the new photo. */
+    suspend fun bumpAvatar() = transaction { bumpDataVersion() }
+
     /** M10 N4 „Sichern“ in „Profil bearbeiten“: kept on the device (not synced); the screens reload. */
     suspend fun saveProfile(name: String, phone: String) {
         transaction {
@@ -440,6 +445,17 @@ class LocalRepository(
     /** M10 N5 (S1-D9): the project's own templates, oldest first. */
     suspend fun templates(): List<de.baupilot.data.TemplateRecord> =
         decodeRecords(SyncTable.Templates, de.baupilot.data.TemplateRecord.serializer()).map { it.value }
+
+    /** M10 „Daten exportieren“: id and the live rows of every table of the active project. */
+    suspend fun exportTables(): Pair<String, Map<String, List<JsonObject>>> {
+        val projectId = activeProjectId()
+        return projectId to storage {
+            SyncTable.entries.associate { table ->
+                table.id to db.records().list(table.id, projectId).filterNot { it.deleted }
+                    .map { Converters.stringToFields(it.fields) }
+            }
+        }
+    }
 
     /** M10 N5 „Vorlage anlegen“: a new template of the active project, queued. */
     suspend fun addTemplate(title: String, text: String): CaptureResult = refusable {

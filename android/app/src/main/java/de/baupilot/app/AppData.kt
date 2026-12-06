@@ -121,6 +121,9 @@ data class ProfileModel(
     val phone: String = de.baupilot.screens.ScreenCopy.ProfilBearbeiten.PHONE_VALUE,
     val groups: List<ProfileGroup>,
     val tabs: List<TabText>,
+    /** M10 „Foto ändern“: the profile photo and its modification time (a new photo is a new model); none shows the initials. */
+    val photo: java.io.File? = null,
+    val photoStamp: Long = 0,
 )
 
 enum class DocumentKind(val key: String) {
@@ -421,6 +424,7 @@ data class AppData(
             var toggleIndex = 0
             val saved = repository.profile()
             val appearance = repository.appearance()
+            val avatar = repository.avatar()
             val profile = ProfileModel(
                 initials = saved?.let { initialsOf(it.name) } ?: project.owner.initials,
                 name = saved?.name ?: project.owner.name,
@@ -439,6 +443,8 @@ data class AppData(
                     )
                 },
                 tabs = profilText.tabs,
+                photo = avatar,
+                photoStamp = avatar?.lastModified() ?: 0,
             )
             val offers = repository.offers(null)
             val documentItems = repository.documents()

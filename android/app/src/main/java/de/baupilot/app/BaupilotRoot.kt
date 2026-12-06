@@ -287,8 +287,8 @@ private class AndroidRootEnvironment(private val context: Context, private val v
         (camera ?: throw ActivityNotFoundException("No camera launcher")).launch(target)
     }
 
-    override fun launchDocument() {
-        (picker ?: throw ActivityNotFoundException("No document launcher")).launch(arrayOf("application/pdf"))
+    override fun launchDocument(types: Array<String>) {
+        (picker ?: throw ActivityNotFoundException("No document launcher")).launch(types)
     }
 
     override fun source(uri: Uri): ImportSource = object : ImportSource {
@@ -323,9 +323,9 @@ private class AndroidRootEnvironment(private val context: Context, private val v
         false
     }
 
-    override fun share(file: File, title: String): Boolean = try {
+    override fun share(file: File, title: String, mime: String): Boolean = try {
         val send = Intent(Intent.ACTION_SEND)
-            .setType("application/pdf")
+            .setType(mime)
             .putExtra(Intent.EXTRA_STREAM, uriFor(file))
             .putExtra(Intent.EXTRA_SUBJECT, title)
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)

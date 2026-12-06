@@ -133,6 +133,12 @@ interface AppActions {
     /** M10 „Konto löschen“ after a system confirmation; [onDeleted] goes to the login. */
     fun deleteAccount(onDeleted: () -> Unit) = Unit
 
+    /** M10 „Foto ändern“: the picker for a JPEG or PNG profile photo. */
+    fun changePhoto() = Unit
+
+    /** M10 „ZIP erstellen und teilen“. */
+    fun exportProject() = Unit
+
     object None : AppActions {
         override fun logIn(email: String, password: String, onSuccess: () -> Unit) = onSuccess()
         override fun signOut(onDone: () -> Unit) = Unit
