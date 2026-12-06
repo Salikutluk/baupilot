@@ -8,13 +8,15 @@ import { parseScreens } from './screens.mjs';
 
 const SCREENS_MD = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'design', 'screens.md');
 
-export function listPrototypes(dir) {
-  const screens = parseScreens(readFileSync(SCREENS_MD, 'utf8'));
+/** The prototypes of the 34 design-canvas screens; with `includeNew` also the M10 ones (screens.md rows 35 ff.). */
+export function listPrototypes(dir, { includeNew = false } = {}) {
+  const screens = parseScreens(readFileSync(SCREENS_MD, 'utf8'), { includeNew: true });
   const byFile = new Map();
   for (const s of screens) {
+    const isNew = s.milestone === 'M10';
     for (const [platform, file] of [['ios', s.iosFile], ['android', s.androidFile]]) {
-      byFile.set(file, { platform, screen: s.name, dark: false });
-      byFile.set(file.replace(/\.dc\.html$/, 'Dark.dc.html'), { platform, screen: s.name, dark: true });
+      byFile.set(file, { platform, screen: s.name, dark: false, isNew });
+      byFile.set(file.replace(/\.dc\.html$/, 'Dark.dc.html'), { platform, screen: s.name, dark: true, isNew });
     }
   }
   return readdirSync(dir)
@@ -24,7 +26,9 @@ export function listPrototypes(dir) {
       const info = byFile.get(file);
       if (!info) throw new Error(`prototype: ${file} is not listed in screens.md`);
       return { file, ...info };
-    });
+    })
+    .filter((p) => includeNew || !p.isNew)
+    .map(({ isNew, ...p }) => p);
 }
 
 export function readPrototype(path) {

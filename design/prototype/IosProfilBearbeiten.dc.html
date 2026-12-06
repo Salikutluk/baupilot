@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Baupilot iOS – Profil bearbeiten</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#C2410C}a:hover{color:#9A3412}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; position: relative; box-sizing: border-box; background: {{t.bg}}; color: {{t.text}}; font-family: Inter, -apple-system, system-ui, sans-serif; overflow: hidden">
+  <div style="padding: 50px 20px 120px; display: flex; flex-direction: column; gap: 16px">
+    <div style="display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; height: 44px">
+      <a href="IosProfil.dc.html" style="color: {{t.accent}}; text-decoration: none; font-size: 17px; min-height: 44px; display: flex; align-items: center">Abbrechen</a>
+      <span style="font-size: 17px; font-weight: 600">Profil bearbeiten</span>
+      <a href="IosProfil.dc.html" style="justify-self: end; color: {{t.accent}}; text-decoration: none; font-size: 17px; font-weight: 600; min-height: 44px; display: flex; align-items: center">Sichern</a>
+    </div>
+    <div style="display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 8px 0">
+      <div style="width: 88px; height: 88px; border-radius: 44px; background: {{t.accent}}; color: {{t.onAccent}}; display: flex; align-items: center; justify-content: center; font-size: 30px; font-weight: 700">MM</div>
+      <a href="#" style="color: {{t.accent}}; text-decoration: none; font-size: 15px; font-weight: 600; min-height: 44px; display: flex; align-items: center">Foto ändern</a>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 6px">
+      <span style="font-size: 13px; font-weight: 600; color: {{t.muted}}">Vorname</span>
+      <div style="height: 48px; box-sizing: border-box; border-radius: 12px; border: 1px solid {{t.border}}; background: {{t.surface}}; color: {{t.text}}; padding: 0 14px; font-size: 16px; display: flex; align-items: center">Max</div>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 6px">
+      <span style="font-size: 13px; font-weight: 600; color: {{t.muted}}">Nachname</span>
+      <div style="height: 48px; box-sizing: border-box; border-radius: 12px; border: 1px solid {{t.border}}; background: {{t.surface}}; color: {{t.text}}; padding: 0 14px; font-size: 16px; display: flex; align-items: center">Mustermann</div>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 6px">
+      <span style="font-size: 13px; font-weight: 600; color: {{t.muted}}">Telefon</span>
+      <div style="height: 48px; box-sizing: border-box; border-radius: 12px; border: 1px solid {{t.border}}; background: {{t.surface}}; color: {{t.text}}; padding: 0 14px; font-size: 16px; display: flex; align-items: center">+49 170 1234567</div>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 6px">
+      <span style="font-size: 13px; font-weight: 600; color: {{t.muted}}">E-Mail</span>
+      <div style="height: 48px; box-sizing: border-box; border-radius: 12px; border: 1px solid {{t.border}}; background: {{t.surface}}; color: {{t.muted}}; padding: 0 14px; font-size: 16px; display: flex; align-items: center">max@beispiel.de</div>
+    </div>
+    <p style="margin: -6px 14px 0; font-size: 13px; line-height: 1.4; color: {{t.muted}}">Die E-Mail-Adresse ändern Sie unter Konto.</p>
+  </div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":false},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const d = this.props.dark ?? false;
+    const t = d
+      ? { bg: '#121417', surface: '#1C1F23', text: '#F2F2F0', muted: '#A3A8AE', border: '#2A2E33', accent: '#FB923C', onAccent: '#1A0E05', aSoft: '#3A2414', aFg: '#FDBA74', chip: '#262A2F', danger: '#F87171', ok: '#4ADE80', oSoft: '#16301F', oFg: '#86EFAC', iSoft: '#1A2740', iFg: '#93C5FD', seg: '#262A2F', on: '#4ADE80', off: '#3A3F45', wSoft: '#3A2E0E', wFg: '#FCD34D', bar: '#17191CF2' }
+      : { bg: '#F5F4F1', surface: '#FFFFFF', text: '#17191C', muted: '#5C6168', border: '#E2E0DB', accent: '#C2410C', onAccent: '#FFFFFF', aSoft: '#FDEBDD', aFg: '#9A3412', chip: '#F0EEEA', danger: '#B91C1C', ok: '#15803D', oSoft: '#E3F4E8', oFg: '#166534', iSoft: '#E3EBFC', iFg: '#1E40AF', seg: '#E6E4DF', on: '#15803D', off: '#D6D4CF', wSoft: '#FEF3C7', wFg: '#78350F', bar: '#FFFFFFF2' };
+
+    return { t };
+  }
+}
+</script>
+</body>
+</html>

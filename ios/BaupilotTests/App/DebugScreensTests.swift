@@ -3,12 +3,15 @@ import XCTest
 
 @MainActor
 final class DebugScreensTests: XCTestCase {
-    private func screensMdNames() throws -> [String] {
+    /// Screen names in design/screens.md order; `m10` picks the rows 35 ff. (milestone M10, CLAUDE.md M10-D5).
+    private func screensMdNames(m10: Bool = false) throws -> [String] {
         let url = ReferenceSnapshot.repoRootURL.appendingPathComponent("design/screens.md")
-        let text = try String(contentsOf: url, encoding: .utf8)
+        let lines = try String(contentsOf: url, encoding: .utf8).split(separator: "\n").map(String.init)
+            .filter { $0.trimmingCharacters(in: .whitespaces).hasSuffix("| M10 |") == m10 }
         let regex = try NSRegularExpression(pattern: #"reference/\{ios,android\}/(\w+)_\{light,dark\}\.png"#)
-        return regex.matches(in: text, range: NSRange(text.startIndex..., in: text)).compactMap {
-            Range($0.range(at: 1), in: text).map { String(text[$0]) }
+        return lines.compactMap { line in
+            regex.firstMatch(in: line, range: NSRange(line.startIndex..., in: line))
+                .flatMap { Range($0.range(at: 1), in: line) }.map { String(line[$0]) }
         }
     }
 
@@ -20,7 +23,7 @@ final class DebugScreensTests: XCTestCase {
             try FileManager.default.contentsOfDirectory(atPath: directory.path)
                 .filter { $0.hasSuffix("_light.png") }
                 .map { String($0.dropLast("_light.png".count)) })
-        XCTAssertEqual(stems, Set(ordered))
+        XCTAssertEqual(stems, Set(ordered).union(try screensMdNames(m10: true)))
         XCTAssertEqual(DebugScreens.all.map(\.name), ordered)
         XCTAssertEqual(Set(DebugScreens.all.map(\.name)).count, 34)
     }

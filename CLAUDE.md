@@ -15,6 +15,7 @@ Plan: docs/implementierungsplan.md (Übersicht) und docs/milestones/M0.md … M8
 - Snapshot-Tests hell + dunkel gegen design/reference/<ios|android>/<Name>_<light|dark>.png sind grün
   (iOS: precision 0.995, perceptualPrecision 0.98 · Android/Paparazzi: maxPercentDifference 0.5).
 - Toleranzen nie lockern. Bei Abweichung: scripts/diff-report, Ursache beheben, erneut testen.
+- Ausnahme M10 (nur die 16 neuen Screens, design/screens.md Zeilen 35–50; Entscheidung des Nutzers vom 06.12.2026): Die PNGs unter design/reference/ sind die freigegebene Vorlage. Der Snapshot-Test vergleicht gegen ein Golden aus der fertigen App (android/app/src/test/goldens bzw. das iOS-Gegenstück), mit denselben Toleranzen. Ein Golden kommt nur ins Repo nach dokumentierter Prüfung gegen die Vorlage (höchstens 1,5 % Abweichung) und einem Seite-an-Seite-Bild für den Nutzer. Quelle: docs/m10-design.md (M10-D5). Die 68 bestehenden Screens bleiben unverändert.
 - Touch-Ziele ≥ 44 pt (iOS) / ≥ 48 dp (Android); Accessibility-Labels aus aria-label.
 - Platzhalter-Links (href="#") bleiben sichtbar, ohne Aktion.
 - Ausnahme M8 (Android D24, iOS D6) und M9: die dort gelisteten bzw. in M9 verdrahteten Platzhalter handeln nur über `RootActions`; mit `AppActions.None` / `NoAppActions` (Snapshots, Galerie, Demo, Platzhalter-Tests) bleiben sie ohne Aktion. Quelle: `docs/m8-abschluss-offene-punkte.md`, `docs/milestones/M9-android.md`, `docs/milestones/M9-ios.md`.

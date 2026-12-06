@@ -15,12 +15,15 @@ function base(path) {
   return path.slice(path.lastIndexOf('/') + 1);
 }
 
-export function parseScreens(markdown) {
-  const rows = markdown.split('\n').filter((l) => /^\|\s*\d+\s*\|/.test(l));
+/** The 34 design-canvas screens; with `includeNew` also the rows added in M10 (milestone `M10`), which have references
+ *  and prototypes but no app screens yet. */
+export function parseScreens(markdown, { includeNew = false } = {}) {
+  const all = markdown.split('\n').filter((l) => /^\|\s*\d+\s*\|/.test(l));
+  const rows = all.filter((l) => cells(l)[6] !== 'M10');
   if (rows.length !== EXPECTED_ROWS) {
     throw new Error(`screens.md: expected ${EXPECTED_ROWS} table rows, found ${rows.length}`);
   }
-  return rows.map((line) => {
+  return (includeNew ? all : rows).map((line) => {
     const [nr, title, ios, android, referenz, route, milestone] = cells(line);
     const name = /([A-Za-z0-9]+)_\{light,dark\}\.png/.exec(referenz)?.[1];
     const routeText = /`([^`]+)`/.exec(route)?.[1];

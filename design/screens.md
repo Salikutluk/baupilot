@@ -1,6 +1,6 @@
 # Screen-Inventar Baupilot
 
-34 Screens je Plattform, je hell + dunkel = 136 Referenzbilder (1170 × 2532 px, 390 × 844 @3x).
+50 Screens je Plattform (34 aus dem Design-Canvas, 16 neu in M10), je hell + dunkel = 200 Referenzbilder (1170 × 2532 px, 390 × 844 @3x).
 
 | Nr. | Screen | iOS-Quelle | Android-Quelle | Referenz | Route | Milestone |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -38,6 +38,22 @@
 | 32 | Raumprüfung Bad | prototype/IosFlBad.dc.html | prototype/AndFlBad.dc.html | reference/{ios,android}/FlBad_{light,dark}.png | `inspection/tiles/room/{id}` | M6 |
 | 33 | Maler – Übersicht | prototype/IosMaUebersicht.dc.html | prototype/AndMaUebersicht.dc.html | reference/{ios,android}/MaUebersicht_{light,dark}.png | `inspection/painting` | M6 |
 | 34 | Raumprüfung Wohnen | prototype/IosMaRaum.dc.html | prototype/AndMaRaum.dc.html | reference/{ios,android}/MaRaum_{light,dark}.png | `inspection/painting/room/{id}` | M6 |
+| 35 | Bauvorhaben anlegen | prototype/IosProjektAnlegen.dc.html | prototype/AndProjektAnlegen.dc.html | reference/{ios,android}/ProjektAnlegen_{light,dark}.png | `project/new` | M10 |
+| 36 | Bauvorhaben wechseln | prototype/IosProjektWechseln.dc.html | prototype/AndProjektWechseln.dc.html | reference/{ios,android}/ProjektWechseln_{light,dark}.png | `projects` | M10 |
+| 37 | Beteiligte einladen | prototype/IosMitgliedEinladen.dc.html | prototype/AndMitgliedEinladen.dc.html | reference/{ios,android}/MitgliedEinladen_{light,dark}.png | `project/invite` | M10 |
+| 38 | Profil bearbeiten | prototype/IosProfilBearbeiten.dc.html | prototype/AndProfilBearbeiten.dc.html | reference/{ios,android}/ProfilBearbeiten_{light,dark}.png | `profile/edit` | M10 |
+| 39 | Konto | prototype/IosKonto.dc.html | prototype/AndKonto.dc.html | reference/{ios,android}/Konto_{light,dark}.png | `settings/account` | M10 |
+| 40 | Benachrichtigungen | prototype/IosBenachrichtigungen.dc.html | prototype/AndBenachrichtigungen.dc.html | reference/{ios,android}/Benachrichtigungen_{light,dark}.png | `settings/notifications` | M10 |
+| 41 | Daten exportieren | prototype/IosDatenexport.dc.html | prototype/AndDatenexport.dc.html | reference/{ios,android}/Datenexport_{light,dark}.png | `settings/export` | M10 |
+| 42 | Hilfe | prototype/IosHilfe.dc.html | prototype/AndHilfe.dc.html | reference/{ios,android}/Hilfe_{light,dark}.png | `settings/help` | M10 |
+| 43 | Vorlagen | prototype/IosVorlagen.dc.html | prototype/AndVorlagen.dc.html | reference/{ios,android}/Vorlagen_{light,dark}.png | `templates` | M10 |
+| 44 | Behobene Mängel | prototype/IosBehobeneMaengel.dc.html | prototype/AndBehobeneMaengel.dc.html | reference/{ios,android}/BehobeneMaengel_{light,dark}.png | `defects/resolved` | M10 |
+| 45 | Anleitung | prototype/IosAnleitung.dc.html | prototype/AndAnleitung.dc.html | reference/{ios,android}/Anleitung_{light,dark}.png | `inspection/{id}/guide` | M10 |
+| 46 | Dokumente nach Gewerk | prototype/IosDokumenteNachGewerk.dc.html | prototype/AndDokumenteNachGewerk.dc.html | reference/{ios,android}/DokumenteNachGewerk_{light,dark}.png | `documents/by-trade` | M10 |
+| 47 | Gewerk-Menü | prototype/IosGewerkMenue.dc.html | prototype/AndGewerkMenue.dc.html | reference/{ios,android}/GewerkMenue_{light,dark}.png | `trade/{id}/menu` | M10 |
+| 48 | Termine bearbeiten | prototype/IosTermineBearbeiten.dc.html | prototype/AndTermineBearbeiten.dc.html | reference/{ios,android}/TermineBearbeiten_{light,dark}.png | `trade/{id}/dates` | M10 |
+| 49 | Firma hinzufügen | prototype/IosFirmaHinzufuegen.dc.html | prototype/AndFirmaHinzufuegen.dc.html | reference/{ios,android}/FirmaHinzufuegen_{light,dark}.png | `trade/{id}/firm` | M10 |
+| 50 | Leerzustand ohne Bauvorhaben | prototype/IosLeerzustand.dc.html | prototype/AndLeerzustand.dc.html | reference/{ios,android}/Leerzustand_{light,dark}.png | `empty` | M10 |
 
 Dunkel-Varianten (`*Dark.dc.html`) sind Hüllen: derselbe Screen mit `dark = true`.
 
