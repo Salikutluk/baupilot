@@ -211,3 +211,31 @@ Entscheidung des Nutzers vom 06.12.2026: Registrierung mit E-Mail und Passwort �
 | M10A-D46 | Neue Komponente `BaupilotCheckbox` (18er Kasten, Radius 2, 48er Tippfläche; angehakt `primary` mit Häkchen `ic_check_w22` in 14) mit Galerie-Seite `GalleryCheckbox`; dafür zeichnet der Prototyp das Häkchen mit Strichstärke 2,2 wie die übrigen Häkchen. | Design-System zuerst (CLAUDE.md). |
 | M10A-D47 | Golden `Registrieren_{light,dark}.png` gegen die Vorlage: 0,91 % / 0,87 % (Grenze 1,5 %, `M10DesignCheckTest`). Der Navigationszustand `registering` wird nicht gespeichert (nach einer Neuerstellung zurück zum Login). | Dokumentierte Prüfung nach M10-D5. |
 | M10A-D48 | „Mit Google anmelden“ fragt vor dem Browser die OAuth-Start-URL ab (ohne Weiterleitung): 412 (Anbieter auf dem Server aus) zeigt „Diese Anmeldung ist noch nicht eingerichtet. Bitte mit E-Mail und Passwort anmelden oder ein Konto erstellen.“ statt einer JSON-Fehlerseite. Login und Registrierung mit E-Mail und Passwort hängen nicht von Google oder Apple ab. | Nutzer am 06.12.2026: Apple/Google vorerst nicht verfügbar. |
+
+## PR · N1 Prüfinhalte (vorläufig, Android)
+
+Entscheidung des Nutzers vom 06.12.2026: eigene Datei, vorläufig. Grundlage ist der Entwurf `docs/m10-n1/` (Branch `local/n1`); die fachliche Prüfung steht aus.
+
+| # | Entscheidung | Begründung |
+|---|---|---|
+| M10A-D49 | Die N1-Inhalte liegen in `fixtures/n1-content.json` mit `review.status` „Entwurf – fachliche Prüfung ausstehend“ und `review.checkedOn = null`. Android bündelt sie wie das Fixture (das Verzeichnis `fixtures/` ist Asset-Quelle, auch im Testpfad) und legt sie in `LocalRepository.inspections()` über das Fixture (`N1Content`): die Checks ergänzen `byTrade.<trade>.checks` (ein Fixture-Schlüssel wird nie ersetzt), und das neue Feld `fixtureRow` eines Eintrags in `inspectionGuides` setzt dessen Route nur dort, wo das Fixture ausdrücklich `"route": null` hat. Ein Formfehler ist ein Ladefehler mit N1-Pfad. Ohne die Datei ist alles wie vorher. | Entscheidung des Nutzers; die strikten Fixture-DTOs (`ignoreUnknownKeys = false`) bleiben unverändert, `fixtures/baupilot.json`, Prototypen, Referenzen und Goldens bleiben unberührt. Snapshots, Galerie und `PlaceholderUiTest` laden das Fixture über `MockRepository` ohne N1, ihre Pixel und Platzhalter bleiben gleich. |
+| M10A-D50 | Ein generischer Prüfschritt: Jeder Check mit `screen: "AbnPruefung"` öffnet den bestehenden Prüfschritt-Screen (`InspectionStepScreen`). Fenster F1–F7 und F9 kommen aus N1, `stepF8` weiter unverändert aus dem Fixture. Die 18 Checks der anderen Gewerke laufen unter `inspection/<trade>/<check>/step/<n>` statt der Entwurfsroute `inspection/<trade>/<check>`. Ein Fenster-Titel darf ohne Raum stehen („F4“). Ein einzelner Foto-Text beschriftet beide Kacheln (das Fixture-F8 braucht weiter genau zwei). | Mit der Schritt-Route greifen Erfassen, Fotos und „In Ordnung → nächster offener Schritt“ ohne neuen Screen-Zweig. Die StepKeys `<trade>/element/<check>/step/<n>` kollidieren nicht mit `<trade>/check/<check>` oder `<trade>/room/<id>`. Die Live-Badges der Übersichten zählen alle Schritte eines Checks. |
+| M10A-D51 | F4–F6 (nur hinter „Alle 6“, ohne Fixture-Zeile) öffnen ihren Schritt 1, wenn N1 ihn liefert. Raum und Typ fehlen dort weiter; der Titel ist nur „F4“ usw. | M9 W17 zeigt F4–F6 live. |
+| M10A-D52 | Gestrichen: die vier Routen `inspection/plumbing/room/bathUpper/<WC\|Dusche\|Heizkörper\|Lüfter>`. Sie sind nicht parsebar (fünf Segmente, Umlaute verletzen die Id-Regel), und die Objekte sind Chips im Screen SanBad ohne Aktion (D12), keine Zeilen. Ihre Inhalte und die Objekt-Varianten von „Gäste-WC & Küche“ bleiben ohne Route in der Datei. Der Patch `screed.checks.readiness.cm[2].meta` („– CM-% · Grenzwert 1,8“) ist nur als Vorschlag eingetragen (`status: Vorschlag – nicht angewendet`). Dachdecker (`inspections.overview.rows[3]`) bleibt ohne Ziel. | Der Patch würde einen Fixture-Text und damit einen Live-Screen ändern; der Grenzwert hängt von der Estrichart ab. Dachdecker liegt außerhalb des Auftrags. |
+| M10A-D53 | `design/screens.md` bekommt den Abschnitt „N1-Routen (vorläufig)“, und `scripts/design-v1.sha256` ist neu geschrieben. `scripts/link-coverage.json` hat 36 Android-Links (33 Zeilen sowie F4–F6) auf `N1InspectionUiTest#everyN1RowOpensItsCheck`. Die Platzhalter-Einträge dieser Zeilen bleiben, weil sie ohne N1 weiter ohne Aktion sind und iOS unverändert ist. | Kein Skript prüft `fixtures/*.json` pauschal; `fixture.test.mjs` liest nur `fixtures/baupilot.json`, die N1-Datei fällt also nicht unter dessen Routen-, Text- und CHECKS-Prüfungen. |
+
+### Offene Punkte
+
+- Fachliche Prüfung aller Inhalte durch den Nutzer (`review.checkedOn` setzen); unsichere Werte stehen in `docs/m10-n1/n1-review.md` (Branch `local/n1`).
+- Die Texte je Schritt (Text, Grenzwert, Quelle) aus `inspectionGuides` zeigt Android noch nicht. Nur der aktuelle Schritt 1 hat einen Text, die Folgeschritte zeigen wie bei F8 nur ihren Titel. Auch die Anleitung (N7) zeigt N1 noch nicht.
+- „Mangel“ im Prüfschritt öffnet bei jedem Gewerk das Mangel-Formular des Prototyps (Kontext „F2 · Wohnen · Schritt 1“), und die Hilfe-Kachel zeigt die Fenster-Skizze.
+- iOS folgt getrennt.
+
+### Verifikation
+
+| Befehl | Ergebnis |
+|---|---|
+| `(cd android && ./gradlew --offline --continue :app:testDebugUnitTest :app:compileReleaseKotlin)` | `BUILD SUCCESSFUL in 32m 19s`: 1168 Tests, 0 Fehler; Release-Kompilierung erfolgreich. Snapshots (68 Screens), M10- und Galerie-Goldens unverändert grün. |
+| `cd scripts && node --test test/` | 151/151 |
+| Neue Tests | `N1ContentTest` (7): Datei vorläufig markiert, jede Route parst und öffnet ihren Screen, 33 Zeilen mit Ziel, F8 und Fixture-Zeilen unverändert, Erfassen je Schritt, Fehler bei belegter Zeile. `N1InspectionUiTest` (4): Rohbau-Zeile → Prüfschritt (und „In Ordnung“ → Schritt 2), Fenster F1 → Schritt 1, Elektro-Raum → ElRaum, alle 36 neuen Ziele. |
+| Angepasste Tests | `EarlyTradesUiTest#shellLinks`/`#electricalLinks`, `LaterTradesUiTest#plumbingLinks`/`#screedLinks`: Die bisherigen Platzhalter-Zeilen öffnen jetzt ihre N1-Prüfung. `BaupilotRootLoadTest#loadsFromLocalRepository` vergleicht mit dem Fixture plus N1. |

@@ -46,6 +46,11 @@ class EarlyTradesUiTest {
         rule.waitForIdle()
     }
 
+    private fun back() {
+        rule.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+        rule.waitForIdle()
+    }
+
     private fun openInspections() {
         awaitScreen("login.submit")
         rule.onNodeWithTag("login.submit").performClick()
@@ -107,9 +112,13 @@ class EarlyTradesUiTest {
         tap("inspections.segment.trades")
         tap("inspections.trade.shell")
         awaitScreen("screen.inspection.shell")
-        tap("protocol.row.0.0")
-        tap("protocol.row.1.1")
-        awaitScreen("screen.inspection.shell")
+        // M10 N1 (M10A-D49): with fixtures/n1-content.json the rows without a fixture route open their check steps.
+        listOf("protocol.row.0.0" to "earthElectrode", "protocol.row.1.1" to "masonry").forEach { (row, check) ->
+            tap(row)
+            awaitScreen("screen.inspection.shell.$check.step.1")
+            back()
+            awaitScreen("screen.inspection.shell")
+        }
         assertAbsent("screen.defect.new")
         assertAbsent("inspections.view.defects")
     }
@@ -128,8 +137,15 @@ class EarlyTradesUiTest {
             awaitScreen("screen.inspection.electrical")
             assertAbsent(screen)
         }
-        listOf("electrical.row.1.1", "electrical.row.2.0", "electrical.row.2.1").forEach { row ->
+        // M10 N1 (M10A-D49): the rows without a fixture route open their N1 checks.
+        listOf(
+            "electrical.row.1.1" to "screen.inspection.electrical.room.living",
+            "electrical.row.2.0" to "screen.inspection.electrical.protocol.step.1",
+            "electrical.row.2.1" to "screen.inspection.electrical.circuitList.step.1",
+        ).forEach { (row, screen) ->
             tap(row)
+            awaitScreen(screen)
+            back()
             awaitScreen("screen.inspection.electrical")
             assertAbsent("screen.defect.new")
             assertAbsent("screen.inspection.electrical.panel")

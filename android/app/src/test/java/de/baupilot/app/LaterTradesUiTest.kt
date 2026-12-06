@@ -192,8 +192,9 @@ class LaterTradesUiTest {
         awaitScreen("screen.inspection.plumbing.room.bathUpper")
         tap("nav.back")
         awaitScreen("screen.inspection.plumbing")
+        // M10 N1 (M10A-D49): „Dämmung Warmwasser“ opens its N1 check step.
         tap("overview.row.0.2")
-        awaitScreen("screen.inspection.plumbing")
+        awaitScreen("screen.inspection.plumbing.insulation.step.1")
         assertAbsent("screen.inspection.plumbing.slope.A3")
     }
 
@@ -212,8 +213,9 @@ class LaterTradesUiTest {
         awaitScreen("screen.inspection.screed.readiness")
         tap("nav.back")
         awaitScreen("screen.inspection.screed")
+        // M10 N1 (M10A-D49): „Risse & Hohlstellen“ opens its N1 check step.
         tap("overview.row.0.3")
-        awaitScreen("screen.inspection.screed")
+        awaitScreen("screen.inspection.screed.cracks.step.1")
         assertAbsent("screen.inspection.screed.readiness")
     }
 

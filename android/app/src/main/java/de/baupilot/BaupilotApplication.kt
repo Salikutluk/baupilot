@@ -99,6 +99,7 @@ open class BaupilotApplication : Application(), Configuration.Provider {
         )
 
         repository.seedsDemoProject = !config.isConfigured
+        repository.n1Json = { n1Content }
         val client: Client? = if (config.isConfigured) AppwriteClientFactory.create(this, config) else null
         val push: PushRegistrar = if (client != null && config.fcm != null) {
             AppwritePushRegistrar(Account(client), getSharedPreferences(PUSH_PREFS, MODE_PRIVATE), ::fcmToken)
@@ -135,6 +136,9 @@ open class BaupilotApplication : Application(), Configuration.Provider {
     } catch (e: FileNotFoundException) {
         throw RepositoryException.FixtureMissing(FIXTURE_ASSET)
     }
+
+    /** M10 N1 (M10A-D49): the provisional inspection content, read once; `null` when the asset is absent. */
+    private val n1Content: String? by lazy { de.baupilot.data.N1Content.readAsset(this) }
 
     /** A random id per installation, not a hardware id. */
     private fun deviceId(): String {
