@@ -30,6 +30,14 @@ class ScreenCatalogTest {
         assertEquals(expected, ScreenCatalog.all.map { it.first })
     }
 
+    /** Every M10 catalog screen is a row 35 ff. of `design/screens.md`, in table order. */
+    @Test
+    fun m10NamesAreScreensMdRows() {
+        val rows = screensMdOrder(m10 = true)
+        assertEquals(16, rows.size)
+        assertEquals(ScreenCatalog.m10.map { it.first }, rows.filter { name -> ScreenCatalog.m10.any { it.first == name } })
+    }
+
     @Test
     fun unknownNameThrows() {
         val error = assertThrows(IllegalArgumentException::class.java) { ScreenCatalog.state("GibtEsNicht") }

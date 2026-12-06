@@ -128,7 +128,7 @@ class M8ActionsUiTest {
     @Test
     fun abmeldenIsRow6() {
         start("Profil", "screen.profile")
-        for (tag in listOf("ph.Profil.card", "ph.Profil.row.0", "ph.Profil.row.1", "ph.Profil.row.5")) {
+        for (tag in listOf("ph.Profil.row.0", "ph.Profil.row.1", "ph.Profil.row.5")) {
             tap(tag)
             assertEquals("$tag must not sign out", 0, actions.signOuts)
         }

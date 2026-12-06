@@ -18,6 +18,9 @@ import de.baupilot.designsystem.ColorToken
 enum class AvatarSize(val diameter: Dp, val textSize: TextUnit) {
     S40(40.dp, 16.sp),
     S56(56.dp, 20.sp),
+
+    /** M10 Profil bearbeiten (AndProfilBearbeiten.dc.html). */
+    S96(96.dp, 32.sp),
 }
 
 /** Round avatar with centred initials: [container] fills the circle, the text uses [content]. */

@@ -27,6 +27,12 @@ sealed interface AppRoute {
 
     /** W9/W10: a PDF on the device or in the `pdfs` bucket; [id] is the document id or, for a protocol, the trade. */
     data class Pdf(val source: de.baupilot.capture.PdfSource, val id: String) : AppRoute
+
+    /** M10 N4: "Profil bearbeiten" (AndProfilBearbeiten.dc.html). */
+    data object ProfileEdit : AppRoute
+
+    /** M10 N4: a settings page (Konto, Benachrichtigungen, Daten exportieren, Hilfe). */
+    data class Settings(val page: de.baupilot.screens.profile.SettingsPage) : AppRoute
 }
 
 /** The two views of the Abnahmen tab root (D2); part of the navigation state, so snapshots can render either. */
@@ -161,6 +167,8 @@ data class AppNavigationState(
         private const val PDF_PREFIX = "pdf:"
         private const val DOCUMENT_PREFIX = "document:"
         private const val NOTIFICATIONS = "notifications"
+        private const val PROFILE_EDIT = "profile/edit"
+        private const val SETTINGS_PREFIX = "settings:"
         private const val INSPECTION_PREFIX = "inspection:"
         private const val STEP_PREFIX = "step:"
         private const val NEW_DEFECT = "defect:new"
@@ -184,11 +192,16 @@ data class AppNavigationState(
             is AppRoute.InspectionRoom -> "$ROOM_PREFIX${route.tradeId}/${route.roomId}"
             is AppRoute.InspectionCheckItem -> "$ITEM_PREFIX${route.tradeId}/${route.check}/${route.item}"
             is AppRoute.Pdf -> "$PDF_PREFIX${route.source.name}/${route.id}"
+            AppRoute.ProfileEdit -> PROFILE_EDIT
+            is AppRoute.Settings -> SETTINGS_PREFIX + route.page.name
         }
 
         /** Throws on an unknown string, so [Saver] restores nothing instead of guessing a route (I7). */
         private fun decode(text: String): AppRoute = when {
             text == NOTIFICATIONS -> AppRoute.Notifications
+            text == PROFILE_EDIT -> AppRoute.ProfileEdit
+            text.startsWith(SETTINGS_PREFIX) ->
+                AppRoute.Settings(de.baupilot.screens.profile.SettingsPage.valueOf(text.removePrefix(SETTINGS_PREFIX)))
             text.startsWith(TRADE_PREFIX) -> AppRoute.Trade(text.removePrefix(TRADE_PREFIX))
             text.startsWith(COMPARE_PREFIX) -> AppRoute.Compare(text.removePrefix(COMPARE_PREFIX))
             text.startsWith(DOCUMENT_PREFIX) -> AppRoute.Document(text.removePrefix(DOCUMENT_PREFIX))

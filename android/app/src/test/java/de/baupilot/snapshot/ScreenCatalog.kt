@@ -4,6 +4,7 @@ import de.baupilot.app.AppNavigationState
 import de.baupilot.app.AppRoute
 import de.baupilot.app.AppTab
 import de.baupilot.app.NavigationTarget
+import de.baupilot.screens.profile.SettingsPage
 
 /** Navigation state of every screen, by reference name, in `design/screens.md` order. */
 object ScreenCatalog {
@@ -62,6 +63,16 @@ object ScreenCatalog {
             .open(AppRoute.InspectionRoom("painting", "living")),
     )
 
+    /** M10 screens (design/screens.md rows 35 ff.), snapshotted against app goldens (CLAUDE.md, M10-D5). */
+    val m10: List<Pair<String, AppNavigationState>> = listOf(
+        "ProfilBearbeiten" to AppNavigationState().logIn().select(AppTab.Profile).open(AppRoute.ProfileEdit),
+        "Konto" to AppNavigationState().logIn().select(AppTab.Profile).open(AppRoute.ProfileEdit)
+            .open(AppRoute.Settings(SettingsPage.Account)),
+        "Benachrichtigungen" to AppNavigationState().logIn().select(AppTab.Profile).open(AppRoute.Settings(SettingsPage.Notifications)),
+        "Datenexport" to AppNavigationState().logIn().select(AppTab.Profile).open(AppRoute.Settings(SettingsPage.Export)),
+        "Hilfe" to AppNavigationState().logIn().select(AppTab.Profile).open(AppRoute.Settings(SettingsPage.Help)),
+    )
+
     fun state(name: String): AppNavigationState =
-        all.firstOrNull { it.first == name }?.second ?: throw IllegalArgumentException("unknown screen $name")
+        (all + m10).firstOrNull { it.first == name }?.second ?: throw IllegalArgumentException("unknown screen $name")
 }

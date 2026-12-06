@@ -68,7 +68,10 @@ import de.baupilot.screens.notifications.NotificationsAction
 import de.baupilot.screens.notifications.NotificationsScreen
 import de.baupilot.screens.placeholder.PlaceholderPresentation
 import de.baupilot.screens.placeholder.PlaceholderScreen
+import de.baupilot.screens.profile.ProfileEditScreen
 import de.baupilot.screens.profile.ProfileScreen
+import de.baupilot.screens.profile.SettingsPage
+import de.baupilot.screens.profile.SettingsScreen
 import de.baupilot.screens.schedule.ScheduleAction
 import de.baupilot.screens.schedule.ScheduleScreen
 import de.baupilot.screens.signoff.SignOffAction
@@ -124,6 +127,8 @@ private fun providerKey(tab: AppTab, path: List<AppRoute>, view: InspectionsView
         is AppRoute.InspectionRoom -> "room:${route.tradeId}/${route.roomId}"
         is AppRoute.InspectionCheckItem -> "item:${route.tradeId}/${route.check}/${route.item}"
         is AppRoute.Pdf -> "pdf:${route.source.name}/${route.id}"
+        AppRoute.ProfileEdit -> "profile:edit"
+        is AppRoute.Settings -> "settings:${route.page.name}"
     }
     return "${tab.route}/${path.size}/$top"
 }
@@ -544,6 +549,14 @@ private fun TabContent(
                 )
             }
 
+            AppRoute.ProfileEdit -> ProfileEditScreen(
+                model = data.profile,
+                onClose = onBack,
+                onAccount = { onStateChange(state.open(AppRoute.Settings(SettingsPage.Account))) },
+            )
+
+            is AppRoute.Settings -> SettingsScreen(page = route.page, onBack = onBack)
+
             AppRoute.Notifications -> NotificationsScreen(
                 model = data.notifications,
                 onBack = onBack,
@@ -620,6 +633,7 @@ private fun TabContent(
             model = data.profile,
             onSignOut = { actions.signOut { latestChange(latestState.logOut()) } },
             onToggle = actions::setPreference,
+            onEdit = { onStateChange(state.open(AppRoute.ProfileEdit)) },
         )
     }
 }

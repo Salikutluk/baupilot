@@ -186,6 +186,68 @@ object ScreenCopy {
         const val SIGN_OUT = "Abmelden"
     }
 
+    /** M10 N4 „Profil bearbeiten“ (AndProfilBearbeiten.dc.html). */
+    object ProfilBearbeiten {
+        const val TITLE = "Profil bearbeiten"
+        const val SAVE = "Sichern"
+        const val PHOTO = "Foto ändern"
+        const val FIRST_NAME = "Vorname"
+        const val LAST_NAME = "Nachname"
+        const val PHONE = "Telefon"
+        const val EMAIL = "E-Mail"
+        const val PHONE_VALUE = "+49 170 1234567"
+        const val NOTE = "Die E-Mail-Adresse ändern Sie unter Konto."
+    }
+
+    /** M10 N4 settings pages (AndKonto, AndBenachrichtigungen, AndDatenexport, AndHilfe .dc.html). */
+    object Einstellungen {
+        const val KONTO = "Konto"
+        const val KONTO_LOGIN = "Anmeldung"
+        const val KONTO_EMAIL = "E-Mail"
+        const val KONTO_PASSWORD = "Passwort ändern"
+        const val KONTO_GOOGLE = "Mit Google anmelden"
+        const val KONTO_GOOGLE_SUB = "Verbunden"
+        const val KONTO_DELETE = "Konto löschen"
+        const val KONTO_NOTE = "Beim Löschen gehen Ihr Konto und alle Bauvorhaben, die nur Sie verwalten, verloren."
+
+        const val NOTIFY = "Benachrichtigungen"
+        const val NOTIFY_DEADLINES = "Fristen"
+        const val NOTIFY_PROJECT = "Bauvorhaben"
+        const val NOTIFY_DATES = "Fristen & Termine"
+        const val NOTIFY_DATES_SUB = "Abnahmen, Zahlungen, Belegreife"
+        const val NOTIFY_LEAD = "Erinnerung vorher"
+        const val NOTIFY_LEAD_SUB = "3 Tage"
+        const val NOTIFY_DEFECTS = "Mängelfristen"
+        const val NOTIFY_DOCS = "Neue Dokumente"
+        const val NOTIFY_OFFERS = "Neue Angebote"
+        const val NOTIFY_WEEKLY = "Wochenrückblick"
+        const val NOTIFY_WEEKLY_SUB = "Montags, 8:00"
+        const val NOTIFY_NOTE = "Mitteilungen kommen für das aktive Bauvorhaben. Die Erlaubnis dafür verwalten Sie in den Android-Einstellungen."
+
+        const val EXPORT = "Daten exportieren"
+        const val EXPORT_PROJECT = "Einfamilienhaus Musterweg 12"
+        const val EXPORT_PARTS = "Im Export"
+        val EXPORT_ROWS = listOf(
+            Triple("Abnahmeprotokolle", "4 PDF", BaupilotIcon.Document),
+            Triple("Mängel", "7 Einträge als CSV", BaupilotIcon.AlertTriangle),
+            Triple("Fotos", "128 JPG", BaupilotIcon.Document),
+            Triple("Dokumente", "26 PDF", BaupilotIcon.Folder),
+            Triple("Größe", "ca. 240 MB", BaupilotIcon.Archive),
+        )
+        const val EXPORT_NOTE = "Das ZIP enthält alle Daten dieses Bauvorhabens auf diesem Gerät. Nicht übertragene Erfassungen sind dabei."
+        const val EXPORT_ACTION = "ZIP erstellen und teilen"
+
+        const val HELP = "Hilfe"
+        const val HELP_GUIDES = "Anleitungen zu den Prüfungen"
+        const val HELP_FAQ = "Häufige Fragen"
+        const val HELP_CONTACT = "Kontakt"
+        const val HELP_CONTACT_SUB = "hilfe@baupilot.example"
+        const val HELP_LEGAL = "Rechtliches"
+        const val HELP_PRIVACY = "Datenschutz"
+        const val HELP_IMPRINT = "Impressum"
+        const val HELP_NOTE = "Baupilot 1.0 (M10) · Prüfinhalte nach DIN und VOB/C, fachlich geprüft am …"
+    }
+
     /** Abnahmen root, shared by the Gewerke and Mängel views (M4 D6). */
     object AbnGewerke {
         /** AndAbnGewerke.dc.html:20 (placeholder link, no action) */

@@ -52,6 +52,6 @@ class TouchTargetTest(private val screen: String) {
     companion object {
         @JvmStatic
         @ParameterizedRobolectricTestRunner.Parameters(name = "{0}")
-        fun screens(): List<Array<Any>> = ScreenCatalog.all.map { (name, _) -> arrayOf<Any>(name) }
+        fun screens(): List<Array<Any>> = (ScreenCatalog.all + ScreenCatalog.m10).map { (name, _) -> arrayOf<Any>(name) }
     }
 }

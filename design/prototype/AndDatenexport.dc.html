@@ -37,7 +37,7 @@ a{color:#9C4300}a:hover{color:#753400}
           <span style="font-size: 12px; font-weight: 500; padding: 4px 8px; border-radius: 8px; background: {{r.badgeBg}}; color: {{r.badgeFg}}; white-space: nowrap">{{r.badge}}</span>
         </sc-if>
         <sc-if value="{{r.check}}" hint-placeholder-val="{{ false }}">
-          <svg role="img" aria-label="Aktiv" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="{{t.primary}}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"></path></svg>
+          <svg role="img" aria-label="Aktiv" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="{{t.primary}}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5l9-10"></path></svg>
         </sc-if>
         <sc-if value="{{r.isToggle}}" hint-placeholder-val="{{ false }}">
           <button type="button" role="switch" aria-checked="{{r.checked}}" aria-label="{{r.label}}" style="width: 52px; height: 32px; box-sizing: border-box; border-radius: 16px; border: 2px solid {{r.trackBorder}}; background: {{r.track}}; padding: 0 4px; display: flex; align-items: center; justify-content: {{r.align}}; flex: none">
@@ -73,7 +73,7 @@ class Component extends DCLogic {
     const parts = rows([
       row('Abnahmeprotokolle', { sub: '4 PDF', icon: 'M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6' }),
       row('Mängel', { sub: '7 Einträge als CSV', icon: 'M12 9v4M12 17h.01M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z' }),
-      row('Fotos', { sub: '128 JPG', icon: 'M3 5h18v14H3zM3 15l5-5 4 4 3-3 6 6' }),
+      row('Fotos', { sub: '128 JPG', icon: 'M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6' }),
       row('Dokumente', { sub: '26 PDF', icon: 'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z' }),
       row('Größe', { sub: 'ca. 240 MB', icon: 'M21 8v13H3V8M1 3h22v5H1zM10 12h4' })
     ], false);

@@ -54,6 +54,7 @@ fun BaupilotOutlinedTextField(
     trailingIcon: BaupilotIcon? = null,
     fieldModifier: Modifier = Modifier,
     readOnly: Boolean = false,
+    textColor: ColorToken = Tokens.text,
 ) {
     val focused = look == FieldLook.Focused
     val shape = RoundedCornerShape(4.dp)
@@ -76,7 +77,7 @@ fun BaupilotOutlinedTextField(
                 singleLine = true,
                 readOnly = readOnly,
                 textStyle = TextStyle(
-                    color = Tokens.text.color(),
+                    color = textColor.color(),
                     fontSize = 16.sp,
                     fontFamily = Roboto,
                     platformStyle = PlatformTextStyle(includeFontPadding = false),

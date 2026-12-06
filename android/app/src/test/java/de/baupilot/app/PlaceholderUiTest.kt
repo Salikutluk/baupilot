@@ -103,7 +103,8 @@ class PlaceholderUiTest {
             .fetchSemanticsNodes()
             .mapNotNull { it.config.getOrNull(SemanticsProperties.TestTag) }
         assertEquals(listOf("ph.Profil.row.0", "ph.Profil.row.1", "ph.Profil.row.5", "ph.Profil.row.6"), rows.sorted())
-        noAction("Profil", "screen.profile", "ph.Profil.card", *rows.toTypedArray())
+        // M10 N4: "Bearbeiten" (ph.Profil.card) opens "Profil bearbeiten" (M10ProfileUiTest).
+        noAction("Profil", "screen.profile", *rows.toTypedArray())
     }
 
     @Test
