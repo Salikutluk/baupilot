@@ -183,6 +183,11 @@ object ScreenCopy {
             BaupilotIcon.Logout,
         )
 
+        /** M10 A-P3: the Design row and its choice (Hell, Dunkel, Systemstandard). */
+        const val DESIGN = "Design"
+        val APPEARANCES = listOf("Systemstandard" to "system", "Hell" to "light", "Dunkel" to "dark")
+        fun appearanceLabel(value: String): String? = APPEARANCES.firstOrNull { it.second == value && value != "system" }?.first
+
         /** AndProfil.dc.html:91, the row drawn in `error` without an action */
         const val SIGN_OUT = "Abmelden"
     }
@@ -313,6 +318,8 @@ object ScreenCopy {
 
         const val RESOLVED = "Behobene Mängel"
         const val RESOLVED_SUB = "12 behoben · 6 neueste"
+        fun resolvedSub(total: Int, shown: Int) = "$total behoben · $shown neueste"
+        const val RESOLVED_SHOWN = 6
         val RESOLVED_ROWS = listOf(
             Triple("Kratzer am Fensterrahmen", "F3 · Kind · Fensterbau Weber", "behoben 14.12."),
             Triple("Silikonfuge offen", "Bad OG · Sanitär Becker", "behoben 11.12."),

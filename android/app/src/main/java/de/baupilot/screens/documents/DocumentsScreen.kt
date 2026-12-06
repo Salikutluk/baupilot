@@ -108,6 +108,19 @@ fun DocumentsScreen(
             subtitle = model.banner.sub,
             amount = model.banner.amount,
             modifier = Modifier.testTag("ph.Dokumente.hint"),
+            // M10 A-P5 (live only): the hint opens its invoice when it has a viewer or a file, else the „Rechnungen“ filter.
+            onClick = if (searchable) {
+                {
+                    val target = model.rows.firstOrNull { it.id == model.banner.documentId }?.target
+                    if (target != null) {
+                        onOpen(target)
+                    } else {
+                        model.filters.indexOfFirst { it.kind == DocumentKind.Invoice }.takeIf { it >= 0 }?.let { filter = it }
+                    }
+                }
+            } else {
+                null
+            },
         )
         // AndDokumente:40: margin-bottom -8 on the header, and the list is a sibling of this padded block, not a
         // child of its 12 gap, so the list starts 8 above the header's bottom edge.

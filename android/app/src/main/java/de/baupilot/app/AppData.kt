@@ -203,7 +203,8 @@ data class CompareModel(
 
 data class DocumentFilter(val text: String, val kind: DocumentKind?)
 
-data class DocumentBanner(val title: String, val sub: String, val amount: String)
+/** [documentId]: M10 A-P5, the invoice the hint card opens. */
+data class DocumentBanner(val title: String, val sub: String, val amount: String, val documentId: String? = null)
 
 data class DocumentRow(
     val id: String,
@@ -315,6 +316,8 @@ data class AppData(
     val objectChecks: Map<AppRoute, ObjectCheckModel>,
     val tileChecks: Map<AppRoute, TileCheckModel>,
     val paintChecks: Map<AppRoute, PaintCheckModel>,
+    /** M10 A-P3: „light“, „dark“ or „system“; the root applies it to every screen. */
+    val appearance: String = de.baupilot.data.APPEARANCE_SYSTEM,
 ) {
     companion object {
         /** The one trade with inspection models in M4 (the other trades are M5/M6). */
@@ -417,6 +420,7 @@ data class AppData(
             val preferences = repository.preferences()
             var toggleIndex = 0
             val saved = repository.profile()
+            val appearance = repository.appearance()
             val profile = ProfileModel(
                 initials = saved?.let { initialsOf(it.name) } ?: project.owner.initials,
                 name = saved?.name ?: project.owner.name,
@@ -427,7 +431,9 @@ data class AppData(
                         group.title,
                         group.rows.map { row ->
                             val key = if (row.isToggle) Preferences.KEYS.getOrNull(toggleIndex++) else null
-                            ProfileRow(row.label, row.sub, row.isToggle, key?.let { preferences[it] } ?: row.checked, key)
+                            // M10 A-P3: the Design row names the chosen appearance (the fixture's text for „system“).
+                            val sub = if (row.label == ScreenCopy.Profil.DESIGN) ScreenCopy.Profil.appearanceLabel(appearance) ?: row.sub else row.sub
+                            ProfileRow(row.label, sub, row.isToggle, key?.let { preferences[it] } ?: row.checked, key)
                         },
                         group.link,
                     )
@@ -540,7 +546,9 @@ data class AppData(
                 },
                 initialFilter = dokumenteText.filters.indexOfFirst { it.selected }.takeIf { it >= 0 }
                     ?: throw RepositoryException.Decoding(filterField),
-                banner = DocumentBanner(dokumenteText.banner.title, dokumenteText.banner.sub, dokumenteText.banner.amount),
+                banner = DocumentBanner(
+                    dokumenteText.banner.title, dokumenteText.banner.sub, dokumenteText.banner.amount, dokumenteText.banner.documentId,
+                ),
                 recentLabel = dokumenteText.recentLabel,
                 byTradeLabel = dokumenteText.byTradeLabel,
                 rows = documentItems.items.map { item ->
@@ -608,6 +616,7 @@ data class AppData(
                 early.measureChecks.keys + early.roomChecks.keys + early.panelChecks.keys + early.smokeChecks.keys
             val later = loadLaterTrades(repository, earlyChecks, steps)
             return AppData(
+                appearance = appearance,
                 login = login,
                 home = home,
                 schedule = scheduleModel,

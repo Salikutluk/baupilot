@@ -105,6 +105,15 @@ interface AppActions {
     /** M10 N9 „Sichern“ in „Firma hinzufügen“; [onDone] closes the form. */
     fun addFirm(name: String, email: String, phone: String, onDone: () -> Unit) = Unit
 
+    /** M10 N6: the defects resolved in the app (title, meta, „behoben dd.MM.“) and the total resolved count. */
+    fun loadResolved(onReady: (rows: List<Triple<String, String, String>>, total: Int) -> Unit) = Unit
+
+    /** M10 A-P3: Profil → Design asks Hell, Dunkel or Systemstandard in a system dialog. */
+    fun chooseAppearance() = Unit
+
+    /** M10 A-P2: Konto → „Passwort ändern“ asks the current and the new password in system dialogs. */
+    fun changePassword() = Unit
+
     object None : AppActions {
         override fun logIn(email: String, password: String, onSuccess: () -> Unit) = onSuccess()
         override fun signOut(onDone: () -> Unit) = Unit

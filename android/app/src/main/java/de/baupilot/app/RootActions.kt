@@ -23,6 +23,7 @@ import de.baupilot.capture.StepStatus
 import de.baupilot.data.Firm
 import de.baupilot.data.RepositoryException
 import de.baupilot.inspection.SignatureStrokes
+import de.baupilot.screens.ScreenCopy
 import de.baupilot.sync.RemoteErrorKind
 import de.baupilot.sync.RemoteException
 import de.baupilot.backend.Invitation
@@ -135,6 +136,9 @@ interface RootEnvironment {
     /** W15, W18: a system dialog with one text field; [onValue] gets the trimmed text after OK. */
     fun prompt(title: String, hint: String, numeric: Boolean, onValue: (String) -> Unit) = Unit
 
+    /** M10 A-P2: like [prompt], with the input hidden (a password). */
+    fun promptPassword(title: String, hint: String, onValue: (String) -> Unit) = Unit
+
     /** W3: schedules (or with null [atMillis] cancels) the local smoke alarm reminder. */
     fun scheduleSmokeReminder(atMillis: Long?, title: String, text: String) = Unit
 
@@ -181,6 +185,12 @@ object RootToasts {
 
     const val NAME_MISSING = "Bitte einen Namen eingeben."
     const val PROFILE_SAVED = "Profil gesichert."
+    const val PASSWORD_TITLE = "Passwort ändern"
+    const val PASSWORD_CURRENT = "Aktuelles Passwort"
+    const val PASSWORD_NEW = "Neues Passwort (mindestens 8 Zeichen)"
+    const val PASSWORD_TOO_SHORT = "Das neue Passwort braucht mindestens 8 Zeichen."
+    const val PASSWORD_CHANGED = "Passwort geändert."
+    const val PASSWORD_FAILED = "Das Passwort konnte nicht geändert werden. Aktuelles Passwort und Verbindung prüfen."
     const val TRADE_DELETE_TITLE = "Gewerk löschen?"
     fun tradeDeleteMessage(name: String) = "„$name“ wird mit Terminen und Status aus diesem Bauvorhaben entfernt."
     const val TRADE_DELETE_CONFIRM = "Löschen"
@@ -590,6 +600,55 @@ class RootActions(
         }
     }
 
+    override fun chooseAppearance() {
+        environment.choose(ScreenCopy.Profil.DESIGN, ScreenCopy.Profil.APPEARANCES.map { it.first }) { index ->
+            val value = ScreenCopy.Profil.APPEARANCES.getOrNull(index)?.second ?: return@choose
+            services.appScope.launch { guarded("setAppearance") { services.repository.setAppearance(value) } }
+        }
+    }
+
+    /** M10 A-P2: Appwrite checks the current password; nothing is stored or logged. */
+    override fun changePassword() {
+        environment.promptPassword(RootToasts.PASSWORD_TITLE, RootToasts.PASSWORD_CURRENT) { current ->
+            if (current.isEmpty()) return@promptPassword
+            environment.promptPassword(RootToasts.PASSWORD_TITLE, RootToasts.PASSWORD_NEW) { next ->
+                if (next.length < MIN_PASSWORD) {
+                    environment.toast(RootToasts.PASSWORD_TOO_SHORT)
+                    return@promptPassword
+                }
+                val work = inBackground(PASSWORD) {
+                    try {
+                        services.auth.updatePassword(next, current)
+                        true
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        Log.w(TAG, "Password change failed")
+                        false
+                    }
+                } ?: return@promptPassword
+                startOnMain { environment.toast(if (work.await()) RootToasts.PASSWORD_CHANGED else RootToasts.PASSWORD_FAILED) }
+            }
+        }
+    }
+
+    override fun loadResolved(onReady: (rows: List<Triple<String, String, String>>, total: Int) -> Unit) {
+        services.appScope.launch {
+            val (rows, total) = try {
+                val live = services.repository.resolvedDefectRows().map { (title, meta, day) ->
+                    Triple(title, meta, day?.let { "behoben " + RESOLVED_DAY.format(it) }.orEmpty())
+                }
+                live to (services.repository.resolvedDefects().count.toIntOrNull() ?: live.size)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: RepositoryException) {
+                Log.w(TAG, "Resolved defects could not be read", e)
+                emptyList<Triple<String, String, String>>() to 0
+            }
+            withContext(Dispatchers.Main) { onReady(rows, total) }
+        }
+    }
+
     override fun loadProjects(onReady: (List<ProjectSummary>) -> Unit) {
         services.appScope.launch {
             val list = try {
@@ -968,6 +1027,9 @@ class RootActions(
         const val SIGN_OFF = "signOff"
         const val PROJECT = "project"
         const val PROFILE = "profile"
+        const val PASSWORD = "password"
+        const val MIN_PASSWORD = 8
+        val RESOLVED_DAY: java.time.format.DateTimeFormatter = java.time.format.DateTimeFormatter.ofPattern("dd.MM.")
         val LEAD_ROLES = setOf("bauherr", "architekt")
         const val INVITE = "invite"
         const val PROJECT_ID_HEX = 16
