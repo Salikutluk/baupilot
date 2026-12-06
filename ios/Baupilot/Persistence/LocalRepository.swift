@@ -62,6 +62,8 @@ final class LocalRepository: BackendRepository {
         return out
     }
 
+    func appearance() async -> String { await store.state("appearance") ?? "system" }
+
     /// M10 N4: the profile saved on this device, or `nil` before the first „Sichern“.
     func savedProfile() async -> SavedProfile? {
         guard let name = await store.state("profile:name") else { return nil }

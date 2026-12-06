@@ -616,6 +616,39 @@ final class RootActions: AppActions {
         return true
     }
 
+    func setAppearance(_ value: String) async {
+        await guarded("setAppearance") { try await projectStore?.setAppearance(value) }
+    }
+
+    func changePassword(old: String, new: String) async {
+        guard new.count >= 8 else {
+            alert = .passwordTooShort
+            return
+        }
+        do {
+            try await auth.updatePassword(new, old: old)
+            alert = .passwordChanged
+        } catch {
+            alert = .passwordFailed
+        }
+    }
+
+    func loadResolved() async -> (rows: [(String, String, String)], total: Int)? {
+        guard let projectStore else { return nil }
+        do {
+            let live = try await projectStore.resolvedDefects(projectId: project().id)
+            let day = DateFormatter()
+            day.locale = Locale(identifier: "de_DE")
+            day.timeZone = TimeZone(identifier: "Europe/Berlin")
+            day.dateFormat = "dd.MM."
+            let rows = live.map { ($0.title, $0.meta, $0.resolvedAt.map { "behoben " + day.string(from: $0) } ?? "") }
+            let total = Int((try? await repository?.resolvedDefects().count) ?? "") ?? rows.count
+            return (rows, total)
+        } catch {
+            return nil
+        }
+    }
+
     // MARK: - M10 S1 projects
 
     private static let emailPattern = /^[^@\s]+@[^@\s]+\.[^@\s]+$/

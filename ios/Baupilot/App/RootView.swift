@@ -28,6 +28,8 @@ struct RootView: View {
                 AppContent(navigation: $navigation, data: data)
             }
         }
+        // M10 A-P3: Profil → Darstellung overrides the system appearance.
+        .preferredColorScheme(data.flatMap { $0.appearance == "light" ? .light : $0.appearance == "dark" ? .dark : nil })
         // Demo mode carries `NoAppActions`, the environment default; live and probe mode carry the real actions.
         .environment(\.appActions, services?.actions ?? NoAppActions())
         .background {

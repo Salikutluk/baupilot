@@ -4,6 +4,8 @@ enum ProfileAction {
     case signOut
     /// M9 W2: a settings switch changed (prefs key, new state).
     case toggle(String, Bool)
+    /// M10 A-P3 (live only): „Darstellung“ asks System, Hell or Dunkel.
+    case appearance
 }
 
 /// Profil (IosProfil.dc.html): title, profile card and three settings groups. The card and the link
@@ -92,7 +94,9 @@ struct ProfileScreen: View {
                             tone: isSignOut ? .danger : .regular,
                             showsDivider: index > 0,
                             identifier: row.isToggle ? "profile.switch.\(groupIndex).\(index)" : "ph.Profil.row.\(groupIndex).\(index)",
-                            action: isSignOut ? { onAction(.signOut) } : m10Action(groupIndex, index))
+                            action: isSignOut ? { onAction(.signOut) }
+                                : row.label == ScreenCopy.Profil.appearance && onM10 != nil ? { onAction(.appearance) }
+                                : m10Action(groupIndex, index))
                     }
                 }
             }

@@ -70,6 +70,12 @@ protocol AppActions: Sendable {
     func deleteTrade(_ tradeId: String) async -> Bool
     /// M10 N9 „Sichern“ in „Firma hinzufügen“; `true` when stored.
     func addFirm(name: String, email: String, phone: String) async -> Bool
+    /// M10 N6: the defects resolved in the app (title, meta, „behoben dd.MM.“) and the total resolved count.
+    func loadResolved() async -> (rows: [(String, String, String)], total: Int)?
+    /// M10 A-P3: stores „system“, „light“ or „dark“.
+    func setAppearance(_ value: String) async
+    /// M10 A-P2: Appwrite checks `old` and sets `new`; the result is an alert.
+    func changePassword(old: String, new: String) async
 }
 
 extension AppActions {
@@ -98,6 +104,9 @@ extension AppActions {
     func saveProfile(firstName: String, lastName: String, phone: String) async -> Bool { false }
     func deleteTrade(_ tradeId: String) async -> Bool { false }
     func addFirm(name: String, email: String, phone: String) async -> Bool { false }
+    func loadResolved() async -> (rows: [(String, String, String)], total: Int)? { nil }
+    func setAppearance(_ value: String) async {}
+    func changePassword(old: String, new: String) async {}
 
     func passStep(route: AppRoute) async -> Bool {
         await recordStep(route: route, part: nil, status: .ok, values: [:])
