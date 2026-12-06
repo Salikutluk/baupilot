@@ -1,0 +1,131 @@
+package de.baupilot.backend
+
+import android.net.Uri
+import de.baupilot.sync.RemoteErrors
+import de.baupilot.sync.RemoteException
+import io.appwrite.Client
+import io.appwrite.enums.ExecutionMethod
+import io.appwrite.exceptions.AppwriteException
+import io.appwrite.services.Functions
+import io.appwrite.services.Teams
+import java.io.IOException
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+
+/** S1 (R23): the team of a project, `p-<projectId>`; the backend's `teamOf` (functions/projects). */
+fun teamOf(projectId: String) = "p-$projectId"
+
+/** The app's three roles (team membership roles); [label] is the text of the role chips (Beteiligte einladen). */
+enum class ProjectRole(val id: String, val label: String) {
+    Bauherr("bauherr", "Bauherr"),
+    Architekt("architekt", "Bauleitung"),
+    Handwerker("handwerker", "Handwerker"),
+    ;
+
+    companion object {
+        fun of(id: String?): ProjectRole? = entries.firstOrNull { it.id == id }
+    }
+}
+
+/** A person of a project team; [pending] until they accept the invitation. */
+data class ProjectMember(val name: String, val email: String, val role: ProjectRole?, val pending: Boolean)
+
+/**
+ * The parameters of an invitation link (`baupilot://invite?teamId=…&membershipId=…&userId=…&secret=…`, from the
+ * invitation page `backend/appwrite/sites/invite`). The link is untrusted: only a complete link to a project team parses.
+ */
+data class Invitation(val teamId: String, val membershipId: String, val userId: String, val secret: String) {
+    val projectId: String get() = teamId.removePrefix(TEAM_PREFIX)
+
+    companion object {
+        private const val TEAM_PREFIX = "p-"
+
+        fun parse(link: String?): Invitation? = try {
+            val uri = Uri.parse(link ?: return null)
+            if (uri.scheme != "baupilot" || uri.host != "invite") return null
+            fun value(key: String) = uri.getQueryParameter(key)?.takeIf { it.isNotBlank() }
+            val teamId = value("teamId")?.takeIf { it.startsWith(TEAM_PREFIX) && it.length > TEAM_PREFIX.length } ?: return null
+            Invitation(teamId, value("membershipId") ?: return null, value("userId") ?: return null, value("secret") ?: return null)
+        } catch (e: UnsupportedOperationException) {
+            null
+        }
+    }
+}
+
+/** S1: what the project screens need from the backend beyond the sync. Every call throws a [RemoteException] on failure. */
+interface ProjectService {
+    /** Creates the team and the project row on the server (Function `projects`, only bauherr). */
+    suspend fun create(projectId: String, name: String)
+
+    /** Appwrite mails the invitation; the link opens [url] (the invitation page). Only the team owner may invite. */
+    suspend fun invite(projectId: String, email: String, role: ProjectRole, url: String)
+
+    /** Accepts [invitation] (this also signs in as the invited user) and joins the role team of the project role. */
+    suspend fun accept(invitation: Invitation)
+
+    suspend fun members(projectId: String): List<ProjectMember>
+}
+
+/** Without a backend every call is refused. */
+object NoProjectService : ProjectService {
+    private fun refused(): Nothing = throw RemoteException(de.baupilot.sync.RemoteErrorKind.Permanent, null, "no backend")
+    override suspend fun create(projectId: String, name: String) = refused()
+    override suspend fun invite(projectId: String, email: String, role: ProjectRole, url: String) = refused()
+    override suspend fun accept(invitation: Invitation) = refused()
+    override suspend fun members(projectId: String): List<ProjectMember> = refused()
+}
+
+class AppwriteProjects(client: Client) : ProjectService {
+    private val functions = Functions(client)
+    private val teams = Teams(client)
+
+    override suspend fun create(projectId: String, name: String) =
+        execute(mapOf("action" to "create", "projectId" to projectId, "name" to name))
+
+    override suspend fun invite(projectId: String, email: String, role: ProjectRole, url: String) {
+        call { teams.createMembership(teamOf(projectId), listOf(role.id), email, null, null, url, null) }
+    }
+
+    override suspend fun accept(invitation: Invitation) {
+        try {
+            call { teams.updateMembershipStatus(invitation.teamId, invitation.membershipId, invitation.userId, invitation.secret) }
+        } catch (e: RemoteException) {
+            // A second tap on the same link: the membership is already confirmed, joining is still due.
+            if (e.code != HTTP_CONFLICT) throw e
+        }
+        execute(mapOf("action" to "joined", "projectId" to invitation.projectId))
+    }
+
+    override suspend fun members(projectId: String): List<ProjectMember> =
+        call { teams.listMemberships(teamOf(projectId)) }.memberships.map { m ->
+            ProjectMember(
+                name = m.userName.ifBlank { m.userEmail },
+                email = m.userEmail,
+                role = m.roles.firstNotNullOfOrNull { ProjectRole.of(it) },
+                pending = !m.confirm,
+            )
+        }
+
+    private suspend fun execute(body: Map<String, String>) {
+        val json = JsonObject(body.mapValues { JsonPrimitive(it.value) }).toString()
+        val execution = call { functions.createExecution(FUNCTION, json, false, "/", ExecutionMethod.POST) }
+        val status = execution.responseStatusCode.toInt()
+        if (status != HTTP_OK) {
+            throw RemoteException(RemoteErrors.classify(status, null), status, "projects ${body["action"]}: $status")
+        }
+    }
+
+    private suspend fun <T> call(block: suspend () -> T): T = try {
+        block()
+    } catch (e: AppwriteException) {
+        throw RemoteException(RemoteErrors.classify(e.code, e, e.type), e.code, e.message ?: "appwrite", e)
+    } catch (e: IOException) {
+        throw RemoteException(RemoteErrors.classify(null, e), null, e.message ?: "io", e)
+    }
+
+    private companion object {
+        const val FUNCTION = "projects"
+        const val HTTP_OK = 200
+        const val HTTP_CONFLICT = 409
+    }
+}

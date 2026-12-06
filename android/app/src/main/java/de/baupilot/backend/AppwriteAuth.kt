@@ -74,6 +74,8 @@ class AppwriteAuth(
         account.get().id
     }
 
+    override suspend fun adoptSession(): LoginResult = signIn { account.get().id }
+
     override suspend fun createRecovery(email: String, url: String) {
         account.createRecovery(email, url)
     }

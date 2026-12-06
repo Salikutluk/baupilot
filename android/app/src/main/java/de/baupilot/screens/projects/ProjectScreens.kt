@@ -60,10 +60,14 @@ import de.baupilot.screens.profile.M10_SUB_LINE_HEIGHT
  * the note and „Bauvorhaben anlegen“. Creating the project needs the per-project teams of S1 (offener Punkt).
  */
 @Composable
-fun ProjectCreateScreen(onClose: () -> Unit = {}, onCreate: (() -> Unit)? = null) {
-    var name by rememberSaveable { mutableStateOf(Copy.NAME_VALUE) }
-    var address by rememberSaveable { mutableStateOf(Copy.ADDRESS_VALUE) }
-    var start by rememberSaveable { mutableStateOf(Copy.START_VALUE) }
+fun ProjectCreateScreen(
+    onClose: () -> Unit = {},
+    onCreate: ((name: String, address: String, start: String, construction: String) -> Unit)? = null,
+    sample: Boolean = true,
+) {
+    var name by rememberSaveable { mutableStateOf(if (sample) Copy.NAME_VALUE else "") }
+    var address by rememberSaveable { mutableStateOf(if (sample) Copy.ADDRESS_VALUE else "") }
+    var start by rememberSaveable { mutableStateOf(if (sample) Copy.START_VALUE else "") }
     var build by rememberSaveable { mutableIntStateOf(0) }
     Frame("screen.project.new") {
         BaupilotTopAppBar(title = Copy.CREATE_TITLE, padding = BarPadding.Modal, navigation = Nav.Close(onClick = onClose))
@@ -74,39 +78,55 @@ fun ProjectCreateScreen(onClose: () -> Unit = {}, onCreate: (() -> Unit)? = null
             Chips(Copy.BUILD, Copy.BUILD_OPTIONS, build) { build = it }
             Note(Copy.CREATE_NOTE, BaupilotIcon.Info)
         }
-        Bar(Copy.CREATE_TITLE, "project.new.create", onCreate)
+        Bar(Copy.CREATE_TITLE, "project.new.create", onCreate?.let { create -> { create(name, address, start, Copy.BUILD_OPTIONS[build]) } })
     }
 }
 
+/** One row of „Bauvorhaben wechseln“ (S1): the project's title, „<Rolle> · Baubeginn …“ and whether it is the active one. */
+data class ProjectRowModel(val id: String, val title: String, val subtitle: String, val active: Boolean)
+
+/** One member of „Beteiligte einladen“ (S1); [pending] until the invitation is accepted. */
+data class MemberRowModel(val title: String, val subtitle: String, val pending: Boolean)
+
 /** M10 N3 „Bauvorhaben wechseln“ (AndProjektWechseln.dc.html): own projects (active one ticked) and invitations. */
 @Composable
-fun ProjectsScreen(onBack: () -> Unit = {}, onNew: (() -> Unit)? = null) {
+fun ProjectsScreen(
+    onBack: () -> Unit = {},
+    onNew: (() -> Unit)? = null,
+    projects: List<ProjectRowModel>? = null,
+    onOpen: ((String) -> Unit)? = null,
+) {
+    // `null`: the prototype's content (snapshots); a live list has no invitation section (invitations come by e-mail).
+    val rows = projects ?: Copy.PROJECTS.mapIndexed { index, (title, sub) -> ProjectRowModel("sample-$index", title, sub, index == 0) }
     Frame("screen.projects") {
         BaupilotTopAppBar(title = Copy.LIST_TITLE, padding = BarPadding.Nav, navigation = Nav.Back(onClick = onBack))
         Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())) {
             Column(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
                 SectionHeader(Copy.MINE, SectionHeaderStyle.Settings)
-                Copy.PROJECTS.forEachIndexed { index, (title, sub) ->
+                rows.forEachIndexed { index, row ->
                     Divided(index > 0) {
                         BaupilotListItem(
-                            title = title, subtitle = sub, leading = Leading.Icon(BaupilotIcon.Home),
-                            trailing = if (index == 0) Trailing.Switch { Icon(BaupilotIcon.CheckW22, 24.dp, Tokens.primary.color()) } else null,
+                            title = row.title, subtitle = row.subtitle, leading = Leading.Icon(BaupilotIcon.Home),
+                            trailing = if (row.active) Trailing.Switch { Icon(BaupilotIcon.CheckW22, 24.dp, Tokens.primary.color()) } else null,
                             minHeight = ListItemHeight.H40,
-                subtitleLineHeight = M10_SUB_LINE_HEIGHT,
+                            subtitleLineHeight = M10_SUB_LINE_HEIGHT,
                             modifier = Modifier.padding(vertical = 8.dp).testTag("projects.row.$index"),
+                            onClick = onOpen?.let { open -> { open(row.id) } },
                         )
                     }
                 }
             }
-            Column(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
-                SectionHeader(Copy.INVITES, SectionHeaderStyle.Settings)
-                BaupilotListItem(
-                    title = Copy.INVITE_PROJECT, subtitle = Copy.INVITE_SUB, leading = Leading.Icon(BaupilotIcon.Mail),
-                    trailing = Trailing.Switch { StatusChip(Copy.ACCEPT, StatusChipColors.Running, StatusChipSize.Auto) },
-                    minHeight = ListItemHeight.H40,
-                subtitleLineHeight = M10_SUB_LINE_HEIGHT,
-                    modifier = Modifier.padding(vertical = 8.dp),
-                )
+            if (projects == null) {
+                Column(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+                    SectionHeader(Copy.INVITES, SectionHeaderStyle.Settings)
+                    BaupilotListItem(
+                        title = Copy.INVITE_PROJECT, subtitle = Copy.INVITE_SUB, leading = Leading.Icon(BaupilotIcon.Mail),
+                        trailing = Trailing.Switch { StatusChip(Copy.ACCEPT, StatusChipColors.Running, StatusChipSize.Auto) },
+                        minHeight = ListItemHeight.H40,
+                        subtitleLineHeight = M10_SUB_LINE_HEIGHT,
+                        modifier = Modifier.padding(vertical = 8.dp),
+                    )
+                }
             }
         }
         Bar(Copy.NEW, "projects.new", onNew)
@@ -115,13 +135,21 @@ fun ProjectsScreen(onBack: () -> Unit = {}, onNew: (() -> Unit)? = null) {
 
 /** M10 N3 „Beteiligte einladen“ (AndMitgliedEinladen.dc.html): e-mail, role chips, note and the members. */
 @Composable
-fun InviteScreen(onClose: () -> Unit = {}) {
-    var email by rememberSaveable { mutableStateOf(Copy.EMAIL_VALUE) }
-    var role by rememberSaveable { mutableIntStateOf(1) }
+fun InviteScreen(
+    onClose: () -> Unit = {},
+    onSend: ((email: String, roleIndex: Int) -> Unit)? = null,
+    members: List<MemberRowModel>? = null,
+    membersTitle: String = Copy.MEMBERS,
+) {
+    var email by rememberSaveable { mutableStateOf(if (members == null) Copy.EMAIL_VALUE else "") }
+    var role by rememberSaveable { mutableIntStateOf(if (members == null) 1 else 2) }
+    // `null`: the prototype's content (snapshots).
+    val rows = members ?: Copy.MEMBER_ROWS.mapIndexed { index, (title, sub, _) -> MemberRowModel(title, sub, index == Copy.MEMBER_ROWS.lastIndex) }
+    val icons = if (members == null) Copy.MEMBER_ROWS.map { it.third } else rows.map { if (it.pending) BaupilotIcon.Mail else BaupilotIcon.User }
     Frame("screen.project.invite") {
         BaupilotTopAppBar(
             title = Copy.INVITE_TITLE, padding = BarPadding.Modal, navigation = Nav.Close(onClick = onClose),
-            actions = listOf(Action.Text(Copy.SEND, testTag = "invite.send")),
+            actions = listOf(Action.Text(Copy.SEND, testTag = "invite.send", onClick = onSend?.let { send -> { send(email, role) } })),
         )
         Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())) {
             Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -130,17 +158,17 @@ fun InviteScreen(onClose: () -> Unit = {}) {
                 Note(Copy.INVITE_NOTE, BaupilotIcon.Mail)
             }
             Column(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
-                SectionHeader(Copy.MEMBERS, SectionHeaderStyle.Settings)
-                Copy.MEMBER_ROWS.forEachIndexed { index, (title, sub, icon) ->
+                SectionHeader(membersTitle, SectionHeaderStyle.Settings)
+                rows.forEachIndexed { index, row ->
                     BaupilotListItem(
-                        title = title, subtitle = sub, leading = Leading.Icon(icon),
-                        trailing = if (index == Copy.MEMBER_ROWS.lastIndex) {
+                        title = row.title, subtitle = row.subtitle, leading = Leading.Icon(icons[index]),
+                        trailing = if (row.pending) {
                             Trailing.Switch { StatusChip(Copy.PENDING, StatusChipColors.Warn(), StatusChipSize.Auto) }
                         } else {
                             null
                         },
                         minHeight = ListItemHeight.H40,
-                subtitleLineHeight = M10_SUB_LINE_HEIGHT,
+                        subtitleLineHeight = M10_SUB_LINE_HEIGHT,
                         modifier = Modifier.padding(vertical = 8.dp),
                     )
                 }

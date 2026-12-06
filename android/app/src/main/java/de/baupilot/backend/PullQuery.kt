@@ -33,6 +33,9 @@ object PullQuery {
         return queries
     }
 
+    /** S1: every readable projects row (row security leaves only the user's own projects). */
+    fun projects(limit: Int): List<String> = listOf(Query.orderAsc(ID), Query.limit(limit))
+
     /** The member row of [userId] in [projectId] (unique index `projectId, userId`). */
     fun member(projectId: String, userId: String): List<String> =
         listOf(Query.equal("projectId", projectId), Query.equal("userId", userId), Query.limit(1))

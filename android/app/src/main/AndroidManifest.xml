@@ -18,6 +18,13 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <!-- M10 S1: the invitation page hands the invitation to the app (baupilot://invite?teamId=…). -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="baupilot" android:host="invite" />
+            </intent-filter>
         </activity>
 
         <!-- M9 W19: Appwrite OAuth (Google) returns through this activity. -->

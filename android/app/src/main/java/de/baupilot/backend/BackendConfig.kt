@@ -2,13 +2,14 @@ package de.baupilot.backend
 
 import de.baupilot.BuildConfig
 
-/** [resetUrl] is the password reset page (W18); empty when not deployed. */
-data class BackendConfig(val projectId: String, val fcm: FcmConfig?, val resetUrl: String = "") {
-    val endpoint: String get() = FRANKFURT_ENDPOINT
+/** [resetUrl] is the password reset page (W18), [inviteUrl] the invitation page (M10 S1); empty when not deployed. */
+data class BackendConfig(val projectId: String, val fcm: FcmConfig?, val resetUrl: String = "", val inviteUrl: String = "") {
+    val endpoint: String get() = ENDPOINT
     val isConfigured get() = projectId.isNotBlank()
 
     companion object {
-        const val FRANKFURT_ENDPOINT = "https://fra.cloud.appwrite.io/v1"
+        /** M10: the user's self-hosted Appwrite behind the Cloudflare Tunnel (backend/appwrite/appwrite.config.json). */
+        const val ENDPOINT = "https://api.mybaupilot.app/v1"
 
         fun fromBuildConfig(): BackendConfig {
             val fcm = FcmConfig(
@@ -18,7 +19,9 @@ data class BackendConfig(val projectId: String, val fcm: FcmConfig?, val resetUr
                 senderId = BuildConfig.FCM_SENDER_ID,
             )
             val complete = listOf(fcm.applicationId, fcm.apiKey, fcm.projectId, fcm.senderId).all { it.isNotBlank() }
-            return BackendConfig(BuildConfig.APPWRITE_PROJECT_ID, if (complete) fcm else null, BuildConfig.APPWRITE_RESET_URL)
+            return BackendConfig(
+                BuildConfig.APPWRITE_PROJECT_ID, if (complete) fcm else null, BuildConfig.APPWRITE_RESET_URL, BuildConfig.APPWRITE_INVITE_URL,
+            )
         }
     }
 }

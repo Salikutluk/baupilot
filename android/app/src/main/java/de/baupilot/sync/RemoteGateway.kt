@@ -37,6 +37,9 @@ interface RemoteGateway {
     /** Rows of [projectId] strictly after [after] in `($updatedAt, $id)` order, at most [limit]. */
     suspend fun listRows(table: SyncTable, projectId: String, after: PullCursor?, limit: Int): List<RemoteRow>
 
+    /** S1: the projects rows the user can read (row security: the projects whose team they are in). */
+    suspend fun listProjects(): List<RemoteRow> = emptyList()
+
     /** A missing row (404) is success. */
     suspend fun deleteRow(table: SyncTable, id: String)
 

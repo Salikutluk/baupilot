@@ -78,6 +78,24 @@ interface AppActions {
     fun passStep(route: AppRoute.InspectionStep, onPassed: () -> Unit) =
         recordStep(route, null, StepStatus.OK, JsonObject(emptyMap()))
 
+    /** N3 (S1): the user's projects for „Bauvorhaben wechseln“; [onReady] gets them on the main thread. */
+    fun loadProjects(onReady: (List<de.baupilot.data.local.ProjectSummary>) -> Unit) = Unit
+
+    /** N3: makes [projectId] the active project; [onDone] returns to Home. */
+    fun switchProject(projectId: String, onDone: () -> Unit) = Unit
+
+    /** N3 (S1): creates the project on the server and on the device, then [onDone] opens it. */
+    fun createProject(project: de.baupilot.data.local.NewProject, onDone: () -> Unit) = Unit
+
+    /** N3 (S1): the members of the active project (server), for „Beteiligte einladen“. */
+    fun loadMembers(onReady: (List<de.baupilot.backend.ProjectMember>) -> Unit) = Unit
+
+    /** N3 (S1): Appwrite mails an invitation to [email] for the active project; [onDone] after it was sent. */
+    fun invite(email: String, role: de.baupilot.backend.ProjectRole, onDone: () -> Unit) = Unit
+
+    /** N3 (S1): the invitation link was opened; [onJoined] once accepted (the session is then the invited user's). */
+    fun acceptInvitation(invitation: de.baupilot.backend.Invitation, onJoined: () -> Unit) = Unit
+
     object None : AppActions {
         override fun logIn(email: String, password: String, onSuccess: () -> Unit) = onSuccess()
         override fun signOut(onDone: () -> Unit) = Unit

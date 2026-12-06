@@ -81,7 +81,7 @@ test('steps and members have the unique index of the plan', () => {
 
 test('the fixture and extra fields of the plan exist with the planned kinds', () => {
   const expected = {
-    projects: ['id', 'buildingType', 'address', 'constructionStart', 'moveIn', 'phase', 'unreadNotifications', 'owner'],
+    projects: ['id', 'buildingType', 'address', 'constructionStart', 'moveIn', 'phase', 'unreadNotifications', 'owner', 'name', 'construction'],
     trades: ['id', 'name', 'phase', 'window', 'scheduleState', 'askNow', 'weekLabel', 'statusLabel', 'detail'],
     offers: ['id', 'tradeId', 'firm', 'price', 'best', 'pending', 'meta', 'documentId', 'state', 'awardedAt', 'firmId'],
     documents: ['id', 'kind', 'tradeId', 'title', 'meta', 'amount', 'due', 'statusLabel', 'viewer', 'fileId', 'fileSha256', 'sizeBytes', 'origin', 'importedAt'],

@@ -80,3 +80,36 @@ Laufprotokoll zu `docs/milestones/M10-android.md`. Design, Vorlagen-PNGs und die
 | `cd scripts && node --test test/` | 151/151 |
 | iOS `TokensTests`, `GallerySnapshotTests`, `DebugScreensTests` (gemeinsames Token `scrim`) | `TEST SUCCEEDED` |
 | Neue Tests | `M10ListsUiTest` (5); M10-Snapshots, Designprüfung, Touch- und Barrierefreiheits-Audit jetzt über alle 16 Screens |
+
+## PR · S1 Projekte anlegen, wechseln, einladen (App)
+
+Backend: `docs/m10-s1.md`. Freigabe des Nutzers am 06.12.2026 („S1 yes wire it up“).
+
+### Entscheidungen
+
+| # | Entscheidung | Begründung |
+|---|---|---|
+| M10A-D17 | Ein neues Bauvorhaben beginnt mit den 11 Standard-Gewerken des Fixtures als Plan: alle „geplant“, ohne Status-Text, Detail, Angebote, Mängel und Dokumente; Phase 1 von 11 (Erdarbeiten). Die Gewerk-Zeilen heißen `<projectId>.<tradeId>`, weil Zeilen-IDs je Tabelle eindeutig sind. | Entscheidung (a), als kleine, umkehrbare Vorgabe übernommen (Koordinator, 06.12.2026); zur Prüfung durch den Nutzer. |
+| M10A-D18 | „Bauvorhaben anlegen“ geht erst an den Server (Function `projects`, nur bauherr), dann aufs Gerät; offline gibt es einen Hinweis statt einer lokalen Anlage. Projekt-IDs: `p` + 16 Hex-Zeichen. | Ohne Projektzeile auf dem Server schreibt `merge-row` nichts (S1-D2); ein nur lokales Projekt würde nie übertragen. |
+| M10A-D19 | Neue Spalten `projects.name` (128) und `projects.construction` (32) für „Name“ und „Bauweise“; der Titel in „Bauvorhaben wechseln“ ist `name`, sonst `buildingType` + `address` (Fixture: „Einfamilienhaus Musterweg 12“). iOS führt die Spalten im Schema mit (Drift-Test). | Die freigegebenen Formulare haben beide Felder; die bisherigen Spalten passen nicht. |
+| M10A-D20 | Aktives Bauvorhaben im Sync-Zustand (`activeProject`); alle Lesemodelle filtern wie bisher nach ihm. Fehlt es (gelöscht, entfernt), gilt das erste. Der Sync holt neu sichtbare Projekte (`listProjects`, Zeilensicherheit) und zieht sie im selben Lauf; ein auf dem Gerät gelöschtes Projekt kommt nicht zurück. | N3: „Alle Lesemodelle filtern nach dem aktiven Projekt“. |
+| M10A-D21 | Einladen: `Teams.createMembership` als Team-Owner mit der Einladungs-URL `baupilot.appwrite.inviteUrl` (wie `resetUrl`); Rollen-Chips Bauherr/Bauleitung/Handwerker = `bauherr`/`architekt`/`handwerker`. Annehmen: `baupilot://invite?…` (Intent-Filter), `updateMembershipStatus`, Function `projects` `joined`, dann übernimmt die App die Sitzung wie eine Anmeldung; ein anderes angemeldetes Konto wird abgewiesen. | S1-D3, S1-D4. |
+| M10A-D22 | Dateien bekommen beim Hochladen `read("team:p-<projectId>")` (Projekt aus dem Dateinamen `<projectId>/…`). | `fileSecurity` (S1). |
+| M10A-D24 | Endpunkt beider Apps `https://api.mybaupilot.app/v1` (selbst gehostetes Appwrite, TLS über den Cloudflare Tunnel) statt `fra.cloud.appwrite.io`; die Projekt-ID bleibt eine lokale Einstellung (`baupilot.appwrite.projectId` = `baupilot`), so bleiben Debug-, Test- und Snapshot-Läufe ohne Backend. | Entscheidung des Nutzers, 06.12.2026 („switch both apps to api.mybaupilot.app“). |
+| M10A-D23 | Live-Inhalte: „Bauvorhaben wechseln“ zeigt die Projekte des Geräts mit Rolle und Baubeginn, ohne Einladungs-Abschnitt (Einladungen kommen per E-Mail); „Beteiligte einladen“ zeigt die Team-Mitglieder vom Server, Offene mit Chip „Offen“; die Formulare starten leer. Ohne Live-Aktionen (Snapshots, Galerie) bleibt der Prototyp-Inhalt. | Goldens unverändert. |
+
+### Offene Punkte
+
+- **A-P7:** Das Fixture-Projekt „Musterweg 12“ wird bei jeder Installation weiter angelegt (Demo). Für Nutzer, die nicht Mitglied sind, scheitert seine Übertragung (403, „no project“) still. Entfernen oder ausblenden, sobald echte Projekte der Normalfall sind – Entscheidung des Nutzers.
+- **A-P8:** Zeitplan, Dokument-Kategorien und Bildschirmtexte (Home, Zeitplan) kommen weiter aus dem Fixture, auch für neue Projekte.
+- ~~**A-P9:** Endpunkt~~ – umgestellt auf `https://api.mybaupilot.app/v1` (M10A-D24).
+- **A-P10:** Leerzustand von selbst, wenn kein Projekt mehr da ist (D9): nach dem Löschen aller Projekte; folgt mit A-P7.
+
+### Verifikation
+
+| Befehl | Ergebnis |
+|---|---|
+| `(cd android && ./gradlew --offline --continue :app:testDebugUnitTest :app:compileReleaseKotlin)` | `BUILD SUCCESSFUL in 21m 18s`: 1137 Tests, 0 Fehler; Release-Kompilierung erfolgreich |
+| iOS `SyncSchemaTests` (neue Spalten `projects.name`, `construction`) | `TEST SUCCEEDED` |
+| `cd backend/appwrite && npm test` | 61/61 |
+| Neue Tests | `ProjectsTest` (4), `ProjectDiscoveryTest` (3), `InvitationTest` (3); M10-Goldens unverändert |

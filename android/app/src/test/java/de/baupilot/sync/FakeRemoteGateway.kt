@@ -82,6 +82,13 @@ class FakeRemoteGateway : RemoteGateway {
             .take(limit)
     }
 
+    /** S1: every stored projects row is readable (row security is the server's; tests model membership by content). */
+    override suspend fun listProjects(): List<RemoteRow> {
+        if (!online) throw RemoteException(RemoteErrorKind.Transient, null, "offline")
+        failure?.invoke("listProjects", SyncTable.Projects, "*")?.let { throw it }
+        return rows(SyncTable.Projects).values.toList()
+    }
+
     override suspend fun deleteRow(table: SyncTable, id: String) {
         enter("deleteRow", table, id)
         remove(table, id)

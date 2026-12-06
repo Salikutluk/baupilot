@@ -217,7 +217,10 @@ enum SyncSchema {
             [Column("group", .text(128)), Column("readAt", timestamp)]
         case .offers:
             [Column("state", .text(16)), Column("awardedAt", timestamp)]
-        case .projects, .members, .trades, .steps, .signatures, .photos, .protocols, .firms, .outgoing:
+        case .projects:
+            // M10 N3: the name and the Bauweise of „Bauvorhaben anlegen“ (Android; iOS syncs them).
+            [Column("name", .text(128)), Column("construction", .text(32))]
+        case .members, .trades, .steps, .signatures, .photos, .protocols, .firms, .outgoing:
             []
         }
     }

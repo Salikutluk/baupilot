@@ -2,6 +2,8 @@ package de.baupilot
 
 import de.baupilot.backend.AuthGateway
 import de.baupilot.backend.BackendConfig
+import de.baupilot.backend.NoProjectService
+import de.baupilot.backend.ProjectService
 import de.baupilot.backend.PushRegistrar
 import de.baupilot.capture.FileStore
 import de.baupilot.data.local.BaupilotDatabase
@@ -36,6 +38,8 @@ class AppServices(
     val push: PushRegistrar,
     val io: CoroutineDispatcher,
     val appScope: CoroutineScope,
+    /** M10 S1: project creation, invitations and members; without a backend every call is refused. */
+    val projects: ProjectService = NoProjectService,
 ) {
     /** Names of user actions that are running right now; a second tap of the same action is ignored (M7, M8). */
     val inFlight: MutableSet<String> = ConcurrentHashMap.newKeySet()

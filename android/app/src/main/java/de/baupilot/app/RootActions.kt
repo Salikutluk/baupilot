@@ -23,7 +23,13 @@ import de.baupilot.capture.StepStatus
 import de.baupilot.data.Firm
 import de.baupilot.data.RepositoryException
 import de.baupilot.inspection.SignatureStrokes
+import de.baupilot.sync.RemoteErrorKind
 import de.baupilot.sync.RemoteException
+import de.baupilot.backend.Invitation
+import de.baupilot.backend.ProjectMember
+import de.baupilot.backend.ProjectRole
+import de.baupilot.data.local.NewProject
+import de.baupilot.data.local.ProjectSummary
 import java.io.File
 import java.io.IOException
 import java.util.UUID
@@ -172,6 +178,17 @@ object RootToasts {
     const val RECOVERY_HINT = "E-Mail"
     const val RECOVERY_SENT = "Wenn es ein Konto zu dieser E-Mail gibt, kommt gleich ein Link zum Zurücksetzen."
     const val RECOVERY_FAILED = "Der Link konnte nicht angefordert werden."
+
+    const val NAME_MISSING = "Bitte einen Namen eingeben."
+    const val CREATE_FAILED = "Das Bauvorhaben konnte nicht angelegt werden. Das Anlegen braucht Internet."
+    const val CREATE_FORBIDDEN = "Nur ein Bauherr kann ein Bauvorhaben anlegen."
+    const val EMAIL_INVALID = "Bitte eine gültige E-Mail-Adresse eingeben."
+    const val INVITE_FAILED = "Die Einladung konnte nicht gesendet werden. Das Einladen braucht Internet."
+    const val INVITE_FORBIDDEN = "Einladen kann nur, wer das Bauvorhaben angelegt hat."
+    fun inviteSent(email: String) = "Einladung an $email gesendet."
+    const val INVITE_OTHER_ACCOUNT = "Die Einladung gilt für ein anderes Konto. Bitte abmelden und den Link erneut öffnen."
+    const val INVITE_ACCEPTED = "Sie sind dem Bauvorhaben beigetreten."
+    const val ACCEPT_FAILED = "Die Einladung konnte nicht angenommen werden. Der Link ist abgelaufen oder wurde schon benutzt."
 
     fun of(reason: LoginRefusal): String = when (reason) {
         LoginRefusal.InvalidCredentials -> INVALID_CREDENTIALS
@@ -487,6 +504,142 @@ class RootActions(
         }
     }
 
+    override fun loadProjects(onReady: (List<ProjectSummary>) -> Unit) {
+        services.appScope.launch {
+            val list = try {
+                services.repository.projects(services.auth.cachedUserId)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: RepositoryException) {
+                Log.w(TAG, "Projects could not be read", e)
+                emptyList()
+            }
+            withContext(Dispatchers.Main) { onReady(list) }
+        }
+    }
+
+    override fun switchProject(projectId: String, onDone: () -> Unit) {
+        val work = inBackground(PROJECT) { guarded("switchProject") { services.repository.setActiveProject(projectId) } } ?: return
+        startOnMain {
+            work.await()
+            onDone()
+        }
+    }
+
+    /**
+     * S1: the server first (team and project row, only bauherr), then the device: a project that exists only here could
+     * never sync. Offline the creation is refused with a Toast.
+     */
+    override fun createProject(project: NewProject, onDone: () -> Unit) {
+        if (project.name.isBlank()) {
+            environment.toast(RootToasts.NAME_MISSING)
+            return
+        }
+        val projectId = "p" + UUID.randomUUID().toString().replace("-", "").take(PROJECT_ID_HEX)
+        val work = inBackground(PROJECT) {
+            try {
+                services.projects.create(projectId, project.name.trim())
+                services.repository.createProject(projectId, project, services.auth.cachedUserId, ProjectRole.Bauherr.id)
+                services.sync.requestSync()
+                null
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: RemoteException) {
+                Log.w(TAG, "Project creation failed", e)
+                if (e.kind == RemoteErrorKind.Forbidden) RootToasts.CREATE_FORBIDDEN else RootToasts.CREATE_FAILED
+            } catch (e: RepositoryException) {
+                Log.w(TAG, "Project creation failed locally", e)
+                RootToasts.STORAGE_FAILED
+            }
+        } ?: return
+        startOnMain {
+            val refusal = work.await()
+            if (refusal == null) onDone() else environment.toast(refusal)
+        }
+    }
+
+    override fun loadMembers(onReady: (List<ProjectMember>) -> Unit) {
+        services.appScope.launch {
+            val members = try {
+                services.projects.members(services.repository.project().id)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.w(TAG, "Members could not be loaded", e)
+                emptyList()
+            }
+            withContext(Dispatchers.Main) { onReady(members) }
+        }
+    }
+
+    override fun invite(email: String, role: ProjectRole, onDone: () -> Unit) {
+        val address = email.trim()
+        if (!EMAIL.matches(address)) {
+            environment.toast(RootToasts.EMAIL_INVALID)
+            return
+        }
+        val url = services.config.inviteUrl
+        if (url.isBlank()) {
+            environment.toast(RootToasts.NOT_CONFIGURED)
+            return
+        }
+        val work = inBackground(INVITE) {
+            try {
+                services.projects.invite(services.repository.project().id, address, role, url)
+                RootToasts.inviteSent(address)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: RemoteException) {
+                Log.w(TAG, "Invitation failed", e)
+                if (e.kind == RemoteErrorKind.Forbidden) RootToasts.INVITE_FORBIDDEN else RootToasts.INVITE_FAILED
+            } catch (e: RepositoryException) {
+                Log.w(TAG, "Invitation failed", e)
+                RootToasts.STORAGE_FAILED
+            }
+        } ?: return
+        startOnMain {
+            val text = work.await()
+            environment.toast(text)
+            if (text == RootToasts.inviteSent(address)) onDone()
+        }
+    }
+
+    /**
+     * S1: accepting signs the app in as the invited user (Appwrite creates the session), so a different signed-in
+     * account is refused first. The project arrives with the next sync and becomes the active one.
+     */
+    override fun acceptInvitation(invitation: Invitation, onJoined: () -> Unit) {
+        val current = services.auth.cachedUserId
+        if (current != null && current != invitation.userId) {
+            environment.toast(RootToasts.INVITE_OTHER_ACCOUNT)
+            return
+        }
+        val work = inBackground(INVITE) {
+            try {
+                services.projects.accept(invitation)
+                val login = services.auth.adoptSession()
+                if (login !is LoginResult.Success) return@inBackground RootToasts.ACCEPT_FAILED
+                afterLogin(login.userId)
+                services.repository.preselectProject(invitation.projectId)
+                null
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.w(TAG, "Accepting the invitation failed", e)
+                RootToasts.ACCEPT_FAILED
+            }
+        } ?: return
+        startOnMain {
+            val refusal = work.await()
+            if (refusal == null) {
+                environment.toast(RootToasts.INVITE_ACCEPTED)
+                onJoined()
+            } else {
+                environment.toast(refusal)
+            }
+        }
+    }
+
     /** Background work that reads the store first; a storage failure becomes the storage Toast. */
     private fun mailWith(step: String, block: suspend () -> Unit) {
         services.appScope.launch {
@@ -727,6 +880,10 @@ class RootActions(
         const val LOGIN = "login"
         const val SIGN_OUT = "signOut"
         const val SIGN_OFF = "signOff"
+        const val PROJECT = "project"
+        const val INVITE = "invite"
+        const val PROJECT_ID_HEX = 16
+        val EMAIL = Regex("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$")
         const val REMINDER_HOUR = 9
         val BERLIN: java.time.ZoneId = java.time.ZoneId.of("Europe/Berlin")
     }

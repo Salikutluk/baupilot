@@ -12,6 +12,8 @@ import de.baupilot.backend.AppwriteAuth
 import de.baupilot.backend.AppwriteClientFactory
 import de.baupilot.backend.AppwriteGateway
 import de.baupilot.backend.AppwritePushRegistrar
+import de.baupilot.backend.AppwriteProjects
+import de.baupilot.backend.NoProjectService
 import de.baupilot.backend.AuthSelector
 import de.baupilot.backend.BackendConfig
 import de.baupilot.backend.FcmConfig
@@ -123,6 +125,7 @@ open class BaupilotApplication : Application(), Configuration.Provider {
             push = push,
             io = io,
             appScope = appScope,
+            projects = client?.let { AppwriteProjects(it) } ?: NoProjectService,
         )
     }
 

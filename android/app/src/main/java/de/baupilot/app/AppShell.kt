@@ -4,7 +4,12 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Alignment
@@ -81,6 +86,10 @@ import de.baupilot.screens.m10.TradeFirmScreen
 import de.baupilot.screens.m10.TradeMenu
 import de.baupilot.screens.projects.EmptyStateScreen
 import de.baupilot.screens.projects.InviteScreen
+import de.baupilot.screens.projects.MemberRowModel
+import de.baupilot.screens.projects.ProjectRowModel
+import de.baupilot.backend.ProjectRole
+import de.baupilot.data.local.NewProject
 import de.baupilot.screens.projects.ProjectCreateScreen
 import de.baupilot.screens.projects.ProjectsScreen
 import de.baupilot.screens.schedule.ScheduleAction
@@ -598,9 +607,58 @@ private fun TabContent(
             is AppRoute.TradeDates -> TradeDatesScreen(onClose = onBack)
             is AppRoute.TradeFirm -> TradeFirmScreen(onClose = onBack)
 
-            AppRoute.Projects -> ProjectsScreen(onBack = onBack, onNew = { onStateChange(state.open(AppRoute.ProjectNew)) })
-            AppRoute.ProjectNew -> ProjectCreateScreen(onClose = onBack)
-            AppRoute.Invite -> InviteScreen(onClose = onBack)
+            AppRoute.Projects -> {
+                // S1: the live list comes from the device's projects; without live actions the prototype's content.
+                var projects by remember { mutableStateOf<List<ProjectRowModel>?>(null) }
+                if (actions.live) {
+                    LaunchedEffect(data) {
+                        actions.loadProjects { list ->
+                            projects = list.map { p ->
+                                val role = ProjectRole.of(p.role)?.label
+                                val start = p.constructionStart.takeIf { it.isNotBlank() }?.let { "Baubeginn $it" }
+                                ProjectRowModel(p.id, p.title, listOfNotNull(role, start).joinToString(" · "), p.active)
+                            }
+                        }
+                    }
+                }
+                ProjectsScreen(
+                    onBack = onBack,
+                    onNew = { onStateChange(state.open(AppRoute.ProjectNew)) },
+                    projects = if (actions.live) projects.orEmpty() else null,
+                    onOpen = if (actions.live) ({ id -> actions.switchProject(id) { latestChange(latestState.logIn()) } }) else null,
+                )
+            }
+            AppRoute.ProjectNew -> ProjectCreateScreen(
+                onClose = onBack,
+                onCreate = if (actions.live) {
+                    { name, address, start, construction ->
+                        actions.createProject(NewProject(name, address, start, construction)) { latestChange(latestState.logIn()) }
+                    }
+                } else {
+                    null
+                },
+                sample = !actions.live,
+            )
+            AppRoute.Invite -> {
+                var members by remember { mutableStateOf<List<MemberRowModel>>(emptyList()) }
+                var reload by remember { mutableIntStateOf(0) }
+                if (actions.live) {
+                    LaunchedEffect(data, reload) {
+                        actions.loadMembers { list ->
+                            members = list.map { m ->
+                                val role = m.role?.label.orEmpty()
+                                MemberRowModel(m.name, if (m.pending) listOf(role, "eingeladen").filter { it.isNotEmpty() }.joinToString(" · ") else role, m.pending)
+                            }
+                        }
+                    }
+                }
+                InviteScreen(
+                    onClose = onBack,
+                    onSend = if (actions.live) ({ email, role -> actions.invite(email, ProjectRole.entries[role]) { reload++ } }) else null,
+                    members = if (actions.live) members else null,
+                    membersTitle = if (actions.live) "Beteiligte" else ScreenCopy.Projekte.MEMBERS,
+                )
+            }
             AppRoute.NoProject -> EmptyStateScreen(
                 onCreate = { onStateChange(state.open(AppRoute.ProjectNew)) },
                 onSignOut = { actions.signOut { latestChange(latestState.logOut()) } },
