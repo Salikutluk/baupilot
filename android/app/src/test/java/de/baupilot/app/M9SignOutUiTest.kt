@@ -71,7 +71,7 @@ class M9SignOutUiTest {
 
     private fun signOut() {
         tap("tab.profile")
-        tap("ph.Profil.row.6")
+        tap("ph.Profil.row.7")
     }
 
     @Test
@@ -101,7 +101,7 @@ class M9SignOutUiTest {
         assertNotNull(step())
         assertNotNull(services.auth.cachedUserId)
 
-        tap("ph.Profil.row.6")
+        tap("ph.Profil.row.7")
         await { ShadowAlertDialog.getLatestAlertDialog() !== ask }
         (ShadowAlertDialog.getLatestAlertDialog() as AlertDialog).getButton(AlertDialog.BUTTON_POSITIVE).performClick()
         await { exists("login.submit") }

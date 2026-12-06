@@ -102,10 +102,12 @@ class PlaceholderUiTest {
             .onAllNodes(SemanticsMatcher("profile row") { it.config.getOrNull(SemanticsProperties.TestTag)?.startsWith("ph.Profil.row.") == true })
             .fetchSemanticsNodes()
             .mapNotNull { it.config.getOrNull(SemanticsProperties.TestTag) }
-        assertEquals(listOf("ph.Profil.row.0", "ph.Profil.row.1", "ph.Profil.row.5", "ph.Profil.row.6"), rows.sorted())
+        assertEquals(listOf("ph.Profil.row.0", "ph.Profil.row.1", "ph.Profil.row.5", "ph.Profil.row.6", "ph.Profil.row.7"), rows.sorted())
         // M10 N4: "Bearbeiten" (ph.Profil.card) opens "Profil bearbeiten" (M10ProfileUiTest).
-        // M10 N3: rows 0 (Bauvorhaben wechseln) and 1 (Beteiligte einladen) have targets (M10ProjectsUiTest).
-        noAction("Profil", "screen.profile", *rows.filter { it != "ph.Profil.row.0" && it != "ph.Profil.row.1" }.toTypedArray())
+        // M10 N3: rows 0 (Bauvorhaben wechseln) and 1 (Beteiligte einladen) have targets (M10ProjectsUiTest); M10 A-P1:
+        // row 6 (Daten exportieren) too (M10ProfileUiTest).
+        val targets = setOf("ph.Profil.row.0", "ph.Profil.row.1", "ph.Profil.row.6")
+        noAction("Profil", "screen.profile", *rows.filter { it !in targets }.toTypedArray())
     }
 
     @Test

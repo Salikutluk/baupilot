@@ -1,5 +1,7 @@
 package de.baupilot.screens.profile
 
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.layout.layout
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -40,7 +42,10 @@ import de.baupilot.designsystem.components.Trailing
 import de.baupilot.screens.ScreenCopy
 
 /** Flat row index of "Abmelden" (ScreenCopy.kt:175-186): the only row that raises `onSignOut`. */
-private const val SIGN_OUT_ROW = 6
+private const val SIGN_OUT_ROW = 7
+
+/** M10 A-P1: „Daten exportieren“ in the App group. */
+private const val EXPORT_ROW = 6
 
 private val TOGGLE_SAVER = listSaver<SnapshotStateList<Boolean>, Boolean>(
     save = { it.toList() },
@@ -59,6 +64,8 @@ fun ProfileScreen(
     onEdit: (() -> Unit)? = null,
     onProject: (() -> Unit)? = null,
     onMembers: (() -> Unit)? = null,
+    onNotifications: (() -> Unit)? = null,
+    onExport: (() -> Unit)? = null,
 ) {
     // Keyed by the flat row index; starts from the fixture's `checked` value and survives tab switches and
     // activity recreation (M1).
@@ -84,7 +91,12 @@ fun ProfileScreen(
                             .background(Tokens.bg.color())
                             .padding(vertical = 4.dp),
                     ) {
-                        SectionHeader(group.title, SectionHeaderStyle.Settings)
+                        val link = group.link
+                        if (link != null) {
+                            HeaderWithLink(group.title, link, onNotifications)
+                        } else {
+                            SectionHeader(group.title, SectionHeaderStyle.Settings)
+                        }
                         group.rows.forEach { row ->
                             val position = index++
                             val signOut = row.label == ScreenCopy.Profil.SIGN_OUT
@@ -117,6 +129,7 @@ fun ProfileScreen(
                                     SIGN_OUT_ROW -> onSignOut
                                     0 -> onProject
                                     1 -> onMembers
+                                    EXPORT_ROW -> onExport
                                     else -> null
                                 },
                                 modifier = if (row.isToggle) Modifier else Modifier.testTag("ph.Profil.row.$position"),
@@ -125,6 +138,35 @@ fun ProfileScreen(
                     }
                 }
             }
+        }
+    }
+}
+
+/**
+ * M10 A-P1: the settings header with a text link at the end (AndProfil.dc.html `h2` with „Alle“). The link's touch box
+ * is 48 high and centred on the header line (`margin: -12px 0`), so the header keeps its height.
+ */
+@Composable
+private fun HeaderWithLink(title: String, link: String, onClick: (() -> Unit)?) {
+    Row(
+        Modifier.fillMaxWidth().padding(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 4.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        BaupilotText(text = title, size = 14.sp, weight = 500, color = Tokens.primary)
+        Box(
+            Modifier
+                .layout { measurable, constraints ->
+                    // Zero height in the row: the 48 box is centred on the header line and adds nothing to it.
+                    val placeable = measurable.measure(constraints.copy(minHeight = 0))
+                    layout(placeable.width, 0) { placeable.place(0, -placeable.height / 2) }
+                }
+                .heightIn(min = 48.dp)
+                .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
+                .testTag("profile.notifications.all"),
+            contentAlignment = Alignment.Center,
+        ) {
+            BaupilotText(text = link, size = 14.sp, weight = 500, color = Tokens.primary)
         }
     }
 }
