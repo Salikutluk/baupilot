@@ -45,7 +45,7 @@ Laufprotokoll zu `docs/milestones/M10-android.md`. Design, Vorlagen-PNGs und die
 
 ### Offene Punkte
 
-- **A-P4 (S1):** Projekt-Isolation, Projekt anlegen und Einladung per E-Mail brauchen das Backend-Paket S1 (Teams je Projekt, Zeilenrechte, Migration). Wartet auf den Nutzer.
+- **A-P4 (S1):** Projekt-Isolation, Projekt anlegen und Einladung per E-Mail brauchen das Backend-Paket S1 (Teams je Projekt, Zeilenrechte, Migration). Vom Nutzer am 06.12.2026 freigegeben („S1 yes wire it up“); kommt als eigener PR.
 
 ### Verifikation
 
