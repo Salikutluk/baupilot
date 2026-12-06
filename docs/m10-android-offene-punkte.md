@@ -76,7 +76,7 @@ Laufprotokoll zu `docs/milestones/M10-android.md`. Design, Vorlagen-PNGs und die
 
 | Befehl | Ergebnis |
 |---|---|
-| `(cd android && ./gradlew --offline --continue :app:testDebugUnitTest :app:compileReleaseKotlin)` | `BUILD SUCCESSFUL in 24m 41s`: 1127 Tests, 0 Fehler; Release-Kompilierung erfolgreich |
+| `(cd android && ./gradlew --offline --continue :app:testDebugUnitTest :app:compileReleaseKotlin)` | `BUILD SUCCESSFUL in 21m` (nach #41 neu auf main): 1127 Tests, 0 Fehler; Release-Kompilierung erfolgreich |
 | `cd scripts && node --test test/` | 151/151 |
 | iOS `TokensTests`, `GallerySnapshotTests`, `DebugScreensTests` (gemeinsames Token `scrim`) | `TEST SUCCEEDED` |
 | Neue Tests | `M10ListsUiTest` (5); M10-Snapshots, Designprüfung, Touch- und Barrierefreiheits-Audit jetzt über alle 16 Screens |
