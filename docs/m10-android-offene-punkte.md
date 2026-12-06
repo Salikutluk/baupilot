@@ -153,3 +153,9 @@ Auftrag vom 06.12.2026 (Koordinator, Regel des Nutzers für kleine Punkte): sich
 | M10A-D30 | Die Vorlagen `design/reference/android/Profil_light.png` und `Profil_dark.png` bleiben unverändert; der Snapshot-Test gegen sie bleibt grün (Abweichung unter 0,5 %). Messung gegen den neu gerenderten Prototyp (Chrome): 2,76 % hell, 2,75 % dunkel; der unveränderte Screen liegt bei 0,93 % gegen dieselbe Chrome-Darstellung. | Entscheidung des Nutzers vom 06.12.2026 („keep the old Profil reference“). |
 
 - ~~**A-P1**~~ – erledigt (M10A-D29).
+
+| Befehl | Ergebnis |
+|---|---|
+| `(cd android && ./gradlew --offline --continue :app:testDebugUnitTest :app:compileReleaseKotlin)` | `BUILD SUCCESSFUL in 24m 22s`: 1143 Tests, 0 Fehler; Release-Kompilierung erfolgreich |
+| `cd scripts && node --test test/` | 151/151 (Manifest, Icon-Quellen, renderVals-Abdeckung) |
+| Neue Tests | `M10ProfileUiTest#notificationsAllAndExportRowOpenTheirPages`; Abmelden-Tag `ph.Profil.row.7` in den bestehenden Tests |
