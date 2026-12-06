@@ -82,7 +82,8 @@ public struct LargeTitleHeader: View {
                     Text(text)
                         .interText(15, .semibold)
                         .foregroundStyle(Tokens.accent.color)
-                        .frame(minHeight: 44)
+                        // Short labels („Hilfe“) still get the 44 pt hit area; the text keeps its trailing place.
+                        .frame(minWidth: 44, minHeight: 44, alignment: .trailing)
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)

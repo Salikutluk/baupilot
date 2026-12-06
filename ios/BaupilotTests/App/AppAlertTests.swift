@@ -40,6 +40,14 @@ final class AppAlertTests: XCTestCase {
             (.passwordTooShort, "Das neue Passwort braucht mindestens 8 Zeichen."),
             (.passwordChanged, "Passwort geändert."),
             (.passwordFailed, "Das Passwort konnte nicht geändert werden. Aktuelles Passwort und Verbindung prüfen."),
+            (.datesInvalid, "Bitte Daten als TT.MM.JJJJ eingeben."),
+            (.datesSaved, "Termine gesichert."),
+            (.templateSaved, "Vorlage gesichert."),
+            (.accountDeleteFailed, "Das Konto konnte nicht gelöscht werden. Das Löschen braucht Internet."),
+            (.photoSaved, "Foto gesichert."),
+            (.photoInvalid, "Bitte ein JPG- oder PNG-Bild bis 5 MB wählen."),
+            (.photoUploadFailed, "Das Foto ist auf diesem Gerät gesichert, aber noch nicht hochgeladen."),
+            (.exportFailed, "Das ZIP konnte nicht erstellt werden."),
         ]
         XCTAssertEqual(Set(expected.map(\.0)), Set(AppAlert.allCases))
         for (alert, text) in expected {

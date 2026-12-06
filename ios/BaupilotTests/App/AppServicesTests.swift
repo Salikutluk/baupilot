@@ -131,6 +131,8 @@ final class AppServicesTests: XCTestCase {
         root.removeValue(forKey: "project")
         let broken = WireJSON.object(root).data()
         let store = try LocalStore.make(inMemory: true, url: nil)
+        // A seeded project: without one the app shows the empty state from the fixture instead (decision 3).
+        try await store.seedIfNeeded(fixture: fixture)
         let services = AppServices(
             environment: .live(inMemory: true), actions: NoAppActions(),
             repository: LocalRepository(store: store, fixture: broken), store: store, fallbackFixture: fixture)
@@ -142,6 +144,7 @@ final class AppServicesTests: XCTestCase {
     func testReloadThatThrowsReturnsNothing() async throws {
         let fixture = try fixtureData()
         let store = try LocalStore.make(inMemory: true, url: nil)
+        try await store.seedIfNeeded(fixture: fixture)
         let services = AppServices(
             environment: .live(inMemory: true), actions: NoAppActions(),
             repository: LocalRepository(store: store, fixture: Data("{}".utf8)), store: store,
