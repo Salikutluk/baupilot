@@ -22,10 +22,6 @@ final class AppwriteGateway: RemoteGateway {
         }
     }
 
-    func upsertRow(table: SyncSchema.Table, id: String, data: [String: WireJSON]) async throws {
-        _ = try await http.send("PUT", rowPath(table, id), json: .object(["data": .object(data)]))
-    }
-
     func listRows(table: SyncSchema.Table, queries: [String]) async throws -> [[String: WireJSON]] {
         let body = try await http.sendObject("GET", rowsPath(table), query: queries.map { ("queries[]", $0) })
         guard case let .array(items)? = body["rows"] else { return [] }
@@ -74,20 +70,18 @@ final class AppwriteGateway: RemoteGateway {
     /// S2: the Appwrite Function id (`backend/appwrite/appwrite.config.json`).
     static let mergeFunction = "merge-row"
 
-    func mergeRow(table: SyncSchema.Table, id: String, data: [String: WireJSON]) async throws -> [String: WireJSON]? {
+    func mergeRow(table: SyncSchema.Table, id: String, data: [String: WireJSON]) async throws -> [String: WireJSON] {
         let body = WireJSON.object(["table": .string(table.rawValue), "rowId": .string(id), "row": .object(data)])
-        guard let text = String(data: body.data(), encoding: .utf8) else { return nil }
-        let execution: [String: WireJSON]
-        do {
-            execution = try await http.sendObject(
-                "POST", "/functions/\(AppwriteHTTP.segment(Self.mergeFunction))/executions",
-                json: .object(["body": .string(text), "async": .bool(false), "path": .string("/"), "method": .string("POST")]))
-        } catch let error as RemoteError {
-            // Offline or signed out: the push retries as usual. Anything else (function missing, refused): old path.
-            if error == .transient || error == .auth { throw error }
-            return nil
+        guard let text = String(data: body.data(), encoding: .utf8) else { throw RemoteError.permanent("merge-row body") }
+        // Offline, signed out, a refusal or a missing function: classified like any other call (S1-P3: no fallback).
+        let execution = try await http.sendObject(
+            "POST", "/functions/\(AppwriteHTTP.segment(Self.mergeFunction))/executions",
+            json: .object(["body": .string(text), "async": .bool(false), "path": .string("/"), "method": .string("POST")]))
+        if case let .int(status)? = execution["responseStatusCode"], status != 200 {
+            throw RemoteError.classify(status: Int(status), type: nil, message: "merge-row answered \(status)")
         }
-        return Self.mergedRow(execution, id: id)
+        guard let merged = Self.mergedRow(execution, id: id) else { throw RemoteError.permanent("merge-row sent no row") }
+        return merged
     }
 
     /// The merged row of an execution, untrusted: anything but status 200 with `{ ok: true, row: { … } }` is `nil`.

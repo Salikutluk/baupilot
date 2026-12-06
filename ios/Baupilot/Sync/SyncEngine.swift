@@ -247,21 +247,13 @@ actor SyncEngine {
             try await store.delete(op: op)
             return
         }
-        // S2: the server merges; without the function the old path (fetch, merge here, write) stays.
-        if let raw = try await gateway.mergeRow(table: table, id: op.rowId, data: RowCodec.encode(local)),
-           let merged = Self.restricted(RowCodec.decode(table: table, row: raw), table: table) {
-            await observe(merged)
-            try await store.completeUpsert(sent: merged, op: op, basedOn: local)
-            return
+        // S2/S1: the server merges and writes (Function `merge-row`); a refusal throws like any remote failure.
+        let raw = try await gateway.mergeRow(table: table, id: op.rowId, data: RowCodec.encode(local))
+        guard let merged = Self.restricted(RowCodec.decode(table: table, row: raw), table: table) else {
+            throw BadData(reason: "merge-row answered an unreadable row")
         }
-        var sent = local
-        if let raw = try await gateway.getRow(table: table, id: op.rowId),
-           let remote = Self.restricted(RowCodec.decode(table: table, row: raw), table: table) {
-            await observe(remote)
-            sent = try FieldMerge.merge(local, remote)
-        }
-        try await gateway.upsertRow(table: table, id: op.rowId, data: RowCodec.encode(sent))
-        try await store.completeUpsert(sent: sent, op: op, basedOn: local)
+        await observe(merged)
+        try await store.completeUpsert(sent: merged, op: op, basedOn: local)
     }
 
     private func pushUpload(_ gateway: RemoteGateway, _ op: OutboxOp) async throws {
