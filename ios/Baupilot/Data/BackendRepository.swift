@@ -20,6 +20,8 @@ protocol BackendRepository: Sendable {
     func steps() async throws -> [LiveStep]
     /// M9 W2: the stored settings switches by prefs key; none means the fixture's `checked`.
     func preferences() async -> [String: Bool]
+    /// M10 N4: the name and phone saved in „Profil bearbeiten“; `nil` keeps the project owner's (fixture).
+    func savedProfile() async -> SavedProfile?
     /// M9 W9: ids of the documents whose record names a PDF file (imported or synced); none for the fixture.
     func documentFiles() async -> Set<String>
 }
@@ -28,5 +30,18 @@ extension BackendRepository {
     func designNow() async throws -> Date { try await now() }
     func steps() async throws -> [LiveStep] { [] }
     func preferences() async -> [String: Bool] { [:] }
+    func savedProfile() async -> SavedProfile? { nil }
     func documentFiles() async -> Set<String> { [] }
+}
+
+/// M10 N4: what „Profil bearbeiten“ stores on the device (Android: `SavedProfile`).
+struct SavedProfile: Equatable, Sendable {
+    let name: String
+    let phone: String
+
+    /// „Max Mustermann“ → „MM“; one word gives its first letter.
+    static func initials(_ name: String) -> String {
+        let words = name.split(whereSeparator: \.isWhitespace)
+        return (words.prefix(1) + words.dropFirst().suffix(1)).map { String($0.prefix(1)).uppercased() }.joined()
+    }
 }

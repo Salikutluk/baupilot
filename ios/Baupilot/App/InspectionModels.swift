@@ -140,7 +140,8 @@ struct DefectFormModel: Sendable, Equatable {
     let context: String
     let finding: String
     let descriptionLabel: String
-    let description: String
+    /// M10 N5: a template can fill it („Vorlage einsetzen“).
+    var description: String
     let photosLabel: String
     let photoLabels: [String]
     let addPhotoLabel: String

@@ -62,6 +62,12 @@ final class LocalRepository: BackendRepository {
         return out
     }
 
+    /// M10 N4: the profile saved on this device, or `nil` before the first „Sichern“.
+    func savedProfile() async -> SavedProfile? {
+        guard let name = await store.state("profile:name") else { return nil }
+        return SavedProfile(name: name, phone: await store.state("profile:phone") ?? "")
+    }
+
     /// M9 W2: stores one switch on the device (not synced).
     func setPreference(_ key: String, _ on: Bool) async throws {
         guard Self.preferenceKeys.contains(key) else { return }

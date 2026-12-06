@@ -38,6 +38,7 @@ private final class SessionBridgingAuth: AuthGateway {
     func updatePrefs(_ prefs: [String: Bool]) async throws { try await inner.updatePrefs(prefs) }
     func createRecovery(email: String, url: URL) async throws { try await inner.createRecovery(email: email, url: url) }
     func adoptSession() async throws -> AuthUser { remember(try await inner.adoptSession()) }
+    func updateProfile(name: String, phone: String) async throws { try await inner.updateProfile(name: name, phone: phone) }
 
     private func remember(_ user: AuthUser) -> AuthUser {
         session.set(userId: user.id, role: user.role?.rawValue)

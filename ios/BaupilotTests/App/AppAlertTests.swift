@@ -33,6 +33,10 @@ final class AppAlertTests: XCTestCase {
             (.inviteOtherAccount, "Die Einladung gilt für ein anderes Konto. Bitte abmelden und den Link erneut öffnen."),
             (.inviteAccepted, "Sie sind dem Bauvorhaben beigetreten."),
             (.inviteAcceptFailed, "Die Einladung konnte nicht angenommen werden. Der Link ist abgelaufen oder wurde schon benutzt."),
+            (.profileSaved, "Profil gesichert."),
+            (.tradeDeletePhase, "Das Gewerk der aktuellen Bauphase kann nicht gelöscht werden."),
+            (.tradeDeleteForbidden, "Gewerke löschen können Bauherr und Bauleitung."),
+            (.firmSaved, "Firma gesichert."),
         ]
         XCTAssertEqual(Set(expected.map(\.0)), Set(AppAlert.allCases))
         for (alert, text) in expected {
