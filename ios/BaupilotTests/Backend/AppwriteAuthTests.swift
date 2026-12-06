@@ -228,7 +228,9 @@ final class AppwriteAuthTests: XCTestCase {
         XCTAssertEqual(opened.count, 1)
         XCTAssertEqual(opened.first?.url, AppleOAuth.tokenURL(projectId: "proj1"))
         XCTAssertEqual(opened.first?.scheme, "appwrite-callback-proj1")
-        let post = try XCTUnwrap(StubURLProtocol.requests.first)
+        // The first request is the provider check (GET of the OAuth start URL).
+        XCTAssertEqual(StubURLProtocol.requests.first?.url.path, "/v1/account/tokens/oauth2/apple")
+        let post = try XCTUnwrap(StubURLProtocol.requests.first { $0.url.path == "/v1/account/sessions/token" })
         XCTAssertEqual(post.url.absoluteString, "\(base)/account/sessions/token")
         XCTAssertEqual(try WireJSON(data: post.body), .object(["userId": .string("u9"), "secret": .string("tok")]))
         XCTAssertEqual(cookies.load(), cookie)
@@ -251,7 +253,28 @@ final class AppwriteAuthTests: XCTestCase {
         } catch {
             XCTAssertEqual(error as? AuthError, .unknown)
         }
-        XCTAssertTrue(StubURLProtocol.requests.isEmpty, "no session request without a token")
+        XCTAssertTrue(
+            StubURLProtocol.requests.allSatisfy { $0.url.path == "/v1/account/tokens/oauth2/apple" },
+            "no session request without a token")
+    }
+
+    /// A provider switched off on the server (412) is reported before any browser opens.
+    func testAppleLoginWithTheProviderOffSaysSoWithoutABrowser() async {
+        let (auth, _, _) = make { request in
+            request.url.path == "/v1/account/tokens/oauth2/apple"
+                ? .json(#"{"type":"project_provider_disabled"}"#, status: 412) : .json("{}")
+        }
+        let presenter = await StubPresenter(.failure(AuthError.cancelled))
+        do {
+            _ = try await auth.logInWithApple(presenter: presenter)
+            XCTFail("expected a throw")
+        } catch {
+            XCTAssertEqual(error as? AuthError, .providerDisabled)
+        }
+        let opened = await presenter.opened
+        XCTAssertTrue(opened.isEmpty)
+        XCTAssertEqual(AppAlert.login(.providerDisabled)?.text,
+                       "Diese Anmeldung ist noch nicht eingerichtet. Bitte mit E-Mail und Passwort anmelden oder ein Konto erstellen.")
     }
 
     // MARK: - logout

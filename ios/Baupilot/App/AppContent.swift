@@ -11,6 +11,21 @@ struct AppContent: View {
             NoProjectView(navigation: $navigation)
         } else if navigation.isLoggedIn {
             AppShell(navigation: $navigation, data: data)
+        } else if navigation.registering {
+            M10ScreenView(screen: .registrieren, live: actions.live ? M10ProjectsLive() : nil) { action in
+                switch action {
+                case let .register(first, last, email, password):
+                    let actions = actions
+                    let navigation = $navigation
+                    Task {
+                        if await actions.register(firstName: first, lastName: last, email: email, password: password) {
+                            navigation.wrappedValue.logIn()
+                        }
+                    }
+                default:
+                    navigation.registering = false
+                }
+            }
         } else {
             LoginScreen(model: data.login, onAction: login)
         }

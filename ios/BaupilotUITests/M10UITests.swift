@@ -83,6 +83,36 @@ final class M10UITests: XCTestCase {
         expectScreen("screen.m10.konto")
     }
 
+    /// Screen 51: the login link opens „Konto erstellen“. iOS offers a strong password on this sign-up form; the test
+    /// takes it, ticks the privacy box and submits. The probe build has no backend; „Abbrechen“ returns to the login.
+    /// The local checks (name, e-mail, password ≥ 8) are covered by `RootActionsTests`.
+    func testRegistrationWithoutBackendSaysSoAndAbbrechenReturns() {
+        launchProbe(screen: "Login")
+        tap("ph.Login.create")
+        expectScreen("screen.m10.registrieren")
+        for (id, text) in [("register.first", "Erika"), ("register.last", "Muster"), ("register.email", "erika@beispiel.de")] {
+            let field = element(id).firstMatch
+            field.tap()
+            field.typeText(text)
+        }
+        app.secureTextFields["register.password"].tap()
+        let strong = app.buttons["GenerateStrongPasswordButton"]
+        if strong.waitForExistence(timeout: 5) {
+            strong.tap()
+        } else {
+            app.secureTextFields["register.password"].typeText("sicheres-pw-1")
+        }
+        // Return closes the keyboard, which covers the bottom bar.
+        if app.keyboards.count > 0, app.secureTextFields["register.password"].hasFocus {
+            app.secureTextFields["register.password"].typeText("\n")
+        }
+        tap("register.privacy")
+        tap("register.submit")
+        expectAlert("Backend nicht eingerichtet.")
+        tap("m10.cancel")
+        XCTAssertTrue(element("ph.Login.create").waitForExistence(timeout: 10), "back at the login")
+    }
+
     /// I-P2: „Alle“ at Benachrichtigungen and „Hilfe“ beside the title open their pages.
     func testProfileAllAndHelpOpenTheirPages() {
         launchProbe(screen: "Profil")

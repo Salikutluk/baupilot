@@ -207,6 +207,42 @@ final class RootActionsTests: XCTestCase {
         }
     }
 
+    // MARK: - Konto erstellen (screen 51)
+
+    func testRegistrationChecksBeforeTheServerThenSignsIn() async throws {
+        let cases: [(String, String, String, String)] = [
+            ("", "", "a@b.de", "lang-genug", "Bitte einen Namen eingeben."),
+            ("Erika", "Muster", "keine-mail", "lang-genug", "Bitte eine gültige E-Mail-Adresse eingeben."),
+            ("Erika", "Muster", "a@b.de", "kurz", "Das Passwort braucht mindestens 8 Zeichen."),
+        ].map { ($0.0, $0.2, $0.3, $0.4) }
+        for (first, email, password, text) in cases {
+            let h = try await harness()
+            let ok = await h.actions.register(firstName: first, lastName: first.isEmpty ? "" : "Muster", email: email, password: password)
+            XCTAssertFalse(ok, text)
+            XCTAssertEqual(h.actions.alert?.text, text)
+            XCTAssertEqual(h.auth.calls, [])
+        }
+        let h = try await harness()
+        let ok = await h.actions.register(firstName: " Erika ", lastName: "Muster", email: " erika@b.de ", password: "lang-genug")
+        XCTAssertTrue(ok)
+        await h.actions.loginFollowUp?.value
+        XCTAssertEqual(h.auth.calls, ["register erika@b.de Erika Muster"])
+        XCTAssertEqual(h.log.all, ["requeue", "push.register", "sync.start", "sync.request"])
+    }
+
+    func testRegistrationRefusalsShowTheirAlert() async throws {
+        for (error, text) in [
+            (AuthError.emailTaken, "Zu dieser E-Mail gibt es schon ein Konto. Bitte anmelden."),
+            (.invalidRegistration, "Das Konto konnte so nicht angelegt werden. Bitte ein anderes Passwort wählen."),
+            (.notConfigured, "Backend nicht eingerichtet."),
+        ] {
+            let h = try await harness(outcome: .failure(error))
+            let ok = await h.actions.register(firstName: "Erika", lastName: "Muster", email: "erika@b.de", password: "lang-genug")
+            XCTAssertFalse(ok)
+            XCTAssertEqual(h.actions.alert?.text, text)
+        }
+    }
+
     func testAppleLoginUsesTheAppleFlowAndCancellationShowsNoAlert() async throws {
         let h = try await harness()
         let ok = await h.actions.logInWithApple()

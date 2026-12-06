@@ -39,6 +39,10 @@ final class FakeAuth: AuthGateway, @unchecked Sendable {
         try await answer("logInWithApple")
     }
 
+    func register(email: String, password: String, name: String) async throws -> AuthUser {
+        try await answer("register \(email) \(name)")
+    }
+
     func logOut() async {
         lock.withLock { log.append("logOut") }
         shared?.add("auth.logOut")

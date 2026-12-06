@@ -19,6 +19,12 @@ enum AuthError: Error, Equatable, Sendable {
     case notConfigured
     case cancelled
     case unknown
+    /// „Konto erstellen“: an account with this e-mail exists (409).
+    case emailTaken
+    /// „Konto erstellen“: Appwrite rejects the password (400, e.g. a common one) or the e-mail.
+    case invalidRegistration
+    /// Apple/Google sign-in is switched off on the server (412 `project_provider_disabled`).
+    case providerDisabled
 
     /// A response status of a refused login; no status (an unparseable response) is `.unknown`.
     static func from(status: Int?) -> AuthError {
@@ -56,6 +62,8 @@ protocol AuthGateway: Sendable {
     func updateProfile(name: String, phone: String) async throws
     /// M10 A-P2: Appwrite checks `old` and sets `password`; a gateway without a backend refuses.
     func updatePassword(_ password: String, old: String) async throws
+    /// „Konto erstellen“: creates the account, then signs in like `logIn`.
+    func register(email: String, password: String, name: String) async throws -> AuthUser
 }
 
 extension AuthGateway {
@@ -64,6 +72,7 @@ extension AuthGateway {
     func updatePassword(_ password: String, old: String) async throws { throw AuthError.notConfigured }
     func updatePrefs(_ prefs: [String: Bool]) async throws {}
     func createRecovery(email: String, url: URL) async throws { throw AuthError.notConfigured }
+    func register(email: String, password: String, name: String) async throws -> AuthUser { throw AuthError.notConfigured }
 }
 
 /// Where the cached user and role are kept: the `cachedUser` and `cachedRole` keys of the state entity (`StateKey`).

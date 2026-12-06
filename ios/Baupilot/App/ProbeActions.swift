@@ -316,6 +316,12 @@ final class ProbeActions: AppActions {
         return count
     }
 
+    func register(firstName: String, lastName: String, email: String, password: String) async -> Bool {
+        let ok = await inner.register(firstName: firstName, lastName: lastName, email: email, password: password)
+        append("register \(ok ? "ok" : "refused")")
+        return ok
+    }
+
     func requestPasswordReset(email: String) async -> Bool {
         let ok = await inner.requestPasswordReset(email: email)
         append("reset \(ok ? "ok" : "refused")")

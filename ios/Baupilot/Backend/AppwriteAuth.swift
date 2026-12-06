@@ -37,6 +37,24 @@ final class AppwriteAuth: AuthGateway {
         return await finishLogin(userId: userId)
     }
 
+    func register(email: String, password: String, name: String) async throws -> AuthUser {
+        do {
+            _ = try await request(
+                "POST", "/account",
+                json: .object([
+                    "userId": .string("unique()"), "email": .string(email), "password": .string(password), "name": .string(name),
+                ]))
+        } catch let failure as Failure {
+            if failure.offline { throw AuthError.offline }
+            switch failure.status {
+            case 409: throw AuthError.emailTaken
+            case 400: throw AuthError.invalidRegistration
+            default: throw AuthError.from(status: failure.status)
+            }
+        }
+        return try await logIn(email: email, password: password)
+    }
+
     func adoptSession() async throws -> AuthUser {
         let data: Data
         do {
@@ -51,6 +69,10 @@ final class AppwriteAuth: AuthGateway {
 
     func logInWithApple(presenter: OAuthPresenter) async throws -> AuthUser {
         guard let projectId else { throw AuthError.notConfigured }
+        // A provider switched off on the server answers the browser with a JSON error page; ask first and say so.
+        if await providerDisabled(AppleOAuth.tokenURL(projectId: projectId, baseURL: baseURL)) {
+            throw AuthError.providerDisabled
+        }
         let callback: URL
         do {
             callback = try await presenter.authenticate(
@@ -72,6 +94,20 @@ final class AppwriteAuth: AuthGateway {
             body: .object(["userId": .string(token.userId), "secret": .string(token.secret)])
         )
         return await finishLogin(userId: userId)
+    }
+
+    /// The OAuth start URL without following its redirect: 412 (`project_provider_disabled`) means the provider is off.
+    /// Any other answer (the redirect to the provider, or no network) lets the browser flow go ahead and report itself.
+    private func providerDisabled(_ url: URL) async -> Bool {
+        guard let (_, response) = try? await session.data(for: URLRequest(url: url), delegate: NoRedirect()) else { return false }
+        return (response as? HTTPURLResponse)?.statusCode == 412
+    }
+
+    private final class NoRedirect: NSObject, URLSessionTaskDelegate {
+        func urlSession(
+            _ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse,
+            newRequest request: URLRequest
+        ) async -> URLRequest? { nil }
     }
 
     func logOut() async {

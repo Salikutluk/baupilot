@@ -7,6 +7,8 @@ enum M10Screen: String, CaseIterable, Sendable {
     case projektAnlegen, projektWechseln, mitgliedEinladen, profilBearbeiten, konto, benachrichtigungen, datenexport,
          hilfe, vorlagen, behobeneMaengel, anleitung, dokumenteNachGewerk, gewerkMenue, termineBearbeiten,
          firmaHinzufuegen, leerzustand
+    /// Screen 51 (user decision of 06.12.2026): „Konto erstellen“, opened from the login.
+    case registrieren
 
     /// The reference name (design/screens.md).
     var name: String { rawValue.prefix(1).uppercased() + rawValue.dropFirst() }
@@ -20,6 +22,7 @@ enum M10Screen: String, CaseIterable, Sendable {
         .datenexport: "Daten exportieren", .hilfe: "Hilfe", .vorlagen: "Vorlagen", .behobeneMaengel: "Behobene Mängel",
         .anleitung: "Anleitung", .dokumenteNachGewerk: "Nach Gewerk", .gewerkMenue: "Estrich",
         .termineBearbeiten: "Termine", .firmaHinzufuegen: "Firma hinzufügen", .leerzustand: "Bauvorhaben",
+        .registrieren: "Konto erstellen",
     ]
 }
 
@@ -42,6 +45,8 @@ enum M10Action: Equatable {
     case deleteAccount
     case photo(Data)
     case export
+    /// „Konto erstellen“ (live only).
+    case register(first: String, last: String, email: String, password: String)
     case deleteTrade
     case useTemplate(String)
     /// M10 A-P2 (live only): Konto → „Passwort ändern“.
@@ -217,17 +222,27 @@ private struct M10Field: View {
     /// M10 S1 (live): an editable field; `nil` draws the prototype's fixed value.
     var text: Binding<String>?
     var identifier: String?
+    /// „Konto erstellen“: a hidden password, and a 13 `muted` hint below the field.
+    var secure = false
+    var hint: String?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(label).interText(13, .semibold).foregroundStyle(Tokens.muted.color)
             Group {
-                if let text {
+                if let text, secure {
+                    SecureField("", text: text)
+                        .textContentType(.password)
+                        .font(.inter(16, .regular))
+                        .foregroundStyle(Tokens.text.color)
+                        .accessibilityLabel(label)
+                        .accessibilityIdentifier(identifier ?? label)
+                } else if let text {
                     TextField("", text: text)
                         .font(.inter(16, .regular))
                         .foregroundStyle(Tokens.text.color)
                         .autocorrectionDisabled()
-                        .textInputAutocapitalization(identifier == "invite.email" || identifier == "trade.firm.2" ? .never : .sentences)
+                        .textInputAutocapitalization(identifier == "invite.email" || identifier == "trade.firm.2" || identifier == "register.email" ? .never : .sentences)
                         .accessibilityLabel(label)
                         .accessibilityIdentifier(identifier ?? label)
                 } else {
@@ -238,6 +253,7 @@ private struct M10Field: View {
             .frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
             .background(Tokens.surface.color, in: RoundedRectangle(cornerRadius: 12))
             .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.border.color, lineWidth: 1))
+            if let hint { Text(hint).interText(13, .regular).foregroundStyle(Tokens.muted.color) }
         }
         .accessibilityElement(children: text == nil ? .combine : .contain)
     }
@@ -344,6 +360,8 @@ struct M10ScreenView: View {
     @State private var datesSeeded = false
     @State private var pickedPhoto: PhotosPickerItem?
     @State private var pickingPhoto = false
+    @State private var password = ""
+    @State private var agreed = false
 
     private var back: () -> Void { { onAction(.back) } }
 
@@ -692,6 +710,59 @@ struct M10ScreenView: View {
                 }
                 M10Segments(label: "Gewerk", options: M10Copy.firmTrades.map(\.0), selected: 0) { trade = $0 }
                 M10Note(text: "Mit E-Mail-Adresse kann Baupilot Erinnerungen und Auftragsmitteilungen an die Firma senden.", icon: .mail)
+            }
+        case .registrieren:
+            M10Frame(screen: screen) {
+                BackBar.modal(cancel: "Abbrechen", title: "Konto erstellen", confirm: "", onCancel: back, cancelIdentifier: "m10.cancel")
+                Text("Mit Ihrem Konto legen Sie Ihr Bauvorhaben an oder treten einem Bauvorhaben bei, zu dem Sie eingeladen wurden.")
+                    .interText(15, .regular, lineHeight: .factor(1.45), lines: .greedy)
+                    .foregroundStyle(Tokens.muted.color)
+                if live != nil {
+                    M10Field(label: "Vorname", value: "", text: $name, identifier: "register.first")
+                    M10Field(label: "Nachname", value: "", text: $address, identifier: "register.last")
+                    M10Field(label: "E-Mail", value: "", text: $email, identifier: "register.email")
+                    M10Field(label: "Passwort", value: "", text: $password, identifier: "register.password", secure: true, hint: "Mindestens 8 Zeichen")
+                } else {
+                    M10Field(label: "Vorname", value: "Max")
+                    M10Field(label: "Nachname", value: "Mustermann")
+                    M10Field(label: "E-Mail", value: "max@beispiel.de")
+                    M10Field(label: "Passwort", value: "••••••••", hint: "Mindestens 8 Zeichen")
+                }
+                // „Datenschutzerklärung“ is a placeholder link until a privacy URL exists (user decision of 06.12.2026).
+                HStack(alignment: .top, spacing: 12) {
+                    IosCheckbox(isOn: live == nil || agreed, accessibilityLabel: "Datenschutzerklärung") { agreed.toggle() }
+                        .accessibilityIdentifier("register.privacy")
+                    (Text("Ich habe die ") + Text("Datenschutzerklärung").foregroundColor(Tokens.accent.color).font(.inter(15, .semibold))
+                        + Text(" gelesen und stimme ihr zu."))
+                        .interText(15, .regular, lineHeight: .factor(1.4), lines: .greedy)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                // `padding-top: 2px` in the prototype; the four fields above sit about 1.7 pt lower here than in Chrome
+                // (13 pt labels, I-P1), so the row starts at 0 to land where the design draws it.
+                .frame(minHeight: 44, alignment: .top)
+            } bottom: {
+                VStack(spacing: 4) {
+                    Button {
+                        if live != nil, agreed { onAction(.register(first: name, last: address, email: email, password: password)) }
+                    } label: {
+                        Text("Konto erstellen").interText(17, .semibold).foregroundStyle(Tokens.onAccent.color)
+                            .frame(maxWidth: .infinity, minHeight: 50)
+                            .background(Tokens.accent.color, in: RoundedRectangle(cornerRadius: 14))
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("register.submit")
+                    Button(action: back) {
+                        (Text("Schon ein Konto? ").foregroundColor(Tokens.muted.color)
+                            + Text("Anmelden").foregroundColor(Tokens.accent.color).font(.inter(14, .semibold)))
+                            .interText(14, .regular)
+                            .frame(maxWidth: .infinity, minHeight: 44)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("register.login")
+                }
+                .padding(EdgeInsets(top: 12, leading: 20, bottom: 34, trailing: 20))
+                .background(Tokens.bar.color)
+                .overlay(alignment: .top) { Rectangle().fill(Tokens.border.color).frame(height: 1) }
             }
         case .leerzustand:
             M10Frame(screen: screen) {

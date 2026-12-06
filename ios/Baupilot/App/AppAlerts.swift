@@ -48,6 +48,11 @@ enum AppAlert: String, CaseIterable, Sendable {
     case photoInvalid = "Bitte ein JPG- oder PNG-Bild bis 5 MB wählen."
     case photoUploadFailed = "Das Foto ist auf diesem Gerät gesichert, aber noch nicht hochgeladen."
     case exportFailed = "Das ZIP konnte nicht erstellt werden."
+    /// „Konto erstellen“ (Android `RootToasts`).
+    case providerDisabled = "Diese Anmeldung ist noch nicht eingerichtet. Bitte mit E-Mail und Passwort anmelden oder ein Konto erstellen."
+    case registerPasswordShort = "Das Passwort braucht mindestens 8 Zeichen."
+    case emailTaken = "Zu dieser E-Mail gibt es schon ein Konto. Bitte anmelden."
+    case registrationInvalid = "Das Konto konnte so nicht angelegt werden. Bitte ein anderes Passwort wählen."
     case passwordTooShort = "Das neue Passwort braucht mindestens 8 Zeichen."
     case passwordChanged = "Passwort geändert."
     case passwordFailed = "Das Passwort konnte nicht geändert werden. Aktuelles Passwort und Verbindung prüfen."
@@ -63,6 +68,9 @@ enum AppAlert: String, CaseIterable, Sendable {
         case .notConfigured: .loginNotConfigured
         case .unknown: .loginUnknown
         case .cancelled: nil
+        case .emailTaken: .emailTaken
+        case .invalidRegistration: .registrationInvalid
+        case .providerDisabled: .providerDisabled
         }
     }
 }

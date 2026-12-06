@@ -107,3 +107,21 @@ Wie Android M10A-D35…D41.
 |---|---|
 | `xcodebuild test … -only-testing:BaupilotUITests/M10UITests/{testProfileAllAndHelpOpenTheirPages,testProfileRowsOpenProjectsInviteAndExport,testProfileCardOpensEditAndTheNoteOpensAccount}` | 3/3 |
 | `cd scripts && node --test test/` | 151/151 |
+
+## PR · Konto erstellen (Screen 51, iOS)
+
+Wie Android M10A-D42…D48; Entscheidung des Nutzers vom 06.12.2026 („design looks good, implement it“; Apple/Google vorerst nicht verfügbar).
+
+| # | Entscheidung | Begründung |
+|---|---|---|
+| I-D25 | `M10Screen.registrieren` („Konto erstellen“, `IosRegistrieren.dc.html`): Vorname, Nachname, E-Mail, Passwort (`SecureField`, Hinweis „Mindestens 8 Zeichen“), Häkchen zur Datenschutzerklärung, „Konto erstellen“ und „Schon ein Konto? Anmelden“. Geöffnet über `AppNavigation.registering` vom Login aus. | Freigegebener Entwurf. |
+| I-D26 | **Platzhalter-Regel, Ausnahme:** „Bauvorhaben anlegen“ im Login (`ph.Login.create`) öffnet live „Konto erstellen“; mit `NoAppActions` bleibt der Link ohne Aktion. | Wie M10A-D43. |
+| I-D27 | Lokale Prüfung (Name, E-Mail, Passwort ≥ 8), dann `POST /account` und Anmeldung wie beim Login; Hinweise für vergebene E-Mail (409), abgelehntes Passwort (400), fehlendes Backend. Mit Backend folgt der Leerzustand (I-D20). Ohne Häkchen tut die Schaltfläche nichts. | Wie M10A-D44. |
+| I-D28 | Neue Komponente `IosCheckbox` (24er Kasten, Radius 7, angehakt `accent` mit Häkchen `checkW22` in 16, 44er Tippfläche) mit Galerie-Seite `GalleryCheckbox`. | Design-System zuerst. |
+| I-D29 | Golden `Registrieren_{light,dark}.png` gegen die Vorlage: 1,27 % / 1,17 % (Grenze 1,5 %). Die Häkchen-Zeile beginnt ohne die 2 pt `padding-top` des Prototyps, weil die vier Felder darüber hier je etwa 0,4 pt tiefer liegen als in Chrome (I-P1); mit den 2 pt lag die Abweichung bei 1,57 %. | Dokumentierte Prüfung nach M10-D5. |
+| I-D30 | „Mit Apple anmelden“ fragt vor dem Browser die OAuth-Start-URL ab (ohne Weiterleitung); 412 zeigt „Diese Anmeldung ist noch nicht eingerichtet. Bitte mit E-Mail und Passwort anmelden oder ein Konto erstellen.“ statt einer JSON-Fehlerseite. Login und Registrierung mit E-Mail hängen nicht von Apple ab. | Wie M10A-D48. |
+| I-D31 | iOS bietet auf diesem Formular ein starkes Passwort an („Starkes Passwort verwenden?“); das ist Systemverhalten. Der UI-Test übernimmt es; die lokalen Prüfungen decken `RootActionsTests` ab. | Testbarkeit. |
+
+| Befehl | Ergebnis |
+|---|---|
+| `xcodebuild test … -only-testing:BaupilotTests/{M10SnapshotTests,GallerySnapshotTests,LoginActionTests,RootActionsTests,AppwriteAuthTests}` und `BaupilotUITests/M10UITests/testRegistrationWithoutBackendSaysSoAndAbbrechenReturns` (iPhone 16e) | grün |

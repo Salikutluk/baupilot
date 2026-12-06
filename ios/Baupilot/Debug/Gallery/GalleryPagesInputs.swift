@@ -89,3 +89,17 @@ struct FlowRow<Content: View>: View {
     }
 }
 #endif
+
+/// „Konto erstellen“ (screen 51): the checkbox, checked and unchecked.
+struct GalleryCheckboxPage: View {
+    var body: some View {
+        HStack(spacing: 12) {
+            IosCheckbox(isOn: true, accessibilityLabel: "An") {}
+            Text("Ich habe die Datenschutzerklärung gelesen und stimme ihr zu.").interText(15, .regular)
+        }
+        HStack(spacing: 12) {
+            IosCheckbox(isOn: false, accessibilityLabel: "Aus") {}
+            Text("Nicht angehakt").interText(15, .regular)
+        }
+    }
+}

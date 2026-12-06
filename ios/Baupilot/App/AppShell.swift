@@ -412,6 +412,8 @@ struct AppShell: View {
                 Task { await actions.changePhoto(bytes) }
             case .export:
                 Task { await actions.exportProject() }
+            case .register:
+                break
             case .deleteTrade:
                 // The menu sits above the Gewerk; both leave once the trade is gone.
                 Task {

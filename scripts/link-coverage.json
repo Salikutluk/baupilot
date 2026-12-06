@@ -147,7 +147,7 @@
   {"screen": 15, "element": "ph.AbnMaengel.resolved", "platforms": ["ios", "android"], "android": "M10ListsUiTest#resolvedDefectsAndTemplatesFromDefectsView", "note": "M10 N6: \"Behobene Mängel\" opens the resolved defects", "ios": "M10UITests/testTemplatesAndResolvedDefects"}
  ],
  "placeholders": [
-  {"screen": 1, "element": "ph.Login.create", "kind": "button", "ios": "PlaceholderUITests/testPlaceholdersLoginNoAction", "android": "PlaceholderUiTest#placeholdersLoginNoAction", "note": "iOS \"Bauvorhaben anlegen\", Android \"Neues Bauvorhaben anlegen\". Without live actions no action; live it opens \"Konto erstellen\" (screen 51, RegisterUiTest, user decision of 06.12.2026)."},
+  {"screen": 1, "element": "ph.Login.create", "kind": "button", "ios": "PlaceholderUITests/testPlaceholdersLoginNoAction", "android": "PlaceholderUiTest#placeholdersLoginNoAction", "note": "iOS \"Bauvorhaben anlegen\", Android \"Neues Bauvorhaben anlegen\". Without live actions no action; live it opens \"Konto erstellen\" (screen 51; iOS M10UITests/testRegistrationWithoutBackendSaysSoAndAbbrechenReturns, Android RegisterUiTest; user decision of 06.12.2026)."},
   {"screen": 1, "element": "ph.Login.apple", "kind": "button", "ios": "PlaceholderUITests/testPlaceholdersLoginNoAction", "note": "Apple (iOS) / Google (Android) sign-in.", "platforms": ["ios"]},
   {"screen": 2, "element": "ph.Home.alle", "kind": "link", "platforms": ["android"], "android": "AppNavigationUiTest#placeholderLinksHaveNoAction"},
   {"screen": 2, "element": "ph.Home.dokument", "kind": "link", "platforms": ["android"], "android": "AppNavigationUiTest#placeholderLinksHaveNoAction"},

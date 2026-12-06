@@ -109,6 +109,9 @@ enum AppShellRouting {
         switch action {
         case let .submit(email, password): succeeded = await actions.logIn(email: email, password: password)
         case .apple: succeeded = await actions.logInWithApple()
+        case .create:
+            navigation.wrappedValue.registering = true
+            return
         }
         if succeeded { navigation.wrappedValue.logIn() }
     }
