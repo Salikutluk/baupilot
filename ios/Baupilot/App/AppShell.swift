@@ -9,6 +9,8 @@ struct AppShell: View {
     @Environment(\.appActions) private var actions
     /// M9 S3: the number of unsent captures while the sign-out asks whether to discard them.
     @State private var unsent: Int?
+    /// M10 S1: the live content of the project screens, loaded when one opens.
+    @State private var projectsLive = M10ProjectsLive()
 
     init(navigation: Binding<AppNavigation>, data: AppData) {
         _navigation = navigation
@@ -313,7 +315,8 @@ struct AppShell: View {
     /// M10 screens; the trade menu replaces itself with the form it opens, so „Zurück“ returns to the Gewerk.
     @ViewBuilder
     private func m10Destination(_ screen: M10Screen, backLabel: String) -> some View {
-        let view = M10ScreenView(screen: screen) { action in
+        let projectScreen = [.projektAnlegen, .projektWechseln, .mitgliedEinladen].contains(screen)
+        let view = M10ScreenView(screen: screen, live: actions.live && projectScreen ? projectsLive : nil) { action in
             switch action {
             case .back:
                 navigation.pop()
@@ -322,8 +325,17 @@ struct AppShell: View {
                 navigation.open(.m10(target))
             case .signOut:
                 handle(ProfileAction.signOut)
+            case let .createProject(project):
+                Task { if await actions.createProject(project) { navigation.logIn() } }
+            case let .switchProject(id):
+                Task { if await actions.switchProject(id) { navigation.logIn() } }
+            case let .invite(email, role):
+                Task {
+                    if await actions.invite(email: email, role: ProjectRole.allCases[role]) { await loadProjectsLive(screen) }
+                }
             }
         }
+        .task(id: screen) { if actions.live && projectScreen { await loadProjectsLive(screen) } }
         if screen == .gewerkMenue, let model = data.trades["screed"] {
             ZStack {
                 GewerkScreen(model: model, backLabel: backLabel, onBack: { navigation.pop() }, onAction: handle)
@@ -331,6 +343,25 @@ struct AppShell: View {
             }
         } else {
             view
+        }
+    }
+
+    /// M10 S1: the device's projects („Bauvorhaben wechseln“) or the team members from the server („Beteiligte“).
+    private func loadProjectsLive(_ screen: M10Screen) async {
+        switch screen {
+        case .projektWechseln:
+            projectsLive.projects = await actions.loadProjects().map { p in
+                let role = p.role.flatMap(ProjectRole.init(rawValue:))?.label
+                let start = p.constructionStart.isEmpty ? nil : "Baubeginn \(p.constructionStart)"
+                return (p.id, p.title, [role, start].compactMap { $0 }.joined(separator: " · "), p.active)
+            }
+        case .mitgliedEinladen:
+            projectsLive.members = await actions.loadMembers().map { m in
+                let role = m.role?.label ?? ""
+                return (m.name, m.pending ? [role, "eingeladen"].filter { !$0.isEmpty }.joined(separator: " · ") : role, m.pending)
+            }
+        default:
+            break
         }
     }
 

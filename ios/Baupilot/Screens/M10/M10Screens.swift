@@ -26,6 +26,18 @@ enum M10Action: Equatable {
     case back
     case open(M10Screen)
     case signOut
+    /// M10 S1 (live only): „Anlegen“, a project row of „Bauvorhaben wechseln“, „Senden“ (role index of the segments).
+    case createProject(NewProject)
+    case switchProject(String)
+    case invite(email: String, role: Int)
+}
+
+/// M10 S1: the live content of the project screens; `nil` keeps the prototype's content (snapshots).
+struct M10ProjectsLive {
+    /// „Bauvorhaben wechseln“: id, title, subtitle, active.
+    var projects: [(id: String, title: String, sub: String, active: Bool)] = []
+    /// „Beteiligte einladen“: name, subtitle, pending.
+    var members: [(name: String, sub: String, pending: Bool)] = []
 }
 
 // MARK: - parts
@@ -91,6 +103,8 @@ private struct M10Title: View {
 private struct M10Section: View {
     var title: String?
     let rows: [M10Row]
+    /// M10 S1: a tap on row `index` (live project rows); `nil` keeps the rows inert.
+    var onTap: ((Int) -> Void)?
     @State private var toggles: [String: Bool] = [:]
 
     var body: some View {
@@ -98,7 +112,13 @@ private struct M10Section: View {
             if let title { SectionHeader(title, style: .caps(inset: 14)) }
             VStack(spacing: 0) {
                 ForEach(Array(rows.enumerated()), id: \.offset) { index, row in
-                    rowView(row, divider: index > 0)
+                    if let onTap {
+                        Button { onTap(index) } label: { rowView(row, divider: index > 0).contentShape(Rectangle()) }
+                            .buttonStyle(.plain)
+                            .accessibilityIdentifier("projects.row.\(index)")
+                    } else {
+                        rowView(row, divider: index > 0)
+                    }
                 }
             }
             .background(Tokens.surface.color, in: RoundedRectangle(cornerRadius: 16))
@@ -155,17 +175,32 @@ private struct M10Field: View {
     let label: String
     let value: String
     var muted = false
+    /// M10 S1 (live): an editable field; `nil` draws the prototype's fixed value.
+    var text: Binding<String>?
+    var identifier: String?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(label).interText(13, .semibold).foregroundStyle(Tokens.muted.color)
-            Text(value).interText(16, .regular).foregroundStyle((muted ? Tokens.muted : Tokens.text).color)
-                .padding(.horizontal, 14)
-                .frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
-                .background(Tokens.surface.color, in: RoundedRectangle(cornerRadius: 12))
-                .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.border.color, lineWidth: 1))
+            Group {
+                if let text {
+                    TextField("", text: text)
+                        .font(.inter(16, .regular))
+                        .foregroundStyle(Tokens.text.color)
+                        .autocorrectionDisabled()
+                        .textInputAutocapitalization(identifier == "invite.email" ? .never : .sentences)
+                        .accessibilityLabel(label)
+                        .accessibilityIdentifier(identifier ?? label)
+                } else {
+                    Text(value).interText(16, .regular).foregroundStyle((muted ? Tokens.muted : Tokens.text).color)
+                }
+            }
+            .padding(.horizontal, 14)
+            .frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
+            .background(Tokens.surface.color, in: RoundedRectangle(cornerRadius: 12))
+            .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.border.color, lineWidth: 1))
         }
-        .accessibilityElement(children: .combine)
+        .accessibilityElement(children: text == nil ? .combine : .contain)
     }
 }
 
@@ -204,13 +239,15 @@ private struct M10Segments: View {
     let label: String
     let options: [String]
     @State var selected: Int
+    /// M10 S1 (live): reports the chosen index.
+    var onChange: ((Int) -> Void)?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(label).interText(13, .semibold).foregroundStyle(Tokens.muted.color)
             SegmentedControl(
                 segments: options, selection: selected, height: .medium, background: .seg,
-                accessibilityLabel: label, onSelect: { selected = $0 })
+                accessibilityLabel: label, onSelect: { selected = $0; onChange?($0) })
         }
     }
 }
@@ -249,7 +286,16 @@ private struct M10Bar: View {
 
 struct M10ScreenView: View {
     let screen: M10Screen
+    /// M10 S1: live project content and editable forms; `nil` keeps the prototype (snapshots, demo).
+    var live: M10ProjectsLive?
     var onAction: (M10Action) -> Void = { _ in }
+
+    @State private var name = ""
+    @State private var address = ""
+    @State private var start = ""
+    @State private var build = 0
+    @State private var email = ""
+    @State private var role = 2
 
     private var back: () -> Void { { onAction(.back) } }
 
@@ -265,42 +311,83 @@ struct M10ScreenView: View {
         switch screen {
         case .projektAnlegen:
             M10Frame(screen: screen) {
-                modal("Abbrechen", "Bauvorhaben", "Anlegen")
-                M10Field(label: "Name", value: "Einfamilienhaus Musterweg 12")
-                M10Field(label: "Adresse", value: "Musterweg 12, 12345 Musterstadt")
-                M10Field(label: "Baubeginn", value: "März 2026")
-                M10Segments(label: "Bauweise", options: ["Massiv", "Holz", "Fertighaus"], selected: 0)
+                if live != nil {
+                    BackBar.modal(
+                        cancel: "Abbrechen", title: "Bauvorhaben", confirm: "Anlegen", onCancel: back,
+                        onConfirm: {
+                            onAction(.createProject(NewProject(
+                                name: name, address: address, constructionStart: start,
+                                construction: ["Massiv", "Holz", "Fertighaus"][build])))
+                        },
+                        cancelIdentifier: "m10.cancel", confirmIdentifier: "project.new.create")
+                    M10Field(label: "Name", value: "", text: $name, identifier: "project.new.name")
+                    M10Field(label: "Adresse", value: "", text: $address, identifier: "project.new.address")
+                    M10Field(label: "Baubeginn", value: "", text: $start, identifier: "project.new.start")
+                    M10Segments(label: "Bauweise", options: ["Massiv", "Holz", "Fertighaus"], selected: 0) { build = $0 }
+                } else {
+                    modal("Abbrechen", "Bauvorhaben", "Anlegen")
+                    M10Field(label: "Name", value: "Einfamilienhaus Musterweg 12")
+                    M10Field(label: "Adresse", value: "Musterweg 12, 12345 Musterstadt")
+                    M10Field(label: "Baubeginn", value: "März 2026")
+                    M10Segments(label: "Bauweise", options: ["Massiv", "Holz", "Fertighaus"], selected: 0)
+                }
                 M10Note(text: "Sie legen das Bauvorhaben als Bauherr an. Danach laden Sie Bauleitung und Handwerker ein.")
             }
         case .projektWechseln:
             M10Frame(screen: screen) {
                 backBar("Profil")
-                M10Title(text: "Bauvorhaben", sub: "3 Bauvorhaben, eines aktiv")
-                M10Section(title: "Meine Bauvorhaben", rows: [
-                    M10Row(label: "Einfamilienhaus Musterweg 12", sub: "Bauherr · Baubeginn März 2026", icon: .home, check: true, link: false, weight: .semibold),
-                    M10Row(label: "Garage Lindenstraße 4", sub: "Bauherr · Baubeginn Mai 2027", icon: .home, tile: (Tokens.chip.core, Tokens.muted)),
-                    M10Row(label: "Anbau Am Hang 7", sub: "Bauleitung · eingeladen von J. Kraus", icon: .home, tile: (Tokens.chip.core, Tokens.muted)),
-                ])
-                M10Section(title: "Einladungen", rows: [
-                    M10Row(label: "Sanierung Gartenweg 2", sub: "Einladung von P. Hoffmann · als Handwerker", icon: .mail,
-                           tile: (Tokens.iSoft, Tokens.iFg), badge: ("Annehmen", Tokens.aSoft, Tokens.aFg), link: false),
-                ])
+                if let live {
+                    let count = live.projects.count
+                    M10Title(text: "Bauvorhaben", sub: count == 1 ? "1 Bauvorhaben, aktiv" : "\(count) Bauvorhaben, eines aktiv")
+                    M10Section(title: "Meine Bauvorhaben", rows: live.projects.map { p in
+                        p.active
+                            ? M10Row(label: p.title, sub: p.sub, icon: .home, check: true, link: false, weight: .semibold)
+                            : M10Row(label: p.title, sub: p.sub, icon: .home, tile: (Tokens.chip.core, Tokens.muted))
+                    }, onTap: { index in onAction(.switchProject(live.projects[index].id)) })
+                } else {
+                    M10Title(text: "Bauvorhaben", sub: "3 Bauvorhaben, eines aktiv")
+                    M10Section(title: "Meine Bauvorhaben", rows: [
+                        M10Row(label: "Einfamilienhaus Musterweg 12", sub: "Bauherr · Baubeginn März 2026", icon: .home, check: true, link: false, weight: .semibold),
+                        M10Row(label: "Garage Lindenstraße 4", sub: "Bauherr · Baubeginn Mai 2027", icon: .home, tile: (Tokens.chip.core, Tokens.muted)),
+                        M10Row(label: "Anbau Am Hang 7", sub: "Bauleitung · eingeladen von J. Kraus", icon: .home, tile: (Tokens.chip.core, Tokens.muted)),
+                    ])
+                    M10Section(title: "Einladungen", rows: [
+                        M10Row(label: "Sanierung Gartenweg 2", sub: "Einladung von P. Hoffmann · als Handwerker", icon: .mail,
+                               tile: (Tokens.iSoft, Tokens.iFg), badge: ("Annehmen", Tokens.aSoft, Tokens.aFg), link: false),
+                    ])
+                }
             } bottom: {
                 M10Bar(label: "Neues Bauvorhaben anlegen", action: { onAction(.open(.projektAnlegen)) })
             }
         case .mitgliedEinladen:
             M10Frame(screen: screen) {
-                modal("Abbrechen", "Beteiligte einladen", "Senden")
-                M10Field(label: "E-Mail", value: "anna.berger@example.com")
-                M10Segments(label: "Rolle", options: ["Bauherr", "Bauleitung", "Handwerker"], selected: 1)
-                M10Note(text: "Die Einladung kommt per E-Mail. Mit dem Link tritt die Person dem Bauvorhaben bei und sieht nur dessen Daten.", icon: .mail)
-                M10Section(title: "Beteiligte · Musterweg 12", rows: [
-                    M10Row(label: "Max Mustermann (Sie)", sub: "Bauherr", icon: .user, link: false),
-                    M10Row(label: "Julia Kraus", sub: "Bauleitung · Architektin", icon: .user, tile: (Tokens.chip.core, Tokens.muted), link: false),
-                    M10Row(label: "Fensterbau Weber GmbH", sub: "Handwerker · Fenster & Türen", icon: .building, tile: (Tokens.chip.core, Tokens.muted), link: false),
-                    M10Row(label: "Elektro Schmitt", sub: "Handwerker · eingeladen am 02.12.", icon: .mail, tile: (Tokens.chip.core, Tokens.muted),
-                           badge: ("Offen", Tokens.wSoft, Tokens.wFg.core), link: false),
-                ])
+                if let live {
+                    BackBar.modal(
+                        cancel: "Abbrechen", title: "Beteiligte einladen", confirm: "Senden", onCancel: back,
+                        onConfirm: { onAction(.invite(email: email, role: role)) },
+                        cancelIdentifier: "m10.cancel", confirmIdentifier: "invite.send")
+                    M10Field(label: "E-Mail", value: "", text: $email, identifier: "invite.email")
+                    M10Segments(label: "Rolle", options: ["Bauherr", "Bauleitung", "Handwerker"], selected: 2) { role = $0 }
+                    M10Note(text: "Die Einladung kommt per E-Mail. Mit dem Link tritt die Person dem Bauvorhaben bei und sieht nur dessen Daten.", icon: .mail)
+                    if !live.members.isEmpty {
+                        M10Section(title: "Beteiligte", rows: live.members.map { m in
+                            M10Row(label: m.name, sub: m.sub, icon: m.pending ? .mail : .user, tile: (Tokens.chip.core, Tokens.muted),
+                                   badge: m.pending ? ("Offen", Tokens.wSoft, Tokens.wFg.core) : nil, link: false)
+                        })
+                    }
+                } else {
+                    modal("Abbrechen", "Beteiligte einladen", "Senden")
+                    M10Field(label: "E-Mail", value: "anna.berger@example.com")
+                    M10Segments(label: "Rolle", options: ["Bauherr", "Bauleitung", "Handwerker"], selected: 1)
+                    M10Note(text: "Die Einladung kommt per E-Mail. Mit dem Link tritt die Person dem Bauvorhaben bei und sieht nur dessen Daten.", icon: .mail)
+                    M10Section(title: "Beteiligte · Musterweg 12", rows: [
+                        M10Row(label: "Max Mustermann (Sie)", sub: "Bauherr", icon: .user, link: false),
+                        M10Row(label: "Julia Kraus", sub: "Bauleitung · Architektin", icon: .user, tile: (Tokens.chip.core, Tokens.muted), link: false),
+                        M10Row(label: "Fensterbau Weber GmbH", sub: "Handwerker · Fenster & Türen", icon: .building, tile: (Tokens.chip.core, Tokens.muted), link: false),
+                        M10Row(label: "Elektro Schmitt", sub: "Handwerker · eingeladen am 02.12.", icon: .mail, tile: (Tokens.chip.core, Tokens.muted),
+                               badge: ("Offen", Tokens.wSoft, Tokens.wFg.core), link: false),
+                    ])
+                }
             }
         case .profilBearbeiten:
             M10Frame(screen: screen) {

@@ -13,7 +13,7 @@ final class InMemoryCookieStore: SessionCookieStore {
 
 final class AppwriteGatewayTests: XCTestCase {
     private let config = BackendConfig(projectId: "proj1", apnsProviderId: "apns")
-    private let base = "https://fra.cloud.appwrite.io/v1"
+    private let base = "https://api.mybaupilot.app/v1"
     private let cookie = #"{"a_session_proj1":"s3cret"}"#
 
     private func make(
@@ -224,7 +224,7 @@ final class AppwriteGatewayTests: XCTestCase {
         let (http, _, _) = make { _ in .json("{}") }
         let url = http.oauthTokenURL(provider: "apple", success: "baupilot://auth/ok", failure: "baupilot://auth/fail")
         let parts = try XCTUnwrap(URLComponents(url: url, resolvingAgainstBaseURL: false))
-        XCTAssertEqual(parts.host, "fra.cloud.appwrite.io")
+        XCTAssertEqual(parts.host, "api.mybaupilot.app")
         XCTAssertEqual(parts.path, "/v1/account/tokens/oauth2/apple")
         let items = Dictionary(uniqueKeysWithValues: (parts.queryItems ?? []).map { ($0.name, $0.value ?? "") })
         XCTAssertEqual(items["project"], "proj1")
@@ -288,8 +288,8 @@ final class AppwriteGatewayTests: XCTestCase {
         let filePart = try XCTUnwrap(part(named: "file", in: request))
         XCTAssertTrue(filePart.contains(#"filename="p1/photos/ph1.jpg""#))
         XCTAssertTrue(filePart.contains("Content-Type: image/jpeg"))
-        let text = String(decoding: request.body, as: UTF8.self)
-        XCTAssertFalse(text.contains("permissions"))
+        // M10 S1 (fileSecurity): the project team of `p1/…` reads the file.
+        XCTAssertTrue(try XCTUnwrap(part(named: "permissions[]", in: request)).contains(#"read("team:p-p1")"#))
     }
 
     func testLargeUploadGoesInTwoChunks() async throws {

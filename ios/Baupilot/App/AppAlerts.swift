@@ -23,6 +23,17 @@ enum AppAlert: String, CaseIterable, Sendable {
     case downloadFailed = "Die PDF-Datei konnte nicht geladen werden."
     case resetSent = "Wenn es ein Konto zu dieser E-Mail gibt, kommt gleich ein Link zum Zurücksetzen."
     case resetFailed = "Der Link konnte nicht angefordert werden."
+    /// M10 S1: projects and invitations (not in the prototypes; Android `RootToasts`).
+    case projectNameMissing = "Bitte einen Namen eingeben."
+    case projectCreateFailed = "Das Bauvorhaben konnte nicht angelegt werden. Das Anlegen braucht Internet."
+    case projectCreateForbidden = "Nur ein Bauherr kann ein Bauvorhaben anlegen."
+    case inviteEmailInvalid = "Bitte eine gültige E-Mail-Adresse eingeben."
+    case inviteFailed = "Die Einladung konnte nicht gesendet werden. Das Einladen braucht Internet."
+    case inviteForbidden = "Einladen kann nur, wer das Bauvorhaben angelegt hat."
+    case inviteSent = "Die Einladung ist gesendet."
+    case inviteOtherAccount = "Die Einladung gilt für ein anderes Konto. Bitte abmelden und den Link erneut öffnen."
+    case inviteAccepted = "Sie sind dem Bauvorhaben beigetreten."
+    case inviteAcceptFailed = "Die Einladung konnte nicht angenommen werden. Der Link ist abgelaufen oder wurde schon benutzt."
 
     var text: String { rawValue }
 

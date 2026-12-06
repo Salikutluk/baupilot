@@ -25,6 +25,11 @@ struct PullQuery: PullQueryBuilder {
         return queries
     }
 
+    /// M10 S1: every readable projects row (row security leaves only the user's own projects).
+    func projects(limit: Int) -> [String] {
+        [AppwriteQuery.orderAsc(Self.id), AppwriteQuery.limit(limit)]
+    }
+
     /// The member row of `userId` in `projectId` (unique index `projectId, userId`).
     static func member(projectId: String, userId: String) -> [String] {
         [

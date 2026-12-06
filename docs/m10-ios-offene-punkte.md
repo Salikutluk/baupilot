@@ -26,3 +26,28 @@ Laufprotokoll zu `docs/milestones/M10-ios.md` (Stand: Arbeitszweig, noch nicht f
 | `xcodebuild test -scheme Baupilot -destination 'platform=iOS Simulator,name=iPhone 15'` | `BaupilotTests` 908 Tests, davon die 68 bekannten roten `ScreenSnapshotTests` (Operator-Checkliste 2, unverändert), sonst 0 Fehler; `BaupilotUITests` 128/128 |
 | `cd scripts && node --test test/` | 151/151 (Link-Abdeckung mit den iOS-Einträgen) |
 | Neue Tests | `M10SnapshotTests` (hell/dunkel, Designprüfung), `M10UITests` (5) |
+
+## PR · S1 Projekte anlegen, wechseln, einladen (App)
+
+Backend: `docs/m10-s1.md`; Android: `docs/m10-android-offene-punkte.md` M10A-D17…D23 (gleiche Entscheidungen).
+
+### Entscheidungen
+
+| # | Entscheidung | Begründung |
+|---|---|---|
+| I-D3 | Wie Android: neues Bauvorhaben zuerst auf dem Server (Function `projects`), dann auf dem Gerät mit den 11 Standard-Gewerken als Plan (`<projectId>.<tradeId>`), Mitgliedszeile, aktiv. `StateKey.activeProject` wählt das Projekt des Snapshots (`SnapshotAssembler.assemble(active:)`), sonst das erste. | M10A-D17, D18, D20. |
+| I-D4 | Der Sync holt neu sichtbare Projekte über `PullQueryBuilder.projects` (alle lesbaren Projektzeilen) und zieht sie im selben Lauf; offline wird das übersprungen, ein auf dem Gerät gelöschtes Projekt kommt nicht zurück. | M10A-D20. |
+| I-D5 | Einladen über `POST /teams/p-<id>/memberships` (Rolle, E-Mail, `BAUPILOT_APPWRITE_INVITE_URL`); Annehmen über `baupilot://invite?…` (`CFBundleURLTypes`, `onOpenURL`), `PATCH …/status` (setzt die Sitzung), `projects` `joined`, dann `AuthGateway.adoptSession`. Dateien gehen mit `permissions[] = read("team:p-<id>")` hoch. | M10A-D21, D22. |
+| I-D7 | Endpunkt `https://api.mybaupilot.app/v1` (wie Android M10A-D24); Tests und Host-Prüfung (`BackendConfigTests`) folgen. | Entscheidung des Nutzers, 06.12.2026 („switch both apps to api.mybaupilot.app“). |
+| I-D6 | Live-Inhalte (`M10ProjectsLive`): Projektliste mit Rolle und Baubeginn, tippbar; Beteiligte vom Server mit „Offen“; leere, editierbare Felder. Ohne Live-Aktionen (Snapshots, Demo) bleibt der Prototyp. Neue Hinweise in `AppAlert` (Texte wie Android; „Die Einladung ist gesendet.“ ohne Adresse, weil die Hinweise feste Texte sind). | Goldens unverändert. |
+
+### Offene Punkte
+
+- **I-P3:** wie Android A-P7…A-P10 (Fixture-Projekt als Demo, Zeitplan und Texte aus dem Fixture, Endpunkt, Leerzustand von selbst).
+
+### Verifikation (S1)
+
+| Befehl | Ergebnis |
+|---|---|
+| `xcodebuild test -scheme Baupilot -destination 'platform=iOS Simulator,name=iPhone 15'` (auf `main` mit #44 und #46) | `BaupilotTests` 914 Tests, davon nur die 68 bekannten roten `ScreenSnapshotTests` (unverändert); `BaupilotUITests` 128/128 |
+| Neue Tests | `ProjectsTests` (6): Einladungslink, Anlegen, Liste, Wechseln, Vorauswahl, Sync-Entdeckung; `AppwriteGatewayTests` (Dateirecht), `BackendConfigTests` (Endpunkt), `AppAlertTests` (neue Hinweise) |

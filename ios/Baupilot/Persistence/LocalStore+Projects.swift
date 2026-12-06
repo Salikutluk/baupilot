@@ -1,0 +1,135 @@
+import CryptoKit
+import Foundation
+
+extension StateKey {
+    /// M10 N3: the project the screens show; while it is missing (removed, not yet synced) the first project.
+    static let activeProject = "activeProject"
+}
+
+/// M10 N3: one row of „Bauvorhaben wechseln“. `role` is the user's member role id in that project, if known.
+struct ProjectSummary: Equatable, Sendable {
+    let id: String
+    let title: String
+    let constructionStart: String
+    let role: String?
+    let active: Bool
+}
+
+/// M10 N3: the fields of „Bauvorhaben anlegen“. `construction` is one of „Massiv“, „Holz“, „Fertighaus“.
+struct NewProject: Equatable, Sendable {
+    let name: String
+    let address: String
+    let constructionStart: String
+    let construction: String
+}
+
+/// M10 N3/S1: the device side of creating, listing and switching projects. Android: `LocalRepository` (M10A-D17…D20).
+protocol ProjectStoring: Sendable {
+    func summaries(userId: String?) async throws -> [ProjectSummary]
+    func setActive(_ projectId: String) async throws
+    /// An accepted invitation names the project before the sync brings it; it becomes active once it is here.
+    func preselect(_ projectId: String) async throws
+    /// After the server created the project: the project record, the 11 standard trades as a plan and the user's
+    /// member row, all queued; the new project becomes the active one.
+    func create(projectId: String, project: NewProject, userId: String?, role: String?) async throws
+}
+
+struct LocalProjects: ProjectStoring {
+    let store: LocalStore
+    let stamps: StampClock
+    let fixture: Data
+
+    func summaries(userId: String?) async throws -> [ProjectSummary] { try await store.projectSummaries(userId: userId) }
+    func setActive(_ projectId: String) async throws { try await store.setActiveProject(projectId) }
+    func preselect(_ projectId: String) async throws { try await store.setState(StateKey.activeProject, projectId) }
+
+    func create(projectId: String, project: NewProject, userId: String?, role: String?) async throws {
+        guard case let .object(root)? = try? WireJSON(data: fixture), case let .array(trades)? = root["trades"],
+              case let .object(fixtureProject)? = root["project"] else { throw RepositoryError.decoding("fixture") }
+        let plan: [[String: WireJSON]] = trades.compactMap { trade -> [String: WireJSON]? in
+            guard case var .object(fields) = trade else { return nil }
+            fields["scheduleState"] = .string("planned")
+            fields["askNow"] = .bool(false)
+            for key in ["weekLabel", "statusLabel", "detail"] { fields[key] = nil }
+            return fields
+        }.sorted { Self.int($0["phase"]) < Self.int($1["phase"]) }
+        let stamp = await stamps.next()
+        try await store.createProject(
+            projectId: projectId, project: project, trades: plan, fallbackOwner: fixtureProject["owner"],
+            member: userId.flatMap { user in role.map { (user, $0) } }, stamp: stamp)
+    }
+
+    private static func int(_ value: WireJSON?) -> Int64 { if case let .int(v)? = value { v } else { 0 } }
+}
+
+extension LocalStore {
+    func activeProjectId() throws -> String? {
+        let ids = try localProjectIds()
+        if let chosen = state(StateKey.activeProject), ids.contains(chosen) { return chosen }
+        return ids.first
+    }
+
+    func setActiveProject(_ projectId: String) throws {
+        guard try localProjectIds().contains(projectId) else { return }
+        try write {
+            try putStateInTransaction(StateKey.activeProject, projectId)
+            try bumpDataVersionInTransaction()
+        }
+    }
+
+    func projectSummaries(userId: String?) throws -> [ProjectSummary] {
+        let active = try activeProjectId()
+        return try localProjectIds().map { id in
+            let fields = try record(table: .projects, id: id)?.fields ?? [:]
+            func text(_ key: String) -> String? { if case let .string(v)? = fields[key], !v.isEmpty { v } else { nil } }
+            let title = text("name") ?? [text("buildingType"), text("address")].compactMap { $0 }.joined(separator: " ")
+            let role = try records(projectId: id, table: .members).first { member in
+                guard let userId, !member.deleted, case let .string(u)? = member.fields["userId"] else { return false }
+                return u == userId
+            }.flatMap { if case let .string(r)? = $0.fields["role"] { r } else { nil } }
+            return ProjectSummary(
+                id: id, title: title.isEmpty ? id : title, constructionStart: text("constructionStart") ?? "",
+                role: role, active: id == active)
+        }
+    }
+
+    // swiftlint:disable:next function_parameter_count
+    func createProject(
+        projectId: String, project: NewProject, trades: [[String: WireJSON]], fallbackOwner: WireJSON?,
+        member: (userId: String, role: String)?, stamp: FieldStamp
+    ) throws {
+        let owner = try activeProjectId().flatMap { try record(table: .projects, id: $0)?.fields["owner"] } ?? fallbackOwner
+        try write {
+            var fields: [String: WireJSON] = [
+                "id": .string(projectId), "name": .string(project.name), "buildingType": .string(project.name),
+                "address": .string(project.address), "constructionStart": .string(project.constructionStart),
+                "moveIn": .string(""), "construction": .string(project.construction),
+                "phase": .object([
+                    "current": .int(1), "total": .int(Int64(trades.count)),
+                    "tradeId": trades.first?["id"] ?? .string(""), "progressPercent": .int(0),
+                ]),
+                "unreadNotifications": .int(0),
+            ]
+            if let owner { fields["owner"] = owner }
+            try putInTransaction(table: .projects, id: projectId, projectId: projectId, changes: fields, stamp: stamp)
+            try enqueueUpsertInTransaction(table: .projects, rowId: projectId, projectId: projectId)
+            for (index, trade) in trades.enumerated() {
+                guard case let .string(tradeId)? = trade["id"] else { continue }
+                let rowId = "\(projectId).\(tradeId)"
+                try putInTransaction(table: .trades, id: rowId, projectId: projectId, changes: trade, stamp: stamp, sortKey: Int64(index))
+                try enqueueUpsertInTransaction(table: .trades, rowId: rowId, projectId: projectId)
+            }
+            if let member {
+                let digest = SHA256.hash(data: Data("\(projectId)/\(member.userId)".utf8)).map { String(format: "%02x", $0) }.joined()
+                let id = "m_" + String(digest.prefix(32))
+                try putInTransaction(
+                    table: .members, id: id, projectId: projectId,
+                    changes: ["userId": .string(member.userId), "role": .string(member.role)], stamp: stamp)
+                try enqueueUpsertInTransaction(table: .members, rowId: id, projectId: projectId)
+            }
+            try putStateInTransaction(StateKey.known(projectId), "1")
+            try putStateInTransaction(StateKey.activeProject, projectId)
+            try bumpDataVersionInTransaction()
+        }
+    }
+}

@@ -311,7 +311,7 @@ actor LocalStore {
                 fields: entity.fields, deleted: entity.tombstone
             )
         }
-        let result = try SnapshotAssembler.assemble(fixture: fixture, rows: rows)
+        let result = try SnapshotAssembler.assemble(fixture: fixture, rows: rows, active: state(StateKey.activeProject))
         let repository = try MockRepository(data: result.document)
         for (key, reason) in result.skipped where skipped[key] == nil {
             Self.log.warning("Skipping undecodable record \(key, privacy: .public): \(reason, privacy: .public)")

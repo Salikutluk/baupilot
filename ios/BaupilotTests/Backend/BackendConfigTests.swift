@@ -2,8 +2,14 @@ import XCTest
 @testable import Baupilot
 
 final class BackendConfigTests: XCTestCase {
-    func testEndpointIsFrankfurt() {
-        XCTAssertEqual(BackendConfig.endpoint.absoluteString, "https://fra.cloud.appwrite.io/v1")
+    func testEndpointIsTheSelfHostedServer() throws {
+        XCTAssertEqual(BackendConfig.endpoint.absoluteString, "https://api.mybaupilot.app/v1")
+        // The backend is deployed to the same endpoint.
+        let config = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("backend/appwrite/appwrite.config.json")
+        let text = try String(contentsOf: config, encoding: .utf8)
+        XCTAssertTrue(text.contains(#""endpoint": "https://api.mybaupilot.app/v1""#))
     }
 
     func testNoOtherAppwriteHost() throws {
@@ -13,7 +19,7 @@ final class BackendConfigTests: XCTestCase {
             .deletingLastPathComponent()
             .appendingPathComponent("Baupilot")
         let enumerator = try XCTUnwrap(FileManager.default.enumerator(at: sources, includingPropertiesForKeys: nil))
-        let pattern = try NSRegularExpression(pattern: #"[A-Za-z0-9.-]*appwrite\.io"#)
+        let pattern = try NSRegularExpression(pattern: #"[A-Za-z0-9.-]*(appwrite\.io|mybaupilot\.app)"#)
         var hosts = Set<String>()
         var swiftFiles = 0
         for case let file as URL in enumerator where file.pathExtension == "swift" {
@@ -25,7 +31,7 @@ final class BackendConfigTests: XCTestCase {
             }
         }
         XCTAssertGreaterThan(swiftFiles, 0)
-        XCTAssertEqual(hosts, ["fra.cloud.appwrite.io"])
+        XCTAssertEqual(hosts, ["api.mybaupilot.app"])
     }
 
     func testBlankProjectIdIsUnconfigured() {

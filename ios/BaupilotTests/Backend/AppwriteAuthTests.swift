@@ -22,7 +22,7 @@ final class StubPresenter: OAuthPresenter {
 
 final class AppwriteAuthTests: XCTestCase {
     private let config = BackendConfig(projectId: "proj1", apnsProviderId: "apns")
-    private let base = "https://fra.cloud.appwrite.io/v1"
+    private let base = "https://api.mybaupilot.app/v1"
     private let cookie = #"{"a_session_proj1":"s3cret"}"#
 
     private func make(
@@ -186,7 +186,7 @@ final class AppwriteAuthTests: XCTestCase {
     func testOAuthURLCarriesProjectSuccessAndFailure() throws {
         let url = AppleOAuth.tokenURL(projectId: "proj1")
         XCTAssertEqual(url.scheme, "https")
-        XCTAssertEqual(url.host, "fra.cloud.appwrite.io")
+        XCTAssertEqual(url.host, "api.mybaupilot.app")
         XCTAssertEqual(url.path, "/v1/account/tokens/oauth2/apple")
         let items = Dictionary(uniqueKeysWithValues: (URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? []).map { ($0.name, $0.value ?? "") })
         XCTAssertEqual(items["project"], "proj1")

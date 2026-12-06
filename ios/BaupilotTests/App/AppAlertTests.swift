@@ -23,6 +23,16 @@ final class AppAlertTests: XCTestCase {
             (.downloadFailed, "Die PDF-Datei konnte nicht geladen werden."),
             (.resetSent, "Wenn es ein Konto zu dieser E-Mail gibt, kommt gleich ein Link zum Zurücksetzen."),
             (.resetFailed, "Der Link konnte nicht angefordert werden."),
+            (.projectNameMissing, "Bitte einen Namen eingeben."),
+            (.projectCreateFailed, "Das Bauvorhaben konnte nicht angelegt werden. Das Anlegen braucht Internet."),
+            (.projectCreateForbidden, "Nur ein Bauherr kann ein Bauvorhaben anlegen."),
+            (.inviteEmailInvalid, "Bitte eine gültige E-Mail-Adresse eingeben."),
+            (.inviteFailed, "Die Einladung konnte nicht gesendet werden. Das Einladen braucht Internet."),
+            (.inviteForbidden, "Einladen kann nur, wer das Bauvorhaben angelegt hat."),
+            (.inviteSent, "Die Einladung ist gesendet."),
+            (.inviteOtherAccount, "Die Einladung gilt für ein anderes Konto. Bitte abmelden und den Link erneut öffnen."),
+            (.inviteAccepted, "Sie sind dem Bauvorhaben beigetreten."),
+            (.inviteAcceptFailed, "Die Einladung konnte nicht angenommen werden. Der Link ist abgelaufen oder wurde schon benutzt."),
         ]
         XCTAssertEqual(Set(expected.map(\.0)), Set(AppAlert.allCases))
         for (alert, text) in expected {

@@ -2,9 +2,11 @@
 //   BAUPILOT_APPWRITE_PROJECT_ID = <Appwrite project id>
 //   BAUPILOT_APNS_PROVIDER_ID = apns
 //   BAUPILOT_APPWRITE_RESET_URL = https:/$()/<reset page host>/   (M9 W18; "//" starts a comment in xcconfig)
+//   BAUPILOT_APPWRITE_INVITE_URL = https:/$()/<invite page host>/   (M10 S1, backend/appwrite/sites/invite)
 //   DEVELOPMENT_TEAM = <team id>
 BAUPILOT_APPWRITE_PROJECT_ID =
 BAUPILOT_APNS_PROVIDER_ID =
 BAUPILOT_APPWRITE_RESET_URL =
+BAUPILOT_APPWRITE_INVITE_URL =
 
 #include? "Local.xcconfig"
