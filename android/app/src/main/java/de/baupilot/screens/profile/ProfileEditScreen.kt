@@ -38,21 +38,31 @@ import de.baupilot.screens.ScreenCopy
 /**
  * M10 N4 „Profil bearbeiten“ (AndProfilBearbeiten.dc.html): close bar with „Sichern“, the 96 avatar with „Foto ändern“,
  * the outlined fields (first and last name split from the profile name) and the read-only e-mail with its note.
- * Saving and the photo are not wired yet (offene Punkte M10).
+ * „Sichern“ stores name and phone (M10A-D25); the photo is not wired yet (A-P2).
  */
 @Composable
-fun ProfileEditScreen(model: ProfileModel, onClose: () -> Unit = {}, onAccount: (() -> Unit)? = null) {
+fun ProfileEditScreen(
+    model: ProfileModel,
+    onClose: () -> Unit = {},
+    onAccount: (() -> Unit)? = null,
+    onSave: ((firstName: String, lastName: String, phone: String) -> Unit)? = null,
+) {
     val parts = model.name.split(' ', limit = 2)
     var first by rememberSaveable { mutableStateOf(parts.first()) }
     var last by rememberSaveable { mutableStateOf(parts.getOrElse(1) { "" }) }
-    var phone by rememberSaveable { mutableStateOf(ScreenCopy.ProfilBearbeiten.PHONE_VALUE) }
+    var phone by rememberSaveable { mutableStateOf(model.phone) }
     Box(Modifier.fillMaxSize().background(Tokens.bg.color()).testTag("screen.profile.edit")) {
         Column(Modifier.fillMaxSize()) {
             BaupilotTopAppBar(
                 title = ScreenCopy.ProfilBearbeiten.TITLE,
                 padding = BarPadding.Modal,
                 navigation = Nav.Close(onClick = onClose),
-                actions = listOf(Action.Text(ScreenCopy.ProfilBearbeiten.SAVE, testTag = "profile.edit.save")),
+                actions = listOf(
+                    Action.Text(
+                        ScreenCopy.ProfilBearbeiten.SAVE, testTag = "profile.edit.save",
+                        onClick = onSave?.let { save -> { save(first, last, phone) } },
+                    ),
+                ),
             )
             Column(
                 Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 8.dp),

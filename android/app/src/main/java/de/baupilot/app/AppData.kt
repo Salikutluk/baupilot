@@ -117,6 +117,8 @@ data class ProfileModel(
     val initials: String,
     val name: String,
     val email: String,
+    /** M10 N4: the saved phone; the prototype's sample until the user saves one. */
+    val phone: String = de.baupilot.screens.ScreenCopy.ProfilBearbeiten.PHONE_VALUE,
     val groups: List<ProfileGroup>,
     val tabs: List<TabText>,
 )
@@ -414,10 +416,12 @@ data class AppData(
             )
             val preferences = repository.preferences()
             var toggleIndex = 0
+            val saved = repository.profile()
             val profile = ProfileModel(
-                initials = project.owner.initials,
-                name = project.owner.name,
+                initials = saved?.let { initialsOf(it.name) } ?: project.owner.initials,
+                name = saved?.name ?: project.owner.name,
                 email = project.owner.email,
+                phone = saved?.phone ?: ScreenCopy.ProfilBearbeiten.PHONE_VALUE,
                 groups = profilText.groups.map { group ->
                     ProfileGroup(
                         group.title,
@@ -1626,3 +1630,9 @@ data class AppData(
         }
     }
 }
+
+/** M10 N4: „Max Mustermann“ → „MM“; one word gives its first letter. */
+internal fun initialsOf(name: String): String =
+    name.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }.let { words ->
+        (words.take(1) + words.drop(1).takeLast(1)).joinToString("") { it.take(1).uppercase() }
+    }

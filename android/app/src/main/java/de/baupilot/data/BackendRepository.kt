@@ -30,6 +30,12 @@ interface BackendRepository {
     /** W2: the stored settings switches by prefs key; none means the fixture's `checked`. */
     suspend fun preferences(): Map<String, Boolean> = emptyMap()
 
+    /** M10 N4: the name and phone the user saved in „Profil bearbeiten“; `null` keeps the project owner's (fixture). */
+    suspend fun profile(): SavedProfile? = null
+
     /** W9: ids of the documents whose record names a PDF file (imported or synced); none for the fixture. */
     suspend fun documentFiles(): Set<String> = emptySet()
 }
+
+/** M10 N4: what „Profil bearbeiten“ stores on the device. */
+data class SavedProfile(val name: String, val phone: String)

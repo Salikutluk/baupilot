@@ -65,11 +65,15 @@ private fun Sub(text: String) {
 }
 
 @Composable
-private fun ListRow(title: String, sub: String?, leading: Leading? = null, trailing: Trailing? = null, tag: String? = null) {
+private fun ListRow(
+    title: String, sub: String?, leading: Leading? = null, trailing: Trailing? = null, tag: String? = null,
+    onClick: (() -> Unit)? = null,
+) {
     BaupilotListItem(
         title = title, subtitle = sub, leading = leading, trailing = trailing,
         minHeight = ListItemHeight.H40, subtitleLineHeight = M10_SUB_LINE_HEIGHT,
         modifier = Modifier.padding(vertical = 8.dp).then(if (tag != null) Modifier.testTag(tag) else Modifier),
+        onClick = onClick,
     )
 }
 
@@ -79,7 +83,7 @@ private fun BackBar(title: String, onBack: () -> Unit) =
 
 /** M10 N5 „Vorlagen“ (AndVorlagen.dc.html): search, the defect texts and the add button. */
 @Composable
-fun TemplatesScreen(onBack: () -> Unit = {}) {
+fun TemplatesScreen(onBack: () -> Unit = {}, onUse: ((text: String) -> Unit)? = null) {
     var query by rememberSaveable { mutableStateOf("") }
     Box(Modifier.fillMaxSize()) {
         Frame("screen.templates") {
@@ -93,7 +97,10 @@ fun TemplatesScreen(onBack: () -> Unit = {}) {
                     SectionHeader(Copy.TEMPLATES_SECTION, SectionHeaderStyle.Settings)
                     Copy.TEMPLATE_ROWS
                         .filter { (t, s) -> query.isBlank() || t.contains(query, true) || s.contains(query, true) }
-                        .forEachIndexed { index, (title, text) -> Divided(index > 0) { ListRow(title, text) } }
+                        .forEachIndexed { index, (title, text) ->
+                            // M10 N5: a tap puts the text into a new defect (live only).
+                            Divided(index > 0) { ListRow(title, text, tag = "templates.row.$index", onClick = onUse?.let { use -> { use(text) } }) }
+                        }
                 }
             }
         }
@@ -177,7 +184,7 @@ fun DocumentsByTradeScreen(onBack: () -> Unit = {}) {
 
 /** M10 N9: the overflow menu of a trade (AndGewerkMenue.dc.html), drawn over the Gewerk screen. */
 @Composable
-fun TradeMenu(onDates: () -> Unit, onFirm: () -> Unit, onDismiss: () -> Unit) {
+fun TradeMenu(onDates: () -> Unit, onFirm: () -> Unit, onDismiss: () -> Unit, onDelete: (() -> Unit)? = null) {
     Box(Modifier.fillMaxSize().background(Tokens.scrim.color()).clickable(onClick = onDismiss).testTag("trade.menu")) {
         Column(
             Modifier.align(Alignment.TopEnd).padding(top = 88.dp, end = 12.dp).width(240.dp)
@@ -187,7 +194,7 @@ fun TradeMenu(onDates: () -> Unit, onFirm: () -> Unit, onDismiss: () -> Unit) {
         ) {
             MenuItem(Copy.MENU_DATES, BaupilotIcon.Calendar, Tokens.text, "trade.menu.dates", onDates)
             MenuItem(Copy.MENU_FIRM, BaupilotIcon.Building, Tokens.text, "trade.menu.firm", onFirm)
-            MenuItem(Copy.MENU_DELETE, BaupilotIcon.Trash, Tokens.error, "trade.menu.delete", null)
+            MenuItem(Copy.MENU_DELETE, BaupilotIcon.Trash, Tokens.error, "trade.menu.delete", onDelete)
         }
     }
 }
@@ -233,13 +240,20 @@ fun TradeDatesScreen(onClose: () -> Unit = {}) {
 
 /** M10 N9 „Firma hinzufügen“ (AndFirmaHinzufuegen.dc.html). */
 @Composable
-fun TradeFirmScreen(onClose: () -> Unit = {}) {
-    val values = remember { mutableStateListOf(*Copy.FIRM_FIELDS.map { it.second }.toTypedArray()) }
+fun TradeFirmScreen(
+    onClose: () -> Unit = {},
+    onSave: ((name: String, email: String, phone: String) -> Unit)? = null,
+    sample: Boolean = true,
+) {
+    // Live forms start empty; the prototype's sample stays for snapshots.
+    val values = remember { mutableStateListOf(*Copy.FIRM_FIELDS.map { if (sample) it.second else "" }.toTypedArray()) }
     var trade by rememberSaveable { mutableIntStateOf(0) }
     Frame("screen.trade.firm") {
         BaupilotTopAppBar(
             title = Copy.FIRM_TITLE, padding = BarPadding.Modal, navigation = Nav.Close(onClick = onClose),
-            actions = listOf(Action.Text(Copy.SAVE, testTag = "trade.firm.save")),
+            actions = listOf(
+                Action.Text(Copy.SAVE, testTag = "trade.firm.save", onClick = onSave?.let { save -> { save(values[0], values[2], values[3]) } }),
+            ),
         )
         Body(Modifier.weight(1f)) {
             Copy.FIRM_FIELDS.forEachIndexed { index, (label, _) -> Field(label, values[index], { values[index] = it }, "trade.firm.$index") }
