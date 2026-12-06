@@ -57,6 +57,8 @@ fun ProfileScreen(
     onSignOut: () -> Unit = {},
     onToggle: (key: String, on: Boolean) -> Unit = { _, _ -> },
     onEdit: (() -> Unit)? = null,
+    onProject: (() -> Unit)? = null,
+    onMembers: (() -> Unit)? = null,
 ) {
     // Keyed by the flat row index; starts from the fixture's `checked` value and survives tab switches and
     // activity recreation (M1).
@@ -110,7 +112,13 @@ fun ProfileScreen(
                                 },
                                 minHeight = ListItemHeight.H56,
                                 titleColor = if (signOut) Tokens.error else Tokens.text,
-                                onClick = if (position == SIGN_OUT_ROW) onSignOut else null,
+                                // M10 N3: the project row switches the project, "Beteiligte" invites.
+                                onClick = when (position) {
+                                    SIGN_OUT_ROW -> onSignOut
+                                    0 -> onProject
+                                    1 -> onMembers
+                                    else -> null
+                                },
                                 modifier = if (row.isToggle) Modifier else Modifier.testTag("ph.Profil.row.$position"),
                             )
                         }

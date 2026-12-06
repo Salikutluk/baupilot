@@ -1,0 +1,241 @@
+package de.baupilot.screens.projects
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import de.baupilot.designsystem.BaupilotIcon
+import de.baupilot.designsystem.BaupilotText
+import de.baupilot.designsystem.Icon
+import de.baupilot.designsystem.Tokens
+import de.baupilot.designsystem.components.Action
+import de.baupilot.designsystem.components.BarPadding
+import de.baupilot.designsystem.components.BaupilotListItem
+import de.baupilot.designsystem.components.BaupilotOutlinedTextField
+import de.baupilot.designsystem.components.BaupilotTopAppBar
+import de.baupilot.designsystem.components.BottomActionBar
+import de.baupilot.designsystem.components.ButtonSize
+import de.baupilot.designsystem.components.FilledButton
+import de.baupilot.designsystem.components.FilledContainer
+import de.baupilot.designsystem.components.FilterChip
+import de.baupilot.designsystem.components.InfoCallout
+import de.baupilot.designsystem.components.Leading
+import de.baupilot.designsystem.components.ListItemHeight
+import de.baupilot.designsystem.components.Nav
+import de.baupilot.designsystem.components.SectionHeader
+import de.baupilot.designsystem.components.SectionHeaderStyle
+import de.baupilot.designsystem.components.StatusChip
+import de.baupilot.designsystem.components.StatusChipColors
+import de.baupilot.designsystem.components.StatusChipSize
+import de.baupilot.designsystem.components.TextButton
+import de.baupilot.designsystem.components.TextButtonSize
+import de.baupilot.designsystem.components.Trailing
+import de.baupilot.screens.ScreenCopy.Projekte as Copy
+import de.baupilot.screens.profile.M10_SUB_LINE_HEIGHT
+
+/**
+ * M10 N3 „Bauvorhaben anlegen“ (AndProjektAnlegen.dc.html): close bar, the three outlined fields, the Bauweise chips,
+ * the note and „Bauvorhaben anlegen“. Creating the project needs the per-project teams of S1 (offener Punkt).
+ */
+@Composable
+fun ProjectCreateScreen(onClose: () -> Unit = {}, onCreate: (() -> Unit)? = null) {
+    var name by rememberSaveable { mutableStateOf(Copy.NAME_VALUE) }
+    var address by rememberSaveable { mutableStateOf(Copy.ADDRESS_VALUE) }
+    var start by rememberSaveable { mutableStateOf(Copy.START_VALUE) }
+    var build by rememberSaveable { mutableIntStateOf(0) }
+    Frame("screen.project.new") {
+        BaupilotTopAppBar(title = Copy.CREATE_TITLE, padding = BarPadding.Modal, navigation = Nav.Close(onClick = onClose))
+        Body(Modifier.weight(1f)) {
+            Field(Copy.NAME, name, { name = it }, "project.new.name")
+            Field(Copy.ADDRESS, address, { address = it }, "project.new.address")
+            Field(Copy.START, start, { start = it }, "project.new.start")
+            Chips(Copy.BUILD, Copy.BUILD_OPTIONS, build) { build = it }
+            Note(Copy.CREATE_NOTE, BaupilotIcon.Info)
+        }
+        Bar(Copy.CREATE_TITLE, "project.new.create", onCreate)
+    }
+}
+
+/** M10 N3 „Bauvorhaben wechseln“ (AndProjektWechseln.dc.html): own projects (active one ticked) and invitations. */
+@Composable
+fun ProjectsScreen(onBack: () -> Unit = {}, onNew: (() -> Unit)? = null) {
+    Frame("screen.projects") {
+        BaupilotTopAppBar(title = Copy.LIST_TITLE, padding = BarPadding.Nav, navigation = Nav.Back(onClick = onBack))
+        Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())) {
+            Column(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+                SectionHeader(Copy.MINE, SectionHeaderStyle.Settings)
+                Copy.PROJECTS.forEachIndexed { index, (title, sub) ->
+                    Divided(index > 0) {
+                        BaupilotListItem(
+                            title = title, subtitle = sub, leading = Leading.Icon(BaupilotIcon.Home),
+                            trailing = if (index == 0) Trailing.Switch { Icon(BaupilotIcon.CheckW22, 24.dp, Tokens.primary.color()) } else null,
+                            minHeight = ListItemHeight.H40,
+                subtitleLineHeight = M10_SUB_LINE_HEIGHT,
+                            modifier = Modifier.padding(vertical = 8.dp).testTag("projects.row.$index"),
+                        )
+                    }
+                }
+            }
+            Column(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+                SectionHeader(Copy.INVITES, SectionHeaderStyle.Settings)
+                BaupilotListItem(
+                    title = Copy.INVITE_PROJECT, subtitle = Copy.INVITE_SUB, leading = Leading.Icon(BaupilotIcon.Mail),
+                    trailing = Trailing.Switch { StatusChip(Copy.ACCEPT, StatusChipColors.Running, StatusChipSize.Auto) },
+                    minHeight = ListItemHeight.H40,
+                subtitleLineHeight = M10_SUB_LINE_HEIGHT,
+                    modifier = Modifier.padding(vertical = 8.dp),
+                )
+            }
+        }
+        Bar(Copy.NEW, "projects.new", onNew)
+    }
+}
+
+/** M10 N3 „Beteiligte einladen“ (AndMitgliedEinladen.dc.html): e-mail, role chips, note and the members. */
+@Composable
+fun InviteScreen(onClose: () -> Unit = {}) {
+    var email by rememberSaveable { mutableStateOf(Copy.EMAIL_VALUE) }
+    var role by rememberSaveable { mutableIntStateOf(1) }
+    Frame("screen.project.invite") {
+        BaupilotTopAppBar(
+            title = Copy.INVITE_TITLE, padding = BarPadding.Modal, navigation = Nav.Close(onClick = onClose),
+            actions = listOf(Action.Text(Copy.SEND, testTag = "invite.send")),
+        )
+        Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())) {
+            Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                Field(Copy.EMAIL, email, { email = it }, "invite.email")
+                Chips(Copy.ROLE, Copy.ROLES, role) { role = it }
+                Note(Copy.INVITE_NOTE, BaupilotIcon.Mail)
+            }
+            Column(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+                SectionHeader(Copy.MEMBERS, SectionHeaderStyle.Settings)
+                Copy.MEMBER_ROWS.forEachIndexed { index, (title, sub, icon) ->
+                    BaupilotListItem(
+                        title = title, subtitle = sub, leading = Leading.Icon(icon),
+                        trailing = if (index == Copy.MEMBER_ROWS.lastIndex) {
+                            Trailing.Switch { StatusChip(Copy.PENDING, StatusChipColors.Warn(), StatusChipSize.Auto) }
+                        } else {
+                            null
+                        },
+                        minHeight = ListItemHeight.H40,
+                subtitleLineHeight = M10_SUB_LINE_HEIGHT,
+                        modifier = Modifier.padding(vertical = 8.dp),
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** S4 (R26): no project yet (AndLeerzustand.dc.html). */
+@Composable
+fun EmptyStateScreen(onCreate: (() -> Unit)? = null, onSignOut: (() -> Unit)? = null) {
+    Frame("screen.empty") {
+        Column(
+            Modifier.weight(1f).fillMaxWidth().padding(start = 32.dp, end = 32.dp, top = 200.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            Box(Modifier.size(96.dp).background(Tokens.primaryContainer.color(), CircleShape), contentAlignment = Alignment.Center) {
+                Icon(BaupilotIcon.House, 48.dp, Tokens.onPrimaryContainer.color())
+            }
+            BaupilotText(text = Copy.EMPTY_TITLE, size = 24.sp, color = Tokens.text, textAlign = TextAlign.Center)
+            BaupilotText(text = Copy.EMPTY_TEXT, size = 16.sp, color = Tokens.muted, lineHeight = 24.sp, textAlign = TextAlign.Center)
+        }
+        Column(
+            Modifier.fillMaxWidth().background(Tokens.surfaceContainer.color()).padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            FilledButton(
+                Copy.CREATE_TITLE, ButtonSize.Regular, FilledContainer.Primary,
+                Modifier.fillMaxWidth().testTag("empty.create"), onClick = onCreate,
+            )
+            TextButton(Copy.SIGN_OUT, size = TextButtonSize.Compact40, onClick = onSignOut, modifier = Modifier.fillMaxWidth().testTag("empty.signout"))
+        }
+    }
+}
+
+@Composable
+private fun Frame(tag: String, content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
+    Box(Modifier.fillMaxSize().background(Tokens.bg.color()).testTag(tag)) {
+        Column(Modifier.fillMaxSize(), content = content)
+    }
+}
+
+@Composable
+private fun Body(modifier: Modifier, content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
+    Column(
+        modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+        content = content,
+    )
+}
+
+/** A row with the prototype's 1 `divider` top border when [line] is set. */
+@Composable
+private fun Divided(line: Boolean, content: @Composable () -> Unit) {
+    Column(Modifier.fillMaxWidth()) {
+        if (line) Box(Modifier.fillMaxWidth().height(1.dp).background(Tokens.divider.color()))
+        content()
+    }
+}
+
+@Composable
+private fun Field(label: String, value: String, onChange: (String) -> Unit, tag: String) {
+    BaupilotOutlinedTextField(
+        label = label, value = value, onValueChange = onChange, placeholder = "",
+        modifier = Modifier.fillMaxWidth().padding(top = 8.dp), fieldModifier = Modifier.testTag(tag),
+    )
+}
+
+@Composable
+private fun Chips(label: String, options: List<String>, selected: Int, onSelect: (Int) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        // `line-height: normal` of a 14 px Roboto label in the prototype (16.4).
+        BaupilotText(text = label, size = 14.sp, weight = 500, color = Tokens.muted, lineHeight = 16.4.sp)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            options.forEachIndexed { index, option ->
+                FilterChip(
+                    label = option, selected = index == selected, showCheck = index == selected,
+                    onClick = { onSelect(index) }, unselectedTextColor = Tokens.text, selectedTextColor = Tokens.text,
+                    // M10 prototypes: an 18 tick (stroke 2.2) and padding 0 12 on the selected chip.
+                    checkIcon = BaupilotIcon.CheckW22, checkSize = 18.dp, checkPadding = PaddingValues(horizontal = 12.dp),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun Note(text: String, icon: BaupilotIcon) {
+    InfoCallout(text = text, icon = icon, container = Tokens.infoBg, content = Tokens.infoFg, contentPadding = PaddingValues(16.dp))
+}
+
+@Composable
+private fun Bar(label: String, tag: String, onClick: (() -> Unit)?) {
+    BottomActionBar {
+        FilledButton(label, ButtonSize.Regular, FilledContainer.Primary, Modifier.weight(1f).testTag(tag), onClick = onClick)
+    }
+}
