@@ -83,7 +83,12 @@ struct ProfileScreen: View {
 
     private func section(_ group: ProfileModel.Group, index groupIndex: Int) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            SectionHeader(group.title, style: .caps)
+            // M10 I-P2: „Alle“ at Benachrichtigungen opens Benachrichtigungen (Android M10A-D29).
+            SectionHeader(group.title, style: group.link.map { link in
+                .caps(inset: 14, link: .init(
+                    title: link, size: 13, action: onM10.map { open in { open(.benachrichtigungen) } },
+                    identifier: "profile.notifications.all"))
+            } ?? .caps)
             Card(style: .standard, padding: EdgeInsets()) {
                 VStack(spacing: 0) {
                     ForEach(Array(group.rows.enumerated()), id: \.offset) { index, row in
@@ -105,7 +110,13 @@ struct ProfileScreen: View {
 
     var body: some View {
         ScreenScaffold(kind: .tabRoot, sectionSpacing: .loose) {
+            // M10 I-P2: „Hilfe“ beside the title (margin -12 in the prototype: the 44 pt hit area leaves the row height).
             LargeTitleHeader(title: ScreenCopy.Profil.title)
+                .overlay(alignment: .trailing) {
+                    LargeTitleHeader.TrailingView(
+                        trailing: .link(text: ScreenCopy.Profil.help, action: onM10.map { open in { open(.hilfe) } }),
+                        identifier: "profile.help")
+                }
             profileCard
             ForEach(Array(model.groups.enumerated()), id: \.offset) { index, group in
                 section(group, index: index)

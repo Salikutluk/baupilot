@@ -93,3 +93,17 @@ Wie Android M10A-D35…D41.
 | Befehl | Ergebnis |
 |---|---|
 | `xcodebuild test … -only-testing:BaupilotTests/{M10DataTests,M10WritesTests,M10OpenPointsTests,CaptureRepositoryTests,ProjectsTests}` (iPhone 16e) | `TEST SUCCEEDED`: 62 Tests, 0 Fehler; neu `M10DataTests` (8) |
+
+## I-P2 Einstiege Benachrichtigungen und Hilfe (Entscheidung 5, Variante A)
+
+| # | Entscheidung | Begründung |
+|---|---|---|
+| I-D23 | iOS-Profil: die Gruppe „Benachrichtigungen“ bekommt rechts den Link „Alle“ (13 pt, öffnet Benachrichtigungen), neben dem Titel „Profil“ steht der Link „Hilfe“ (15 pt, öffnet Hilfe). Beide haben 44-pt-Tippbereiche ohne die Zeilen zu erhöhen (`margin: -14px 0` bzw. `-12px 0` im Prototyp). Prototyp `IosProfil.dc.html` und Fixture (`link` der Gruppe) angepasst; `design-v1.sha256` und Icon-Quellen nachgeführt. | Entscheidung des Nutzers vom 06.12.2026 („5. Yes“), Variante A wie Android M10A-D29 (Koordinator). |
+| I-D24 | Die Vorlagen `design/reference/ios/Profil_light.png` und `Profil_dark.png` bleiben unverändert. Messung: App vorher gegen nachher 0,092 % Pixel (hell und dunkel, nur die beiden Links); Übereinstimmung mit der Vorlage vorher 98,41/98,33 %, nachher 98,32/98,24 % (der lokale Profil-Snapshot gehört zu den 68 bekannten roten, unverändert). | Wie M10A-D30 („keep the old Profil reference“). |
+
+- ~~**I-P2**~~ – erledigt (I-D23).
+
+| Befehl | Ergebnis |
+|---|---|
+| `xcodebuild test … -only-testing:BaupilotUITests/M10UITests/{testProfileAllAndHelpOpenTheirPages,testProfileRowsOpenProjectsInviteAndExport,testProfileCardOpensEditAndTheNoteOpensAccount}` | 3/3 |
+| `cd scripts && node --test test/` | 151/151 |

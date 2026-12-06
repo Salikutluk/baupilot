@@ -2630,6 +2630,7 @@
           },
           {
             "title": "Benachrichtigungen",
+            "link": "Alle",
             "rows": [
               {
                 "label": "Fristen & Termine",

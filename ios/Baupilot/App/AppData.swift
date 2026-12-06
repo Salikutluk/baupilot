@@ -104,6 +104,8 @@ struct ProfileModel: Sendable {
     struct Group: Sendable {
         let title: String
         let rows: [Row]
+        /// M10 I-P2: the header link („Alle“ at Benachrichtigungen).
+        var link: String?
     }
 
     let initials: String
@@ -505,7 +507,8 @@ struct AppData: Sendable {
                             return ProfileModel.Row(
                                 label: $0.label, value: chosen ?? $0.value, isLink: $0.isLink,
                                 isToggle: $0.isToggle, checked: key.flatMap { preferences[$0] } ?? $0.checked, prefKey: key)
-                        })
+                        },
+                        link: group.link)
                 },
                 tabs: try tabItems(profilText.tabs, in: "Profil"),
                 phone: saved?.phone ?? "+49 170 1234567",
