@@ -1,6 +1,6 @@
 # Screen-Inventar Baupilot
 
-50 Screens je Plattform (34 aus dem Design-Canvas, 16 neu in M10), je hell + dunkel = 200 Referenzbilder (1170 × 2532 px, 390 × 844 @3x).
+51 Screens je Plattform (34 aus dem Design-Canvas, 16 neu in M10, „Konto erstellen“ nach M10 am 06.12.2026), je hell + dunkel = 204 Referenzbilder (1170 × 2532 px, 390 × 844 @3x).
 
 | Nr. | Screen | iOS-Quelle | Android-Quelle | Referenz | Route | Milestone |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -54,6 +54,7 @@
 | 48 | Termine bearbeiten | prototype/IosTermineBearbeiten.dc.html | prototype/AndTermineBearbeiten.dc.html | reference/{ios,android}/TermineBearbeiten_{light,dark}.png | `trade/{id}/dates` | M10 |
 | 49 | Firma hinzufügen | prototype/IosFirmaHinzufuegen.dc.html | prototype/AndFirmaHinzufuegen.dc.html | reference/{ios,android}/FirmaHinzufuegen_{light,dark}.png | `trade/{id}/firm` | M10 |
 | 50 | Leerzustand ohne Bauvorhaben | prototype/IosLeerzustand.dc.html | prototype/AndLeerzustand.dc.html | reference/{ios,android}/Leerzustand_{light,dark}.png | `empty` | M10 |
+| 51 | Konto erstellen | prototype/IosRegistrieren.dc.html | prototype/AndRegistrieren.dc.html | reference/{ios,android}/Registrieren_{light,dark}.png | `register` | M10 |
 
 Dunkel-Varianten (`*Dark.dc.html`) sind Hüllen: derselbe Screen mit `dark = true`.
 
