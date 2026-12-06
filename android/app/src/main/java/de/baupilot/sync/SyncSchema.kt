@@ -70,7 +70,8 @@ object SyncSchema {
                 "unreadNotifications" to ColumnKind.Long_,
                 "owner" to ColumnKind.Json(1024),
             ),
-            extraFields = emptyMap(),
+            // M10 N3: the name and the Bauweise of „Bauvorhaben anlegen“.
+            extraFields = linkedMapOf("name" to ColumnKind.Text(128), "construction" to ColumnKind.Text(32)),
         ),
         TableSpec(
             SyncTable.Members,

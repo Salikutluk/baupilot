@@ -232,6 +232,20 @@
           "size": 1024,
           "required": false,
           "array": false
+        },
+        {
+          "key": "name",
+          "type": "varchar",
+          "size": 128,
+          "required": false,
+          "array": false
+        },
+        {
+          "key": "construction",
+          "type": "varchar",
+          "size": 32,
+          "required": false,
+          "array": false
         }
       ],
       "indexes": [

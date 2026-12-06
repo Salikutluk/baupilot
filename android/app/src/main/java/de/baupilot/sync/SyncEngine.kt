@@ -77,6 +77,7 @@ class SyncEngine(
 
     /** Sets, bootstraps or purges per project; returns the ids purged during this drain. */
     private suspend fun checkProjects(gateway: RemoteGateway): Set<String> {
+        discoverProjects(gateway)
         val purged = HashSet<String>()
         for (id in db.records().projectIds()) {
             val row = try {
@@ -95,6 +96,37 @@ class SyncEngine(
             }
         }
         return purged
+    }
+
+    /**
+     * S1: a project the user joined on another device or by invitation arrives as its readable projects row; it is
+     * stored and marked known, so this drain pulls it. A project deleted on this device (its delete still queued) is
+     * not brought back. Offline the discovery is skipped: the drain goes on (and stops at the first call that needs the
+     * network), so a drain with nothing to send still ends as done.
+     */
+    private suspend fun discoverProjects(gateway: RemoteGateway) {
+        val remote = try {
+            guarded { gateway.listProjects() }
+        } catch (skip: Skip) {
+            return
+        } catch (stop: Stop) {
+            if (stop.outcome is SyncOutcome.Retry) return
+            throw stop
+        }
+        val spec = SyncSchema.tables.getValue(SyncTable.Projects)
+        val added = db.withTransaction {
+            val deleting = db.outbox().all().filter { it.kind == OutboxKind.DELETE_PROJECT }.map { it.rowId }.toSet()
+            var count = 0
+            for (raw in remote) {
+                if (raw.id in deleting || db.records().get(SyncTable.Projects.id, raw.id) != null) continue
+                val record = raw.restrictedTo(SyncTable.Projects, spec).toSyncRecord(SyncTable.Projects).copy(projectId = raw.id)
+                db.records().upsert(Converters.toEntity(record))
+                db.state().put(SyncStateEntity(knownKey(raw.id), FLAG))
+                count++
+            }
+            count
+        }
+        if (added > 0) bumpDataVersion()
     }
 
     /**

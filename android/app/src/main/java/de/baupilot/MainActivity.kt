@@ -7,6 +7,7 @@ import androidx.activity.compose.setContent
 import de.baupilot.app.BaupilotRoot
 import de.baupilot.app.AppRoute
 import de.baupilot.app.NavigationTarget
+import de.baupilot.backend.Invitation
 import de.baupilot.push.ReminderNotifier
 import de.baupilot.push.ReminderPayloads
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -15,16 +16,23 @@ class MainActivity : ComponentActivity() {
     /** A deep link waiting for [BaupilotRoot]; it is cleared once applied (the root applies it when logged in). */
     private val pendingTarget = MutableStateFlow<NavigationTarget?>(null)
 
+    /** M10 S1: an opened invitation link; the root accepts it and clears it. */
+    private val pendingInvitation = MutableStateFlow<Invitation?>(null)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        if (savedInstanceState == null) pendingTarget.value = targetOf(intent)
-        setContent { BaupilotRoot(pendingTarget = pendingTarget) }
+        if (savedInstanceState == null) {
+            pendingTarget.value = targetOf(intent)
+            pendingInvitation.value = Invitation.parse(intent?.dataString)
+        }
+        setContent { BaupilotRoot(pendingTarget = pendingTarget, pendingInvitation = pendingInvitation) }
     }
 
     public override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
         targetOf(intent)?.let { pendingTarget.value = it }
+        Invitation.parse(intent.dataString)?.let { pendingInvitation.value = it }
     }
 
     internal companion object {

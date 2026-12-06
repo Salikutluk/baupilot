@@ -997,8 +997,98 @@ class LocalRepository(
         return FixtureSource(text).also { cachedSource = it }
     }
 
-    private suspend fun activeProjectId(): String =
-        storage { db.records().projectIds().firstOrNull() } ?: throw RepositoryException.NoProject()
+    /** S1/N3: the chosen project while it exists, else the first one (also after the chosen one was removed). */
+    private suspend fun activeProjectId(): String = storage {
+        val ids = db.records().projectIds()
+        db.state().get(ACTIVE_PROJECT_KEY)?.takeIf { it in ids } ?: ids.firstOrNull()
+    } ?: throw RepositoryException.NoProject()
+
+    /** N3 „Bauvorhaben wechseln“: the screens reload for [projectId]; an unknown id is ignored. */
+    suspend fun setActiveProject(projectId: String) {
+        val changed = transaction {
+            if (projectId !in db.records().projectIds()) return@transaction false
+            db.state().put(SyncStateEntity(ACTIVE_PROJECT_KEY, projectId))
+            bumpDataVersion()
+            true
+        }
+        if (!changed) Log.w(TAG, "No project $projectId to switch to")
+    }
+
+    /** S1: an accepted invitation names the project before the sync brings it; it becomes active once it is here. */
+    suspend fun preselectProject(projectId: String) {
+        storage { db.state().put(SyncStateEntity(ACTIVE_PROJECT_KEY, projectId)) }
+    }
+
+    /** N3: every local project with the user's role in it (their member row) and the active one marked. */
+    suspend fun projects(userId: String?): List<ProjectSummary> {
+        val active = try {
+            activeProjectId()
+        } catch (e: RepositoryException.NoProject) {
+            return emptyList()
+        }
+        return storage {
+            db.records().projectIds().map { id ->
+                val fields = db.records().get(SyncTable.Projects.id, id)?.let { Converters.stringToFields(it.fields) }
+                val name = fields?.get("name").asContent()?.takeIf { it.isNotBlank() }
+                val title = name ?: listOfNotNull(fields?.get("buildingType").asContent(), fields?.get("address").asContent())
+                    .filter { it.isNotBlank() }.joinToString(" ").ifEmpty { id }
+                val role = db.records().list(SyncTable.Members.id, id).firstNotNullOfOrNull { row ->
+                    val member = Converters.stringToFields(row.fields)
+                    member["role"].asContent().takeIf { !row.deleted && userId != null && member["userId"].asContent() == userId }
+                }
+                ProjectSummary(id, title, fields?.get("constructionStart").asContent().orEmpty(), role, id == active)
+            }
+        }
+    }
+
+    /**
+     * N3 „Bauvorhaben anlegen“, after the server created the project (S1): the project record, the 11 standard trades
+     * of the fixture as a plan (all „geplant“, no labels, no detail; decision M10A-D17) and the user's member row; the
+     * new project becomes the active one. Trade rows are `<projectId>.<tradeId>`, since row ids are unique per table.
+     */
+    suspend fun createProject(projectId: String, project: NewProject, userId: String?, role: String?) {
+        val fixture = source().fixture
+        val owner = try {
+            project().owner
+        } catch (e: RepositoryException.NoProject) {
+            fixture.project.owner
+        }
+        val first = fixture.trades.minByOrNull { it.phase }
+        transaction {
+            val fields = linkedMapOf<String, JsonElement>(
+                "id" to JsonPrimitive(projectId),
+                "name" to JsonPrimitive(project.name),
+                "buildingType" to JsonPrimitive(project.name),
+                "address" to JsonPrimitive(project.address),
+                "constructionStart" to JsonPrimitive(project.constructionStart),
+                "moveIn" to JsonPrimitive(""),
+                "construction" to JsonPrimitive(project.construction),
+                "phase" to FixtureJson.encodeToJsonElement(
+                    de.baupilot.data.Phase.serializer(),
+                    de.baupilot.data.Phase(current = 1, total = fixture.trades.size, tradeId = first?.id.orEmpty(), progressPercent = 0),
+                ),
+                "unreadNotifications" to JsonPrimitive(0),
+                "owner" to FixtureJson.encodeToJsonElement(de.baupilot.data.Owner.serializer(), owner),
+            )
+            put(SyncTable.Projects, projectId, projectId, fields)
+            enqueueUpsert(SyncTable.Projects, projectId, projectId)
+            fixture.trades.sortedBy { it.phase }.forEachIndexed { index, trade ->
+                val plan = trade.copy(scheduleState = "planned", askNow = false, weekLabel = null, statusLabel = null, detail = null)
+                val rowId = "$projectId.${trade.id}"
+                put(SyncTable.Trades, rowId, projectId, FixtureJson.encodeToJsonElement(Trade.serializer(), plan).jsonObject, index.toLong())
+                enqueueUpsert(SyncTable.Trades, rowId, projectId)
+            }
+            if (userId != null && role != null) {
+                val id = "m_" + ProtocolHash.sha256Hex("$projectId/$userId".toByteArray(Charsets.UTF_8)).take(32)
+                put(SyncTable.Members, id, projectId, mapOf("userId" to JsonPrimitive(userId), "role" to JsonPrimitive(role)))
+                enqueueUpsert(SyncTable.Members, id, projectId)
+            }
+            db.state().put(SyncStateEntity(KNOWN_PREFIX + projectId, "1"))
+            db.state().put(SyncStateEntity(ACTIVE_PROJECT_KEY, projectId))
+            bumpDataVersion()
+        }
+        onOutboxChanged()
+    }
 
     /**
      * The live, decodable records of [table]; [reject] returns the reason a record that decodes must still be left out
@@ -1066,6 +1156,10 @@ class LocalRepository(
     private companion object {
         const val TAG = "LocalRepository"
         const val DATA_VERSION_KEY = "dataVersion"
+        const val ACTIVE_PROJECT_KEY = "activeProject"
+
+        /** The sync engine's „project seen on the server“ flag (`SyncEngine.knownKey`). */
+        const val KNOWN_PREFIX = "known:"
         const val DISCARDED_PREFIX = "discarded:"
         const val VIEWER_FACTS = 3
         val DOCUMENT_KINDS = setOf("offer", "contract", "invoice", "plan")

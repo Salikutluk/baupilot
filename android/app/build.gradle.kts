@@ -41,6 +41,8 @@ android {
         buildConfigField("String", "FCM_SENDER_ID", backendProperty("baupilot.fcm.senderId").asJavaStringLiteral())
         // M9 W18: the deployed reset page (backend/appwrite/sites/reset), allowed as a platform in the console.
         buildConfigField("String", "APPWRITE_RESET_URL", backendProperty("baupilot.appwrite.resetUrl").asJavaStringLiteral())
+        // M10 S1: the deployed invitation page (backend/appwrite/sites/invite), allowed as a platform in the console.
+        buildConfigField("String", "APPWRITE_INVITE_URL", backendProperty("baupilot.appwrite.inviteUrl").asJavaStringLiteral())
         // M9 W19: Appwrite's OAuth callback scheme `appwrite-callback-<projectId>`.
         manifestPlaceholders["appwriteProjectId"] = backendProperty("baupilot.appwrite.projectId")
     }

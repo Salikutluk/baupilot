@@ -9,11 +9,14 @@ import org.junit.Test
 
 class BackendConfigTest {
     @Test
-    fun endpointIsFrankfurt() {
-        val uri = URI(BackendConfig.FRANKFURT_ENDPOINT)
+    fun endpointIsTheSelfHostedServer() {
+        val uri = URI(BackendConfig.ENDPOINT)
         assertEquals("https", uri.scheme)
-        assertEquals("fra.cloud.appwrite.io", uri.host)
-        assertEquals(BackendConfig.FRANKFURT_ENDPOINT, BackendConfig("p", null).endpoint)
+        assertEquals("api.mybaupilot.app", uri.host)
+        assertEquals(BackendConfig.ENDPOINT, BackendConfig("p", null).endpoint)
+        // The backend is deployed to the same endpoint.
+        val config = File(System.getProperty("baupilot.repoRoot"), "backend/appwrite/appwrite.config.json").readText()
+        assertTrue(config.contains("\"endpoint\": \"${BackendConfig.ENDPOINT}\""))
     }
 
     @Test
@@ -29,7 +32,7 @@ class BackendConfigTest {
         assertTrue("src/main missing at $main", main.isDirectory)
         val offenders = main.walkTopDown()
             .filter { it.isFile && it.extension in setOf("kt", "xml", "java") }
-            .filter { it.readText().contains("cloud.appwrite.io") }
+            .filter { it.readText().let { text -> "appwrite.io" in text || "api.mybaupilot.app" in text } }
             .map { it.name }
             .toList()
         assertEquals(listOf("BackendConfig.kt"), offenders)

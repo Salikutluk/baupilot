@@ -12,6 +12,8 @@ import de.baupilot.sync.SyncSchema
 import de.baupilot.sync.SyncTable
 import de.baupilot.sync.TableSpec
 import io.appwrite.Client
+import io.appwrite.Permission
+import io.appwrite.Role
 import io.appwrite.exceptions.AppwriteException
 import io.appwrite.models.InputFile
 import io.appwrite.models.Row
@@ -70,6 +72,11 @@ class AppwriteGateway(private val client: Client) : RemoteGateway {
         return list.rows.map { toRemoteRow(table, it) }
     }
 
+    /** S1: the projects rows the user can read, which are exactly the projects whose team they are in. */
+    override suspend fun listProjects(): List<RemoteRow> =
+        call { tables.listRows(SyncSchema.DATABASE_ID, SyncTable.Projects.id, PullQuery.projects(MAX_PROJECTS)) }
+            .rows.map { toRemoteRow(SyncTable.Projects, it) }
+
     override suspend fun deleteRow(table: SyncTable, id: String) {
         try {
             call { tables.deleteRow(SyncSchema.DATABASE_ID, table.id, id) }
@@ -85,7 +92,11 @@ class AppwriteGateway(private val client: Client) : RemoteGateway {
         }
         try {
             call {
-                if (file.length() >= CHUNK_SIZE) createLargeFile(bucket, fileId, input) else storage.createFile(bucket.id, fileId, input)
+                if (file.length() >= CHUNK_SIZE) {
+                    createLargeFile(bucket, fileId, input, readPermission(name))
+                } else {
+                    storage.createFile(bucket.id, fileId, input, readPermission(name))
+                }
             }
         } catch (e: RemoteException) {
             if (e.kind != RemoteErrorKind.Conflict) throw e
@@ -125,7 +136,7 @@ class AppwriteGateway(private val client: Client) : RemoteGateway {
      * and that first asks the server for the file by id, which answers 404 for a new id and aborts the upload (SDK 25.2.0).
      * Calling `chunkedUpload` without the id parameter name skips that look-up; the request is otherwise the SDK's own.
      */
-    private suspend fun createLargeFile(bucket: SyncBucket, fileId: String, input: InputFile) {
+    private suspend fun createLargeFile(bucket: SyncBucket, fileId: String, input: InputFile, permissions: List<String>) {
         client.chunkedUpload(
             path = "/storage/buckets/${bucket.id}/files",
             headers = mutableMapOf(
@@ -133,7 +144,7 @@ class AppwriteGateway(private val client: Client) : RemoteGateway {
                 "content-type" to "multipart/form-data",
                 "accept" to "application/json",
             ),
-            params = mutableMapOf<String, Any?>("fileId" to fileId, "file" to input),
+            params = mutableMapOf<String, Any?>("fileId" to fileId, "file" to input, "permissions" to permissions),
             responseType = io.appwrite.models.File::class.java,
             converter = { io.appwrite.models.File.from(@Suppress("UNCHECKED_CAST") (it as Map<String, Any>)) },
             paramName = "file",
@@ -158,7 +169,13 @@ class AppwriteGateway(private val client: Client) : RemoteGateway {
         throw RemoteException(RemoteErrors.classify(null, e), null, e.message ?: "Network error", e)
     }
 
+    /** S1: a file is read by its project team; the stored name starts with `<projectId>/`. */
+    private fun readPermission(name: String): List<String> =
+        listOf(Permission.read(Role.team(teamOf(name.substringBefore('/')))))
+
     private companion object {
+        const val MAX_PROJECTS = 100
+
         /** The SDK's own chunk size: files of this size or more are uploaded in chunks. */
         const val CHUNK_SIZE = 5_242_880L
 

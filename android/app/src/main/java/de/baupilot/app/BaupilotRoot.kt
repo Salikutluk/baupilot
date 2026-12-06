@@ -47,6 +47,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import de.baupilot.AppServices
+import de.baupilot.backend.Invitation
 import de.baupilot.BaupilotApplication
 import de.baupilot.capture.ImportSource
 import de.baupilot.data.BackendRepository
@@ -76,6 +77,7 @@ private const val TAG = "BaupilotRoot"
 fun BaupilotRoot(
     services: AppServices = (LocalContext.current.applicationContext as BaupilotApplication).services,
     pendingTarget: MutableStateFlow<NavigationTarget?> = remember { MutableStateFlow(null) },
+    pendingInvitation: MutableStateFlow<Invitation?> = remember { MutableStateFlow(null) },
 ) {
     var data by remember(services) { mutableStateOf<AppData?>(null) }
     var loadedVersion by remember(services) { mutableStateOf<Long?>(null) }
@@ -114,6 +116,14 @@ fun BaupilotRoot(
             change(state.go(target))
             pendingTarget.value = null
         }
+    }
+
+    // M10 S1: an invitation link is accepted logged in or not (accepting signs in as the invited user), then Home opens.
+    val invitation by pendingInvitation.collectAsState()
+    LaunchedEffect(invitation) {
+        val link = invitation ?: return@LaunchedEffect
+        pendingInvitation.value = null
+        actions.acceptInvitation(link) { change(AppNavigationState(isLoggedIn = true)) }
     }
 
     val lifecycleOwner = LocalLifecycleOwner.current
