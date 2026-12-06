@@ -16,6 +16,8 @@ enum AppRoute: Hashable, Sendable {
     case inspectionCheckItem(tradeId: String, check: String, item: String)
     /// M9 W9/W10: a PDF on the device or in the `pdfs` bucket; `id` is the document id or, for a protocol, the trade.
     case pdf(source: PdfSource, id: String)
+    /// M10: one of the 16 new screens (design/screens.md rows 35–50).
+    case m10(M10Screen)
 }
 
 /// M9 W9/W10: an imported or synced document, or the signed protocol of an inspection.

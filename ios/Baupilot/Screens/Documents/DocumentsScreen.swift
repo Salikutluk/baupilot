@@ -16,6 +16,8 @@ struct DocumentsScreen: View {
     @State private var query = ""
     /// M9 W1: the query filters the rows only with live actions; the snapshots ignore it.
     var live = false
+    /// M10 N8: „Nach Gewerk“.
+    var onM10: ((M10Screen) -> Void)?
 
     private var filterIdentifiers: [String] {
         model.filters.map { "documents.filter.\($0.kind?.rawValue ?? "all")" }
@@ -74,7 +76,7 @@ struct DocumentsScreen: View {
         VStack(alignment: .leading, spacing: 10) {
             SectionHeader(
                 model.recentLabel,
-                style: .title(link: SectionHeader.Link(title: model.byTradeLabel, action: nil, identifier: "ph.Dokumente.bytrade")))
+                style: .title(link: SectionHeader.Link(title: model.byTradeLabel, action: onM10.map { open in { open(.dokumenteNachGewerk) } }, identifier: "ph.Dokumente.bytrade")))
             Card(padding: EdgeInsets()) {
                 VStack(spacing: 0) {
                     let rows = model.rows(filter: filter, query: live ? query : "")

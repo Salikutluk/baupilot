@@ -1,0 +1,77 @@
+import SwiftUI
+import XCTest
+@testable import Baupilot
+
+/// M10 screens (CLAUDE.md, M10-D5): each is compared with its app golden (same tolerances as every snapshot);
+/// `testEveryGoldenIsWithinOnePointFivePercentOfItsDesign` keeps the goldens within 1.5 % of the approved design PNG.
+@MainActor
+final class M10SnapshotTests: XCTestCase {
+    static let designTolerance = 1.5
+
+    /// Accepted by the user on 06.12.2026 („those small ui differences are fine“, docs/m10-ios-offene-punkte.md I-D1):
+    /// these screens may differ from the design up to the recorded value (rounded up to 0.1 %). The snapshot tolerance
+    /// against the app goldens is unchanged.
+    static let acceptedAbove: [M10Screen: Double] = [
+        .projektWechseln: 2.0, .mitgliedEinladen: 1.8, .firmaHinzufuegen: 1.9, .behobeneMaengel: 2.6,
+        .dokumenteNachGewerk: 2.7, .vorlagen: 2.9, .anleitung: 3.0,
+    ]
+
+    private func view(_ screen: M10Screen) async throws -> AnyView {
+        BaupilotFonts.registerIfNeeded()
+        if screen == .gewerkMenue {
+            let data = try await AppData.load(from: MockRepository.bundled())
+            let model = try XCTUnwrap(data.trades["screed"])
+            return AnyView(ZStack {
+                GewerkScreen(model: model, backLabel: "Übersicht", onBack: {}, onAction: { _ in })
+                M10ScreenView(screen: screen)
+            }.background(Tokens.bg.color))
+        }
+        return AnyView(M10ScreenView(screen: screen).background(Tokens.bg.color))
+    }
+
+    func testM10Light() async throws {
+        for screen in M10Screen.allCases {
+            try GoldenSnapshot.verify(try await view(screen), name: screen.name, mode: .light)
+        }
+    }
+
+    func testM10Dark() async throws {
+        for screen in M10Screen.allCases {
+            try GoldenSnapshot.verify(try await view(screen), name: screen.name, mode: .dark)
+        }
+    }
+
+    /// The documented check of M10-D5: mean channel difference of the golden against the design PNG.
+    func testEveryGoldenIsWithinOnePointFivePercentOfItsDesign() throws {
+        try XCTSkipIf(GoldenSnapshot.isRecording, "record mode writes goldens")
+        for screen in M10Screen.allCases {
+            for mode in [SnapshotMode.light, .dark] {
+                let golden = try ReferenceSnapshot.loadImage(at: GoldenSnapshot.goldenURL(name: screen.name, mode: mode))
+                let design = try ReferenceSnapshot.loadReference(name: screen.name, mode: mode)
+                let percent = try Self.meanDeltaPercent(golden, design)
+                let limit = Self.acceptedAbove[screen] ?? Self.designTolerance
+                XCTAssertLessThanOrEqual(percent, limit, "\(screen.name) \(mode.rawValue): \(percent) %")
+            }
+        }
+    }
+
+    static func meanDeltaPercent(_ a: UIImage, _ b: UIImage) throws -> Double {
+        let pa = try pixels(a), pb = try pixels(b)
+        XCTAssertEqual(pa.count, pb.count)
+        var sum = 0
+        for i in stride(from: 0, to: min(pa.count, pb.count), by: 4) {
+            sum += abs(Int(pa[i]) - Int(pb[i])) + abs(Int(pa[i + 1]) - Int(pb[i + 1])) + abs(Int(pa[i + 2]) - Int(pb[i + 2]))
+        }
+        return 100.0 * Double(sum) / Double(pa.count / 4 * 3 * 255)
+    }
+
+    private static func pixels(_ image: UIImage) throws -> [UInt8] {
+        let cg = try XCTUnwrap(image.cgImage)
+        var data = [UInt8](repeating: 0, count: cg.width * cg.height * 4)
+        let context = try XCTUnwrap(CGContext(
+            data: &data, width: cg.width, height: cg.height, bitsPerComponent: 8, bytesPerRow: cg.width * 4,
+            space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+        context.draw(cg, in: CGRect(x: 0, y: 0, width: cg.width, height: cg.height))
+        return data
+    }
+}

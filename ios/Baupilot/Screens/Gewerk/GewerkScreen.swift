@@ -13,12 +13,14 @@ struct GewerkScreen: View {
     let backLabel: String
     let onBack: () -> Void
     let onAction: (GewerkAction) -> Void
+    /// M10 N9: „…“ opens the trade menu.
+    var onM10: ((M10Screen) -> Void)?
 
     var body: some View {
         ScreenScaffold(kind: .detail, sectionSpacing: .medium) {
             BackBar(
                 label: backLabel, action: onBack,
-                trailing: .icon(.moreHorizontal, size: 22, label: model.moreLabel, action: nil),
+                trailing: .icon(.moreHorizontal, size: 22, label: model.moreLabel, action: onM10.map { open in { open(.gewerkMenue) } }),
                 trailingIdentifier: "ph.Gewerk.more")
             titleBlock
             FactStrip(items: model.facts.map { (label: $0.label, value: $0.value) }, style: .divided)
