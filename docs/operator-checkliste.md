@@ -60,6 +60,14 @@ D24 (Android) und D6 (iOS) sind **kein** Operator-Schritt mehr (übernommen, `do
 | 23 | Reset-Seite: `backend/appwrite/sites/reset/` als statische Appwrite Site deployen; `PROJECT_ID` in `reset.js` ist `baupilot`; die Site-Domain als Web-Plattform des Projekts zulassen und die URL (`https://<site>/`) den Apps als Recovery-URL eintragen. | `backend/appwrite/README.md` | W18 |
 | 24 | **Test „Erinnern“:** im Testprojekt eine Firma mit echter Adresse anlegen, in der App „Erinnern“ tippen; die E-Mail kommt an, die `outgoing`-Zeile trägt `sentAt`. | `docs/milestones/M9-android.md` (Abnahme) | M9 AC5 |
 
+## M10 (S1 Isolation je Projekt)
+
+| # | Schritt | Quelle | Schließt |
+|---|---|---|---|
+| 25 | API-Schlüssel (`rows.read`, `rows.write`, `teams.read`, `teams.write`, `files.read`, `files.write`) anlegen; `backend/appwrite/deploy/migrate-s1` mit `DRY_RUN=1`, dann ohne ausführen – **vor** dem Merge des S1-PRs. | `docs/m10-s1.md` „Reihenfolge“ | S1 |
+| 26 | Nach dem Merge (Deploy schaltet die Zeilensicherheit ein) die Migration noch einmal ausführen. | `docs/m10-s1.md` | S1 |
+| 27 | Einladungsseite `backend/appwrite/sites/invite/` als statische Appwrite Site deployen, die Domain als Web-Plattform zulassen, die URL den Apps als Einladungs-URL eintragen. | `docs/m10-s1.md` | S1, N3 |
+
 ## Erledigt-Protokoll
 
 | Datum | Schritt | Ergebnis | Wer |

@@ -8,7 +8,7 @@ const BUCKETS = { photos: 'photos', pdfs: 'pdfs' };
 function fakeSdk() {
   const tables = Object.fromEntries(PROJECT_TABLES.map((t) => [t, []]));
   const files = { photos: [], pdfs: [] };
-  const log = { deleteFile: [] };
+  const log = { deleteFile: [], deleteTeam: [] };
   return {
     tables,
     files,
@@ -30,6 +30,10 @@ function fakeSdk() {
       log.deleteFile.push([bucket, fileId]);
       if (!files[bucket].some((f) => f.$id === fileId)) throw Object.assign(new Error('not found'), { code: 404 });
       files[bucket] = files[bucket].filter((f) => f.$id !== fileId);
+    },
+    async deleteTeam(teamId) {
+      log.deleteTeam.push(teamId);
+      if (log.deleteTeam.indexOf(teamId) !== log.deleteTeam.length - 1) throw Object.assign(new Error('not found'), { code: 404 });
     },
   };
 }
@@ -66,6 +70,7 @@ test('removes every row and file of project A (250 rows per table) and leaves B 
   assert.equal(rowCount(sdk, 'B'), PROJECT_TABLES.length * 30);
   assert.equal(fileCount(sdk, 'B'), 30 + 10 + 30);
   assert.deepEqual(result, { rows: PROJECT_TABLES.length * 250, files: 250 + 10 + 250 });
+  assert.deepEqual(sdk.log.deleteTeam, ['p-A']);
 });
 
 test('is idempotent', async () => {
@@ -73,6 +78,7 @@ test('is idempotent', async () => {
   seed(sdk, 'A', 120);
   await cleanupProject(sdk, 'A');
   assert.deepEqual(await cleanupProject(sdk, 'A'), { rows: 0, files: 0 });
+  assert.deepEqual(sdk.log.deleteTeam, ['p-A', 'p-A'], 'the second run meets a missing team (404) and passes');
 });
 
 test('a file 404 is ignored and not counted', async () => {

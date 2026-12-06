@@ -1,0 +1,9 @@
+{
+  "name": "migrate-s1",
+  "private": true,
+  "type": "module",
+  "main": "main.js",
+  "dependencies": {
+    "node-appwrite": "32.4.0"
+  }
+}

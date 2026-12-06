@@ -33,7 +33,7 @@ test('one database holds exactly the fourteen tables', () => {
   assert.deepEqual(config.tables.map((t) => t.$id).sort(), [...TABLE_IDS].sort());
   for (const t of config.tables) {
     assert.equal(t.databaseId, 'baupilot', t.$id);
-    assert.equal(t.rowSecurity, false, t.$id);
+    assert.equal(t.rowSecurity, true, t.$id);
   }
 });
 
@@ -120,9 +120,10 @@ test('buckets photos and pdfs', () => {
   for (const b of [photos, pdfs]) {
     assert.equal(b.encryption, true, b.$id);
     assert.equal(b.antivirus, true, b.$id);
-    assert.equal(b.fileSecurity, false, b.$id);
+    // S1: files carry `read("team:p-<projectId>")` from the uploading app; the bucket only lets the roles upload.
+    assert.equal(b.fileSecurity, true, b.$id);
     assert.equal(b.enabled, true, b.$id);
-    assert.deepEqual([...b.$permissions].sort(), [...team('read', ...TEAMS), ...team('create', ...TEAMS)].sort(), b.$id);
+    assert.deepEqual([...b.$permissions].sort(), [...team('create', ...TEAMS)].sort(), b.$id);
   }
 });
 
@@ -139,7 +140,8 @@ test('functions', () => {
   const cleanup = config.functions.find((f) => f.$id === 'project-cleanup');
   const mail = config.functions.find((f) => f.$id === 'firm-mail');
   const merge = config.functions.find((f) => f.$id === 'merge-row');
-  assert.equal(config.functions.length, 4);
+  const projects = config.functions.find((f) => f.$id === 'projects');
+  assert.equal(config.functions.length, 5);
   assert.equal(reminders.runtime, 'node-22');
   assert.equal(reminders.schedule, '0 6 * * *');
   assert.deepEqual(reminders.execute, []);
@@ -149,7 +151,7 @@ test('functions', () => {
   assert.equal(cleanup.runtime, 'node-22');
   assert.deepEqual(cleanup.events, [PROJECT_DELETE_EVENT]);
   assert.deepEqual(cleanup.execute, []);
-  assert.deepEqual([...cleanup.scopes].sort(), ['files.read', 'files.write', 'rows.read', 'rows.write']);
+  assert.deepEqual([...cleanup.scopes].sort(), ['files.read', 'files.write', 'rows.read', 'rows.write', 'teams.write']);
   assert.equal(cleanup.path, 'functions/project-cleanup');
   assert.ok(!cleanup.schedule);
   assert.equal(mail.runtime, 'node-22');
@@ -162,19 +164,17 @@ test('functions', () => {
   assert.deepEqual(merge.execute, TEAMS.map((t) => `team:${t}`));
   assert.deepEqual([...merge.scopes].sort(), ['rows.read', 'rows.write', 'users.read']);
   assert.equal(merge.path, 'functions/merge-row');
+  // S1: any signed-in user may call it (an invitee is in no role team yet); the function checks the role itself.
+  assert.equal(projects.runtime, 'node-22');
+  assert.deepEqual(projects.events, []);
+  assert.deepEqual(projects.execute, ['users']);
+  assert.deepEqual([...projects.scopes].sort(), ['rows.read', 'rows.write', 'teams.read', 'teams.write', 'users.read']);
+  assert.equal(projects.path, 'functions/projects');
 });
 
-test('permission matrix', () => {
-  const all = TEAMS;
-  const writers = ['steps', 'photos', 'signatures', 'protocols', 'defects', 'documents', 'members', 'inspections', 'outgoing'];
-  const leads = ['projects', 'trades', 'offers', 'notifications', 'firms'];
-  for (const id of TABLE_IDS) {
-    const expected = [...team('read', ...all)];
-    if (writers.includes(id)) expected.push(...team('create', ...all), ...team('update', ...all));
-    if (leads.includes(id)) expected.push(...team('create', 'bauherr', 'architekt'), ...team('update', 'bauherr', 'architekt'));
-    if (id === 'projects') expected.push(...team('delete', 'bauherr'));
-    assert.deepEqual(perms(table(id)), expected.sort(), id);
-  }
+test('permission matrix (S1): no table rights; rows carry the project team rights set by the functions', () => {
+  // Reads and writes are per row (`rowPermissions` in merge-row); clients write only through `merge-row` and `projects`.
+  for (const id of TABLE_IDS) assert.deepEqual(perms(table(id)), [], id);
 });
 
 test('no vars, secrets or keys anywhere', () => {

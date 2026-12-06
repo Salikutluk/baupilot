@@ -1,4 +1,4 @@
-import { AppwriteException, Client, TablesDB, Users } from 'node-appwrite';
+import { AppwriteException, Client, Query, TablesDB, Users } from 'node-appwrite';
 import { runMerge } from './merge.js';
 
 const DATABASE_ID = 'baupilot';
@@ -13,8 +13,10 @@ export default async ({ req, res, error }) => {
   const users = new Users(client);
 
   const sdk = {
-    async teamsOf(userId) {
-      return (await users.listMemberships({ userId })).memberships.filter((m) => m.confirm).map((m) => m.teamId);
+    async rolesIn(userId, teamId) {
+      const { memberships } = await users.listMemberships({ userId, queries: [Query.equal('teamId', teamId)] });
+      const confirmed = memberships.filter((m) => m.confirm && m.teamId === teamId);
+      return confirmed.length ? confirmed.flatMap((m) => m.roles) : null;
     },
     async getRow(table, rowId) {
       try {
@@ -24,8 +26,8 @@ export default async ({ req, res, error }) => {
         throw e;
       }
     },
-    async upsertRow(table, rowId, data) {
-      await tables.upsertRow({ databaseId: DATABASE_ID, tableId: table, rowId, data });
+    async upsertRow(table, rowId, data, permissions) {
+      await tables.upsertRow({ databaseId: DATABASE_ID, tableId: table, rowId, data, permissions });
     },
   };
 
