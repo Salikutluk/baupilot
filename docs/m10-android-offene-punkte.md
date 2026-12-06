@@ -168,6 +168,13 @@ Auftrag vom 06.12.2026 (Koordinator, Regel des Nutzers für kleine Punkte): sich
 | M10A-D33 | A-P3: Profil → „Design“ fragt per Systemdialog Systemstandard/Hell/Dunkel; die Wahl liegt auf dem Gerät (`appearance`) und gilt für alle Screens (die Tokens lesen den Hell/Dunkel-Modus aus der Konfiguration); die Zeile nennt „Hell“ oder „Dunkel“, sonst den Fixture-Text „Systemstandard“. | Vorschlag A-P3. |
 | M10A-D34 | A-P2: Konto → „Passwort ändern“ fragt in zwei Systemdialogen (verdeckte Eingabe) das aktuelle und das neue Passwort (mindestens 8 Zeichen) und setzt es über `Account.updatePassword`; nichts wird gespeichert oder protokolliert. | Ohne Backend-Änderung (Appwrite-Konto). |
 
+### Verifikation
+
+| Befehl | Ergebnis |
+|---|---|
+| `(cd android && ./gradlew --offline --continue :app:testDebugUnitTest :app:compileReleaseKotlin)` | `BUILD SUCCESSFUL in 20m 7s`: 1147 Tests, 0 Fehler; Release-Kompilierung erfolgreich |
+| Neue Tests | `M10OpenPointsUiTest` (4): Rechnungs-Hinweis, Behobene Mängel live, Design, Passwort ändern |
+
 ### Noch offen (Entscheidung oder Backend nötig)
 
 - Konto löschen (braucht eine Function mit Server-Schlüssel), ZIP-Export, „Foto ändern“ (Bucket `avatars`), Termine sichern (Spalten an `trades`), „Vorlage anlegen“ (Tabelle `templates`), Ansprechpartner/Gewerk einer Firma (A-P11), Leerzustand von selbst (A-P10, mit A-P7), Demo-Projekt (A-P7), Zeitplan/Texte aus dem Fixture (A-P8).
