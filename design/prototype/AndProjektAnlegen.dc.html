@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Baupilot Android – Bauvorhaben anlegen</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#9C4300}a:hover{color:#753400}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; position: relative; box-sizing: border-box; background: {{t.bg}}; color: {{t.text}}; font-family: Roboto, system-ui, sans-serif; overflow: hidden">
+  <header style="height: 64px; margin-top: 32px; padding: 0 4px; display: flex; align-items: center; gap: 4px">
+    <a href="AndLeerzustand.dc.html" aria-label="Schließen" style="width: 48px; height: 48px; display: flex; align-items: center; justify-content: center; color: {{t.text}}"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6L6 18M6 6l12 12"></path></svg></a>
+    <span style="flex: 1; font-size: 22px">Bauvorhaben anlegen</span>
+  </header>
+  <div style="padding: 8px 16px 120px; display: flex; flex-direction: column; gap: 16px">
+    <div style="position: relative; margin-top: 8px">
+      <span style="position: absolute; left: 12px; top: -8px; padding: 0 4px; background: {{t.bg}}; font-size: 12px; color: {{t.muted}}">Name</span>
+      <div style="height: 56px; padding: 0 16px; display: flex; align-items: center; box-sizing: border-box; border-radius: 4px; border: 1px solid {{t.outline}}; color: {{t.text}}; font-size: 16px">Einfamilienhaus Musterweg 12</div>
+    </div>
+    <div style="position: relative; margin-top: 8px">
+      <span style="position: absolute; left: 12px; top: -8px; padding: 0 4px; background: {{t.bg}}; font-size: 12px; color: {{t.muted}}">Adresse</span>
+      <div style="height: 56px; padding: 0 16px; display: flex; align-items: center; box-sizing: border-box; border-radius: 4px; border: 1px solid {{t.outline}}; color: {{t.text}}; font-size: 16px">Musterweg 12, 12345 Musterstadt</div>
+    </div>
+    <div style="position: relative; margin-top: 8px">
+      <span style="position: absolute; left: 12px; top: -8px; padding: 0 4px; background: {{t.bg}}; font-size: 12px; color: {{t.muted}}">Baubeginn</span>
+      <div style="height: 56px; padding: 0 16px; display: flex; align-items: center; box-sizing: border-box; border-radius: 4px; border: 1px solid {{t.outline}}; color: {{t.text}}; font-size: 16px">März 2026</div>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 8px">
+      <span style="font-size: 14px; font-weight: 500; color: {{t.muted}}">Bauweise</span>
+      <div role="radiogroup" aria-label="Bauweise" style="display: flex; gap: 8px; flex-wrap: wrap">
+        <button type="button" role="radio" aria-checked="true" style="height: 32px; box-sizing: border-box; padding: 0 12px; border-radius: 8px; border: 0; background: {{t.secondaryContainer}}; color: {{t.text}}; font: inherit; font-size: 14px; font-weight: 500; display: flex; align-items: center; gap: 6px"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"></path></svg>Massiv</button>
+        <button type="button" role="radio" aria-checked="false" style="height: 32px; box-sizing: border-box; padding: 0 12px; border-radius: 8px; border: 1px solid {{t.outline}}; background: transparent; color: {{t.text}}; font: inherit; font-size: 14px; font-weight: 500; display: flex; align-items: center; gap: 6px">Holz</button>
+        <button type="button" role="radio" aria-checked="false" style="height: 32px; box-sizing: border-box; padding: 0 12px; border-radius: 8px; border: 1px solid {{t.outline}}; background: transparent; color: {{t.text}}; font: inherit; font-size: 14px; font-weight: 500; display: flex; align-items: center; gap: 6px">Fertighaus</button>
+      </div>
+    </div>
+    <div style="display: flex; align-items: flex-start; gap: 12px; padding: 16px; border-radius: 12px; background: {{t.infoBg}}; color: {{t.infoFg}}">
+      <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM12 16v-4M12 8h.01"></path></svg>
+      <span style="font-size: 14px; line-height: 1.43">Sie legen das Bauvorhaben als Bauherr an. Danach laden Sie Bauleitung und Handwerker ein.</span>
+    </div>
+  </div>
+  <div style="position: absolute; left: 0; right: 0; bottom: 0; padding: 12px 16px 24px; background: {{t.surfaceContainer}}; display: flex; flex-direction: column; gap: 4px">
+    <a href="#" style="height: 48px; border-radius: 24px; background: {{t.primary}}; color: {{t.onPrimary}}; display: flex; align-items: center; justify-content: center; text-decoration: none; font-size: 14px; font-weight: 500">Bauvorhaben anlegen</a>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":false},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const d = this.props.dark ?? false;
+    const t = d
+      ? { bg: '#16130F', text: '#ECE0D8', muted: '#D7C3B8', outline: '#A08D83', outlineVariant: '#52443C', divider: '#3A332E', primary: '#FFB68E', onPrimary: '#532200', primaryContainer: '#753400', onPrimaryContainer: '#FFDBCA', secondaryContainer: '#5C4032', onSecondaryContainer: '#FFDBCA', surfaceContainer: '#231F1B', surfaceContainerHigh: '#2E2925', offTrack: '#38302B', error: '#FFB4AB', okBg: '#1F3A22', okFg: '#A6F0A6', infoBg: '#1E3150', infoFg: '#C7DBFF', warnBg: '#3D3110', warnFg: '#F5D27A' }
+      : { bg: '#FFF8F5', text: '#221A15', muted: '#52443C', outline: '#85736A', outlineVariant: '#D7C3B8', divider: '#E4D7CF', primary: '#9C4300', onPrimary: '#FFFFFF', primaryContainer: '#FFDBCA', onPrimaryContainer: '#331200', secondaryContainer: '#FFDBCA', onSecondaryContainer: '#2B160B', surfaceContainer: '#F7ECE6', surfaceContainerHigh: '#F1E6DF', offTrack: '#F2E3DA', error: '#BA1A1A', okBg: '#D7F5D3', okFg: '#14501C', infoBg: '#DCE6FF', infoFg: '#163C7A', warnBg: '#FCEBC0', warnFg: '#5C3F00' };
+
+    return { t };
+  }
+}
+</script>
+</body>
+</html>

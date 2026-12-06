@@ -1,3 +1,4 @@
+import { listPrototypes } from '../lib/prototype.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
@@ -46,9 +47,8 @@ const keyOf = ({ svg, stroke, fill, lineCap, lineJoin }) =>
   fill ? `${svg}|fill` : `${svg}|${formatNumber(stroke)}|${lineCap}|${lineJoin}`;
 
 function extractPrototype() {
-  const files = readdirSync(PROTOTYPE)
-    .filter((f) => f.endsWith('.dc.html') && !f.endsWith('Dark.dc.html'))
-    .sort();
+  // The design-canvas screens; the M10 prototypes get their icons into the manifest when their screens are built.
+  const files = listPrototypes(PROTOTYPE).filter((p) => !p.dark).map((p) => p.file);
   const found = [];
   const other = [];
   for (const file of files) {
