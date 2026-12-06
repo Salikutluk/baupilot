@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { canonical, mayWrite, mergeRows, runMerge, TABLES, validRowId } from '../functions/merge-row/src/merge.js';
+import { canonical, mayWrite, mergeRows, rowPermissions, runMerge, TABLES, teamOf, validProjectId, validRowId } from '../functions/merge-row/src/merge.js';
 
 const st = (o) => JSON.stringify(o);
 const row = (fields, stamps, extra = {}) => ({ projectId: 'p1', sortKey: 0, deleted: false, ...fields, stamps: st(stamps), ...extra });
@@ -70,17 +70,19 @@ test('rights mirror the table permissions; row ids are Appwrite ids', () => {
   assert.ok(!validRowId('a'.repeat(37)));
 });
 
-function fakeSdk(rows = {}, teams = { u1: ['bauherr'], u2: ['handwerker'] }) {
+// u1 bauherr and u2 handwerker in project p1, u3 architekt in p2 only; the project rows p1 and p2 exist.
+function fakeSdk(rows = {}, teams = { u1: { 'p-p1': ['owner', 'bauherr'] }, u2: { 'p-p1': ['handwerker'] }, u3: { 'p-p2': ['architekt'] } }) {
   const writes = [];
+  const store = { 'projects/p1': row({}, {}), 'projects/p2': row({}, {}, { projectId: 'p2' }), ...rows };
   return {
     writes,
-    async teamsOf(userId) { return teams[userId] ?? []; },
-    async getRow(table, id) { return rows[`${table}/${id}`] ?? null; },
-    async upsertRow(table, id, data) { writes.push({ table, id, data }); rows[`${table}/${id}`] = data; },
+    async rolesIn(userId, teamId) { return teams[userId]?.[teamId] ?? null; },
+    async getRow(table, id) { return store[`${table}/${id}`] ?? null; },
+    async upsertRow(table, id, data, permissions) { writes.push({ table, id, data, permissions }); store[`${table}/${id}`] = data; },
   };
 }
 
-test('runMerge writes the merged row and returns it', async () => {
+test('runMerge writes the merged row with the project team permissions and returns it', async () => {
   const stored = row({ status: 'ok' }, { status: { at: 9, by: 'A' } });
   const sdk = fakeSdk({ 'steps/s1': stored });
   const incoming = row({ status: 'defect', values: '{}' }, { status: { at: 5, by: 'B' }, values: { at: 5, by: 'B' } });
@@ -89,6 +91,7 @@ test('runMerge writes the merged row and returns it', async () => {
   assert.equal(body.row.status, 'ok');
   assert.equal(body.row.values, '{}');
   assert.deepEqual(sdk.writes.map((w) => w.id), ['s1']);
+  assert.deepEqual(sdk.writes[0].permissions, rowPermissions('steps', 'p1'));
 });
 
 test('runMerge refuses bad requests, missing rights and a project change', async () => {
@@ -99,6 +102,45 @@ test('runMerge refuses bad requests, missing rights and a project change', async
   assert.equal((await runMerge(sdk, 'u1', { table: 'steps', rowId: 's1', row: [] })).status, 400);
   assert.equal((await runMerge(sdk, undefined, { table: 'steps', rowId: 's1', row: ok })).status, 403);
   assert.equal((await runMerge(sdk, 'u2', { table: 'offers', rowId: 'o1', row: ok })).status, 403);
-  assert.equal((await runMerge(sdk, 'u1', { table: 'steps', rowId: 's1', row: { ...ok, projectId: 'p2' } })).status, 409);
+  assert.equal((await runMerge(sdk, 'u1', { table: 'steps', rowId: 's1', row: { ...ok, projectId: 'p2' } })).status, 409, 'a row never moves');
   assert.equal(sdk.writes.length, 0);
+});
+
+test('S1: rows are isolated per project team', async () => {
+  const sdk = fakeSdk({ 'steps/s1': row({}, {}, { projectId: 'p1' }) });
+  const ok = row({}, {});
+  // u3 (p2 only) can neither write p1's row nor claim it for p2: the stored row's project decides, no 409 leaks it.
+  assert.equal((await runMerge(sdk, 'u3', { table: 'steps', rowId: 's1', row: ok })).status, 403);
+  assert.equal((await runMerge(sdk, 'u3', { table: 'steps', rowId: 's1', row: { ...ok, projectId: 'p2' } })).status, 403);
+  assert.equal((await runMerge(sdk, 'u3', { table: 'steps', rowId: 's2', row: { ...ok, projectId: 'p1' } })).status, 403);
+  // A member moving a row to another project is a conflict.
+  const both = fakeSdk({ 'steps/s1': row({}, {}, { projectId: 'p1' }) }, { u1: { 'p-p1': ['bauherr'], 'p-p2': ['bauherr'] } });
+  assert.equal((await runMerge(both, 'u1', { table: 'steps', rowId: 's1', row: { ...ok, projectId: 'p2' } })).status, 409);
+  // u3 writes its own project.
+  assert.equal((await runMerge(sdk, 'u3', { table: 'offers', rowId: 'o1', row: { ...ok, projectId: 'p2' } })).status, 200);
+  assert.deepEqual(sdk.writes.map((w) => [w.table, w.id, w.permissions[0]]), [['offers', 'o1', 'read("team:p-p2")']]);
+});
+
+test('S1: projects come from the projects function only', async () => {
+  const sdk = fakeSdk({}, { u1: { 'p-p9': ['owner', 'bauherr'] } });
+  const p9 = row({ address: 'x' }, {}, { projectId: 'p9' });
+  // Even an owner of a (self-made) team p-p9 cannot create the project row or write into a project without it.
+  assert.deepEqual((await runMerge(sdk, 'u1', { table: 'projects', rowId: 'p9', row: p9 })).body.error, 'no project');
+  assert.deepEqual((await runMerge(sdk, 'u1', { table: 'steps', rowId: 's9', row: p9 })).body.error, 'no project');
+  // The project row id is the project id.
+  const owner = fakeSdk();
+  assert.equal((await runMerge(owner, 'u1', { table: 'projects', rowId: 'p3', row: row({}, {}) })).status, 400);
+  assert.equal((await runMerge(owner, 'u1', { table: 'projects', rowId: 'p1', row: row({ address: 'Weg 1' }, { address: { at: 1, by: 'A' } }) })).status, 200);
+  assert.deepEqual(owner.writes[0].permissions, rowPermissions('projects', 'p1'));
+  assert.equal(sdk.writes.length, 0);
+});
+
+test('row permissions: the team reads, the writing roles update, bauherr deletes the project', () => {
+  assert.equal(teamOf('musterweg-12'), 'p-musterweg-12');
+  assert.ok(validProjectId('a'.repeat(34)));
+  assert.ok(!validProjectId('a'.repeat(35)), 'the team id would exceed 36 characters');
+  assert.ok(!validProjectId(''));
+  assert.deepEqual(rowPermissions('steps', 'x'), ['read("team:p-x")', 'update("team:p-x/bauherr")', 'update("team:p-x/architekt")', 'update("team:p-x/handwerker")']);
+  assert.deepEqual(rowPermissions('offers', 'x'), ['read("team:p-x")', 'update("team:p-x/bauherr")', 'update("team:p-x/architekt")']);
+  assert.deepEqual(rowPermissions('projects', 'x'), ['read("team:p-x")', 'update("team:p-x/bauherr")', 'update("team:p-x/architekt")', 'delete("team:p-x/bauherr")']);
 });

@@ -5,7 +5,7 @@
 const COMMON = new Set(['projectId', 'sortKey', 'stamps', 'deleted']);
 const ROW_ID = /^[A-Za-z0-9][A-Za-z0-9._-]{0,35}$/;
 
-/** Every synced table; `lead` tables are written by bauherr and architekt only (the table permissions). */
+/** Every synced table; `lead` tables are written by bauherr and architekt only. */
 export const TABLES = {
   projects: 'lead', trades: 'lead', offers: 'lead', notifications: 'lead', firms: 'lead',
   members: 'all', documents: 'all', inspections: 'all', steps: 'all', defects: 'all',
@@ -13,11 +13,33 @@ export const TABLES = {
 };
 const LEADS = ['bauherr', 'architekt'];
 const ALL = ['bauherr', 'architekt', 'handwerker'];
+const PROJECT_ID = /^[A-Za-z0-9][A-Za-z0-9._-]{0,33}$/;
 
-/** Whether a member of `teams` may write `table` (mirrors the table permissions of appwrite.config.json). */
-export function mayWrite(table, teams) {
+/** S1: the Appwrite team of a project (`p-<projectId>`, at most 36 characters). */
+export const teamOf = (projectId) => `p-${projectId}`;
+
+export function validProjectId(id) {
+  return typeof id === 'string' && PROJECT_ID.test(id);
+}
+
+/** Whether a member with `roles` in the project team may write `table`. */
+export function mayWrite(table, roles) {
   const who = TABLES[table] === 'lead' ? LEADS : TABLES[table] === 'all' ? ALL : [];
-  return teams.some((t) => who.includes(t));
+  return roles.some((r) => who.includes(r));
+}
+
+/**
+ * S1: the row permissions of a project row. Every member of the project team reads; the writing roles update (the
+ * apps write through this function, the permissions only matter for direct calls); bauherr deletes the project row.
+ */
+export function rowPermissions(table, projectId) {
+  const team = teamOf(projectId);
+  const writers = TABLES[table] === 'lead' ? LEADS : ALL;
+  return [
+    `read("team:${team}")`,
+    ...writers.map((r) => `update("team:${team}/${r}")`),
+    ...(table === 'projects' ? [`delete("team:${team}/bauherr")`] : []),
+  ];
 }
 
 export function validRowId(id) {
@@ -94,21 +116,32 @@ export function mergeRows(a, b) {
 }
 
 /**
- * One merge request. `sdk`: `teamsOf(userId)` -> team ids, `getRow(table, rowId)` -> row or null,
- * `upsertRow(table, rowId, data)`. Returns `{ status, body }`; the body of a success is the merged row.
+ * One merge request. `sdk`: `rolesIn(userId, teamId)` -> the roles of the caller's confirmed membership (null for none),
+ * `getRow(table, rowId)` -> row or null, `upsertRow(table, rowId, data, permissions)`. Returns `{ status, body }`; the
+ * body of a success is the merged row. S1: the project's row must exist and the caller must be a member of its project
+ * team with a writing role.
  */
 export async function runMerge(sdk, userId, request) {
   const { table, rowId, row } = request ?? {};
   if (!(table in TABLES) || !validRowId(rowId) || !row || typeof row !== 'object' || Array.isArray(row)) {
     return { status: 400, body: { ok: false, error: 'bad request' } };
   }
-  if (!userId || !mayWrite(table, await sdk.teamsOf(userId))) return { status: 403, body: { ok: false, error: 'forbidden' } };
+  if (!userId) return { status: 403, body: { ok: false, error: 'forbidden' } };
   const current = await sdk.getRow(table, rowId);
+  const projectId = current?.projectId || row.projectId;
+  if (!validProjectId(projectId) || (table === 'projects' && rowId !== projectId)) {
+    return { status: 400, body: { ok: false, error: 'bad request' } };
+  }
+  // The stored row's project decides, so a row of a foreign project answers 403 and reveals nothing.
+  if (!mayWrite(table, (await sdk.rolesIn(userId, teamOf(projectId))) ?? [])) return { status: 403, body: { ok: false, error: 'forbidden' } };
   // A row never moves to another project.
-  if (current && current.projectId && row.projectId && current.projectId !== row.projectId) {
+  if (current && row.projectId && current.projectId !== row.projectId) {
     return { status: 409, body: { ok: false, error: 'project mismatch' } };
   }
+  // Projects are created by the `projects` function only (bauherr); without its row nothing of the project is written.
+  const project = table === 'projects' ? current : await sdk.getRow('projects', projectId);
+  if (!project) return { status: 403, body: { ok: false, error: 'no project' } };
   const merged = mergeRows(current, row);
-  await sdk.upsertRow(table, rowId, merged);
+  await sdk.upsertRow(table, rowId, merged, rowPermissions(table, projectId));
   return { status: 200, body: { ok: true, row: merged } };
 }

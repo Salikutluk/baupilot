@@ -6,11 +6,14 @@ Gemeinsames Backend für die Apps (Android zuerst, iOS kann es mitnutzen). Alles
 
 | Datei | Zweck |
 |---|---|
-| `appwrite.config.json` | Appwrite-CLI-Konfiguration (geprüft mit CLI 28.19): Endpunkt `https://api.mybaupilot.app/v1`, Projekt-ID `baupilot`, Datenbank `baupilot` mit 14 Tabellen, zwei Buckets, drei Teams, E-Mail-Anmeldung, Rechte, vier Functions |
+| `appwrite.config.json` | Appwrite-CLI-Konfiguration (geprüft mit CLI 28.19): Endpunkt `https://api.mybaupilot.app/v1`, Projekt-ID `baupilot`, Datenbank `baupilot` mit 14 Tabellen, zwei Buckets, drei Teams, E-Mail-Anmeldung, Rechte, fünf Functions |
 | `functions/deadline-reminders/` | täglich 06:00 UTC: Push „Fristen-Erinnerung“ über Appwrite Messaging (FCM/APNs) |
 | `functions/project-cleanup/` | beim Löschen einer `projects`-Zeile: entfernt alle Zeilen und Dateien des Projekts |
 | `functions/firm-mail/` | bei jeder neuen/geänderten `outgoing`-Zeile: Mangel-Erinnerung, Angebots-Erinnerung oder Auftragsmitteilung als E-Mail an die Firma; idempotent je Zeilen-ID, setzt `sentAt` |
-| `functions/merge-row/` | von den Apps ausgeführt (`{ table, rowId, row }`): vergleicht die Feld-Stempel auf dem Server und schreibt das Ergebnis (R8); prüft Teamrechte wie die Tabellen |
+| `functions/merge-row/` | von den Apps ausgeführt (`{ table, rowId, row }`): vergleicht die Feld-Stempel auf dem Server und schreibt das Ergebnis (R8) mit den Zeilenrechten des Projekt-Teams; prüft Mitgliedschaft und Rolle im Projekt-Team (S1) |
+| `functions/projects/` | von den Apps ausgeführt (S1): `create` legt Team `p-<projectId>` und Projektzeile an (nur `bauherr`), `joined` trägt einen eingeladenen Nutzer nach der Annahme in sein Rollen-Team ein |
+| `deploy/migrate-s1/` | einmalige, idempotente Migration auf S1 (Teams, Mitglieder, Zeilen- und Dateirechte); Ablauf in `docs/m10-s1.md` |
+| `sites/invite/` | statische Seite für den Einladungslink: gibt die Parameter an die App weiter (`baupilot://invite?…`) |
 | `deploy/deploy.sh` | legt das Projekt beim ersten Lauf an und gleicht es bei jedem Lauf ab (siehe „Deployment“) |
 | `sites/reset/` | statische Seite „Neues Passwort“ für den Recovery-Link (`updateRecovery`) |
 | `test/` | `node --test`-Tests für Konfiguration und die reine Logik der Functions |
@@ -49,12 +52,14 @@ Voraussetzungen auf dem Server: Laufzeit `node-22` in `_APP_FUNCTIONS_RUNTIMES` 
 
 ## Zugriffsmodell
 
-- Drei Teams: `bauherr`, `architekt`, `handwerker`. Tabellenrechte, `rowSecurity: false`.
-- Alle drei Teams: Lesen auf jeder Tabelle; Anlegen und Ändern auf `steps`, `photos`, `signatures`, `protocols`, `defects`, `documents`, `members`, `inspections`.
-- `bauherr` und `architekt`: Anlegen und Ändern auf `projects`, `trades`, `offers`, `notifications`, `firms`. Nur `bauherr`: Löschen auf `projects`.
+S1 (M10, `docs/m10-s1.md`): ein Team je Projekt, Zeilen- und Dateisicherheit.
+
+- Projekt-Team `p-<projectId>` mit den Mitgliedsrollen `bauherr`, `architekt`, `handwerker` (Anleger zusätzlich `owner`). Drei Rollen-Teams `bauherr`, `architekt`, `handwerker` für die Rollenrechte: Projekt anlegen (nur `bauherr`), `merge-row` ausführen und Dateien hochladen (alle drei).
+- Alle Tabellen `rowSecurity: true` ohne Tabellenrechte. Jede Zeile: Lesen für das Projekt-Team; Ändern für die schreibenden Rollen im Projekt-Team – `steps`, `photos`, `signatures`, `protocols`, `defects`, `documents`, `members`, `inspections`, `outgoing` alle drei, `projects`, `trades`, `offers`, `notifications`, `firms` nur `bauherr` und `architekt`; Löschen der `projects`-Zeile nur `bauherr`.
+- Geschrieben wird über `merge-row` (setzt die Rechte); Projekte legt nur `projects` an, ohne Projektzeile schreibt `merge-row` nichts.
 - `outgoing` (M9): alle drei Teams legen Zeilen an (`kind` = `defect-reminder` | `offer-reminder` | `award`, `refId`, `firmId`, `createdBy`); nur `firm-mail` setzt `sentAt` bzw. `error` (`no-firm`, `no-email`, `no-ref`).
-- Buckets `photos` (jpg/jpeg, 20 MB) und `pdfs` (pdf, 50 MB): Verschlüsselung und Virenscan an, `fileSecurity: false`, Lesen und Anlegen für die drei Teams, kein Löschen durch Clients.
-- Bekannte Lücke: Es gibt keine Trennung der Zeilen pro Projekt. Die Mitgliedschaft (`members`) dient nur zum Adressieren der Pushes. Echte Trennung bräuchte ein Team je Projekt plus Zeilensicherheit.
+- Buckets `photos` (jpg/jpeg, 20 MB) und `pdfs` (pdf, 50 MB): Verschlüsselung und Virenscan an, `fileSecurity: true`; Anlegen für die drei Rollen-Teams, jede Datei trägt Lesen für ihr Projekt-Team; kein Löschen durch Clients.
+- `members`-Zeilen adressieren weiter die Pushes; die Rechte kommen aus dem Projekt-Team.
 - Der Push enthält nur eine Anzahl und ein Datum („2 Mängel mit Frist bis 20.12.2026“) und die Daten `{target: "defects", projectId}`, keinen Mangeltitel, keine Adresse, keine Namen.
 
 ## Betreiber-Checkliste

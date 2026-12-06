@@ -1,4 +1,4 @@
-import { Client, Query, Storage, TablesDB } from 'node-appwrite';
+import { Client, Query, Storage, TablesDB, Teams } from 'node-appwrite';
 import { cleanupProject } from './cleanup.js';
 
 const DATABASE_ID = 'baupilot';
@@ -15,6 +15,7 @@ export default async ({ req, res, log, error }) => {
     .setKey(req.headers['x-appwrite-key']);
   const tables = new TablesDB(client);
   const storage = new Storage(client);
+  const teams = new Teams(client);
 
   const sdk = {
     async listRows(table, { projectId: id, limit, after }) {
@@ -32,6 +33,9 @@ export default async ({ req, res, log, error }) => {
     },
     async deleteFile(bucket, fileId) {
       await storage.deleteFile({ bucketId: bucket, fileId });
+    },
+    async deleteTeam(teamId) {
+      await teams.delete({ teamId });
     },
   };
 

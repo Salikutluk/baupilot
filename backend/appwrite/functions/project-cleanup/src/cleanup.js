@@ -28,8 +28,9 @@ async function deleteFileIfPresent(sdk, bucket, fileId) {
 /**
  * Removes every row and file of a project. `sdk` adapter:
  * `listRows(table, { projectId, limit, after })` -> `{ rows }`, `deleteRow(table, rowId)`,
- * `listFiles(bucket, { namePrefix, limit, after })` -> `{ files }`, `deleteFile(bucket, fileId)` (404 for a missing file).
- * Returns the number of rows and files actually deleted.
+ * `listFiles(bucket, { namePrefix, limit, after })` -> `{ files }`, `deleteFile(bucket, fileId)` (404 for a missing file),
+ * `deleteTeam(teamId)` (404 for a missing team). Returns the number of rows and files actually deleted. S1: the project
+ * team `p-<projectId>` goes last, so a failed run can be repeated by its members' rights.
  */
 export async function cleanupProject(sdk, projectId) {
   const fileIds = [];
@@ -65,6 +66,11 @@ export async function cleanupProject(sdk, projectId) {
     for (const file of orphans) {
       if (await deleteFileIfPresent(sdk, bucket, file.$id)) files += 1;
     }
+  }
+  try {
+    await sdk.deleteTeam(`p-${projectId}`);
+  } catch (e) {
+    if (e?.code !== 404) throw e;
   }
   return { rows, files };
 }

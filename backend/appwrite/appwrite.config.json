@@ -57,7 +57,8 @@
         "rows.read",
         "rows.write",
         "files.read",
-        "files.write"
+        "files.write",
+        "teams.write"
       ],
       "path": "functions/project-cleanup"
     },
@@ -107,6 +108,29 @@
         "users.read"
       ],
       "path": "functions/merge-row"
+    },
+    {
+      "$id": "projects",
+      "name": "projects",
+      "runtime": "node-22",
+      "execute": [
+        "users"
+      ],
+      "events": [],
+      "schedule": "",
+      "timeout": 30,
+      "enabled": true,
+      "logging": true,
+      "entrypoint": "src/main.js",
+      "commands": "npm install",
+      "scopes": [
+        "rows.read",
+        "rows.write",
+        "users.read",
+        "teams.read",
+        "teams.write"
+      ],
+      "path": "functions/projects"
     }
   ],
   "tablesDB": [
@@ -119,20 +143,11 @@
   "tables": [
     {
       "$id": "projects",
-      "$permissions": [
-        "read(\"team:bauherr\")",
-        "read(\"team:architekt\")",
-        "read(\"team:handwerker\")",
-        "create(\"team:bauherr\")",
-        "create(\"team:architekt\")",
-        "update(\"team:bauherr\")",
-        "update(\"team:architekt\")",
-        "delete(\"team:bauherr\")"
-      ],
+      "$permissions": [],
       "databaseId": "baupilot",
       "name": "Projects",
       "enabled": true,
-      "rowSecurity": false,
+      "rowSecurity": true,
       "columns": [
         {
           "key": "projectId",
@@ -234,21 +249,11 @@
     },
     {
       "$id": "members",
-      "$permissions": [
-        "read(\"team:bauherr\")",
-        "read(\"team:architekt\")",
-        "read(\"team:handwerker\")",
-        "create(\"team:bauherr\")",
-        "create(\"team:architekt\")",
-        "create(\"team:handwerker\")",
-        "update(\"team:bauherr\")",
-        "update(\"team:architekt\")",
-        "update(\"team:handwerker\")"
-      ],
+      "$permissions": [],
       "databaseId": "baupilot",
       "name": "Members",
       "enabled": true,
-      "rowSecurity": false,
+      "rowSecurity": true,
       "columns": [
         {
           "key": "projectId",
@@ -321,19 +326,11 @@
     },
     {
       "$id": "trades",
-      "$permissions": [
-        "read(\"team:bauherr\")",
-        "read(\"team:architekt\")",
-        "read(\"team:handwerker\")",
-        "create(\"team:bauherr\")",
-        "create(\"team:architekt\")",
-        "update(\"team:bauherr\")",
-        "update(\"team:architekt\")"
-      ],
+      "$permissions": [],
       "databaseId": "baupilot",
       "name": "Trades",
       "enabled": true,
-      "rowSecurity": false,
+      "rowSecurity": true,
       "columns": [
         {
           "key": "projectId",
@@ -440,19 +437,11 @@
     },
     {
       "$id": "offers",
-      "$permissions": [
-        "read(\"team:bauherr\")",
-        "read(\"team:architekt\")",
-        "read(\"team:handwerker\")",
-        "create(\"team:bauherr\")",
-        "create(\"team:architekt\")",
-        "update(\"team:bauherr\")",
-        "update(\"team:architekt\")"
-      ],
+      "$permissions": [],
       "databaseId": "baupilot",
       "name": "Offers",
       "enabled": true,
-      "rowSecurity": false,
+      "rowSecurity": true,
       "columns": [
         {
           "key": "projectId",
@@ -574,21 +563,11 @@
     },
     {
       "$id": "documents",
-      "$permissions": [
-        "read(\"team:bauherr\")",
-        "read(\"team:architekt\")",
-        "read(\"team:handwerker\")",
-        "create(\"team:bauherr\")",
-        "create(\"team:architekt\")",
-        "create(\"team:handwerker\")",
-        "update(\"team:bauherr\")",
-        "update(\"team:architekt\")",
-        "update(\"team:handwerker\")"
-      ],
+      "$permissions": [],
       "databaseId": "baupilot",
       "name": "Documents",
       "enabled": true,
-      "rowSecurity": false,
+      "rowSecurity": true,
       "columns": [
         {
           "key": "projectId",
@@ -731,21 +710,11 @@
     },
     {
       "$id": "inspections",
-      "$permissions": [
-        "read(\"team:bauherr\")",
-        "read(\"team:architekt\")",
-        "read(\"team:handwerker\")",
-        "create(\"team:bauherr\")",
-        "create(\"team:architekt\")",
-        "create(\"team:handwerker\")",
-        "update(\"team:bauherr\")",
-        "update(\"team:architekt\")",
-        "update(\"team:handwerker\")"
-      ],
+      "$permissions": [],
       "databaseId": "baupilot",
       "name": "Inspections",
       "enabled": true,
-      "rowSecurity": false,
+      "rowSecurity": true,
       "columns": [
         {
           "key": "projectId",
@@ -841,21 +810,11 @@
     },
     {
       "$id": "steps",
-      "$permissions": [
-        "read(\"team:bauherr\")",
-        "read(\"team:architekt\")",
-        "read(\"team:handwerker\")",
-        "create(\"team:bauherr\")",
-        "create(\"team:architekt\")",
-        "create(\"team:handwerker\")",
-        "update(\"team:bauherr\")",
-        "update(\"team:architekt\")",
-        "update(\"team:handwerker\")"
-      ],
+      "$permissions": [],
       "databaseId": "baupilot",
       "name": "Steps",
       "enabled": true,
-      "rowSecurity": false,
+      "rowSecurity": true,
       "columns": [
         {
           "key": "projectId",
@@ -949,21 +908,11 @@
     },
     {
       "$id": "defects",
-      "$permissions": [
-        "read(\"team:bauherr\")",
-        "read(\"team:architekt\")",
-        "read(\"team:handwerker\")",
-        "create(\"team:bauherr\")",
-        "create(\"team:architekt\")",
-        "create(\"team:handwerker\")",
-        "update(\"team:bauherr\")",
-        "update(\"team:architekt\")",
-        "update(\"team:handwerker\")"
-      ],
+      "$permissions": [],
       "databaseId": "baupilot",
       "name": "Defects",
       "enabled": true,
-      "rowSecurity": false,
+      "rowSecurity": true,
       "columns": [
         {
           "key": "projectId",
@@ -1149,21 +1098,11 @@
     },
     {
       "$id": "signatures",
-      "$permissions": [
-        "read(\"team:bauherr\")",
-        "read(\"team:architekt\")",
-        "read(\"team:handwerker\")",
-        "create(\"team:bauherr\")",
-        "create(\"team:architekt\")",
-        "create(\"team:handwerker\")",
-        "update(\"team:bauherr\")",
-        "update(\"team:architekt\")",
-        "update(\"team:handwerker\")"
-      ],
+      "$permissions": [],
       "databaseId": "baupilot",
       "name": "Signatures",
       "enabled": true,
-      "rowSecurity": false,
+      "rowSecurity": true,
       "columns": [
         {
           "key": "projectId",
@@ -1244,19 +1183,11 @@
     },
     {
       "$id": "notifications",
-      "$permissions": [
-        "read(\"team:bauherr\")",
-        "read(\"team:architekt\")",
-        "read(\"team:handwerker\")",
-        "create(\"team:bauherr\")",
-        "create(\"team:architekt\")",
-        "update(\"team:bauherr\")",
-        "update(\"team:architekt\")"
-      ],
+      "$permissions": [],
       "databaseId": "baupilot",
       "name": "Notifications",
       "enabled": true,
-      "rowSecurity": false,
+      "rowSecurity": true,
       "columns": [
         {
           "key": "projectId",
@@ -1365,21 +1296,11 @@
     },
     {
       "$id": "photos",
-      "$permissions": [
-        "read(\"team:bauherr\")",
-        "read(\"team:architekt\")",
-        "read(\"team:handwerker\")",
-        "create(\"team:bauherr\")",
-        "create(\"team:architekt\")",
-        "create(\"team:handwerker\")",
-        "update(\"team:bauherr\")",
-        "update(\"team:architekt\")",
-        "update(\"team:handwerker\")"
-      ],
+      "$permissions": [],
       "databaseId": "baupilot",
       "name": "Photos",
       "enabled": true,
-      "rowSecurity": false,
+      "rowSecurity": true,
       "columns": [
         {
           "key": "projectId",
@@ -1467,21 +1388,11 @@
     },
     {
       "$id": "protocols",
-      "$permissions": [
-        "read(\"team:bauherr\")",
-        "read(\"team:architekt\")",
-        "read(\"team:handwerker\")",
-        "create(\"team:bauherr\")",
-        "create(\"team:architekt\")",
-        "create(\"team:handwerker\")",
-        "update(\"team:bauherr\")",
-        "update(\"team:architekt\")",
-        "update(\"team:handwerker\")"
-      ],
+      "$permissions": [],
       "databaseId": "baupilot",
       "name": "Protocols",
       "enabled": true,
-      "rowSecurity": false,
+      "rowSecurity": true,
       "columns": [
         {
           "key": "projectId",
@@ -1569,19 +1480,11 @@
     },
     {
       "$id": "firms",
-      "$permissions": [
-        "read(\"team:bauherr\")",
-        "read(\"team:architekt\")",
-        "read(\"team:handwerker\")",
-        "create(\"team:bauherr\")",
-        "create(\"team:architekt\")",
-        "update(\"team:bauherr\")",
-        "update(\"team:architekt\")"
-      ],
+      "$permissions": [],
       "databaseId": "baupilot",
       "name": "Firms",
       "enabled": true,
-      "rowSecurity": false,
+      "rowSecurity": true,
       "columns": [
         {
           "key": "projectId",
@@ -1656,21 +1559,11 @@
     },
     {
       "$id": "outgoing",
-      "$permissions": [
-        "read(\"team:bauherr\")",
-        "read(\"team:architekt\")",
-        "read(\"team:handwerker\")",
-        "create(\"team:bauherr\")",
-        "create(\"team:architekt\")",
-        "create(\"team:handwerker\")",
-        "update(\"team:bauherr\")",
-        "update(\"team:architekt\")",
-        "update(\"team:handwerker\")"
-      ],
+      "$permissions": [],
       "databaseId": "baupilot",
       "name": "Outgoing",
       "enabled": true,
-      "rowSecurity": false,
+      "rowSecurity": true,
       "columns": [
         {
           "key": "projectId",
@@ -1776,14 +1669,11 @@
     {
       "$id": "photos",
       "$permissions": [
-        "read(\"team:bauherr\")",
-        "read(\"team:architekt\")",
-        "read(\"team:handwerker\")",
         "create(\"team:bauherr\")",
         "create(\"team:architekt\")",
         "create(\"team:handwerker\")"
       ],
-      "fileSecurity": false,
+      "fileSecurity": true,
       "name": "Fotos",
       "enabled": true,
       "maximumFileSize": 20971520,
@@ -1798,14 +1688,11 @@
     {
       "$id": "pdfs",
       "$permissions": [
-        "read(\"team:bauherr\")",
-        "read(\"team:architekt\")",
-        "read(\"team:handwerker\")",
         "create(\"team:bauherr\")",
         "create(\"team:architekt\")",
         "create(\"team:handwerker\")"
       ],
-      "fileSecurity": false,
+      "fileSecurity": true,
       "name": "PDFs",
       "enabled": true,
       "maximumFileSize": 52428800,
