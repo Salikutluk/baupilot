@@ -45,10 +45,14 @@ GitHub-Einstellungen (Settings → Secrets and variables → Actions, Umgebung `
 | `APNS_AUTH_KEY` | Secret | nein | Inhalt der `.p8`-Datei → Anbieter `apns` |
 | `APNS_AUTH_KEY_ID`, `APNS_TEAM_ID` | Secret | nein | Schlüssel-ID und Team-ID |
 | `APNS_SANDBOX` | Variable | nein | `true` (Vorgabe, Debug-Builds) oder `false` |
+| `APPLE_OAUTH_SERVICE_ID`, `APPLE_OAUTH_KEY_ID`, `APPLE_OAUTH_TEAM_ID`, `APPLE_OAUTH_P8` | Secret | nein | „Mit Apple anmelden“ (iOS): Services ID, Schlüssel-ID, Team-ID, Inhalt der `.p8`-Datei (Sign in with Apple) |
+| `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET` | Secret | nein | Google-Anmeldung (Android): Web-Client aus der Google Cloud Console |
+
+OAuth-Anbieter sind aus, bis ihre Secrets gesetzt sind (Fehler 412 `project_provider_disabled`). Beim Einschalten prüft der Server die Zugangsdaten; falsche Werte lassen den Deploy scheitern. Rückruf-URL, die bei Apple (Services ID → Return URLs) bzw. Google (Authorized redirect URIs) eingetragen werden muss: `https://api.mybaupilot.app/v1/account/sessions/oauth2/callback/<apple|google>/baupilot`.
 
 Lokal ohne Netzwerk prüfen, welche Befehle laufen würden: `APPWRITE_EMAIL=x APPWRITE_PASSWORD=x DRY_RUN=1 deploy/deploy.sh`.
 
-Die Konfiguration enthält weder `vars` noch Schlüssel oder Geheimnisse und darf keine enthalten. Der Apple-OAuth-Anbieter steht nicht in der Datei; er wird in der Konsole angelegt. Die Functions bekommen ihren API-Schlüssel zur Laufzeit über den dynamischen Schlüssel (`x-appwrite-key`) mit den Bereichen aus der Konfiguration.
+Die Konfiguration enthält weder `vars` noch Schlüssel oder Geheimnisse und darf keine enthalten. Die OAuth-Anbieter (Apple, Google) stehen nicht in der Datei; ihre Zugangsdaten kommen aus GitHub-Secrets. Die Functions bekommen ihren API-Schlüssel zur Laufzeit über den dynamischen Schlüssel (`x-appwrite-key`) mit den Bereichen aus der Konfiguration.
 
 Voraussetzungen auf dem Server: Laufzeit `node-22` in `_APP_FUNCTIONS_RUNTIMES` freigeschaltet; für `firm-mail` ein SMTP- oder Mail-Anbieter.
 

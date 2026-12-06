@@ -58,6 +58,12 @@ jobs:
           APNS_AUTH_KEY_ID: ${{ secrets.APNS_AUTH_KEY_ID }}
           APNS_TEAM_ID: ${{ secrets.APNS_TEAM_ID }}
           APNS_SANDBOX: ${{ vars.APNS_SANDBOX || 'true' }}
+          APPLE_OAUTH_SERVICE_ID: ${{ secrets.APPLE_OAUTH_SERVICE_ID }}
+          APPLE_OAUTH_KEY_ID: ${{ secrets.APPLE_OAUTH_KEY_ID }}
+          APPLE_OAUTH_TEAM_ID: ${{ secrets.APPLE_OAUTH_TEAM_ID }}
+          APPLE_OAUTH_P8: ${{ secrets.APPLE_OAUTH_P8 }}
+          GOOGLE_OAUTH_CLIENT_ID: ${{ secrets.GOOGLE_OAUTH_CLIENT_ID }}
+          GOOGLE_OAUTH_CLIENT_SECRET: ${{ secrets.GOOGLE_OAUTH_CLIENT_SECRET }}
         run: backend/appwrite/deploy/deploy.sh
       - name: Sign out
         if: always()
