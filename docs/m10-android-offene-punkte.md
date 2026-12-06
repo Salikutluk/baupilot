@@ -197,3 +197,16 @@ Auftrag vom 06.12.2026 (Koordinator, Regel des Nutzers für kleine Punkte): sich
 |---|---|
 | `./gradlew --offline :app:testDebugUnitTest --tests M10DataUiTest --tests M10WritesUiTest --tests M10ListsUiTest --tests SyncSchemaTest` | `BUILD SUCCESSFUL`; neu: `M10DataUiTest` (6 Tests) |
 | `./gradlew --offline :app:testDebugUnitTest --tests M10PhotoExportTest --tests ProjectExportTest --tests RootActionsGuardTest --tests FileStoreTest` | `BUILD SUCCESSFUL`; neu: `M10PhotoExportTest` (3), `ProjectExportTest` (1) |
+
+## PR · Konto erstellen (Screen 51)
+
+Entscheidung des Nutzers vom 06.12.2026: Registrierung mit E-Mail und Passwort über einen eigenen Screen, Entwurf zuerst („Proper screen, design first“); der Entwurf wurde freigegeben („design looks good, implement it“), mit Datenschutz-Häkchen.
+
+| # | Entscheidung | Begründung |
+|---|---|---|
+| M10A-D42 | Neuer Screen 51 „Konto erstellen“ (`design/prototype/AndRegistrieren.dc.html`, Vorlage `design/reference/android/Registrieren_*.png`, Route `register`): Vorname, Nachname, E-Mail, Passwort (verdeckt, Hinweis „Mindestens 8 Zeichen“), Häkchen „Ich habe die Datenschutzerklärung gelesen …“, „Konto erstellen“, „Schon ein Konto? Anmelden“. | Freigegebener Entwurf. |
+| M10A-D43 | **Platzhalter-Regel, Ausnahme:** Der Login-Link „Neues Bauvorhaben anlegen“ (`ph.Login.create`) öffnet live „Konto erstellen“; ohne Live-Aktionen (Snapshots, Galerie, Platzhalter-Tests) bleibt er ohne Aktion. | Wie die M8/M9-Ausnahmen; Entscheidung des Nutzers vom 06.12.2026. |
+| M10A-D44 | „Konto erstellen“ prüft zuerst lokal (Name, E-Mail-Form, Passwort ≥ 8 Zeichen), legt dann das Appwrite-Konto an (`Account.create`) und meldet an wie der Login. Hinweise: „Zu dieser E-Mail gibt es schon ein Konto. Bitte anmelden.“ (409), „Das Konto konnte so nicht angelegt werden. Bitte ein anderes Passwort wählen.“ (400), Netz/Backend wie beim Login. Mit Backend folgt der Leerzustand (M10A-D39). Ohne Häkchen tut die Schaltfläche nichts. | Nutzerwunsch (Registrierung ohne Apple/Google). |
+| M10A-D45 | „Datenschutzerklärung“ ist ein Platzhalter-Link, bis es eine Datenschutz-URL gibt. | Entscheidung des Nutzers vom 06.12.2026. |
+| M10A-D46 | Neue Komponente `BaupilotCheckbox` (18er Kasten, Radius 2, 48er Tippfläche; angehakt `primary` mit Häkchen `ic_check_w22` in 14) mit Galerie-Seite `GalleryCheckbox`; dafür zeichnet der Prototyp das Häkchen mit Strichstärke 2,2 wie die übrigen Häkchen. | Design-System zuerst (CLAUDE.md). |
+| M10A-D47 | Golden `Registrieren_{light,dark}.png` gegen die Vorlage: 0,91 % / 0,87 % (Grenze 1,5 %, `M10DesignCheckTest`). Der Navigationszustand `registering` wird nicht gespeichert (nach einer Neuerstellung zurück zum Login). | Dokumentierte Prüfung nach M10-D5. |

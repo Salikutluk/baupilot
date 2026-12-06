@@ -255,6 +255,27 @@ object ScreenCopy {
     }
 
     /** M10 N3/S4: projects (AndProjektAnlegen, AndProjektWechseln, AndMitgliedEinladen, AndLeerzustand .dc.html). */
+    /** „Konto erstellen“ (AndRegistrieren.dc.html, approved by the user on 06.12.2026). */
+    object Registrieren {
+        const val TITLE = "Konto erstellen"
+        const val INTRO = "Mit Ihrem Konto legen Sie Ihr Bauvorhaben an oder treten einem Bauvorhaben bei, zu dem Sie eingeladen wurden."
+        const val FIRST_NAME = "Vorname"
+        const val LAST_NAME = "Nachname"
+        const val EMAIL = "E-Mail"
+        const val PASSWORD = "Passwort"
+        const val PASSWORD_HINT = "Mindestens 8 Zeichen"
+        const val PRIVACY_BEFORE = "Ich habe die "
+        const val PRIVACY_LINK = "Datenschutzerklärung"
+        const val PRIVACY_AFTER = " gelesen und stimme ihr zu."
+        const val SUBMIT = "Konto erstellen"
+        const val HAVE_ACCOUNT = "Schon ein Konto? Anmelden"
+        /** The prototype's sample values (snapshots). */
+        const val FIRST_VALUE = "Max"
+        const val LAST_VALUE = "Mustermann"
+        const val EMAIL_VALUE = "max@beispiel.de"
+        const val PASSWORD_VALUE = "baupilot"
+    }
+
     object Projekte {
         const val CREATE_TITLE = "Bauvorhaben anlegen"
         const val NAME = "Name"

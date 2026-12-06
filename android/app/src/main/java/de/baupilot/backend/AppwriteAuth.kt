@@ -76,6 +76,25 @@ class AppwriteAuth(
 
     override suspend fun adoptSession(): LoginResult = signIn { account.get().id }
 
+    override suspend fun register(email: String, password: String, name: String): LoginResult {
+        try {
+            account.create(io.appwrite.ID.unique(), email, password, name)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: AppwriteException) {
+            return LoginResult.Refused(
+                when (e.code) {
+                    409 -> LoginRefusal.EmailTaken
+                    400 -> LoginRefusal.InvalidRegistration
+                    else -> refusalFor(e)
+                },
+            )
+        } catch (e: Exception) {
+            return LoginResult.Refused(refusalFor(e))
+        }
+        return logIn(email, password)
+    }
+
     override suspend fun createRecovery(email: String, url: String) {
         account.createRecovery(email, url)
     }

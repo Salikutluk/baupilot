@@ -74,7 +74,17 @@ data class AppNavigationState(
     val selectedTab: AppTab = AppTab.Home,
     val paths: Map<AppTab, List<AppRoute>> = emptyMap(),
     val inspectionsView: InspectionsView = InspectionsView.Trades,
+    /**
+     * „Konto erstellen“ (screen 51) over the login. Not in [Saver]: a recreation returns to the login.
+     * ponytail: not saved across process death, add to the Saver if users lose half-filled forms.
+     */
+    val registering: Boolean = false,
 ) {
+    /** Login → „Neues Bauvorhaben anlegen“ opens „Konto erstellen“; only while logged out. */
+    fun register(): AppNavigationState = if (isLoggedIn) this else copy(registering = true)
+
+    fun closeRegister(): AppNavigationState = copy(registering = false)
+
     fun path(tab: AppTab): List<AppRoute> = paths[tab].orEmpty()
 
     val canPop: Boolean get() = path(selectedTab).isNotEmpty()

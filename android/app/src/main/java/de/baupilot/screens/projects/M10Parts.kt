@@ -81,9 +81,9 @@ internal fun Divided(line: Boolean, content: @Composable () -> Unit) {
 }
 
 @Composable
-internal fun Field(label: String, value: String, onChange: (String) -> Unit, tag: String) {
+internal fun Field(label: String, value: String, onChange: (String) -> Unit, tag: String, isPassword: Boolean = false) {
     BaupilotOutlinedTextField(
-        label = label, value = value, onValueChange = onChange, placeholder = "",
+        label = label, value = value, onValueChange = onChange, placeholder = "", isPassword = isPassword,
         modifier = Modifier.fillMaxWidth().padding(top = 8.dp), fieldModifier = Modifier.testTag(tag),
     )
 }

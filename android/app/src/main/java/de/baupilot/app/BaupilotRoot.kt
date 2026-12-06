@@ -3,6 +3,7 @@ package de.baupilot.app
 import de.baupilot.data.local.NewProject
 import de.baupilot.screens.projects.ProjectCreateScreen
 import de.baupilot.screens.projects.EmptyStateScreen
+import de.baupilot.screens.projects.RegisterScreen
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.runtime.CompositionLocalProvider
 import android.content.res.Configuration
@@ -248,9 +249,18 @@ fun BaupilotAppContent(
         }
     } else if (state.isLoggedIn) {
         AppShell(state = state, onStateChange = onStateChange, data = data, actions = actions)
+    } else if (state.registering) {
+        RegisterScreen(
+            onClose = { latestChange(latestState.closeRegister()) },
+            onRegister = if (actions.live) ({ first, last, email, password ->
+                actions.register(first, last, email, password) { latestChange(latestState.logIn()) }
+            }) else null,
+            sample = !actions.live,
+        )
     } else {
         LoginScreen(
             model = data.login,
+            onCreate = if (actions.live) ({ latestChange(latestState.register()) }) else null,
             onSubmit = { email, password -> actions.logIn(email, password) { latestChange(latestState.logIn()) } },
             onForgot = if (actions.live) actions::forgotPassword else null,
             onGoogle = if (actions.live) ({ actions.logInWithGoogle { latestChange(latestState.logIn()) } }) else null,
