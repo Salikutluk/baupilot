@@ -15,6 +15,9 @@ enum class SyncTable(val id: String) {
     Protocols("protocols"),
     Firms("firms"),
     Outgoing("outgoing"),
+
+    /** M10 (approved 06.12.2026): defect text templates of a project („Vorlage anlegen“). */
+    Templates("templates"),
 }
 
 enum class SyncBucket(val id: String) {
@@ -94,7 +97,14 @@ object SyncSchema {
                 "statusLabel" to ColumnKind.Text(128),
                 "detail" to LONG_TEXT,
             ),
-            extraFields = emptyMap(),
+            // M10 (approved 06.12.2026): „Termine bearbeiten“ (ISO dates yyyy-MM-dd and the two switches).
+            extraFields = linkedMapOf(
+                "startDate" to ColumnKind.Text(10),
+                "endDate" to ColumnKind.Text(10),
+                "acceptanceDate" to ColumnKind.Text(10),
+                "showInSchedule" to ColumnKind.Bool,
+                "remind" to ColumnKind.Bool,
+            ),
         ),
         TableSpec(
             SyncTable.Offers,
@@ -244,7 +254,8 @@ object SyncSchema {
                 "email" to ColumnKind.Text(254),
                 "phone" to ColumnKind.Text(32),
             ),
-            extraFields = emptyMap(),
+            // M10 (approved 06.12.2026): contact person and trade of „Firma hinzufügen“.
+            extraFields = linkedMapOf("contact" to ColumnKind.Text(128), "tradeId" to ID),
         ),
         TableSpec(
             SyncTable.Outgoing,
@@ -255,6 +266,16 @@ object SyncSchema {
                 "createdBy" to ID,
                 "sentAt" to TIMESTAMP,
                 "error" to ColumnKind.Text(64),
+            ),
+            extraFields = emptyMap(),
+        ),
+        TableSpec(
+            SyncTable.Templates,
+            fixtureFields = linkedMapOf(
+                "id" to ID,
+                "title" to ColumnKind.Text(128),
+                "text" to ColumnKind.Text(1000),
+                "tradeId" to ID,
             ),
             extraFields = emptyMap(),
         ),

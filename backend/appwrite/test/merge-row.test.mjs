@@ -64,7 +64,8 @@ test('rights mirror the table permissions; row ids are Appwrite ids', () => {
   assert.equal(mayWrite('firms', ['bauherr']), true);
   assert.equal(mayWrite('outgoing', ['handwerker']), true);
   assert.equal(mayWrite('nope', ['bauherr']), false);
-  assert.equal(Object.keys(TABLES).length, 14);
+  assert.equal(Object.keys(TABLES).length, 15);
+  assert.equal(mayWrite('templates', ['handwerker']), true);
   assert.ok(validRowId('st_' + 'a'.repeat(32)));
   assert.ok(!validRowId('../x'));
   assert.ok(!validRowId('a'.repeat(37)));

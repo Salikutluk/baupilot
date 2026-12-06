@@ -9,7 +9,7 @@ const ROW_ID = /^[A-Za-z0-9][A-Za-z0-9._-]{0,35}$/;
 export const TABLES = {
   projects: 'lead', trades: 'lead', offers: 'lead', notifications: 'lead', firms: 'lead',
   members: 'all', documents: 'all', inspections: 'all', steps: 'all', defects: 'all',
-  signatures: 'all', photos: 'all', protocols: 'all', outgoing: 'all',
+  signatures: 'all', photos: 'all', protocols: 'all', outgoing: 'all', templates: 'all',
 };
 const LEADS = ['bauherr', 'architekt'];
 const ALL = ['bauherr', 'architekt', 'handwerker'];

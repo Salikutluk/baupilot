@@ -137,6 +137,32 @@
         "teams.write"
       ],
       "path": "functions/projects"
+    },
+    {
+      "$id": "account",
+      "name": "account",
+      "runtime": "node-22",
+      "execute": [
+        "users"
+      ],
+      "events": [],
+      "schedule": "",
+      "timeout": 120,
+      "enabled": true,
+      "logging": true,
+      "entrypoint": "src/main.js",
+      "commands": "npm install",
+      "scopes": [
+        "rows.read",
+        "rows.write",
+        "users.read",
+        "users.write",
+        "teams.read",
+        "teams.write",
+        "files.read",
+        "files.write"
+      ],
+      "path": "functions/account"
     }
   ],
   "tablesDB": [
@@ -438,6 +464,39 @@
         {
           "key": "detail",
           "type": "longtext",
+          "required": false,
+          "array": false
+        },
+        {
+          "key": "startDate",
+          "type": "varchar",
+          "required": false,
+          "array": false,
+          "size": 10
+        },
+        {
+          "key": "endDate",
+          "type": "varchar",
+          "required": false,
+          "array": false,
+          "size": 10
+        },
+        {
+          "key": "acceptanceDate",
+          "type": "varchar",
+          "required": false,
+          "array": false,
+          "size": 10
+        },
+        {
+          "key": "showInSchedule",
+          "type": "boolean",
+          "required": false,
+          "array": false
+        },
+        {
+          "key": "remind",
+          "type": "boolean",
           "required": false,
           "array": false
         }
@@ -1562,6 +1621,20 @@
           "required": false,
           "array": false,
           "size": 32
+        },
+        {
+          "key": "contact",
+          "type": "varchar",
+          "required": false,
+          "array": false,
+          "size": 128
+        },
+        {
+          "key": "tradeId",
+          "type": "varchar",
+          "required": false,
+          "array": false,
+          "size": 64
         }
       ],
       "indexes": [
@@ -1669,6 +1742,85 @@
           ]
         }
       ]
+    },
+    {
+      "$id": "templates",
+      "$permissions": [],
+      "databaseId": "baupilot",
+      "name": "Templates",
+      "enabled": true,
+      "rowSecurity": true,
+      "columns": [
+        {
+          "key": "projectId",
+          "type": "varchar",
+          "size": 64,
+          "required": true,
+          "array": false,
+          "default": null
+        },
+        {
+          "key": "sortKey",
+          "type": "integer",
+          "required": true,
+          "array": false,
+          "default": null
+        },
+        {
+          "key": "stamps",
+          "type": "longtext",
+          "required": true,
+          "array": false,
+          "default": null
+        },
+        {
+          "key": "deleted",
+          "type": "boolean",
+          "required": false,
+          "array": false,
+          "default": false
+        },
+        {
+          "key": "id",
+          "type": "varchar",
+          "required": false,
+          "array": false,
+          "size": 64
+        },
+        {
+          "key": "title",
+          "type": "varchar",
+          "required": false,
+          "array": false,
+          "size": 128
+        },
+        {
+          "key": "text",
+          "type": "varchar",
+          "required": false,
+          "array": false,
+          "size": 1000
+        },
+        {
+          "key": "tradeId",
+          "type": "varchar",
+          "required": false,
+          "array": false,
+          "size": 64
+        }
+      ],
+      "indexes": [
+        {
+          "key": "idx_projectId",
+          "type": "key",
+          "columns": [
+            "projectId"
+          ],
+          "orders": [
+            "asc"
+          ]
+        }
+      ]
     }
   ],
   "teams": [
@@ -1718,6 +1870,24 @@
       "maximumFileSize": 52428800,
       "allowedFileExtensions": [
         "pdf"
+      ],
+      "compression": "none",
+      "encryption": true,
+      "antivirus": true
+    },
+    {
+      "$id": "avatars",
+      "$permissions": [
+        "create(\"users\")"
+      ],
+      "fileSecurity": true,
+      "name": "Profilbilder",
+      "enabled": true,
+      "maximumFileSize": 5242880,
+      "allowedFileExtensions": [
+        "jpg",
+        "jpeg",
+        "png"
       ],
       "compression": "none",
       "encryption": true,
