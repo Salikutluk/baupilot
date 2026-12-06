@@ -30,7 +30,7 @@ a{color:#9C4300}a:hover{color:#753400}
 
   <sc-for list="{{groups}}" as="grp" hint-placeholder-count="3">
     <section style="display: flex; flex-direction: column; border-top: 1px solid {{t.divider}}; padding: 4px 0">
-      <h2 style="margin: 0; padding: 12px 16px 4px; font-size: 14px; font-weight: 500; color: {{t.primary}}">{{grp.title}}</h2>
+      <h2 style="margin: 0; padding: 12px 16px 4px; font-size: 14px; font-weight: 500; color: {{t.primary}}; display: flex; justify-content: space-between; align-items: center"><span>{{grp.title}}</span><sc-if value="{{grp.link}}" hint-placeholder-val="{{ false }}"><a href="#" style="margin: -12px 0; padding: 12px 0; font-size: 14px; font-weight: 500; color: {{t.primary}}; text-decoration: none">{{grp.link}}</a></sc-if></h2>
       <sc-for list="{{grp.rows}}" as="r" hint-placeholder-count="3">
         <div style="display: flex; align-items: center; gap: 16px; min-height: 56px; padding: 0 16px 0 16px">
           <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="{{r.iconColor}}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="{{r.icon}}"></path></svg>
@@ -81,13 +81,14 @@ class Component extends DCLogic {
           item('Einfamilienhaus Musterweg 12', 'Baubeginn März 2026', 'M3 11l9-7 9 7M5 10v10h14V10'),
           item('Beteiligte', 'Architektin, Bauleitung, 2 weitere', 'M16 21v-2a4 4 0 0 0-8 0v2M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z')
         ] },
-        { title: 'Benachrichtigungen', rows: [
+        { title: 'Benachrichtigungen', link: 'Alle', rows: [
           tog('Fristen & Termine', 'Erinnerung 3 Tage vorher', 'M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9', true),
           tog('Neue Dokumente', '', 'M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6', true),
           tog('Wochenrückblick', '', 'M8 2v4M16 2v4M3 9h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z', false)
         ] },
         { title: 'App', rows: [
           item('Design', 'Systemstandard', 'M12 3a9 9 0 1 0 9 9 7 7 0 0 1-9-9z'),
+          item('Daten exportieren', '', 'M21 8v13H3V8M1 3h22v5H1zM10 12h4'),
           item('Abmelden', '', 'M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9', t.error)
         ] }
       ],

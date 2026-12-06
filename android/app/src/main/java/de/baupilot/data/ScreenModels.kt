@@ -67,7 +67,8 @@ data class ProfilRowText(
 )
 
 @Serializable
-data class ProfilGroupText(val title: String, val rows: List<ProfilRowText>)
+/** [link]: M10 A-P1, the header link of the Android „Benachrichtigungen“ group („Alle“). */
+data class ProfilGroupText(val title: String, val rows: List<ProfilRowText>, val link: String? = null)
 
 /** Mirror of `screens.Profil.android`. */
 @Serializable

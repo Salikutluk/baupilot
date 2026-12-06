@@ -418,7 +418,7 @@ class CaptureFlowUiTest {
         tap("tab.profile")
         awaitScreen("screen.profile")
 
-        scrollAndTap("ph.Profil.row.6")
+        scrollAndTap("ph.Profil.row.7")
 
         awaitScreen("login.submit")
         assertNull("the cached session is gone", services.auth.cachedUserId)

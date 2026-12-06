@@ -2715,6 +2715,7 @@
           },
           {
             "title": "Benachrichtigungen",
+            "link": "Alle",
             "rows": [
               {
                 "label": "Fristen & Termine",
@@ -2740,6 +2741,10 @@
               {
                 "label": "Design",
                 "sub": "Systemstandard",
+                "isToggle": false
+              },
+              {
+                "label": "Daten exportieren",
                 "isToggle": false
               },
               {

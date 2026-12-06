@@ -120,7 +120,7 @@ class M8ActionsUiTest {
     @Test
     fun profileRowSixSignsOut() {
         start("Profil", "screen.profile")
-        tap("ph.Profil.row.6")
+        tap("ph.Profil.row.7")
         assertEquals(1, actions.signOuts)
         assertEquals(1, actions.calls)
     }
@@ -133,7 +133,7 @@ class M8ActionsUiTest {
             assertEquals("$tag must not sign out", 0, actions.signOuts)
         }
         assertEquals(0, actions.calls)
-        tap("ph.Profil.row.6")
+        tap("ph.Profil.row.7")
         assertEquals(1, actions.signOuts)
     }
 

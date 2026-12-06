@@ -179,6 +179,7 @@ object ScreenCopy {
             BaupilotIcon.Document,
             BaupilotIcon.Calendar,
             BaupilotIcon.Moon,
+            BaupilotIcon.Archive,
             BaupilotIcon.Logout,
         )
 

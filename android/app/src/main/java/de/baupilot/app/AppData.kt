@@ -111,7 +111,7 @@ data class ScheduleModel(
 /** [prefKey] names the user pref a switch stores (W2); null for the other rows. */
 data class ProfileRow(val label: String, val sub: String?, val isToggle: Boolean, val checked: Boolean?, val prefKey: String? = null)
 
-data class ProfileGroup(val title: String, val rows: List<ProfileRow>)
+data class ProfileGroup(val title: String, val rows: List<ProfileRow>, val link: String? = null)
 
 data class ProfileModel(
     val initials: String,
@@ -429,6 +429,7 @@ data class AppData(
                             val key = if (row.isToggle) Preferences.KEYS.getOrNull(toggleIndex++) else null
                             ProfileRow(row.label, row.sub, row.isToggle, key?.let { preferences[it] } ?: row.checked, key)
                         },
+                        group.link,
                     )
                 },
                 tabs = profilText.tabs,

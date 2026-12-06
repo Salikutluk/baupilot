@@ -771,6 +771,8 @@ private fun TabContent(
             onEdit = { onStateChange(state.open(AppRoute.ProfileEdit)) },
             onProject = { onStateChange(state.open(AppRoute.Projects)) },
             onMembers = { onStateChange(state.open(AppRoute.Invite)) },
+            onNotifications = { onStateChange(state.open(AppRoute.Settings(SettingsPage.Notifications))) },
+            onExport = { onStateChange(state.open(AppRoute.Settings(SettingsPage.Export))) },
         )
     }
 }

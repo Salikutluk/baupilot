@@ -144,3 +144,18 @@ Auftrag vom 06.12.2026 (Koordinator, Regel des Nutzers für kleine Punkte): sich
 | `(cd android && ./gradlew --offline --continue :app:testDebugUnitTest :app:compileReleaseKotlin)` | `BUILD SUCCESSFUL in 20m 20s`: 1142 Tests, 0 Fehler; Release-Kompilierung erfolgreich |
 | `cd scripts && node --test test/`; `node scripts/lint-hex.mjs` | 151/151; ohne Befund |
 | Neue Tests | `M10WritesUiTest` (5): Profil sichern, Gewerk löschen mit Bestätigung, Phasen-Gewerk bleibt, Firma sichern, Vorlage einsetzen; Goldens unverändert |
+
+## PR · A-P1 Einstiege Benachrichtigungen und Daten exportieren
+
+| # | Entscheidung | Begründung |
+|---|---|---|
+| M10A-D29 | Android-Profil: die Gruppe „Benachrichtigungen“ bekommt rechts den Link „Alle“ (öffnet Benachrichtigungen), die Gruppe „App“ die Zeile „Daten exportieren“ zwischen Design und Abmelden (öffnet Daten exportieren, Icon `ic_archive`). Der Link hat einen 48-dp-Tippbereich ohne die Kopfzeile zu erhöhen (`margin: -12px 0` im Prototyp). Prototyp `AndProfil.dc.html` und Fixture (`link` der Gruppe, neue Zeile) angepasst; Manifest `design-v1.sha256` und Icon-Quellen nachgeführt. Abmelden ist jetzt Zeile 7 (`ph.Profil.row.7`). | Entscheidung des Nutzers vom 06.12.2026: Option 1 (Entscheidungskarte). |
+| M10A-D30 | Die Vorlagen `design/reference/android/Profil_light.png` und `Profil_dark.png` bleiben unverändert; der Snapshot-Test gegen sie bleibt grün (Abweichung unter 0,5 %). Messung gegen den neu gerenderten Prototyp (Chrome): 2,76 % hell, 2,75 % dunkel; der unveränderte Screen liegt bei 0,93 % gegen dieselbe Chrome-Darstellung. | Entscheidung des Nutzers vom 06.12.2026 („keep the old Profil reference“). |
+
+- ~~**A-P1**~~ – erledigt (M10A-D29).
+
+| Befehl | Ergebnis |
+|---|---|
+| `(cd android && ./gradlew --offline --continue :app:testDebugUnitTest :app:compileReleaseKotlin)` | `BUILD SUCCESSFUL in 24m 22s`: 1143 Tests, 0 Fehler; Release-Kompilierung erfolgreich |
+| `cd scripts && node --test test/` | 151/151 (Manifest, Icon-Quellen, renderVals-Abdeckung) |
+| Neue Tests | `M10ProfileUiTest#notificationsAllAndExportRowOpenTheirPages`; Abmelden-Tag `ph.Profil.row.7` in den bestehenden Tests |

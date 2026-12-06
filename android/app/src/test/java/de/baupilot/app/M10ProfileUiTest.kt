@@ -56,4 +56,18 @@ class M10ProfileUiTest {
         tap("profile.edit.account")
         await { exists("screen.settings.account") }
     }
+
+    /** M10 A-P1 (Fatih, 06.12.2026): „Alle“ at Benachrichtigungen and the row „Daten exportieren“ open their pages. */
+    @Test
+    fun notificationsAllAndExportRowOpenTheirPages() {
+        tap("login.submit")
+        await { exists("screen.home") }
+        tap("tab.profile")
+        tap("profile.notifications.all")
+        await { exists("screen.settings.notifications") }
+        rule.onNodeWithContentDescription("Zurück").performClick()
+        await { exists("screen.profile") }
+        tap("ph.Profil.row.6")
+        await { exists("screen.settings.export") }
+    }
 }
