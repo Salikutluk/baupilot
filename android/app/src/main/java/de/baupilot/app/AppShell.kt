@@ -598,19 +598,29 @@ private fun TabContent(
                 onClose = onBack,
                 onAccount = { onStateChange(state.open(AppRoute.Settings(SettingsPage.Account))) },
                 onSave = if (actions.live) ({ first, last, phone -> actions.saveProfile(first, last, phone) { latestChange(latestState.pop()) } }) else null,
+                onPhoto = if (actions.live) actions::changePhoto else null,
             )
 
             is AppRoute.Settings -> SettingsScreen(
                 page = route.page,
                 onBack = onBack,
                 onPassword = if (actions.live) actions::changePassword else null,
+                onDeleteAccount = if (actions.live) ({ actions.deleteAccount { latestChange(latestState.logOut()) } }) else null,
+                onAction = { page -> if (actions.live && page == SettingsPage.Export) actions.exportProject() },
             )
 
-            AppRoute.Templates -> TemplatesScreen(
+            AppRoute.Templates -> {
+              var own by remember { mutableStateOf<List<Pair<String, String>>>(emptyList()) }
+              var reload by remember { mutableIntStateOf(0) }
+              if (actions.live) LaunchedEffect(data, reload) { actions.loadTemplates { own = it } }
+              TemplatesScreen(
+                own = own,
+                onAdd = if (actions.live) ({ actions.addTemplate { reload++ } }) else null,
                 onBack = onBack,
                 // M10 N5: the template text opens a new defect with it as its description.
                 onUse = if (actions.live) ({ text -> templateText = text; onStateChange(state.open(AppRoute.NewDefect)) }) else null,
             )
+            }
             AppRoute.ResolvedDefects -> {
                 // M10 N6: the defects resolved in the app come first, then the prototype's history (live only).
                 var live by remember { mutableStateOf<Pair<List<Triple<String, String, String>>, Int>?>(null) }
@@ -642,10 +652,32 @@ private fun TabContent(
                     },
                 )
             }
-            is AppRoute.TradeDates -> TradeDatesScreen(onClose = onBack)
+            is AppRoute.TradeDates -> {
+                var initial by remember { mutableStateOf<Pair<List<String>, List<Boolean>>?>(null) }
+                if (actions.live) LaunchedEffect(route) { actions.loadTradeDates(route.tradeId) { d, s -> initial = d to s } }
+                val name = data.tradeNames[route.tradeId]
+                TradeDatesScreen(
+                    onClose = onBack,
+                    initial = initial,
+                    title = if (actions.live && name != null) ScreenCopy.M10Lists.datesTitle(name) else ScreenCopy.M10Lists.DATES_TITLE,
+                    onSave = if (actions.live && initial != null) {
+                        { dates, schedule, remind ->
+                            actions.saveTradeDates(route.tradeId, dates, schedule, remind) { latestChange(latestState.pop()) }
+                        }
+                    } else {
+                        null
+                    },
+                )
+            }
             is AppRoute.TradeFirm -> TradeFirmScreen(
                 onClose = onBack,
-                onSave = if (actions.live) ({ name, email, phone -> actions.addFirm(name, email, phone) { latestChange(latestState.pop()) } }) else null,
+                onSave = if (actions.live) {
+                    { name, email, phone, contact, trade ->
+                        actions.addFirmWith(name, email, phone, contact, trade) { latestChange(latestState.pop()) }
+                    }
+                } else {
+                    null
+                },
                 sample = !actions.live,
             )
 

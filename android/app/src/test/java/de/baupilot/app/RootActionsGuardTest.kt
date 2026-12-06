@@ -38,7 +38,7 @@ class RootActionsGuardTest {
             launches++
         }
 
-        override fun launchDocument() {
+        override fun launchDocument(types: Array<String>) {
             documents++
         }
 

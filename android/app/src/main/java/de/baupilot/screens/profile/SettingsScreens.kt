@@ -61,6 +61,7 @@ fun SettingsScreen(
     onBack: () -> Unit = {},
     onAction: (SettingsPage) -> Unit = {},
     onPassword: (() -> Unit)? = null,
+    onDeleteAccount: (() -> Unit)? = null,
 ) {
     val title = when (page) {
         SettingsPage.Account -> Copy.KONTO
@@ -73,7 +74,7 @@ fun SettingsScreen(
             BaupilotTopAppBar(title = title, padding = BarPadding.Nav, navigation = Nav.Back(onClick = onBack))
             Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())) {
                 when (page) {
-                    SettingsPage.Account -> Account(onPassword)
+                    SettingsPage.Account -> Account(onPassword, onDeleteAccount)
                     SettingsPage.Notifications -> Notifications()
                     SettingsPage.Export -> Export()
                     SettingsPage.Help -> Help()
@@ -126,7 +127,7 @@ private fun Note(text: String, padding: PaddingValues) {
 }
 
 @Composable
-private fun ColumnScope.Account(onPassword: (() -> Unit)?) {
+private fun ColumnScope.Account(onPassword: (() -> Unit)?, onDelete: (() -> Unit)?) {
     Section(
         Copy.KONTO_LOGIN,
         listOf(
@@ -135,7 +136,7 @@ private fun ColumnScope.Account(onPassword: (() -> Unit)?) {
             Row(Copy.KONTO_GOOGLE, Copy.KONTO_GOOGLE_SUB, BaupilotIcon.Clock),
         ),
     )
-    Section(null, listOf(Row(Copy.KONTO_DELETE, icon = BaupilotIcon.Trash, color = Tokens.error)))
+    Section(null, listOf(Row(Copy.KONTO_DELETE, icon = BaupilotIcon.Trash, color = Tokens.error, onClick = onDelete)))
     Note(Copy.KONTO_NOTE, PaddingValues(horizontal = 16.dp))
 }
 

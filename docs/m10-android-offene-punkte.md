@@ -178,3 +178,22 @@ Auftrag vom 06.12.2026 (Koordinator, Regel des Nutzers für kleine Punkte): sich
 ### Noch offen (Entscheidung oder Backend nötig)
 
 - Konto löschen (braucht eine Function mit Server-Schlüssel), ZIP-Export, „Foto ändern“ (Bucket `avatars`), Termine sichern (Spalten an `trades`), „Vorlage anlegen“ (Tabelle `templates`), Ansprechpartner/Gewerk einer Firma (A-P11), Leerzustand von selbst (A-P10, mit A-P7), Demo-Projekt (A-P7), Zeitplan/Texte aus dem Fixture (A-P8).
+
+## PR · Daten aus dem M10-Schema (Entscheidungen des Nutzers vom 06.12.2026)
+
+| # | Entscheidung | Begründung |
+|---|---|---|
+| M10A-D35 | Gewerk → „Termine“ zeigt Beginn, Ende und Abnahme (TT.MM.JJJJ) vorbefüllt aus dem Gewerk und speichert sie als ISO-Datum in `trades.startDate/endDate/acceptanceDate` samt `showInSchedule`/`remind`; ein leeres Feld löscht den Termin, ein ungültiges Datum wird mit Hinweis abgelehnt. | Schema-Punkt 2 („All five“). |
+| M10A-D36 | „Firma hinzufügen“ speichert Ansprechpartner (`contact`) und das Gewerk, aus dem es geöffnet wurde (`tradeId`). | Schema-Punkt 2. |
+| M10A-D37 | „Vorlagen“ zeigt eigene Vorlagen (Tabelle `templates`, je Bauvorhaben) vor den mitgelieferten; „Hinzufügen“ fragt Titel und Text per Systemdialog. | Schema-Punkt 2. |
+| M10A-D38 | Konto → „Konto löschen“ fragt per Systemdialog nach und ruft die Funktion `account`; danach wird wie beim Abmelden alles Lokale gelöscht. Ohne Backend scheitert es mit Hinweis und bleibt auf dem Screen. | Schema-Punkt 2 (Kontolöschung). |
+| M10A-D39 | Mit Backend legt die App kein Demo-Bauvorhaben mehr an; ohne Bauvorhaben zeigt sie den leeren Zustand, „Bauvorhaben anlegen“ öffnet das Formular. Ohne Backend (Demo/Tests) bleibt das Fixture-Bauvorhaben. | Entscheidung 3 („Hide it“). |
+| M10A-D40 | „Foto ändern“ öffnet die Dokumentauswahl für JPG/PNG; nur JPG oder PNG (am Inhalt erkannt) bis 5 MB. Das Foto liegt zuerst auf dem Gerät (Profil und Profil bearbeiten zeigen es statt der Initialen, rund zugeschnitten) und wird dann unter der Nutzer-ID in `avatars` hochgeladen (Lesen: angemeldete Nutzer; Ändern/Löschen: Eigentümer). Scheitert das Hochladen, bleibt es lokal mit Hinweis. Abmelden löscht es. Fotos anderer Beteiligter und das Wiederherstellen nach Neuinstallation folgen später. | Schema-Punkt 2 (Bucket `avatars`, S1-D10). |
+| M10A-D41 | „ZIP erstellen und teilen“ schreibt ein ZIP des aktiven Bauvorhabens (`daten/<Tabelle>.json`, `maengel.csv` mit Semikolon, `fotos/`, `dokumente/`, `protokolle/`, nicht übertragene Erfassungen eingeschlossen) und öffnet das Teilen-Menü. Die Zeilen „Im Export“ bleiben die Fixture-Texte (echte Zahlen mit A-P8). | Entscheidung 6 („The app“). |
+
+### Verifikation (gezielt)
+
+| Befehl | Ergebnis |
+|---|---|
+| `./gradlew --offline :app:testDebugUnitTest --tests M10DataUiTest --tests M10WritesUiTest --tests M10ListsUiTest --tests SyncSchemaTest` | `BUILD SUCCESSFUL`; neu: `M10DataUiTest` (6 Tests) |
+| `./gradlew --offline :app:testDebugUnitTest --tests M10PhotoExportTest --tests ProjectExportTest --tests RootActionsGuardTest --tests FileStoreTest` | `BUILD SUCCESSFUL`; neu: `M10PhotoExportTest` (3), `ProjectExportTest` (1) |

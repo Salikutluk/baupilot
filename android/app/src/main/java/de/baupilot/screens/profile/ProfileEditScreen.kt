@@ -30,6 +30,7 @@ import de.baupilot.designsystem.components.Action
 import de.baupilot.designsystem.components.AvatarSize
 import de.baupilot.designsystem.components.BarPadding
 import de.baupilot.designsystem.components.BaupilotAvatar
+import de.baupilot.designsystem.components.rememberPhoto
 import de.baupilot.designsystem.components.BaupilotOutlinedTextField
 import de.baupilot.designsystem.components.BaupilotTopAppBar
 import de.baupilot.designsystem.components.Nav
@@ -38,7 +39,7 @@ import de.baupilot.screens.ScreenCopy
 /**
  * M10 N4 „Profil bearbeiten“ (AndProfilBearbeiten.dc.html): close bar with „Sichern“, the 96 avatar with „Foto ändern“,
  * the outlined fields (first and last name split from the profile name) and the read-only e-mail with its note.
- * „Sichern“ stores name and phone (M10A-D25); the photo is not wired yet (A-P2).
+ * „Sichern“ stores name and phone (M10A-D25); „Foto ändern“ picks the profile photo (M10A-D40).
  */
 @Composable
 fun ProfileEditScreen(
@@ -46,6 +47,7 @@ fun ProfileEditScreen(
     onClose: () -> Unit = {},
     onAccount: (() -> Unit)? = null,
     onSave: ((firstName: String, lastName: String, phone: String) -> Unit)? = null,
+    onPhoto: (() -> Unit)? = null,
 ) {
     val parts = model.name.split(' ', limit = 2)
     var first by rememberSaveable { mutableStateOf(parts.first()) }
@@ -68,12 +70,18 @@ fun ProfileEditScreen(
                 Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
+                // M10 „Foto ändern“: the avatar with its text is one touch target (144 high), the layout stays the prototype's.
                 Column(
-                    Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                    Modifier.fillMaxWidth().padding(vertical = 8.dp)
+                        .then(if (onPhoto != null) Modifier.clickable(onClick = onPhoto) else Modifier)
+                        .testTag("profile.edit.photo"),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    BaupilotAvatar(model.initials, AvatarSize.S96, Tokens.primaryContainer, Tokens.onPrimaryContainer)
+                    BaupilotAvatar(
+                        model.initials, AvatarSize.S96, Tokens.primaryContainer, Tokens.onPrimaryContainer,
+                        photo = rememberPhoto(model.photo, model.photoStamp),
+                    )
                     Box(Modifier.height(40.dp).padding(horizontal = 12.dp), contentAlignment = Alignment.Center) {
                         BaupilotText(text = ScreenCopy.ProfilBearbeiten.PHOTO, size = 14.sp, weight = 500, color = Tokens.primary)
                     }

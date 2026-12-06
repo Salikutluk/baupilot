@@ -6,7 +6,12 @@ import de.baupilot.sync.RemoteException
 import io.appwrite.Client
 import io.appwrite.enums.ExecutionMethod
 import io.appwrite.exceptions.AppwriteException
+import io.appwrite.Permission
+import io.appwrite.Role
+import io.appwrite.models.InputFile
+import io.appwrite.services.Account
 import io.appwrite.services.Functions
+import io.appwrite.services.Storage
 import io.appwrite.services.Teams
 import java.io.IOException
 import kotlinx.serialization.json.JsonObject
@@ -64,6 +69,12 @@ interface ProjectService {
     suspend fun accept(invitation: Invitation)
 
     suspend fun members(projectId: String): List<ProjectMember>
+
+    /** M10 „Konto löschen“ (Function `account`, S1-D11): deletes the caller's account on the server. */
+    suspend fun deleteAccount()
+
+    /** M10 „Foto ändern“ (S1-D10): replaces the caller's file in the bucket `avatars` (id = user id). */
+    suspend fun uploadAvatar(file: java.io.File, mime: String)
 }
 
 /** Without a backend every call is refused. */
@@ -73,11 +84,15 @@ object NoProjectService : ProjectService {
     override suspend fun invite(projectId: String, email: String, role: ProjectRole, url: String) = refused()
     override suspend fun accept(invitation: Invitation) = refused()
     override suspend fun members(projectId: String): List<ProjectMember> = refused()
+    override suspend fun deleteAccount() = refused()
+    override suspend fun uploadAvatar(file: java.io.File, mime: String) = refused()
 }
 
 class AppwriteProjects(client: Client) : ProjectService {
     private val functions = Functions(client)
     private val teams = Teams(client)
+    private val account = Account(client)
+    private val storage = Storage(client)
 
     override suspend fun create(projectId: String, name: String) =
         execute(mapOf("action" to "create", "projectId" to projectId, "name" to name))
@@ -106,9 +121,27 @@ class AppwriteProjects(client: Client) : ProjectService {
             )
         }
 
-    private suspend fun execute(body: Map<String, String>) {
+    override suspend fun deleteAccount() = execute(mapOf("action" to "delete"), ACCOUNT_FUNCTION)
+
+    override suspend fun uploadAvatar(file: java.io.File, mime: String) {
+        val userId = call { account.get() }.id
+        try {
+            call { storage.deleteFile(AVATARS, userId) }
+        } catch (e: RemoteException) {
+            if (e.code != HTTP_NOT_FOUND) throw e
+        }
+        val input = InputFile.fromFile(file).apply {
+            filename = if (mime == "image/png") "avatar.png" else "avatar.jpg"
+            mimeType = mime
+        }
+        val user = Role.user(userId)
+        val permissions = listOf(Permission.read(Role.users()), Permission.update(user), Permission.delete(user))
+        call { storage.createFile(AVATARS, userId, input, permissions) }
+    }
+
+    private suspend fun execute(body: Map<String, String>, function: String = FUNCTION) {
         val json = JsonObject(body.mapValues { JsonPrimitive(it.value) }).toString()
-        val execution = call { functions.createExecution(FUNCTION, json, false, "/", ExecutionMethod.POST) }
+        val execution = call { functions.createExecution(function, json, false, "/", ExecutionMethod.POST) }
         val status = execution.responseStatusCode.toInt()
         if (status != HTTP_OK) {
             throw RemoteException(RemoteErrors.classify(status, null), status, "projects ${body["action"]}: $status")
@@ -125,7 +158,10 @@ class AppwriteProjects(client: Client) : ProjectService {
 
     private companion object {
         const val FUNCTION = "projects"
+        const val ACCOUNT_FUNCTION = "account"
         const val HTTP_OK = 200
         const val HTTP_CONFLICT = 409
+        const val HTTP_NOT_FOUND = 404
+        const val AVATARS = "avatars"
     }
 }

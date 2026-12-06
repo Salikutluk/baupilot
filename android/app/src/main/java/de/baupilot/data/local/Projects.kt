@@ -11,3 +11,12 @@ data class ProjectSummary(
 
 /** M10 N3: the fields of „Bauvorhaben anlegen“. [construction] is one of „Massiv“, „Holz“, „Fertighaus“. */
 data class NewProject(val name: String, val address: String, val constructionStart: String, val construction: String)
+
+/** M10 N9 (S1-D7): the dates of a trade as ISO `yyyy-MM-dd` (or null) and its two switches. */
+data class TradeDates(
+    val start: String?,
+    val end: String?,
+    val acceptance: String?,
+    val showInSchedule: Boolean,
+    val remind: Boolean,
+)

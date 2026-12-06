@@ -29,6 +29,7 @@ import de.baupilot.designsystem.Tokens
 import de.baupilot.designsystem.components.AvatarSize
 import de.baupilot.designsystem.components.BarPadding
 import de.baupilot.designsystem.components.BaupilotAvatar
+import de.baupilot.designsystem.components.rememberPhoto
 import de.baupilot.designsystem.components.BaupilotListItem
 import de.baupilot.designsystem.components.BaupilotSwitch
 import de.baupilot.designsystem.components.BaupilotTopAppBar
@@ -183,7 +184,10 @@ private fun ProfileRow(model: ProfileModel, onEdit: (() -> Unit)?) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        BaupilotAvatar(model.initials, AvatarSize.S56, Tokens.primaryContainer, Tokens.onPrimaryContainer)
+        BaupilotAvatar(
+            model.initials, AvatarSize.S56, Tokens.primaryContainer, Tokens.onPrimaryContainer,
+            photo = rememberPhoto(model.photo, model.photoStamp),
+        )
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             BaupilotText(text = model.name, size = 18.sp, color = Tokens.text)
             BaupilotText(

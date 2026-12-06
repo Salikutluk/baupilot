@@ -21,6 +21,17 @@ class FileStore(private val root: File) {
     fun protocolFile(projectId: String, protocolId: String): File =
         fileIn(projectId, "protocols", "$protocolId.pdf")
 
+    /** M10 „Foto ändern“: the user's profile photo (JPEG or PNG), outside every project. */
+    fun avatarFile(): File = File(canonicalRoot, "avatar")
+
+    /** M10 „Daten exportieren“: a fresh export target; earlier exports are removed first. */
+    fun newExportFile(name: String): File {
+        val dir = File(canonicalRoot, "exports")
+        dir.deleteRecursively()
+        dir.mkdirs()
+        return child(dir, name)
+    }
+
     /** Path of [file] relative to the root, with `/` separators. Throws when [file] lies outside the root. */
     fun relative(file: File): String {
         val canonical = file.canonicalFile
@@ -54,8 +65,10 @@ class FileStore(private val root: File) {
         return digest.digest().joinToString("") { "%02x".format(it) }
     }
 
-    /** S3: every project's files (photos, documents, protocols); true when nothing is left. */
+    /** S3: every project's files (photos, documents, protocols), the profile photo and exports; true when nothing is left. */
     fun deleteAll(): Boolean {
+        avatarFile().delete()
+        File(canonicalRoot, "exports").deleteRecursively()
         val dir = projectsDir()
         return !dir.exists() || dir.deleteRecursively()
     }

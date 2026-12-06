@@ -75,6 +75,8 @@ import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.booleanOrNull
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
@@ -102,11 +104,24 @@ class LocalRepository(
     val dataVersion: Flow<Long> =
         db.state().observe(DATA_VERSION_KEY).map { it?.toLongOrNull() ?: 0L }.distinctUntilChanged()
 
+    /**
+     * M10 A-P7 (Fatih, 06.12.2026: hide the demo project): with a backend the demo project „Musterweg 12“ is not seeded,
+     * so a new user starts on the empty state. Without a backend (debug, tests, snapshots) it stays the demo content.
+     */
+    var seedsDemoProject: Boolean = true
+
     /** Seeds the D3 content from the bundled fixture. Idempotent; see [FixtureSeeder]. */
     suspend fun ensureSeeded() {
+        if (!seedsDemoProject) return
         val source = source()
         storage { FixtureSeeder.seed(db, source) }
     }
+
+    /** M10 A-P10: whether there is any project on the device (else the empty state shows). */
+    suspend fun hasProject(): Boolean = storage { db.records().projectIds().isNotEmpty() }
+
+    /** M10 A-P10: the bundled fixture as a repository, for the login and empty-state texts while there is no project. */
+    fun fixtureRepository(): BackendRepository = de.baupilot.data.MockRepository(fixtureJson())
 
     /** F1 (R21): the device date in Europe/Berlin; the capture stamps keep the injected [clock] (D4). */
     /**
@@ -319,6 +334,11 @@ class LocalRepository(
         de.baupilot.data.SavedProfile(name, db.state().get(PROFILE_PHONE_KEY).orEmpty())
     }
 
+    override suspend fun avatar(): java.io.File? = files.avatarFile().takeIf { it.isFile }
+
+    /** M10 „Foto ändern“: the screens reload with the new photo. */
+    suspend fun bumpAvatar() = transaction { bumpDataVersion() }
+
     /** M10 N4 „Sichern“ in „Profil bearbeiten“: kept on the device (not synced); the screens reload. */
     suspend fun saveProfile(name: String, phone: String) {
         transaction {
@@ -357,7 +377,13 @@ class LocalRepository(
         tradeId == project().phase.tradeId || tradeId == source().fixture.project.phase.tradeId
 
     /** M10 N9 „Firma hinzufügen“: a new `firms` record of the active project (name, e-mail, phone), queued. */
-    suspend fun addFirm(name: String, email: String, phone: String): CaptureResult = refusable {
+    suspend fun addFirm(
+        name: String,
+        email: String,
+        phone: String,
+        contact: String = "",
+        tradeId: String? = null,
+    ): CaptureResult = refusable {
         val projectId = activeProjectId()
         val id = newId("firm_")
         transaction {
@@ -365,8 +391,81 @@ class LocalRepository(
             val fields = linkedMapOf<String, JsonElement>("id" to JsonPrimitive(id), "name" to JsonPrimitive(name))
             if (email.isNotBlank()) fields["email"] = JsonPrimitive(email)
             if (phone.isNotBlank()) fields["phone"] = JsonPrimitive(phone)
+            // M10 (S1-D8): contact person and trade.
+            if (contact.isNotBlank()) fields["contact"] = JsonPrimitive(contact)
+            if (!tradeId.isNullOrBlank()) fields["tradeId"] = JsonPrimitive(tradeId)
             put(SyncTable.Firms, id, projectId, fields, nextSortKey(SyncTable.Firms, projectId))
             enqueueUpsert(SyncTable.Firms, id, projectId)
+            bumpDataVersion()
+        }
+        onOutboxChanged()
+        CaptureResult.Ok(id)
+    }
+
+    /** The live trade record of the active project whose `id` field is [tradeId] (row id `<tradeId>` or `<projectId>.<tradeId>`). */
+    private suspend fun tradeRow(projectId: String, tradeId: String) =
+        db.records().list(SyncTable.Trades.id, projectId).firstOrNull { entity ->
+            !entity.deleted && Converters.stringToFields(entity.fields)["id"].asContent() == tradeId
+        }
+
+    /** M10 N9 (S1-D7): the stored dates of a trade, or `null` before the first „Sichern“. */
+    suspend fun tradeDates(tradeId: String): TradeDates? = storage {
+        val row = tradeRow(activeProjectId(), tradeId) ?: return@storage null
+        val f = Converters.stringToFields(row.fields)
+        if (f["startDate"] == null && f["endDate"] == null && f["acceptanceDate"] == null) return@storage null
+        TradeDates(
+            f["startDate"].asContent(), f["endDate"].asContent(), f["acceptanceDate"].asContent(),
+            (f["showInSchedule"] as? JsonPrimitive)?.booleanOrNull ?: true, (f["remind"] as? JsonPrimitive)?.booleanOrNull ?: true,
+        )
+    }
+
+    /** M10 N9 „Termine bearbeiten → Sichern“: ISO dates (or null to clear) and the two switches on the trade, queued. */
+    suspend fun saveTradeDates(tradeId: String, dates: TradeDates): CaptureResult = refusable {
+        val projectId = activeProjectId()
+        val saved = transaction {
+            requireProject(projectId)
+            val row = tradeRow(projectId, tradeId) ?: return@transaction false
+            val changes = linkedMapOf<String, JsonElement>(
+                "startDate" to (dates.start?.let(::JsonPrimitive) ?: JsonNull),
+                "endDate" to (dates.end?.let(::JsonPrimitive) ?: JsonNull),
+                "acceptanceDate" to (dates.acceptance?.let(::JsonPrimitive) ?: JsonNull),
+                "showInSchedule" to JsonPrimitive(dates.showInSchedule),
+                "remind" to JsonPrimitive(dates.remind),
+            )
+            put(SyncTable.Trades, row.id, projectId, changes)
+            enqueueUpsert(SyncTable.Trades, row.id, projectId)
+            bumpDataVersion()
+            true
+        }
+        if (!saved) return@refusable CaptureResult.Refused(CaptureRefusal.UnknownProject)
+        onOutboxChanged()
+        CaptureResult.Ok(tradeId)
+    }
+
+    /** M10 N5 (S1-D9): the project's own templates, oldest first. */
+    suspend fun templates(): List<de.baupilot.data.TemplateRecord> =
+        decodeRecords(SyncTable.Templates, de.baupilot.data.TemplateRecord.serializer()).map { it.value }
+
+    /** M10 „Daten exportieren“: id and the live rows of every table of the active project. */
+    suspend fun exportTables(): Pair<String, Map<String, List<JsonObject>>> {
+        val projectId = activeProjectId()
+        return projectId to storage {
+            SyncTable.entries.associate { table ->
+                table.id to db.records().list(table.id, projectId).filterNot { it.deleted }
+                    .map { Converters.stringToFields(it.fields) }
+            }
+        }
+    }
+
+    /** M10 N5 „Vorlage anlegen“: a new template of the active project, queued. */
+    suspend fun addTemplate(title: String, text: String): CaptureResult = refusable {
+        val projectId = activeProjectId()
+        val id = newId("tpl_")
+        transaction {
+            requireProject(projectId)
+            val fields = mapOf("id" to JsonPrimitive(id), "title" to JsonPrimitive(title), "text" to JsonPrimitive(text))
+            put(SyncTable.Templates, id, projectId, fields, nextSortKey(SyncTable.Templates, projectId))
+            enqueueUpsert(SyncTable.Templates, id, projectId)
             bumpDataVersion()
         }
         onOutboxChanged()

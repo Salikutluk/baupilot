@@ -33,6 +33,9 @@ interface BackendRepository {
     /** M10 N4: the name and phone the user saved in „Profil bearbeiten“; `null` keeps the project owner's (fixture). */
     suspend fun profile(): SavedProfile? = null
 
+    /** M10 „Foto ändern“: the profile photo on this device, if one was chosen. */
+    suspend fun avatar(): java.io.File? = null
+
     /** M10 A-P3: „light“, „dark“ or „system“ (Profil → Design). */
     suspend fun appearance(): String = APPEARANCE_SYSTEM
 
