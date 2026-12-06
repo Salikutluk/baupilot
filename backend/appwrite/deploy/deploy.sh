@@ -16,6 +16,10 @@
 #   FCM_SERVICE_ACCOUNT_JSON            optional: creates/updates provider `fcm`
 #   APNS_AUTH_KEY, APNS_AUTH_KEY_ID, APNS_TEAM_ID, APNS_SANDBOX (true|false)
 #                                       optional: creates/updates provider `apns` (bundle de.baupilot.app)
+#   APPLE_OAUTH_SERVICE_ID, APPLE_OAUTH_KEY_ID, APPLE_OAUTH_TEAM_ID, APPLE_OAUTH_P8
+#                                       optional: enables Sign in with Apple (iOS)
+#   GOOGLE_OAUTH_CLIENT_ID, GOOGLE_OAUTH_CLIENT_SECRET
+#                                       optional: enables Google sign-in (Android)
 #   DRY_RUN=1                           print the commands instead of running them (no network)
 set -euo pipefail
 
@@ -39,7 +43,13 @@ log() { printf '\n==> %s\n' "$*"; }
 # only where the CLI offers no other way; the CLI redacts them in its own output.
 aw() {
   if [[ "${DRY_RUN:-}" == 1 ]]; then
-    printf '[dry-run] appwrite'; printf ' %q' "$@" | sed -E 's/(--(password|auth-key|service-account-json)) [^ ]+/\1 ***/g'; echo
+    local a mask=0 line='[dry-run] appwrite'
+    for a in "$@"; do
+      if [[ $mask == 1 ]]; then line+=' ***'; mask=0; continue; fi
+      line+=" $(printf '%q' "$a")"
+      case "$a" in --password|--auth-key|--service-account-json|--p-8-file|--client-secret) mask=1 ;; esac
+    done
+    echo "$line"
     return 0
   fi
   # The CLI can print "✗ Error" for one resource (e.g. a bucket) and still exit 0; treat that as a failure.
@@ -107,6 +117,25 @@ aw push team --all --force
 
 log "Functions (waits for the builds)"
 aw push function --all --force
+
+# OAuth sign-in: iOS uses Apple ("Mit Apple anmelden"), Android uses Google. Every OAuth provider is off until it
+# has credentials; enabling one makes the server validate them, so a wrong secret fails the deploy here.
+if [[ -n "${APPLE_OAUTH_SERVICE_ID:-}" && -n "${APPLE_OAUTH_KEY_ID:-}" && -n "${APPLE_OAUTH_TEAM_ID:-}" && -n "${APPLE_OAUTH_P8:-}" ]]; then
+  log "OAuth provider apple"
+  aw project update-o-auth-2-apple --project-id "$PROJECT_ID" --enabled \
+    --service-id "$APPLE_OAUTH_SERVICE_ID" --key-id "$APPLE_OAUTH_KEY_ID" --team-id "$APPLE_OAUTH_TEAM_ID" \
+    --p-8-file "$APPLE_OAUTH_P8"
+else
+  log "OAuth provider apple skipped (APPLE_OAUTH_SERVICE_ID, APPLE_OAUTH_KEY_ID, APPLE_OAUTH_TEAM_ID, APPLE_OAUTH_P8 not all set)"
+fi
+
+if [[ -n "${GOOGLE_OAUTH_CLIENT_ID:-}" && -n "${GOOGLE_OAUTH_CLIENT_SECRET:-}" ]]; then
+  log "OAuth provider google"
+  aw project update-o-auth-2-google --project-id "$PROJECT_ID" --enabled \
+    --client-id "$GOOGLE_OAUTH_CLIENT_ID" --client-secret "$GOOGLE_OAUTH_CLIENT_SECRET"
+else
+  log "OAuth provider google skipped (GOOGLE_OAUTH_CLIENT_ID, GOOGLE_OAUTH_CLIENT_SECRET not all set)"
+fi
 
 if [[ -n "${FCM_SERVICE_ACCOUNT_JSON:-}" ]]; then
   log "Messaging provider fcm"
