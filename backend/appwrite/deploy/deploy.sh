@@ -42,7 +42,17 @@ aw() {
     printf '[dry-run] appwrite'; printf ' %q' "$@" | sed -E 's/(--(password|auth-key|service-account-json)) [^ ]+/\1 ***/g'; echo
     return 0
   fi
-  (cd "$ROOT" && "$CLI" "$@")
+  # The CLI can print "✗ Error" for one resource (e.g. a bucket) and still exit 0; treat that as a failure.
+  local out
+  out="$(mktemp)"
+  (cd "$ROOT" && "$CLI" "$@") 2>&1 | tee "$out"
+  local rc=${PIPESTATUS[0]}
+  if [[ $rc -ne 0 ]] || grep -q '✗' "$out"; then
+    rm -f "$out"
+    echo "::error::appwrite $1 ${2:-} failed" >&2
+    return 1
+  fi
+  rm -f "$out"
 }
 
 # True when the command succeeds (used for "does it exist?" checks).

@@ -14,7 +14,13 @@
     },
     "auth": {
       "methods": {
-        "email-password": true
+        "email-password": true,
+        "magic-url": false,
+        "email-otp": false,
+        "anonymous": false,
+        "phone": false,
+        "invites": true,
+        "jwt": true
       }
     }
   },
