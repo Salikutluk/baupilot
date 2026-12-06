@@ -8,10 +8,11 @@ final class LocalRepository: BackendRepository {
     /// The wall clock (M9 F1); tests pass a fixed one.
     let clock: @Sendable () -> Date
 
-    init(store: LocalStore, fixture: Data, clock: @escaping @Sendable () -> Date = { Date() }) {
+    init(store: LocalStore, fixture: Data, clock: @escaping @Sendable () -> Date = { Date() }, avatarURL: URL? = nil) {
         self.store = store
         self.fixture = fixture
         self.clock = clock
+        self.avatarURL = avatarURL
     }
 
     /// Bumped whenever the stored data changes; the UI reloads on a new value.
@@ -63,6 +64,11 @@ final class LocalRepository: BackendRepository {
     }
 
     func appearance() async -> String { await store.state("appearance") ?? "system" }
+
+    /// M10 „Foto ändern“: where the profile photo lies (`FileStore.avatarURL`).
+    let avatarURL: URL?
+
+    func avatar() async -> URL? { avatarURL.flatMap { FileManager.default.fileExists(atPath: $0.path) ? $0 : nil } }
 
     /// M10 N4: the profile saved on this device, or `nil` before the first „Sichern“.
     func savedProfile() async -> SavedProfile? {

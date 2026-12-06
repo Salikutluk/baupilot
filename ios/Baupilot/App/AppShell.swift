@@ -19,6 +19,12 @@ struct AppShell: View {
     @State private var changingPassword = false
     @State private var oldPassword = ""
     @State private var newPassword = ""
+    /// M10 „Vorlage anlegen“: the alert with title and text.
+    @State private var addingTemplate = false
+    @State private var templateTitle = ""
+    @State private var templateBody = ""
+    /// M10 „Konto löschen“: the system confirmation is showing.
+    @State private var deletingAccount = false
 
     init(navigation: Binding<AppNavigation>, data: AppData) {
         _navigation = navigation
@@ -77,6 +83,31 @@ struct AppShell: View {
             }
         } message: {
             Text("Das neue Passwort braucht mindestens 8 Zeichen.")
+        }
+        .alert("Vorlage anlegen", isPresented: $addingTemplate) {
+            TextField("Titel", text: $templateTitle)
+            TextField("Mängeltext", text: $templateBody)
+            Button("Sichern") {
+                let title = templateTitle, text = templateBody
+                templateTitle = ""
+                templateBody = ""
+                Task { if await actions.addTemplate(title: title, text: text) { await loadProjectsLive(.vorlagen) } }
+            }
+            Button("Abbrechen", role: .cancel) {
+                templateTitle = ""
+                templateBody = ""
+            }
+        }
+        .alert("Konto löschen?", isPresented: $deletingAccount) {
+            Button("Konto löschen", role: .destructive) {
+                let navigation = $navigation
+                let actions = actions
+                Task { if await actions.deleteAccount() { navigation.wrappedValue.logOut() } }
+            }
+            .accessibilityIdentifier("konto.delete.confirm")
+            Button("Abbrechen", role: .cancel) {}
+        } message: {
+            Text("Beim Löschen gehen Ihr Konto und alle Bauvorhaben, die nur Sie verwalten, verloren.")
         }
     }
 
@@ -347,7 +378,7 @@ struct AppShell: View {
     private func m10Destination(_ screen: M10Screen, backLabel: String) -> some View {
         let projectScreen = [
             .projektAnlegen, .projektWechseln, .mitgliedEinladen, .profilBearbeiten, .firmaHinzufuegen, .gewerkMenue, .vorlagen,
-            .behobeneMaengel, .konto,
+            .behobeneMaengel, .konto, .termineBearbeiten, .datenexport,
         ].contains(screen)
         let view = M10ScreenView(screen: screen, live: actions.live && projectScreen ? liveContent : nil) { action in
             switch action {
@@ -364,8 +395,23 @@ struct AppShell: View {
                 Task { if await actions.switchProject(id) { navigation.logIn() } }
             case let .saveProfile(first, last, phone):
                 Task { if await actions.saveProfile(firstName: first, lastName: last, phone: phone) { navigation.pop() } }
-            case let .addFirm(name, email, phone):
-                Task { if await actions.addFirm(name: name, email: email, phone: phone) { navigation.pop() } }
+            case let .addFirm(name, email, phone, contact, trade):
+                let tradeId = M10Copy.firmTrades[safe: trade]?.1 ?? "screed"
+                Task {
+                    if await actions.addFirm(name: name, email: email, phone: phone, contact: contact, tradeId: tradeId) {
+                        navigation.pop()
+                    }
+                }
+            case let .saveDates(dates, schedule, remind):
+                Task { if await actions.saveTradeDates("screed", dates: dates, schedule: schedule, remind: remind) { navigation.pop() } }
+            case .addTemplate:
+                addingTemplate = true
+            case .deleteAccount:
+                deletingAccount = true
+            case let .photo(bytes):
+                Task { await actions.changePhoto(bytes) }
+            case .export:
+                Task { await actions.exportProject() }
             case .deleteTrade:
                 // The menu sits above the Gewerk; both leave once the trade is gone.
                 Task {
@@ -402,6 +448,7 @@ struct AppShell: View {
         let parts = data.profile.name.split(separator: " ", maxSplits: 1).map(String.init)
         let email = data.profile.contact.components(separatedBy: ScreenCopy.Profil.contactSeparator).first ?? ""
         live.profile = (parts.first ?? "", parts.count > 1 ? parts[1] : "", data.profile.phone, email, data.profile.initials)
+        live.photo = data.profile.photo
         return live
     }
 
@@ -417,6 +464,10 @@ struct AppShell: View {
         switch screen {
         case .behobeneMaengel:
             projectsLive.resolved = await actions.loadResolved()
+        case .termineBearbeiten:
+            projectsLive.dates = await actions.loadTradeDates("screed") ?? (["", "", ""], true, true)
+        case .vorlagen:
+            projectsLive.templates = await actions.loadTemplates()
         case .projektWechseln:
             projectsLive.projects = await actions.loadProjects().map { p in
                 let role = p.role.flatMap(ProjectRole.init(rawValue:))?.label

@@ -7,7 +7,9 @@ struct AppContent: View {
     @Environment(\.appActions) private var actions
 
     var body: some View {
-        if navigation.isLoggedIn {
+        if navigation.isLoggedIn && data.noProject && actions.live {
+            NoProjectView(navigation: $navigation)
+        } else if navigation.isLoggedIn {
             AppShell(navigation: $navigation, data: data)
         } else {
             LoginScreen(model: data.login, onAction: login)
@@ -18,5 +20,39 @@ struct AppContent: View {
         let actions = actions
         let navigation = $navigation
         Task { await AppShellRouting.logIn(action, actions: actions, navigation: navigation) }
+    }
+}
+
+/// M10 A-P10: „Noch kein Bauvorhaben“ with „Bauvorhaben anlegen“ (the form) and „Abmelden“. A created project becomes
+/// the active one; the reload then replaces this view with the tabs.
+private struct NoProjectView: View {
+    @Binding var navigation: AppNavigation
+    @Environment(\.appActions) private var actions
+    @State private var creating = false
+
+    var body: some View {
+        if creating {
+            M10ScreenView(screen: .projektAnlegen, live: M10ProjectsLive()) { action in
+                switch action {
+                case let .createProject(project):
+                    Task { if await actions.createProject(project) { creating = false } }
+                default:
+                    creating = false
+                }
+            }
+        } else {
+            M10ScreenView(screen: .leerzustand) { action in
+                switch action {
+                case .open(.projektAnlegen):
+                    creating = true
+                case .signOut:
+                    let actions = actions
+                    let navigation = $navigation
+                    Task { await AppShellRouting.signOut(actions: actions, navigation: navigation) }
+                default:
+                    break
+                }
+            }
+        }
     }
 }

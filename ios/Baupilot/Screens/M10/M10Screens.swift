@@ -1,3 +1,4 @@
+import PhotosUI
 import SwiftUI
 
 /// M10 screens (design/screens.md rows 35–50, Ios<Name>.dc.html). Built from the parts the M10 prototypes share:
@@ -32,7 +33,15 @@ enum M10Action: Equatable {
     case invite(email: String, role: Int)
     /// M10 A-P2/A-P6 (live only): „Sichern“ in Profil bearbeiten and Firma hinzufügen, „Gewerk löschen“, a template.
     case saveProfile(first: String, last: String, phone: String)
-    case addFirm(name: String, email: String, phone: String)
+    /// `trade` is the index of the „Gewerk“ segments (`M10Copy.firmTrades`).
+    case addFirm(name: String, email: String, phone: String, contact: String, trade: Int)
+    /// M10 data (decision 2, 6; live only): „Termine“ → „Sichern“, „Vorlage anlegen“, „Konto löschen“, „Foto ändern“,
+    /// „ZIP erstellen und teilen“.
+    case saveDates(dates: [String], schedule: Bool, remind: Bool)
+    case addTemplate
+    case deleteAccount
+    case photo(Data)
+    case export
     case deleteTrade
     case useTemplate(String)
     /// M10 A-P2 (live only): Konto → „Passwort ändern“.
@@ -49,6 +58,12 @@ struct M10ProjectsLive {
     var profile = (first: "", last: "", phone: "", email: "", initials: "")
     /// „Behobene Mängel“: the defects resolved in the app and the total resolved count; `nil` until loaded.
     var resolved: (rows: [(String, String, String)], total: Int)?
+    /// „Termine“: the trade's dates (TT.MM.JJJJ) and switches; `nil` until loaded.
+    var dates: (dates: [String], schedule: Bool, remind: Bool)?
+    /// „Vorlagen“: the project's own templates (title, text), listed before the bundled ones.
+    var templates: [(String, String)] = []
+    /// „Profil bearbeiten“: the profile photo, if one was chosen.
+    var photo: URL?
 }
 
 // MARK: - parts
@@ -120,6 +135,8 @@ private struct M10Section: View {
     /// M10 S1: a tap on row `index` (live project rows); `nil` keeps the rows inert.
     var onTap: ((Int) -> Void)?
     var rowIdentifier = "projects.row"
+    /// M10 (live): reports a flipped switch by its row label.
+    var onToggle: ((String, Bool) -> Void)?
     @State private var toggles: [String: Bool] = [:]
 
     var body: some View {
@@ -176,7 +193,10 @@ private struct M10Section: View {
                 if row.check { Icon(.checkW26, size: 20, color: Tokens.accent.color).accessibilityLabel("Aktiv") }
                 if let initial = row.toggle {
                     let on = toggles[row.label] ?? initial
-                    IosToggle(isOn: on, accessibilityLabel: row.label) { toggles[row.label] = !on }
+                    IosToggle(isOn: on, accessibilityLabel: row.label) {
+                        toggles[row.label] = !on
+                        onToggle?(row.label, !on)
+                    }
                 } else if row.link {
                     Icon(.chevronRightW22, size: 16, color: Tokens.muted.color)
                 }
@@ -317,7 +337,13 @@ struct M10ScreenView: View {
     @State private var role = 2
     @State private var phone = ""
     @State private var contact = ""
+    @State private var trade = 0
+    @State private var schedule = true
+    @State private var remind = true
     @State private var seeded = false
+    @State private var datesSeeded = false
+    @State private var pickedPhoto: PhotosPickerItem?
+    @State private var pickingPhoto = false
 
     private var back: () -> Void { { onAction(.back) } }
 
@@ -419,12 +445,34 @@ struct M10ScreenView: View {
                         onConfirm: { onAction(.saveProfile(first: name, last: address, phone: phone)) },
                         cancelIdentifier: "m10.cancel", confirmIdentifier: "profile.edit.save")
                     VStack(spacing: 8) {
-                        Text(live.profile.initials).interText(30, .bold).foregroundStyle(Tokens.onAccent.color)
-                            .frame(width: 88, height: 88).background(Tokens.accent.color, in: Circle())
-                        Text("Foto ändern").interText(15, .semibold).foregroundStyle(Tokens.accent.color).frame(minHeight: 44)
+                        if let photo = live.photo.flatMap({ UIImage(contentsOfFile: $0.path) }) {
+                            Image(uiImage: photo).resizable().scaledToFill().frame(width: 88, height: 88).clipShape(Circle())
+                                .accessibilityIdentifier("avatar.photo")
+                        } else {
+                            Text(live.profile.initials).interText(30, .bold).foregroundStyle(Tokens.onAccent.color)
+                                .frame(width: 88, height: 88).background(Tokens.accent.color, in: Circle())
+                        }
+                        // M10 „Foto ändern“: the system photo picker; the photo goes on as a JPEG of at most 1024 px.
+                        Button { pickingPhoto = true } label: {
+                            Text("Foto ändern").interText(15, .semibold).foregroundStyle(Tokens.accent.color).frame(minHeight: 44)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityIdentifier("profile.edit.photo")
+                        .photosPicker(isPresented: $pickingPhoto, selection: $pickedPhoto, matching: .images)
                     }
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 8)
+                    .onChange(of: pickedPhoto) { _, item in
+                        guard let item else { return }
+                        Task {
+                            if let data = try? await item.loadTransferable(type: Data.self), let jpeg = M10Copy.avatarJPEG(data) {
+                                onAction(.photo(jpeg))
+                            } else {
+                                onAction(.photo(Data()))
+                            }
+                            pickedPhoto = nil
+                        }
+                    }
                     // Name and address states carry first and last name here (one form per screen).
                     M10Field(label: "Vorname", value: "", text: $name, identifier: "profile.edit.first")
                     M10Field(label: "Nachname", value: "", text: $address, identifier: "profile.edit.last")
@@ -464,7 +512,9 @@ struct M10ScreenView: View {
                     M10Row(label: "Passwort ändern", action: live == nil ? nil : { onAction(.changePassword) }, identifier: "konto.password"),
                     M10Row(label: "Mit Apple anmelden", value: "Verbunden", link: false),
                 ])
-                M10Section(rows: [M10Row(label: "Konto löschen", link: false, color: Tokens.danger)])
+                M10Section(rows: [M10Row(
+                    label: "Konto löschen", link: false, color: Tokens.danger,
+                    action: live == nil ? nil : { onAction(.deleteAccount) }, identifier: "konto.delete")])
                 M10Foot(text: "Beim Löschen gehen Ihr Konto und alle Bauvorhaben, die nur Sie verwalten, verloren.")
             }
         case .benachrichtigungen:
@@ -492,7 +542,7 @@ struct M10ScreenView: View {
                 ])
                 M10Note(text: "Das ZIP enthält alle Daten dieses Bauvorhabens auf diesem Gerät. Nicht übertragene Erfassungen sind dabei.", icon: .archive)
             } bottom: {
-                M10Bar(label: "ZIP erstellen und teilen")
+                M10Bar(label: "ZIP erstellen und teilen", action: live == nil ? nil : { onAction(.export) })
             }
         case .hilfe:
             M10Frame(screen: screen) {
@@ -507,7 +557,7 @@ struct M10ScreenView: View {
             }
         case .vorlagen:
             M10Frame(screen: screen) {
-                backBar("Mängel", trailing: .icon(.plusW24, size: 24, label: "Vorlage anlegen", action: nil))
+                backBar("Mängel", trailing: .icon(.plusW24, size: 24, label: "Vorlage anlegen", action: live == nil ? nil : { onAction(.addTemplate) }))
                 M10Title(text: "Vorlagen", sub: "Mängeltexte zum Einsetzen")
                 HStack(spacing: 8) {
                     Icon(.searchLarge, size: 18, color: Tokens.muted.color)
@@ -517,9 +567,11 @@ struct M10ScreenView: View {
                 .padding(.horizontal, 10)
                 .frame(height: 40)
                 .background(Tokens.chip.core.color, in: RoundedRectangle(cornerRadius: 10))
+                // M10 (decision 2): the project's own templates first, then the bundled ones.
+                let templates = (live?.templates ?? []) + M10Copy.templates
                 M10Section(
-                    rows: M10Copy.templates.map { M10Row(label: $0.0, sub: $0.1) },
-                    onTap: live == nil ? nil : { index in onAction(.useTemplate(M10Copy.templates[index].1)) },
+                    rows: templates.map { M10Row(label: $0.0, sub: $0.1) },
+                    onTap: live == nil ? nil : { index in onAction(.useTemplate(templates[index].1)) },
                     rowIdentifier: "templates.row")
             }
         case .behobeneMaengel:
@@ -587,19 +639,45 @@ struct M10ScreenView: View {
             .accessibilityIdentifier(screen.identifier)
         case .termineBearbeiten:
             M10Frame(screen: screen) {
-                modal("Abbrechen", "Termine · Estrich", "Sichern")
-                M10Field(label: "Beginn", value: "Mo, 11.01.2027")
-                M10Field(label: "Ende", value: "Fr, 22.01.2027")
-                M10Field(label: "Abnahme", value: "Mo, 25.01.2027")
-                M10Section(rows: [M10Row(label: "Im Zeitplan anzeigen", toggle: true), M10Row(label: "Erinnerung vor der Abnahme", toggle: true)])
+                if let live {
+                    // M10 (decision 2): TT.MM.JJJJ, prefilled from the trade; an empty field clears the date.
+                    BackBar.modal(
+                        cancel: "Abbrechen", title: "Termine · Estrich", confirm: "Sichern", onCancel: back,
+                        onConfirm: { onAction(.saveDates(dates: [name, address, start], schedule: schedule, remind: remind)) },
+                        cancelIdentifier: "m10.cancel", confirmIdentifier: "trade.dates.save")
+                    M10Field(label: "Beginn", value: "", text: $name, identifier: "trade.dates.0")
+                    M10Field(label: "Ende", value: "", text: $address, identifier: "trade.dates.1")
+                    M10Field(label: "Abnahme", value: "", text: $start, identifier: "trade.dates.2")
+                    if let dates = live.dates {
+                        M10Section(rows: [
+                            M10Row(label: "Im Zeitplan anzeigen", toggle: dates.schedule),
+                            M10Row(label: "Erinnerung vor der Abnahme", toggle: dates.remind),
+                        ], onToggle: { label, on in if label == "Im Zeitplan anzeigen" { schedule = on } else { remind = on } })
+                    }
+                } else {
+                    modal("Abbrechen", "Termine · Estrich", "Sichern")
+                    M10Field(label: "Beginn", value: "Mo, 11.01.2027")
+                    M10Field(label: "Ende", value: "Fr, 22.01.2027")
+                    M10Field(label: "Abnahme", value: "Mo, 25.01.2027")
+                    M10Section(rows: [M10Row(label: "Im Zeitplan anzeigen", toggle: true), M10Row(label: "Erinnerung vor der Abnahme", toggle: true)])
+                }
                 M10Note(text: "Belegreife frühestens 28 Tage nach Einbau (Zementestrich). Der Zeitplan verschiebt Fliesen und Maler mit.", tone: .warn)
+            }
+            .onChange(of: live?.dates?.dates ?? []) { _, texts in
+                guard let dates = live?.dates, !datesSeeded, texts.count == 3 else { return }
+                datesSeeded = true
+                name = texts[0]
+                address = texts[1]
+                start = texts[2]
+                schedule = dates.schedule
+                remind = dates.remind
             }
         case .firmaHinzufuegen:
             M10Frame(screen: screen) {
                 if live != nil {
                     BackBar.modal(
                         cancel: "Abbrechen", title: "Firma hinzufügen", confirm: "Sichern", onCancel: back,
-                        onConfirm: { onAction(.addFirm(name: name, email: email, phone: phone)) },
+                        onConfirm: { onAction(.addFirm(name: name, email: email, phone: phone, contact: contact, trade: trade)) },
                         cancelIdentifier: "m10.cancel", confirmIdentifier: "trade.firm.save")
                     M10Field(label: "Firma", value: "", text: $name, identifier: "trade.firm.0")
                     M10Field(label: "Ansprechpartner", value: "", text: $contact, identifier: "trade.firm.1")
@@ -612,7 +690,7 @@ struct M10ScreenView: View {
                     M10Field(label: "E-Mail", value: "angebote@wagner-estrich.example")
                     M10Field(label: "Telefon", value: "+49 30 1234567")
                 }
-                M10Segments(label: "Gewerk", options: ["Estrich", "Fliesen", "Maler"], selected: 0)
+                M10Segments(label: "Gewerk", options: M10Copy.firmTrades.map(\.0), selected: 0) { trade = $0 }
                 M10Note(text: "Mit E-Mail-Adresse kann Baupilot Erinnerungen und Auftragsmitteilungen an die Firma senden.", icon: .mail)
             }
         case .leerzustand:
@@ -651,6 +729,20 @@ struct M10ScreenView: View {
 
 /// Texts of the M10 lists, verbatim from the prototypes.
 enum M10Copy {
+    /// „Firma hinzufügen“: the „Gewerk“ segments and their trade ids.
+    static let firmTrades = [("Estrich", "screed"), ("Fliesen", "tiles"), ("Maler", "painting")]
+
+    /// „Foto ändern“: any picked image as a JPEG of at most 1024 px on its longer side; `nil` when it is no image.
+    static func avatarJPEG(_ data: Data) -> Data? {
+        guard let image = UIImage(data: data) else { return nil }
+        let scale = min(1, 1024 / max(image.size.width, image.size.height, 1))
+        let size = CGSize(width: (image.size.width * scale).rounded(), height: (image.size.height * scale).rounded())
+        let format = UIGraphicsImageRendererFormat.default()
+        format.scale = 1
+        return UIGraphicsImageRenderer(size: size, format: format).image { _ in image.draw(in: CGRect(origin: .zero, size: size)) }
+            .jpegData(compressionQuality: 0.85)
+    }
+
     static let templates = [
         ("Flügel schließt nicht dicht", "Fenster & Türen · Fensterflügel liegt nicht umlaufend an der Dichtung an; Zugluft spürbar."),
         ("Riss im Putz", "Rohbau · Haarriss > 0,2 mm im Innenputz, Länge ca. 40 cm, über Fenstersturz."),

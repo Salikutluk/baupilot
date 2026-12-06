@@ -11,13 +11,27 @@ public struct Avatar: View {
 
     private let initials: String
     private let size: Size
+    private let photo: UIImage?
 
-    public init(initials: String, size: Size) {
+    /// M10 „Foto ändern“: a `photo` fills the circle instead of the initials (cropped to the centre).
+    public init(initials: String, size: Size, photo: UIImage? = nil) {
         self.initials = initials
         self.size = size
+        self.photo = photo
     }
 
     public var body: some View {
+        if let photo {
+            Image(uiImage: photo).resizable().scaledToFill()
+                .frame(width: size.side, height: size.side)
+                .clipShape(Circle())
+                .accessibilityIdentifier("avatar.photo")
+        } else {
+            initialsView
+        }
+    }
+
+    private var initialsView: some View {
         Text(initials)
             .interText(size.fontSize, .bold)
             .foregroundStyle(Tokens.onAccent.color)

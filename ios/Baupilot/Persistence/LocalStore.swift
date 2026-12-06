@@ -174,7 +174,8 @@ actor LocalStore {
     /// M9 S3 (R25): every record, the outbox and the sync state go, then the bundled fixture is seeded again, as on a
     /// new install. Kept: the device id, the stamp clock, the outbox sequence and the data version, which moves on so
     /// the UI reloads.
-    func wipe(fixture: Data) throws {
+    /// M10: `nil` leaves the store without a project (a backend build seeds no demo project).
+    func wipe(fixture: Data?) throws {
         let kept: Set<String> = [
             StateKey.deviceId, StateKey.maxSeenAt, StateKey.lastStamp, StateKey.outboxSeq, StateKey.dataVersion,
         ]
@@ -186,7 +187,7 @@ actor LocalStore {
             }
             try bumpDataVersionInTransaction()
         }
-        try seedIfNeeded(fixture: fixture)
+        if let fixture { try seedIfNeeded(fixture: fixture) }
         try write { try bumpDataVersionInTransaction() }
     }
 

@@ -73,3 +73,23 @@ Wie Android M10A-D31…D34.
 | I-D13 | Behobene Mängel: live zuerst die in der App behobenen Mängel (neueste zuerst, „behoben dd.MM.“), dann so viele Prototyp-Zeilen, wie das Fixture frühere zählt; Untertitel mit Anzahl. | M10A-D32. |
 | I-D14 | Profil → „Darstellung“ fragt per Systemauswahl System/Hell/Dunkel (`confirmationDialog`); gespeichert auf dem Gerät (`appearance`), angewendet mit `preferredColorScheme` im `RootView`; die Zeile nennt „Hell“ oder „Dunkel“. | M10A-D33. |
 | I-D15 | Konto → „Passwort ändern“: Systemhinweis mit zwei verdeckten Feldern (aktuelles, neues Passwort ≥ 8 Zeichen), `PATCH /account/password`; Ergebnis als Hinweis. | M10A-D34. |
+
+## PR · Daten aus dem M10-Schema (iOS; Entscheidungen des Nutzers vom 06.12.2026)
+
+Wie Android M10A-D35…D41.
+
+| # | Entscheidung | Begründung |
+|---|---|---|
+| I-D16 | Gewerk-Menü → „Termine bearbeiten“: Beginn, Ende, Abnahme als TT.MM.JJJJ, vorbefüllt aus dem Gewerk, gespeichert als ISO-Datum in `trades` samt beiden Schaltern; leer löscht, ungültig wird abgelehnt. | M10A-D35. |
+| I-D17 | „Firma hinzufügen“ speichert Ansprechpartner und das Gewerk der Segmente (Estrich/Fliesen/Maler → `screed`/`tiles`/`painting`). | M10A-D36. |
+| I-D18 | „Vorlagen“: eigene Vorlagen (`templates`) vor den mitgelieferten; „+“ fragt Titel und Text in einem Systemhinweis. | M10A-D37. |
+| I-D19 | Konto → „Konto löschen“: Systemrückfrage, dann Funktion `account`, danach Abmelden mit Löschen aller lokalen Daten; ohne Backend ein Hinweis. | M10A-D38. |
+| I-D20 | Mit Backend kein Demo-Bauvorhaben (auch nicht nach dem Abmelden); ohne Bauvorhaben zeigt die angemeldete App den Leerzustand, „Bauvorhaben anlegen“ öffnet das Formular, „Abmelden“ meldet ab. Demo, Probe und Builds ohne Backend behalten das Fixture. | M10A-D39. |
+| I-D21 | „Foto ändern“ öffnet die Systemfotoauswahl; das Bild geht als JPEG (höchstens 1024 px) erst auf das Gerät (Profil und Profil bearbeiten zeigen es statt der Initialen), dann unter der Nutzer-ID in `avatars`. Hochladen gescheitert: lokal behalten, Hinweis. Abmelden löscht es. | M10A-D40. |
+| I-D22 | „ZIP erstellen und teilen“: `daten/<Tabelle>.json`, `maengel.csv`, `fotos/`, `dokumente/`, `protokolle/`; das ZIP erzeugt das System (`NSFileCoordinator`, `.forUploading`), dann das Teilen-Menü. | M10A-D41. |
+
+### Verifikation (gezielt)
+
+| Befehl | Ergebnis |
+|---|---|
+| `xcodebuild test … -only-testing:BaupilotTests/{M10DataTests,M10WritesTests,M10OpenPointsTests,CaptureRepositoryTests,ProjectsTests}` (iPhone 16e) | `TEST SUCCEEDED`: 62 Tests, 0 Fehler; neu `M10DataTests` (8) |

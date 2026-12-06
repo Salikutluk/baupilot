@@ -59,7 +59,7 @@ struct ProfileScreen: View {
     private var card: some View {
         Card(style: .standard, padding: EdgeInsets(top: 12, leading: 14, bottom: 12, trailing: 14)) {
             HStack(spacing: 12) {
-                Avatar(initials: model.initials, size: .s48)
+                Avatar(initials: model.initials, size: .s48, photo: model.photo.flatMap { UIImage(contentsOfFile: $0.path) })
                 VStack(alignment: .leading, spacing: 2) {
                     Text(model.name)
                         .interText(17, .semibold)

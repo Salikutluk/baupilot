@@ -48,7 +48,8 @@ final class M10WritesTests: XCTestCase {
     func testAddingAFirmStoresItForTheProject() async throws {
         let (store, projects, repository) = try await seeded()
         let projectId = try await repository.project().id
-        try await projects.addFirm(projectId: projectId, name: "Estrich Nord GmbH", email: "info@estrich-nord.example", phone: "")
+        try await projects.addFirm(projectId: projectId, name: "Estrich Nord GmbH", email: "info@estrich-nord.example", phone: "",
+            contact: "", tradeId: "")
         let firms = try await store.records(projectId: projectId, table: .firms)
         let firm = try XCTUnwrap(firms.first { $0.fields["name"] == .string("Estrich Nord GmbH") })
         XCTAssertEqual(firm.fields["email"], .string("info@estrich-nord.example"))

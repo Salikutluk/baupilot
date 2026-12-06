@@ -26,6 +26,8 @@ protocol BackendRepository: Sendable {
     func appearance() async -> String
     /// M9 W9: ids of the documents whose record names a PDF file (imported or synced); none for the fixture.
     func documentFiles() async -> Set<String>
+    /// M10 „Foto ändern“: the profile photo on this device, if one was chosen.
+    func avatar() async -> URL?
 }
 
 extension BackendRepository {
@@ -35,6 +37,7 @@ extension BackendRepository {
     func savedProfile() async -> SavedProfile? { nil }
     func appearance() async -> String { "system" }
     func documentFiles() async -> Set<String> { [] }
+    func avatar() async -> URL? { nil }
 }
 
 /// M10 N4: what „Profil bearbeiten“ stores on the device (Android: `SavedProfile`).

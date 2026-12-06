@@ -40,7 +40,15 @@ protocol ProjectStoring: Sendable {
     /// M10 A-P2/A-P6 writes (LocalStore+Writes).
     func saveProfile(name: String, phone: String) async throws
     func deleteTrade(projectId: String, tradeId: String) async throws -> Bool
-    func addFirm(projectId: String, name: String, email: String, phone: String) async throws
+    func addFirm(projectId: String, name: String, email: String, phone: String, contact: String, tradeId: String) async throws
+    /// M10 data (decision 2): trade dates, own templates (newest last) and the ZIP rows of every table.
+    func tradeDates(projectId: String, tradeId: String) async throws -> TradeDates?
+    func saveTradeDates(projectId: String, tradeId: String, dates: TradeDates) async throws -> Bool
+    func templates(projectId: String) async throws -> [(title: String, text: String)]
+    func addTemplate(projectId: String, title: String, text: String) async throws
+    func exportTables(projectId: String) async throws -> [String: [[String: WireJSON]]]
+    /// The screens reload (a new profile photo).
+    func touch() async throws
 }
 
 struct LocalProjects: ProjectStoring {
@@ -102,9 +110,47 @@ struct LocalProjects: ProjectStoring {
         try await store.deleteTrade(projectId: projectId, tradeId: tradeId, stamp: await stamps.next())
     }
 
-    func addFirm(projectId: String, name: String, email: String, phone: String) async throws {
+    func addFirm(projectId: String, name: String, email: String, phone: String, contact: String, tradeId: String) async throws {
         let id = "firm_" + UUID().uuidString.lowercased().replacingOccurrences(of: "-", with: "")
-        try await store.addFirm(projectId: projectId, id: id, name: name, email: email, phone: phone, stamp: await stamps.next())
+        try await store.addFirm(
+            projectId: projectId, id: id, name: name, email: email, phone: phone, contact: contact, tradeId: tradeId,
+            stamp: await stamps.next())
+    }
+
+    func tradeDates(projectId: String, tradeId: String) async throws -> TradeDates? {
+        guard let fields = try await store.tradeRecord(projectId: projectId, tradeId: tradeId)?.fields else { return nil }
+        func text(_ key: String) -> String? { if case let .string(v)? = fields[key], !v.isEmpty { v } else { nil } }
+        func flag(_ key: String) -> Bool { if case let .bool(v)? = fields[key] { v } else { true } }
+        return TradeDates(
+            start: text("startDate"), end: text("endDate"), acceptance: text("acceptanceDate"),
+            showInSchedule: flag("showInSchedule"), remind: flag("remind"))
+    }
+
+    func saveTradeDates(projectId: String, tradeId: String, dates: TradeDates) async throws -> Bool {
+        try await store.saveTradeDates(projectId: projectId, tradeId: tradeId, dates: dates, stamp: await stamps.next())
+    }
+
+    func templates(projectId: String) async throws -> [(title: String, text: String)] {
+        try await store.records(projectId: projectId, table: .templates).filter { !$0.deleted }.sorted { $0.sortKey < $1.sortKey }
+            .compactMap { record in
+                guard case let .string(title)? = record.fields["title"], case let .string(text)? = record.fields["text"] else { return nil }
+                return (title, text)
+            }
+    }
+
+    func addTemplate(projectId: String, title: String, text: String) async throws {
+        let id = "tpl_" + UUID().uuidString.lowercased().replacingOccurrences(of: "-", with: "")
+        try await store.addTemplate(projectId: projectId, id: id, title: title, text: text, stamp: await stamps.next())
+    }
+
+    func touch() async throws { try await store.touchDataVersion() }
+
+    func exportTables(projectId: String) async throws -> [String: [[String: WireJSON]]] {
+        var tables: [String: [[String: WireJSON]]] = [:]
+        for table in SyncSchema.Table.allCases {
+            tables[table.rawValue] = try await store.records(projectId: projectId, table: table).filter { !$0.deleted }.map(\.fields)
+        }
+        return tables
     }
 
     private static func int(_ value: WireJSON?) -> Int64 { if case let .int(v)? = value { v } else { 0 } }
