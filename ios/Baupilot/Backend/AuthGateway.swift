@@ -54,11 +54,14 @@ protocol AuthGateway: Sendable {
     func adoptSession() async throws -> AuthUser
     /// M10 N4: the account's name and the phone in its prefs; a gateway without a backend keeps nothing.
     func updateProfile(name: String, phone: String) async throws
+    /// M10 A-P2: Appwrite checks `old` and sets `password`; a gateway without a backend refuses.
+    func updatePassword(_ password: String, old: String) async throws
 }
 
 extension AuthGateway {
     func adoptSession() async throws -> AuthUser { throw AuthError.notConfigured }
     func updateProfile(name: String, phone: String) async throws {}
+    func updatePassword(_ password: String, old: String) async throws { throw AuthError.notConfigured }
     func updatePrefs(_ prefs: [String: Bool]) async throws {}
     func createRecovery(email: String, url: URL) async throws { throw AuthError.notConfigured }
 }

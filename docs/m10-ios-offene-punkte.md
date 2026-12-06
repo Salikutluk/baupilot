@@ -62,3 +62,14 @@ Wie Android M10A-D25…D28 (`docs/m10-android-offene-punkte.md`).
 | I-D9 | „Gewerk löschen“ im Aktionsblatt löscht ohne zweite Rückfrage (das Aktionsblatt ist die Bestätigung, iOS-Muster); Tombstone, übertragen, zurück zur Liste. Das Gewerk der aktuellen Bauphase und das des Fixtures (I17) werden nie gelöscht; bekannte andere Rollen als Bauherr/Bauleitung bekommen einen Hinweis. | M10A-D26. |
 | I-D10 | Firma hinzufügen „Sichern“: neue Firma (Name, E-Mail, Telefon) im aktiven Projekt; Formular live leer. Ansprechpartner und Gewerk noch nicht gespeichert (A-P11). | M10A-D27. |
 | I-D11 | Vorlagen: ein Tipp öffnet einen neuen Mangel mit dem Text als Beschreibung (`DefectFormModel.description` ist dafür `var`). | M10A-D28. |
+
+## PR · Offene Punkte ohne Schema- und Bildänderung (iOS)
+
+Wie Android M10A-D31…D34.
+
+| # | Entscheidung | Begründung |
+|---|---|---|
+| I-D12 | Dokumente: die Rechnungs-Hinweiskarte öffnet ihre Rechnung (Viewer oder Datei), sonst den Filter „Rechnungen“; nur live. | M10A-D31. |
+| I-D13 | Behobene Mängel: live zuerst die in der App behobenen Mängel (neueste zuerst, „behoben dd.MM.“), dann so viele Prototyp-Zeilen, wie das Fixture frühere zählt; Untertitel mit Anzahl. | M10A-D32. |
+| I-D14 | Profil → „Darstellung“ fragt per Systemauswahl System/Hell/Dunkel (`confirmationDialog`); gespeichert auf dem Gerät (`appearance`), angewendet mit `preferredColorScheme` im `RootView`; die Zeile nennt „Hell“ oder „Dunkel“. | M10A-D33. |
+| I-D15 | Konto → „Passwort ändern“: Systemhinweis mit zwei verdeckten Feldern (aktuelles, neues Passwort ≥ 8 Zeichen), `PATCH /account/password`; Ergebnis als Hinweis. | M10A-D34. |

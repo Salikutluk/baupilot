@@ -11,6 +11,14 @@ extension LocalStore {
         }
     }
 
+    /// M10 A-P3: the appearance chosen under Profil → Darstellung (device only); the screens reload.
+    func setAppearance(_ value: String) throws {
+        try write {
+            try putStateInTransaction("appearance", value)
+            try bumpDataVersionInTransaction()
+        }
+    }
+
     /// „Gewerk löschen“: the trade's record of `projectId` becomes a tombstone and is queued. Its row id is the trade id
     /// (fixture) or `<projectId>.<tradeId>` (a created project). Returns `false` for an unknown trade.
     @discardableResult

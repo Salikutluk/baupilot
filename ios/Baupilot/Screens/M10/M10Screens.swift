@@ -35,6 +35,8 @@ enum M10Action: Equatable {
     case addFirm(name: String, email: String, phone: String)
     case deleteTrade
     case useTemplate(String)
+    /// M10 A-P2 (live only): Konto → „Passwort ändern“.
+    case changePassword
 }
 
 /// M10 S1: the live content of the project screens; `nil` keeps the prototype's content (snapshots).
@@ -45,6 +47,8 @@ struct M10ProjectsLive {
     var members: [(name: String, sub: String, pending: Bool)] = []
     /// „Profil bearbeiten“: the current first and last name, phone and e-mail.
     var profile = (first: "", last: "", phone: "", email: "", initials: "")
+    /// „Behobene Mängel“: the defects resolved in the app and the total resolved count; `nil` until loaded.
+    var resolved: (rows: [(String, String, String)], total: Int)?
 }
 
 // MARK: - parts
@@ -63,6 +67,9 @@ struct M10Row: Identifiable {
     var color: ColorToken = Tokens.text
     var weight: InterWeight = .regular
     var number: String?
+    /// M10 (live): the row acts on its own (e.g. „Passwort ändern“).
+    var action: (() -> Void)?
+    var identifier: String?
 }
 
 private struct M10Frame<Content: View, Bottom: View>: View {
@@ -120,7 +127,11 @@ private struct M10Section: View {
             if let title { SectionHeader(title, style: .caps(inset: 14)) }
             VStack(spacing: 0) {
                 ForEach(Array(rows.enumerated()), id: \.offset) { index, row in
-                    if let onTap {
+                    if let action = row.action {
+                        Button(action: action) { rowView(row, divider: index > 0).contentShape(Rectangle()) }
+                            .buttonStyle(.plain)
+                            .accessibilityIdentifier(row.identifier ?? "\(rowIdentifier).\(index)")
+                    } else if let onTap {
                         Button { onTap(index) } label: { rowView(row, divider: index > 0).contentShape(Rectangle()) }
                             .buttonStyle(.plain)
                             .accessibilityIdentifier("\(rowIdentifier).\(index)")
@@ -449,7 +460,8 @@ struct M10ScreenView: View {
                 backBar("Profil")
                 M10Title(text: "Konto")
                 M10Section(title: "Anmeldung", rows: [
-                    M10Row(label: "E-Mail", value: "max@beispiel.de"), M10Row(label: "Passwort ändern"),
+                    M10Row(label: "E-Mail", value: "max@beispiel.de"),
+                    M10Row(label: "Passwort ändern", action: live == nil ? nil : { onAction(.changePassword) }, identifier: "konto.password"),
                     M10Row(label: "Mit Apple anmelden", value: "Verbunden", link: false),
                 ])
                 M10Section(rows: [M10Row(label: "Konto löschen", link: false, color: Tokens.danger)])
@@ -513,8 +525,13 @@ struct M10ScreenView: View {
         case .behobeneMaengel:
             M10Frame(screen: screen) {
                 backBar("Mängel")
-                M10Title(text: "Behobene Mängel", sub: "12 behoben · 6 neueste")
-                M10Section(rows: M10Copy.resolved.map {
+                // M10 N6 (live): the defects resolved in the app first, then as many prototype rows as the fixture counts.
+                let resolved = live?.resolved
+                let rows: [(String, String, String)] = resolved.map { r in
+                    Array((r.rows + Array(M10Copy.resolved.prefix(max(0, r.total - r.rows.count)))).prefix(6))
+                } ?? M10Copy.resolved
+                M10Title(text: "Behobene Mängel", sub: resolved.map { "\($0.total) behoben · \(rows.count) neueste" } ?? "12 behoben · 6 neueste")
+                M10Section(rows: rows.map {
                     M10Row(label: $0.0, sub: $0.1, icon: .tick, tile: (Tokens.oSoft, Tokens.oFg), badge: ($0.2, Tokens.oSoft, Tokens.oFg), link: false)
                 })
             }

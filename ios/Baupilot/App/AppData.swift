@@ -206,6 +206,8 @@ struct DocumentsModel: Sendable {
         let title: String
         let sub: String
         let amount: String
+        /// M10 A-P5: the invoice the hint opens.
+        var documentId: String?
     }
 
     struct Row: Sendable, Equatable {
@@ -332,6 +334,8 @@ struct AppData: Sendable {
     let objectChecks: [AppRoute: ObjectCheckModel]
     let tileChecks: [AppRoute: TileCheckModel]
     let paintChecks: [AppRoute: PaintCheckModel]
+    /// M10 A-P3: „light“, „dark“ or „system“; `RootView` applies it to every screen.
+    var appearance = "system"
 
     /// Fixed iOS content width of the schedule chart (not measured).
     private static let chartWidth: CGFloat = 350
@@ -387,6 +391,7 @@ struct AppData: Sendable {
         let steps = try await repo.steps()
         let preferences = await repo.preferences()
         let saved = await repo.savedProfile()
+        let appearance = await repo.appearance()
         let toggleIndex = Counter()
         let unread = notificationGroups.reduce(0) { $0 + $1.items.filter(\.unread).count }
 
@@ -440,7 +445,7 @@ struct AppData: Sendable {
                     (AppRoute.inspection(tradeId: $0.key), $0.value)
                 }))
 
-        return AppData(
+        var data = AppData(
             login: LoginModel(
                 features: loginText.features, title: loginText.title, headline: loginText.headline,
                 intro: loginText.intro, emailLabel: loginText.emailLabel,
@@ -488,8 +493,11 @@ struct AppData: Sendable {
                         title: group.title,
                         rows: group.rows.map {
                             let key = $0.isToggle ? LocalRepository.preferenceKeys[safe: toggleIndex.next()] : nil
+                            // M10 A-P3: the Darstellung row names a chosen appearance.
+                            let chosen = $0.label == ScreenCopy.Profil.appearance
+                                ? ScreenCopy.Profil.appearances.first { $0.1 == appearance && appearance != "system" }?.0 : nil
                             return ProfileModel.Row(
-                                label: $0.label, value: $0.value, isLink: $0.isLink,
+                                label: $0.label, value: chosen ?? $0.value, isLink: $0.isLink,
                                 isToggle: $0.isToggle, checked: key.flatMap { preferences[$0] } ?? $0.checked, prefKey: key)
                         })
                 },
@@ -534,6 +542,8 @@ struct AppData: Sendable {
             objectChecks: later.object,
             tileChecks: LiveValues.apply(later.tile, steps, LiveValues.tiles),
             paintChecks: LiveValues.apply(later.paint, steps, LiveValues.paint))
+        data.appearance = appearance
+        return data
     }
 
     // MARK: - M4 inspection models
@@ -1601,7 +1611,8 @@ struct AppData: Sendable {
             filtersLabel: ScreenCopy.Dokumente.filtersLabel,
             filters: filters,
             initialFilter: text.filters.firstIndex { $0.selected } ?? 0,
-            banner: DocumentsModel.Banner(title: text.banner.title, sub: text.banner.sub, amount: text.banner.amount),
+            banner: DocumentsModel.Banner(
+                title: text.banner.title, sub: text.banner.sub, amount: text.banner.amount, documentId: text.banner.documentId),
             recentLabel: text.recentLabel,
             byTradeLabel: text.byTradeLabel,
             rows: try documents.items.map { item in

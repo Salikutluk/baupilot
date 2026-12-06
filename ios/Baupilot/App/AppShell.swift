@@ -13,6 +13,12 @@ struct AppShell: View {
     @State private var projectsLive = M10ProjectsLive()
     /// M10 N5: the template text chosen in „Vorlagen“ for the next new defect.
     @State private var templateText: String?
+    /// M10 A-P3: the Darstellung choice is showing.
+    @State private var choosingAppearance = false
+    /// M10 A-P2: the password alert is showing, with its two fields.
+    @State private var changingPassword = false
+    @State private var oldPassword = ""
+    @State private var newPassword = ""
 
     init(navigation: Binding<AppNavigation>, data: AppData) {
         _navigation = navigation
@@ -49,6 +55,28 @@ struct AppShell: View {
             Button("Abbrechen", role: .cancel) {}
         } message: {
             Text(AppShellRouting.unsent(unsent ?? 0))
+        }
+        .confirmationDialog(ScreenCopy.Profil.appearance, isPresented: $choosingAppearance, titleVisibility: .visible) {
+            ForEach(ScreenCopy.Profil.appearances, id: \.1) { label, value in
+                Button(label) { run { await $0.setAppearance(value) } }
+            }
+            Button("Abbrechen", role: .cancel) {}
+        }
+        .alert("Passwort ändern", isPresented: $changingPassword) {
+            SecureField("Aktuelles Passwort", text: $oldPassword)
+            SecureField("Neues Passwort", text: $newPassword)
+            Button("Ändern") {
+                let old = oldPassword, new = newPassword
+                oldPassword = ""
+                newPassword = ""
+                run { await $0.changePassword(old: old, new: new) }
+            }
+            Button("Abbrechen", role: .cancel) {
+                oldPassword = ""
+                newPassword = ""
+            }
+        } message: {
+            Text("Das neue Passwort braucht mindestens 8 Zeichen.")
         }
     }
 
@@ -319,6 +347,7 @@ struct AppShell: View {
     private func m10Destination(_ screen: M10Screen, backLabel: String) -> some View {
         let projectScreen = [
             .projektAnlegen, .projektWechseln, .mitgliedEinladen, .profilBearbeiten, .firmaHinzufuegen, .gewerkMenue, .vorlagen,
+            .behobeneMaengel, .konto,
         ].contains(screen)
         let view = M10ScreenView(screen: screen, live: actions.live && projectScreen ? liveContent : nil) { action in
             switch action {
@@ -345,6 +374,8 @@ struct AppShell: View {
                         navigation.pop()
                     }
                 }
+            case .changePassword:
+                changingPassword = true
             case let .useTemplate(text):
                 templateText = text
                 navigation.open(.newDefect)
@@ -384,6 +415,8 @@ struct AppShell: View {
     /// M10 S1: the device's projects („Bauvorhaben wechseln“) or the team members from the server („Beteiligte“).
     private func loadProjectsLive(_ screen: M10Screen) async {
         switch screen {
+        case .behobeneMaengel:
+            projectsLive.resolved = await actions.loadResolved()
         case .projektWechseln:
             projectsLive.projects = await actions.loadProjects().map { p in
                 let role = p.role.flatMap(ProjectRole.init(rawValue:))?.label
@@ -556,6 +589,8 @@ struct AppShell: View {
             }
         case let .toggle(key, on):
             run { await $0.setPreference(key, on) }
+        case .appearance:
+            choosingAppearance = true
         }
     }
 

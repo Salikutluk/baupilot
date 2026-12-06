@@ -32,6 +32,9 @@ protocol ProjectStoring: Sendable {
     /// After the server created the project: the project record, the 11 standard trades as a plan and the user's
     /// member row, all queued; the new project becomes the active one.
     func create(projectId: String, project: NewProject, userId: String?, role: String?) async throws
+    func setAppearance(_ value: String) async throws
+    /// M10 N6: the defects of `projectId` resolved in the app, newest first (title, „Gewerk · zuständig“, resolvedAt).
+    func resolvedDefects(projectId: String) async throws -> [(title: String, meta: String, resolvedAt: Date?)]
     /// The fixture's phase trade, which stands in for a missing one (I17); never deleted.
     var fixturePhaseTradeId: String? { get }
     /// M10 A-P2/A-P6 writes (LocalStore+Writes).
@@ -72,6 +75,28 @@ struct LocalProjects: ProjectStoring {
     }
 
     func saveProfile(name: String, phone: String) async throws { try await store.saveProfile(name: name, phone: phone) }
+    func setAppearance(_ value: String) async throws { try await store.setAppearance(value) }
+
+    func resolvedDefects(projectId: String) async throws -> [(title: String, meta: String, resolvedAt: Date?)] {
+        let parser = ISO8601DateFormatter()
+        parser.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        func text(_ value: WireJSON?) -> String? {
+            switch value {
+            case let .string(v)?: v
+            case let .object(o)?: if case let .string(v)? = o["ios"] { v } else if case let .string(v)? = o["android"] { v } else { nil }
+            default: nil
+            }
+        }
+        return try await store.records(projectId: projectId, table: .defects)
+            .filter { !$0.deleted && text($0.fields["status"]) == "resolved" }
+            .map { record in
+                let at = text(record.fields["resolvedAt"]).flatMap { parser.date(from: $0) ?? ISO8601DateFormatter().date(from: $0) }
+                let meta = [text(record.fields["trade"]), text(record.fields["responsible"])].compactMap { $0 }.filter { !$0.isEmpty }
+                    .joined(separator: " · ")
+                return (title: text(record.fields["title"]) ?? "", meta: meta, resolvedAt: at)
+            }
+            .sorted { ($0.resolvedAt ?? .distantPast) > ($1.resolvedAt ?? .distantPast) }
+    }
 
     func deleteTrade(projectId: String, tradeId: String) async throws -> Bool {
         try await store.deleteTrade(projectId: projectId, tradeId: tradeId, stamp: await stamps.next())

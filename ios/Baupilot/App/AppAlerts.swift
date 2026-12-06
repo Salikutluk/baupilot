@@ -39,6 +39,9 @@ enum AppAlert: String, CaseIterable, Sendable {
     case tradeDeletePhase = "Das Gewerk der aktuellen Bauphase kann nicht gelöscht werden."
     case tradeDeleteForbidden = "Gewerke löschen können Bauherr und Bauleitung."
     case firmSaved = "Firma gesichert."
+    case passwordTooShort = "Das neue Passwort braucht mindestens 8 Zeichen."
+    case passwordChanged = "Passwort geändert."
+    case passwordFailed = "Das Passwort konnte nicht geändert werden. Aktuelles Passwort und Verbindung prüfen."
 
     var text: String { rawValue }
 

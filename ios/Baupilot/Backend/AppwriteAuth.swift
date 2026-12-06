@@ -90,6 +90,10 @@ final class AppwriteAuth: AuthGateway {
         _ = try await request("PATCH", "/account/prefs", json: .object(["prefs": .object(current)]))
     }
 
+    func updatePassword(_ password: String, old: String) async throws {
+        _ = try await request("PATCH", "/account/password", json: .object(["password": .string(password), "oldPassword": .string(old)]))
+    }
+
     func updateProfile(name: String, phone: String) async throws {
         _ = try await request("PATCH", "/account/name", json: .object(["name": .string(name)]))
         let data = try await request("GET", "/account/prefs")

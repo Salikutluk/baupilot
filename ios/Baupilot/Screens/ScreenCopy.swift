@@ -70,6 +70,9 @@ enum ScreenCopy {
         // IosProfil.dc.html:19
         static let title = "Profil"
         // IosProfil.dc.html:25 (separator between e-mail and role)
+        /// M10 A-P3: the appearance row and its choice.
+        static let appearance = "Darstellung"
+        static let appearances = [("System", "system"), ("Hell", "light"), ("Dunkel", "dark")]
         static let contactSeparator = " · "
         /// Row whose label takes the danger tone (IosProfil.dc.html:80, `link('Abmelden', '', t.danger)`).
         static let signOut = "Abmelden"

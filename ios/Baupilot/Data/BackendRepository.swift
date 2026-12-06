@@ -22,6 +22,8 @@ protocol BackendRepository: Sendable {
     func preferences() async -> [String: Bool]
     /// M10 N4: the name and phone saved in „Profil bearbeiten“; `nil` keeps the project owner's (fixture).
     func savedProfile() async -> SavedProfile?
+    /// M10 A-P3: „light“, „dark“ or „system“ (Profil → Darstellung).
+    func appearance() async -> String
     /// M9 W9: ids of the documents whose record names a PDF file (imported or synced); none for the fixture.
     func documentFiles() async -> Set<String>
 }
@@ -31,6 +33,7 @@ extension BackendRepository {
     func steps() async throws -> [LiveStep] { [] }
     func preferences() async -> [String: Bool] { [:] }
     func savedProfile() async -> SavedProfile? { nil }
+    func appearance() async -> String { "system" }
     func documentFiles() async -> Set<String> { [] }
 }
 

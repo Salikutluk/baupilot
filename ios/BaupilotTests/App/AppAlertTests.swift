@@ -37,6 +37,9 @@ final class AppAlertTests: XCTestCase {
             (.tradeDeletePhase, "Das Gewerk der aktuellen Bauphase kann nicht gelöscht werden."),
             (.tradeDeleteForbidden, "Gewerke löschen können Bauherr und Bauleitung."),
             (.firmSaved, "Firma gesichert."),
+            (.passwordTooShort, "Das neue Passwort braucht mindestens 8 Zeichen."),
+            (.passwordChanged, "Passwort geändert."),
+            (.passwordFailed, "Das Passwort konnte nicht geändert werden. Aktuelles Passwort und Verbindung prüfen."),
         ]
         XCTAssertEqual(Set(expected.map(\.0)), Set(AppAlert.allCases))
         for (alert, text) in expected {
