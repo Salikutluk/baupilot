@@ -159,3 +159,15 @@ Auftrag vom 06.12.2026 (Koordinator, Regel des Nutzers für kleine Punkte): sich
 | `(cd android && ./gradlew --offline --continue :app:testDebugUnitTest :app:compileReleaseKotlin)` | `BUILD SUCCESSFUL in 24m 22s`: 1143 Tests, 0 Fehler; Release-Kompilierung erfolgreich |
 | `cd scripts && node --test test/` | 151/151 (Manifest, Icon-Quellen, renderVals-Abdeckung) |
 | Neue Tests | `M10ProfileUiTest#notificationsAllAndExportRowOpenTheirPages`; Abmelden-Tag `ph.Profil.row.7` in den bestehenden Tests |
+## PR · Offene Punkte ohne Schema- und Bildänderung
+
+| # | Entscheidung | Begründung |
+|---|---|---|
+| M10A-D31 | A-P5: Die Rechnungs-Hinweiskarte in Dokumente öffnet ihre Rechnung, wenn sie einen Viewer oder eine Datei hat; sonst wählt sie den Filter „Rechnungen“ (Fixture-Rechnung ohne Viewer). Nur mit Live-Aktionen. | N8, zweiter Teil; Inhalt aus `screens.Dokumente.banner.documentId`. |
+| M10A-D32 | N6/W4: „Behobene Mängel“ zeigt live zuerst die in der App behobenen Mängel (neueste zuerst, „behoben dd.MM.“, Gewerk · zuständig), danach so viele Prototyp-Zeilen, wie das Fixture frühere behobene Mängel zählt; Untertitel „<Anzahl> behoben · <gezeigt> neueste“. | A-P6 (Rest); ohne Live-Aktionen bleibt der Prototyp. |
+| M10A-D33 | A-P3: Profil → „Design“ fragt per Systemdialog Systemstandard/Hell/Dunkel; die Wahl liegt auf dem Gerät (`appearance`) und gilt für alle Screens (die Tokens lesen den Hell/Dunkel-Modus aus der Konfiguration); die Zeile nennt „Hell“ oder „Dunkel“, sonst den Fixture-Text „Systemstandard“. | Vorschlag A-P3. |
+| M10A-D34 | A-P2: Konto → „Passwort ändern“ fragt in zwei Systemdialogen (verdeckte Eingabe) das aktuelle und das neue Passwort (mindestens 8 Zeichen) und setzt es über `Account.updatePassword`; nichts wird gespeichert oder protokolliert. | Ohne Backend-Änderung (Appwrite-Konto). |
+
+### Noch offen (Entscheidung oder Backend nötig)
+
+- Konto löschen (braucht eine Function mit Server-Schlüssel), ZIP-Export, „Foto ändern“ (Bucket `avatars`), Termine sichern (Spalten an `trades`), „Vorlage anlegen“ (Tabelle `templates`), Ansprechpartner/Gewerk einer Firma (A-P11), Leerzustand von selbst (A-P10, mit A-P7), Demo-Projekt (A-P7), Zeitplan/Texte aus dem Fixture (A-P8).

@@ -33,9 +33,16 @@ interface BackendRepository {
     /** M10 N4: the name and phone the user saved in „Profil bearbeiten“; `null` keeps the project owner's (fixture). */
     suspend fun profile(): SavedProfile? = null
 
+    /** M10 A-P3: „light“, „dark“ or „system“ (Profil → Design). */
+    suspend fun appearance(): String = APPEARANCE_SYSTEM
+
     /** W9: ids of the documents whose record names a PDF file (imported or synced); none for the fixture. */
     suspend fun documentFiles(): Set<String> = emptySet()
 }
 
 /** M10 N4: what „Profil bearbeiten“ stores on the device. */
 data class SavedProfile(val name: String, val phone: String)
+
+const val APPEARANCE_SYSTEM = "system"
+const val APPEARANCE_LIGHT = "light"
+const val APPEARANCE_DARK = "dark"

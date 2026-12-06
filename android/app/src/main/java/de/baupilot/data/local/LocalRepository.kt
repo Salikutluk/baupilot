@@ -276,11 +276,41 @@ class LocalRepository(
         return base.count.toIntOrNull()?.let { ResolvedDefects((it + resolved).toString()) } ?: base
     }
 
+    /**
+     * M10 N6 (A-P6, W4): the defects resolved in the app, newest first: title, „<Gewerk> · <zuständig>“ and the day of
+     * „Behoben“ (Europe/Berlin). Records without a parseable `resolvedAt` sort last and show no day.
+     */
+    suspend fun resolvedDefectRows(): List<Triple<String, String, LocalDate?>> =
+        decodeRecords(SyncTable.Defects, Defect.serializer())
+            .filter { it.fields["status"].asContent() == STATUS_RESOLVED }
+            .map { record ->
+                val at = try {
+                    record.fields["resolvedAt"].asContent()?.let { Instant.parse(it) }
+                } catch (e: DateTimeException) {
+                    null
+                }
+                val meta = listOfNotNull(record.value.trade.value, record.value.responsible).filter { it.isNotBlank() }.joinToString(" · ")
+                Triple(record.value.title, meta, at) to at
+            }
+            .sortedByDescending { it.second }
+            .map { (row, at) -> Triple(row.first, row.second, at?.let { LocalDate.ofInstant(it, BERLIN) }) }
+
     /** Firm contacts (M9). */
     suspend fun firms(): List<Firm> = decodeRecords(SyncTable.Firms, Firm.serializer()).map { it.value }
 
     override suspend fun preferences(): Map<String, Boolean> = storage {
         Preferences.KEYS.mapNotNull { key -> db.state().get(PREF_PREFIX + key)?.toBooleanStrictOrNull()?.let { key to it } }.toMap()
+    }
+
+    override suspend fun appearance(): String =
+        storage { db.state().get(APPEARANCE_KEY) } ?: de.baupilot.data.APPEARANCE_SYSTEM
+
+    /** M10 A-P3: the appearance chosen under Profil → Design, kept on the device; the screens reload. */
+    suspend fun setAppearance(value: String) {
+        transaction {
+            db.state().put(SyncStateEntity(APPEARANCE_KEY, value))
+            bumpDataVersion()
+        }
     }
 
     /** M10 N4: the profile saved on this device (name and phone), or `null` before the first „Sichern“. */
@@ -1218,6 +1248,7 @@ class LocalRepository(
         const val DATA_VERSION_KEY = "dataVersion"
         const val ACTIVE_PROJECT_KEY = "activeProject"
         const val PROFILE_NAME_KEY = "profile:name"
+        const val APPEARANCE_KEY = "appearance"
         const val PROFILE_PHONE_KEY = "profile:phone"
 
         /** The sync engine's „project seen on the server“ flag (`SyncEngine.knownKey`). */

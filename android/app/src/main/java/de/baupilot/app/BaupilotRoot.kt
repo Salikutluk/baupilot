@@ -1,5 +1,8 @@
 package de.baupilot.app
 
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.runtime.CompositionLocalProvider
+import android.content.res.Configuration
 import android.app.AlarmManager
 import android.app.AlertDialog
 import android.app.PendingIntent
@@ -157,7 +160,21 @@ fun BaupilotRoot(
     if (loaded == null) {
         Box(Modifier.fillMaxSize().background(Tokens.bg.color()))
     } else {
-        BaupilotAppContent(state = state, onStateChange = change, data = loaded, actions = actions)
+        // M10 A-P3: Profil → Design overrides the system's light/dark setting (the tokens read the configuration).
+        val configuration = LocalConfiguration.current
+        val night = when (loaded.appearance) {
+            de.baupilot.data.APPEARANCE_LIGHT -> Configuration.UI_MODE_NIGHT_NO
+            de.baupilot.data.APPEARANCE_DARK -> Configuration.UI_MODE_NIGHT_YES
+            else -> null
+        }
+        val themed = if (night == null) {
+            configuration
+        } else {
+            Configuration(configuration).apply { uiMode = (uiMode and Configuration.UI_MODE_NIGHT_MASK.inv()) or night }
+        }
+        CompositionLocalProvider(LocalConfiguration provides themed) {
+            BaupilotAppContent(state = state, onStateChange = change, data = loaded, actions = actions)
+        }
     }
 }
 
@@ -310,6 +327,20 @@ private class AndroidRootEnvironment(private val context: Context, private val v
             .setTitle(title)
             .setView(field)
             .setPositiveButton(OK) { _, _ -> onValue(field.text.toString().trim()) }
+            .setNegativeButton(CANCEL, null)
+            .show()
+    }
+
+    override fun promptPassword(title: String, hint: String, onValue: (String) -> Unit) {
+        val field = EditText(context).apply {
+            this.hint = hint
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
+            tag = PROMPT_TAG
+        }
+        AlertDialog.Builder(context)
+            .setTitle(title)
+            .setView(field)
+            .setPositiveButton(OK) { _, _ -> onValue(field.text.toString()) }
             .setNegativeButton(CANCEL, null)
             .show()
     }

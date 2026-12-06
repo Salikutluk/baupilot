@@ -600,14 +600,31 @@ private fun TabContent(
                 onSave = if (actions.live) ({ first, last, phone -> actions.saveProfile(first, last, phone) { latestChange(latestState.pop()) } }) else null,
             )
 
-            is AppRoute.Settings -> SettingsScreen(page = route.page, onBack = onBack)
+            is AppRoute.Settings -> SettingsScreen(
+                page = route.page,
+                onBack = onBack,
+                onPassword = if (actions.live) actions::changePassword else null,
+            )
 
             AppRoute.Templates -> TemplatesScreen(
                 onBack = onBack,
                 // M10 N5: the template text opens a new defect with it as its description.
                 onUse = if (actions.live) ({ text -> templateText = text; onStateChange(state.open(AppRoute.NewDefect)) }) else null,
             )
-            AppRoute.ResolvedDefects -> ResolvedDefectsScreen(onBack = onBack)
+            AppRoute.ResolvedDefects -> {
+                // M10 N6: the defects resolved in the app come first, then the prototype's history (live only).
+                var live by remember { mutableStateOf<Pair<List<Triple<String, String, String>>, Int>?>(null) }
+                if (actions.live) LaunchedEffect(data) { actions.loadResolved { rows, total -> live = rows to total } }
+                val resolved = live
+                if (resolved == null) {
+                    ResolvedDefectsScreen(onBack = onBack)
+                } else {
+                    // The prototype's rows stand for the fixture's earlier resolved defects: only as many as it counts.
+                    val history = (resolved.second - resolved.first.size).coerceAtLeast(0)
+                    val rows = (resolved.first + ScreenCopy.M10Lists.RESOLVED_ROWS.take(history)).take(ScreenCopy.M10Lists.RESOLVED_SHOWN)
+                    ResolvedDefectsScreen(onBack = onBack, rows = rows, sub = ScreenCopy.M10Lists.resolvedSub(resolved.second, rows.size))
+                }
+            }
             is AppRoute.Guide -> GuideScreen(onBack = onBack)
             AppRoute.DocumentsByTrade -> DocumentsByTradeScreen(onBack = onBack)
             is AppRoute.TradeMenu -> {
@@ -773,6 +790,7 @@ private fun TabContent(
             onMembers = { onStateChange(state.open(AppRoute.Invite)) },
             onNotifications = { onStateChange(state.open(AppRoute.Settings(SettingsPage.Notifications))) },
             onExport = { onStateChange(state.open(AppRoute.Settings(SettingsPage.Export))) },
+            onDesign = if (actions.live) actions::chooseAppearance else null,
         )
     }
 }

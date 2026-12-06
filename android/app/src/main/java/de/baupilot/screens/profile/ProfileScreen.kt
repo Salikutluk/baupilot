@@ -44,6 +44,9 @@ import de.baupilot.screens.ScreenCopy
 /** Flat row index of "Abmelden" (ScreenCopy.kt:175-186): the only row that raises `onSignOut`. */
 private const val SIGN_OUT_ROW = 7
 
+/** M10 A-P3: „Design“ in the App group. */
+private const val DESIGN_ROW = 5
+
 /** M10 A-P1: „Daten exportieren“ in the App group. */
 private const val EXPORT_ROW = 6
 
@@ -66,6 +69,7 @@ fun ProfileScreen(
     onMembers: (() -> Unit)? = null,
     onNotifications: (() -> Unit)? = null,
     onExport: (() -> Unit)? = null,
+    onDesign: (() -> Unit)? = null,
 ) {
     // Keyed by the flat row index; starts from the fixture's `checked` value and survives tab switches and
     // activity recreation (M1).
@@ -130,6 +134,7 @@ fun ProfileScreen(
                                     0 -> onProject
                                     1 -> onMembers
                                     EXPORT_ROW -> onExport
+                                    DESIGN_ROW -> onDesign
                                     else -> null
                                 },
                                 modifier = if (row.isToggle) Modifier else Modifier.testTag("ph.Profil.row.$position"),

@@ -20,6 +20,9 @@ interface AuthGateway {
     /** W2: merges [prefs] into the signed-in user's prefs; a gateway without a backend keeps nothing. */
     suspend fun updatePrefs(prefs: Map<String, Boolean>) = Unit
 
+    /** M10 A-P2: Appwrite checks [oldPassword] and sets [password]. Throws on a wrong password or a network error. */
+    suspend fun updatePassword(password: String, oldPassword: String): Unit = throw UnsupportedOperationException("no backend")
+
     /** M10 N4: the account's name and the phone in its prefs. Throws on a network or server error. */
     suspend fun updateProfile(name: String, phone: String) = Unit
 

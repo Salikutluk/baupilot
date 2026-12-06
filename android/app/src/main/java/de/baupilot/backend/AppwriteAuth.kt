@@ -118,6 +118,10 @@ class AppwriteAuth(
         prefs.edit().remove(KEY_USER).remove(KEY_ROLE).apply()
     }
 
+    override suspend fun updatePassword(password: String, oldPassword: String) {
+        account.updatePassword(password, oldPassword)
+    }
+
     override suspend fun updateProfile(name: String, phone: String) {
         account.updateName(name)
         account.updatePrefs(account.getPrefs().data + ("phone" to phone))

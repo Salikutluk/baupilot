@@ -56,7 +56,12 @@ private class Row(
 )
 
 @Composable
-fun SettingsScreen(page: SettingsPage, onBack: () -> Unit = {}, onAction: (SettingsPage) -> Unit = {}) {
+fun SettingsScreen(
+    page: SettingsPage,
+    onBack: () -> Unit = {},
+    onAction: (SettingsPage) -> Unit = {},
+    onPassword: (() -> Unit)? = null,
+) {
     val title = when (page) {
         SettingsPage.Account -> Copy.KONTO
         SettingsPage.Notifications -> Copy.NOTIFY
@@ -68,7 +73,7 @@ fun SettingsScreen(page: SettingsPage, onBack: () -> Unit = {}, onAction: (Setti
             BaupilotTopAppBar(title = title, padding = BarPadding.Nav, navigation = Nav.Back(onClick = onBack))
             Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())) {
                 when (page) {
-                    SettingsPage.Account -> Account()
+                    SettingsPage.Account -> Account(onPassword)
                     SettingsPage.Notifications -> Notifications()
                     SettingsPage.Export -> Export()
                     SettingsPage.Help -> Help()
@@ -121,12 +126,12 @@ private fun Note(text: String, padding: PaddingValues) {
 }
 
 @Composable
-private fun ColumnScope.Account() {
+private fun ColumnScope.Account(onPassword: (() -> Unit)?) {
     Section(
         Copy.KONTO_LOGIN,
         listOf(
             Row(Copy.KONTO_EMAIL, "max@beispiel.de", BaupilotIcon.Mail),
-            Row(Copy.KONTO_PASSWORD, icon = BaupilotIcon.Padlock),
+            Row(Copy.KONTO_PASSWORD, icon = BaupilotIcon.Padlock, onClick = onPassword),
             Row(Copy.KONTO_GOOGLE, Copy.KONTO_GOOGLE_SUB, BaupilotIcon.Clock),
         ),
     )

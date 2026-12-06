@@ -118,12 +118,16 @@ fun TemplatesScreen(onBack: () -> Unit = {}, onUse: ((text: String) -> Unit)? = 
 
 /** M10 N6 „Behobene Mängel“ (AndBehobeneMaengel.dc.html): the newest resolved defects with their date. */
 @Composable
-fun ResolvedDefectsScreen(onBack: () -> Unit = {}) {
+fun ResolvedDefectsScreen(
+    onBack: () -> Unit = {},
+    rows: List<Triple<String, String, String>> = Copy.RESOLVED_ROWS,
+    sub: String = Copy.RESOLVED_SUB,
+) {
     Frame("screen.defects.resolved") {
         BackBar(Copy.RESOLVED, onBack)
-        Sub(Copy.RESOLVED_SUB)
+        Sub(sub)
         Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(vertical = 4.dp)) {
-            Copy.RESOLVED_ROWS.forEachIndexed { index, (title, meta, date) ->
+            rows.forEachIndexed { index, (title, meta, date) ->
                 Divided(index > 0) {
                     ListRow(
                         title, meta, Leading.Icon(BaupilotIcon.Tick, Tokens.okFg),
