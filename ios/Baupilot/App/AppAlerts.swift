@@ -34,6 +34,11 @@ enum AppAlert: String, CaseIterable, Sendable {
     case inviteOtherAccount = "Die Einladung gilt für ein anderes Konto. Bitte abmelden und den Link erneut öffnen."
     case inviteAccepted = "Sie sind dem Bauvorhaben beigetreten."
     case inviteAcceptFailed = "Die Einladung konnte nicht angenommen werden. Der Link ist abgelaufen oder wurde schon benutzt."
+    /// M10 A-P2/A-P6 (Android `RootToasts`).
+    case profileSaved = "Profil gesichert."
+    case tradeDeletePhase = "Das Gewerk der aktuellen Bauphase kann nicht gelöscht werden."
+    case tradeDeleteForbidden = "Gewerke löschen können Bauherr und Bauleitung."
+    case firmSaved = "Firma gesichert."
 
     var text: String { rawValue }
 

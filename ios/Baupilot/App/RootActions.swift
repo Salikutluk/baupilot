@@ -543,6 +543,79 @@ final class RootActions: AppActions {
     }
 
     /// `false` while the same action is running: a second tap is ignored.
+    // MARK: - M10 A-P2/A-P6 writes
+
+    /// Stored on the device at once (the screens reload); the account name and phone follow when online.
+    func saveProfile(firstName: String, lastName: String, phone: String) async -> Bool {
+        guard let projectStore else { return false }
+        let name = [firstName, lastName].map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }
+            .joined(separator: " ")
+        guard !name.isEmpty else {
+            alert = .projectNameMissing
+            return false
+        }
+        let number = phone.trimmingCharacters(in: .whitespacesAndNewlines)
+        do {
+            try await projectStore.saveProfile(name: name, phone: number)
+        } catch {
+            alert = .saveFailed
+            return false
+        }
+        Task { await guarded("updateProfile") { try await auth.updateProfile(name: name, phone: number) } }
+        alert = .profileSaved
+        return true
+    }
+
+    /// Only bauherr and architekt write trades (`lead` table); a known other role is told so, no role (no backend)
+    /// goes ahead and the server decides. The trade of the current phase is never deleted (it would come back, I17).
+    func deleteTrade(_ tradeId: String) async -> Bool {
+        guard let projectStore else { return false }
+        if let role = await auth.cachedUser()?.role, ![Role.bauherr, .architekt].contains(role) {
+            alert = .tradeDeleteForbidden
+            return false
+        }
+        do {
+            let current = try await project()
+            if tradeId == current.phase.tradeId || tradeId == projectStore.fixturePhaseTradeId {
+                alert = .tradeDeletePhase
+                return false
+            }
+            guard try await projectStore.deleteTrade(projectId: current.id, tradeId: tradeId) else {
+                alert = .saveFailed
+                return false
+            }
+        } catch {
+            alert = .saveFailed
+            return false
+        }
+        await sync.requestSync()
+        return true
+    }
+
+    func addFirm(name: String, email: String, phone: String) async -> Bool {
+        guard let projectStore else { return false }
+        let firm = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        let address = email.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !firm.isEmpty else {
+            alert = .projectNameMissing
+            return false
+        }
+        if !address.isEmpty, address.wholeMatch(of: Self.emailPattern) == nil {
+            alert = .inviteEmailInvalid
+            return false
+        }
+        do {
+            try await projectStore.addFirm(
+                projectId: project().id, name: firm, email: address, phone: phone.trimmingCharacters(in: .whitespacesAndNewlines))
+        } catch {
+            alert = .saveFailed
+            return false
+        }
+        await sync.requestSync()
+        alert = .firmSaved
+        return true
+    }
+
     // MARK: - M10 S1 projects
 
     private static let emailPattern = /^[^@\s]+@[^@\s]+\.[^@\s]+$/

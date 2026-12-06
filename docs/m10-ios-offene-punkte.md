@@ -51,3 +51,14 @@ Backend: `docs/m10-s1.md`; Android: `docs/m10-android-offene-punkte.md` M10A-D17
 |---|---|
 | `xcodebuild test -scheme Baupilot -destination 'platform=iOS Simulator,name=iPhone 15'` (auf `main` mit #44 und #46) | `BaupilotTests` 914 Tests, davon nur die 68 bekannten roten `ScreenSnapshotTests` (unverändert); `BaupilotUITests` 128/128 |
 | Neue Tests | `ProjectsTests` (6): Einladungslink, Anlegen, Liste, Wechseln, Vorauswahl, Sync-Entdeckung; `AppwriteGatewayTests` (Dateirecht), `BackendConfigTests` (Endpunkt), `AppAlertTests` (neue Hinweise) |
+
+## PR · Offene Punkte: Schreiben in den M10-Screens (iOS)
+
+Wie Android M10A-D25…D28 (`docs/m10-android-offene-punkte.md`).
+
+| # | Entscheidung | Begründung |
+|---|---|---|
+| I-D8 | Profil bearbeiten „Sichern“: Vor-, Nachname und Telefon auf dem Gerät (`profile:name`, `profile:phone`), Profil zeigt Name und Initialen; online `PATCH /account/name` und Prefs `phone`. Live editierbare Felder, vorbelegt mit dem aktuellen Profil. | M10A-D25. |
+| I-D9 | „Gewerk löschen“ im Aktionsblatt löscht ohne zweite Rückfrage (das Aktionsblatt ist die Bestätigung, iOS-Muster); Tombstone, übertragen, zurück zur Liste. Das Gewerk der aktuellen Bauphase und das des Fixtures (I17) werden nie gelöscht; bekannte andere Rollen als Bauherr/Bauleitung bekommen einen Hinweis. | M10A-D26. |
+| I-D10 | Firma hinzufügen „Sichern“: neue Firma (Name, E-Mail, Telefon) im aktiven Projekt; Formular live leer. Ansprechpartner und Gewerk noch nicht gespeichert (A-P11). | M10A-D27. |
+| I-D11 | Vorlagen: ein Tipp öffnet einen neuen Mangel mit dem Text als Beschreibung (`DefectFormModel.description` ist dafür `var`). | M10A-D28. |

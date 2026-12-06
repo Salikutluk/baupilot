@@ -11,6 +11,8 @@ struct AppShell: View {
     @State private var unsent: Int?
     /// M10 S1: the live content of the project screens, loaded when one opens.
     @State private var projectsLive = M10ProjectsLive()
+    /// M10 N5: the template text chosen in „Vorlagen“ for the next new defect.
+    @State private var templateText: String?
 
     init(navigation: Binding<AppNavigation>, data: AppData) {
         _navigation = navigation
@@ -153,7 +155,7 @@ struct AppShell: View {
                     .accessibilityIdentifier("screen.inspection.\(tradeId).\(elementId).step.\(step)")
             }
         case .newDefect:
-            DefectFormScreen(model: data.defectForm, onAction: handle)
+            DefectFormScreen(model: templatedDefectForm, onAction: handle)
         case let .signOff(inspectionId):
             if let model = data.signOffs[inspectionId] {
                 SignOffScreen(
@@ -315,8 +317,10 @@ struct AppShell: View {
     /// M10 screens; the trade menu replaces itself with the form it opens, so „Zurück“ returns to the Gewerk.
     @ViewBuilder
     private func m10Destination(_ screen: M10Screen, backLabel: String) -> some View {
-        let projectScreen = [.projektAnlegen, .projektWechseln, .mitgliedEinladen].contains(screen)
-        let view = M10ScreenView(screen: screen, live: actions.live && projectScreen ? projectsLive : nil) { action in
+        let projectScreen = [
+            .projektAnlegen, .projektWechseln, .mitgliedEinladen, .profilBearbeiten, .firmaHinzufuegen, .gewerkMenue, .vorlagen,
+        ].contains(screen)
+        let view = M10ScreenView(screen: screen, live: actions.live && projectScreen ? liveContent : nil) { action in
             switch action {
             case .back:
                 navigation.pop()
@@ -329,6 +333,21 @@ struct AppShell: View {
                 Task { if await actions.createProject(project) { navigation.logIn() } }
             case let .switchProject(id):
                 Task { if await actions.switchProject(id) { navigation.logIn() } }
+            case let .saveProfile(first, last, phone):
+                Task { if await actions.saveProfile(firstName: first, lastName: last, phone: phone) { navigation.pop() } }
+            case let .addFirm(name, email, phone):
+                Task { if await actions.addFirm(name: name, email: email, phone: phone) { navigation.pop() } }
+            case .deleteTrade:
+                // The menu sits above the Gewerk; both leave once the trade is gone.
+                Task {
+                    if await actions.deleteTrade("screed") {
+                        navigation.pop()
+                        navigation.pop()
+                    }
+                }
+            case let .useTemplate(text):
+                templateText = text
+                navigation.open(.newDefect)
             case let .invite(email, role):
                 Task {
                     if await actions.invite(email: email, role: ProjectRole.allCases[role]) { await loadProjectsLive(screen) }
@@ -344,6 +363,22 @@ struct AppShell: View {
         } else {
             view
         }
+    }
+
+    /// M10: the live content of the M10 screens; the profile comes straight from the loaded data.
+    private var liveContent: M10ProjectsLive {
+        var live = projectsLive
+        let parts = data.profile.name.split(separator: " ", maxSplits: 1).map(String.init)
+        let email = data.profile.contact.components(separatedBy: ScreenCopy.Profil.contactSeparator).first ?? ""
+        live.profile = (parts.first ?? "", parts.count > 1 ? parts[1] : "", data.profile.phone, email, data.profile.initials)
+        return live
+    }
+
+    /// M10 N5: the defect form, with the chosen template's text as its description.
+    private var templatedDefectForm: DefectFormModel {
+        var model = data.defectForm
+        if let templateText { model.description = templateText }
+        return model
     }
 
     /// M10 S1: the device's projects („Bauvorhaben wechseln“) or the team members from the server („Beteiligte“).
@@ -454,8 +489,10 @@ struct AppShell: View {
     private func handle(_ action: DefectFormAction) {
         switch action {
         case .cancel:
+            templateText = nil
             navigation.pop()
         case let .save(tradeId, values):
+            templateText = nil
             let hasSignOff = data.signOffs[tradeId] != nil
             let actions = actions
             let navigation = $navigation

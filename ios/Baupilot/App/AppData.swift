@@ -111,6 +111,8 @@ struct ProfileModel: Sendable {
     let contact: String
     let groups: [Group]
     let tabs: [AppTabItem]
+    /// M10 N4: the saved phone; the prototype's sample until the user saves one.
+    var phone = "+49 170 1234567"
 }
 
 enum DocumentKind: String, Sendable, Equatable { case offer, contract, invoice, plan }
@@ -384,6 +386,7 @@ struct AppData: Sendable {
         let designNow = try await repo.designNow()
         let steps = try await repo.steps()
         let preferences = await repo.preferences()
+        let saved = await repo.savedProfile()
         let toggleIndex = Counter()
         let unread = notificationGroups.reduce(0) { $0 + $1.items.filter(\.unread).count }
 
@@ -477,8 +480,8 @@ struct AppData: Sendable {
                 layout: ScheduleLayout.make(trades: trades, schedule: schedule, chartWidth: chartWidth),
                 tabs: try tabItems(zeitplanText.tabs, in: "Zeitplan")),
             profile: ProfileModel(
-                initials: project.owner.initials,
-                name: project.owner.name,
+                initials: saved.map { SavedProfile.initials($0.name) } ?? project.owner.initials,
+                name: saved?.name ?? project.owner.name,
                 contact: project.owner.email + ScreenCopy.Profil.contactSeparator + project.owner.role,
                 groups: profilText.groups.map { group in
                     ProfileModel.Group(
@@ -490,7 +493,8 @@ struct AppData: Sendable {
                                 isToggle: $0.isToggle, checked: key.flatMap { preferences[$0] } ?? $0.checked, prefKey: key)
                         })
                 },
-                tabs: try tabItems(profilText.tabs, in: "Profil")),
+                tabs: try tabItems(profilText.tabs, in: "Profil"),
+                phone: saved?.phone ?? "+49 170 1234567"),
             tradeNames: tradeNames,
             routeTitles: routeTitles,
             trades: try gewerkModels(

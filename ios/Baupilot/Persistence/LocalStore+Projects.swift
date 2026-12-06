@@ -32,6 +32,12 @@ protocol ProjectStoring: Sendable {
     /// After the server created the project: the project record, the 11 standard trades as a plan and the user's
     /// member row, all queued; the new project becomes the active one.
     func create(projectId: String, project: NewProject, userId: String?, role: String?) async throws
+    /// The fixture's phase trade, which stands in for a missing one (I17); never deleted.
+    var fixturePhaseTradeId: String? { get }
+    /// M10 A-P2/A-P6 writes (LocalStore+Writes).
+    func saveProfile(name: String, phone: String) async throws
+    func deleteTrade(projectId: String, tradeId: String) async throws -> Bool
+    func addFirm(projectId: String, name: String, email: String, phone: String) async throws
 }
 
 struct LocalProjects: ProjectStoring {
@@ -57,6 +63,23 @@ struct LocalProjects: ProjectStoring {
         try await store.createProject(
             projectId: projectId, project: project, trades: plan, fallbackOwner: fixtureProject["owner"],
             member: userId.flatMap { user in role.map { (user, $0) } }, stamp: stamp)
+    }
+
+    var fixturePhaseTradeId: String? {
+        guard case let .object(root)? = try? WireJSON(data: fixture), case let .object(project)? = root["project"],
+              case let .object(phase)? = project["phase"], case let .string(id)? = phase["tradeId"] else { return nil }
+        return id
+    }
+
+    func saveProfile(name: String, phone: String) async throws { try await store.saveProfile(name: name, phone: phone) }
+
+    func deleteTrade(projectId: String, tradeId: String) async throws -> Bool {
+        try await store.deleteTrade(projectId: projectId, tradeId: tradeId, stamp: await stamps.next())
+    }
+
+    func addFirm(projectId: String, name: String, email: String, phone: String) async throws {
+        let id = "firm_" + UUID().uuidString.lowercased().replacingOccurrences(of: "-", with: "")
+        try await store.addFirm(projectId: projectId, id: id, name: name, email: email, phone: phone, stamp: await stamps.next())
     }
 
     private static func int(_ value: WireJSON?) -> Int64 { if case let .int(v)? = value { v } else { 0 } }

@@ -90,6 +90,15 @@ final class AppwriteAuth: AuthGateway {
         _ = try await request("PATCH", "/account/prefs", json: .object(["prefs": .object(current)]))
     }
 
+    func updateProfile(name: String, phone: String) async throws {
+        _ = try await request("PATCH", "/account/name", json: .object(["name": .string(name)]))
+        let data = try await request("GET", "/account/prefs")
+        var current: [String: WireJSON] = [:]
+        if case let .object(stored) = try WireJSON(data: data) { current = stored }
+        current["phone"] = .string(phone)
+        _ = try await request("PATCH", "/account/prefs", json: .object(["prefs": .object(current)]))
+    }
+
     func createRecovery(email: String, url: URL) async throws {
         _ = try await request(
             "POST", "/account/recovery", json: .object(["email": .string(email), "url": .string(url.absoluteString)]))

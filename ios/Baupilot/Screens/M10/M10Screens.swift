@@ -30,6 +30,11 @@ enum M10Action: Equatable {
     case createProject(NewProject)
     case switchProject(String)
     case invite(email: String, role: Int)
+    /// M10 A-P2/A-P6 (live only): „Sichern“ in Profil bearbeiten and Firma hinzufügen, „Gewerk löschen“, a template.
+    case saveProfile(first: String, last: String, phone: String)
+    case addFirm(name: String, email: String, phone: String)
+    case deleteTrade
+    case useTemplate(String)
 }
 
 /// M10 S1: the live content of the project screens; `nil` keeps the prototype's content (snapshots).
@@ -38,6 +43,8 @@ struct M10ProjectsLive {
     var projects: [(id: String, title: String, sub: String, active: Bool)] = []
     /// „Beteiligte einladen“: name, subtitle, pending.
     var members: [(name: String, sub: String, pending: Bool)] = []
+    /// „Profil bearbeiten“: the current first and last name, phone and e-mail.
+    var profile = (first: "", last: "", phone: "", email: "", initials: "")
 }
 
 // MARK: - parts
@@ -105,6 +112,7 @@ private struct M10Section: View {
     let rows: [M10Row]
     /// M10 S1: a tap on row `index` (live project rows); `nil` keeps the rows inert.
     var onTap: ((Int) -> Void)?
+    var rowIdentifier = "projects.row"
     @State private var toggles: [String: Bool] = [:]
 
     var body: some View {
@@ -115,7 +123,7 @@ private struct M10Section: View {
                     if let onTap {
                         Button { onTap(index) } label: { rowView(row, divider: index > 0).contentShape(Rectangle()) }
                             .buttonStyle(.plain)
-                            .accessibilityIdentifier("projects.row.\(index)")
+                            .accessibilityIdentifier("\(rowIdentifier).\(index)")
                     } else {
                         rowView(row, divider: index > 0)
                     }
@@ -188,7 +196,7 @@ private struct M10Field: View {
                         .font(.inter(16, .regular))
                         .foregroundStyle(Tokens.text.color)
                         .autocorrectionDisabled()
-                        .textInputAutocapitalization(identifier == "invite.email" ? .never : .sentences)
+                        .textInputAutocapitalization(identifier == "invite.email" || identifier == "trade.firm.2" ? .never : .sentences)
                         .accessibilityLabel(label)
                         .accessibilityIdentifier(identifier ?? label)
                 } else {
@@ -296,6 +304,9 @@ struct M10ScreenView: View {
     @State private var build = 0
     @State private var email = ""
     @State private var role = 2
+    @State private var phone = ""
+    @State private var contact = ""
+    @State private var seeded = false
 
     private var back: () -> Void { { onAction(.back) } }
 
@@ -391,21 +402,47 @@ struct M10ScreenView: View {
             }
         case .profilBearbeiten:
             M10Frame(screen: screen) {
-                modal("Abbrechen", "Profil bearbeiten", "Sichern")
-                VStack(spacing: 8) {
-                    Text("MM").interText(30, .bold).foregroundStyle(Tokens.onAccent.color)
-                        .frame(width: 88, height: 88).background(Tokens.accent.color, in: Circle())
-                    Text("Foto ändern").interText(15, .semibold).foregroundStyle(Tokens.accent.color).frame(minHeight: 44)
+                if let live {
+                    BackBar.modal(
+                        cancel: "Abbrechen", title: "Profil bearbeiten", confirm: "Sichern", onCancel: back,
+                        onConfirm: { onAction(.saveProfile(first: name, last: address, phone: phone)) },
+                        cancelIdentifier: "m10.cancel", confirmIdentifier: "profile.edit.save")
+                    VStack(spacing: 8) {
+                        Text(live.profile.initials).interText(30, .bold).foregroundStyle(Tokens.onAccent.color)
+                            .frame(width: 88, height: 88).background(Tokens.accent.color, in: Circle())
+                        Text("Foto ändern").interText(15, .semibold).foregroundStyle(Tokens.accent.color).frame(minHeight: 44)
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 8)
+                    // Name and address states carry first and last name here (one form per screen).
+                    M10Field(label: "Vorname", value: "", text: $name, identifier: "profile.edit.first")
+                    M10Field(label: "Nachname", value: "", text: $address, identifier: "profile.edit.last")
+                    M10Field(label: "Telefon", value: "", text: $phone, identifier: "profile.edit.phone")
+                    M10Field(label: "E-Mail", value: live.profile.email, muted: true)
+                } else {
+                    modal("Abbrechen", "Profil bearbeiten", "Sichern")
+                    VStack(spacing: 8) {
+                        Text("MM").interText(30, .bold).foregroundStyle(Tokens.onAccent.color)
+                            .frame(width: 88, height: 88).background(Tokens.accent.color, in: Circle())
+                        Text("Foto ändern").interText(15, .semibold).foregroundStyle(Tokens.accent.color).frame(minHeight: 44)
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 8)
+                    M10Field(label: "Vorname", value: "Max")
+                    M10Field(label: "Nachname", value: "Mustermann")
+                    M10Field(label: "Telefon", value: "+49 170 1234567")
+                    M10Field(label: "E-Mail", value: "max@beispiel.de", muted: true)
                 }
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 8)
-                M10Field(label: "Vorname", value: "Max")
-                M10Field(label: "Nachname", value: "Mustermann")
-                M10Field(label: "Telefon", value: "+49 170 1234567")
-                M10Field(label: "E-Mail", value: "max@beispiel.de", muted: true)
                 Button { onAction(.open(.konto)) } label: { M10Foot(text: "Die E-Mail-Adresse ändern Sie unter Konto.") }
                     .buttonStyle(.plain)
                     .accessibilityIdentifier("profile.edit.account")
+            }
+            .onAppear {
+                guard let live, !seeded else { return }
+                seeded = true
+                name = live.profile.first
+                address = live.profile.last
+                phone = live.profile.phone
             }
         case .konto:
             M10Frame(screen: screen) {
@@ -468,7 +505,10 @@ struct M10ScreenView: View {
                 .padding(.horizontal, 10)
                 .frame(height: 40)
                 .background(Tokens.chip.core.color, in: RoundedRectangle(cornerRadius: 10))
-                M10Section(rows: M10Copy.templates.map { M10Row(label: $0.0, sub: $0.1) })
+                M10Section(
+                    rows: M10Copy.templates.map { M10Row(label: $0.0, sub: $0.1) },
+                    onTap: live == nil ? nil : { index in onAction(.useTemplate(M10Copy.templates[index].1)) },
+                    rowIdentifier: "templates.row")
             }
         case .behobeneMaengel:
             M10Frame(screen: screen) {
@@ -512,7 +552,7 @@ struct M10ScreenView: View {
                             .frame(maxWidth: .infinity).padding(.vertical, 14)
                         menuButton("Termine bearbeiten", Tokens.accent, .termineBearbeiten)
                         menuButton("Firma hinzufügen", Tokens.accent, .firmaHinzufuegen)
-                        menuButton("Gewerk löschen", Tokens.danger, nil)
+                        menuButton("Gewerk löschen", Tokens.danger, nil, action: live == nil ? nil : { onAction(.deleteTrade) })
                     }
                     .background(Tokens.surface.color, in: RoundedRectangle(cornerRadius: 14))
                     Button(action: back) {
@@ -539,11 +579,22 @@ struct M10ScreenView: View {
             }
         case .firmaHinzufuegen:
             M10Frame(screen: screen) {
-                modal("Abbrechen", "Firma hinzufügen", "Sichern")
-                M10Field(label: "Firma", value: "Estrichbau Wagner GmbH")
-                M10Field(label: "Ansprechpartner", value: "Thomas Wagner")
-                M10Field(label: "E-Mail", value: "angebote@wagner-estrich.example")
-                M10Field(label: "Telefon", value: "+49 30 1234567")
+                if live != nil {
+                    BackBar.modal(
+                        cancel: "Abbrechen", title: "Firma hinzufügen", confirm: "Sichern", onCancel: back,
+                        onConfirm: { onAction(.addFirm(name: name, email: email, phone: phone)) },
+                        cancelIdentifier: "m10.cancel", confirmIdentifier: "trade.firm.save")
+                    M10Field(label: "Firma", value: "", text: $name, identifier: "trade.firm.0")
+                    M10Field(label: "Ansprechpartner", value: "", text: $contact, identifier: "trade.firm.1")
+                    M10Field(label: "E-Mail", value: "", text: $email, identifier: "trade.firm.2")
+                    M10Field(label: "Telefon", value: "", text: $phone, identifier: "trade.firm.3")
+                } else {
+                    modal("Abbrechen", "Firma hinzufügen", "Sichern")
+                    M10Field(label: "Firma", value: "Estrichbau Wagner GmbH")
+                    M10Field(label: "Ansprechpartner", value: "Thomas Wagner")
+                    M10Field(label: "E-Mail", value: "angebote@wagner-estrich.example")
+                    M10Field(label: "Telefon", value: "+49 30 1234567")
+                }
                 M10Segments(label: "Gewerk", options: ["Estrich", "Fliesen", "Maler"], selected: 0)
                 M10Note(text: "Mit E-Mail-Adresse kann Baupilot Erinnerungen und Auftragsmitteilungen an die Firma senden.", icon: .mail)
             }
@@ -569,10 +620,10 @@ struct M10ScreenView: View {
         }
     }
 
-    private func menuButton(_ label: String, _ color: ColorToken, _ target: M10Screen?) -> some View {
+    private func menuButton(_ label: String, _ color: ColorToken, _ target: M10Screen?, action: (() -> Void)? = nil) -> some View {
         VStack(spacing: 0) {
             Rectangle().fill(Tokens.border.color).frame(height: 1)
-            Button { if let target { onAction(.open(target)) } } label: {
+            Button { if let target { onAction(.open(target)) } else { action?() } } label: {
                 Text(label).interText(20, .regular).foregroundStyle(color.color).frame(maxWidth: .infinity, minHeight: 57)
             }
             .buttonStyle(.plain)

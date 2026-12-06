@@ -64,6 +64,12 @@ protocol AppActions: Sendable {
     func invite(email: String, role: ProjectRole) async -> Bool
     /// M10 S1: the invitation link was opened; `true` once accepted (the session is then the invited user's).
     func acceptInvitation(_ invitation: Invitation) async -> Bool
+    /// M10 N4 „Sichern“ in „Profil bearbeiten“; `true` when stored (the form then closes).
+    func saveProfile(firstName: String, lastName: String, phone: String) async -> Bool
+    /// M10 N9 „Gewerk löschen“ in the trade's action sheet; `true` once deleted (the shell leaves the trade).
+    func deleteTrade(_ tradeId: String) async -> Bool
+    /// M10 N9 „Sichern“ in „Firma hinzufügen“; `true` when stored.
+    func addFirm(name: String, email: String, phone: String) async -> Bool
 }
 
 extension AppActions {
@@ -89,6 +95,9 @@ extension AppActions {
     func loadMembers() async -> [ProjectMember] { [] }
     func invite(email: String, role: ProjectRole) async -> Bool { false }
     func acceptInvitation(_ invitation: Invitation) async -> Bool { false }
+    func saveProfile(firstName: String, lastName: String, phone: String) async -> Bool { false }
+    func deleteTrade(_ tradeId: String) async -> Bool { false }
+    func addFirm(name: String, email: String, phone: String) async -> Bool { false }
 
     func passStep(route: AppRoute) async -> Bool {
         await recordStep(route: route, part: nil, status: .ok, values: [:])

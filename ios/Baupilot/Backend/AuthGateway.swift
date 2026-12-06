@@ -52,10 +52,13 @@ protocol AuthGateway: Sendable {
     /// M10 S1: accepting an invitation signs the app in as the invited user; this adopts that session like a login
     /// (caches user and role). A gateway without a backend refuses.
     func adoptSession() async throws -> AuthUser
+    /// M10 N4: the account's name and the phone in its prefs; a gateway without a backend keeps nothing.
+    func updateProfile(name: String, phone: String) async throws
 }
 
 extension AuthGateway {
     func adoptSession() async throws -> AuthUser { throw AuthError.notConfigured }
+    func updateProfile(name: String, phone: String) async throws {}
     func updatePrefs(_ prefs: [String: Bool]) async throws {}
     func createRecovery(email: String, url: URL) async throws { throw AuthError.notConfigured }
 }
