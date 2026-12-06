@@ -1,0 +1,250 @@
+package de.baupilot.screens.m10
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import de.baupilot.designsystem.BaupilotIcon
+import de.baupilot.designsystem.BaupilotText
+import de.baupilot.designsystem.Icon
+import de.baupilot.designsystem.Tokens
+import de.baupilot.designsystem.components.Action
+import de.baupilot.designsystem.components.BarPadding
+import de.baupilot.designsystem.components.BaupilotListItem
+import de.baupilot.designsystem.components.BaupilotSearchBar
+import de.baupilot.designsystem.components.BaupilotSwitch
+import de.baupilot.designsystem.components.BaupilotTopAppBar
+import de.baupilot.designsystem.components.Leading
+import de.baupilot.designsystem.components.ListItemHeight
+import de.baupilot.designsystem.components.Nav
+import de.baupilot.designsystem.components.SectionHeader
+import de.baupilot.designsystem.components.SectionHeaderStyle
+import de.baupilot.designsystem.components.StatusChip
+import de.baupilot.designsystem.components.StatusChipColors
+import de.baupilot.designsystem.components.StatusChipSize
+import de.baupilot.designsystem.components.Trailing
+import de.baupilot.screens.profile.M10_SUB_LINE_HEIGHT
+import de.baupilot.screens.projects.Body
+import de.baupilot.screens.projects.Chips
+import de.baupilot.screens.projects.Divided
+import de.baupilot.screens.projects.Field
+import de.baupilot.screens.projects.Frame
+import de.baupilot.screens.projects.Note
+import de.baupilot.screens.ScreenCopy.M10Lists as Copy
+
+@Composable
+private fun Sub(text: String) {
+    BaupilotText(text = text, size = 14.sp, color = Tokens.muted, modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp))
+}
+
+@Composable
+private fun ListRow(title: String, sub: String?, leading: Leading? = null, trailing: Trailing? = null, tag: String? = null) {
+    BaupilotListItem(
+        title = title, subtitle = sub, leading = leading, trailing = trailing,
+        minHeight = ListItemHeight.H40, subtitleLineHeight = M10_SUB_LINE_HEIGHT,
+        modifier = Modifier.padding(vertical = 8.dp).then(if (tag != null) Modifier.testTag(tag) else Modifier),
+    )
+}
+
+@Composable
+private fun BackBar(title: String, onBack: () -> Unit) =
+    BaupilotTopAppBar(title = title, padding = BarPadding.Nav, navigation = Nav.Back(onClick = onBack))
+
+/** M10 N5 „Vorlagen“ (AndVorlagen.dc.html): search, the defect texts and the add button. */
+@Composable
+fun TemplatesScreen(onBack: () -> Unit = {}) {
+    var query by rememberSaveable { mutableStateOf("") }
+    Box(Modifier.fillMaxSize()) {
+        Frame("screen.templates") {
+            BackBar(Copy.TEMPLATES, onBack)
+            Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())) {
+                BaupilotSearchBar(
+                    query = query, placeholder = Copy.TEMPLATES_SEARCH, onQueryChange = { query = it },
+                    placeholderColor = Tokens.muted, modifier = Modifier.padding(horizontal = 16.dp).testTag("templates.search"),
+                )
+                Column(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+                    SectionHeader(Copy.TEMPLATES_SECTION, SectionHeaderStyle.Settings)
+                    Copy.TEMPLATE_ROWS
+                        .filter { (t, s) -> query.isBlank() || t.contains(query, true) || s.contains(query, true) }
+                        .forEachIndexed { index, (title, text) -> Divided(index > 0) { ListRow(title, text) } }
+                }
+            }
+        }
+        Box(
+            Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = 24.dp).size(56.dp)
+                .shadow(3.dp, RoundedCornerShape(16.dp))
+                .background(Tokens.primaryContainer.color(), RoundedCornerShape(16.dp))
+                .testTag("templates.add"),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(BaupilotIcon.PlusW22, 24.dp, Tokens.onPrimaryContainer.color())
+        }
+    }
+}
+
+/** M10 N6 „Behobene Mängel“ (AndBehobeneMaengel.dc.html): the newest resolved defects with their date. */
+@Composable
+fun ResolvedDefectsScreen(onBack: () -> Unit = {}) {
+    Frame("screen.defects.resolved") {
+        BackBar(Copy.RESOLVED, onBack)
+        Sub(Copy.RESOLVED_SUB)
+        Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(vertical = 4.dp)) {
+            Copy.RESOLVED_ROWS.forEachIndexed { index, (title, meta, date) ->
+                Divided(index > 0) {
+                    ListRow(
+                        title, meta, Leading.Icon(BaupilotIcon.Tick, Tokens.okFg),
+                        Trailing.Switch { StatusChip(date, StatusChipColors.Ok(), StatusChipSize.Auto) },
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** M10 N7 „Anleitung“ (AndAnleitung.dc.html): the steps of the element check with their sources. */
+@Composable
+fun GuideScreen(onBack: () -> Unit = {}) {
+    Frame("screen.guide") {
+        BackBar(Copy.GUIDE, onBack)
+        Sub(Copy.GUIDE_SUB)
+        Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())) {
+            Column(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+                Copy.GUIDE_ROWS.forEachIndexed { index, (title, text) -> Divided(index > 0) { ListRow("${index + 1} · $title", text) } }
+            }
+            Note(Copy.GUIDE_NOTE, BaupilotIcon.Info, warn = true, modifier = Modifier.padding(horizontal = 16.dp))
+        }
+    }
+}
+
+/** M10 N8 „Nach Gewerk“ (AndDokumenteNachGewerk.dc.html): documents grouped by trade. */
+@Composable
+fun DocumentsByTradeScreen(onBack: () -> Unit = {}) {
+    Frame("screen.documents.bytrade") {
+        BackBar(Copy.BY_TRADE, onBack)
+        Sub(Copy.BY_TRADE_SUB)
+        Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())) {
+            Copy.BY_TRADE_GROUPS.forEach { group ->
+                Column(Modifier.fillMaxWidth().background(Tokens.divider.color()).padding(top = 1.dp).background(Tokens.bg.color()).padding(vertical = 4.dp)) {
+                    Row(
+                        // The 48 high link with margin -12 makes the header line 24 high (AndDokumenteNachGewerk).
+                        Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 4.dp).heightIn(min = 24.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        BaupilotText(text = group.title, size = 14.sp, weight = 500, color = Tokens.primary)
+                        // „Alle n“ has no target yet; the prototype's 48 high link hangs 12 over the row above and below.
+                        BaupilotText(text = Copy.all(group.count), size = 14.sp, weight = 500, color = Tokens.primary)
+                    }
+                    group.docs.forEach { (title, meta) ->
+                        BaupilotListItem(
+                            title = title, subtitle = meta,
+                            leading = Leading.Avatar.icon(BaupilotIcon.Document, Tokens.primaryContainer, Tokens.onPrimaryContainer),
+                            minHeight = ListItemHeight.H48, modifier = Modifier.padding(vertical = 8.dp),
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** M10 N9: the overflow menu of a trade (AndGewerkMenue.dc.html), drawn over the Gewerk screen. */
+@Composable
+fun TradeMenu(onDates: () -> Unit, onFirm: () -> Unit, onDismiss: () -> Unit) {
+    Box(Modifier.fillMaxSize().background(Tokens.scrim.color()).clickable(onClick = onDismiss).testTag("trade.menu")) {
+        Column(
+            Modifier.align(Alignment.TopEnd).padding(top = 88.dp, end = 12.dp).width(240.dp)
+                .shadow(6.dp, RoundedCornerShape(4.dp))
+                .background(Tokens.surfaceContainer.color(), RoundedCornerShape(4.dp))
+                .padding(vertical = 8.dp),
+        ) {
+            MenuItem(Copy.MENU_DATES, BaupilotIcon.Calendar, Tokens.text, "trade.menu.dates", onDates)
+            MenuItem(Copy.MENU_FIRM, BaupilotIcon.Building, Tokens.text, "trade.menu.firm", onFirm)
+            MenuItem(Copy.MENU_DELETE, BaupilotIcon.Trash, Tokens.error, "trade.menu.delete", null)
+        }
+    }
+}
+
+@Composable
+private fun MenuItem(label: String, icon: BaupilotIcon, color: de.baupilot.designsystem.ColorToken, tag: String, onClick: (() -> Unit)?) {
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 48.dp).then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
+            .padding(horizontal = 12.dp).testTag(tag),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(icon, 24.dp, color.color())
+        BaupilotText(text = label, size = 14.sp, color = color)
+    }
+}
+
+/** M10 N9 „Termine bearbeiten“ (AndTermineBearbeiten.dc.html). */
+@Composable
+fun TradeDatesScreen(onClose: () -> Unit = {}) {
+    val values = remember { mutableStateListOf(*Copy.DATES.map { it.second }.toTypedArray()) }
+    val switches = remember { mutableStateListOf(true, true) }
+    Frame("screen.trade.dates") {
+        BaupilotTopAppBar(
+            title = Copy.DATES_TITLE, padding = BarPadding.Modal, navigation = Nav.Close(onClick = onClose),
+            actions = listOf(Action.Text(Copy.SAVE, testTag = "trade.dates.save")),
+        )
+        Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())) {
+            Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                Copy.DATES.forEachIndexed { index, (label, _) -> Field(label, values[index], { values[index] = it }, "trade.dates.$index") }
+            }
+            Column(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+                listOf(Copy.DATES_SCHEDULE, Copy.DATES_REMIND).forEachIndexed { index, label ->
+                    ListRow(label, null, trailing = Trailing.Switch {
+                        BaupilotSwitch(checked = switches[index], contentDescription = label, onCheckedChange = { switches[index] = it })
+                    })
+                }
+            }
+            Note(Copy.DATES_NOTE, BaupilotIcon.Info, warn = true, modifier = Modifier.padding(horizontal = 16.dp))
+        }
+    }
+}
+
+/** M10 N9 „Firma hinzufügen“ (AndFirmaHinzufuegen.dc.html). */
+@Composable
+fun TradeFirmScreen(onClose: () -> Unit = {}) {
+    val values = remember { mutableStateListOf(*Copy.FIRM_FIELDS.map { it.second }.toTypedArray()) }
+    var trade by rememberSaveable { mutableIntStateOf(0) }
+    Frame("screen.trade.firm") {
+        BaupilotTopAppBar(
+            title = Copy.FIRM_TITLE, padding = BarPadding.Modal, navigation = Nav.Close(onClick = onClose),
+            actions = listOf(Action.Text(Copy.SAVE, testTag = "trade.firm.save")),
+        )
+        Body(Modifier.weight(1f)) {
+            Copy.FIRM_FIELDS.forEachIndexed { index, (label, _) -> Field(label, values[index], { values[index] = it }, "trade.firm.$index") }
+            Chips(Copy.FIRM_TRADE, Copy.FIRM_TRADES, trade) { trade = it }
+            Note(Copy.FIRM_NOTE, BaupilotIcon.Mail)
+        }
+    }
+}

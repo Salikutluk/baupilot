@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -147,6 +148,9 @@ fun BaupilotListItem(
                     size = subtitleSize,
                     color = subtitleColor,
                     lineHeight = subtitleLineHeight,
+                    // M10 rows: Chrome draws a `line-height: 1.35` subtitle 1 dp lower than this text box seats it
+                    // (measured on AndKonto, AndAnleitung, AndVorlagen); drawn lower without changing the layout.
+                    modifier = if (subtitleLineHeight != TextUnit.Unspecified) Modifier.offset(y = 1.dp) else Modifier,
                     maxLines = if (ellipsis) 1 else Int.MAX_VALUE,
                     overflow = if (ellipsis) TextOverflow.Ellipsis else TextOverflow.Clip,
                 )

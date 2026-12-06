@@ -42,6 +42,8 @@ fun GewerkScreen(
     modifier: Modifier = Modifier,
     onNavigate: (AppRoute) -> Unit = {},
     onAttach: () -> Unit = {},
+    /** M10 N9: „…“ opens the trade menu. */
+    onMore: (() -> Unit)? = null,
 ) {
     DetailScreenScaffold(
         topBar = {
@@ -49,7 +51,7 @@ fun GewerkScreen(
                 title = model.title,
                 padding = BarPadding.Nav,
                 navigation = Nav.Back(onClick = onBack),
-                actions = listOf(Action.Icon(BaupilotIcon.MoreVertical, model.moreLabel, null, testTag = "ph.Gewerk.more")),
+                actions = listOf(Action.Icon(BaupilotIcon.MoreVertical, model.moreLabel, onMore, testTag = "ph.Gewerk.more")),
             )
         },
         contentPadding = PaddingValues(start = 16.dp, top = 4.dp, end = 16.dp),

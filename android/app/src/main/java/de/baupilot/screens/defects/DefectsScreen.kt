@@ -12,6 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import de.baupilot.app.AppRoute
 import de.baupilot.app.DefectCard
 import de.baupilot.app.DefectUrgency
 import de.baupilot.app.DefectsBoardModel
@@ -64,6 +65,8 @@ fun DefectsScreen(
     model: DefectsBoardModel,
     modifier: Modifier = Modifier,
     onAction: (DefectsAction) -> Unit = {},
+    /** M10 N5/N6: „Vorlagen“ and „Behobene Mängel“. */
+    onNavigate: ((AppRoute) -> Unit)? = null,
 ) {
     val views = listOf(InspectionsView.Trades, InspectionsView.Defects)
     TabScreenScaffold(
@@ -73,7 +76,7 @@ fun DefectsScreen(
                     title = model.title,
                     padding = BarPadding.TopLevelAction,
                     titleStyle = TitleStyle.Large,
-                    actions = listOf(Action.Text(model.templatesLabel, 48, testTag = "ph.AbnMaengel.vorlagen")),
+                    actions = listOf(Action.Text(model.templatesLabel, 48, onClick = onNavigate?.let { { it(AppRoute.Templates) } }, testTag = "ph.AbnMaengel.vorlagen")),
                 )
                 BaupilotTabRow(
                     tabs = model.views,
@@ -101,6 +104,7 @@ fun DefectsScreen(
                 trailing = Trailing.Text(model.resolvedCount, 14.sp, Tokens.muted, weight = 400),
                 minHeight = ListItemHeight.H56,
                 horizontalPadding = 4.dp,
+                onClick = onNavigate?.let { { it(AppRoute.ResolvedDefects) } },
                 modifier = Modifier.testTag("ph.AbnMaengel.resolved"),
             )
         }

@@ -63,6 +63,8 @@ fun InspectionsScreen(
     model: InspectionsModel,
     modifier: Modifier = Modifier,
     onAction: (InspectionsAction) -> Unit = {},
+    /** M10 N5: „Vorlagen“. */
+    onTemplates: (() -> Unit)? = null,
 ) {
     val views = listOf(InspectionsView.Trades, InspectionsView.Defects)
     TabScreenScaffold(
@@ -72,7 +74,7 @@ fun InspectionsScreen(
                     title = model.title,
                     padding = BarPadding.TopLevelAction,
                     titleStyle = TitleStyle.Large,
-                    actions = listOf(Action.Text(model.templatesLabel, 40, testTag = "ph.AbnGewerke.vorlagen")),
+                    actions = listOf(Action.Text(model.templatesLabel, 40, onClick = onTemplates, testTag = "ph.AbnGewerke.vorlagen")),
                 )
                 BaupilotTabRow(
                     tabs = model.views,

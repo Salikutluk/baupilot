@@ -58,6 +58,8 @@ fun DocumentsScreen(
     onImport: (kind: String?) -> Unit = {},
     /** W1: the query filters the rows (only with live actions; the snapshots ignore it). */
     searchable: Boolean = false,
+    /** M10 N8: „Nach Gewerk“. */
+    onByTrade: (() -> Unit)? = null,
 ) {
     var query by rememberSaveable { mutableStateOf("") }
     var filter by rememberSaveable { mutableIntStateOf(model.initialFilter) }
@@ -111,7 +113,7 @@ fun DocumentsScreen(
         // child of its 12 gap, so the list starts 8 above the header's bottom edge.
         SectionHeader(
             title = model.recentLabel,
-            style = SectionHeaderStyle.Compact(SectionLink(model.byTradeLabel, testTag = "ph.Dokumente.bytrade")),
+            style = SectionHeaderStyle.Compact(SectionLink(model.byTradeLabel, onByTrade, testTag = "ph.Dokumente.bytrade")),
             modifier = Modifier.trimBottom(8.dp + 12.dp),
         )
         Column(Modifier.bleedHorizontally(16.dp)) {

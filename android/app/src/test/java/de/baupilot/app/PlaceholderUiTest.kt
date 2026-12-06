@@ -111,12 +111,12 @@ class PlaceholderUiTest {
     @Test
     fun placeholdersGewerkNoAction() =
         // The Hahn offer has no action (m3 D5); the more / attach buttons are found placeholders.
-        noAction("Gewerk", "screen.trade.screed", "trade.offer.offer-hahn", "ph.Gewerk.more", "ph.Gewerk.add")
+        noAction("Gewerk", "screen.trade.screed", "trade.offer.offer-hahn", "ph.Gewerk.add")
 
     @Test
     fun placeholdersDokumenteNoAction() = noAction(
         "Dokumente", "screen.documents",
-        "ph.Dokumente.hint", "ph.Dokumente.bytrade", "ph.Dokumente.add",
+        "ph.Dokumente.hint", "ph.Dokumente.add",
         "documents.row.doc-offer-hahn", "documents.row.doc-invoice-windows-2",
         "documents.row.doc-contract-electrical", "documents.row.doc-plan-floor-og",
     )
@@ -137,12 +137,12 @@ class PlaceholderUiTest {
 
     @Test
     fun placeholdersAbnGewerkeNoAction() =
-        noAction("AbnGewerke", "screen.inspections", "inspections.trade.roofing", "ph.AbnGewerke.vorlagen")
+        noAction("AbnGewerke", "screen.inspections", "inspections.trade.roofing")
 
     @Test
     fun placeholdersAbnElementeNoAction() = noAction(
         "AbnElemente", "screen.inspection.windows",
-        "ph.AbnElemente.guide", "ph.AbnElemente.more.0", "ph.AbnElemente.more.1",
+        "ph.AbnElemente.more.0", "ph.AbnElemente.more.1",
         "ph.AbnElemente.chip.0", "ph.AbnElemente.chip.1", "ph.AbnElemente.chip.2",
         "inspection.element.F1", "inspection.element.F3", "inspection.element.F7", "inspection.element.F9",
     )
@@ -154,7 +154,7 @@ class PlaceholderUiTest {
     @Test
     fun placeholdersAbnMaengelNoAction() = noAction(
         "AbnMaengel", "screen.inspections",
-        "ph.AbnMaengel.vorlagen", "ph.AbnMaengel.remind.defect-shell-crack", "ph.AbnMaengel.resolve.defect-shell-crack", "ph.AbnMaengel.resolved",
+        "ph.AbnMaengel.remind.defect-shell-crack", "ph.AbnMaengel.resolve.defect-shell-crack",
     )
 
     @Test

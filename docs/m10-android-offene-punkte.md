@@ -54,3 +54,29 @@ Laufprotokoll zu `docs/milestones/M10-android.md`. Design, Vorlagen-PNGs und die
 | `(cd android && ./gradlew --offline --continue :app:testDebugUnitTest :app:compileReleaseKotlin)` | `BUILD SUCCESSFUL in 18m 59s`: 1087 Tests, 0 Fehler; Release-Kompilierung erfolgreich |
 | `cd scripts && node --test test/` | 151/151 |
 | Neue Tests | `M10ProjectsUiTest` (2), M10-Snapshots und Designprüfung für die 4 Screens |
+
+## PR · N5–N9 Vorlagen, Behobene Mängel, Anleitung, Nach Gewerk, Gewerk-Menü
+
+### Entscheidungen
+
+| # | Entscheidung | Begründung |
+|---|---|---|
+| M10A-D12 | Neue Routen `Templates`, `ResolvedDefects`, `Guide(trade)`, `DocumentsByTrade`, `TradeMenu(trade)`, `TradeDates(trade)`, `TradeFirm(trade)`. Einstiege an bestehenden Steuerelementen ohne sichtbare Änderung: „Vorlagen“ (Gewerke- und Mängel-Ansicht), „Behobene Mängel“, das Hilfe-Icon in Fenster – Elemente, „Nach Gewerk“ in Dokumente, „…“ im Gewerk. | N5–N9 des Plans. |
+| M10A-D13 | Das Gewerk-Menü ist eine eigene Route über dem Gewerk-Screen (Scrim, Menü rechts oben); eine Wahl ersetzt das Menü durch die Form, „Zurück“ führt aufs Gewerk. „Gewerk löschen“ ist noch ohne Wirkung (Systembestätigung folgt mit dem Schreiben, A-P6). | Einfach zu testen und wiederherzustellen. |
+| M10A-D14 | Inhalte vorerst aus den Prototypen (`ScreenCopy.M10Lists`). Die Vorlagen-Suche filtert lokal. Die Anleitung zeigt den Hinweis „fachlich geprüft am …“; die Prüfinhalte N1 folgen und brauchen die fachliche Prüfung des Nutzers. | Q1/Q7 des Plans. |
+| M10A-D15 | Neues Token `scrim` (Android `#00000052`, iOS `#00000066`) in `scripts/tokens-supplement.json`, Quelle die Gewerk-Menü-Prototypen. | Keine Farbwerte in Screens (`lint-hex`). |
+| M10A-D16 | `BaupilotListItem` mit `subtitleLineHeight` zeichnet den Untertitel 1 dp tiefer (ohne Layoutänderung): so sitzt er wie in den Chrome-Vorlagen (gemessen an Konto, Anleitung, Vorlagen). Danach alle 16 Goldens neu: 0,41–1,38 % gegen die Vorlage (Vorlagen 1,38 %, Daten exportieren 1,12 %, Benachrichtigungen 1,02 %, übrige ≤ 1,0 %). | M10-D5, Grenze 1,5 %. |
+
+### Offene Punkte
+
+- **A-P5:** Dokumente-Hinweiskarte → Rechnungen (N8, zweiter Teil) und „Alle n“ in Nach Gewerk sind noch ohne Ziel.
+- **A-P6:** Schreiben fehlt noch: Vorlagen anlegen/einsetzen (Tabelle `templates`, Backend), Termine und Firma sichern, Gewerk löschen mit Systembestätigung, Behobene Mängel aus den echten Datensätzen (W4).
+
+### Verifikation
+
+| Befehl | Ergebnis |
+|---|---|
+| `(cd android && ./gradlew --offline --continue :app:testDebugUnitTest :app:compileReleaseKotlin)` | `BUILD SUCCESSFUL in 21m` (nach #41 neu auf main): 1127 Tests, 0 Fehler; Release-Kompilierung erfolgreich |
+| `cd scripts && node --test test/` | 151/151 |
+| iOS `TokensTests`, `GallerySnapshotTests`, `DebugScreensTests` (gemeinsames Token `scrim`) | `TEST SUCCEEDED` |
+| Neue Tests | `M10ListsUiTest` (5); M10-Snapshots, Designprüfung, Touch- und Barrierefreiheits-Audit jetzt über alle 16 Screens |

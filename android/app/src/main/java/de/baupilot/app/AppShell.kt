@@ -72,6 +72,13 @@ import de.baupilot.screens.profile.ProfileEditScreen
 import de.baupilot.screens.profile.ProfileScreen
 import de.baupilot.screens.profile.SettingsPage
 import de.baupilot.screens.profile.SettingsScreen
+import de.baupilot.screens.m10.DocumentsByTradeScreen
+import de.baupilot.screens.m10.GuideScreen
+import de.baupilot.screens.m10.ResolvedDefectsScreen
+import de.baupilot.screens.m10.TemplatesScreen
+import de.baupilot.screens.m10.TradeDatesScreen
+import de.baupilot.screens.m10.TradeFirmScreen
+import de.baupilot.screens.m10.TradeMenu
 import de.baupilot.screens.projects.EmptyStateScreen
 import de.baupilot.screens.projects.InviteScreen
 import de.baupilot.screens.projects.ProjectCreateScreen
@@ -137,6 +144,13 @@ private fun providerKey(tab: AppTab, path: List<AppRoute>, view: InspectionsView
         AppRoute.ProjectNew -> "project:new"
         AppRoute.Invite -> "project:invite"
         AppRoute.NoProject -> "empty"
+        AppRoute.Templates -> "templates"
+        AppRoute.ResolvedDefects -> "defects:resolved"
+        AppRoute.DocumentsByTrade -> "documents:bytrade"
+        is AppRoute.Guide -> "guide:${route.tradeId}"
+        is AppRoute.TradeMenu -> "menu:${route.tradeId}"
+        is AppRoute.TradeDates -> "dates:${route.tradeId}"
+        is AppRoute.TradeFirm -> "firm:${route.tradeId}"
     }
     return "${tab.route}/${path.size}/$top"
 }
@@ -201,6 +215,7 @@ private fun TabContent(
                         onBack = onBack,
                         onNavigate = { onStateChange(state.open(it)) },
                         onAttach = { actions.importDocument(model.tradeId, "offer") },
+                        onMore = { onStateChange(state.open(AppRoute.TradeMenu(model.tradeId))) },
                     )
                 } else {
                     PushedPlaceholder(data.tradeNames[route.id] ?: route.id, "screen.trade.${route.id}", onBack)
@@ -273,6 +288,7 @@ private fun TabContent(
                             }
                         },
                         live = actions.live,
+                        onGuide = { onStateChange(state.open(AppRoute.Guide(route.tradeId))) },
                     )
                 } else if (protocol != null) {
                     when (route.tradeId) {
@@ -565,6 +581,23 @@ private fun TabContent(
 
             is AppRoute.Settings -> SettingsScreen(page = route.page, onBack = onBack)
 
+            AppRoute.Templates -> TemplatesScreen(onBack = onBack)
+            AppRoute.ResolvedDefects -> ResolvedDefectsScreen(onBack = onBack)
+            is AppRoute.Guide -> GuideScreen(onBack = onBack)
+            AppRoute.DocumentsByTrade -> DocumentsByTradeScreen(onBack = onBack)
+            is AppRoute.TradeMenu -> {
+                val model = data.trades[route.tradeId]
+                if (model != null) GewerkScreen(model = model, onBack = onBack)
+                // The menu replaces the Gewerk route: choosing an action keeps "back" on the Gewerk screen.
+                TradeMenu(
+                    onDates = { onStateChange(state.pop().open(AppRoute.TradeDates(route.tradeId))) },
+                    onFirm = { onStateChange(state.pop().open(AppRoute.TradeFirm(route.tradeId))) },
+                    onDismiss = onBack,
+                )
+            }
+            is AppRoute.TradeDates -> TradeDatesScreen(onClose = onBack)
+            is AppRoute.TradeFirm -> TradeFirmScreen(onClose = onBack)
+
             AppRoute.Projects -> ProjectsScreen(onBack = onBack, onNew = { onStateChange(state.open(AppRoute.ProjectNew)) })
             AppRoute.ProjectNew -> ProjectCreateScreen(onClose = onBack)
             AppRoute.Invite -> InviteScreen(onClose = onBack)
@@ -623,6 +656,7 @@ private fun TabContent(
                         },
                     )
                 },
+                onTemplates = { onStateChange(state.open(AppRoute.Templates)) },
             )
 
             InspectionsView.Defects -> DefectsScreen(
@@ -635,6 +669,7 @@ private fun TabContent(
                         is DefectsAction.Resolve -> actions.resolveDefect(action.defectId)
                     }
                 },
+                onNavigate = { onStateChange(state.open(it)) },
             )
         }
 
@@ -643,6 +678,7 @@ private fun TabContent(
             onOpen = { onStateChange(state.open(it)) },
             onImport = { kind -> actions.importDocument(null, kind ?: "plan") },
             searchable = actions.live,
+            onByTrade = { onStateChange(state.open(AppRoute.DocumentsByTrade)) },
         )
 
         AppTab.Profile -> ProfileScreen(

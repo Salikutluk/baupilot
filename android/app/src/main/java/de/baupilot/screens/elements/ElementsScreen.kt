@@ -81,6 +81,8 @@ fun ElementsScreen(
     onAction: (ElementsAction) -> Unit = {},
     /** M9 W17: the chips filter and "Alle n" opens the floor, only with live actions. */
     live: Boolean = false,
+    /** M10 N7: the help icon opens „Anleitung“. */
+    onGuide: (() -> Unit)? = null,
 ) {
     var chip by rememberSaveable { mutableIntStateOf(0) }
     val expanded = rememberSaveable(saver = EXPANDED_SAVER) { mutableStateListOf<Int>() }
@@ -92,7 +94,7 @@ fun ElementsScreen(
                 padding = BarPadding.Nav,
                 navigation = Nav.Back(onClick = onBack),
                 titleStyle = TitleStyle.Detail,
-                actions = listOf(Action.Icon(BaupilotIcon.HelpCircle, model.helpLabel, testTag = "ph.AbnElemente.guide")),
+                actions = listOf(Action.Icon(BaupilotIcon.HelpCircle, model.helpLabel, onGuide, testTag = "ph.AbnElemente.guide")),
             )
         },
         contentPadding = PaddingValues(0.dp),
