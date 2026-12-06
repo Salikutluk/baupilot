@@ -215,14 +215,8 @@ class SyncEngine(
             return
         }
         val spec = SyncSchema.tables.getValue(table)
-        // S2: the server merges; without the function the old path (fetch, merge here, write) stays.
-        val sent = gateway.mergeRow(table, local.toRemoteRow())?.restrictedTo(table, spec)?.toSyncRecord(table)
-            ?: run {
-                val remoteRow = gateway.getRow(table, op.rowId)?.restrictedTo(table, spec)
-                val merged = remoteRow?.let { FieldMerge.merge(local, it.toSyncRecord(table)) } ?: local
-                gateway.upsertRow(table, merged.toRemoteRow())
-                merged
-            }
+        // S2/S1: the server merges and writes (Function `merge-row`); a refusal throws like any remote failure.
+        val sent = gateway.mergeRow(table, local.toRemoteRow()).restrictedTo(table, spec).toSyncRecord(table)
         db.withTransaction {
             val current = db.records().get(table.id, op.rowId)?.let(Converters::toRecord)
             if (current != null) {

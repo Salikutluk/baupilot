@@ -239,3 +239,9 @@ Entscheidung des Nutzers vom 06.12.2026: eigene Datei, vorläufig. Grundlage ist
 | `cd scripts && node --test test/` | 151/151 |
 | Neue Tests | `N1ContentTest` (7): Datei vorläufig markiert, jede Route parst und öffnet ihren Screen, 33 Zeilen mit Ziel, F8 und Fixture-Zeilen unverändert, Erfassen je Schritt, Fehler bei belegter Zeile. `N1InspectionUiTest` (4): Rohbau-Zeile → Prüfschritt (und „In Ordnung“ → Schritt 2), Fenster F1 → Schritt 1, Elektro-Raum → ElRaum, alle 36 neuen Ziele. |
 | Angepasste Tests | `EarlyTradesUiTest#shellLinks`/`#electricalLinks`, `LaterTradesUiTest#plumbingLinks`/`#screedLinks`: Die bisherigen Platzhalter-Zeilen öffnen jetzt ihre N1-Prüfung. `BaupilotRootLoadTest#loadsFromLocalRepository` vergleicht mit dem Fixture plus N1. |
+
+## PR · S1-P3 Kein Schreiben mehr ohne `merge-row`
+
+| # | Entscheidung | Begründung |
+|---|---|---|
+| M10A-D54 | Das Hochladen geänderter Zeilen läuft nur noch über die Function `merge-row`; der Rückfallweg (Zeile lesen, auf dem Gerät mergen, direkt schreiben) und `RemoteGateway.upsertRow` sind entfernt. Eine Absage (403 → geparkt), ein fehlerhafter Auftrag oder eine fehlende Function (4xx → Dead Letter) und ein Ausfall (5xx/offline → erneut) werden wie jeder andere Remote-Fehler behandelt. Folge: ein neuerer `deleted`-Stempel einer Projektzeile bleibt auf dem Server (Merge dort); das Gerät verwirft ihn wie bisher (I17). | S1: Clients haben keine Tabellen-Schreibrechte mehr; der Rückfallweg konnte nur noch scheitern. |

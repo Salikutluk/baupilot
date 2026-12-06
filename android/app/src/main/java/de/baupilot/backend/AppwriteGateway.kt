@@ -56,11 +56,6 @@ class AppwriteGateway(private val client: Client) : RemoteGateway {
         if (e.kind == RemoteErrorKind.NotFound) null else throw e
     }
 
-    override suspend fun upsertRow(table: SyncTable, row: RemoteRow): RemoteRow {
-        val data = RowCodec.toData(row, spec(table))
-        return toRemoteRow(table, call { tables.upsertRow(SyncSchema.DATABASE_ID, table.id, row.id, data) })
-    }
-
     override suspend fun listRows(
         table: SyncTable,
         projectId: String,
@@ -104,10 +99,11 @@ class AppwriteGateway(private val client: Client) : RemoteGateway {
     }
 
     /**
-     * S2: executes `merge-row` synchronously with the row in its stored form. A missing or failing function (404, an
-     * execution error, a non-200 answer) is `null`, so the sync falls back; a network error is thrown as usual.
+     * S2/S1: executes `merge-row` synchronously with the row in its stored form. A failing call, a non-200 answer
+     * (403 not a member, 400 bad request, a missing function) or an unreadable answer throws a [RemoteException]
+     * classified like any other call: offline retries, a refusal parks, a bad request dead-letters.
      */
-    override suspend fun mergeRow(table: SyncTable, row: RemoteRow): RemoteRow? {
+    override suspend fun mergeRow(table: SyncTable, row: RemoteRow): RemoteRow {
         val spec = spec(table)
         val body = JsonObject(
             mapOf(
@@ -116,15 +112,11 @@ class AppwriteGateway(private val client: Client) : RemoteGateway {
                 "row" to MergeRowCodec.toJson(RowCodec.toData(row, spec)),
             ),
         )
-        val execution = try {
-            call { functions.createExecution(MERGE_FUNCTION, body.toString(), false, "/", ExecutionMethod.POST) }
-        } catch (e: RemoteException) {
-            // Offline or signed out: the push retries as usual. Anything else (function missing, refused): old path.
-            if (e.kind == RemoteErrorKind.Transient || e.kind == RemoteErrorKind.Auth) throw e
-            return null
-        }
-        if (execution.responseStatusCode != 200L) return null
-        val merged = MergeRowCodec.mergedRow(execution.responseBody) ?: return null
+        val execution = call { functions.createExecution(MERGE_FUNCTION, body.toString(), false, "/", ExecutionMethod.POST) }
+        val status = execution.responseStatusCode.toInt()
+        if (status != HTTP_OK) throw RemoteException(RemoteErrors.classify(status, null), status, "merge-row answered $status")
+        val merged = MergeRowCodec.mergedRow(execution.responseBody)
+            ?: throw RemoteException(RemoteErrorKind.Permanent, status, "merge-row sent no row")
         return RowCodec.fromData(row.id, merged, null, spec)
     }
 
@@ -175,6 +167,7 @@ class AppwriteGateway(private val client: Client) : RemoteGateway {
 
     private companion object {
         const val MAX_PROJECTS = 100
+        const val HTTP_OK = 200
 
         /** The SDK's own chunk size: files of this size or more are uploaded in chunks. */
         const val CHUNK_SIZE = 5_242_880L
