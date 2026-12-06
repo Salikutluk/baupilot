@@ -44,6 +44,7 @@ class SyncSchemaTest {
         SyncTable.Protocols to ProtocolRecord.serializer(),
         SyncTable.Firms to Firm.serializer(),
         SyncTable.Outgoing to OutgoingRecord.serializer(),
+        SyncTable.Templates to de.baupilot.data.TemplateRecord.serializer(),
     )
 
     @Test

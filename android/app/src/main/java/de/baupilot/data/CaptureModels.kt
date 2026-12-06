@@ -62,3 +62,7 @@ data class OutgoingRecord(
     val sentAt: String? = null,
     val error: String? = null,
 )
+
+/** M10: a defect text template of a project (`templates` table); [tradeId] is optional. */
+@Serializable
+data class TemplateRecord(val id: String, val title: String, val text: String, val tradeId: String? = null)

@@ -6,11 +6,12 @@ Gemeinsames Backend für die Apps (Android zuerst, iOS kann es mitnutzen). Alles
 
 | Datei | Zweck |
 |---|---|
-| `appwrite.config.json` | Appwrite-CLI-Konfiguration (geprüft mit CLI 28.19): Endpunkt `https://api.mybaupilot.app/v1`, Projekt-ID `baupilot`, Datenbank `baupilot` mit 14 Tabellen, zwei Buckets, drei Teams, E-Mail-Anmeldung, Rechte, fünf Functions |
+| `appwrite.config.json` | Appwrite-CLI-Konfiguration (geprüft mit CLI 28.19): Endpunkt `https://api.mybaupilot.app/v1`, Projekt-ID `baupilot`, Datenbank `baupilot` mit 15 Tabellen (M10: `templates`), drei Buckets (M10: `avatars`), drei Teams, E-Mail-Anmeldung, Rechte, sechs Functions |
 | `functions/deadline-reminders/` | täglich 06:00 UTC: Push „Fristen-Erinnerung“ über Appwrite Messaging (FCM/APNs) |
 | `functions/project-cleanup/` | beim Löschen einer `projects`-Zeile: entfernt alle Zeilen und Dateien des Projekts |
 | `functions/firm-mail/` | bei jeder neuen/geänderten `outgoing`-Zeile: Mangel-Erinnerung, Angebots-Erinnerung oder Auftragsmitteilung als E-Mail an die Firma; idempotent je Zeilen-ID, setzt `sentAt` |
 | `functions/merge-row/` | von den Apps ausgeführt (`{ table, rowId, row }`): vergleicht die Feld-Stempel auf dem Server und schreibt das Ergebnis (R8) mit den Zeilenrechten des Projekt-Teams; prüft Mitgliedschaft und Rolle im Projekt-Team (S1) |
+| `functions/account/` | von den Apps ausgeführt (M10): `delete` löscht das eigene Konto, vorher allein verwaltete Bauvorhaben; aus anderen tritt der Nutzer aus |
 | `functions/projects/` | von den Apps ausgeführt (S1): `create` legt Team `p-<projectId>` und Projektzeile an (nur `bauherr`), `joined` trägt einen eingeladenen Nutzer nach der Annahme in sein Rollen-Team ein |
 | `deploy/migrate-s1/` | einmalige, idempotente Migration auf S1 (Teams, Mitglieder, Zeilen- und Dateirechte); Ablauf in `docs/m10-s1.md` |
 | `sites/invite/` | statische Seite für den Einladungslink: gibt die Parameter an die App weiter (`baupilot://invite?…`) |

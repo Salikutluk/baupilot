@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 const raw = readFileSync(fileURLToPath(new URL('../appwrite.config.json', import.meta.url)), 'utf8');
 const config = JSON.parse(raw);
 
-const TABLE_IDS = ['projects', 'members', 'trades', 'offers', 'documents', 'inspections', 'steps', 'defects', 'signatures', 'notifications', 'photos', 'protocols', 'firms', 'outgoing'];
+const TABLE_IDS = ['projects', 'members', 'trades', 'offers', 'documents', 'inspections', 'steps', 'defects', 'signatures', 'notifications', 'photos', 'protocols', 'firms', 'outgoing', 'templates'];
 const TEAMS = ['bauherr', 'architekt', 'handwerker'];
 const MB = 1024 * 1024;
 // Appwrite event reference, TablesDB (server 1.8, CLI 13.3): databases.[databaseId].tables.[tableId].rows.[rowId].delete
@@ -82,7 +82,7 @@ test('steps and members have the unique index of the plan', () => {
 test('the fixture and extra fields of the plan exist with the planned kinds', () => {
   const expected = {
     projects: ['id', 'buildingType', 'address', 'constructionStart', 'moveIn', 'phase', 'unreadNotifications', 'owner', 'name', 'construction'],
-    trades: ['id', 'name', 'phase', 'window', 'scheduleState', 'askNow', 'weekLabel', 'statusLabel', 'detail'],
+    trades: ['id', 'name', 'phase', 'window', 'scheduleState', 'askNow', 'weekLabel', 'statusLabel', 'detail', 'startDate', 'endDate', 'acceptanceDate', 'showInSchedule', 'remind'],
     offers: ['id', 'tradeId', 'firm', 'price', 'best', 'pending', 'meta', 'documentId', 'state', 'awardedAt', 'firmId'],
     documents: ['id', 'kind', 'tradeId', 'title', 'meta', 'amount', 'due', 'statusLabel', 'viewer', 'fileId', 'fileSha256', 'sizeBytes', 'origin', 'importedAt'],
     inspections: ['tradeId', 'name', 'sub', 'status', 'route', 'signedAt', 'protocolId'],
@@ -93,7 +93,8 @@ test('the fixture and extra fields of the plan exist with the planned kinds', ()
     photos: ['ownerTable', 'ownerId', 'fileId', 'sha256', 'takenAt', 'bytes'],
     protocols: ['inspectionId', 'fileId', 'fileSha256', 'contentSha256', 'contentJson', 'createdAt'],
     members: ['userId', 'role'],
-    firms: ['id', 'name', 'email', 'phone'],
+    firms: ['id', 'name', 'email', 'phone', 'contact', 'tradeId'],
+    templates: ['id', 'title', 'text', 'tradeId'],
     outgoing: ['kind', 'refId', 'firmId', 'createdBy', 'sentAt', 'error'],
   };
   for (const id of TABLE_IDS) {
@@ -109,8 +110,15 @@ test('the fixture and extra fields of the plan exist with the planned kinds', ()
   assert.ok(column(table('notifications'), 'unread'));
 });
 
-test('buckets photos and pdfs', () => {
-  assert.deepEqual(config.buckets.map((b) => b.$id).sort(), ['pdfs', 'photos']);
+test('buckets photos, pdfs and avatars', () => {
+  assert.deepEqual(config.buckets.map((b) => b.$id).sort(), ['avatars', 'pdfs', 'photos']);
+  // M10 (approved 06.12.2026): profile pictures, `<userId>` as file id; the app sets read for signed-in users and
+  // update/delete for the owner; any signed-in user may upload.
+  const avatars = config.buckets.find((b) => b.$id === 'avatars');
+  assert.deepEqual(avatars.allowedFileExtensions, ['jpg', 'jpeg', 'png']);
+  assert.equal(avatars.maximumFileSize, 5 * MB);
+  assert.deepEqual([avatars.fileSecurity, avatars.encryption, avatars.antivirus], [true, true, true]);
+  assert.deepEqual(avatars.$permissions, ['create("users")']);
   const photos = config.buckets.find((b) => b.$id === 'photos');
   const pdfs = config.buckets.find((b) => b.$id === 'pdfs');
   assert.deepEqual(photos.allowedFileExtensions, ['jpg', 'jpeg']);
@@ -141,7 +149,13 @@ test('functions', () => {
   const mail = config.functions.find((f) => f.$id === 'firm-mail');
   const merge = config.functions.find((f) => f.$id === 'merge-row');
   const projects = config.functions.find((f) => f.$id === 'projects');
-  assert.equal(config.functions.length, 5);
+  const account = config.functions.find((f) => f.$id === 'account');
+  assert.equal(config.functions.length, 6);
+  // M10 „Konto löschen“: any signed-in user deletes their own account.
+  assert.deepEqual(account.execute, ['users']);
+  assert.deepEqual(account.events, []);
+  assert.deepEqual([...account.scopes].sort(), ['files.read', 'files.write', 'rows.read', 'rows.write', 'teams.read', 'teams.write', 'users.read', 'users.write']);
+  assert.equal(account.path, 'functions/account');
   assert.equal(reminders.runtime, 'node-22');
   assert.equal(reminders.schedule, '0 6 * * *');
   assert.deepEqual(reminders.execute, []);

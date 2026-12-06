@@ -57,7 +57,7 @@ const rowCount = (sdk, projectId) => PROJECT_TABLES.reduce((n, t) => n + sdk.tab
 const fileCount = (sdk, projectId) => sdk.files.photos.concat(sdk.files.pdfs).filter((f) => f.name.startsWith(`${projectId}/`)).length;
 
 test('the thirteen project tables', () => {
-  assert.deepEqual(PROJECT_TABLES, ['members', 'trades', 'offers', 'documents', 'inspections', 'steps', 'defects', 'signatures', 'notifications', 'photos', 'protocols', 'firms', 'outgoing']);
+  assert.deepEqual(PROJECT_TABLES, ['members', 'trades', 'offers', 'documents', 'inspections', 'steps', 'defects', 'signatures', 'notifications', 'photos', 'protocols', 'firms', 'outgoing', 'templates']);
 });
 
 test('removes every row and file of project A (250 rows per table) and leaves B untouched', async () => {

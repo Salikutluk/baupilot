@@ -8,6 +8,8 @@ enum SyncSchema {
         case steps, defects, signatures, notifications, photos, protocols
         /// M9 (backend, Android): firm contacts and the mails `firm-mail` sends. iOS syncs them; nothing reads them yet.
         case firms, outgoing
+        /// M10 (approved 06.12.2026): defect text templates of a project („Vorlage anlegen“).
+        case templates
     }
 
     enum Bucket: String, Sendable {
@@ -186,6 +188,8 @@ enum SyncSchema {
                 Column("sentAt", timestamp),
                 Column("error", .text(64)),
             ]
+        case .templates:
+            [Column("id", id), Column("title", .text(128)), Column("text", .text(1000)), Column("tradeId", id)]
         }
     }
 
@@ -220,7 +224,16 @@ enum SyncSchema {
         case .projects:
             // M10 N3: the name and the Bauweise of „Bauvorhaben anlegen“ (Android; iOS syncs them).
             [Column("name", .text(128)), Column("construction", .text(32))]
-        case .members, .trades, .steps, .signatures, .photos, .protocols, .firms, .outgoing:
+        case .trades:
+            // M10 (approved 06.12.2026): „Termine bearbeiten“ (ISO dates and the two switches).
+            [
+                Column("startDate", .text(10)), Column("endDate", .text(10)), Column("acceptanceDate", .text(10)),
+                Column("showInSchedule", .bool), Column("remind", .bool),
+            ]
+        case .firms:
+            // M10 (approved 06.12.2026): contact person and trade of „Firma hinzufügen“.
+            [Column("contact", .text(128)), Column("tradeId", id)]
+        case .members, .steps, .signatures, .photos, .protocols, .outgoing, .templates:
             []
         }
     }
