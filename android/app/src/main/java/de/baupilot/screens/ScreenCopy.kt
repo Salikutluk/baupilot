@@ -356,6 +356,7 @@ object ScreenCopy {
         const val MENU_DELETE = "Gewerk löschen"
 
         const val DATES_TITLE = "Termine · Estrich"
+        fun datesTitle(trade: String) = "Termine · $trade"
         const val SAVE = "Sichern"
         val DATES = listOf("Beginn" to "11.01.2027", "Ende" to "22.01.2027", "Abnahme" to "25.01.2027")
         const val DATES_SCHEDULE = "Im Zeitplan anzeigen"

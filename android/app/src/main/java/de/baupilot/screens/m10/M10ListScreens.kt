@@ -83,7 +83,13 @@ private fun BackBar(title: String, onBack: () -> Unit) =
 
 /** M10 N5 „Vorlagen“ (AndVorlagen.dc.html): search, the defect texts and the add button. */
 @Composable
-fun TemplatesScreen(onBack: () -> Unit = {}, onUse: ((text: String) -> Unit)? = null) {
+fun TemplatesScreen(
+    onBack: () -> Unit = {},
+    onUse: ((text: String) -> Unit)? = null,
+    /** Live: the project's own templates (title, text), listed before the prototype's. */
+    own: List<Pair<String, String>> = emptyList(),
+    onAdd: (() -> Unit)? = null,
+) {
     var query by rememberSaveable { mutableStateOf("") }
     Box(Modifier.fillMaxSize()) {
         Frame("screen.templates") {
@@ -95,7 +101,7 @@ fun TemplatesScreen(onBack: () -> Unit = {}, onUse: ((text: String) -> Unit)? = 
                 )
                 Column(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
                     SectionHeader(Copy.TEMPLATES_SECTION, SectionHeaderStyle.Settings)
-                    Copy.TEMPLATE_ROWS
+                    (own + Copy.TEMPLATE_ROWS)
                         .filter { (t, s) -> query.isBlank() || t.contains(query, true) || s.contains(query, true) }
                         .forEachIndexed { index, (title, text) ->
                             // M10 N5: a tap puts the text into a new defect (live only).
@@ -108,6 +114,7 @@ fun TemplatesScreen(onBack: () -> Unit = {}, onUse: ((text: String) -> Unit)? = 
             Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = 24.dp).size(56.dp)
                 .shadow(3.dp, RoundedCornerShape(16.dp))
                 .background(Tokens.primaryContainer.color(), RoundedCornerShape(16.dp))
+                .then(if (onAdd != null) Modifier.clickable(onClick = onAdd) else Modifier)
                 .testTag("templates.add"),
             contentAlignment = Alignment.Center,
         ) {
@@ -218,13 +225,24 @@ private fun MenuItem(label: String, icon: BaupilotIcon, color: de.baupilot.desig
 
 /** M10 N9 „Termine bearbeiten“ (AndTermineBearbeiten.dc.html). */
 @Composable
-fun TradeDatesScreen(onClose: () -> Unit = {}) {
-    val values = remember { mutableStateListOf(*Copy.DATES.map { it.second }.toTypedArray()) }
-    val switches = remember { mutableStateListOf(true, true) }
+fun TradeDatesScreen(
+    onClose: () -> Unit = {},
+    /** Live: the stored dates („dd.MM.yyyy“, empty for none) and switches; `null` keeps the prototype's sample. */
+    initial: Pair<List<String>, List<Boolean>>? = null,
+    title: String = Copy.DATES_TITLE,
+    onSave: ((dates: List<String>, schedule: Boolean, remind: Boolean) -> Unit)? = null,
+) {
+    val values = remember(initial) { mutableStateListOf(*(initial?.first ?: Copy.DATES.map { it.second }).toTypedArray()) }
+    val switches = remember(initial) { mutableStateListOf(*(initial?.second ?: listOf(true, true)).toTypedArray()) }
     Frame("screen.trade.dates") {
         BaupilotTopAppBar(
-            title = Copy.DATES_TITLE, padding = BarPadding.Modal, navigation = Nav.Close(onClick = onClose),
-            actions = listOf(Action.Text(Copy.SAVE, testTag = "trade.dates.save")),
+            title = title, padding = BarPadding.Modal, navigation = Nav.Close(onClick = onClose),
+            actions = listOf(
+                Action.Text(
+                    Copy.SAVE, testTag = "trade.dates.save",
+                    onClick = onSave?.let { save -> { save(values.toList(), switches[0], switches[1]) } },
+                ),
+            ),
         )
         Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())) {
             Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -246,7 +264,7 @@ fun TradeDatesScreen(onClose: () -> Unit = {}) {
 @Composable
 fun TradeFirmScreen(
     onClose: () -> Unit = {},
-    onSave: ((name: String, email: String, phone: String) -> Unit)? = null,
+    onSave: ((name: String, email: String, phone: String, contact: String, trade: String) -> Unit)? = null,
     sample: Boolean = true,
 ) {
     // Live forms start empty; the prototype's sample stays for snapshots.
@@ -256,7 +274,10 @@ fun TradeFirmScreen(
         BaupilotTopAppBar(
             title = Copy.FIRM_TITLE, padding = BarPadding.Modal, navigation = Nav.Close(onClick = onClose),
             actions = listOf(
-                Action.Text(Copy.SAVE, testTag = "trade.firm.save", onClick = onSave?.let { save -> { save(values[0], values[2], values[3]) } }),
+                Action.Text(
+                    Copy.SAVE, testTag = "trade.firm.save",
+                    onClick = onSave?.let { save -> { save(values[0], values[2], values[3], values[1], Copy.FIRM_TRADES[trade]) } },
+                ),
             ),
         )
         Body(Modifier.weight(1f)) {

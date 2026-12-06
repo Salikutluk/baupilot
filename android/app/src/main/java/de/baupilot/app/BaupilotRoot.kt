@@ -1,5 +1,8 @@
 package de.baupilot.app
 
+import de.baupilot.data.local.NewProject
+import de.baupilot.screens.projects.ProjectCreateScreen
+import de.baupilot.screens.projects.EmptyStateScreen
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.runtime.CompositionLocalProvider
 import android.content.res.Configuration
@@ -84,6 +87,8 @@ fun BaupilotRoot(
 ) {
     var data by remember(services) { mutableStateOf<AppData?>(null) }
     var loadedVersion by remember(services) { mutableStateOf<Long?>(null) }
+    /** M10 A-P10: no project on the device; the logged-in shell is replaced by the empty state. */
+    var noProject by remember(services) { mutableStateOf(false) }
     var state by rememberSaveable(stateSaver = AppNavigationState.Saver) {
         mutableStateOf(AppNavigationState(isLoggedIn = services.auth.cachedUserId != null))
     }
@@ -143,9 +148,11 @@ fun BaupilotRoot(
                 // F3: every new version while started (an own capture, a pull) reloads, not only the next foreground.
                 repository.dataVersion.collectLatest { version ->
                     if (data == null || version != loadedVersion) {
-                        val fresh = loadOrNull { repository }
+                        val empty = !hasProjectOrTrue(repository)
+                        val fresh = if (empty) loadOrNull { repository.fixtureRepository() } else loadOrNull { repository }
                         if (fresh != null) {
                             data = fresh
+                            noProject = empty
                             loadedVersion = version
                         }
                     }
@@ -173,7 +180,7 @@ fun BaupilotRoot(
             Configuration(configuration).apply { uiMode = (uiMode and Configuration.UI_MODE_NIGHT_MASK.inv()) or night }
         }
         CompositionLocalProvider(LocalConfiguration provides themed) {
-            BaupilotAppContent(state = state, onStateChange = change, data = loaded, actions = actions)
+            BaupilotAppContent(state = state, onStateChange = change, data = loaded, actions = actions, noProject = noProject)
         }
     }
 }
@@ -181,6 +188,13 @@ fun BaupilotRoot(
 /** The permission is asked once the user has just logged in, only with push configured and on API 33+. */
 internal fun shouldRequestNotifications(pushConfigured: Boolean, sdk: Int, wasLoggedIn: Boolean, isLoggedIn: Boolean): Boolean =
     pushConfigured && sdk >= Build.VERSION_CODES.TIRAMISU && !wasLoggedIn && isLoggedIn
+
+/** A storage failure counts as „has a project“: the normal load then reports it. */
+private suspend fun hasProjectOrTrue(repository: LocalRepository): Boolean = try {
+    repository.hasProject()
+} catch (e: RepositoryException) {
+    true
+}
 
 /** Seeds the local store from the bundled fixture; a repository failure is logged and retried on the next start. */
 private suspend fun seedOrFalse(repository: LocalRepository): Boolean = try {
@@ -211,10 +225,28 @@ fun BaupilotAppContent(
     onStateChange: (AppNavigationState) -> Unit,
     data: AppData,
     actions: AppActions = AppActions.None,
+    noProject: Boolean = false,
 ) {
     val latestState by rememberUpdatedState(state)
     val latestChange by rememberUpdatedState(onStateChange)
-    if (state.isLoggedIn) {
+    if (state.isLoggedIn && noProject) {
+        // M10 A-P10: no project yet (or none left): create one or sign out; a created or joined project reloads the app.
+        var creating by rememberSaveable { mutableStateOf(false) }
+        if (creating) {
+            ProjectCreateScreen(
+                onClose = { creating = false },
+                onCreate = { name, address, start, construction ->
+                    actions.createProject(NewProject(name, address, start, construction)) { latestChange(latestState.logIn()) }
+                },
+                sample = false,
+            )
+        } else {
+            EmptyStateScreen(
+                onCreate = { creating = true },
+                onSignOut = { actions.signOut { latestChange(latestState.logOut()) } },
+            )
+        }
+    } else if (state.isLoggedIn) {
         AppShell(state = state, onStateChange = onStateChange, data = data, actions = actions)
     } else {
         LoginScreen(

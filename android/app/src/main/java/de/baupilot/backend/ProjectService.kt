@@ -64,6 +64,9 @@ interface ProjectService {
     suspend fun accept(invitation: Invitation)
 
     suspend fun members(projectId: String): List<ProjectMember>
+
+    /** M10 „Konto löschen“ (Function `account`, S1-D11): deletes the caller's account on the server. */
+    suspend fun deleteAccount()
 }
 
 /** Without a backend every call is refused. */
@@ -73,6 +76,7 @@ object NoProjectService : ProjectService {
     override suspend fun invite(projectId: String, email: String, role: ProjectRole, url: String) = refused()
     override suspend fun accept(invitation: Invitation) = refused()
     override suspend fun members(projectId: String): List<ProjectMember> = refused()
+    override suspend fun deleteAccount() = refused()
 }
 
 class AppwriteProjects(client: Client) : ProjectService {
@@ -106,9 +110,11 @@ class AppwriteProjects(client: Client) : ProjectService {
             )
         }
 
-    private suspend fun execute(body: Map<String, String>) {
+    override suspend fun deleteAccount() = execute(mapOf("action" to "delete"), ACCOUNT_FUNCTION)
+
+    private suspend fun execute(body: Map<String, String>, function: String = FUNCTION) {
         val json = JsonObject(body.mapValues { JsonPrimitive(it.value) }).toString()
-        val execution = call { functions.createExecution(FUNCTION, json, false, "/", ExecutionMethod.POST) }
+        val execution = call { functions.createExecution(function, json, false, "/", ExecutionMethod.POST) }
         val status = execution.responseStatusCode.toInt()
         if (status != HTTP_OK) {
             throw RemoteException(RemoteErrors.classify(status, null), status, "projects ${body["action"]}: $status")
@@ -125,6 +131,7 @@ class AppwriteProjects(client: Client) : ProjectService {
 
     private companion object {
         const val FUNCTION = "projects"
+        const val ACCOUNT_FUNCTION = "account"
         const val HTTP_OK = 200
         const val HTTP_CONFLICT = 409
     }

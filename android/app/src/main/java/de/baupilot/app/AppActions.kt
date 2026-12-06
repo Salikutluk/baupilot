@@ -114,6 +114,25 @@ interface AppActions {
     /** M10 A-P2: Konto → „Passwort ändern“ asks the current and the new password in system dialogs. */
     fun changePassword() = Unit
 
+    /** M10 N9: the stored dates of [tradeId] for „Termine bearbeiten“ („dd.MM.yyyy“ or empty, and the two switches). */
+    fun loadTradeDates(tradeId: String, onReady: (dates: List<String>, switches: List<Boolean>) -> Unit) = Unit
+
+    /** M10 N9 „Termine bearbeiten → Sichern“; [onDone] closes the form. */
+    fun saveTradeDates(tradeId: String, dates: List<String>, schedule: Boolean, remind: Boolean, onDone: () -> Unit) = Unit
+
+    /** M10 N9 „Firma hinzufügen“ with contact person and trade (S1-D8). */
+    fun addFirmWith(name: String, email: String, phone: String, contact: String, trade: String, onDone: () -> Unit) =
+        addFirm(name, email, phone, onDone)
+
+    /** M10 N5: the project's own templates (title, text). */
+    fun loadTemplates(onReady: (List<Pair<String, String>>) -> Unit) = Unit
+
+    /** M10 N5 „Vorlage anlegen“: asks title and text in system dialogs; [onAdded] reloads the list. */
+    fun addTemplate(onAdded: () -> Unit) = Unit
+
+    /** M10 „Konto löschen“ after a system confirmation; [onDeleted] goes to the login. */
+    fun deleteAccount(onDeleted: () -> Unit) = Unit
+
     object None : AppActions {
         override fun logIn(email: String, password: String, onSuccess: () -> Unit) = onSuccess()
         override fun signOut(onDone: () -> Unit) = Unit

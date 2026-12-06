@@ -98,6 +98,7 @@ open class BaupilotApplication : Application(), Configuration.Provider {
             onOutboxChanged = { scheduler.requestSync() },
         )
 
+        repository.seedsDemoProject = !config.isConfigured
         val client: Client? = if (config.isConfigured) AppwriteClientFactory.create(this, config) else null
         val push: PushRegistrar = if (client != null && config.fcm != null) {
             AppwritePushRegistrar(Account(client), getSharedPreferences(PUSH_PREFS, MODE_PRIVATE), ::fcmToken)

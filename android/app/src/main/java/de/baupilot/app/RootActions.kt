@@ -185,6 +185,15 @@ object RootToasts {
 
     const val NAME_MISSING = "Bitte einen Namen eingeben."
     const val PROFILE_SAVED = "Profil gesichert."
+    const val DATES_INVALID = "Bitte Daten als TT.MM.JJJJ eingeben."
+    const val DATES_SAVED = "Termine gesichert."
+    const val TEMPLATE_TITLE = "Vorlage anlegen"
+    const val TEMPLATE_NAME = "Titel"
+    const val TEMPLATE_TEXT = "Mängeltext"
+    const val TEMPLATE_SAVED = "Vorlage gesichert."
+    const val ACCOUNT_DELETE_TITLE = "Konto löschen?"
+    const val ACCOUNT_DELETE_CONFIRM = "Konto löschen"
+    const val ACCOUNT_DELETE_FAILED = "Das Konto konnte nicht gelöscht werden. Das Löschen braucht Internet."
     const val PASSWORD_TITLE = "Passwort ändern"
     const val PASSWORD_CURRENT = "Aktuelles Passwort"
     const val PASSWORD_NEW = "Neues Passwort (mindestens 8 Zeichen)"
@@ -596,6 +605,114 @@ class RootActions(
             if (work.await() is CaptureResult.Ok) {
                 environment.toast(RootToasts.FIRM_SAVED)
                 onDone()
+            }
+        }
+    }
+
+    override fun loadTradeDates(tradeId: String, onReady: (dates: List<String>, switches: List<Boolean>) -> Unit) {
+        services.appScope.launch {
+            val stored = try {
+                services.repository.tradeDates(tradeId)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: RepositoryException) {
+                null
+            }
+            val dates = listOf(stored?.start, stored?.end, stored?.acceptance).map { iso -> iso?.let(::germanDate).orEmpty() }
+            withContext(Dispatchers.Main) {
+                onReady(dates, listOf(stored?.showInSchedule ?: true, stored?.remind ?: true))
+            }
+        }
+    }
+
+    /** M10 N9: „dd.MM.yyyy“ fields (empty clears) to ISO dates on the trade (S1-D7). */
+    override fun saveTradeDates(tradeId: String, dates: List<String>, schedule: Boolean, remind: Boolean, onDone: () -> Unit) {
+        val iso = dates.map { text -> if (text.isBlank()) "" else isoDate(text.trim()) }
+        if (iso.any { it == null }) {
+            environment.toast(RootToasts.DATES_INVALID)
+            return
+        }
+        val (start, end, acceptance) = iso.map { it?.ifEmpty { null } }
+        val work = writeAsync {
+            services.repository.saveTradeDates(tradeId, de.baupilot.data.local.TradeDates(start, end, acceptance, schedule, remind))
+        }
+        startOnMain {
+            if (work.await() is CaptureResult.Ok) {
+                environment.toast(RootToasts.DATES_SAVED)
+                onDone()
+            }
+        }
+    }
+
+    override fun addFirmWith(name: String, email: String, phone: String, contact: String, trade: String, onDone: () -> Unit) {
+        if (name.isBlank()) {
+            environment.toast(RootToasts.NAME_MISSING)
+            return
+        }
+        if (email.isNotBlank() && !EMAIL.matches(email.trim())) {
+            environment.toast(RootToasts.EMAIL_INVALID)
+            return
+        }
+        val work = writeAsync {
+            val tradeId = services.repository.trades().firstOrNull { it.name == trade }?.id
+            services.repository.addFirm(name.trim(), email.trim(), phone.trim(), contact.trim(), tradeId)
+        }
+        startOnMain {
+            if (work.await() is CaptureResult.Ok) {
+                environment.toast(RootToasts.FIRM_SAVED)
+                onDone()
+            }
+        }
+    }
+
+    override fun loadTemplates(onReady: (List<Pair<String, String>>) -> Unit) {
+        services.appScope.launch {
+            val own = try {
+                services.repository.templates().map { it.title to it.text }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: RepositoryException) {
+                emptyList()
+            }
+            withContext(Dispatchers.Main) { onReady(own) }
+        }
+    }
+
+    override fun addTemplate(onAdded: () -> Unit) {
+        environment.prompt(RootToasts.TEMPLATE_TITLE, RootToasts.TEMPLATE_NAME, numeric = false) { title ->
+            if (title.isBlank()) return@prompt
+            environment.prompt(RootToasts.TEMPLATE_TITLE, RootToasts.TEMPLATE_TEXT, numeric = false) { text ->
+                if (text.isBlank()) return@prompt
+                val work = writeAsync { services.repository.addTemplate(title.trim().take(128), text.trim().take(1000)) }
+                startOnMain {
+                    if (work.await() is CaptureResult.Ok) {
+                        environment.toast(RootToasts.TEMPLATE_SAVED)
+                        onAdded()
+                    }
+                }
+            }
+        }
+    }
+
+    /**
+     * M10 „Konto löschen“ (S1-D11): the server deletes the account (and the projects the user manages alone); then the
+     * device is signed out and wiped like a sign-out. Offline nothing happens but a hint.
+     */
+    override fun deleteAccount(onDeleted: () -> Unit) {
+        environment.ask(RootToasts.ACCOUNT_DELETE_TITLE, ScreenCopy.Einstellungen.KONTO_NOTE, RootToasts.ACCOUNT_DELETE_CONFIRM) {
+            val work = inBackground(ACCOUNT) {
+                try {
+                    services.projects.deleteAccount()
+                    true
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    Log.w(TAG, "Account deletion failed", e)
+                    false
+                }
+            } ?: return@ask
+            startOnMain {
+                if (work.await()) finishSignOut(onDeleted) else environment.toast(RootToasts.ACCOUNT_DELETE_FAILED)
             }
         }
     }
@@ -1027,6 +1144,22 @@ class RootActions(
         const val SIGN_OFF = "signOff"
         const val PROJECT = "project"
         const val PROFILE = "profile"
+        const val ACCOUNT = "account"
+        private val GERMAN_DATE: java.time.format.DateTimeFormatter = java.time.format.DateTimeFormatter.ofPattern("dd.MM.uuuu")
+            .withResolverStyle(java.time.format.ResolverStyle.STRICT)
+
+        /** „11.01.2027“ → „2027-01-11“; null for anything else. */
+        fun isoDate(text: String): String? = try {
+            java.time.LocalDate.parse(text, GERMAN_DATE).toString()
+        } catch (e: java.time.format.DateTimeParseException) {
+            null
+        }
+
+        fun germanDate(iso: String): String? = try {
+            java.time.LocalDate.parse(iso).format(GERMAN_DATE)
+        } catch (e: java.time.format.DateTimeParseException) {
+            null
+        }
         const val PASSWORD = "password"
         const val MIN_PASSWORD = 8
         val RESOLVED_DAY: java.time.format.DateTimeFormatter = java.time.format.DateTimeFormatter.ofPattern("dd.MM.")
