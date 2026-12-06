@@ -58,6 +58,12 @@ final class RootActions: AppActions {
     @ObservationIgnored var wipe: @Sendable () async throws -> Void = {}
     /// M9 W18: the reset page the recovery mail links to; `nil` in a build without it.
     @ObservationIgnored var resetURL: URL?
+    /// M10 S1: the invitation page the invitation mail links to; `nil` in a build without it.
+    @ObservationIgnored var inviteURL: URL?
+    /// M10 S1: project creation, invitations and members on the server; set by `AppServices`.
+    @ObservationIgnored var projects: ProjectServicing = NoProjectService()
+    /// M10 N3: the device's projects; set by `AppServices`.
+    @ObservationIgnored var projectStore: ProjectStoring?
     /// M9 W3: plans (a date) or removes (`nil`) the yearly smoke detector reminder. Tests replace it.
     @ObservationIgnored var scheduleReminder: @MainActor (Date?, String, String) async -> Void = RootActions.systemReminder
     /// M9 W9: the system share sheet for a file. Tests replace it.
@@ -537,6 +543,117 @@ final class RootActions: AppActions {
     }
 
     /// `false` while the same action is running: a second tap is ignored.
+    // MARK: - M10 S1 projects
+
+    private static let emailPattern = /^[^@\s]+@[^@\s]+\.[^@\s]+$/
+
+    func loadProjects() async -> [ProjectSummary] {
+        guard let projectStore else { return [] }
+        let userId = await auth.cachedUser()?.id
+        do { return try await projectStore.summaries(userId: userId) } catch {
+            Self.log.warning("projects failed: \(String(describing: error), privacy: .public)")
+            return []
+        }
+    }
+
+    func switchProject(_ projectId: String) async -> Bool {
+        guard let projectStore else { return false }
+        await guarded("switchProject") { try await projectStore.setActive(projectId) }
+        return true
+    }
+
+    /// S1: the server first (team and project row, only bauherr), then the device: a project that exists only here
+    /// could never sync. Offline the creation is refused with an alert.
+    func createProject(_ project: NewProject) async -> Bool {
+        guard let projectStore else { return false }
+        let name = project.name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !name.isEmpty else {
+            alert = .projectNameMissing
+            return false
+        }
+        guard begin("project") else { return false }
+        defer { finish("project") }
+        let projectId = "p" + String(UUID().uuidString.lowercased().replacingOccurrences(of: "-", with: "").prefix(16))
+        do {
+            try await projects.create(projectId: projectId, name: name)
+        } catch RemoteError.forbidden {
+            alert = .projectCreateForbidden
+            return false
+        } catch {
+            Self.log.warning("project create failed: \(String(describing: error), privacy: .public)")
+            alert = .projectCreateFailed
+            return false
+        }
+        do {
+            let user = await auth.cachedUser()
+            try await projectStore.create(
+                projectId: projectId, project: project, userId: user?.id, role: ProjectRole.bauherr.rawValue)
+        } catch {
+            Self.log.warning("project store failed: \(String(describing: error), privacy: .public)")
+            alert = .saveFailed
+            return false
+        }
+        await sync.requestSync()
+        return true
+    }
+
+    func loadMembers() async -> [ProjectMember] {
+        do {
+            return try await projects.members(projectId: project().id)
+        } catch {
+            Self.log.warning("members failed: \(String(describing: error), privacy: .public)")
+            return []
+        }
+    }
+
+    func invite(email: String, role: ProjectRole) async -> Bool {
+        let address = email.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard address.wholeMatch(of: Self.emailPattern) != nil else {
+            alert = .inviteEmailInvalid
+            return false
+        }
+        guard let inviteURL else {
+            alert = .loginNotConfigured
+            return false
+        }
+        guard begin("invite") else { return false }
+        defer { finish("invite") }
+        do {
+            try await projects.invite(projectId: project().id, email: address, role: role, url: inviteURL.absoluteString)
+            alert = .inviteSent
+            return true
+        } catch RemoteError.forbidden {
+            alert = .inviteForbidden
+        } catch {
+            Self.log.warning("invite failed: \(String(describing: error), privacy: .public)")
+            alert = .inviteFailed
+        }
+        return false
+    }
+
+    /// S1: accepting signs the app in as the invited user (Appwrite sets the session), so a different signed-in account
+    /// is refused first. The project arrives with the next sync and becomes the active one.
+    func acceptInvitation(_ invitation: Invitation) async -> Bool {
+        if let current = await auth.cachedUser()?.id, current != invitation.userId {
+            alert = .inviteOtherAccount
+            return false
+        }
+        guard begin("invite") else { return false }
+        defer { finish("invite") }
+        do {
+            try await projects.accept(invitation)
+            let user = try await auth.adoptSession()
+            try? await projectStore?.preselect(invitation.projectId)
+            loginFollowUp = Task { await self.afterLogin(user) }
+            alert = .inviteAccepted
+            return true
+        } catch {
+            Self.log.warning("accept failed: \(String(describing: error), privacy: .public)")
+            alert = .inviteAcceptFailed
+            return false
+        }
+    }
+
     private func begin(_ key: String) -> Bool {
         inFlight.insert(key).inserted
     }

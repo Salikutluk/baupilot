@@ -1,7 +1,7 @@
 import Foundation
 
 /// A small URLSession client for the Appwrite 1.8 REST API (no SDK). Every failure is a `RemoteError`: the status and
-/// the body's `type` go through `RemoteError.classify`, a `URLError` counts as no status. No request sends `permissions`.
+/// the body's `type` go through `RemoteError.classify`, a `URLError` counts as no status. Only file uploads send `permissions` (M10 S1).
 final class AppwriteHTTP: Sendable {
     static let responseFormat = "1.8.0"
 

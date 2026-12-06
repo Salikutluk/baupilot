@@ -52,6 +52,18 @@ protocol AppActions: Sendable {
     func requestPasswordReset(email: String) async -> Bool
     /// S3: the captures not yet sent; the shell asks before a sign-out that would discard them.
     func pendingCaptures() async -> Int
+    /// M10 N3 (S1): the user's projects for „Bauvorhaben wechseln“.
+    func loadProjects() async -> [ProjectSummary]
+    /// M10 N3: makes the project active; `true` when the shell should return to Home.
+    func switchProject(_ projectId: String) async -> Bool
+    /// M10 N3 (S1): creates the project on the server and on the device; `true` once it is the active one.
+    func createProject(_ project: NewProject) async -> Bool
+    /// M10 N3 (S1): the members of the active project (server).
+    func loadMembers() async -> [ProjectMember]
+    /// M10 N3 (S1): Appwrite mails an invitation for the active project; `true` once sent.
+    func invite(email: String, role: ProjectRole) async -> Bool
+    /// M10 S1: the invitation link was opened; `true` once accepted (the session is then the invited user's).
+    func acceptInvitation(_ invitation: Invitation) async -> Bool
 }
 
 extension AppActions {
@@ -71,6 +83,12 @@ extension AppActions {
     func setReminder(route: AppRoute, on: Bool, title: String, text: String) async {}
     func requestPasswordReset(email: String) async -> Bool { false }
     func pendingCaptures() async -> Int { 0 }
+    func loadProjects() async -> [ProjectSummary] { [] }
+    func switchProject(_ projectId: String) async -> Bool { false }
+    func createProject(_ project: NewProject) async -> Bool { false }
+    func loadMembers() async -> [ProjectMember] { [] }
+    func invite(email: String, role: ProjectRole) async -> Bool { false }
+    func acceptInvitation(_ invitation: Invitation) async -> Bool { false }
 
     func passStep(route: AppRoute) async -> Bool {
         await recordStep(route: route, part: nil, status: .ok, values: [:])

@@ -23,8 +23,9 @@ enum SnapshotAssembler {
     private static let importOrigin = "import"
     private static let minimumViewerFacts = 3
 
-    static func assemble(fixture: Data, rows: [Row]) throws -> Result {
-        var assembly = try Assembly(fixture: fixture, rows: rows)
+    /// `active`: the project the screens show (M10 S1); `nil` or an unknown id means the first project.
+    static func assemble(fixture: Data, rows: [Row], active: String? = nil) throws -> Result {
+        var assembly = try Assembly(fixture: fixture, rows: rows, active: active)
         let document = try assembly.document()
         return Result(document: WireJSON.object(document).data(), skipped: assembly.skipped)
     }
@@ -44,7 +45,7 @@ enum SnapshotAssembler {
         let rows: [Row]
         var skipped: [String: String] = [:]
 
-        init(fixture: Data, rows: [Row]) throws {
+        init(fixture: Data, rows: [Row], active chosen: String?) throws {
             guard case let .object(root)? = try? WireJSON(data: fixture) else {
                 throw RepositoryError.decoding("fixture")
             }
@@ -58,7 +59,8 @@ enum SnapshotAssembler {
                 return l.id.utf16.lexicographicallyPrecedes(r.id.utf16)
             }
             self.rows = sorted
-            active = sorted.first { $0.table == .projects && !$0.deleted }?.id ?? projectId
+            let projects = sorted.filter { $0.table == .projects && !$0.deleted }.map(\.id)
+            active = chosen.flatMap { projects.contains($0) ? $0 : nil } ?? projects.first ?? projectId
         }
 
         mutating func document() throws -> [String: WireJSON] {

@@ -18,7 +18,7 @@ final class MemoryPushState: PushStateStore, @unchecked Sendable {
 
 final class PushRegistrarTests: XCTestCase {
     private let config = BackendConfig(projectId: "proj1", apnsProviderId: "apns")
-    private let base = "https://fra.cloud.appwrite.io/v1"
+    private let base = "https://api.mybaupilot.app/v1"
 
     private func make(
         state: MemoryPushState = MemoryPushState(),

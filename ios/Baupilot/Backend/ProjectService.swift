@@ -1,0 +1,126 @@
+import Foundation
+
+/// The app's three roles (team membership roles); `label` is the text of the role segments (Beteiligte einladen).
+/// Android: `backend/ProjectService.kt`.
+enum ProjectRole: String, CaseIterable, Sendable {
+    case bauherr, architekt, handwerker
+
+    var label: String {
+        switch self {
+        case .bauherr: "Bauherr"
+        case .architekt: "Bauleitung"
+        case .handwerker: "Handwerker"
+        }
+    }
+}
+
+/// A person of a project team; `pending` until they accept the invitation.
+struct ProjectMember: Equatable, Sendable {
+    let name: String
+    let email: String
+    let role: ProjectRole?
+    let pending: Bool
+}
+
+/// The parameters of an invitation link (`baupilot://invite?teamId=…&membershipId=…&userId=…&secret=…`, from
+/// `backend/appwrite/sites/invite`). The link is untrusted: only a complete link to a project team parses.
+struct Invitation: Equatable, Sendable {
+    let teamId: String
+    let membershipId: String
+    let userId: String
+    let secret: String
+
+    var projectId: String { String(teamId.dropFirst(ProjectService.teamPrefix.count)) }
+
+    static func parse(_ url: URL?) -> Invitation? {
+        guard let url, url.scheme == "baupilot", url.host == "invite",
+              let items = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems else { return nil }
+        func value(_ key: String) -> String? {
+            items.first { $0.name == key }?.value.flatMap { $0.isEmpty ? nil : $0 }
+        }
+        guard let teamId = value("teamId"), teamId.hasPrefix(ProjectService.teamPrefix),
+              teamId.count > ProjectService.teamPrefix.count,
+              let membershipId = value("membershipId"), let userId = value("userId"), let secret = value("secret")
+        else { return nil }
+        return Invitation(teamId: teamId, membershipId: membershipId, userId: userId, secret: secret)
+    }
+}
+
+/// M10 S1: what the project screens need from the backend beyond the sync. Every call throws a `RemoteError`.
+protocol ProjectServicing: Sendable {
+    /// Creates the team and the project row on the server (Function `projects`, only bauherr).
+    func create(projectId: String, name: String) async throws
+    /// Appwrite mails the invitation; the link opens `url` (the invitation page). Only the team owner may invite.
+    func invite(projectId: String, email: String, role: ProjectRole, url: String) async throws
+    /// Accepts the invitation (this also signs in as the invited user) and joins the role team of the project role.
+    func accept(_ invitation: Invitation) async throws
+    func members(projectId: String) async throws -> [ProjectMember]
+}
+
+/// Without a backend every call is refused.
+struct NoProjectService: ProjectServicing {
+    func create(projectId: String, name: String) async throws { throw RemoteError.permanent("no backend") }
+    func invite(projectId: String, email: String, role: ProjectRole, url: String) async throws { throw RemoteError.permanent("no backend") }
+    func accept(_ invitation: Invitation) async throws { throw RemoteError.permanent("no backend") }
+    func members(projectId: String) async throws -> [ProjectMember] { throw RemoteError.permanent("no backend") }
+}
+
+final class ProjectService: ProjectServicing {
+    static let teamPrefix = "p-"
+    static let function = "projects"
+
+    /// The team of a project, the backend's `teamOf` (functions/projects).
+    static func teamId(_ projectId: String) -> String { teamPrefix + projectId }
+
+    private let http: AppwriteHTTP
+
+    init(http: AppwriteHTTP) {
+        self.http = http
+    }
+
+    func create(projectId: String, name: String) async throws {
+        try await execute(["action": .string("create"), "projectId": .string(projectId), "name": .string(name)])
+    }
+
+    func invite(projectId: String, email: String, role: ProjectRole, url: String) async throws {
+        _ = try await http.send(
+            "POST", "/teams/\(AppwriteHTTP.segment(Self.teamId(projectId)))/memberships",
+            json: .object(["roles": .array([.string(role.rawValue)]), "email": .string(email), "url": .string(url)]))
+    }
+
+    func accept(_ invitation: Invitation) async throws {
+        do {
+            _ = try await http.send(
+                "PATCH",
+                "/teams/\(AppwriteHTTP.segment(invitation.teamId))/memberships/\(AppwriteHTTP.segment(invitation.membershipId))/status",
+                json: .object(["userId": .string(invitation.userId), "secret": .string(invitation.secret)]))
+        } catch RemoteError.conflict {
+            // A second tap on the same link: the membership is already confirmed, joining is still due.
+        }
+        try await execute(["action": .string("joined"), "projectId": .string(invitation.projectId)])
+    }
+
+    func members(projectId: String) async throws -> [ProjectMember] {
+        let body = try await http.sendObject("GET", "/teams/\(AppwriteHTTP.segment(Self.teamId(projectId)))/memberships")
+        guard case let .array(items)? = body["memberships"] else { return [] }
+        return items.compactMap { item in
+            guard case let .object(m) = item else { return nil }
+            func text(_ key: String) -> String { if case let .string(v)? = m[key] { v } else { "" } }
+            var roles: [String] = []
+            if case let .array(values)? = m["roles"] { roles = values.compactMap { if case let .string(r) = $0 { r } else { nil } } }
+            let confirmed: Bool = if case .bool(true)? = m["confirm"] { true } else { false }
+            return ProjectMember(
+                name: text("userName").isEmpty ? text("userEmail") : text("userName"), email: text("userEmail"),
+                role: roles.lazy.compactMap(ProjectRole.init(rawValue:)).first, pending: !confirmed)
+        }
+    }
+
+    private func execute(_ body: [String: WireJSON]) async throws {
+        guard let text = String(data: WireJSON.object(body).data(), encoding: .utf8) else { throw RemoteError.permanent("body") }
+        let execution = try await http.sendObject(
+            "POST", "/functions/\(AppwriteHTTP.segment(Self.function))/executions",
+            json: .object(["body": .string(text), "async": .bool(false), "path": .string("/"), "method": .string("POST")]))
+        guard case let .int(status)? = execution["responseStatusCode"] else { throw RemoteError.permanent("no status") }
+        if status != 200 { throw RemoteError.classify(status: Int(status), type: nil, message: "projects: \(status)") }
+    }
+}

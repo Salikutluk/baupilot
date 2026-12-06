@@ -115,6 +115,9 @@ final class AppwriteGateway: RemoteGateway {
         }
     }
 
+    /// M10 S1: `read("team:p-<projectId>")`, the backend's `teamOf`.
+    static func readPermission(projectId: String) -> String { "read(\"team:\(ProjectService.teamId(projectId))\")" }
+
     // MARK: - paths and multipart
 
     private func rowsPath(_ table: SyncSchema.Table) -> String {
@@ -131,6 +134,9 @@ final class AppwriteGateway: RemoteGateway {
         let boundary = "baupilot-\(UUID().uuidString)"
         var body = Data()
         body.append(Data("--\(boundary)\r\nContent-Disposition: form-data; name=\"fileId\"\r\n\r\n\(fileId)\r\n".utf8))
+        // M10 S1 (fileSecurity): the project team reads the file; the name starts with `<projectId>/`.
+        let projectId = name.split(separator: "/", maxSplits: 1).first.map(String.init) ?? name
+        body.append(Data("--\(boundary)\r\nContent-Disposition: form-data; name=\"permissions[]\"\r\n\r\n\(Self.readPermission(projectId: projectId))\r\n".utf8))
         let escaped = name.replacingOccurrences(of: "\"", with: "%22")
         body.append(Data("--\(boundary)\r\nContent-Disposition: form-data; name=\"file\"; filename=\"\(escaped)\"\r\nContent-Type: \(mime)\r\n\r\n".utf8))
         body.append(bytes)

@@ -9,6 +9,8 @@ struct FakePullQueries: PullQueryBuilder {
         queries.append("limit=\(limit)")
         return queries
     }
+
+    func projects(limit: Int) -> [String] { ["projects", "limit=\(limit)"] }
 }
 
 /// In-memory remote tables and buckets. `$updatedAt` is a fake clock that ticks one second per write; listing keys
@@ -112,6 +114,11 @@ final class FakeGateway: RemoteGateway, @unchecked Sendable {
     }
 
     func listRows(table: SyncSchema.Table, queries: [String]) async throws -> [[String: WireJSON]] {
+        if queries.contains("projects") {
+            // M10 S1: every stored projects row is readable (row security is the server's).
+            try enter("listProjects", table, "*")
+            return locked { Array((tables[table] ?? [:]).values) }.sorted { Self.key($0) < Self.key($1) }
+        }
         var projectId = ""
         var cursor: PullCursor?
         var limit = Int.max

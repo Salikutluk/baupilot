@@ -37,6 +37,18 @@ final class AppwriteAuth: AuthGateway {
         return await finishLogin(userId: userId)
     }
 
+    func adoptSession() async throws -> AuthUser {
+        let data: Data
+        do {
+            data = try await request("GET", "/account")
+        } catch let failure as Failure {
+            throw failure.offline ? AuthError.offline : AuthError.from(status: failure.status)
+        }
+        guard let parsed = try? WireJSON(data: data), case let .object(members) = parsed,
+              case let .string(userId)? = members["$id"], !userId.isEmpty else { throw AuthError.unknown }
+        return await finishLogin(userId: userId)
+    }
+
     func logInWithApple(presenter: OAuthPresenter) async throws -> AuthUser {
         guard let projectId else { throw AuthError.notConfigured }
         let callback: URL

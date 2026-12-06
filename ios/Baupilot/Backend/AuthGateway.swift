@@ -49,9 +49,13 @@ protocol AuthGateway: Sendable {
     func updatePrefs(_ prefs: [String: Bool]) async throws
     /// M9 W18: asks the backend to mail a reset link that opens `url`; a gateway without a backend refuses.
     func createRecovery(email: String, url: URL) async throws
+    /// M10 S1: accepting an invitation signs the app in as the invited user; this adopts that session like a login
+    /// (caches user and role). A gateway without a backend refuses.
+    func adoptSession() async throws -> AuthUser
 }
 
 extension AuthGateway {
+    func adoptSession() async throws -> AuthUser { throw AuthError.notConfigured }
     func updatePrefs(_ prefs: [String: Bool]) async throws {}
     func createRecovery(email: String, url: URL) async throws { throw AuthError.notConfigured }
 }

@@ -5,6 +5,8 @@ struct RootView: View {
     @State private var navigation: AppNavigation
     @State private var data: AppData?
     @State private var services: AppServices?
+    /// M10 S1: an opened invitation link, accepted once the services are built.
+    @State private var pendingInvitation: Invitation?
     /// A debug launch straight into a screen keeps its navigation; no cached session replaces it.
     private let launchedIntoScreen: Bool
 
@@ -80,6 +82,13 @@ struct RootView: View {
         }
         .onChange(of: services?.pendingReminder.payload) { _, _ in openReminder() }
         .onChange(of: navigation.isLoggedIn) { _, _ in openReminder() }
+        // M10 S1: `baupilot://invite?…` from the invitation page; accepting signs in as the invited user, then Home.
+        .onOpenURL { url in if let invitation = Invitation.parse(url) { pendingInvitation = invitation } }
+        .task(id: "\(pendingInvitation?.membershipId ?? "")|\(services != nil)") {
+            guard let invitation = pendingInvitation, let actions = services?.actions else { return }
+            pendingInvitation = nil
+            if await actions.acceptInvitation(invitation) { navigation.logIn() }
+        }
     }
 
     /// A tapped reminder opens the open defects when logged in; logged out it waits for the next login.

@@ -29,6 +29,12 @@ targets:
         BaupilotAppwriteProjectId: $(BAUPILOT_APPWRITE_PROJECT_ID)
         BaupilotApnsProviderId: $(BAUPILOT_APNS_PROVIDER_ID)
         BaupilotAppwriteResetUrl: $(BAUPILOT_APPWRITE_RESET_URL)
+        BaupilotAppwriteInviteUrl: $(BAUPILOT_APPWRITE_INVITE_URL)
+        # M10 S1: the invitation page hands the invitation to the app (baupilot://invite?teamId=…).
+        CFBundleURLTypes:
+          - CFBundleURLName: de.baupilot.invite
+            CFBundleURLSchemes:
+              - baupilot
         BGTaskSchedulerPermittedIdentifiers:
           - de.baupilot.sync
         UIBackgroundModes:

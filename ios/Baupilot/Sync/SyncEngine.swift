@@ -18,6 +18,8 @@ struct PullCursor: Equatable, Sendable {
 /// Builds the `listRows` queries of one pull page. The real builder lives with the Appwrite client.
 protocol PullQueryBuilder: Sendable {
     func page(projectId: String, cursor: PullCursor?, limit: Int) -> [String]
+    /// M10 S1: every readable projects row.
+    func projects(limit: Int) -> [String]
 }
 
 /// Pushes the outbox and pulls the remote state. One drain at a time; the whole outbox and every local project are
@@ -121,6 +123,7 @@ actor SyncEngine {
 
     /// Sets, bootstraps or purges per project; returns the ids purged during this drain.
     private func checkProjects(_ gateway: RemoteGateway) async throws -> Set<String> {
+        try await discoverProjects(gateway)
         var purged: Set<String> = []
         for id in try await store.localProjectIds() {
             let row: [String: WireJSON]?
@@ -142,6 +145,32 @@ actor SyncEngine {
             }
         }
         return purged
+    }
+
+    /// M10 S1: a project the user joined elsewhere (invitation, another device) arrives as its readable projects row
+    /// (row security); it is stored and marked known, so this drain pulls it. A project deleted on this device (its
+    /// delete still queued) is not brought back. Offline the discovery is skipped and the drain goes on.
+    private func discoverProjects(_ gateway: RemoteGateway) async throws {
+        let rows: [[String: WireJSON]]
+        do {
+            rows = try await guarded { try await gateway.listRows(table: .projects, queries: queries.projects(limit: pageSize)) }
+        } catch is Skip {
+            return
+        } catch let stop as Stop where stop.outcome == .retry {
+            return
+        }
+        let local = Set(try await store.localProjectIds())
+        let deleting = Set(try await store.outbox().filter { $0.kind == .deleteProject }.map(\.rowId))
+        for raw in rows {
+            guard let decoded = Self.restricted(RowCodec.decode(table: .projects, row: raw), table: .projects),
+                  !local.contains(decoded.id), !deleting.contains(decoded.id),
+                  try await store.record(table: .projects, id: decoded.id) == nil else { continue }
+            let record = SyncRecord(
+                table: .projects, id: decoded.id, projectId: decoded.id, sortKey: decoded.sortKey,
+                fields: decoded.fields, stamps: decoded.stamps, deleted: false)
+            try await store.apply(merged: record)
+            try await store.setState(LocalStore.knownKey(decoded.id), Self.knownFlag)
+        }
     }
 
     /// A `row_not_found` for the projects row proves deletion only for a caller who can read the project: a removed
