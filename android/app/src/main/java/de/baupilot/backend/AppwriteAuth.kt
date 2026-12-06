@@ -50,8 +50,10 @@ internal suspend fun <T> retryAfterStaleSession(attempt: suspend () -> T, dropSe
  * Email/password session against Appwrite. The password is only passed on to the SDK call;
  * it is neither logged nor stored.
  */
+private const val HTTP_PRECONDITION_FAILED = 412
+
 class AppwriteAuth(
-    client: Client,
+    private val client: Client,
     private val prefs: SharedPreferences,
     private val push: PushRegistrar = NoPush,
 ) : AuthGateway {
@@ -69,7 +71,35 @@ class AppwriteAuth(
     }
 
     /** W19: the browser flow of Appwrite OAuth; the session is the account's afterwards. */
-    override suspend fun logInWithGoogle(activity: androidx.activity.ComponentActivity): LoginResult = signIn {
+    override suspend fun logInWithGoogle(activity: androidx.activity.ComponentActivity): LoginResult {
+        // A provider switched off on the server answers the browser with a JSON error page; ask first and say so.
+        if (providerDisabled("google")) return LoginResult.Refused(LoginRefusal.ProviderDisabled)
+        return googleSession(activity)
+    }
+
+    /**
+     * The OAuth start URL without following its redirect: 412 means the provider is off. Any other answer (the redirect
+     * to the provider, or no network) lets the browser flow go ahead and report for itself.
+     */
+    private suspend fun providerDisabled(provider: String): Boolean = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+        try {
+            val project = java.net.URLEncoder.encode(client.config["project"].orEmpty(), "UTF-8")
+            val url = java.net.URL("${client.endpoint}/account/sessions/oauth2/$provider?project=$project")
+            val connection = url.openConnection() as java.net.HttpURLConnection
+            connection.instanceFollowRedirects = false
+            connection.connectTimeout = 10_000
+            connection.readTimeout = 10_000
+            try {
+                connection.responseCode == HTTP_PRECONDITION_FAILED
+            } finally {
+                connection.disconnect()
+            }
+        } catch (e: IOException) {
+            false
+        }
+    }
+
+    private suspend fun googleSession(activity: androidx.activity.ComponentActivity): LoginResult = signIn {
         account.createOAuth2Session(activity, io.appwrite.enums.OAuthProvider.GOOGLE)
         account.get().id
     }

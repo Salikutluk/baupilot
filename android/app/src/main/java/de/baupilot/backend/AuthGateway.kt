@@ -13,6 +13,9 @@ enum class LoginRefusal {
 
     /** „Konto erstellen“: Appwrite rejects the password (400, e.g. a common one) or the e-mail. */
     InvalidRegistration,
+
+    /** Google/Apple sign-in is switched off on the server (412 `project_provider_disabled`). */
+    ProviderDisabled,
 }
 
 interface AuthGateway {

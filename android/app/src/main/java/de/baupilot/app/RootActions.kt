@@ -210,6 +210,7 @@ object RootToasts {
     const val PASSWORD_NEW = "Neues Passwort (mindestens 8 Zeichen)"
     const val PASSWORD_TOO_SHORT = "Das neue Passwort braucht mindestens 8 Zeichen."
     const val REGISTER_PASSWORD_SHORT = "Das Passwort braucht mindestens 8 Zeichen."
+    const val PROVIDER_DISABLED = "Diese Anmeldung ist noch nicht eingerichtet. Bitte mit E-Mail und Passwort anmelden oder ein Konto erstellen."
     const val EMAIL_TAKEN = "Zu dieser E-Mail gibt es schon ein Konto. Bitte anmelden."
     const val REGISTRATION_INVALID = "Das Konto konnte so nicht angelegt werden. Bitte ein anderes Passwort wählen."
     const val PASSWORD_CHANGED = "Passwort geändert."
@@ -238,6 +239,7 @@ object RootToasts {
         LoginRefusal.Unknown -> UNKNOWN
         LoginRefusal.EmailTaken -> EMAIL_TAKEN
         LoginRefusal.InvalidRegistration -> REGISTRATION_INVALID
+        LoginRefusal.ProviderDisabled -> PROVIDER_DISABLED
     }
 
     fun of(reason: CaptureRefusal): String = when (reason) {
