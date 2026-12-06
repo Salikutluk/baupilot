@@ -1,0 +1,132 @@
+import XCTest
+
+/// M10: the new screens open from the existing controls (the probe build; the same with `NoAppActions`).
+/// Helpers copied per class.
+@MainActor
+final class M10UITests: XCTestCase {
+    private var app: XCUIApplication!
+
+    override func setUp() async throws {
+        continueAfterFailure = false
+        app = XCUIApplication()
+    }
+
+    // MARK: Helpers
+
+    private func launch(
+        _ arguments: [String], file: StaticString = #filePath, line: UInt = #line
+    ) {
+        if app.state != .notRunning { app.terminate() }
+        app.launchArguments = arguments
+        app.launch()
+        XCTAssertTrue(
+            app.wait(for: .runningForeground, timeout: 10), arguments.joined(separator: " "), file: file, line: line)
+    }
+
+    private func launchProbe(
+        screen: String, file: StaticString = #filePath, line: UInt = #line
+    ) {
+        launch(["-BaupilotProbe", "-BaupilotScreen", screen], file: file, line: line)
+    }
+
+    private func element(_ identifier: String) -> XCUIElement {
+        app.descendants(matching: .any)[identifier]
+    }
+
+    private var probeLog: XCUIElement { element("probe.log").firstMatch }
+
+    /// Waits until the probe log has a line that matches `pattern` (an `NSPredicate` MATCHES regular expression
+    /// against the whole label, so the pattern is wrapped in `(?s).*…*`).
+    private func expectProbeLine(
+        _ pattern: String, file: StaticString = #filePath, line: UInt = #line
+    ) {
+        XCTAssertTrue(probeLog.waitForExistence(timeout: 10), "probe.log", file: file, line: line)
+        let matching = NSPredicate(format: "label MATCHES %@", "(?s).*\(pattern).*")
+        let met = XCTNSPredicateExpectation(predicate: matching, object: probeLog)
+        XCTAssertEqual(
+            XCTWaiter().wait(for: [met], timeout: 10), .completed,
+            "probe.log \(probeLog.label) does not match \(pattern)", file: file, line: line)
+    }
+
+    private func tap(
+        _ identifier: String, file: StaticString = #filePath, line: UInt = #line
+    ) {
+        let target = element(identifier).firstMatch
+        XCTAssertTrue(target.waitForExistence(timeout: 10), identifier, file: file, line: line)
+        target.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+    }
+
+    private func expectAlert(_ text: String, file: StaticString = #filePath, line: UInt = #line) {
+        let alert = app.alerts[text]
+        XCTAssertTrue(alert.waitForExistence(timeout: 10), text, file: file, line: line)
+        alert.buttons.firstMatch.tap()
+    }
+
+    private func expectScreen(_ id: String, file: StaticString = #filePath, line: UInt = #line) {
+        XCTAssertTrue(element(id).waitForExistence(timeout: 10), id, file: file, line: line)
+    }
+
+    private func scrollAndTap(_ identifier: String) {
+        let target = element(identifier).firstMatch
+        XCTAssertTrue(target.waitForExistence(timeout: 10), identifier)
+        for _ in 0..<6 where !target.isHittable { app.swipeUpAndSettle(target) }
+        tap(identifier)
+    }
+
+    // MARK: Tests
+
+    func testProfileCardOpensEditAndTheNoteOpensAccount() {
+        launchProbe(screen: "Profil")
+        tap("ph.Profil.card")
+        expectScreen("screen.m10.profilBearbeiten")
+        scrollAndTap("profile.edit.account")
+        expectScreen("screen.m10.konto")
+    }
+
+    func testProfileRowsOpenProjectsInviteAndExport() {
+        launchProbe(screen: "Profil")
+        tap("ph.Profil.row.0.0")
+        expectScreen("screen.m10.projektWechseln")
+        tap("m10.primary")
+        expectScreen("screen.m10.projektAnlegen")
+        tap("m10.cancel")
+        tap("nav.back")
+        tap("ph.Profil.row.0.2")
+        expectScreen("screen.m10.mitgliedEinladen")
+        tap("m10.cancel")
+        scrollAndTap("ph.Profil.row.2.1")
+        expectScreen("screen.m10.datenexport")
+    }
+
+    func testTemplatesAndResolvedDefects() {
+        launchProbe(screen: "AbnGewerke")
+        tap("ph.AbnGewerke.vorlagen")
+        expectScreen("screen.m10.vorlagen")
+        launchProbe(screen: "AbnMaengel")
+        scrollAndTap("ph.AbnMaengel.resolved")
+        expectScreen("screen.m10.behobeneMaengel")
+    }
+
+    func testGuideFromElementsAndByTradeFromDocuments() {
+        launchProbe(screen: "AbnElemente")
+        tap("ph.AbnElemente.guide")
+        expectScreen("screen.m10.anleitung")
+        launchProbe(screen: "Dokumente")
+        scrollAndTap("ph.Dokumente.bytrade")
+        expectScreen("screen.m10.dokumenteNachGewerk")
+    }
+
+    /// „…“ opens the menu; „Termine bearbeiten“ opens the form, and „Abbrechen“ returns to the Gewerk.
+    func testTradeMenuOpensDatesAndFirm() {
+        launchProbe(screen: "Gewerk")
+        tap("ph.Gewerk.more")
+        expectScreen("screen.m10.gewerkMenue")
+        tap("trade.menu.termineBearbeiten")
+        expectScreen("screen.m10.termineBearbeiten")
+        tap("m10.cancel")
+        expectScreen("screen.trade.screed")
+        tap("ph.Gewerk.more")
+        tap("trade.menu.firmaHinzufuegen")
+        expectScreen("screen.m10.firmaHinzufuegen")
+    }
+}

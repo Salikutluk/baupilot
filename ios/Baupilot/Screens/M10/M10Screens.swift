@@ -1,0 +1,528 @@
+import SwiftUI
+
+/// M10 screens (design/screens.md rows 35–50, Ios<Name>.dc.html). Built from the parts the M10 prototypes share:
+/// detail inset 50 20, gap 16; titled cards of 46 rows; 48 fields; notes; the bottom action bar.
+enum M10Screen: String, CaseIterable, Sendable {
+    case projektAnlegen, projektWechseln, mitgliedEinladen, profilBearbeiten, konto, benachrichtigungen, datenexport,
+         hilfe, vorlagen, behobeneMaengel, anleitung, dokumenteNachGewerk, gewerkMenue, termineBearbeiten,
+         firmaHinzufuegen, leerzustand
+
+    /// The reference name (design/screens.md).
+    var name: String { rawValue.prefix(1).uppercased() + rawValue.dropFirst() }
+
+    var identifier: String { "screen.m10.\(rawValue)" }
+
+    /// Back-button labels of the screen pushed above (the prototypes' titles).
+    static let titles: [M10Screen: String] = [
+        .projektAnlegen: "Bauvorhaben", .projektWechseln: "Bauvorhaben", .mitgliedEinladen: "Beteiligte",
+        .profilBearbeiten: "Profil bearbeiten", .konto: "Konto", .benachrichtigungen: "Benachrichtigungen",
+        .datenexport: "Daten exportieren", .hilfe: "Hilfe", .vorlagen: "Vorlagen", .behobeneMaengel: "Behobene Mängel",
+        .anleitung: "Anleitung", .dokumenteNachGewerk: "Nach Gewerk", .gewerkMenue: "Estrich",
+        .termineBearbeiten: "Termine", .firmaHinzufuegen: "Firma hinzufügen", .leerzustand: "Bauvorhaben",
+    ]
+}
+
+enum M10Action: Equatable {
+    case back
+    case open(M10Screen)
+    case signOut
+}
+
+// MARK: - parts
+
+struct M10Row: Identifiable {
+    var id: String { label }
+    let label: String
+    var sub: String?
+    var value: String?
+    var icon: BaupilotIcon?
+    var tile: (ColorToken, ColorToken)?
+    var badge: (String, ColorToken, ColorToken)?
+    var check = false
+    var toggle: Bool?
+    var link = true
+    var color: ColorToken = Tokens.text
+    var weight: InterWeight = .regular
+    var number: String?
+}
+
+private struct M10Frame<Content: View, Bottom: View>: View {
+    let screen: M10Screen
+    var top: CGFloat = 50
+    @ViewBuilder let content: () -> Content
+    @ViewBuilder let bottom: () -> Bottom
+
+    var body: some View {
+        ZStack(alignment: .bottom) {
+            Tokens.bg.color
+            ScrollView(.vertical) {
+                VStack(alignment: .leading, spacing: 16) { content() }
+                    .padding(EdgeInsets(top: top, leading: 20, bottom: 120, trailing: 20))
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .scrollIndicators(.hidden)
+            bottom()
+        }
+        .foregroundStyle(Tokens.text.color)
+        .ignoresSafeArea()
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier(screen.identifier)
+    }
+}
+
+extension M10Frame where Bottom == EmptyView {
+    init(screen: M10Screen, top: CGFloat = 50, @ViewBuilder content: @escaping () -> Content) {
+        self.init(screen: screen, top: top, content: content, bottom: { EmptyView() })
+    }
+}
+
+private struct M10Title: View {
+    let text: String
+    var sub: String?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(text).interText(28, .bold, tracking: -0.5).accessibilityAddTraits(.isHeader)
+            if let sub { Text(sub).interText(15, .regular).foregroundStyle(Tokens.muted.color) }
+        }
+    }
+}
+
+private struct M10Section: View {
+    var title: String?
+    let rows: [M10Row]
+    @State private var toggles: [String: Bool] = [:]
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            if let title { SectionHeader(title, style: .caps(inset: 14)) }
+            VStack(spacing: 0) {
+                ForEach(Array(rows.enumerated()), id: \.offset) { index, row in
+                    rowView(row, divider: index > 0)
+                }
+            }
+            .background(Tokens.surface.color, in: RoundedRectangle(cornerRadius: 16))
+            .clipShape(RoundedRectangle(cornerRadius: 16))
+        }
+    }
+
+    private func rowView(_ row: M10Row, divider: Bool) -> some View {
+        VStack(spacing: 0) {
+            if divider { Rectangle().fill(Tokens.border.color).frame(height: 1) }
+            HStack(spacing: 12) {
+                if let icon = row.icon {
+                    let (bg, fg) = row.tile ?? (Tokens.aSoft, Tokens.aFg)
+                    Icon(icon, size: 18, color: fg.color)
+                        .frame(width: 32, height: 32)
+                        .background(bg.color, in: RoundedRectangle(cornerRadius: 10))
+                }
+                VStack(alignment: .leading, spacing: 2) {
+                    // Long labels wrap like Chrome; next to a value the label keeps one line (the value takes its width).
+                    Text(row.label).interText(16, row.weight, lines: row.value == nil ? .block : .single)
+                        .foregroundStyle(row.color.color)
+                    if let sub = row.sub {
+                        Text(sub).interText(13, .regular, lineHeight: .factor(1.35), lines: .greedy)
+                            .foregroundStyle(Tokens.muted.color)
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                if let value = row.value {
+                    Text(value).interText(15, .regular).foregroundStyle(Tokens.muted.color).fixedSize()
+                }
+                if let (text, bg, fg) = row.badge {
+                    Text(text).interText(12, .semibold).foregroundStyle(fg.color)
+                        .padding(.horizontal, 8).padding(.vertical, 3)
+                        .background(bg.color, in: RoundedRectangle(cornerRadius: 8)).fixedSize()
+                }
+                if row.check { Icon(.checkW26, size: 20, color: Tokens.accent.color).accessibilityLabel("Aktiv") }
+                if let initial = row.toggle {
+                    let on = toggles[row.label] ?? initial
+                    IosToggle(isOn: on, accessibilityLabel: row.label) { toggles[row.label] = !on }
+                } else if row.link {
+                    Icon(.chevronRightW22, size: 16, color: Tokens.muted.color)
+                }
+            }
+            .padding(.horizontal, 14)
+            .padding(.vertical, 8)
+        }
+        // CSS border-box: min-height 46 includes the 1 top border of a divided row.
+        .frame(minHeight: 46)
+        .accessibilityElement(children: .combine)
+    }
+}
+
+private struct M10Field: View {
+    let label: String
+    let value: String
+    var muted = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(label).interText(13, .semibold).foregroundStyle(Tokens.muted.color)
+            Text(value).interText(16, .regular).foregroundStyle((muted ? Tokens.muted : Tokens.text).color)
+                .padding(.horizontal, 14)
+                .frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
+                .background(Tokens.surface.color, in: RoundedRectangle(cornerRadius: 12))
+                .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.border.color, lineWidth: 1))
+        }
+        .accessibilityElement(children: .combine)
+    }
+}
+
+private struct M10Note: View {
+    enum Tone { case info, warn }
+    let text: String
+    var tone: Tone = .info
+    var icon: BaupilotIcon = .infoW22
+
+    var body: some View {
+        let (bg, fg) = tone == .info ? (Tokens.iSoft, Tokens.iFg) : (Tokens.wSoft, Tokens.wFg.core)
+        HStack(alignment: .top, spacing: 10) {
+            Icon(icon, size: 20, color: fg.color)
+            Text(text).interText(14, .regular, lineHeight: .factor(1.4), lines: .greedy)
+                .foregroundStyle(fg.color)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .padding(EdgeInsets(top: 12, leading: 14, bottom: 12, trailing: 14))
+        .background(bg.color, in: RoundedRectangle(cornerRadius: 12))
+        .accessibilityElement(children: .combine)
+    }
+}
+
+private struct M10Foot: View {
+    let text: String
+
+    var body: some View {
+        Text(text).interText(13, .regular, lineHeight: .factor(1.4), lines: .greedy)
+            .foregroundStyle(Tokens.muted.color)
+            .padding(.horizontal, 14)
+            .padding(.top, -6)
+    }
+}
+
+private struct M10Segments: View {
+    let label: String
+    let options: [String]
+    @State var selected: Int
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(label).interText(13, .semibold).foregroundStyle(Tokens.muted.color)
+            SegmentedControl(
+                segments: options, selection: selected, height: .medium, background: .seg,
+                accessibilityLabel: label, onSelect: { selected = $0 })
+        }
+    }
+}
+
+private struct M10Bar: View {
+    let label: String
+    var secondary: String?
+    var action: (() -> Void)?
+    var secondaryAction: (() -> Void)?
+
+    var body: some View {
+        VStack(spacing: 4) {
+            Button { action?() } label: {
+                Text(label).interText(17, .semibold).foregroundStyle(Tokens.onAccent.color)
+                    .frame(maxWidth: .infinity, minHeight: 50)
+                    .background(Tokens.accent.color, in: RoundedRectangle(cornerRadius: 14))
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("m10.primary")
+            if let secondary {
+                Button { secondaryAction?() } label: {
+                    Text(secondary).interText(16, .semibold).foregroundStyle(Tokens.accent.color)
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("m10.secondary")
+            }
+        }
+        .padding(EdgeInsets(top: 12, leading: 20, bottom: 34, trailing: 20))
+        .background(Tokens.bar.color)
+        .overlay(alignment: .top) { Rectangle().fill(Tokens.border.color).frame(height: 1) }
+    }
+}
+
+// MARK: - screens
+
+struct M10ScreenView: View {
+    let screen: M10Screen
+    var onAction: (M10Action) -> Void = { _ in }
+
+    private var back: () -> Void { { onAction(.back) } }
+
+    private func modal(_ cancel: String, _ title: String, _ confirm: String) -> some View {
+        BackBar.modal(cancel: cancel, title: title, confirm: confirm, onCancel: back, cancelIdentifier: "m10.cancel")
+    }
+
+    private func backBar(_ label: String, trailing: BackBar.Trailing = .none) -> some View {
+        BackBar(label: label, action: back, trailing: trailing)
+    }
+
+    var body: some View {
+        switch screen {
+        case .projektAnlegen:
+            M10Frame(screen: screen) {
+                modal("Abbrechen", "Bauvorhaben", "Anlegen")
+                M10Field(label: "Name", value: "Einfamilienhaus Musterweg 12")
+                M10Field(label: "Adresse", value: "Musterweg 12, 12345 Musterstadt")
+                M10Field(label: "Baubeginn", value: "März 2026")
+                M10Segments(label: "Bauweise", options: ["Massiv", "Holz", "Fertighaus"], selected: 0)
+                M10Note(text: "Sie legen das Bauvorhaben als Bauherr an. Danach laden Sie Bauleitung und Handwerker ein.")
+            }
+        case .projektWechseln:
+            M10Frame(screen: screen) {
+                backBar("Profil")
+                M10Title(text: "Bauvorhaben", sub: "3 Bauvorhaben, eines aktiv")
+                M10Section(title: "Meine Bauvorhaben", rows: [
+                    M10Row(label: "Einfamilienhaus Musterweg 12", sub: "Bauherr · Baubeginn März 2026", icon: .home, check: true, link: false, weight: .semibold),
+                    M10Row(label: "Garage Lindenstraße 4", sub: "Bauherr · Baubeginn Mai 2027", icon: .home, tile: (Tokens.chip.core, Tokens.muted)),
+                    M10Row(label: "Anbau Am Hang 7", sub: "Bauleitung · eingeladen von J. Kraus", icon: .home, tile: (Tokens.chip.core, Tokens.muted)),
+                ])
+                M10Section(title: "Einladungen", rows: [
+                    M10Row(label: "Sanierung Gartenweg 2", sub: "Einladung von P. Hoffmann · als Handwerker", icon: .mail,
+                           tile: (Tokens.iSoft, Tokens.iFg), badge: ("Annehmen", Tokens.aSoft, Tokens.aFg), link: false),
+                ])
+            } bottom: {
+                M10Bar(label: "Neues Bauvorhaben anlegen", action: { onAction(.open(.projektAnlegen)) })
+            }
+        case .mitgliedEinladen:
+            M10Frame(screen: screen) {
+                modal("Abbrechen", "Beteiligte einladen", "Senden")
+                M10Field(label: "E-Mail", value: "anna.berger@example.com")
+                M10Segments(label: "Rolle", options: ["Bauherr", "Bauleitung", "Handwerker"], selected: 1)
+                M10Note(text: "Die Einladung kommt per E-Mail. Mit dem Link tritt die Person dem Bauvorhaben bei und sieht nur dessen Daten.", icon: .mail)
+                M10Section(title: "Beteiligte · Musterweg 12", rows: [
+                    M10Row(label: "Max Mustermann (Sie)", sub: "Bauherr", icon: .user, link: false),
+                    M10Row(label: "Julia Kraus", sub: "Bauleitung · Architektin", icon: .user, tile: (Tokens.chip.core, Tokens.muted), link: false),
+                    M10Row(label: "Fensterbau Weber GmbH", sub: "Handwerker · Fenster & Türen", icon: .building, tile: (Tokens.chip.core, Tokens.muted), link: false),
+                    M10Row(label: "Elektro Schmitt", sub: "Handwerker · eingeladen am 02.12.", icon: .mail, tile: (Tokens.chip.core, Tokens.muted),
+                           badge: ("Offen", Tokens.wSoft, Tokens.wFg.core), link: false),
+                ])
+            }
+        case .profilBearbeiten:
+            M10Frame(screen: screen) {
+                modal("Abbrechen", "Profil bearbeiten", "Sichern")
+                VStack(spacing: 8) {
+                    Text("MM").interText(30, .bold).foregroundStyle(Tokens.onAccent.color)
+                        .frame(width: 88, height: 88).background(Tokens.accent.color, in: Circle())
+                    Text("Foto ändern").interText(15, .semibold).foregroundStyle(Tokens.accent.color).frame(minHeight: 44)
+                }
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 8)
+                M10Field(label: "Vorname", value: "Max")
+                M10Field(label: "Nachname", value: "Mustermann")
+                M10Field(label: "Telefon", value: "+49 170 1234567")
+                M10Field(label: "E-Mail", value: "max@beispiel.de", muted: true)
+                Button { onAction(.open(.konto)) } label: { M10Foot(text: "Die E-Mail-Adresse ändern Sie unter Konto.") }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("profile.edit.account")
+            }
+        case .konto:
+            M10Frame(screen: screen) {
+                backBar("Profil")
+                M10Title(text: "Konto")
+                M10Section(title: "Anmeldung", rows: [
+                    M10Row(label: "E-Mail", value: "max@beispiel.de"), M10Row(label: "Passwort ändern"),
+                    M10Row(label: "Mit Apple anmelden", value: "Verbunden", link: false),
+                ])
+                M10Section(rows: [M10Row(label: "Konto löschen", link: false, color: Tokens.danger)])
+                M10Foot(text: "Beim Löschen gehen Ihr Konto und alle Bauvorhaben, die nur Sie verwalten, verloren.")
+            }
+        case .benachrichtigungen:
+            M10Frame(screen: screen) {
+                backBar("Profil")
+                M10Title(text: "Benachrichtigungen")
+                M10Section(title: "Fristen", rows: [
+                    M10Row(label: "Fristen & Termine", toggle: true), M10Row(label: "Erinnerung vorher", value: "3 Tage"),
+                    M10Row(label: "Mängelfristen", toggle: true),
+                ])
+                M10Section(title: "Bauvorhaben", rows: [
+                    M10Row(label: "Neue Dokumente", toggle: true), M10Row(label: "Neue Angebote", toggle: true),
+                    M10Row(label: "Wochenrückblick", toggle: false),
+                ])
+                M10Foot(text: "Mitteilungen kommen für das aktive Bauvorhaben. Die Erlaubnis dafür verwalten Sie in den iOS-Einstellungen.")
+            }
+        case .datenexport:
+            M10Frame(screen: screen) {
+                backBar("Profil")
+                M10Title(text: "Daten exportieren", sub: "Einfamilienhaus Musterweg 12")
+                M10Section(title: "Im Export", rows: [
+                    M10Row(label: "Abnahmeprotokolle", value: "4 PDF", link: false), M10Row(label: "Mängel", value: "7 · CSV", link: false),
+                    M10Row(label: "Fotos", value: "128 JPG", link: false), M10Row(label: "Dokumente", value: "26 PDF", link: false),
+                    M10Row(label: "Größe", value: "ca. 240 MB", link: false, weight: .semibold),
+                ])
+                M10Note(text: "Das ZIP enthält alle Daten dieses Bauvorhabens auf diesem Gerät. Nicht übertragene Erfassungen sind dabei.", icon: .archive)
+            } bottom: {
+                M10Bar(label: "ZIP erstellen und teilen")
+            }
+        case .hilfe:
+            M10Frame(screen: screen) {
+                backBar("Profil")
+                M10Title(text: "Hilfe")
+                M10Section(rows: [
+                    M10Row(label: "Anleitungen zu den Prüfungen", icon: .book), M10Row(label: "Häufige Fragen", icon: .helpCircle),
+                    M10Row(label: "Kontakt", sub: "hilfe@baupilot.example", icon: .mail),
+                ])
+                M10Section(title: "Rechtliches", rows: [M10Row(label: "Datenschutz"), M10Row(label: "Impressum")])
+                M10Foot(text: "Baupilot 1.0 (M10) · Prüfinhalte nach DIN und VOB/C, fachlich geprüft am …")
+            }
+        case .vorlagen:
+            M10Frame(screen: screen) {
+                backBar("Mängel", trailing: .icon(.plusW24, size: 24, label: "Vorlage anlegen", action: nil))
+                M10Title(text: "Vorlagen", sub: "Mängeltexte zum Einsetzen")
+                HStack(spacing: 8) {
+                    Icon(.searchLarge, size: 18, color: Tokens.muted.color)
+                    Text("Vorlagen durchsuchen").interText(16, .regular).foregroundStyle(Tokens.muted.color)
+                    Spacer(minLength: 0)
+                }
+                .padding(.horizontal, 10)
+                .frame(height: 40)
+                .background(Tokens.chip.core.color, in: RoundedRectangle(cornerRadius: 10))
+                M10Section(rows: M10Copy.templates.map { M10Row(label: $0.0, sub: $0.1) })
+            }
+        case .behobeneMaengel:
+            M10Frame(screen: screen) {
+                backBar("Mängel")
+                M10Title(text: "Behobene Mängel", sub: "12 behoben · 6 neueste")
+                M10Section(rows: M10Copy.resolved.map {
+                    M10Row(label: $0.0, sub: $0.1, icon: .tick, tile: (Tokens.oSoft, Tokens.oFg), badge: ($0.2, Tokens.oSoft, Tokens.oFg), link: false)
+                })
+            }
+        case .anleitung:
+            M10Frame(screen: screen) {
+                backBar("Fenster")
+                M10Title(text: "Anleitung", sub: "Fenster & Türen · 6 Schritte je Element")
+                M10Section(rows: M10Copy.guide.enumerated().map {
+                    M10Row(label: $1.0, sub: $1.1, value: String($0 + 1), link: false)
+                })
+                M10Note(text: "Prüfinhalte nach gängiger Praxis entworfen; fachlich geprüft am …", tone: .warn)
+            }
+        case .dokumenteNachGewerk:
+            M10Frame(screen: screen) {
+                backBar("Dokumente")
+                M10Title(text: "Nach Gewerk", sub: "26 Dokumente in 11 Gewerken")
+                ForEach(M10Copy.byTrade, id: \.0) { group in
+                    VStack(alignment: .leading, spacing: 8) {
+                        HStack(alignment: .firstTextBaseline) {
+                            SectionHeader(group.0, style: .caps(inset: 14))
+                            Spacer(minLength: 0)
+                            Text("Alle \(group.1)").interText(13, .regular).foregroundStyle(Tokens.accent.color).padding(.trailing, 4)
+                        }
+                        M10Section(rows: group.2.map { M10Row(label: $0.0, sub: $0.1, icon: .document) })
+                    }
+                }
+            }
+        case .gewerkMenue:
+            ZStack(alignment: .bottom) {
+                Color.clear
+                Tokens.scrim.color.ignoresSafeArea()
+                VStack(spacing: 8) {
+                    VStack(spacing: 0) {
+                        Text("Estrich · Estrichbau Wagner").interText(13, .regular).foregroundStyle(Tokens.muted.color)
+                            .frame(maxWidth: .infinity).padding(.vertical, 14)
+                        menuButton("Termine bearbeiten", Tokens.accent, .termineBearbeiten)
+                        menuButton("Firma hinzufügen", Tokens.accent, .firmaHinzufuegen)
+                        menuButton("Gewerk löschen", Tokens.danger, nil)
+                    }
+                    .background(Tokens.surface.color, in: RoundedRectangle(cornerRadius: 14))
+                    Button(action: back) {
+                        Text("Abbrechen").interText(20, .semibold).foregroundStyle(Tokens.accent.color)
+                            .frame(maxWidth: .infinity, minHeight: 57)
+                            .background(Tokens.surface.color, in: RoundedRectangle(cornerRadius: 14))
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("trade.menu.cancel")
+                }
+                .padding(EdgeInsets(top: 0, leading: 8, bottom: 34, trailing: 8))
+            }
+            .ignoresSafeArea()
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier(screen.identifier)
+        case .termineBearbeiten:
+            M10Frame(screen: screen) {
+                modal("Abbrechen", "Termine · Estrich", "Sichern")
+                M10Field(label: "Beginn", value: "Mo, 11.01.2027")
+                M10Field(label: "Ende", value: "Fr, 22.01.2027")
+                M10Field(label: "Abnahme", value: "Mo, 25.01.2027")
+                M10Section(rows: [M10Row(label: "Im Zeitplan anzeigen", toggle: true), M10Row(label: "Erinnerung vor der Abnahme", toggle: true)])
+                M10Note(text: "Belegreife frühestens 28 Tage nach Einbau (Zementestrich). Der Zeitplan verschiebt Fliesen und Maler mit.", tone: .warn)
+            }
+        case .firmaHinzufuegen:
+            M10Frame(screen: screen) {
+                modal("Abbrechen", "Firma hinzufügen", "Sichern")
+                M10Field(label: "Firma", value: "Estrichbau Wagner GmbH")
+                M10Field(label: "Ansprechpartner", value: "Thomas Wagner")
+                M10Field(label: "E-Mail", value: "angebote@wagner-estrich.example")
+                M10Field(label: "Telefon", value: "+49 30 1234567")
+                M10Segments(label: "Gewerk", options: ["Estrich", "Fliesen", "Maler"], selected: 0)
+                M10Note(text: "Mit E-Mail-Adresse kann Baupilot Erinnerungen und Auftragsmitteilungen an die Firma senden.", icon: .mail)
+            }
+        case .leerzustand:
+            M10Frame(screen: screen) {
+                VStack(spacing: 14) {
+                    Icon(.house, size: 48, color: Tokens.aFg.color)
+                        .frame(width: 96, height: 96)
+                        .background(Tokens.aSoft.color, in: RoundedRectangle(cornerRadius: 28))
+                    Text("Noch kein Bauvorhaben").interText(26, .bold, tracking: -0.4)
+                    Text("Legen Sie Ihr Bauvorhaben an oder öffnen Sie den Link aus einer Einladung per E-Mail.")
+                        .interText(16, .regular, lineHeight: .factor(1.45), lines: .greedy)
+                        .foregroundStyle(Tokens.muted.color)
+                        .multilineTextAlignment(.center)
+                }
+                .frame(maxWidth: .infinity)
+                .padding(EdgeInsets(top: 120, leading: 12, bottom: 0, trailing: 12))
+            } bottom: {
+                M10Bar(
+                    label: "Bauvorhaben anlegen", secondary: "Abmelden",
+                    action: { onAction(.open(.projektAnlegen)) }, secondaryAction: { onAction(.signOut) })
+            }
+        }
+    }
+
+    private func menuButton(_ label: String, _ color: ColorToken, _ target: M10Screen?) -> some View {
+        VStack(spacing: 0) {
+            Rectangle().fill(Tokens.border.color).frame(height: 1)
+            Button { if let target { onAction(.open(target)) } } label: {
+                Text(label).interText(20, .regular).foregroundStyle(color.color).frame(maxWidth: .infinity, minHeight: 57)
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("trade.menu.\(target?.rawValue ?? "delete")")
+        }
+    }
+}
+
+/// Texts of the M10 lists, verbatim from the prototypes.
+enum M10Copy {
+    static let templates = [
+        ("Flügel schließt nicht dicht", "Fenster & Türen · Fensterflügel liegt nicht umlaufend an der Dichtung an; Zugluft spürbar."),
+        ("Riss im Putz", "Rohbau · Haarriss > 0,2 mm im Innenputz, Länge ca. 40 cm, über Fenstersturz."),
+        ("Hohlstelle Fliese", "Fliesen · Fliese klingt beim Abklopfen hohl; Haftung prüfen, ggf. neu verlegen."),
+        ("Steckdose ohne Funktion", "Elektro · Steckdose führt keine Spannung; Anschluss und Sicherung prüfen."),
+        ("Gefälle zu gering", "Sanitär · Gefälle der Grundleitung unter 1 % (DIN EN 12056); Nachbesserung erforderlich."),
+        ("Farbunterschied an der Wand", "Maler · Ansatz im Streiflicht sichtbar; Fläche gleichmäßig nachstreichen."),
+    ]
+    static let resolved = [
+        ("Kratzer am Fensterrahmen", "F3 · Kind · Fensterbau Weber", "behoben 14.12."),
+        ("Silikonfuge offen", "Bad OG · Sanitär Becker", "behoben 11.12."),
+        ("Abdeckung fehlt", "Küche · Elektro Schmitt", "behoben 09.12."),
+        ("Putzabplatzung", "Treppenhaus · Rohbau Kraft", "behoben 02.12."),
+        ("Dachfenster undicht", "Dach · Dachdeckerei Ost", "behoben 27.11."),
+        ("Schwelle zu hoch", "Terrassentür · Fensterbau Weber", "behoben 20.11."),
+    ]
+    static let guide = [
+        ("Sichtprüfung Rahmen und Glas", "Kratzer, Glasbruch, Etikett mit Ug-Wert. Quelle: DIN 18355"),
+        ("Beschläge und Drehstellung", "Flügel bleibt in jeder Stellung stehen, schließt leichtgängig."),
+        ("Dichtung umlaufend", "Papierstreifen klemmt überall gleich fest. Quelle: VOB/C ATV DIN 18355"),
+        ("Anschluss innen und außen", "Fugen geschlossen, Anschlussband sichtbar überlappt (RAL-Montage)."),
+        ("Öffnungsbegrenzer und Griff", "Griff fest, Kippstellung rastet ein."),
+        ("Foto und Ergebnis", "Ein Foto je Element; Mängel mit Frist erfassen."),
+    ]
+    static let byTrade: [(String, String, [(String, String)])] = [
+        ("Estrich", "3", [("Angebot Estrichbau Wagner", "Angebot · 10.12."), ("Angebot Fließestrich Hahn", "Angebot · 14.12.")]),
+        ("Fenster & Türen", "4", [("2. Abschlagsrechnung", "Rechnung · 08.12. · offen"), ("Werkvertrag Fensterbau Weber", "Vertrag · 03.09.")]),
+        ("Elektro", "2", [("Werkvertrag Elektro Schmitt", "Vertrag · 01.12.")]),
+    ]
+}

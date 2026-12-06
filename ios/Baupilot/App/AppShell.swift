@@ -79,9 +79,9 @@ struct AppShell: View {
         case .schedule:
             ScheduleScreen(model: data.schedule, onAction: handle)
         case .profile:
-            ProfileScreen(model: data.profile, toggles: $profileToggles, onAction: handle)
+            ProfileScreen(model: data.profile, toggles: $profileToggles, onAction: handle, onM10: openM10)
         case .documents:
-            DocumentsScreen(model: data.documents, filter: $documentsFilter, onAction: handle, live: actions.live)
+            DocumentsScreen(model: data.documents, filter: $documentsFilter, onAction: handle, live: actions.live, onM10: openM10)
         case .inspections:
             inspectionsRoot
                 .accessibilityElement(children: .contain)
@@ -94,9 +94,9 @@ struct AppShell: View {
     private var inspectionsRoot: some View {
         switch navigation.inspectionsView {
         case .trades:
-            InspectionsScreen(model: data.inspections, onAction: handle)
+            InspectionsScreen(model: data.inspections, onAction: handle, onM10: openM10)
         case .defects:
-            DefectsScreen(model: data.defectsBoard, onAction: handle, live: actions.live)
+            DefectsScreen(model: data.defectsBoard, onAction: handle, live: actions.live, onM10: openM10)
         }
     }
 
@@ -111,7 +111,7 @@ struct AppShell: View {
                 model: data.notifications, backLabel: backLabel, onBack: onBack, onAction: handle, live: actions.live)
         case let .trade(id):
             if let model = data.trades[id] {
-                GewerkScreen(model: model, backLabel: backLabel, onBack: onBack, onAction: handle)
+                GewerkScreen(model: model, backLabel: backLabel, onBack: onBack, onAction: handle, onM10: openM10)
             } else {
                 PlaceholderScreen(title: data.routeTitles.title(route), presentation: fallback)
                     .accessibilityIdentifier("screen.trade.\(id)")
@@ -213,6 +213,8 @@ struct AppShell: View {
                 PlaceholderScreen(title: data.routeTitles.title(route), presentation: fallback)
                     .accessibilityIdentifier("screen.inspection.\(tradeId).room.\(roomId)")
             }
+        case let .m10(screen):
+            m10Destination(screen, backLabel: backLabel)
         case let .pdf(source, id):
             let title = data.routeTitles.title(route)
             PdfScreen(
@@ -239,7 +241,7 @@ struct AppShell: View {
         fallback: PlaceholderScreen.Presentation
     ) -> some View {
         if let model = data.inspectionElements[tradeId] {
-            ElementsScreen(model: model, backLabel: backLabel, onBack: onBack, onAction: handle)
+            ElementsScreen(model: model, backLabel: backLabel, onBack: onBack, onAction: handle, onM10: openM10)
         } else if let model = data.tradeProtocols[tradeId], let screen = protocolScreen(
             model, backLabel: backLabel, onBack: onBack) {
             screen
@@ -300,6 +302,35 @@ struct AppShell: View {
         case .openScheduleTab: navigation.go(.tab(.schedule))
         case let .openTrade(id): navigation.open(.trade(id: id))
         case .openDocumentsTab: navigation.go(.tab(.documents))
+        }
+    }
+
+    /// M10: a new screen above the current one.
+    private func openM10(_ screen: M10Screen) {
+        navigation.open(.m10(screen))
+    }
+
+    /// M10 screens; the trade menu replaces itself with the form it opens, so „Zurück“ returns to the Gewerk.
+    @ViewBuilder
+    private func m10Destination(_ screen: M10Screen, backLabel: String) -> some View {
+        let view = M10ScreenView(screen: screen) { action in
+            switch action {
+            case .back:
+                navigation.pop()
+            case let .open(target):
+                if screen == .gewerkMenue { navigation.pop() }
+                navigation.open(.m10(target))
+            case .signOut:
+                handle(ProfileAction.signOut)
+            }
+        }
+        if screen == .gewerkMenue, let model = data.trades["screed"] {
+            ZStack {
+                GewerkScreen(model: model, backLabel: backLabel, onBack: { navigation.pop() }, onAction: handle)
+                view
+            }
+        } else {
+            view
         }
     }
 

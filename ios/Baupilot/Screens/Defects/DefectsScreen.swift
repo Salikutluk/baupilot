@@ -14,13 +14,15 @@ struct DefectsScreen: View {
     let onAction: (DefectsAction) -> Void
     /// M9: the late card's buttons act only with live actions.
     var live = false
+    /// M10 N5/N6: „Vorlagen“ and „Behobene Mängel“.
+    var onM10: ((M10Screen) -> Void)?
 
     var body: some View {
         ScreenScaffold(kind: .tabRoot) {
             // A content container of its own: on the scaffold the identifier would merge with `screen.inspections`.
             VStack(alignment: .leading, spacing: 14) {
                 LargeTitleHeader(
-                    title: model.title, trailing: .link(text: model.templatesLabel, action: nil),
+                    title: model.title, trailing: .link(text: model.templatesLabel, action: onM10.map { open in { open(.vorlagen) } }),
                     trailingIdentifier: "ph.AbnMaengel.vorlagen")
                 SegmentedControl(
                     segments: model.views, selection: 1, height: .regular,
@@ -36,7 +38,7 @@ struct DefectsScreen: View {
                 Card(style: .row, padding: EdgeInsets(top: 0, leading: 14, bottom: 0, trailing: 14)) {
                     CountLinkRow(
                         icon: .checkW26, iconColor: Tokens.ok.core, title: model.resolvedLabel,
-                        count: model.resolvedCount, action: nil)
+                        count: model.resolvedCount, action: onM10.map { open in { open(.behobeneMaengel) } })
                         .accessibilityIdentifier("ph.AbnMaengel.resolved")
                 }
             }

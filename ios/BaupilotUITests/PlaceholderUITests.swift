@@ -133,9 +133,8 @@ final class PlaceholderUITests: XCTestCase {
         // The profile card and the link rows of the groups "Bauvorhaben" (0) and "App" (2); the switches are real.
         assertNoAction(
             [
-                "ph.Profil.card",
-                "ph.Profil.row.0.0", "ph.Profil.row.0.1", "ph.Profil.row.0.2",
-                "ph.Profil.row.2.0", "ph.Profil.row.2.1", "ph.Profil.row.2.2",
+                // M10: the card, Projekt (0.0), Beteiligte (0.2) and Daten exportieren (2.1) open their pages (M10UITests).
+                "ph.Profil.row.0.1", "ph.Profil.row.2.0", "ph.Profil.row.2.2",
             ], screens: ["screen.profile"])
     }
 
@@ -144,7 +143,7 @@ final class PlaceholderUITests: XCTestCase {
         // Hint card, "Nach Gewerk", the add button and the rows without a viewer (offer Hahn, invoice, contract, plan).
         assertNoAction(
             [
-                "ph.Dokumente.hint", "ph.Dokumente.bytrade", "ph.Dokumente.add",
+                "ph.Dokumente.hint", "ph.Dokumente.add",
                 "documents.row.doc-offer-hahn", "documents.row.doc-invoice-windows-2",
                 "documents.row.doc-contract-electrical", "documents.row.doc-plan-floor-og",
             ], screens: ["screen.documents"])
@@ -152,13 +151,13 @@ final class PlaceholderUITests: XCTestCase {
 
     func testPlaceholdersAbnGewerkeNoAction() {
         launch("AbnGewerke")
-        // The Dachdecker row is covered by InspectionFlowUITests.testTradeRowsFollowFixtureRoutes.
-        assertNoAction("ph.AbnGewerke.vorlagen", screens: ["screen.inspections"])
+        // The Dachdecker row is covered by InspectionFlowUITests.testTradeRowsFollowFixtureRoutes; „Vorlagen“ opens the
+        // M10 templates (M10UITests).
+        XCTAssertTrue(element("screen.inspections").waitForExistence(timeout: 10))
     }
 
     func testPlaceholdersAbnMaengelNoAction() {
         launch("AbnMaengel")
-        assertNoAction(["ph.AbnMaengel.vorlagen", "ph.AbnMaengel.resolved"], screens: ["screen.inspections"])
         // The "Erinnern" / "Erledigt" pills of the open defect cards.
         assertNoAction(prefix: "ph.AbnMaengel.remind.", minimum: 1, screens: ["screen.inspections"])
         assertNoAction(prefix: "ph.AbnMaengel.resolve.", minimum: 1, screens: ["screen.inspections"])
@@ -171,7 +170,7 @@ final class PlaceholderUITests: XCTestCase {
         // The Lorenz offer is covered by TradeFlowUITests.testOfferRowOpensDocument; the Hahn offer has no
         // action (m3 D5).
         assertNoAction(
-            ["trade.offer.offer-hahn", "ph.Gewerk.more", "ph.Gewerk.add"], screens: ["screen.trade.screed"])
+            ["trade.offer.offer-hahn", "ph.Gewerk.add"], screens: ["screen.trade.screed"])
     }
 
     func testPlaceholdersDokViewerNoAction() {
@@ -200,7 +199,7 @@ final class PlaceholderUITests: XCTestCase {
         // fixtures/baupilot.json: elements F1, F3, F7, F9 have route = null.
         assertNoAction(
             [
-                "ph.AbnElemente.guide", "ph.AbnElemente.more.0", "ph.AbnElemente.more.1",
+                "ph.AbnElemente.more.0", "ph.AbnElemente.more.1",
                 "inspection.element.F1", "inspection.element.F3", "inspection.element.F7",
                 "inspection.element.F9",
             ], screens: ["screen.inspection.windows"])

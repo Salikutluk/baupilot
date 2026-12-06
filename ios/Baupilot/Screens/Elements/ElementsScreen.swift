@@ -10,6 +10,8 @@ struct ElementsScreen: View {
     let backLabel: String
     let onBack: () -> Void
     let onAction: (ElementsAction) -> Void
+    /// M10 N7: „Anleitung“.
+    var onM10: ((M10Screen) -> Void)?
     @Environment(\.appActions) private var actions
     /// M9 W17: the floors whose "Alle n" is open.
     @State private var expanded: Set<Int> = []
@@ -41,7 +43,7 @@ struct ElementsScreen: View {
                         .interText(16, .semibold)
                         .foregroundStyle(Tokens.text.color)
                     Spacer(minLength: 0)
-                    InlineLink(model.guideLinkLabel, size: 14, action: nil, identifier: "ph.AbnElemente.guide")
+                    InlineLink(model.guideLinkLabel, size: 14, action: onM10.map { open in { open(.anleitung) } }, identifier: "ph.AbnElemente.guide")
                 }
                 SegmentedProgress(
                     segments: model.progress.map(segmentColor), height: 8, accessibilityLabel: model.counter)
