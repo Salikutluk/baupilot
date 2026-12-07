@@ -83,6 +83,16 @@ final class M10UITests: XCTestCase {
         expectScreen("screen.m10.konto")
     }
 
+    /// I-P2: „Alle“ at Benachrichtigungen and „Hilfe“ beside the title open their pages.
+    func testProfileAllAndHelpOpenTheirPages() {
+        launchProbe(screen: "Profil")
+        tap("profile.notifications.all")
+        expectScreen("screen.m10.benachrichtigungen")
+        tap("nav.back")
+        tap("profile.help")
+        expectScreen("screen.m10.hilfe")
+    }
+
     func testProfileRowsOpenProjectsInviteAndExport() {
         launchProbe(screen: "Profil")
         tap("ph.Profil.row.0.0")

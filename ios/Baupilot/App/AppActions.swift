@@ -69,7 +69,21 @@ protocol AppActions: Sendable {
     /// M10 N9 „Gewerk löschen“ in the trade's action sheet; `true` once deleted (the shell leaves the trade).
     func deleteTrade(_ tradeId: String) async -> Bool
     /// M10 N9 „Sichern“ in „Firma hinzufügen“; `true` when stored.
-    func addFirm(name: String, email: String, phone: String) async -> Bool
+    func addFirm(name: String, email: String, phone: String, contact: String, tradeId: String) async -> Bool
+    /// M10 „Termine“ (decision 2): the trade's dates as TT.MM.JJJJ texts and its two switches; `nil` without the trade.
+    func loadTradeDates(_ tradeId: String) async -> (dates: [String], schedule: Bool, remind: Bool)?
+    /// M10 „Termine“ → „Sichern“: TT.MM.JJJJ (empty clears a date); `true` when stored (the form then closes).
+    func saveTradeDates(_ tradeId: String, dates: [String], schedule: Bool, remind: Bool) async -> Bool
+    /// M10 „Vorlagen“: the project's own templates (title, text), oldest first.
+    func loadTemplates() async -> [(String, String)]
+    /// M10 „Vorlage anlegen“; `true` when stored.
+    func addTemplate(title: String, text: String) async -> Bool
+    /// M10 „Konto löschen“ after the confirmation; `true` once the account is gone and the device signed out.
+    func deleteAccount() async -> Bool
+    /// M10 „Foto ändern“: JPEG or PNG bytes from the photo picker.
+    func changePhoto(_ bytes: Data) async
+    /// M10 „ZIP erstellen und teilen“.
+    func exportProject() async
     /// M10 N6: the defects resolved in the app (title, meta, „behoben dd.MM.“) and the total resolved count.
     func loadResolved() async -> (rows: [(String, String, String)], total: Int)?
     /// M10 A-P3: stores „system“, „light“ or „dark“.
@@ -103,7 +117,14 @@ extension AppActions {
     func acceptInvitation(_ invitation: Invitation) async -> Bool { false }
     func saveProfile(firstName: String, lastName: String, phone: String) async -> Bool { false }
     func deleteTrade(_ tradeId: String) async -> Bool { false }
-    func addFirm(name: String, email: String, phone: String) async -> Bool { false }
+    func addFirm(name: String, email: String, phone: String, contact: String, tradeId: String) async -> Bool { false }
+    func loadTradeDates(_ tradeId: String) async -> (dates: [String], schedule: Bool, remind: Bool)? { nil }
+    func saveTradeDates(_ tradeId: String, dates: [String], schedule: Bool, remind: Bool) async -> Bool { false }
+    func loadTemplates() async -> [(String, String)] { [] }
+    func addTemplate(title: String, text: String) async -> Bool { false }
+    func deleteAccount() async -> Bool { false }
+    func changePhoto(_ bytes: Data) async {}
+    func exportProject() async {}
     func loadResolved() async -> (rows: [(String, String, String)], total: Int)? { nil }
     func setAppearance(_ value: String) async {}
     func changePassword(old: String, new: String) async {}

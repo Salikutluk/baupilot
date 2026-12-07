@@ -73,3 +73,37 @@ Wie Android M10A-D31…D34.
 | I-D13 | Behobene Mängel: live zuerst die in der App behobenen Mängel (neueste zuerst, „behoben dd.MM.“), dann so viele Prototyp-Zeilen, wie das Fixture frühere zählt; Untertitel mit Anzahl. | M10A-D32. |
 | I-D14 | Profil → „Darstellung“ fragt per Systemauswahl System/Hell/Dunkel (`confirmationDialog`); gespeichert auf dem Gerät (`appearance`), angewendet mit `preferredColorScheme` im `RootView`; die Zeile nennt „Hell“ oder „Dunkel“. | M10A-D33. |
 | I-D15 | Konto → „Passwort ändern“: Systemhinweis mit zwei verdeckten Feldern (aktuelles, neues Passwort ≥ 8 Zeichen), `PATCH /account/password`; Ergebnis als Hinweis. | M10A-D34. |
+
+## PR · Daten aus dem M10-Schema (iOS; Entscheidungen des Nutzers vom 06.12.2026)
+
+Wie Android M10A-D35…D41.
+
+| # | Entscheidung | Begründung |
+|---|---|---|
+| I-D16 | Gewerk-Menü → „Termine bearbeiten“: Beginn, Ende, Abnahme als TT.MM.JJJJ, vorbefüllt aus dem Gewerk, gespeichert als ISO-Datum in `trades` samt beiden Schaltern; leer löscht, ungültig wird abgelehnt. | M10A-D35. |
+| I-D17 | „Firma hinzufügen“ speichert Ansprechpartner und das Gewerk der Segmente (Estrich/Fliesen/Maler → `screed`/`tiles`/`painting`). | M10A-D36. |
+| I-D18 | „Vorlagen“: eigene Vorlagen (`templates`) vor den mitgelieferten; „+“ fragt Titel und Text in einem Systemhinweis. | M10A-D37. |
+| I-D19 | Konto → „Konto löschen“: Systemrückfrage, dann Funktion `account`, danach Abmelden mit Löschen aller lokalen Daten; ohne Backend ein Hinweis. | M10A-D38. |
+| I-D20 | Mit Backend kein Demo-Bauvorhaben (auch nicht nach dem Abmelden); ohne Bauvorhaben zeigt die angemeldete App den Leerzustand, „Bauvorhaben anlegen“ öffnet das Formular, „Abmelden“ meldet ab. Demo, Probe und Builds ohne Backend behalten das Fixture. | M10A-D39. |
+| I-D21 | „Foto ändern“ öffnet die Systemfotoauswahl; das Bild geht als JPEG (höchstens 1024 px) erst auf das Gerät (Profil und Profil bearbeiten zeigen es statt der Initialen), dann unter der Nutzer-ID in `avatars`. Hochladen gescheitert: lokal behalten, Hinweis. Abmelden löscht es. | M10A-D40. |
+| I-D22 | „ZIP erstellen und teilen“: `daten/<Tabelle>.json`, `maengel.csv`, `fotos/`, `dokumente/`, `protokolle/`; das ZIP erzeugt das System (`NSFileCoordinator`, `.forUploading`), dann das Teilen-Menü. | M10A-D41. |
+
+### Verifikation (gezielt)
+
+| Befehl | Ergebnis |
+|---|---|
+| `xcodebuild test … -only-testing:BaupilotTests/{M10DataTests,M10WritesTests,M10OpenPointsTests,CaptureRepositoryTests,ProjectsTests}` (iPhone 16e) | `TEST SUCCEEDED`: 62 Tests, 0 Fehler; neu `M10DataTests` (8) |
+
+## I-P2 Einstiege Benachrichtigungen und Hilfe (Entscheidung 5, Variante A)
+
+| # | Entscheidung | Begründung |
+|---|---|---|
+| I-D23 | iOS-Profil: die Gruppe „Benachrichtigungen“ bekommt rechts den Link „Alle“ (13 pt, öffnet Benachrichtigungen), neben dem Titel „Profil“ steht der Link „Hilfe“ (15 pt, öffnet Hilfe). Beide haben 44-pt-Tippbereiche ohne die Zeilen zu erhöhen (`margin: -14px 0` bzw. `-12px 0` im Prototyp). Prototyp `IosProfil.dc.html` und Fixture (`link` der Gruppe) angepasst; `design-v1.sha256` und Icon-Quellen nachgeführt. | Entscheidung des Nutzers vom 06.12.2026 („5. Yes“), Variante A wie Android M10A-D29 (Koordinator). |
+| I-D24 | Die Vorlagen `design/reference/ios/Profil_light.png` und `Profil_dark.png` bleiben unverändert. Messung: App vorher gegen nachher 0,092 % Pixel (hell und dunkel, nur die beiden Links); Übereinstimmung mit der Vorlage vorher 98,41/98,33 %, nachher 98,32/98,24 % (der lokale Profil-Snapshot gehört zu den 68 bekannten roten, unverändert). | Wie M10A-D30 („keep the old Profil reference“). |
+
+- ~~**I-P2**~~ – erledigt (I-D23).
+
+| Befehl | Ergebnis |
+|---|---|
+| `xcodebuild test … -only-testing:BaupilotUITests/M10UITests/{testProfileAllAndHelpOpenTheirPages,testProfileRowsOpenProjectsInviteAndExport,testProfileCardOpensEditAndTheNoteOpensAccount}` | 3/3 |
+| `cd scripts && node --test test/` | 151/151 |

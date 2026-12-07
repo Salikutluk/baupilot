@@ -55,6 +55,10 @@ protocol ProjectServicing: Sendable {
     /// Accepts the invitation (this also signs in as the invited user) and joins the role team of the project role.
     func accept(_ invitation: Invitation) async throws
     func members(projectId: String) async throws -> [ProjectMember]
+    /// M10 „Konto löschen“ (Function `account`, S1-D11): deletes the caller's account on the server.
+    func deleteAccount() async throws
+    /// M10 „Foto ändern“ (S1-D10): replaces the caller's file in the bucket `avatars` (id = user id).
+    func uploadAvatar(_ bytes: Data, mime: String) async throws
 }
 
 /// Without a backend every call is refused.
@@ -63,6 +67,8 @@ struct NoProjectService: ProjectServicing {
     func invite(projectId: String, email: String, role: ProjectRole, url: String) async throws { throw RemoteError.permanent("no backend") }
     func accept(_ invitation: Invitation) async throws { throw RemoteError.permanent("no backend") }
     func members(projectId: String) async throws -> [ProjectMember] { throw RemoteError.permanent("no backend") }
+    func deleteAccount() async throws { throw RemoteError.permanent("no backend") }
+    func uploadAvatar(_ bytes: Data, mime: String) async throws { throw RemoteError.permanent("no backend") }
 }
 
 final class ProjectService: ProjectServicing {
@@ -115,10 +121,38 @@ final class ProjectService: ProjectServicing {
         }
     }
 
-    private func execute(_ body: [String: WireJSON]) async throws {
+    func deleteAccount() async throws {
+        try await execute(["action": .string("delete")], function: "account")
+    }
+
+    func uploadAvatar(_ bytes: Data, mime: String) async throws {
+        guard case let .string(userId)? = try await http.currentUser()["$id"] else { throw RemoteError.permanent("Account has no id") }
+        let path = "/storage/buckets/avatars/files"
+        do {
+            _ = try await http.send("DELETE", "\(path)/\(AppwriteHTTP.segment(userId))")
+        } catch RemoteError.notFound {
+            // No earlier photo.
+        }
+        let boundary = "baupilot-\(UUID().uuidString)"
+        var body = Data()
+        func field(_ name: String, _ value: String) {
+            body.append(Data("--\(boundary)\r\nContent-Disposition: form-data; name=\"\(name)\"\r\n\r\n\(value)\r\n".utf8))
+        }
+        field("fileId", userId)
+        for permission in ["read(\"users\")", "update(\"user:\(userId)\")", "delete(\"user:\(userId)\")"] {
+            field("permissions[]", permission)
+        }
+        let name = mime == "image/png" ? "avatar.png" : "avatar.jpg"
+        body.append(Data("--\(boundary)\r\nContent-Disposition: form-data; name=\"file\"; filename=\"\(name)\"\r\nContent-Type: \(mime)\r\n\r\n".utf8))
+        body.append(bytes)
+        body.append(Data("\r\n--\(boundary)--\r\n".utf8))
+        _ = try await http.send("POST", path, rawBody: body, headers: ["Content-Type": "multipart/form-data; boundary=\(boundary)"])
+    }
+
+    private func execute(_ body: [String: WireJSON], function: String = ProjectService.function) async throws {
         guard let text = String(data: WireJSON.object(body).data(), encoding: .utf8) else { throw RemoteError.permanent("body") }
         let execution = try await http.sendObject(
-            "POST", "/functions/\(AppwriteHTTP.segment(Self.function))/executions",
+            "POST", "/functions/\(AppwriteHTTP.segment(function))/executions",
             json: .object(["body": .string(text), "async": .bool(false), "path": .string("/"), "method": .string("POST")]))
         guard case let .int(status)? = execution["responseStatusCode"] else { throw RemoteError.permanent("no status") }
         if status != 200 { throw RemoteError.classify(status: Int(status), type: nil, message: "projects: \(status)") }

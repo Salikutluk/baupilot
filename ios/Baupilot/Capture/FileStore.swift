@@ -74,10 +74,26 @@ struct FileStore {
         return (digest, Int64(data.count))
     }
 
-    /// M9 S3: every project's files (photos, documents, protocols).
+    /// M9 S3: every project's files (photos, documents, protocols), the profile photo and exports.
     func deleteAll() {
         try? FileManager.default.removeItem(at: projectsDir)
+        try? FileManager.default.removeItem(at: avatarURL)
+        try? FileManager.default.removeItem(at: exportsDir)
     }
+
+    /// M10 „Foto ändern“: the user's profile photo (JPEG or PNG), outside every project.
+    var avatarURL: URL { root.appendingPathComponent("avatar", isDirectory: false) }
+
+    /// M10 „Daten exportieren“: an empty folder for the next export; earlier exports are removed first.
+    func freshExportsDir() throws -> URL {
+        try? FileManager.default.removeItem(at: exportsDir)
+        try FileManager.default.createDirectory(at: exportsDir, withIntermediateDirectories: true)
+        return exportsDir
+    }
+
+    private var exportsDir: URL { root.appendingPathComponent("exports", isDirectory: true) }
+
+    func projectDir(_ pid: String) -> URL { projectsDir.appendingPathComponent(pid, isDirectory: true) }
 
     func deleteProject(_ pid: String) {
         guard Self.isValidSegment(pid) else { return }

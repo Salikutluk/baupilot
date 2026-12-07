@@ -61,6 +61,8 @@ struct ProfilScreenText: Decodable, Sendable, Equatable {
 
     struct Group: Decodable, Sendable, Equatable {
         let title: String
+        /// M10 I-P2: „Alle“ at Benachrichtigungen.
+        var link: String?
         let rows: [Row]
     }
 

@@ -176,8 +176,11 @@ final class AppServices {
             log.error("The local store could not be opened: \(String(describing: error), privacy: .public)")
             return nil
         }
+        // M10 (decision 3, 06.12.2026): with a backend no demo project is seeded; without a project the app shows the
+        // empty state. Demo, probe and the UI tests' builds without a backend keep the fixture project.
+        let seedsDemo = config.projectId == nil || isProbe
         do {
-            try await store.seedIfNeeded(fixture: fixture)
+            if seedsDemo { try await store.seedIfNeeded(fixture: fixture) }
         } catch {
             log.error("Seeding the store failed: \(String(describing: error), privacy: .public)")
         }
@@ -190,7 +193,7 @@ final class AppServices {
         } else {
             clock = { Date() }
         }
-        let repository = LocalRepository(store: store, fixture: fixture, clock: clock)
+        let repository = LocalRepository(store: store, fixture: fixture, clock: clock, avatarURL: files.avatarURL)
         let stamps = await stampClock(store)
         let configured = config.projectId != nil && !isProbe
         let urlSession = AppwriteHTTP.makeSession()
@@ -256,7 +259,7 @@ final class AppServices {
         if inMemory { rootActions.scheduleReminder = { _, _, _ in } }
         rootActions.outboxCount = { (try? await store.outbox().count) ?? 0 }
         rootActions.wipe = {
-            try await store.wipe(fixture: fixture)
+            try await store.wipe(fixture: seedsDemo ? fixture : nil)
             files.deleteAll()
         }
 
@@ -358,7 +361,7 @@ final class AppServices {
         let version = await store?.dataVersion()
         if let repository {
             do {
-                let data = try await AppData.load(from: repository)
+                let data = try await liveData(repository)
                 return shown(data, version: version, fallback: false)
             } catch {
                 Self.log.error("The first load failed: \(String(describing: error), privacy: .public)")
@@ -380,12 +383,22 @@ final class AppServices {
         let version = await store.dataVersion()
         guard version != loadedVersion else { return nil }
         do {
-            let data = try await AppData.load(from: repository)
+            let data = try await liveData(repository)
             return shown(data, version: version, fallback: false)
         } catch {
             Self.log.warning("The reload failed, keeping the shown data: \(String(describing: error), privacy: .public)")
             return nil
         }
+    }
+
+    /// M10 A-P10: without a project the fixture fills the screens behind the empty state (`AppData.noProject`).
+    private func liveData(_ repository: BackendRepository) async throws -> AppData {
+        if let store, try await store.activeProjectId() == nil {
+            var data = try await AppData.load(from: MockRepository(data: fallbackFixture))
+            data.noProject = true
+            return data
+        }
+        return try await AppData.load(from: repository)
     }
 
     private func shown(_ data: AppData, version: Int64?, fallback: Bool) -> AppData {

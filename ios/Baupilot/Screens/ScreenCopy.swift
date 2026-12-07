@@ -69,6 +69,8 @@ enum ScreenCopy {
     enum Profil {
         // IosProfil.dc.html:19
         static let title = "Profil"
+        /// M10 I-P2: the link next to the title (IosProfil.dc.html:21), opens Hilfe.
+        static let help = "Hilfe"
         // IosProfil.dc.html:25 (separator between e-mail and role)
         /// M10 A-P3: the appearance row and its choice.
         static let appearance = "Darstellung"

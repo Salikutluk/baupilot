@@ -104,6 +104,8 @@ struct ProfileModel: Sendable {
     struct Group: Sendable {
         let title: String
         let rows: [Row]
+        /// M10 I-P2: the header link („Alle“ at Benachrichtigungen).
+        var link: String?
     }
 
     let initials: String
@@ -113,6 +115,9 @@ struct ProfileModel: Sendable {
     let tabs: [AppTabItem]
     /// M10 N4: the saved phone; the prototype's sample until the user saves one.
     var phone = "+49 170 1234567"
+    /// M10 „Foto ändern“: the profile photo and its modification date (a new photo is a new model); none shows the initials.
+    var photo: URL?
+    var photoStamp: Date?
 }
 
 enum DocumentKind: String, Sendable, Equatable { case offer, contract, invoice, plan }
@@ -336,6 +341,8 @@ struct AppData: Sendable {
     let paintChecks: [AppRoute: PaintCheckModel]
     /// M10 A-P3: „light“, „dark“ or „system“; `RootView` applies it to every screen.
     var appearance = "system"
+    /// M10 A-P10: the device has no project; the logged-in app shows the empty state (the rest is the fixture).
+    var noProject = false
 
     /// Fixed iOS content width of the schedule chart (not measured).
     private static let chartWidth: CGFloat = 350
@@ -392,6 +399,7 @@ struct AppData: Sendable {
         let preferences = await repo.preferences()
         let saved = await repo.savedProfile()
         let appearance = await repo.appearance()
+        let avatar = await repo.avatar()
         let toggleIndex = Counter()
         let unread = notificationGroups.reduce(0) { $0 + $1.items.filter(\.unread).count }
 
@@ -499,10 +507,13 @@ struct AppData: Sendable {
                             return ProfileModel.Row(
                                 label: $0.label, value: chosen ?? $0.value, isLink: $0.isLink,
                                 isToggle: $0.isToggle, checked: key.flatMap { preferences[$0] } ?? $0.checked, prefKey: key)
-                        })
+                        },
+                        link: group.link)
                 },
                 tabs: try tabItems(profilText.tabs, in: "Profil"),
-                phone: saved?.phone ?? "+49 170 1234567"),
+                phone: saved?.phone ?? "+49 170 1234567",
+                photo: avatar,
+                photoStamp: avatar.flatMap { try? $0.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate }),
             tradeNames: tradeNames,
             routeTitles: routeTitles,
             trades: try gewerkModels(

@@ -16,7 +16,10 @@ a{color:#C2410C}a:hover{color:#9A3412}
 </helmet>
 <div style="width: 390px; height: 844px; position: relative; box-sizing: border-box; background: {{t.bg}}; color: {{t.text}}; font-family: Inter, -apple-system, system-ui, sans-serif; overflow: hidden">
   <div style="padding: 58px 20px 100px; display: flex; flex-direction: column; gap: 18px">
-    <h1 style="margin: 0; font-size: 32px; font-weight: 700; letter-spacing: -0.6px">Profil</h1>
+    <div style="display: flex; justify-content: space-between; align-items: center">
+      <h1 style="margin: 0; font-size: 32px; font-weight: 700; letter-spacing: -0.6px">Profil</h1>
+      <a href="#" style="font-size: 15px; font-weight: 600; color: {{t.accent}}; text-decoration: none; min-height: 44px; margin: -12px 0; display: flex; align-items: center">Hilfe</a>
+    </div>
 
     <a href="#" style="background: {{t.surface}}; border-radius: 16px; padding: 12px 14px; display: flex; align-items: center; gap: 12px; text-decoration: none; color: {{t.text}}">
       <div style="width: 48px; height: 48px; border-radius: 24px; background: {{t.accent}}; color: {{t.onAccent}}; display: flex; align-items: center; justify-content: center; font-size: 17px; font-weight: 700">MM</div>
@@ -29,7 +32,7 @@ a{color:#C2410C}a:hover{color:#9A3412}
 
     <sc-for list="{{groups}}" as="grp" hint-placeholder-count="3">
       <section style="display: flex; flex-direction: column; gap: 8px">
-        <h2 style="margin: 0 0 0 14px; font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.4px; color: {{t.muted}}">{{grp.title}}</h2>
+        <div style="display: flex; justify-content: space-between; align-items: center; margin: 0 14px"><h2 style="margin: 0; font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.4px; color: {{t.muted}}">{{grp.title}}</h2><sc-if value="{{grp.link}}" hint-placeholder-val="{{ false }}"><a href="#" style="font-size: 13px; font-weight: 600; color: {{t.accent}}; text-decoration: none; min-height: 44px; display: flex; align-items: center; margin: -14px 0">{{grp.link}}</a></sc-if></div>
         <div style="background: {{t.surface}}; border-radius: 16px; overflow: hidden">
           <sc-for list="{{grp.rows}}" as="r" hint-placeholder-count="3">
             <div style="display: flex; align-items: center; gap: 12px; min-height: 46px; padding: 0 14px; border-top: {{r.divider}}">
@@ -76,7 +79,7 @@ class Component extends DCLogic {
       t,
       groups: [
         { title: 'Bauvorhaben', rows: rows([link('Projekt', 'Musterweg 12'), link('Baubeginn', 'März 2026'), link('Beteiligte', '4 Kontakte')]) },
-        { title: 'Benachrichtigungen', rows: rows([tog('Fristen & Termine', true), tog('Neue Dokumente', true), tog('Wochenrückblick', false)]) },
+        { title: 'Benachrichtigungen', link: 'Alle', rows: rows([tog('Fristen & Termine', true), tog('Neue Dokumente', true), tog('Wochenrückblick', false)]) },
         { title: 'App', rows: rows([link('Darstellung', 'System'), link('Daten exportieren', ''), link('Abmelden', '', t.danger)]) }
       ],
       tabs: [

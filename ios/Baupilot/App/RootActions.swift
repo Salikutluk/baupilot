@@ -592,7 +592,7 @@ final class RootActions: AppActions {
         return true
     }
 
-    func addFirm(name: String, email: String, phone: String) async -> Bool {
+    func addFirm(name: String, email: String, phone: String, contact: String, tradeId: String) async -> Bool {
         guard let projectStore else { return false }
         let firm = name.trimmingCharacters(in: .whitespacesAndNewlines)
         let address = email.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -606,7 +606,8 @@ final class RootActions: AppActions {
         }
         do {
             try await projectStore.addFirm(
-                projectId: project().id, name: firm, email: address, phone: phone.trimmingCharacters(in: .whitespacesAndNewlines))
+                projectId: project().id, name: firm, email: address, phone: phone.trimmingCharacters(in: .whitespacesAndNewlines),
+                contact: contact.trimmingCharacters(in: .whitespacesAndNewlines), tradeId: tradeId)
         } catch {
             alert = .saveFailed
             return false
@@ -614,6 +615,156 @@ final class RootActions: AppActions {
         await sync.requestSync()
         alert = .firmSaved
         return true
+    }
+
+    // MARK: - M10 data (decision 2, 6)
+
+    private static let germanDay: DateFormatter = {
+        let format = DateFormatter()
+        format.locale = Locale(identifier: "de_DE")
+        format.calendar = Calendar(identifier: .gregorian)
+        format.timeZone = TimeZone(identifier: "UTC")
+        format.dateFormat = "dd.MM.yyyy"
+        format.isLenient = false
+        return format
+    }()
+
+    private static let isoDay: DateFormatter = {
+        let format = DateFormatter()
+        format.locale = Locale(identifier: "en_US_POSIX")
+        format.calendar = Calendar(identifier: .gregorian)
+        format.timeZone = TimeZone(identifier: "UTC")
+        format.dateFormat = "yyyy-MM-dd"
+        return format
+    }()
+
+    /// „11.01.2027“ → „2027-01-11“; `nil` for anything else (also „31.02.2027“: the round trip must match).
+    static func isoDate(_ text: String) -> String? {
+        guard text.wholeMatch(of: /\d{2}\.\d{2}\.\d{4}/) != nil, let date = germanDay.date(from: text),
+              germanDay.string(from: date) == text else { return nil }
+        return isoDay.string(from: date)
+    }
+
+    static func germanDate(_ iso: String) -> String? { isoDay.date(from: iso).map(germanDay.string(from:)) }
+
+    func loadTradeDates(_ tradeId: String) async -> (dates: [String], schedule: Bool, remind: Bool)? {
+        guard let projectStore, let dates = try? await projectStore.tradeDates(projectId: project().id, tradeId: tradeId) else {
+            return nil
+        }
+        let texts = [dates.start, dates.end, dates.acceptance].map { $0.flatMap(Self.germanDate) ?? "" }
+        return (texts, dates.showInSchedule, dates.remind)
+    }
+
+    func saveTradeDates(_ tradeId: String, dates: [String], schedule: Bool, remind: Bool) async -> Bool {
+        guard let projectStore else { return false }
+        let trimmed = dates.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+        let iso = trimmed.map { $0.isEmpty ? nil : Self.isoDate($0) }
+        guard trimmed.count == 3, zip(trimmed, iso).allSatisfy({ $0.isEmpty || $1 != nil }) else {
+            alert = .datesInvalid
+            return false
+        }
+        do {
+            let stored = try await projectStore.saveTradeDates(
+                projectId: project().id, tradeId: tradeId,
+                dates: TradeDates(start: iso[0], end: iso[1], acceptance: iso[2], showInSchedule: schedule, remind: remind))
+            guard stored else {
+                alert = .saveFailed
+                return false
+            }
+        } catch {
+            alert = .saveFailed
+            return false
+        }
+        await sync.requestSync()
+        alert = .datesSaved
+        return true
+    }
+
+    func loadTemplates() async -> [(String, String)] {
+        guard let projectStore, let own = try? await projectStore.templates(projectId: project().id) else { return [] }
+        return own.map { ($0.title, $0.text) }
+    }
+
+    func addTemplate(title: String, text: String) async -> Bool {
+        guard let projectStore else { return false }
+        let name = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        let body = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !name.isEmpty, !body.isEmpty else {
+            alert = .projectNameMissing
+            return false
+        }
+        do {
+            try await projectStore.addTemplate(projectId: project().id, title: name, text: body)
+        } catch {
+            alert = .saveFailed
+            return false
+        }
+        await sync.requestSync()
+        alert = .templateSaved
+        return true
+    }
+
+    /// The server deletes the account (and the projects the user manages alone); then the device is signed out and
+    /// wiped like a sign-out. Offline nothing happens but a hint.
+    func deleteAccount() async -> Bool {
+        do {
+            try await projects.deleteAccount()
+        } catch {
+            Self.log.warning("Account deletion failed: \(String(describing: error), privacy: .public)")
+            alert = .accountDeleteFailed
+            return false
+        }
+        return await logOut()
+    }
+
+    static let avatarMaxBytes = 5 * 1024 * 1024
+
+    /// JPEG or PNG by its first bytes; `nil` for anything else.
+    static func avatarMime(_ bytes: Data) -> String? {
+        if bytes.starts(with: [0xFF, 0xD8, 0xFF]) { return "image/jpeg" }
+        if bytes.starts(with: [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]) { return "image/png" }
+        return nil
+    }
+
+    /// Kept on the device first (the profile shows it at once), then uploaded under the user id. A failed upload keeps
+    /// the local photo with a hint.
+    func changePhoto(_ bytes: Data) async {
+        guard let mime = Self.avatarMime(bytes), bytes.count <= Self.avatarMaxBytes else {
+            alert = .photoInvalid
+            return
+        }
+        do {
+            try files.write(bytes, to: files.avatarURL)
+            try await projectStore?.touch()
+        } catch {
+            alert = .saveFailed
+            return
+        }
+        do {
+            try await projects.uploadAvatar(bytes, mime: mime)
+            alert = .photoSaved
+        } catch {
+            Self.log.warning("Avatar upload failed: \(String(describing: error), privacy: .public)")
+            alert = .photoUploadFailed
+        }
+    }
+
+    func exportProject() async {
+        guard let projectStore else { return }
+        do {
+            let projectId = try await project().id
+            let tables = try await projectStore.exportTables(projectId: projectId)
+            let files = files
+            let zip = try await Task.detached {
+                try ProjectExport.write(
+                    name: "baupilot-\(projectId)", tables: tables, projectDir: files.projectDir(projectId),
+                    into: files.freshExportsDir())
+            }.value
+            share(zip, "Daten exportieren")
+        } catch {
+            Self.log.warning("Export failed: \(String(describing: error), privacy: .public)")
+            alert = .exportFailed
+        }
     }
 
     func setAppearance(_ value: String) async {
