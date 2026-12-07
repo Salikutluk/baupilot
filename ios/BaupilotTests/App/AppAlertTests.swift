@@ -48,6 +48,10 @@ final class AppAlertTests: XCTestCase {
             (.photoInvalid, "Bitte ein JPG- oder PNG-Bild bis 5 MB wählen."),
             (.photoUploadFailed, "Das Foto ist auf diesem Gerät gesichert, aber noch nicht hochgeladen."),
             (.exportFailed, "Das ZIP konnte nicht erstellt werden."),
+            (.providerDisabled, "Diese Anmeldung ist noch nicht eingerichtet. Bitte mit E-Mail und Passwort anmelden oder ein Konto erstellen."),
+            (.registerPasswordShort, "Das Passwort braucht mindestens 8 Zeichen."),
+            (.emailTaken, "Zu dieser E-Mail gibt es schon ein Konto. Bitte anmelden."),
+            (.registrationInvalid, "Das Konto konnte so nicht angelegt werden. Bitte ein anderes Passwort wählen."),
         ]
         XCTAssertEqual(Set(expected.map(\.0)), Set(AppAlert.allCases))
         for (alert, text) in expected {
