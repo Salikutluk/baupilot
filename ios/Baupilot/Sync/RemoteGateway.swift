@@ -6,8 +6,6 @@ protocol RemoteGateway: Sendable {
     /// `nil` only for a `row_not_found`.
     func getRow(table: SyncSchema.Table, id: String) async throws -> [String: WireJSON]?
 
-    func upsertRow(table: SyncSchema.Table, id: String, data: [String: WireJSON]) async throws
-
     func listRows(table: SyncSchema.Table, queries: [String]) async throws -> [[String: WireJSON]]
 
     /// A `row_not_found` is handled as success by the engine.
@@ -24,13 +22,8 @@ protocol RemoteGateway: Sendable {
     /// True when the session is authenticated as `userId` and `userId` has a live member row of `projectId`.
     func hasLiveMembership(projectId: String, userId: String) async throws -> Bool
 
-    /// M9 S2 (R8): the server merges `data` (the stored row form) into its row with the field rule of `FieldMerge`
-    /// (Function `merge-row`) and returns the merged row (with `$id`). `nil` when the function is not available (not
-    /// deployed, refused, a bad answer): the caller then falls back to `getRow` + local merge + `upsertRow`. A network
-    /// failure or an expired session throws as usual.
-    func mergeRow(table: SyncSchema.Table, id: String, data: [String: WireJSON]) async throws -> [String: WireJSON]?
-}
-
-extension RemoteGateway {
-    func mergeRow(table: SyncSchema.Table, id: String, data: [String: WireJSON]) async throws -> [String: WireJSON]? { nil }
+    /// M9 S2 (R8), required since S1: the server merges `data` (the stored row form) into its row with the field rule of
+    /// `FieldMerge` (Function `merge-row`), writes it with the project team's permissions and returns the merged row
+    /// (with `$id`). A refusal, a missing function or an unreadable answer throws a `RemoteError`; there is no fallback.
+    func mergeRow(table: SyncSchema.Table, id: String, data: [String: WireJSON]) async throws -> [String: WireJSON]
 }

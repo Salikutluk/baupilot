@@ -16,7 +16,7 @@ class FakeRemoteGateway : RemoteGateway {
     /** Failure injection: return an exception to throw for `(operation, table, id)`, or null to let the call pass. */
     var failure: ((String, SyncTable?, String) -> RemoteException?)? = null
 
-    /** Runs inside `upsertRow`, before the row is stored. */
+    /** Runs inside `mergeRow`, before the row is stored. */
     var beforeUpsert: (suspend (SyncTable, RemoteRow) -> Unit)? = null
 
     var clock: Instant = Instant.parse("2026-01-01T00:00:00Z")
@@ -39,7 +39,8 @@ class FakeRemoteGateway : RemoteGateway {
         tables[table]?.remove(id)
     }
 
-    fun upserts(): List<String> = calls.filter { it.startsWith("upsertRow:") }
+    /** The rows written through `merge-row`, as `mergeRow:<table>/<id>`. */
+    fun upserts(): List<String> = calls.filter { it.startsWith("mergeRow:") }
 
     private fun tick(): Instant {
         clock = clock.plusSeconds(1)
@@ -63,13 +64,6 @@ class FakeRemoteGateway : RemoteGateway {
     override suspend fun getRow(table: SyncTable, id: String): RemoteRow? {
         enter("getRow", table, id)
         return row(table, id)
-    }
-
-    override suspend fun upsertRow(table: SyncTable, row: RemoteRow): RemoteRow {
-        enter("upsertRow", table, row.id)
-        beforeUpsert?.invoke(table, row)
-        put(table, row)
-        return row(table, row.id)!!
     }
 
     override suspend fun listRows(table: SyncTable, projectId: String, after: PullCursor?, limit: Int): List<RemoteRow> {
@@ -99,15 +93,13 @@ class FakeRemoteGateway : RemoteGateway {
         uploads.putIfAbsent("${bucket.id}/$fileId", name)
     }
 
-    /** S2: whether the `merge-row` function is deployed; it merges with [FieldMerge] like the server's `merge.js`. */
-    var mergeFunction = false
-
-    override suspend fun mergeRow(table: SyncTable, row: RemoteRow): RemoteRow? {
-        if (!mergeFunction) return null
+    /** S2/S1: the `merge-row` function; it merges with [FieldMerge] like the server's `merge.js`. */
+    override suspend fun mergeRow(table: SyncTable, row: RemoteRow): RemoteRow {
         enter("mergeRow", table, row.id)
+        beforeUpsert?.invoke(table, row)
         val merged = row(table, row.id)?.let { FieldMerge.merge(it.toSyncRecord(table), row.toSyncRecord(table)).toRemoteRow() } ?: row
         put(table, merged)
-        return row(table, row.id)
+        return row(table, row.id)!!
     }
 
     /** Files the fake bucket can serve, by `"<bucket>/<fileId>"`. */

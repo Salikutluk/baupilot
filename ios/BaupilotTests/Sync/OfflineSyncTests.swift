@@ -85,8 +85,8 @@ final class OfflineSyncTests: XCTestCase {
         // Then the rows and the file reached the gateway and the outbox is empty.
         XCTAssertEqual(gateway.record(.steps, stepId)?.fields["stepKey"], .string("shell/element/W1/step/2"))
         XCTAssertEqual(gateway.record(.photos, photoId)?.fields["fileId"], .string(photoId))
-        XCTAssertTrue(gateway.upserts.contains("upsertRow:steps/\(stepId)"))
-        XCTAssertTrue(gateway.upserts.contains("upsertRow:photos/\(photoId)"))
+        XCTAssertTrue(gateway.upserts.contains("mergeRow:steps/\(stepId)"))
+        XCTAssertTrue(gateway.upserts.contains("mergeRow:photos/\(photoId)"))
         XCTAssertEqual(gateway.uploads["photos/\(photoId)"], "\(projectId)/photos/\(photoId).jpg")
         let remaining = try await store.outbox()
         XCTAssertTrue(remaining.isEmpty)

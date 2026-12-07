@@ -32,8 +32,6 @@ interface RemoteGateway {
     /** `null` when the row does not exist (404). */
     suspend fun getRow(table: SyncTable, id: String): RemoteRow?
 
-    suspend fun upsertRow(table: SyncTable, row: RemoteRow): RemoteRow
-
     /** Rows of [projectId] strictly after [after] in `($updatedAt, $id)` order, at most [limit]. */
     suspend fun listRows(table: SyncTable, projectId: String, after: PullCursor?, limit: Int): List<RemoteRow>
 
@@ -47,11 +45,11 @@ interface RemoteGateway {
     suspend fun uploadFile(bucket: SyncBucket, fileId: String, name: String, file: File, mime: String)
 
     /**
-     * S2 (R8): the server merges [row] into its stored row (Function `merge-row`, the field rule of [FieldMerge]) and
-     * returns the result. `null` when the function is not available (not deployed, refused): the caller then falls back
-     * to `getRow` + local merge + `upsertRow` until both platforms use the function.
+     * S2 (R8), required since S1: the server merges [row] into its stored row (Function `merge-row`, the field rule of
+     * [FieldMerge]), writes it with the project team's permissions and returns the result. A refusal or a missing
+     * function throws a [RemoteException] of its kind; there is no fallback (the tables give clients no write rights).
      */
-    suspend fun mergeRow(table: SyncTable, row: RemoteRow): RemoteRow? = null
+    suspend fun mergeRow(table: SyncTable, row: RemoteRow): RemoteRow
 
     /** W9: the bytes of a stored file; a missing file throws a [RemoteException] of kind NotFound. */
     suspend fun downloadFile(bucket: SyncBucket, fileId: String): ByteArray

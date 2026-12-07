@@ -182,7 +182,6 @@ class SyncEngineTest {
     @Test
     fun s2PushUsesTheServerMergeAndKeepsItsResult() = runTest {
         putRemoteProject()
-        remote.mergeFunction = true
         val id = tradeIds().first()
         // The server holds a newer status label from another device.
         val remoteTrade = record(SyncTable.Trades, id).toRemoteRow()
@@ -204,16 +203,17 @@ class SyncEngineTest {
         assertTrue(outbox().isEmpty())
     }
 
+    /** S1-P3: without `merge-row` (missing, refused) there is no client write: the op parks or dead-letters. */
     @Test
-    fun s2WithoutTheFunctionThePushFallsBackToGetAndUpsert() = runTest {
+    fun s1PushHasNoFallbackWithoutTheFunction() = runTest {
         putRemoteProject()
         val id = tradeIds().first()
         edit(SyncTable.Trades, id, "name", "Neu")
+        remote.failure = { op, _, _ -> if (op == "mergeRow") RemoteException(RemoteErrorKind.Permanent, 404, "function_not_found") else null }
         engine().drain()
-        assertFalse(remote.calls.any { it.startsWith("mergeRow:") })
-        assertTrue(remote.calls.contains("getRow:trades/$id"))
-        assertTrue(remote.calls.contains("upsertRow:trades/$id"))
-        assertTrue(outbox().isEmpty())
+        assertFalse(remote.calls.any { it.startsWith("upsertRow:") })
+        assertFalse(remote.calls.contains("getRow:trades/$id"))
+        assertEquals(1, outbox().count { it.state == OutboxState.FAILED })
     }
 
     @Test
@@ -282,7 +282,7 @@ class SyncEngineTest {
         val (a, b) = tradeIds()
         edit(SyncTable.Trades, a, "statusLabel", "A")
         edit(SyncTable.Trades, b, "statusLabel", "B")
-        remote.failure = { op, _, _ -> if (op == "upsertRow") RemoteException(RemoteErrorKind.Transient, 503, "busy") else null }
+        remote.failure = { op, _, _ -> if (op == "mergeRow") RemoteException(RemoteErrorKind.Transient, 503, "busy") else null }
 
         val outcome = engine().drain()
 
@@ -302,7 +302,7 @@ class SyncEngineTest {
     fun authErrorStopsAndClearsCachedUser() = runTest {
         putRemoteProject()
         edit(SyncTable.Trades, tradeIds().first(), "statusLabel", "A")
-        remote.failure = { op, _, _ -> if (op == "upsertRow") RemoteException(RemoteErrorKind.Auth, 401, "expired") else null }
+        remote.failure = { op, _, _ -> if (op == "mergeRow") RemoteException(RemoteErrorKind.Auth, 401, "expired") else null }
         val auth = DemoAuth("user", "bauherr")
 
         assertEquals(SyncOutcome.AuthRequired, engine(auth).drain())
@@ -318,7 +318,7 @@ class SyncEngineTest {
         val (a, b) = tradeIds()
         edit(SyncTable.Trades, a, "statusLabel", "A")
         edit(SyncTable.Trades, b, "statusLabel", "B")
-        remote.failure = { op, _, id -> if (op == "upsertRow" && id == a) RemoteException(RemoteErrorKind.Forbidden, 403, "no") else null }
+        remote.failure = { op, _, id -> if (op == "mergeRow" && id == a) RemoteException(RemoteErrorKind.Forbidden, 403, "no") else null }
 
         val outcome = engine().drain()
 
@@ -332,7 +332,7 @@ class SyncEngineTest {
         putRemoteProject()
         val a = tradeIds().first()
         edit(SyncTable.Trades, a, "statusLabel", "A")
-        remote.failure = { op, _, _ -> if (op == "upsertRow") RemoteException(RemoteErrorKind.Forbidden, 403, "no") else null }
+        remote.failure = { op, _, _ -> if (op == "mergeRow") RemoteException(RemoteErrorKind.Forbidden, 403, "no") else null }
         engine().drain()
         assertEquals(OutboxState.PARKED, outbox().single().state)
 
@@ -352,7 +352,7 @@ class SyncEngineTest {
         val (a, b) = tradeIds()
         edit(SyncTable.Trades, a, "statusLabel", "A")
         edit(SyncTable.Trades, b, "statusLabel", "B")
-        remote.failure = { op, _, id -> if (op == "upsertRow" && id == a) RemoteException(RemoteErrorKind.Permanent, 400, "bad") else null }
+        remote.failure = { op, _, id -> if (op == "mergeRow" && id == a) RemoteException(RemoteErrorKind.Permanent, 400, "bad") else null }
 
         val outcome = engine().drain()
 
@@ -506,7 +506,7 @@ class SyncEngineTest {
 
         assertEquals(total, (outcome as SyncOutcome.Done).pushed)
         assertEquals(total, remote.upserts().size)
-        assertEquals("upsertRow:projects/$projectId", remote.upserts().first())
+        assertEquals("mergeRow:projects/$projectId", remote.upserts().first())
         assertEquals("1", state("known:$projectId"))
         assertTrue(outbox().isEmpty())
         assertEquals(total, SyncTable.entries.sumOf { remote.rows(it).size })
@@ -531,7 +531,7 @@ class SyncEngineTest {
     @Test
     fun failedBootstrapIsNotTreatedAsDeletion() = runTest {
         remote.failure = { op, table, _ ->
-            if (op == "upsertRow" && table == SyncTable.Projects) RemoteException(RemoteErrorKind.Permanent, 400, "rejected") else null
+            if (op == "mergeRow" && table == SyncTable.Projects) RemoteException(RemoteErrorKind.Permanent, 400, "rejected") else null
         }
 
         val first = engine().drain() as SyncOutcome.Done
@@ -643,8 +643,9 @@ class SyncEngineTest {
         engine().drain()
 
         assertFalse(record(SyncTable.Projects, projectId).deleted)
-        assertFalse(remote.row(SyncTable.Projects, projectId)!!.deleted)
+        // S1-P3: `merge-row` merges on the server, where the newer flag stays; the device drops it (I17).
         assertEquals("Neue Straße 1", text(record(SyncTable.Projects, projectId), "address"))
+        assertEquals("Neue Straße 1", (remote.row(SyncTable.Projects, projectId)!!.fields["address"] as JsonPrimitive).content)
     }
 
     @Test

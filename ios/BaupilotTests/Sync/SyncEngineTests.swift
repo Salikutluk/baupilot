@@ -132,7 +132,6 @@ final class SyncEngineTests: XCTestCase {
     func testPushUsesTheServerMergeWhenAvailable() async throws {
         let h = try await Harness.make()
         try await h.putRemoteProject()
-        h.gateway.mergesOnServer = true
         let id = try await h.tradeIds()[0]
         let base = try await h.record(.trades, id)
         h.gateway.put(FieldMerge.touch(base, changes: ["statusLabel": .string("Remote")], stamp: FieldStamp(at: 50, by: "devB")))
@@ -143,7 +142,7 @@ final class SyncEngineTests: XCTestCase {
         XCTAssertEqual(outcome, .done(pushed: 1, pulled: 0, failed: 0, parked: 0))
         XCTAssertTrue(h.gateway.calls.contains("mergeRow:trades/\(id)"))
         XCTAssertFalse(h.gateway.calls.contains("getRow:trades/\(id)"))
-        XCTAssertFalse(h.gateway.calls.contains("upsertRow:trades/\(id)"))
+        XCTAssertFalse(h.gateway.calls.contains { $0.hasPrefix("upsertRow:") })
         let sent = try XCTUnwrap(h.gateway.record(.trades, id))
         XCTAssertEqual(sent.fields["weekLabel"], .string("KW 12"))
         XCTAssertEqual(sent.fields["statusLabel"], .string("Remote"))
@@ -197,7 +196,7 @@ final class SyncEngineTests: XCTestCase {
         let local = try await h.record(.trades, id)
         XCTAssertEqual(h.text(local, "statusLabel"), "v3")
         XCTAssertEqual(h.gateway.record(.trades, id)?.fields["statusLabel"], .string("v2"))
-        XCTAssertEqual(h.gateway.upserts.filter { $0.hasPrefix("upsertRow:trades/") }.count, 3, "at most 3 rounds")
+        XCTAssertEqual(h.gateway.upserts.filter { $0.hasPrefix("mergeRow:trades/") }.count, 3, "at most 3 rounds")
         let pending = try await h.store.outbox()
         XCTAssertEqual(pending.map(\.rowId), [id])
 
@@ -234,7 +233,7 @@ final class SyncEngineTests: XCTestCase {
         let ids = try await h.tradeIds()
         try await h.edit(.trades, ids[0], "statusLabel", "A")
         try await h.edit(.trades, ids[1], "statusLabel", "B")
-        h.gateway.setFailure { op, _, _ in op == "upsertRow" ? .transient : nil }
+        h.gateway.setFailure { op, _, _ in op == "mergeRow" ? .transient : nil }
 
         let first = await h.engine().drain()
 
@@ -258,7 +257,7 @@ final class SyncEngineTests: XCTestCase {
         let h = try await Harness.make()
         try await h.putRemoteProject()
         try await h.edit(.trades, try await h.tradeIds()[0], "statusLabel", "A")
-        h.gateway.setFailure { op, _, _ in op == "upsertRow" ? .auth : nil }
+        h.gateway.setFailure { op, _, _ in op == "mergeRow" ? .auth : nil }
         let session = SessionState(userId: "user", role: "bauherr")
         try await h.store.setState(StateKey.cachedUser, "user")
 
@@ -282,7 +281,7 @@ final class SyncEngineTests: XCTestCase {
         let (a, b) = (ids[0], ids[1])
         try await h.edit(.trades, a, "statusLabel", "A")
         try await h.edit(.trades, b, "statusLabel", "B")
-        h.gateway.setFailure { op, _, id in op == "upsertRow" && id == a ? .forbidden : nil }
+        h.gateway.setFailure { op, _, id in op == "mergeRow" && id == a ? .forbidden : nil }
 
         let outcome = await h.engine().drain()
 
@@ -298,7 +297,7 @@ final class SyncEngineTests: XCTestCase {
         try await h.putRemoteProject()
         let a = try await h.tradeIds()[0]
         try await h.edit(.trades, a, "statusLabel", "A")
-        h.gateway.setFailure { op, _, _ in op == "upsertRow" ? .forbidden : nil }
+        h.gateway.setFailure { op, _, _ in op == "mergeRow" ? .forbidden : nil }
         _ = await h.engine().drain()
         let parked = try await h.store.outbox()
         XCTAssertEqual(parked.map(\.state), [.parked])
@@ -323,7 +322,7 @@ final class SyncEngineTests: XCTestCase {
         let (a, b) = (ids[0], ids[1])
         try await h.edit(.trades, a, "statusLabel", "A")
         try await h.edit(.trades, b, "statusLabel", "B")
-        h.gateway.setFailure { op, _, id in op == "upsertRow" && id == a ? .permanent("bad") : nil }
+        h.gateway.setFailure { op, _, id in op == "mergeRow" && id == a ? .permanent("bad") : nil }
 
         let outcome = await h.engine().drain()
 
@@ -342,7 +341,7 @@ final class SyncEngineTests: XCTestCase {
         let h = try await Harness.make()
         try await h.putRemoteProject()
         try await h.edit(.trades, try await h.tradeIds()[0], "statusLabel", "A")
-        h.gateway.setFailure { op, _, _ in op == "upsertRow" ? .conflict : nil }
+        h.gateway.setFailure { op, _, _ in op == "mergeRow" ? .conflict : nil }
 
         let outcome = await h.engine().drain()
 
@@ -557,8 +556,9 @@ final class SyncEngineTests: XCTestCase {
 
         let local = try await h.record(.projects, h.projectId)
         XCTAssertFalse(local.deleted)
-        XCTAssertEqual(h.gateway.record(.projects, h.projectId)?.deleted, false)
+        // S1-P3: `merge-row` merges on the server, where the newer flag stays; the device drops it (I17).
         XCTAssertEqual(h.text(local, "address"), "Neue Straße 1")
+        XCTAssertEqual(h.gateway.record(.projects, h.projectId)?.fields["address"], .string("Neue Straße 1"))
     }
 
     func testRemoteDeletedFlagOnAProjectIsIgnoredOnPull() async throws {
@@ -591,7 +591,7 @@ final class SyncEngineTests: XCTestCase {
         XCTAssertEqual(pushed, total)
         XCTAssertEqual(failed, 0)
         XCTAssertEqual(h.gateway.upserts.count, total)
-        XCTAssertEqual(h.gateway.upserts.first, "upsertRow:projects/\(h.projectId)")
+        XCTAssertEqual(h.gateway.upserts.first, "mergeRow:projects/\(h.projectId)")
         let known = await h.knownFlag()
         XCTAssertEqual(known, "1")
         let ops = try await h.store.outbox()
@@ -619,7 +619,7 @@ final class SyncEngineTests: XCTestCase {
 
     func testAFailedBootstrapIsNotTreatedAsADeletion() async throws {
         let h = try await Harness.make()
-        h.gateway.setFailure { op, table, _ in op == "upsertRow" && table == .projects ? .permanent("rejected") : nil }
+        h.gateway.setFailure { op, table, _ in op == "mergeRow" && table == .projects ? .permanent("rejected") : nil }
 
         let first = await h.engine().drain()
         guard case let .done(_, _, failed, _) = first else { return XCTFail("\(first)") }
@@ -645,7 +645,7 @@ final class SyncEngineTests: XCTestCase {
 
         let pending = await h.engine().drain()
 
-        XCTAssertEqual(h.gateway.upserts, ["upsertRow:projects/\(h.projectId)"])
+        XCTAssertEqual(h.gateway.upserts, ["mergeRow:projects/\(h.projectId)"])
         guard case let .done(pushed, _, _, _) = pending else { return XCTFail("\(pending)") }
         XCTAssertEqual(pushed, 1)
 

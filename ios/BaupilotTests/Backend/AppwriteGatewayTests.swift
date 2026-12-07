@@ -67,32 +67,22 @@ final class AppwriteGatewayTests: XCTestCase {
         }
     }
 
-    func testUpsertRowSendsOnlyTheGivenData() async throws {
-        let (_, gateway, _) = make { _ in .json("{}") }
-        let data = SyncRecord.upsertBodyFixture
-        try await gateway.upsertRow(table: .defects, id: "d1", data: data)
-        let request = try XCTUnwrap(StubURLProtocol.requests.first)
-        XCTAssertEqual(request.method, "PUT")
-        XCTAssertEqual(request.url.absoluteString, "\(base)/tablesdb/baupilot/tables/defects/rows/d1")
-        XCTAssertEqual(request.header("Content-Type"), "application/json")
-        XCTAssertEqual(try bodyJSON(request), .object(["data": .object(data)]))
-        guard case let .object(body) = try bodyJSON(request) else { return XCTFail("not an object") }
-        XCTAssertEqual(Set(body.keys), ["data"], "no permissions key")
-        XCTAssertNil(try XCTUnwrap(body["data"]).objectValue?["title"], "an absent field is not in the body")
-    }
-
-    func testUpsertOfARecordCarriesNoAbsentField() async throws {
-        let (_, gateway, _) = make { _ in .json("{}") }
-        let record = SyncRecord(
-            table: .defects, id: "d1", projectId: "p1", sortKey: 3,
-            fields: ["severity": .string("major")], stamps: [:], deleted: false
-        )
-        try await gateway.upsertRow(table: .defects, id: "d1", data: RowCodec.encode(record))
-        let body = try bodyJSON(try XCTUnwrap(StubURLProtocol.requests.first))
-        let data = try XCTUnwrap(body.objectValue?["data"]?.objectValue)
-        XCTAssertEqual(data["severity"], .string("major"))
-        XCTAssertNil(data["title"])
-        XCTAssertNil(data["permissions"])
+    /// S1-P3: `merge-row` answers are classified; there is no client write.
+    func testMergeRowThrowsOnARefusalAndReturnsTheMergedRow() async throws {
+        let refused = #"{"responseStatusCode":403,"responseBody":"{\"ok\":false}"}"#
+        let (_, gateway, _) = make { _ in .json(refused, status: 201) }
+        do {
+            _ = try await gateway.mergeRow(table: .defects, id: "d1", data: SyncRecord.upsertBodyFixture)
+            XCTFail("expected a throw")
+        } catch {
+            XCTAssertEqual(error as? RemoteError, .forbidden)
+        }
+        let ok = #"{"responseStatusCode":200,"responseBody":"{\"ok\":true,\"row\":{\"projectId\":\"p1\"}}"}"#
+        let (_, merging, _) = make { _ in .json(ok, status: 201) }
+        let row = try await merging.mergeRow(table: .defects, id: "d1", data: SyncRecord.upsertBodyFixture)
+        XCTAssertEqual(row["$id"], .string("d1"))
+        let request = try XCTUnwrap(StubURLProtocol.requests.last)
+        XCTAssertEqual(request.url.absoluteString, "\(base)/functions/merge-row/executions")
     }
 
     func testListRowsRepeatsQueriesAndReadsRows() async throws {
