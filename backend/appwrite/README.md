@@ -12,7 +12,7 @@ Gemeinsames Backend für die Apps (Android zuerst, iOS kann es mitnutzen). Alles
 | `functions/firm-mail/` | bei jeder neuen/geänderten `outgoing`-Zeile: Mangel-Erinnerung, Angebots-Erinnerung oder Auftragsmitteilung als E-Mail an die Firma; idempotent je Zeilen-ID, setzt `sentAt` |
 | `functions/merge-row/` | von den Apps ausgeführt (`{ table, rowId, row }`): vergleicht die Feld-Stempel auf dem Server und schreibt das Ergebnis (R8) mit den Zeilenrechten des Projekt-Teams; prüft Mitgliedschaft und Rolle im Projekt-Team (S1) |
 | `functions/account/` | von den Apps ausgeführt (M10): `delete` löscht das eigene Konto, vorher allein verwaltete Bauvorhaben; aus anderen tritt der Nutzer aus |
-| `functions/projects/` | von den Apps ausgeführt (S1): `create` legt Team `p-<projectId>` und Projektzeile an (nur `bauherr`), `joined` trägt einen eingeladenen Nutzer nach der Annahme in sein Rollen-Team ein |
+| `functions/projects/` | von den Apps ausgeführt (S1): `create` legt Team `p-<projectId>` und Projektzeile an (jeder angemeldete Nutzer, der dadurch `bauherr` wird; S1-D13), `joined` trägt einen eingeladenen Nutzer nach der Annahme in sein Rollen-Team ein |
 | `deploy/migrate-s1/` | einmalige, idempotente Migration auf S1 (Teams, Mitglieder, Zeilen- und Dateirechte); Ablauf in `docs/m10-s1.md` |
 | `sites/invite/` | statische Seite für den Einladungslink: gibt die Parameter an die App weiter (`baupilot://invite?…`) |
 | `deploy/deploy.sh` | legt das Projekt beim ersten Lauf an und gleicht es bei jedem Lauf ab (siehe „Deployment“) |
@@ -57,7 +57,7 @@ Voraussetzungen auf dem Server: Laufzeit `node-22` in `_APP_FUNCTIONS_RUNTIMES` 
 
 S1 (M10, `docs/m10-s1.md`): ein Team je Projekt, Zeilen- und Dateisicherheit.
 
-- Projekt-Team `p-<projectId>` mit den Mitgliedsrollen `bauherr`, `architekt`, `handwerker` (Anleger zusätzlich `owner`). Drei Rollen-Teams `bauherr`, `architekt`, `handwerker` für die Rollenrechte: Projekt anlegen (nur `bauherr`), `merge-row` ausführen und Dateien hochladen (alle drei).
+- Projekt-Team `p-<projectId>` mit den Mitgliedsrollen `bauherr`, `architekt`, `handwerker` (Anleger zusätzlich `owner`). Drei Rollen-Teams `bauherr`, `architekt`, `handwerker` für die Rollenrechte: `merge-row` ausführen und Dateien hochladen (alle drei).
 - Alle Tabellen `rowSecurity: true` ohne Tabellenrechte. Jede Zeile: Lesen für das Projekt-Team; Ändern für die schreibenden Rollen im Projekt-Team – `steps`, `photos`, `signatures`, `protocols`, `defects`, `documents`, `members`, `inspections`, `outgoing` alle drei, `projects`, `trades`, `offers`, `notifications`, `firms` nur `bauherr` und `architekt`; Löschen der `projects`-Zeile nur `bauherr`.
 - Geschrieben wird über `merge-row` (setzt die Rechte); Projekte legt nur `projects` an, ohne Projektzeile schreibt `merge-row` nichts.
 - `outgoing` (M9): alle drei Teams legen Zeilen an (`kind` = `defect-reminder` | `offer-reminder` | `award`, `refId`, `firmId`, `createdBy`); nur `firm-mail` setzt `sentAt` bzw. `error` (`no-firm`, `no-email`, `no-ref`).

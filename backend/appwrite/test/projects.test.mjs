@@ -48,9 +48,16 @@ test('create: a bauherr gets the team as owner and the project row; a retry is f
   assert.equal(sdk.log.filter(([k]) => k === 'upsertRow').length, 1, 'the existing row is not overwritten');
 });
 
-test('create: only bauherr, never a foreign project id, only valid ids', async () => {
+test('create: any signed-in user, who becomes bauherr of the new project and joins the role team', async () => {
+  const sdk = fakeSdk({ u3: {} });
+  const res = await runProjects(sdk, 'u3', { action: 'create', projectId: 'erstes-haus' });
+  assert.equal(res.status, 200);
+  assert.deepEqual(sdk.memberships.u3['p-erstes-haus'], ['owner', 'bauherr']);
+  assert.deepEqual(sdk.memberships.u3.bauherr, []);
+});
+
+test('create: signed in only, never a foreign project id, only valid ids', async () => {
   const sdk = fakeSdk();
-  assert.equal((await runProjects(sdk, 'u2', { action: 'create', projectId: 'neubau-7' })).status, 403);
   assert.equal((await runProjects(sdk, undefined, { action: 'create', projectId: 'neubau-7' })).status, 403);
   sdk.memberships.u9 = { 'p-taken': ['owner', 'bauherr'] };
   await sdk.createTeam('p-taken', 'x');
