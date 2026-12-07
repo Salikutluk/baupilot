@@ -83,6 +83,7 @@ object ScreenCatalog {
         "TermineBearbeiten" to AppNavigationState().logIn().open(AppRoute.Trade("screed")).open(AppRoute.TradeDates("screed")),
         "FirmaHinzufuegen" to AppNavigationState().logIn().open(AppRoute.Trade("screed")).open(AppRoute.TradeFirm("screed")),
         "Leerzustand" to AppNavigationState().logIn().open(AppRoute.NoProject),
+        "Registrieren" to AppNavigationState(registering = true),
     )
 
     fun state(name: String): AppNavigationState =

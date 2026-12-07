@@ -56,6 +56,8 @@ fun LoginScreen(
     /** M9 W18 / W19; null keeps the control without action. */
     onForgot: (() -> Unit)? = null,
     onGoogle: (() -> Unit)? = null,
+    /** „Neues Bauvorhaben anlegen“ opens „Konto erstellen“ (live only; user decision of 06.12.2026). */
+    onCreate: (() -> Unit)? = null,
 ) {
     var email by rememberSaveable { mutableStateOf("") }
     var password by rememberSaveable { mutableStateOf("") }
@@ -138,7 +140,7 @@ fun LoginScreen(
                 leading = { GoogleMark(ScreenCopy.Login.SOCIAL_MARK) },
             )
             // AndLogin.dc.html:49 (placeholder link, no action)
-            TextButton(label = model.create, size = TextButtonSize.Wide44, modifier = Modifier.testTag("ph.Login.create"))
+            TextButton(label = model.create, size = TextButtonSize.Wide44, modifier = Modifier.testTag("ph.Login.create"), onClick = onCreate)
         }
     }
 }

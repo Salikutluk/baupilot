@@ -92,6 +92,9 @@ enum class GalleryPage(val goldenName: String) {
     PlumbingSteps("GalleryPlumbingSteps"),
     Screed("GalleryScreed"),
     Finishing("GalleryFinishing"),
+
+    /** „Konto erstellen“ (screen 51): the checkbox, checked and unchecked. */
+    Checkbox("GalleryCheckbox"),
 }
 
 @Composable
@@ -123,6 +126,7 @@ fun GalleryPageContent(page: GalleryPage) {
                 GalleryPage.InspectionStep -> InspectionStepPage()
                 GalleryPage.DefectForm -> DefectFormPage()
                 GalleryPage.SignOff -> SignOffPage()
+                GalleryPage.Checkbox -> CheckboxPage()
                 GalleryPage.Protocol -> ProtocolPage()
                 GalleryPage.Measure -> MeasurePage()
                 GalleryPage.Electrical -> ElectricalPage()

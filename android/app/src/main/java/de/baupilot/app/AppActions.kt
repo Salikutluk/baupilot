@@ -133,6 +133,9 @@ interface AppActions {
     /** M10 „Konto löschen“ after a system confirmation; [onDeleted] goes to the login. */
     fun deleteAccount(onDeleted: () -> Unit) = Unit
 
+    /** „Konto erstellen“ (screen 51): creates the account and signs in; [onSuccess] after the sign-in. */
+    fun register(firstName: String, lastName: String, email: String, password: String, onSuccess: () -> Unit) = Unit
+
     /** M10 „Foto ändern“: the picker for a JPEG or PNG profile photo. */
     fun changePhoto() = Unit
 

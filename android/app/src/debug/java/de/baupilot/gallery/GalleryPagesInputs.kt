@@ -103,3 +103,15 @@ internal fun IconsPage() {
         }
     }
 }
+
+@Composable
+internal fun CheckboxPage() {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        de.baupilot.designsystem.components.BaupilotCheckbox(true, "An", {})
+        BaupilotText(text = "Ich habe die Datenschutzerklärung gelesen und stimme ihr zu.", size = 14.sp, color = Tokens.text)
+    }
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        de.baupilot.designsystem.components.BaupilotCheckbox(false, "Aus", {})
+        BaupilotText(text = "Nicht angehakt", size = 14.sp, color = Tokens.text)
+    }
+}

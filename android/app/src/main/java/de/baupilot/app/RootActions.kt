@@ -209,6 +209,10 @@ object RootToasts {
     const val PASSWORD_CURRENT = "Aktuelles Passwort"
     const val PASSWORD_NEW = "Neues Passwort (mindestens 8 Zeichen)"
     const val PASSWORD_TOO_SHORT = "Das neue Passwort braucht mindestens 8 Zeichen."
+    const val REGISTER_PASSWORD_SHORT = "Das Passwort braucht mindestens 8 Zeichen."
+    const val PROVIDER_DISABLED = "Diese Anmeldung ist noch nicht eingerichtet. Bitte mit E-Mail und Passwort anmelden oder ein Konto erstellen."
+    const val EMAIL_TAKEN = "Zu dieser E-Mail gibt es schon ein Konto. Bitte anmelden."
+    const val REGISTRATION_INVALID = "Das Konto konnte so nicht angelegt werden. Bitte ein anderes Passwort wählen."
     const val PASSWORD_CHANGED = "Passwort geändert."
     const val PASSWORD_FAILED = "Das Passwort konnte nicht geändert werden. Aktuelles Passwort und Verbindung prüfen."
     const val TRADE_DELETE_TITLE = "Gewerk löschen?"
@@ -233,6 +237,9 @@ object RootToasts {
         LoginRefusal.RateLimited -> RATE_LIMITED
         LoginRefusal.NotConfigured -> NOT_CONFIGURED
         LoginRefusal.Unknown -> UNKNOWN
+        LoginRefusal.EmailTaken -> EMAIL_TAKEN
+        LoginRefusal.InvalidRegistration -> REGISTRATION_INVALID
+        LoginRefusal.ProviderDisabled -> PROVIDER_DISABLED
     }
 
     fun of(reason: CaptureRefusal): String = when (reason) {
@@ -273,6 +280,38 @@ class RootActions(
                 throw e
             } catch (e: Exception) {
                 Log.w(TAG, "Login failed", e)
+                environment.toast(RootToasts.UNKNOWN)
+            }
+        }
+    }
+
+    /**
+     * „Konto erstellen“: name, e-mail and password (≥ 8) are checked here; the server refuses a taken e-mail or a
+     * rejected password with a hint. Success signs in like a login.
+     */
+    override fun register(firstName: String, lastName: String, email: String, password: String, onSuccess: () -> Unit) {
+        val name = listOf(firstName.trim(), lastName.trim()).filter { it.isNotEmpty() }.joinToString(" ")
+        val address = email.trim()
+        when {
+            name.isEmpty() -> return environment.toast(RootToasts.NAME_MISSING)
+            !EMAIL.matches(address) -> return environment.toast(RootToasts.EMAIL_INVALID)
+            password.length < 8 -> return environment.toast(RootToasts.REGISTER_PASSWORD_SHORT)
+        }
+        val work = inBackground(LOGIN) {
+            val result = services.auth.register(address, password, name)
+            if (result is LoginResult.Success) afterLogin(result.userId)
+            result
+        } ?: return
+        startOnMain {
+            try {
+                when (val result = work.await()) {
+                    is LoginResult.Success -> onSuccess()
+                    is LoginResult.Refused -> environment.toast(RootToasts.of(result.reason))
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.w(TAG, "Registration failed", e)
                 environment.toast(RootToasts.UNKNOWN)
             }
         }

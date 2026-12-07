@@ -5,7 +5,18 @@ sealed interface LoginResult {
     data class Refused(val reason: LoginRefusal) : LoginResult
 }
 
-enum class LoginRefusal { InvalidCredentials, Offline, RateLimited, NotConfigured, Unknown }
+enum class LoginRefusal {
+    InvalidCredentials, Offline, RateLimited, NotConfigured, Unknown,
+
+    /** „Konto erstellen“: an account with this e-mail exists (409). */
+    EmailTaken,
+
+    /** „Konto erstellen“: Appwrite rejects the password (400, e.g. a common one) or the e-mail. */
+    InvalidRegistration,
+
+    /** Google/Apple sign-in is switched off on the server (412 `project_provider_disabled`). */
+    ProviderDisabled,
+}
 
 interface AuthGateway {
     val cachedUserId: String?
@@ -34,6 +45,10 @@ interface AuthGateway {
      * (caches user and role). A gateway without a backend refuses.
      */
     suspend fun adoptSession(): LoginResult = LoginResult.Refused(LoginRefusal.NotConfigured)
+
+    /** „Konto erstellen“: creates the account, then signs in like [logIn]. A gateway without a backend refuses. */
+    suspend fun register(email: String, password: String, name: String): LoginResult =
+        LoginResult.Refused(LoginRefusal.NotConfigured)
 
     /** W19: Google sign-in through the browser (Appwrite OAuth); a gateway without a backend refuses. */
     suspend fun logInWithGoogle(activity: androidx.activity.ComponentActivity): LoginResult =
