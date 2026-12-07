@@ -161,3 +161,9 @@ Entscheidung des Nutzers vom 06.12.2026: eigene Datei, vorläufig. iOS folgt And
 | # | Entscheidung | Begründung |
 |---|---|---|
 | I-D50 | Wie Android M10A-D54: Zeilen gehen nur noch über `merge-row` hoch; `RemoteGateway.upsertRow` und der Rückfallweg sind entfernt, Absagen und Fehler werden wie andere Remote-Fehler eingeordnet. | S1: keine Tabellen-Schreibrechte für Clients. |
+
+### Verifikation
+
+| Befehl | Ergebnis |
+|---|---|
+| `xcodebuild test -project Baupilot.xcodeproj -scheme Baupilot -destination 'platform=iOS Simulator,name=iPhone 15'` (voll, auf main mit N1) | Unit: 938 Tests, 68 Fehler = die 68 bekannten `ScreenSnapshotTests`. UI: 134 Tests, 0 Fehler (auch `AccessibilityAuditUITests`) |
