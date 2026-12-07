@@ -388,7 +388,7 @@ struct AppData: Sendable {
         }
         let overview = try await repo.inspectionSlice(InspectionOverview.self, at: ["overview"])
         let elementsCheck = try await repo.windowsCheck("elements", as: ElementsCheck.self)
-        let stepCheck = try await repo.windowsCheck("stepF8", as: StepCheck.self)
+        let stepCheck = try await repo.windowsCheck(fixtureStepKey, as: StepCheck.self)
         let formCheck = try await repo.windowsCheck("defectF2", as: DefectFormCheck.self)
         let signatureCheck = try await repo.windowsCheck("signature", as: SignatureCheck.self)
         let defects = try await repo.defects()
@@ -417,22 +417,43 @@ struct AppData: Sendable {
             defects, tabs: maengelText.tabs, views: views, resolvedCount: resolved.count)
         // M9 F2: the fixture models are the baseline the captured steps are laid over.
         let (fixtureElements, stepRoute) = try elementsModel(elementsCheck)
-        let step = try stepModel(stepCheck, route: stepRoute, statusLabels: overview.statusLabels)
+        let step = try stepModel(
+            stepCheck, route: stepRoute, statusLabels: overview.statusLabels, path: "\(checksPath).\(fixtureStepKey)",
+            elementTitle: true)
         let okLabel = try statusLabel("ok", in: overview.statusLabels)
         let openLabel = try statusLabel("open", in: overview.statusLabels)
-        let stepLabels = step.done.map(\.label) + [step.current.title] + step.next.map(\.label)
+        let stepLabels = labels(of: step)
         let elements = LiveStatus.elements(
             fixtureElements, steps: steps, total: stepLabels.count, okLabel: okLabel, openLabel: openLabel)
-        let stepScreens = LiveStatus.stepScreens(
+        var stepScreens = LiveStatus.stepScreens(
             step, elements: fixtureElements, steps: steps, labels: stepLabels, okLabel: okLabel, openLabel: openLabel)
+        // M10 N1 (I-D33): every other window step check (fixtures/n1-content.json) is built the same way.
+        for key in try await stepCheckKeys(repo, tradeId: windowsId) where key != fixtureStepKey {
+            let path = "\(checksPath).\(key)"
+            let check = try await repo.windowsCheck(key, as: StepCheck.self)
+            guard let number = positiveNumber(check.current.n) else { throw RepositoryError.decoding("\(path).current") }
+            let elementId = key.hasPrefix("step") ? String(key.dropFirst(4)) : key
+            let model = try stepModel(
+                check, route: .inspectionStep(tradeId: windowsId, elementId: elementId, step: number),
+                statusLabels: overview.statusLabels, path: path, elementTitle: true)
+            stepScreens.merge(
+                LiveStatus.stepScreens(
+                    model, elements: fixtureElements, steps: steps, labels: labels(of: model), okLabel: okLabel,
+                    openLabel: openLabel)
+            ) { fixture, _ in fixture }
+        }
         guard let berlin = TimeZone(identifier: "Europe/Berlin") else { throw RepositoryError.fixtureMissing("Europe/Berlin") }
         let inspectionsModel = LiveStatus.inspections(
             fixtureInspections, steps: steps, elements: elements, today: CalendarDay.from(now, timeZone: berlin),
             todayLabel: try statusLabel("today", in: overview.statusLabels))
         let form = try defectFormModel(formCheck, now: now, designNow: designNow)
         let signOff = try signOffModel(signatureCheck)
-        let early = try await earlyTrades(repo, overview: overview)
-        let later = try await laterTrades(repo, overview: overview, earlyRoutes: Set(early.checkTitles.keys))
+        let early = try await earlyTrades(repo, overview: overview, steps: steps)
+        let later = try await laterTrades(
+            repo, overview: overview, earlyRoutes: Set(early.checkTitles.keys).union(early.steps.keys), steps: steps)
+        let windowStepRoutes = Set(stepScreens.keys)
+        stepScreens.merge(early.steps) { first, _ in first }
+        stepScreens.merge(later.steps) { first, _ in first }
 
         let homeTabs = try tabItems(homeText.tabs, in: "Home")
         let routeTitles = RouteTitles(
@@ -531,7 +552,7 @@ struct AppData: Sendable {
             defectsBoard: defectsBoard,
             inspectionElements: [elements.tradeId: LiveStatus.floorMore(
                 elements, okLabel: okLabel, defectLabel: try statusLabel("defect", in: overview.statusLabels),
-                openLabel: openLabel)],
+                openLabel: openLabel, stepRoutes: windowStepRoutes)],
             inspectionSteps: stepScreens,
             defectForm: form,
             signOffs: [signOff.inspectionId: signOff],
@@ -670,15 +691,24 @@ struct AppData: Sendable {
         return (model, next)
     }
 
+    /// The window step of the prototype (F8, step 3); the N1 steps of the other windows sit beside it.
+    private nonisolated static let fixtureStepKey = "stepF8"
+    private nonisolated static let stepScreen = "AbnPruefung"
+
+    /// The step screen of `check` at `path`. A window step (`elementTitle`) names its element first: "F8 · Schlafen", or
+    /// "F4" alone (N1, no room in the fixture). The fixture step has two photo texts; an N1 step may have one, which
+    /// then labels both tiles.
     private nonisolated static func stepModel(
-        _ check: StepCheck, route: AppRoute, statusLabels: [String: PlatformText]
+        _ check: StepCheck, route: AppRoute, statusLabels: [String: PlatformText], path: String, elementTitle: Bool
     ) throws -> StepModel {
-        let path = "\(checksPath).stepF8"
         guard case let .inspectionStep(_, elementId, stepNumber) = route,
             let currentNumber = positiveNumber(check.current.n), currentNumber == stepNumber,
-            check.title.hasPrefix("\(elementId) · ")
+            !elementTitle || check.title == elementId || check.title.hasPrefix("\(elementId) · ")
         else { throw RepositoryError.decoding(path) }
-        guard check.current.photos.count == 2 else { throw RepositoryError.decoding("\(path).current.photos") }
+        let photoCounts = path == "\(checksPath).\(fixtureStepKey)" ? 2...2 : 1...2
+        guard photoCounts.contains(check.current.photos.count), let firstPhoto = check.current.photos.first,
+            let lastPhoto = check.current.photos.last
+        else { throw RepositoryError.decoding("\(path).current.photos") }
         return StepModel(
             route: route,
             counter: try iosText(check.counter, "\(path).counter"),
@@ -689,7 +719,7 @@ struct AppData: Sendable {
             },
             current: StepModel.Current(
                 n: currentNumber, title: check.current.title, text: check.current.text,
-                photoCaption: check.current.photos[0], addPhotoLabel: check.current.photos[1]),
+                photoCaption: firstPhoto, addPhotoLabel: lastPhoto),
             guideLabel: ScreenCopy.AbnPruefung.guideLabel,
             defectLabel: try statusLabel("defect", in: statusLabels),
             okLabel: try statusLabel("ok", in: statusLabels),
@@ -698,6 +728,37 @@ struct AppData: Sendable {
                 return StepModel.Next(n: number, label: try iosText(entry.label, "\(path).next.label"))
             },
             defectTarget: .newDefect)
+    }
+
+    private nonisolated static func labels(of step: StepModel) -> [String] {
+        step.done.map(\.label) + [step.current.title] + step.next.map(\.label)
+    }
+
+    /// The keys of `tradeId`'s checks whose `screen` is AbnPruefung, sorted.
+    private nonisolated static func stepCheckKeys(_ repo: BackendRepository, tradeId: String) async throws -> [String] {
+        guard case let .object(checks) = try await repo.inspectionSlice(JSONValue.self, at: ["byTrade", tradeId, "checks"])
+        else { return [] }
+        return checks.keys.sorted().filter { key in
+            guard case let .object(members)? = checks[key], case let .string(screen)? = members["screen"] else { return false }
+            return screen == stepScreen
+        }
+    }
+
+    /// M10 N1 (I-D33): a check of another trade shown on the step screen (AbnPruefung). Its steps are
+    /// `inspection/<trade>/<check>/step/<n>`, so recording, photos and "In Ordnung → next step" work as for a window.
+    private nonisolated static func checkStepScreens(
+        _ repo: BackendRepository, tradeId: String, key: String, steps: [LiveStep], overview: InspectionOverview
+    ) async throws -> [AppRoute: StepModel] {
+        let path = "\(tradePath(tradeId)).checks.\(key)"
+        let check = try await repo.tradeCheck(tradeId, key, as: StepCheck.self)
+        guard let number = positiveNumber(check.current.n) else { throw RepositoryError.decoding("\(path).current") }
+        let model = try stepModel(
+            check, route: .inspectionStep(tradeId: tradeId, elementId: key, step: number),
+            statusLabels: overview.statusLabels, path: path, elementTitle: false)
+        return LiveStatus.stepScreens(
+            model, elements: nil, steps: steps, labels: labels(of: model),
+            okLabel: try statusLabel("ok", in: overview.statusLabels),
+            openLabel: try statusLabel("open", in: overview.statusLabels))
     }
 
     /// M9 F1: the options count from `now`; the frozen default Frist is matched against the design day `designNow`.
@@ -792,25 +853,28 @@ struct AppData: Sendable {
         var panel: [AppRoute: PanelCheckModel] = [:]
         var smoke: [AppRoute: SmokeCheckModel] = [:]
         var checkTitles: [AppRoute: String] = [:]
+        /// M10 N1: the step screens of the AbnPruefung checks.
+        var steps: [AppRoute: StepModel] = [:]
     }
 
     private nonisolated static func tradePath(_ tradeId: String) -> String { "inspections.byTrade.\(tradeId)" }
 
     private nonisolated static func earlyTrades(
-        _ repo: BackendRepository, overview: InspectionOverview
+        _ repo: BackendRepository, overview: InspectionOverview, steps: [LiveStep]
     ) async throws -> EarlyTrades {
         var result = EarlyTrades()
         var protocolDtos: [String: TradeProtocolDto] = [:]
         for tradeId in ScreenCopy.ProtocolCopy.protocolTrades {
             let dto = try await repo.tradeSlice(TradeProtocolDto.self, tradeId: tradeId)
             protocolDtos[tradeId] = dto
-            try await loadChecks(dto.checks, tradeId: tradeId, repo: repo, overview: overview, into: &result)
+            try await loadChecks(
+                dto.checks, tradeId: tradeId, repo: repo, overview: overview, steps: steps, into: &result)
         }
         let electricalDto = try await repo.tradeSlice(ElectricalOverviewDto.self, tradeId: electricalId)
         try await loadChecks(
-            electricalDto.checks, tradeId: electricalId, repo: repo, overview: overview, into: &result)
+            electricalDto.checks, tradeId: electricalId, repo: repo, overview: overview, steps: steps, into: &result)
 
-        let routes = Set(result.checkTitles.keys)
+        let routes = Set(result.checkTitles.keys).union(result.steps.keys)
         for tradeId in ScreenCopy.ProtocolCopy.protocolTrades {
             if let dto = protocolDtos[tradeId] {
                 result.protocols[tradeId] = try protocolModel(
@@ -824,7 +888,7 @@ struct AppData: Sendable {
 
     /// Builds every check of a trade by the fixture `screen` value of the check.
     private nonisolated static func loadChecks(
-        _ raw: JSONValue?, tradeId: String, repo: BackendRepository, overview: InspectionOverview,
+        _ raw: JSONValue?, tradeId: String, repo: BackendRepository, overview: InspectionOverview, steps: [LiveStep],
         into result: inout EarlyTrades
     ) async throws {
         guard let raw else { return }
@@ -861,6 +925,10 @@ struct AppData: Sendable {
                 let model = try smokeModel(dto, route: route, path: checkPath)
                 result.smoke[route] = model
                 result.checkTitles[route] = model.title
+            case stepScreen:
+                result.steps.merge(
+                    try await checkStepScreens(repo, tradeId: tradeId, key: key, steps: steps, overview: overview)
+                ) { first, _ in first }
             default:
                 throw RepositoryError.decoding("\(checkPath).screen")
             }
@@ -870,7 +938,7 @@ struct AppData: Sendable {
     /// A check, room or check-item route read in M5 or M6 must resolve to a loaded check (D9, M6 D2).
     private nonisolated static func requireCheck(_ route: AppRoute, in routes: Set<AppRoute>, path: String) throws {
         switch route {
-        case .inspectionCheck, .inspectionRoom:
+        case .inspectionCheck, .inspectionRoom, .inspectionStep:
             guard routes.contains(route) else { throw RepositoryError.decoding(path) }
         case .inspectionCheckItem:
             guard routes.contains(route) else { throw RepositoryError.decoding(path) }
@@ -1093,20 +1161,23 @@ struct AppData: Sendable {
         var tile: [AppRoute: TileCheckModel] = [:]
         var paint: [AppRoute: PaintCheckModel] = [:]
         var checkTitles: [AppRoute: String] = [:]
+        /// M10 N1: the step screens of the AbnPruefung checks.
+        var steps: [AppRoute: StepModel] = [:]
     }
 
     /// Loads the four M6 overviews and their checks. A row route must resolve to a check of M5 or M6 (D2, I3).
     private nonisolated static func laterTrades(
-        _ repo: BackendRepository, overview: InspectionOverview, earlyRoutes: Set<AppRoute>
+        _ repo: BackendRepository, overview: InspectionOverview, earlyRoutes: Set<AppRoute>, steps: [LiveStep]
     ) async throws -> LaterTrades {
         var result = LaterTrades()
         var dtos: [String: TradeOverviewDto] = [:]
         for tradeId in ScreenCopy.TradeOverview.trades {
             let dto = try await repo.tradeSlice(TradeOverviewDto.self, tradeId: tradeId)
             dtos[tradeId] = dto
-            try await loadLaterChecks(dto.checks, tradeId: tradeId, repo: repo, overview: overview, into: &result)
+            try await loadLaterChecks(
+                dto.checks, tradeId: tradeId, repo: repo, overview: overview, steps: steps, into: &result)
         }
-        let routes = earlyRoutes.union(result.checkTitles.keys)
+        let routes = earlyRoutes.union(result.checkTitles.keys).union(result.steps.keys)
         for tradeId in ScreenCopy.TradeOverview.trades {
             if let dto = dtos[tradeId] {
                 result.overviews[tradeId] = try tradeOverviewModel(
@@ -1118,7 +1189,7 @@ struct AppData: Sendable {
 
     /// Builds every check of an M6 trade by the fixture `screen` value of the check (D2).
     private nonisolated static func loadLaterChecks(
-        _ raw: JSONValue?, tradeId: String, repo: BackendRepository, overview: InspectionOverview,
+        _ raw: JSONValue?, tradeId: String, repo: BackendRepository, overview: InspectionOverview, steps: [LiveStep],
         into result: inout LaterTrades
     ) async throws {
         guard let raw else { return }
@@ -1183,6 +1254,10 @@ struct AppData: Sendable {
                     dto, route: .inspectionRoom(tradeId: tradeId, roomId: key), overview: overview, path: checkPath)
                 result.paint[model.route] = model
                 result.checkTitles[model.route] = model.title
+            case stepScreen:
+                result.steps.merge(
+                    try await checkStepScreens(repo, tradeId: tradeId, key: key, steps: steps, overview: overview)
+                ) { first, _ in first }
             default:
                 throw RepositoryError.decoding("\(checkPath).screen")
             }

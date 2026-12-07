@@ -16,6 +16,9 @@ targets:
           - Resources/Fonts/OFL.txt
       - path: ../fixtures/baupilot.json
         buildPhase: resources
+      # M10 N1 (I-D32): the provisional inspection content; only the live app (LocalRepository) lays it over the fixture.
+      - path: ../fixtures/n1-content.json
+        buildPhase: resources
     info:
       path: build/Info.plist
       properties:

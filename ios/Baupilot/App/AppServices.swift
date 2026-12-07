@@ -133,13 +133,14 @@ final class AppServices {
         case let .live(inMemory):
             let config = config ?? BackendConfig.fromInfoPlist(bundle)
             let built = await compose(
-                env, fixture: fixture, config: config, isDebug: isDebug, inMemory: inMemory, filesRoot: filesRoot)
+                env, fixture: fixture, config: config, isDebug: isDebug, inMemory: inMemory, filesRoot: filesRoot,
+                n1: N1Content.bundled(bundle))
             return built ?? demo(fixture: fixture)
         case .probe:
             #if DEBUG
             let built = await compose(
                 env, fixture: fixture, config: BackendConfig(projectId: nil, apnsProviderId: ""), isDebug: true,
-                inMemory: true, filesRoot: filesRoot)
+                inMemory: true, filesRoot: filesRoot, n1: N1Content.bundled(bundle))
             return built ?? demo(fixture: fixture)
             #else
             return demo(fixture: fixture)
@@ -165,7 +166,8 @@ final class AppServices {
     }
 
     private static func compose(
-        _ env: AppEnvironment, fixture: Data, config: BackendConfig, isDebug: Bool, inMemory: Bool, filesRoot: URL?
+        _ env: AppEnvironment, fixture: Data, config: BackendConfig, isDebug: Bool, inMemory: Bool, filesRoot: URL?,
+        n1: Data?
     ) async -> AppServices? {
         let isProbe = env == .probe
         let store: LocalStore
@@ -196,7 +198,9 @@ final class AppServices {
         } else {
             clock = { Date() }
         }
-        let repository = LocalRepository(store: store, fixture: fixture, clock: clock, avatarURL: files.avatarURL)
+        // M10 N1 (I-D32): the live app lays the provisional inspection content over the fixture; demo and snapshots do not.
+        let repository = LocalRepository(
+            store: store, fixture: fixture, clock: clock, avatarURL: files.avatarURL, n1: n1)
         let stamps = await stampClock(store)
         let configured = config.projectId != nil && !isProbe
         let urlSession = AppwriteHTTP.makeSession()

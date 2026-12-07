@@ -123,9 +123,9 @@ final class LaterTradesUITests: XCTestCase {
             expectScreen(target.screen)
             back(to: "screen.inspection.plumbing")
         }
-        // "Dämmung Warmwasser" has no target.
+        // M10 N1 (I-D32): "Dämmung Warmwasser" opens its N1 check step.
         tapRow("overview.row.0.2")
-        expectScreen("screen.inspection.plumbing")
+        expectScreen("screen.inspection.plumbing.insulation.step.1")
         XCTAssertFalse(element("screen.inspection.plumbing.slope.A3").exists)
         XCTAssertFalse(element("screen.inspection.plumbing.pressure").exists)
         XCTAssertFalse(element("screen.inspection.plumbing.room.bathUpper").exists)
@@ -143,9 +143,9 @@ final class LaterTradesUITests: XCTestCase {
             expectScreen(target.screen)
             back(to: "screen.inspection.screed")
         }
-        // "Risse & Hohlstellen" has no target.
+        // M10 N1 (I-D32): "Risse & Hohlstellen" opens its N1 check step.
         tapRow("overview.row.0.3")
-        expectScreen("screen.inspection.screed")
+        expectScreen("screen.inspection.screed.cracks.step.1")
         XCTAssertFalse(element("screen.inspection.screed.flatness").exists)
         XCTAssertFalse(element("screen.inspection.screed.readiness").exists)
     }

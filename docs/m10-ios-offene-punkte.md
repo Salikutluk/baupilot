@@ -125,3 +125,33 @@ Wie Android M10A-D42…D48; Entscheidung des Nutzers vom 06.12.2026 („design l
 | Befehl | Ergebnis |
 |---|---|
 | `xcodebuild test … -only-testing:BaupilotTests/{M10SnapshotTests,GallerySnapshotTests,LoginActionTests,RootActionsTests,AppwriteAuthTests}` und `BaupilotUITests/M10UITests/testRegistrationWithoutBackendSaysSoAndAbbrechenReturns` (iPhone 16e) | grün |
+
+## PR · N1 Prüfinhalte (vorläufig, iOS)
+
+Entscheidung des Nutzers vom 06.12.2026: eigene Datei, vorläufig. iOS folgt Android (M10A-D49 … D53) mit derselben Datei `fixtures/n1-content.json`, denselben Überlagerungsregeln, Routen und Streichungen.
+
+| # | Entscheidung | Begründung |
+|---|---|---|
+| I-D32 | Die App bündelt `fixtures/n1-content.json` (`project.yml`, Ressource wie das Fixture). Nur die Live-App legt sie über das Fixture: `AppServices` gibt sie `LocalRepository` mit (live und Probe), `LocalRepository.inspections()` ruft `N1Content.overlay` auf. Die Checks ergänzen `byTrade.<trade>.checks` (ein Fixture-Schlüssel gewinnt), `fixtureRow` eines `inspectionGuides`-Eintrags setzt dessen Route nur dort, wo das Fixture `"route": null` hat; sonst und bei jedem Formfehler ein Ladefehler mit N1-Pfad (`n1…`). Ohne die Datei ist alles wie vorher. | Wie M10A-D49. Snapshots, Galerie, Demo und `PlaceholderUITests` (`-BaupilotScreen`) laden das Fixture über `MockRepository` ohne N1; Pixel und Platzhalter bleiben gleich. |
+| I-D33 | Ein generischer Prüfschritt: jeder Check mit `screen: "AbnPruefung"` öffnet `InspectionStepScreen`. Fenster F1–F7 und F9 kommen aus N1, `stepF8` unverändert aus dem Fixture. Die 18 Checks der anderen Gewerke laufen unter `inspection/<trade>/<check>/step/<n>`. Ein Fenster-Titel darf ohne Raum stehen („F4“); ein einzelner Foto-Text beschriftet beide Kacheln (F8 braucht weiter genau zwei). Zeilen-Routen auf Prüfschritte müssen beim Laden auflösen (`requireCheck`, wie D9). | Wie M10A-D50: Erfassen, Fotos und „In Ordnung → nächster offener Schritt“ ohne neuen Screen-Zweig. Die Live-Badges der Übersichten zählen alle Schritte eines Checks (`LiveStatus.rowLabel`). |
+| I-D34 | F4–F6 (nur hinter „Alle 6“) öffnen ihren Schritt 1, wenn N1 ihn liefert (`LiveStatus.floorMore(stepRoutes:)`). | Wie M10A-D51. |
+| I-D35 | Gestrichen wie M10A-D52: die Objekt-Routen `bathUpper/<Objekt>`, der Estrich-Patch (nur Vorschlag), Dachdecker ohne Ziel. | Wie Android. |
+| I-D36 | `scripts/link-coverage.json`: die 36 N1-Links nennen jetzt beide Plattformen, iOS `N1InspectionUITests/testEveryN1RowOpensItsCheck`. Die Platzhalter-Einträge dieser Zeilen bleiben (ohne N1 weiter ohne Aktion). | Wie M10A-D53. |
+
+### Offene Punkte
+
+- Fachliche Prüfung aller Inhalte durch den Nutzer (`review.checkedOn`).
+- Die Texte je Schritt aus `inspectionGuides` zeigt iOS noch nicht; Folgeschritte zeigen wie bei F8 nur ihren Titel. Die Anleitung (N7) zeigt N1 noch nicht.
+- „Mangel“ im Prüfschritt öffnet bei jedem Gewerk das Mangel-Formular des Prototyps (Kontext „F2 · Wohnen · Schritt 1“); die Hilfe-Kachel zeigt die Fenster-Skizze.
+
+### Verifikation
+
+| Befehl | Ergebnis |
+|---|---|
+| `xcodebuild test … -only-testing:BaupilotTests/{N1ContentTests,LiveStatusTests,AppDataTests,AppServicesTests,M5ConsistencyTests,M6ConsistencyTests,LocalRepositoryTests}` (iPhone 16e) | `TEST SUCCEEDED`: 182 Tests, 0 Fehler |
+| `xcodebuild test … -only-testing:BaupilotUITests/{N1InspectionUITests,EarlyTradesUITests,LaterTradesUITests}` | `TEST SUCCEEDED`: 16 Tests, 0 Fehler |
+| `cd scripts && node --test test/` | 151/151 |
+| `node scripts/lint-hex.mjs` | sauber |
+| Neue Tests | `N1ContentTests` (8): Datei vorläufig markiert, jede Route parst und öffnet ihren Screen, 33 Zeilen mit Ziel, F8 und Fixture-Zeilen unverändert, Erfassen je Schritt, Fehler bei belegter Zeile und kaputter Datei, Fixture-Checks gewinnen, `LocalRepository` legt N1 nur mit Datei über. `N1InspectionUITests` (4): Rohbau-Zeile → Prüfschritt („In Ordnung“ → Schritt 2), Fenster F1 → Schritt 1, Elektro-Raum → ElRaum, alle 36 neuen Ziele. |
+| Angepasste Tests | `EarlyTradesUITests/testShellLinks`, `/testElectricalLinks`, `LaterTradesUITests/testPlumbingLinks`, `/testScreedLinks`: die bisherigen Platzhalter-Zeilen öffnen in der Live-App jetzt ihre N1-Prüfung. |
+| `xcodebuild test -project Baupilot.xcodeproj -scheme Baupilot -destination 'platform=iOS Simulator,name=iPhone 16e'` (voll) | Unit: 939 Tests, 68 Fehler = die 68 bekannten `ScreenSnapshotTests`. UI: 134 Tests, 1 Fehler: `AccessibilityAuditUITests/testAuditAllScreens` mit drei Befunden auf EsBelegreife („Pflicht“ Kontrast, zweimal „Potentially inaccessible text“). Der Screen läuft dort über `-BaupilotScreen` (Demo, ohne N1); derselbe Lauf mit `AUDIT_SCREENS=EsBelegreife` zeigt dieselben Befunde auch auf dem Ausgangsstand d6a3fbc, also nicht durch diesen PR. |

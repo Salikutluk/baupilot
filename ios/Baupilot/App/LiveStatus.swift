@@ -56,8 +56,10 @@ nonisolated enum LiveStatus {
 
     /// M9 W17: the elements "Alle n" adds to each floor. Floor i holds the elements i·n+1 … i·n+n (EG F1–F6, OG F7–F12, as
     /// the fixture numbers them); the listed ones are left out. The status is the progress segment; the prototype has no
-    /// room or type for them, so the row shows the id only.
-    static func floorMore(_ model: ElementsModel, okLabel: String, defectLabel: String, openLabel: String) -> ElementsModel {
+    /// room or type for them, so the row shows the id only. M10 N1: a row opens its step 1 when `stepRoutes` holds it.
+    static func floorMore(
+        _ model: ElementsModel, okLabel: String, defectLabel: String, openLabel: String, stepRoutes: Set<AppRoute> = []
+    ) -> ElementsModel {
         guard let prefix = model.floors.flatMap(\.items).first.map({ String($0.id.prefix { $0.isLetter }) }) else { return model }
         var out = model
         out.floors = model.floors.enumerated().map { index, floor in
@@ -69,7 +71,10 @@ nonisolated enum LiveStatus {
                 guard !listed.contains(id), number - 1 < model.progress.count else { return nil }
                 let status = model.progress[number - 1]
                 let label = status == .ok ? okLabel : status == .defect ? defectLabel : openLabel
-                return ElementsModel.ElementRow(id: id, room: id, type: "", label: label, status: status, target: nil)
+                let first = AppRoute.inspectionStep(tradeId: model.tradeId, elementId: id, step: 1)
+                return ElementsModel.ElementRow(
+                    id: id, room: id, type: "", label: label, status: status,
+                    target: stepRoutes.contains(first) ? first : nil)
             }
             return f
         }
@@ -209,13 +214,16 @@ nonisolated enum LiveStatus {
     /// The step screens of the element of `base` (AbnPruefung), one per step (F4). `labels` are the step titles in
     /// order; the fixture step keeps its card, the others take their title from `labels` and the photo texts of
     /// `base`. Done rows show the photo count or the captured status; `nextOpen` is the first later step without one.
+    /// Without `elements` (M10 N1: a check of another trade) every step starts open.
     static func stepScreens(
-        _ base: StepModel, elements: ElementsModel, steps: [LiveStep], labels: [String], okLabel: String, openLabel: String
+        _ base: StepModel, elements: ElementsModel?, steps: [LiveStep], labels: [String], okLabel: String, openLabel: String
     ) -> [AppRoute: StepModel] {
         guard case let .inspectionStep(tradeId, elementId, current) = base.route else { return [base.route: base] }
         let total = labels.count
-        let row = elements.floors.flatMap(\.items).first { $0.id == elementId }
-        let segment = index(of: elementId).flatMap { elements.progress.indices.contains($0) ? elements.progress[$0] : nil }
+        let row = elements?.floors.flatMap(\.items).first { $0.id == elementId }
+        let segment = elements.flatMap { elements in
+            index(of: elementId).flatMap { elements.progress.indices.contains($0) ? elements.progress[$0] : nil }
+        }
         let recorded = elementSteps(tradeId, steps)[elementId] ?? [:]
         let statuses = merged(baseline(row, segment, total: total), recorded)
         var photos: [Int: Int] = [:]
@@ -291,7 +299,15 @@ nonisolated enum LiveStatus {
     /// The badge of an overview row that links to a check, a room or a check item: a captured defect shows
     /// "n Mangel/Mängel", any other capture turns a row that had not started into "Läuft". nil keeps `label`.
     static func rowLabel(target: AppRoute?, label: String, steps: [LiveStep]) -> String? {
-        guard let target, let key = StepKeys.of(target) else { return nil }
+        // M10 N1: a row opening step 1 of a check counts every step of that check.
+        let key: String
+        switch target {
+        case nil: return nil
+        case let .inspectionStep(tradeId, elementId, _)?: key = "\(tradeId)/element/\(elementId)"
+        case let target?:
+            guard let stepKey = StepKeys.of(target) else { return nil }
+            key = stepKey
+        }
         let captured = steps.filter { $0.key == key || $0.key.hasPrefix(key + "/") }
         guard !captured.isEmpty else { return nil }
         let defects = captured.filter { $0.status == .defect }.count

@@ -105,10 +105,15 @@ final class EarlyTradesUITests: XCTestCase {
         XCTAssertFalse(element("screen.inspection.shell").exists)
         tap("inspections.segment.trades")
         openTrade("shell", screen: "screen.inspection.shell")
-        // Rows without a target do nothing.
-        for row in ["protocol.row.0.0", "protocol.row.0.1", "protocol.row.1.1", "protocol.row.2.0"] {
+        // M10 N1 (I-D32): with fixtures/n1-content.json the rows without a fixture route open their check steps.
+        let checks = [
+            ("protocol.row.0.0", "earthElectrode"), ("protocol.row.0.1", "basementSealing"),
+            ("protocol.row.1.1", "masonry"), ("protocol.row.2.0", "reinforcement"),
+        ]
+        for (row, check) in checks {
             tap(row)
-            expectScreen("screen.inspection.shell")
+            expectScreen("screen.inspection.shell.\(check).step.1")
+            back(to: "screen.inspection.shell")
             XCTAssertFalse(element("screen.defect.new").exists, row)
             XCTAssertFalse(element("inspections.view.defects").exists, row)
         }
@@ -126,10 +131,16 @@ final class EarlyTradesUITests: XCTestCase {
             expectScreen(target.screen)
             back(to: "screen.inspection.electrical")
         }
-        // "Wohnen / Essen" and the documents have no target.
-        for row in ["electrical.row.1.1", "electrical.row.2.0", "electrical.row.2.1"] {
+        // M10 N1 (I-D32): "Wohnen / Essen" and the documents open their N1 checks.
+        let checks = [
+            ("electrical.row.1.1", "screen.inspection.electrical.room.living"),
+            ("electrical.row.2.0", "screen.inspection.electrical.protocol.step.1"),
+            ("electrical.row.2.1", "screen.inspection.electrical.circuitList.step.1"),
+        ]
+        for (row, screen) in checks {
             tap(row)
-            expectScreen("screen.inspection.electrical")
+            expectScreen(screen)
+            back(to: "screen.inspection.electrical")
             XCTAssertFalse(element("screen.inspection.electrical.room.kitchen").exists, row)
         }
     }
