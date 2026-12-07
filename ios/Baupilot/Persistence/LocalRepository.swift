@@ -7,12 +7,19 @@ final class LocalRepository: BackendRepository {
     let fixture: Data
     /// The wall clock (M9 F1); tests pass a fixed one.
     let clock: @Sendable () -> Date
+    /// M10 N1 (I-D32): the provisional `fixtures/n1-content.json`, laid over the inspections by `N1Content`; `nil` (no
+    /// file) keeps the fixture alone.
+    let n1: JSONValue?
 
-    init(store: LocalStore, fixture: Data, clock: @escaping @Sendable () -> Date = { Date() }, avatarURL: URL? = nil) {
+    init(
+        store: LocalStore, fixture: Data, clock: @escaping @Sendable () -> Date = { Date() }, avatarURL: URL? = nil,
+        n1: Data? = nil
+    ) {
         self.store = store
         self.fixture = fixture
         self.clock = clock
         self.avatarURL = avatarURL
+        self.n1 = n1.map(N1Content.parse)
     }
 
     /// Bumped whenever the stored data changes; the UI reloads on a new value.
@@ -114,7 +121,11 @@ final class LocalRepository: BackendRepository {
     }
     func resolvedDefects() async throws -> ResolvedDefects { try await snapshot().resolvedDefects() }
     func notifications() async throws -> [NotificationGroup] { try await snapshot().notifications() }
-    func inspections() async throws -> JSONValue { try await snapshot().inspections() }
+    func inspections() async throws -> JSONValue {
+        let base = try await snapshot().inspections()
+        guard let n1 else { return base }
+        return try N1Content.overlay(base, n1)
+    }
     func measurements() async throws -> JSONValue { try await snapshot().measurements() }
     func screen(_ name: String) async throws -> JSONValue? { try await snapshot().screen(name) }
 
