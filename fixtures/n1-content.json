@@ -1,0 +1,4620 @@
+{
+ "review": {
+  "status": "Entwurf – fachliche Prüfung ausstehend",
+  "checkedOn": null,
+  "decision": "Entscheidung des Nutzers vom 06.12.2026: eigene Datei, vorläufig",
+  "source": "Entwurf docs/m10-n1/n1-extension.json (Branch local/n1)"
+ },
+ "inspections": {
+  "byTrade": {
+   "windows": {
+    "checks": {
+     "stepF1": {
+      "screen": "AbnPruefung",
+      "kind": "step",
+      "counter": {
+       "ios": "Schritt 1 von 6",
+       "android": "1 / 6"
+      },
+      "title": "F1 · Wohnen",
+      "subtitle": {
+       "ios": "Erdgeschoss · Hebe-Schiebe-Tür",
+       "android": "EG · Hebe-Schiebe-Tür"
+      },
+      "done": [],
+      "current": {
+       "n": "1",
+       "title": "Flügel lässt sich leicht schieben",
+       "text": "Griff um 180° drehen, bis der Flügel angehoben ist, dann ganz auf- und zuschieben. Er läuft ohne Ruckeln und Schleifen.",
+       "photos": [
+        "Foto"
+       ]
+      },
+      "next": [
+       {
+        "n": "2",
+        "label": "Flügel bleibt in jeder Position stehen"
+       },
+       {
+        "n": "3",
+        "label": "Sitzt das Fenster im Wasser?"
+       },
+       {
+        "n": "4",
+        "label": "Schließen & Verriegeln"
+       },
+       {
+        "n": "5",
+        "label": "Glas, Rahmen & Beschläge unbeschädigt"
+       },
+       {
+        "n": "6",
+        "label": "Schwelle & Anschlüsse dicht"
+       }
+      ]
+     },
+     "stepF2": {
+      "screen": "AbnPruefung",
+      "kind": "step",
+      "counter": {
+       "ios": "Schritt 1 von 6",
+       "android": "1 / 6"
+      },
+      "title": "F2 · Wohnen",
+      "subtitle": {
+       "ios": "Erdgeschoss · Dreh-Kipp-Fenster, 1-flügelig",
+       "android": "EG · Dreh-Kipp-Fenster, 1-flügelig"
+      },
+      "done": [],
+      "current": {
+       "n": "1",
+       "title": "Drehstellung: Flügel bleibt stehen",
+       "text": "Flügel in Drehstellung etwa 45° öffnen und loslassen. Er darf weder auf- noch zufallen.",
+       "photos": [
+        "Foto"
+       ]
+      },
+      "next": [
+       {
+        "n": "2",
+        "label": "Kippstellung: Flügel hält Position"
+       },
+       {
+        "n": "3",
+        "label": "Sitzt das Fenster im Wasser?"
+       },
+       {
+        "n": "4",
+        "label": "Schließen & Verriegeln, Griff leichtgängig"
+       },
+       {
+        "n": "5",
+        "label": "Glas, Rahmen & Beschläge unbeschädigt"
+       },
+       {
+        "n": "6",
+        "label": "Anschlussfugen & Fensterbank dicht"
+       }
+      ]
+     },
+     "stepF3": {
+      "screen": "AbnPruefung",
+      "kind": "step",
+      "counter": {
+       "ios": "Schritt 1 von 6",
+       "android": "1 / 6"
+      },
+      "title": "F3 · Küche",
+      "subtitle": {
+       "ios": "Erdgeschoss · Dreh-Kipp-Fenster, 1-flügelig",
+       "android": "EG · Dreh-Kipp-Fenster, 1-flügelig"
+      },
+      "done": [],
+      "current": {
+       "n": "1",
+       "title": "Drehstellung: Flügel bleibt stehen",
+       "text": "Flügel in Drehstellung etwa 45° öffnen und loslassen. Er darf weder auf- noch zufallen.",
+       "photos": [
+        "Foto"
+       ]
+      },
+      "next": [
+       {
+        "n": "2",
+        "label": "Kippstellung: Flügel hält Position"
+       },
+       {
+        "n": "3",
+        "label": "Sitzt das Fenster im Wasser?"
+       },
+       {
+        "n": "4",
+        "label": "Schließen & Verriegeln, Griff leichtgängig"
+       },
+       {
+        "n": "5",
+        "label": "Glas, Rahmen & Beschläge unbeschädigt"
+       },
+       {
+        "n": "6",
+        "label": "Anschlussfugen & Fensterbank dicht"
+       }
+      ]
+     },
+     "stepF4": {
+      "screen": "AbnPruefung",
+      "kind": "step",
+      "counter": {
+       "ios": "Schritt 1 von 6",
+       "android": "1 / 6"
+      },
+      "title": "F4",
+      "subtitle": {
+       "ios": "Erdgeschoss · Typ laut Fensterliste",
+       "android": "EG · Typ laut Fensterliste"
+      },
+      "done": [],
+      "current": {
+       "n": "1",
+       "title": "Drehstellung: Flügel bleibt stehen",
+       "text": "Flügel in Drehstellung etwa 45° öffnen und loslassen. Er darf weder auf- noch zufallen.",
+       "photos": [
+        "Foto"
+       ]
+      },
+      "next": [
+       {
+        "n": "2",
+        "label": "Kippstellung: Flügel hält Position"
+       },
+       {
+        "n": "3",
+        "label": "Sitzt das Fenster im Wasser?"
+       },
+       {
+        "n": "4",
+        "label": "Schließen & Verriegeln, Griff leichtgängig"
+       },
+       {
+        "n": "5",
+        "label": "Glas, Rahmen & Beschläge unbeschädigt"
+       },
+       {
+        "n": "6",
+        "label": "Anschlussfugen & Fensterbank dicht"
+       }
+      ]
+     },
+     "stepF5": {
+      "screen": "AbnPruefung",
+      "kind": "step",
+      "counter": {
+       "ios": "Schritt 1 von 6",
+       "android": "1 / 6"
+      },
+      "title": "F5",
+      "subtitle": {
+       "ios": "Erdgeschoss · Typ laut Fensterliste",
+       "android": "EG · Typ laut Fensterliste"
+      },
+      "done": [],
+      "current": {
+       "n": "1",
+       "title": "Drehstellung: Flügel bleibt stehen",
+       "text": "Flügel in Drehstellung etwa 45° öffnen und loslassen. Er darf weder auf- noch zufallen.",
+       "photos": [
+        "Foto"
+       ]
+      },
+      "next": [
+       {
+        "n": "2",
+        "label": "Kippstellung: Flügel hält Position"
+       },
+       {
+        "n": "3",
+        "label": "Sitzt das Fenster im Wasser?"
+       },
+       {
+        "n": "4",
+        "label": "Schließen & Verriegeln, Griff leichtgängig"
+       },
+       {
+        "n": "5",
+        "label": "Glas, Rahmen & Beschläge unbeschädigt"
+       },
+       {
+        "n": "6",
+        "label": "Anschlussfugen & Fensterbank dicht"
+       }
+      ]
+     },
+     "stepF6": {
+      "screen": "AbnPruefung",
+      "kind": "step",
+      "counter": {
+       "ios": "Schritt 1 von 6",
+       "android": "1 / 6"
+      },
+      "title": "F6",
+      "subtitle": {
+       "ios": "Erdgeschoss · Typ laut Fensterliste",
+       "android": "EG · Typ laut Fensterliste"
+      },
+      "done": [],
+      "current": {
+       "n": "1",
+       "title": "Drehstellung: Flügel bleibt stehen",
+       "text": "Flügel in Drehstellung etwa 45° öffnen und loslassen. Er darf weder auf- noch zufallen.",
+       "photos": [
+        "Foto"
+       ]
+      },
+      "next": [
+       {
+        "n": "2",
+        "label": "Kippstellung: Flügel hält Position"
+       },
+       {
+        "n": "3",
+        "label": "Sitzt das Fenster im Wasser?"
+       },
+       {
+        "n": "4",
+        "label": "Schließen & Verriegeln, Griff leichtgängig"
+       },
+       {
+        "n": "5",
+        "label": "Glas, Rahmen & Beschläge unbeschädigt"
+       },
+       {
+        "n": "6",
+        "label": "Anschlussfugen & Fensterbank dicht"
+       }
+      ]
+     },
+     "stepF7": {
+      "screen": "AbnPruefung",
+      "kind": "step",
+      "counter": {
+       "ios": "Schritt 1 von 6",
+       "android": "1 / 6"
+      },
+      "title": "F7 · Kind 1",
+      "subtitle": {
+       "ios": "Obergeschoss · Dreh-Kipp-Fenster, 1-flügelig",
+       "android": "OG · Dreh-Kipp-Fenster, 1-flügelig"
+      },
+      "done": [],
+      "current": {
+       "n": "1",
+       "title": "Drehstellung: Flügel bleibt stehen",
+       "text": "Flügel in Drehstellung etwa 45° öffnen und loslassen. Er darf weder auf- noch zufallen.",
+       "photos": [
+        "Foto"
+       ]
+      },
+      "next": [
+       {
+        "n": "2",
+        "label": "Kippstellung: Flügel hält Position"
+       },
+       {
+        "n": "3",
+        "label": "Sitzt das Fenster im Wasser?"
+       },
+       {
+        "n": "4",
+        "label": "Schließen & Verriegeln, Griff leichtgängig"
+       },
+       {
+        "n": "5",
+        "label": "Glas, Rahmen & Beschläge unbeschädigt"
+       },
+       {
+        "n": "6",
+        "label": "Anschlussfugen & Fensterbank dicht"
+       }
+      ]
+     },
+     "stepF9": {
+      "screen": "AbnPruefung",
+      "kind": "step",
+      "counter": {
+       "ios": "Schritt 1 von 6",
+       "android": "1 / 6"
+      },
+      "title": "F9 · Bad",
+      "subtitle": {
+       "ios": "Obergeschoss · Kipp-Fenster, Ornamentglas",
+       "android": "OG · Kipp-Fenster, Ornamentglas"
+      },
+      "done": [],
+      "current": {
+       "n": "1",
+       "title": "Kippstellung: Flügel hält Position",
+       "text": "Griff nach oben, Flügel kippen. Er hängt beidseitig gleichmäßig in der Kippschere und bleibt stehen.",
+       "photos": [
+        "Foto"
+       ]
+      },
+      "next": [
+       {
+        "n": "2",
+        "label": "Ornamentglas blickdicht"
+       },
+       {
+        "n": "3",
+        "label": "Sitzt das Fenster im Wasser?"
+       },
+       {
+        "n": "4",
+        "label": "Schließen & Verriegeln, Griff leichtgängig"
+       },
+       {
+        "n": "5",
+        "label": "Glas, Rahmen & Beschläge unbeschädigt"
+       },
+       {
+        "n": "6",
+        "label": "Anschlussfugen & Fensterbank dicht"
+       }
+      ]
+     }
+    }
+   },
+   "shell": {
+    "checks": {
+     "earthElectrode": {
+      "screen": "AbnPruefung",
+      "kind": "step",
+      "counter": {
+       "ios": "Schritt 1 von 6",
+       "android": "1 / 6"
+      },
+      "title": "Fundamenterder",
+      "subtitle": {
+       "ios": "Vor dem Betonieren · mit Elektrofachkraft",
+       "android": "Vor dem Betonieren"
+      },
+      "done": [],
+      "current": {
+       "n": "1",
+       "title": "Erder umlaufend als geschlossener Ring",
+       "text": "Band- oder Rundstahl läuft im äußeren Fundament einmal rund ums Haus, ohne Lücke.",
+       "photos": [
+        "Foto"
+       ]
+      },
+      "next": [
+       {
+        "n": "2",
+        "label": "Maschen nicht größer als 20 × 20 m"
+       },
+       {
+        "n": "3",
+        "label": "Mit Bewehrung verbunden"
+       },
+       {
+        "n": "4",
+        "label": "Anschlussfahnen am Hausanschlussraum"
+       },
+       {
+        "n": "5",
+        "label": "Ringerder bei Dämmung unter der Platte"
+       },
+       {
+        "n": "6",
+        "label": "Dokumentation & Durchgangsmessung"
+       }
+      ]
+     },
+     "basementSealing": {
+      "screen": "AbnPruefung",
+      "kind": "step",
+      "counter": {
+       "ios": "Schritt 1 von 6",
+       "android": "1 / 6"
+      },
+      "title": "Kellerabdichtung",
+      "subtitle": {
+       "ios": "Vor dem Verfüllen der Baugrube",
+       "android": "Vor dem Verfüllen"
+      },
+      "done": [],
+      "current": {
+       "n": "1",
+       "title": "Abdichtung wie geplant",
+       "text": "Bauart laut Plan: weiße Wanne (WU-Beton), Bitumendickbeschichtung oder Bahnen. Lastfall aus dem Bodengutachten.",
+       "photos": [
+        "Foto"
+       ]
+      },
+      "next": [
+       {
+        "n": "2",
+        "label": "Schichtdicke dokumentiert"
+       },
+       {
+        "n": "3",
+        "label": "Kehle & Übergang Bodenplatte"
+       },
+       {
+        "n": "4",
+        "label": "Rohrdurchführungen eingebunden"
+       },
+       {
+        "n": "5",
+        "label": "Abdichtungshöhe über Gelände"
+       },
+       {
+        "n": "6",
+        "label": "Schutzschicht vor Verfüllen"
+       }
+      ]
+     },
+     "masonry": {
+      "screen": "AbnPruefung",
+      "kind": "step",
+      "counter": {
+       "ios": "Schritt 1 von 5",
+       "android": "1 / 5"
+      },
+      "title": "Mauerwerk",
+      "subtitle": {
+       "ios": "Wände EG & OG · vor dem Putz",
+       "android": "Wände EG & OG"
+      },
+      "done": [],
+      "current": {
+       "n": "1",
+       "title": "Lagerfugen vollflächig",
+       "text": "Mörtel in den waagrechten Fugen lückenlos. Bei Planziegeln Dünnbett vollflächig.",
+       "photos": [
+        "Foto"
+       ]
+      },
+      "next": [
+       {
+        "n": "2",
+        "label": "Stoßfugen geschlossen"
+       },
+       {
+        "n": "3",
+        "label": "Steine versetzt (Überbindemaß)"
+       },
+       {
+        "n": "4",
+        "label": "Keine Risse"
+       },
+       {
+        "n": "5",
+        "label": "Wände eben"
+       }
+      ]
+     },
+     "openings": {
+      "screen": "AbnPruefung",
+      "kind": "step",
+      "counter": {
+       "ios": "Schritt 1 von 4",
+       "android": "1 / 4"
+      },
+      "title": "Aussparungen",
+      "subtitle": {
+       "ios": "Schlitze, Durchbrüche & Treppenloch",
+       "android": "Schlitze & Treppenloch"
+      },
+      "done": [],
+      "current": {
+       "n": "1",
+       "title": "Durchbrüche laut Plan",
+       "text": "Lage und Größe mit dem Schlitz- und Durchbruchsplan vergleichen.",
+       "photos": [
+        "Foto"
+       ]
+      },
+      "next": [
+       {
+        "n": "2",
+        "label": "Nachträgliche Schlitze freigegeben"
+       },
+       {
+        "n": "3",
+        "label": "Treppenloch im Maß"
+       },
+       {
+        "n": "4",
+        "label": "Kopfhöhe an der Treppe"
+       }
+      ]
+     },
+     "lintels": {
+      "screen": "AbnPruefung",
+      "kind": "step",
+      "counter": {
+       "ios": "Schritt 1 von 4",
+       "android": "1 / 4"
+      },
+      "title": "Stürze & Ringanker",
+      "subtitle": {
+       "ios": "Vor dem Verschließen fotografieren",
+       "android": "Vor dem Verschließen"
+      },
+      "done": [],
+      "current": {
+       "n": "1",
+       "title": "Sturz über jeder Öffnung",
+       "text": "Jede Fenster- und Türöffnung hat einen Sturz laut Plan.",
+       "photos": [
+        "Foto"
+       ]
+      },
+      "next": [
+       {
+        "n": "2",
+        "label": "Auflager ausreichend"
+       },
+       {
+        "n": "3",
+        "label": "Ringanker vollständig"
+       },
+       {
+        "n": "4",
+        "label": "Dämmung vor Ringbalken"
+       }
+      ]
+     },
+     "reinforcement": {
+      "screen": "AbnPruefung",
+      "kind": "step",
+      "counter": {
+       "ios": "Schritt 1 von 3",
+       "android": "1 / 3"
+      },
+      "title": "Bewehrungsabnahme",
+      "subtitle": {
+       "ios": "Durch Statiker bzw. Prüfingenieur · vor dem Betonieren",
+       "android": "Statiker · vor dem Betonieren"
+      },
+      "done": [],
+      "current": {
+       "n": "1",
+       "title": "Termin vor jedem Betonieren",
+       "text": "Bodenplatte, Decken, Ringbalken: Abnahme jeweils vor dem Betonieren.",
+       "photos": [
+        "Foto"
+       ]
+      },
+      "next": [
+       {
+        "n": "2",
+        "label": "Abstandhalter eingebaut"
+       },
+       {
+        "n": "3",
+        "label": "Protokoll erhalten"
+       }
+      ]
+     },
+     "deliveryNotes": {
+      "screen": "AbnPruefung",
+      "kind": "step",
+      "counter": {
+       "ios": "Schritt 1 von 4",
+       "android": "1 / 4"
+      },
+      "title": "Lieferscheine",
+      "subtitle": {
+       "ios": "Beton, Steine & Mörtel laut Statik",
+       "android": "Beton & Steine laut Statik"
+      },
+      "done": [],
+      "current": {
+       "n": "1",
+       "title": "Betonsorte wie bestellt",
+       "text": "Festigkeitsklasse (z. B. C25/30), Expositionsklasse und Konsistenz mit der Statik vergleichen.",
+       "photos": [
+        "Foto"
+       ]
+      },
+      "next": [
+       {
+        "n": "2",
+        "label": "Zeit auf dem Lieferschein"
+       },
+       {
+        "n": "3",
+        "label": "Kein Wasser auf der Baustelle"
+       },
+       {
+        "n": "4",
+        "label": "Steine wie im Wärmeschutznachweis"
+       }
+      ]
+     }
+    }
+   },
+   "electrical": {
+    "checks": {
+     "living": {
+      "screen": "ElRaum",
+      "kind": "step",
+      "counter": {
+       "ios": "Schritt 1 von 5",
+       "android": "1 / 5"
+      },
+      "title": "Wohnen / Essen",
+      "subtitle": {
+       "ios": "EG · laut Elektroplan: 14 Steckdosen, 4 Auslässe",
+       "android": "EG · Plan: 14 Steckdosen, 4 Licht"
+      },
+      "done": [],
+      "current": {
+       "n": "1",
+       "title": "Anzahl & Position laut Plan",
+       "text": "Steckdosen, Schalter und Auslässe mit dem Elektroplan vergleichen und abhaken."
+      },
+      "next": [
+       {
+        "n": "2",
+        "label": "Jede Steckdose testen"
+       },
+       {
+        "n": "3",
+        "label": "Jeder Schalter schaltet das richtige Licht"
+       },
+       {
+        "n": "4",
+        "label": "Daten- & Antennendosen angeschlossen"
+       },
+       {
+        "n": "5",
+        "label": "Abdeckungen gerade, keine offenen Dosen"
+       }
+      ],
+      "sockets": [
+       {
+        "id": "S1",
+        "label": "offen",
+        "status": "open",
+        "aria": "Steckdose S1: offen"
+       },
+       {
+        "id": "S2",
+        "label": "offen",
+        "status": "open",
+        "aria": "Steckdose S2: offen"
+       },
+       {
+        "id": "S3",
+        "label": "offen",
+        "status": "open",
+        "aria": "Steckdose S3: offen"
+       },
+       {
+        "id": "S4",
+        "label": "offen",
+        "status": "open",
+        "aria": "Steckdose S4: offen"
+       },
+       {
+        "id": "S5",
+        "label": "offen",
+        "status": "open",
+        "aria": "Steckdose S5: offen"
+       },
+       {
+        "id": "S6",
+        "label": "offen",
+        "status": "open",
+        "aria": "Steckdose S6: offen"
+       },
+       {
+        "id": "S7",
+        "label": "offen",
+        "status": "open",
+        "aria": "Steckdose S7: offen"
+       },
+       {
+        "id": "S8",
+        "label": "offen",
+        "status": "open",
+        "aria": "Steckdose S8: offen"
+       },
+       {
+        "id": "S9",
+        "label": "offen",
+        "status": "open",
+        "aria": "Steckdose S9: offen"
+       },
+       {
+        "id": "S10",
+        "label": "offen",
+        "status": "open",
+        "aria": "Steckdose S10: offen"
+       },
+       {
+        "id": "S11",
+        "label": "offen",
+        "status": "open",
+        "aria": "Steckdose S11: offen"
+       },
+       {
+        "id": "S12",
+        "label": "offen",
+        "status": "open",
+        "aria": "Steckdose S12: offen"
+       },
+       {
+        "id": "S13",
+        "label": "offen",
+        "status": "open",
+        "aria": "Steckdose S13: offen"
+       },
+       {
+        "id": "S14",
+        "label": "offen",
+        "status": "open",
+        "aria": "Steckdose S14: offen"
+       }
+      ],
+      "progress": {
+       "ios": "0 von 14 getestet",
+       "android": "0 von 14 getestet ·"
+      },
+      "defectNote": "",
+      "okNote": ""
+     },
+     "bath": {
+      "screen": "ElRaum",
+      "kind": "step",
+      "counter": {
+       "ios": "Schritt 1 von 5",
+       "android": "1 / 5"
+      },
+      "title": "Bad",
+      "subtitle": {
+       "ios": "OG · laut Elektroplan: 4 Steckdosen, 3 Auslässe",
+       "android": "OG · Plan: 4 Steckdosen, 3 Auslässe"
+      },
+      "done": [],
+      "current": {
+       "n": "1",
+       "title": "Anzahl & Position laut Plan",
+       "text": "Steckdosen, Schalter und Auslässe mit dem Elektroplan vergleichen und abhaken."
+      },
+      "next": [
+       {
+        "n": "2",
+        "label": "Jede Steckdose testen"
+       },
+       {
+        "n": "3",
+        "label": "Jeder Schalter schaltet das richtige Licht"
+       },
+       {
+        "n": "4",
+        "label": "Abstand zu Wanne & Dusche"
+       },
+       {
+        "n": "5",
+        "label": "Alle Stromkreise mit FI"
+       }
+      ],
+      "sockets": [
+       {
+        "id": "S1",
+        "label": "offen",
+        "status": "open",
+        "aria": "Steckdose S1: offen"
+       },
+       {
+        "id": "S2",
+        "label": "offen",
+        "status": "open",
+        "aria": "Steckdose S2: offen"
+       },
+       {
+        "id": "S3",
+        "label": "offen",
+        "status": "open",
+        "aria": "Steckdose S3: offen"
+       },
+       {
+        "id": "S4",
+        "label": "offen",
+        "status": "open",
+        "aria": "Steckdose S4: offen"
+       }
+      ],
+      "progress": {
+       "ios": "0 von 4 getestet",
+       "android": "0 von 4 getestet ·"
+      },
+      "defectNote": "",
+      "okNote": ""
+     },
+     "protocol": {
+      "screen": "AbnPruefung",
+      "kind": "step",
+      "counter": {
+       "ios": "Schritt 1 von 4",
+       "android": "1 / 4"
+      },
+      "title": "Prüfprotokoll VDE 0100-600",
+      "subtitle": {
+       "ios": "Pflicht vor Abnahme · vom Elektriker",
+       "android": "Pflicht vor Abnahme"
+      },
+      "done": [],
+      "current": {
+       "n": "1",
+       "title": "Protokoll vollständig",
+       "text": "Besichtigen, Erproben und Messen für jeden Stromkreis eingetragen, unterschrieben.",
+       "photos": [
+        "Foto"
+       ]
+      },
+      "next": [
+       {
+        "n": "2",
+        "label": "Isolationswiderstand eingetragen"
+       },
+       {
+        "n": "3",
+        "label": "FI-Prüfung eingetragen"
+       },
+       {
+        "n": "4",
+        "label": "Erdungswiderstand eingetragen"
+       }
+      ]
+     },
+     "circuitList": {
+      "screen": "AbnPruefung",
+      "kind": "step",
+      "counter": {
+       "ios": "Schritt 1 von 3",
+       "android": "1 / 3"
+      },
+      "title": "Verteilerplan & Stromkreisliste",
+      "subtitle": {
+       "ios": "Unterlagen vom Elektriker",
+       "android": "Unterlagen vom Elektriker"
+      },
+      "done": [],
+      "current": {
+       "n": "1",
+       "title": "Stromkreisliste passt zum Verteiler",
+       "text": "Beschriftung im Zählerschrank mit der Liste vergleichen.",
+       "photos": [
+        "Foto"
+       ]
+      },
+      "next": [
+       {
+        "n": "2",
+        "label": "Leitungswege dokumentiert"
+       },
+       {
+        "n": "3",
+        "label": "Unterlagen digital abgelegt"
+       }
+      ]
+     }
+    }
+   },
+   "plumbing": {
+    "checks": {
+     "insulation": {
+      "screen": "AbnPruefung",
+      "kind": "step",
+      "counter": {
+       "ios": "Schritt 1 von 3",
+       "android": "1 / 3"
+      },
+      "title": "Dämmung Warmwasser",
+      "subtitle": {
+       "ios": "Sichtprüfung · vor dem Verschließen",
+       "android": "Vor dem Verschließen"
+      },
+      "done": [],
+      "current": {
+       "n": "1",
+       "title": "Warmwasser & Zirkulation gedämmt",
+       "text": "Alle Warmwasser- und Zirkulationsleitungen lückenlos gedämmt, auch an Bögen und Armaturen.",
+       "photos": [
+        "Foto"
+       ]
+      },
+      "next": [
+       {
+        "n": "2",
+        "label": "Kaltwasser gegen Erwärmung gedämmt"
+       },
+       {
+        "n": "3",
+        "label": "Fotos vor dem Verschließen"
+       }
+      ]
+     },
+     "floorHeating": {
+      "screen": "AbnPruefung",
+      "kind": "step",
+      "counter": {
+       "ios": "Schritt 1 von 4",
+       "android": "1 / 4"
+      },
+      "title": "Fußbodenheizung",
+      "subtitle": {
+       "ios": "Druckprobe 6 Heizkreise · vor dem Estrich",
+       "android": "Druckprobe 6 Heizkreise"
+      },
+      "done": [],
+      "current": {
+       "n": "1",
+       "title": "Heizkreise wie geplant verlegt",
+       "text": "Verlegeabstand und Heizkreise mit dem Plan vergleichen, Kreise am Verteiler beschriftet.",
+       "photos": [
+        "Foto"
+       ]
+      },
+      "next": [
+       {
+        "n": "2",
+        "label": "Druckprobe vor dem Estrich"
+       },
+       {
+        "n": "3",
+        "label": "Druck bleibt beim Estricheinbau"
+       },
+       {
+        "n": "4",
+        "label": "Rohrüberdeckung ausreichend"
+       }
+      ]
+     },
+     "heatPump": {
+      "screen": "AbnPruefung",
+      "kind": "step",
+      "counter": {
+       "ios": "Schritt 1 von 4",
+       "android": "1 / 4"
+      },
+      "title": "Wärmepumpe & Verteiler",
+      "subtitle": {
+       "ios": "Hydraulischer Abgleich · Inbetriebnahme",
+       "android": "Hydraulischer Abgleich"
+      },
+      "done": [],
+      "current": {
+       "n": "1",
+       "title": "Hydraulischer Abgleich bestätigt",
+       "text": "Formular zum Abgleich (z. B. VdZ-Formular) mit Einstellwerten je Heizkreis anfordern.",
+       "photos": [
+        "Foto"
+       ]
+      },
+      "next": [
+       {
+        "n": "2",
+        "label": "Durchfluss am Verteiler eingestellt"
+       },
+       {
+        "n": "3",
+        "label": "Vorlauftemperatur passend"
+       },
+       {
+        "n": "4",
+        "label": "Inbetriebnahmeprotokoll & Einweisung"
+       }
+      ]
+     },
+     "bathUpperWc": {
+      "screen": "SanBad",
+      "kind": "step",
+      "counter": {
+       "ios": "5 Objekte · 0 von 5 geprüft",
+       "android": "Fertigmontage · 0 von 5 Objekten"
+      },
+      "title": "Bad OG",
+      "subtitle": {
+       "ios": "Fertigmontage",
+       "android": null
+      },
+      "objects": [
+       {
+        "name": "WC",
+        "done": false,
+        "selected": true
+       },
+       {
+        "name": "Waschtisch",
+        "done": false,
+        "selected": false
+       },
+       {
+        "name": "Dusche",
+        "done": false,
+        "selected": false
+       },
+       {
+        "name": "Heizkörper",
+        "done": false,
+        "selected": false
+       },
+       {
+        "name": "Lüfter",
+        "done": false,
+        "selected": false
+       }
+      ],
+      "checks": [
+       {
+        "label": "Spülung stoppt, kein Nachlaufen",
+        "hint": "Nach dem Spülen Papier hinten an die Schüssel legen – es muss trocken bleiben.",
+        "ok": false
+       },
+       {
+        "label": "Große & kleine Spültaste",
+        "hint": "Beide Tasten testen, Spülkasten füllt sich vollständig.",
+        "ok": false
+       },
+       {
+        "label": "WC fest, wackelt nicht",
+        "hint": "Mit beiden Händen seitlich drücken.",
+        "ok": false
+       },
+       {
+        "label": "Silikonfuge geschlossen",
+        "hint": "Zwischen WC und Wand ohne Lücken.",
+        "ok": false
+       }
+      ],
+      "nextHint": "Jedes Objekt einzeln abhaken; Mangel mit Foto erfassen."
+     },
+     "bathUpperShower": {
+      "screen": "SanBad",
+      "kind": "step",
+      "counter": {
+       "ios": "5 Objekte · 0 von 5 geprüft",
+       "android": "Fertigmontage · 0 von 5 Objekten"
+      },
+      "title": "Bad OG",
+      "subtitle": {
+       "ios": "Fertigmontage",
+       "android": null
+      },
+      "objects": [
+       {
+        "name": "WC",
+        "done": false,
+        "selected": false
+       },
+       {
+        "name": "Waschtisch",
+        "done": false,
+        "selected": false
+       },
+       {
+        "name": "Dusche",
+        "done": false,
+        "selected": true
+       },
+       {
+        "name": "Heizkörper",
+        "done": false,
+        "selected": false
+       },
+       {
+        "name": "Lüfter",
+        "done": false,
+        "selected": false
+       }
+      ],
+      "checks": [
+       {
+        "label": "Ablauf schluckt alles",
+        "hint": "2 Minuten voll aufdrehen – kein Wasser darf stehen bleiben.",
+        "ok": false
+       },
+       {
+        "label": "Thermostat begrenzt bei 38 °C",
+        "hint": "Griff bis zur Sperre drehen, Wasser darf nicht heißer werden.",
+        "ok": false
+       },
+       {
+        "label": "Duschwand dicht",
+        "hint": "Beim Duschen außen auf Wasser am Boden achten.",
+        "ok": false
+       },
+       {
+        "label": "Silikonfugen geschlossen",
+        "hint": "Alle Ecken und der Übergang zur Duschwand ohne Lücken.",
+        "ok": false
+       }
+      ],
+      "nextHint": "Jedes Objekt einzeln abhaken; Mangel mit Foto erfassen."
+     },
+     "bathUpperRadiator": {
+      "screen": "SanBad",
+      "kind": "step",
+      "counter": {
+       "ios": "5 Objekte · 0 von 5 geprüft",
+       "android": "Fertigmontage · 0 von 5 Objekten"
+      },
+      "title": "Bad OG",
+      "subtitle": {
+       "ios": "Fertigmontage",
+       "android": null
+      },
+      "objects": [
+       {
+        "name": "WC",
+        "done": false,
+        "selected": false
+       },
+       {
+        "name": "Waschtisch",
+        "done": false,
+        "selected": false
+       },
+       {
+        "name": "Dusche",
+        "done": false,
+        "selected": false
+       },
+       {
+        "name": "Heizkörper",
+        "done": false,
+        "selected": true
+       },
+       {
+        "name": "Lüfter",
+        "done": false,
+        "selected": false
+       }
+      ],
+      "checks": [
+       {
+        "label": "Wird gleichmäßig warm",
+        "hint": "Thermostat auf 5 stellen, nach 15 Minuten oben und unten fühlen.",
+        "ok": false
+       },
+       {
+        "label": "Entlüftet, kein Gluckern",
+        "hint": "Auf Geräusche achten.",
+        "ok": false
+       },
+       {
+        "label": "Fest montiert",
+        "hint": "Leicht ziehen – Halter dürfen nicht nachgeben.",
+        "ok": false
+       }
+      ],
+      "nextHint": "Jedes Objekt einzeln abhaken; Mangel mit Foto erfassen."
+     },
+     "bathUpperFan": {
+      "screen": "SanBad",
+      "kind": "step",
+      "counter": {
+       "ios": "5 Objekte · 0 von 5 geprüft",
+       "android": "Fertigmontage · 0 von 5 Objekten"
+      },
+      "title": "Bad OG",
+      "subtitle": {
+       "ios": "Fertigmontage",
+       "android": null
+      },
+      "objects": [
+       {
+        "name": "WC",
+        "done": false,
+        "selected": false
+       },
+       {
+        "name": "Waschtisch",
+        "done": false,
+        "selected": false
+       },
+       {
+        "name": "Dusche",
+        "done": false,
+        "selected": false
+       },
+       {
+        "name": "Heizkörper",
+        "done": false,
+        "selected": false
+       },
+       {
+        "name": "Lüfter",
+        "done": false,
+        "selected": true
+       }
+      ],
+      "checks": [
+       {
+        "label": "Läuft an",
+        "hint": "Licht einschalten bzw. Schalter betätigen – Lüfter springt an.",
+        "ok": false
+       },
+       {
+        "label": "Saugt spürbar",
+        "hint": "Blatt Papier vor das Gitter halten – es muss angesaugt werden.",
+        "ok": false
+       },
+       {
+        "label": "Nachlauf funktioniert",
+        "hint": "Nach dem Ausschalten läuft der Lüfter einige Minuten weiter (falls geplant).",
+        "ok": false
+       },
+       {
+        "label": "Luft strömt nach",
+        "hint": "Türspalt unten ca. 1 cm oder Überströmöffnung vorhanden.",
+        "ok": false
+       }
+      ],
+      "nextHint": "Jedes Objekt einzeln abhaken; Mangel mit Foto erfassen."
+     },
+     "guestWcKitchen": {
+      "screen": "SanBad",
+      "kind": "step",
+      "counter": {
+       "ios": "4 Objekte · 0 von 4 geprüft",
+       "android": "Fertigmontage · 0 von 4 Objekten"
+      },
+      "title": "Gäste-WC & Küche",
+      "subtitle": {
+       "ios": "Fertigmontage",
+       "android": null
+      },
+      "objects": [
+       {
+        "name": "WC",
+        "done": false,
+        "selected": true
+       },
+       {
+        "name": "Waschtisch",
+        "done": false,
+        "selected": false
+       },
+       {
+        "name": "Spüle",
+        "done": false,
+        "selected": false
+       },
+       {
+        "name": "Spülmaschine",
+        "done": false,
+        "selected": false
+       }
+      ],
+      "checks": [
+       {
+        "label": "Spülung stoppt, kein Nachlaufen",
+        "hint": "Nach dem Spülen Papier hinten an die Schüssel legen – es muss trocken bleiben.",
+        "ok": false
+       },
+       {
+        "label": "Große & kleine Spültaste",
+        "hint": "Beide Tasten testen, Spülkasten füllt sich vollständig.",
+        "ok": false
+       },
+       {
+        "label": "WC fest, wackelt nicht",
+        "hint": "Mit beiden Händen seitlich drücken.",
+        "ok": false
+       },
+       {
+        "label": "Silikonfuge geschlossen",
+        "hint": "Zwischen WC und Wand ohne Lücken.",
+        "ok": false
+       }
+      ],
+      "nextHint": "Unterschränke in der Küche erst nach der Prüfung einräumen."
+     },
+     "guestWcKitchenBasin": {
+      "screen": "SanBad",
+      "kind": "step",
+      "counter": {
+       "ios": "4 Objekte · 0 von 4 geprüft",
+       "android": "Fertigmontage · 0 von 4 Objekten"
+      },
+      "title": "Gäste-WC & Küche",
+      "subtitle": {
+       "ios": "Fertigmontage",
+       "android": null
+      },
+      "objects": [
+       {
+        "name": "WC",
+        "done": false,
+        "selected": false
+       },
+       {
+        "name": "Waschtisch",
+        "done": false,
+        "selected": true
+       },
+       {
+        "name": "Spüle",
+        "done": false,
+        "selected": false
+       },
+       {
+        "name": "Spülmaschine",
+        "done": false,
+        "selected": false
+       }
+      ],
+      "checks": [
+       {
+        "label": "Warm links, kalt rechts",
+        "hint": "Hebel ganz nach links: Wasser wird warm.",
+        "ok": false
+       },
+       {
+        "label": "Wasser läuft zügig ab",
+        "hint": "Becken voll laufen lassen, Stopfen ziehen.",
+        "ok": false
+       },
+       {
+        "label": "Siphon & Anschlüsse trocken",
+        "hint": "Mit Papiertuch unten abwischen.",
+        "ok": false
+       },
+       {
+        "label": "Silikonfuge geschlossen",
+        "hint": "Zwischen Becken und Wand ohne Lücken.",
+        "ok": false
+       }
+      ],
+      "nextHint": "Unterschränke in der Küche erst nach der Prüfung einräumen."
+     },
+     "guestWcKitchenSink": {
+      "screen": "SanBad",
+      "kind": "step",
+      "counter": {
+       "ios": "4 Objekte · 0 von 4 geprüft",
+       "android": "Fertigmontage · 0 von 4 Objekten"
+      },
+      "title": "Gäste-WC & Küche",
+      "subtitle": {
+       "ios": "Fertigmontage",
+       "android": null
+      },
+      "objects": [
+       {
+        "name": "WC",
+        "done": false,
+        "selected": false
+       },
+       {
+        "name": "Waschtisch",
+        "done": false,
+        "selected": false
+       },
+       {
+        "name": "Spüle",
+        "done": false,
+        "selected": true
+       },
+       {
+        "name": "Spülmaschine",
+        "done": false,
+        "selected": false
+       }
+      ],
+      "checks": [
+       {
+        "label": "Warm & kalt richtig",
+        "hint": "Hebel nach links warm, nach rechts kalt.",
+        "ok": false
+       },
+       {
+        "label": "Ablauf dicht",
+        "hint": "Becken füllen, ablaufen lassen, Siphon im Unterschrank abwischen.",
+        "ok": false
+       }
+      ],
+      "nextHint": "Unterschränke in der Küche erst nach der Prüfung einräumen."
+     },
+     "guestWcKitchenDishwasher": {
+      "screen": "SanBad",
+      "kind": "step",
+      "counter": {
+       "ios": "4 Objekte · 0 von 4 geprüft",
+       "android": "Fertigmontage · 0 von 4 Objekten"
+      },
+      "title": "Gäste-WC & Küche",
+      "subtitle": {
+       "ios": "Fertigmontage",
+       "android": null
+      },
+      "objects": [
+       {
+        "name": "WC",
+        "done": false,
+        "selected": false
+       },
+       {
+        "name": "Waschtisch",
+        "done": false,
+        "selected": false
+       },
+       {
+        "name": "Spüle",
+        "done": false,
+        "selected": false
+       },
+       {
+        "name": "Spülmaschine",
+        "done": false,
+        "selected": true
+       }
+      ],
+      "checks": [
+       {
+        "label": "Eckventil vorhanden",
+        "hint": "Anschluss mit Absperrventil im Unterschrank.",
+        "ok": false
+       },
+       {
+        "label": "Ablauf angeschlossen",
+        "hint": "Ablaufschlauch am Siphon mit Rückflussschutz bzw. Schlaufe.",
+        "ok": false
+       }
+      ],
+      "nextHint": "Unterschränke in der Küche erst nach der Prüfung einräumen."
+     }
+    }
+   },
+   "screed": {
+    "checks": {
+     "height": {
+      "screen": "AbnPruefung",
+      "kind": "step",
+      "counter": {
+       "ios": "Schritt 1 von 3",
+       "android": "1 / 3"
+      },
+      "title": "Höhe zum Meterriss",
+      "subtitle": {
+       "ios": "Direkt nach dem Einbau · alle Räume",
+       "android": "Alle Räume"
+      },
+      "done": [],
+      "current": {
+       "n": "1",
+       "title": "Meterriss in jedem Raum",
+       "text": "Die Markierung 1 m über fertigem Fußboden ist an mehreren Wänden sichtbar.",
+       "photos": [
+        "Foto"
+       ]
+      },
+      "next": [
+       {
+        "n": "2",
+        "label": "Abstand messen"
+       },
+       {
+        "n": "3",
+        "label": "Gleiche Höhe an Türen"
+       }
+      ]
+     },
+     "edgeStrip": {
+      "screen": "AbnPruefung",
+      "kind": "step",
+      "counter": {
+       "ios": "Schritt 1 von 3",
+       "android": "1 / 3"
+      },
+      "title": "Randdämmstreifen",
+      "subtitle": {
+       "ios": "An allen Wänden, Pfosten & Rohren",
+       "android": "Wände, Pfosten & Rohre"
+      },
+      "done": [],
+      "current": {
+       "n": "1",
+       "title": "Streifen lückenlos",
+       "text": "An allen Wänden, Türzargen, Pfosten und Rohrdurchführungen umlaufend.",
+       "photos": [
+        "Foto"
+       ]
+      },
+      "next": [
+       {
+        "n": "2",
+        "label": "Folie an Streifen angeschlossen"
+       },
+       {
+        "n": "3",
+        "label": "Überstand erst später abschneiden"
+       }
+      ]
+     },
+     "cracks": {
+      "screen": "AbnPruefung",
+      "kind": "step",
+      "counter": {
+       "ios": "Schritt 1 von 4",
+       "android": "1 / 4"
+      },
+      "title": "Risse & Hohlstellen",
+      "subtitle": {
+       "ios": "Abklopfen, Ränder ansehen",
+       "android": "Abklopfen, Ränder ansehen"
+      },
+      "done": [],
+      "current": {
+       "n": "1",
+       "title": "Fugen laut Fugenplan",
+       "text": "Bewegungs- und Scheinfugen an Türen und großen Flächen wie geplant.",
+       "photos": [
+        "Foto"
+       ]
+      },
+      "next": [
+       {
+        "n": "2",
+        "label": "Abklopfen"
+       },
+       {
+        "n": "3",
+        "label": "Risse messen"
+       },
+       {
+        "n": "4",
+        "label": "Ränder nicht hochgewölbt"
+       }
+      ]
+     }
+    }
+   },
+   "tiles": {
+    "checks": {
+     "showerSealing": {
+      "screen": "AbnPruefung",
+      "kind": "step",
+      "counter": {
+       "ios": "Schritt 1 von 6",
+       "android": "1 / 6"
+      },
+      "title": "Dusche bodengleich",
+      "subtitle": {
+       "ios": "Abdichtung · vor dem Fliesen",
+       "android": "Abdichtung"
+      },
+      "done": [],
+      "current": {
+       "n": "1",
+       "title": "Dichtband in Ecken & Übergängen",
+       "text": "In allen Ecken Boden–Wand und Wand–Wand Dichtband eingebettet.",
+       "photos": [
+        "Foto"
+       ]
+      },
+      "next": [
+       {
+        "n": "2",
+        "label": "Ablauf eingebunden"
+       },
+       {
+        "n": "3",
+        "label": "Manschetten an Rohren"
+       },
+       {
+        "n": "4",
+        "label": "Zwei Lagen, Fläche geschlossen"
+       },
+       {
+        "n": "5",
+        "label": "Abdichtung hoch genug"
+       },
+       {
+        "n": "6",
+        "label": "Gefälle zum Ablauf"
+       }
+      ]
+     },
+     "wallSealing": {
+      "screen": "AbnPruefung",
+      "kind": "step",
+      "counter": {
+       "ios": "Schritt 1 von 3",
+       "android": "1 / 3"
+      },
+      "title": "Wandflächen Bad",
+      "subtitle": {
+       "ios": "Spritzwasserbereich Wanne · vor dem Fliesen",
+       "android": "Spritzwasserbereich Wanne"
+      },
+      "done": [],
+      "current": {
+       "n": "1",
+       "title": "Abdichtung im Spritzwasserbereich",
+       "text": "Wand an der Wanne flächig abgedichtet.",
+       "photos": [
+        "Foto"
+       ]
+      },
+      "next": [
+       {
+        "n": "2",
+        "label": "Wannenanschluss mit Dichtband"
+       },
+       {
+        "n": "3",
+        "label": "Manschetten an Armaturen"
+       }
+      ]
+     },
+     "guestWc": {
+      "screen": "FlBad",
+      "kind": "step",
+      "counter": {
+       "ios": "Schritt 1 von 6",
+       "android": "1 / 6"
+      },
+      "title": "Gäste-WC",
+      "subtitle": {
+       "ios": "Boden & Wand",
+       "android": "Boden & Wand"
+      },
+      "done": [],
+      "current": {
+       "n": "1",
+       "title": "Fliese & Verlegemuster wie bemustert",
+       "text": "Sorte, Format und Muster mit der Bemusterung vergleichen."
+      },
+      "next": [
+       {
+        "n": "2",
+        "label": "Fugenbild gleichmäßig, Fugen voll"
+       },
+       {
+        "n": "3",
+        "label": "Hohlstellen abklopfen"
+       },
+       {
+        "n": "4",
+        "label": "Ebenheit Boden"
+       },
+       {
+        "n": "5",
+        "label": "Kanten, Schnitte & Schienen sauber"
+       },
+       {
+        "n": "6",
+        "label": "Fugen über Estrichfugen"
+       }
+      ],
+      "tiles": [
+       {
+        "id": "tile-1",
+        "status": "ok",
+        "aria": "Fliese 1"
+       },
+       {
+        "id": "tile-2",
+        "status": "ok",
+        "aria": "Fliese 2"
+       },
+       {
+        "id": "tile-3",
+        "status": "ok",
+        "aria": "Fliese 3"
+       },
+       {
+        "id": "tile-4",
+        "status": "ok",
+        "aria": "Fliese 4"
+       },
+       {
+        "id": "tile-5",
+        "status": "ok",
+        "aria": "Fliese 5"
+       },
+       {
+        "id": "tile-6",
+        "status": "ok",
+        "aria": "Fliese 6"
+       },
+       {
+        "id": "tile-7",
+        "status": "ok",
+        "aria": "Fliese 7"
+       },
+       {
+        "id": "tile-8",
+        "status": "ok",
+        "aria": "Fliese 8"
+       },
+       {
+        "id": "tile-9",
+        "status": "ok",
+        "aria": "Fliese 9"
+       },
+       {
+        "id": "tile-10",
+        "status": "ok",
+        "aria": "Fliese 10"
+       },
+       {
+        "id": "tile-11",
+        "status": "ok",
+        "aria": "Fliese 11"
+       },
+       {
+        "id": "tile-12",
+        "status": "ok",
+        "aria": "Fliese 12"
+       },
+       {
+        "id": "tile-13",
+        "status": "ok",
+        "aria": "Fliese 13"
+       },
+       {
+        "id": "tile-14",
+        "status": "ok",
+        "aria": "Fliese 14"
+       },
+       {
+        "id": "tile-15",
+        "status": "ok",
+        "aria": "Fliese 15"
+       },
+       {
+        "id": "tile-16",
+        "status": "ok",
+        "aria": "Fliese 16"
+       },
+       {
+        "id": "tile-17",
+        "status": "ok",
+        "aria": "Fliese 17"
+       },
+       {
+        "id": "tile-18",
+        "status": "ok",
+        "aria": "Fliese 18"
+       },
+       {
+        "id": "tile-19",
+        "status": "ok",
+        "aria": "Fliese 19"
+       },
+       {
+        "id": "tile-20",
+        "status": "ok",
+        "aria": "Fliese 20"
+       },
+       {
+        "id": "tile-21",
+        "status": "ok",
+        "aria": "Fliese 21"
+       },
+       {
+        "id": "tile-22",
+        "status": "ok",
+        "aria": "Fliese 22"
+       },
+       {
+        "id": "tile-23",
+        "status": "ok",
+        "aria": "Fliese 23"
+       },
+       {
+        "id": "tile-24",
+        "status": "ok",
+        "aria": "Fliese 24"
+       }
+      ],
+      "wallLabel": "↑ Wand mit WC",
+      "markHint": "klingt hohl",
+      "gridAria": "Fliesenraster Boden Gäste-WC, oben die Wand mit WC, unten die Tür",
+      "result": "Noch keine Fliese markiert"
+     },
+     "kitchen": {
+      "screen": "FlBad",
+      "kind": "step",
+      "counter": {
+       "ios": "Schritt 1 von 6",
+       "android": "1 / 6"
+      },
+      "title": "Küche",
+      "subtitle": {
+       "ios": "Fliesenspiegel",
+       "android": "Fliesenspiegel"
+      },
+      "done": [],
+      "current": {
+       "n": "1",
+       "title": "Fliese & Verlegemuster wie bemustert",
+       "text": "Sorte, Format und Muster mit der Bemusterung vergleichen."
+      },
+      "next": [
+       {
+        "n": "2",
+        "label": "Fugenbild gleichmäßig, Fugen voll"
+       },
+       {
+        "n": "3",
+        "label": "Hohlstellen abklopfen"
+       },
+       {
+        "n": "4",
+        "label": "Ebenheit Wand"
+       },
+       {
+        "n": "5",
+        "label": "Kanten, Schnitte & Schienen sauber"
+       },
+       {
+        "n": "6",
+        "label": "Fugen über Estrichfugen"
+       }
+      ],
+      "tiles": [
+       {
+        "id": "tile-1",
+        "status": "ok",
+        "aria": "Fliese 1"
+       },
+       {
+        "id": "tile-2",
+        "status": "ok",
+        "aria": "Fliese 2"
+       },
+       {
+        "id": "tile-3",
+        "status": "ok",
+        "aria": "Fliese 3"
+       },
+       {
+        "id": "tile-4",
+        "status": "ok",
+        "aria": "Fliese 4"
+       },
+       {
+        "id": "tile-5",
+        "status": "ok",
+        "aria": "Fliese 5"
+       },
+       {
+        "id": "tile-6",
+        "status": "ok",
+        "aria": "Fliese 6"
+       },
+       {
+        "id": "tile-7",
+        "status": "ok",
+        "aria": "Fliese 7"
+       },
+       {
+        "id": "tile-8",
+        "status": "ok",
+        "aria": "Fliese 8"
+       },
+       {
+        "id": "tile-9",
+        "status": "ok",
+        "aria": "Fliese 9"
+       },
+       {
+        "id": "tile-10",
+        "status": "ok",
+        "aria": "Fliese 10"
+       },
+       {
+        "id": "tile-11",
+        "status": "ok",
+        "aria": "Fliese 11"
+       },
+       {
+        "id": "tile-12",
+        "status": "ok",
+        "aria": "Fliese 12"
+       },
+       {
+        "id": "tile-13",
+        "status": "ok",
+        "aria": "Fliese 13"
+       },
+       {
+        "id": "tile-14",
+        "status": "ok",
+        "aria": "Fliese 14"
+       },
+       {
+        "id": "tile-15",
+        "status": "ok",
+        "aria": "Fliese 15"
+       },
+       {
+        "id": "tile-16",
+        "status": "ok",
+        "aria": "Fliese 16"
+       },
+       {
+        "id": "tile-17",
+        "status": "ok",
+        "aria": "Fliese 17"
+       },
+       {
+        "id": "tile-18",
+        "status": "ok",
+        "aria": "Fliese 18"
+       },
+       {
+        "id": "tile-19",
+        "status": "ok",
+        "aria": "Fliese 19"
+       },
+       {
+        "id": "tile-20",
+        "status": "ok",
+        "aria": "Fliese 20"
+       },
+       {
+        "id": "tile-21",
+        "status": "ok",
+        "aria": "Fliese 21"
+       },
+       {
+        "id": "tile-22",
+        "status": "ok",
+        "aria": "Fliese 22"
+       },
+       {
+        "id": "tile-23",
+        "status": "ok",
+        "aria": "Fliese 23"
+       },
+       {
+        "id": "tile-24",
+        "status": "ok",
+        "aria": "Fliese 24"
+       }
+      ],
+      "wallLabel": "↑ Oberschränke",
+      "markHint": "klingt hohl",
+      "gridAria": "Fliesenraster Fliesenspiegel, oben die Oberschränke, unten die Arbeitsplatte",
+      "result": "Noch keine Fliese markiert"
+     },
+     "hall": {
+      "screen": "FlBad",
+      "kind": "step",
+      "counter": {
+       "ios": "Schritt 1 von 6",
+       "android": "1 / 6"
+      },
+      "title": "Flur & Diele",
+      "subtitle": {
+       "ios": "Boden 32 m²",
+       "android": "Boden 32 m²"
+      },
+      "done": [],
+      "current": {
+       "n": "1",
+       "title": "Fliese & Verlegemuster wie bemustert",
+       "text": "Sorte, Format und Muster mit der Bemusterung vergleichen."
+      },
+      "next": [
+       {
+        "n": "2",
+        "label": "Fugenbild gleichmäßig, Fugen voll"
+       },
+       {
+        "n": "3",
+        "label": "Hohlstellen abklopfen"
+       },
+       {
+        "n": "4",
+        "label": "Ebenheit Boden"
+       },
+       {
+        "n": "5",
+        "label": "Kanten, Schnitte & Schienen sauber"
+       },
+       {
+        "n": "6",
+        "label": "Fugen über Estrichfugen"
+       }
+      ],
+      "tiles": [
+       {
+        "id": "tile-1",
+        "status": "ok",
+        "aria": "Fliese 1"
+       },
+       {
+        "id": "tile-2",
+        "status": "ok",
+        "aria": "Fliese 2"
+       },
+       {
+        "id": "tile-3",
+        "status": "ok",
+        "aria": "Fliese 3"
+       },
+       {
+        "id": "tile-4",
+        "status": "ok",
+        "aria": "Fliese 4"
+       },
+       {
+        "id": "tile-5",
+        "status": "ok",
+        "aria": "Fliese 5"
+       },
+       {
+        "id": "tile-6",
+        "status": "ok",
+        "aria": "Fliese 6"
+       },
+       {
+        "id": "tile-7",
+        "status": "ok",
+        "aria": "Fliese 7"
+       },
+       {
+        "id": "tile-8",
+        "status": "ok",
+        "aria": "Fliese 8"
+       },
+       {
+        "id": "tile-9",
+        "status": "ok",
+        "aria": "Fliese 9"
+       },
+       {
+        "id": "tile-10",
+        "status": "ok",
+        "aria": "Fliese 10"
+       },
+       {
+        "id": "tile-11",
+        "status": "ok",
+        "aria": "Fliese 11"
+       },
+       {
+        "id": "tile-12",
+        "status": "ok",
+        "aria": "Fliese 12"
+       },
+       {
+        "id": "tile-13",
+        "status": "ok",
+        "aria": "Fliese 13"
+       },
+       {
+        "id": "tile-14",
+        "status": "ok",
+        "aria": "Fliese 14"
+       },
+       {
+        "id": "tile-15",
+        "status": "ok",
+        "aria": "Fliese 15"
+       },
+       {
+        "id": "tile-16",
+        "status": "ok",
+        "aria": "Fliese 16"
+       },
+       {
+        "id": "tile-17",
+        "status": "ok",
+        "aria": "Fliese 17"
+       },
+       {
+        "id": "tile-18",
+        "status": "ok",
+        "aria": "Fliese 18"
+       },
+       {
+        "id": "tile-19",
+        "status": "ok",
+        "aria": "Fliese 19"
+       },
+       {
+        "id": "tile-20",
+        "status": "ok",
+        "aria": "Fliese 20"
+       },
+       {
+        "id": "tile-21",
+        "status": "ok",
+        "aria": "Fliese 21"
+       },
+       {
+        "id": "tile-22",
+        "status": "ok",
+        "aria": "Fliese 22"
+       },
+       {
+        "id": "tile-23",
+        "status": "ok",
+        "aria": "Fliese 23"
+       },
+       {
+        "id": "tile-24",
+        "status": "ok",
+        "aria": "Fliese 24"
+       }
+      ],
+      "wallLabel": "↑ Haustür",
+      "markHint": "klingt hohl",
+      "gridAria": "Fliesenraster Boden Flur, oben die Haustür, unten die Treppe",
+      "result": "Noch keine Fliese markiert"
+     },
+     "spareTiles": {
+      "screen": "AbnPruefung",
+      "kind": "step",
+      "counter": {
+       "ios": "Schritt 1 von 3",
+       "android": "1 / 3"
+      },
+      "title": "Ersatzfliesen",
+      "subtitle": {
+       "ios": "Übergabe · 1 Karton je Sorte",
+       "android": "Übergabe"
+      },
+      "done": [],
+      "current": {
+       "n": "1",
+       "title": "1 Karton je Sorte übergeben",
+       "text": "Je Fliesensorte mindestens ein Karton, trocken gelagert.",
+       "photos": [
+        "Foto"
+       ]
+      },
+      "next": [
+       {
+        "n": "2",
+        "label": "Charge & Kaliber notiert"
+       },
+       {
+        "n": "3",
+        "label": "Fugenmasse & Silikon notiert"
+       }
+      ]
+     }
+    }
+   },
+   "painting": {
+    "checks": {
+     "kitchen": {
+      "screen": "MaRaum",
+      "kind": "step",
+      "counter": {
+       "ios": "Schritt 1 von 5",
+       "android": "1 / 5"
+      },
+      "title": "Küche",
+      "subtitle": {
+       "ios": "Weiß, Latex abwaschbar · Qualitätsstufe Q3",
+       "android": "Weiß, Latex abwaschbar · Q3"
+      },
+      "done": [],
+      "current": {
+       "n": "1",
+       "title": "Farbton wie bemustert",
+       "text": "Bei Tageslicht mit der Musterfläche vergleichen."
+      },
+      "next": [
+       {
+        "n": "2",
+        "label": "Streiflicht-Test"
+       },
+       {
+        "n": "3",
+        "label": "Kanten zu Decke, Fenster & Türen sauber"
+       },
+       {
+        "n": "4",
+        "label": "Keine Farbe auf Steckdosen & Boden"
+       },
+       {
+        "n": "5",
+        "label": "Abwaschbar wie bestellt"
+       }
+      ],
+      "walls": [
+       {
+        "name": "Nord",
+        "selected": true
+       },
+       {
+        "name": "Ost",
+        "selected": false
+       },
+       {
+        "name": "Süd",
+        "selected": false
+       },
+       {
+        "name": "West",
+        "selected": false
+       },
+       {
+        "name": "Decke",
+        "selected": false
+       }
+      ]
+     },
+     "hall": {
+      "screen": "MaRaum",
+      "kind": "step",
+      "counter": {
+       "ios": "Schritt 1 von 5",
+       "android": "1 / 5"
+      },
+      "title": "Flur & Treppenhaus",
+      "subtitle": {
+       "ios": "Weiß · Qualitätsstufe Q3",
+       "android": "Weiß · Q3"
+      },
+      "done": [],
+      "current": {
+       "n": "1",
+       "title": "Farbton wie bemustert",
+       "text": "Bei Tageslicht mit der Musterfläche vergleichen."
+      },
+      "next": [
+       {
+        "n": "2",
+        "label": "Streiflicht-Test"
+       },
+       {
+        "n": "3",
+        "label": "Kanten zu Decke, Fenster & Türen sauber"
+       },
+       {
+        "n": "4",
+        "label": "Keine Farbe auf Steckdosen & Boden"
+       },
+       {
+        "n": "5",
+        "label": "Strapazierfähig an Treppe & Flur"
+       }
+      ],
+      "walls": [
+       {
+        "name": "Flur EG",
+        "selected": true
+       },
+       {
+        "name": "Treppe",
+        "selected": false
+       },
+       {
+        "name": "Flur OG",
+        "selected": false
+       },
+       {
+        "name": "Decke",
+        "selected": false
+       }
+      ]
+     },
+     "bedroom": {
+      "screen": "MaRaum",
+      "kind": "step",
+      "counter": {
+       "ios": "Schritt 1 von 5",
+       "android": "1 / 5"
+      },
+      "title": "Schlafen",
+      "subtitle": {
+       "ios": "Salbei, Akzentwand · Qualitätsstufe Q3",
+       "android": "Salbei, Akzentwand · Q3"
+      },
+      "done": [],
+      "current": {
+       "n": "1",
+       "title": "Farbton wie bemustert",
+       "text": "Bei Tageslicht mit der Musterfläche vergleichen."
+      },
+      "next": [
+       {
+        "n": "2",
+        "label": "Streiflicht-Test"
+       },
+       {
+        "n": "3",
+        "label": "Kanten zu Decke, Fenster & Türen sauber"
+       },
+       {
+        "n": "4",
+        "label": "Keine Farbe auf Steckdosen & Boden"
+       },
+       {
+        "n": "5",
+        "label": "Akzentkante gerade"
+       }
+      ],
+      "walls": [
+       {
+        "name": "Nord",
+        "selected": true
+       },
+       {
+        "name": "Ost",
+        "selected": false
+       },
+       {
+        "name": "Süd",
+        "selected": false
+       },
+       {
+        "name": "West",
+        "selected": false
+       },
+       {
+        "name": "Decke",
+        "selected": false
+       }
+      ]
+     },
+     "children": {
+      "screen": "MaRaum",
+      "kind": "step",
+      "counter": {
+       "ios": "Schritt 1 von 5",
+       "android": "1 / 5"
+      },
+      "title": "Kind 1 & Kind 2",
+      "subtitle": {
+       "ios": "Weiß · Qualitätsstufe Q3",
+       "android": "Weiß · Q3"
+      },
+      "done": [],
+      "current": {
+       "n": "1",
+       "title": "Farbton wie bemustert",
+       "text": "Bei Tageslicht mit der Musterfläche vergleichen."
+      },
+      "next": [
+       {
+        "n": "2",
+        "label": "Streiflicht-Test"
+       },
+       {
+        "n": "3",
+        "label": "Kanten zu Decke, Fenster & Türen sauber"
+       },
+       {
+        "n": "4",
+        "label": "Keine Farbe auf Steckdosen & Boden"
+       },
+       {
+        "n": "5",
+        "label": "Emissionsarm wie bestellt"
+       }
+      ],
+      "walls": [
+       {
+        "name": "Kind 1",
+        "selected": true
+       },
+       {
+        "name": "Kind 2",
+        "selected": false
+       },
+       {
+        "name": "Decken",
+        "selected": false
+       }
+      ]
+     },
+     "bath": {
+      "screen": "MaRaum",
+      "kind": "step",
+      "counter": {
+       "ios": "Schritt 1 von 5",
+       "android": "1 / 5"
+      },
+      "title": "Bad OG",
+      "subtitle": {
+       "ios": "Weiß, feuchtraumgeeignet · Qualitätsstufe Q3",
+       "android": "Weiß, feuchtraumgeeignet · Q3"
+      },
+      "done": [],
+      "current": {
+       "n": "1",
+       "title": "Farbton wie bemustert",
+       "text": "Bei Tageslicht mit der Musterfläche vergleichen."
+      },
+      "next": [
+       {
+        "n": "2",
+        "label": "Streiflicht-Test"
+       },
+       {
+        "n": "3",
+        "label": "Kanten zu Decke, Fenster & Türen sauber"
+       },
+       {
+        "n": "4",
+        "label": "Keine Farbe auf Steckdosen & Boden"
+       },
+       {
+        "n": "5",
+        "label": "Feuchtraumgeeignet wie bestellt"
+       }
+      ],
+      "walls": [
+       {
+        "name": "Nord",
+        "selected": true
+       },
+       {
+        "name": "Ost",
+        "selected": false
+       },
+       {
+        "name": "Süd",
+        "selected": false
+       },
+       {
+        "name": "West",
+        "selected": false
+       },
+       {
+        "name": "Decke",
+        "selected": false
+       }
+      ]
+     }
+    }
+   }
+  }
+ },
+ "inspectionGuides": {
+  "windows/stepF1": {
+   "row": "F1 · Wohnen",
+   "screenType": "Prüfschritt",
+   "route": "inspection/windows/F1/step/1",
+   "fixtureRow": "byTrade.windows.checks.elements.floors.0.items.0",
+   "steps": [
+    {
+     "n": "1",
+     "label": "Flügel lässt sich leicht schieben",
+     "text": "Griff um 180° drehen, bis der Flügel angehoben ist, dann ganz auf- und zuschieben. Er läuft ohne Ruckeln und Schleifen.",
+     "limit": null,
+     "source": "Praxiswert",
+     "confidence": "hoch"
+    },
+    {
+     "n": "2",
+     "label": "Flügel bleibt in jeder Position stehen",
+     "text": "Flügel halb öffnen und loslassen. Er darf nicht von selbst weiterrollen; am Ende fängt ihn der Puffer ab.",
+     "limit": null,
+     "source": "Praxiswert",
+     "confidence": "mittel"
+    },
+    {
+     "n": "3",
+     "label": "Sitzt das Fenster im Wasser?",
+     "text": "Wasserwaage oben und seitlich an den Rahmen halten – die Blase muss jeweils mittig stehen.",
+     "limit": "Abweichung aus Lot und Waage ≤ 1,5 mm je m, höchstens 3 mm",
+     "source": "RAL-Leitfaden Montage von Fenstern und Haustüren (Abschnitt nicht geprüft); Wert als Praxiswert verbreitet, Fundstelle nicht geprüft",
+     "confidence": "mittel"
+    },
+    {
+     "n": "4",
+     "label": "Schließen & Verriegeln",
+     "text": "Flügel zuschieben und Griff zurückdrehen. Der Flügel senkt sich in die Dichtung und lässt sich nicht mehr bewegen.",
+     "limit": null,
+     "source": "Praxiswert",
+     "confidence": "hoch"
+    },
+    {
+     "n": "5",
+     "label": "Glas, Rahmen & Beschläge unbeschädigt",
+     "text": "Scheibe aus mind. 1 m Abstand bei Tageslicht ansehen, nicht gegen die Sonne. Rahmen und Beschläge auf Kratzer und Dellen prüfen, Schutzfolie muss ab sein.",
+     "limit": "Prüfabstand mind. 1 m, diffuses Tageslicht, senkrechter Blick",
+     "source": "Richtlinie zur Beurteilung der visuellen Qualität von Glas für das Bauwesen (BF), Prüfbedingungen",
+     "confidence": "mittel"
+    },
+    {
+     "n": "6",
+     "label": "Schwelle & Anschlüsse dicht",
+     "text": "Schwelle außen an Abdichtung bzw. Entwässerungsrinne angeschlossen, Entwässerungsschlitze frei. Innen Anschlussfolie rundum ohne Lücken.",
+     "limit": "Schwellenhöhe laut Plan; barrierefrei max. 2 cm (nur wenn so vereinbart)",
+     "source": "DIN 18040-2 (Schwelle, mittel); Anschluss an Abdichtung RAL-Leitfaden Montage von Fenstern und Haustüren (Abschnitt nicht geprüft), Einzelheiten fallabhängig",
+     "confidence": "niedrig"
+    }
+   ],
+   "hint": "Flügel, Lot und Fugen jetzt prüfen – nach Putz und Maler sind Korrekturen teuer.",
+   "anleitung": "Bei der Hebe-Schiebe-Tür prüfen Sie zuerst den Lauf: Griff drehen, Flügel anheben, ganz auf- und zuschieben – er muss ruhig laufen und in jeder Position stehen bleiben. Dann Wasserwaage an Rahmen und Schwelle legen. Achten Sie besonders auf die Schwelle: Sie muss außen dicht an Abdichtung oder Rinne angeschlossen sein, die Entwässerungsschlitze müssen frei sein. Glas aus 1 m Abstand bei Tageslicht ansehen.",
+   "note": null,
+   "confidence": "niedrig"
+  },
+  "windows/stepF2": {
+   "row": "F2 · Wohnen",
+   "screenType": "Prüfschritt",
+   "route": "inspection/windows/F2/step/1",
+   "fixtureRow": null,
+   "steps": [
+    {
+     "n": "1",
+     "label": "Drehstellung: Flügel bleibt stehen",
+     "text": "Flügel in Drehstellung etwa 45° öffnen und loslassen. Er darf weder auf- noch zufallen.",
+     "limit": "Flügel bleibt in jeder Öffnungsstellung stehen",
+     "source": "Praxiswert; Pendeln deutet auf Einbau außer Lot",
+     "confidence": "mittel"
+    },
+    {
+     "n": "2",
+     "label": "Kippstellung: Flügel hält Position",
+     "text": "Griff nach oben, Flügel kippen. Er hängt gleichmäßig in der Kippschere und springt nicht aus der Führung.",
+     "limit": null,
+     "source": "Praxiswert",
+     "confidence": "hoch"
+    },
+    {
+     "n": "3",
+     "label": "Sitzt das Fenster im Wasser?",
+     "text": "Wasserwaage oben und seitlich an den Rahmen halten – die Blase muss jeweils mittig stehen.",
+     "limit": "Abweichung aus Lot und Waage ≤ 1,5 mm je m, höchstens 3 mm",
+     "source": "RAL-Leitfaden Montage von Fenstern und Haustüren (Abschnitt nicht geprüft); Wert als Praxiswert verbreitet, Fundstelle nicht geprüft",
+     "confidence": "mittel"
+    },
+    {
+     "n": "4",
+     "label": "Schließen & Verriegeln, Griff leichtgängig",
+     "text": "Flügel schließen und Griff nach unten drehen. Er muss ohne Ruck einrasten, der Flügel liegt rundum an der Dichtung an.",
+     "limit": "Papierstreifen zwischen Flügel und Rahmen klemmt im geschlossenen Zustand rundum",
+     "source": "Praxiswert",
+     "confidence": "mittel"
+    },
+    {
+     "n": "5",
+     "label": "Glas, Rahmen & Beschläge unbeschädigt",
+     "text": "Scheibe aus mind. 1 m Abstand bei Tageslicht ansehen, nicht gegen die Sonne. Rahmen und Beschläge auf Kratzer und Dellen prüfen, Schutzfolie muss ab sein.",
+     "limit": "Prüfabstand mind. 1 m, diffuses Tageslicht, senkrechter Blick",
+     "source": "Richtlinie zur Beurteilung der visuellen Qualität von Glas für das Bauwesen (BF), Prüfbedingungen",
+     "confidence": "mittel"
+    },
+    {
+     "n": "6",
+     "label": "Anschlussfugen & Fensterbank dicht",
+     "text": "Innen: Folie bzw. Dichtstoff rundum ohne Lücken. Außen: Fensterbank mit Gefälle nach außen, seitliche Abschlüsse dicht, Entwässerungsschlitze unten im Rahmen frei.",
+     "limit": "Innen dichter als außen; Fensterbank außen mit Gefälle nach außen (Praxis ca. 5°)",
+     "source": "DIN 4108-7 (Luftdichtheit, hoch); RAL-Leitfaden Montage von Fenstern und Haustüren (Abschnitt nicht geprüft); Gefällewert Praxiswert",
+     "confidence": "mittel"
+    }
+   ],
+   "hint": "Flügel, Lot und Fugen jetzt prüfen – nach Putz und Maler sind Korrekturen teuer.",
+   "anleitung": "Für jedes Dreh-Kipp-Fenster brauchen Sie eine Wasserwaage, ein Blatt Papier und Ihr Handy für Fotos. Prüfen Sie zuerst, ob der Flügel in Dreh- und Kippstellung stehen bleibt – fällt er auf oder zu, sitzt das Fenster meist nicht im Lot. Legen Sie danach die Wasserwaage oben und seitlich an; mehr als 1,5 mm je Meter (höchstens 3 mm) gilt in der Praxis als zu viel. Zum Schluss Verriegelung, Glas aus 1 m Abstand und die Fugen innen und außen ansehen. Jede Abweichung mit Foto als Mangel erfassen.",
+   "note": "Element hat bereits einen Mangel (defectF2).",
+   "confidence": "mittel"
+  },
+  "windows/stepF3": {
+   "row": "F3 · Küche",
+   "screenType": "Prüfschritt",
+   "route": "inspection/windows/F3/step/1",
+   "fixtureRow": "byTrade.windows.checks.elements.floors.0.items.2",
+   "steps": [
+    {
+     "n": "1",
+     "label": "Drehstellung: Flügel bleibt stehen",
+     "text": "Flügel in Drehstellung etwa 45° öffnen und loslassen. Er darf weder auf- noch zufallen.",
+     "limit": "Flügel bleibt in jeder Öffnungsstellung stehen",
+     "source": "Praxiswert; Pendeln deutet auf Einbau außer Lot",
+     "confidence": "mittel"
+    },
+    {
+     "n": "2",
+     "label": "Kippstellung: Flügel hält Position",
+     "text": "Griff nach oben, Flügel kippen. Er hängt gleichmäßig in der Kippschere und springt nicht aus der Führung.",
+     "limit": null,
+     "source": "Praxiswert",
+     "confidence": "hoch"
+    },
+    {
+     "n": "3",
+     "label": "Sitzt das Fenster im Wasser?",
+     "text": "Wasserwaage oben und seitlich an den Rahmen halten – die Blase muss jeweils mittig stehen.",
+     "limit": "Abweichung aus Lot und Waage ≤ 1,5 mm je m, höchstens 3 mm",
+     "source": "RAL-Leitfaden Montage von Fenstern und Haustüren (Abschnitt nicht geprüft); Wert als Praxiswert verbreitet, Fundstelle nicht geprüft",
+     "confidence": "mittel"
+    },
+    {
+     "n": "4",
+     "label": "Schließen & Verriegeln, Griff leichtgängig",
+     "text": "Flügel schließen und Griff nach unten drehen. Er muss ohne Ruck einrasten, der Flügel liegt rundum an der Dichtung an.",
+     "limit": "Papierstreifen zwischen Flügel und Rahmen klemmt im geschlossenen Zustand rundum",
+     "source": "Praxiswert",
+     "confidence": "mittel"
+    },
+    {
+     "n": "5",
+     "label": "Glas, Rahmen & Beschläge unbeschädigt",
+     "text": "Scheibe aus mind. 1 m Abstand bei Tageslicht ansehen, nicht gegen die Sonne. Rahmen und Beschläge auf Kratzer und Dellen prüfen, Schutzfolie muss ab sein.",
+     "limit": "Prüfabstand mind. 1 m, diffuses Tageslicht, senkrechter Blick",
+     "source": "Richtlinie zur Beurteilung der visuellen Qualität von Glas für das Bauwesen (BF), Prüfbedingungen",
+     "confidence": "mittel"
+    },
+    {
+     "n": "6",
+     "label": "Anschlussfugen & Fensterbank dicht",
+     "text": "Innen: Folie bzw. Dichtstoff rundum ohne Lücken. Außen: Fensterbank mit Gefälle nach außen, seitliche Abschlüsse dicht, Entwässerungsschlitze unten im Rahmen frei.",
+     "limit": "Innen dichter als außen; Fensterbank außen mit Gefälle nach außen (Praxis ca. 5°)",
+     "source": "DIN 4108-7 (Luftdichtheit, hoch); RAL-Leitfaden Montage von Fenstern und Haustüren (Abschnitt nicht geprüft); Gefällewert Praxiswert",
+     "confidence": "mittel"
+    }
+   ],
+   "hint": "Flügel, Lot und Fugen jetzt prüfen – nach Putz und Maler sind Korrekturen teuer.",
+   "anleitung": "Für jedes Dreh-Kipp-Fenster brauchen Sie eine Wasserwaage, ein Blatt Papier und Ihr Handy für Fotos. Prüfen Sie zuerst, ob der Flügel in Dreh- und Kippstellung stehen bleibt – fällt er auf oder zu, sitzt das Fenster meist nicht im Lot. Legen Sie danach die Wasserwaage oben und seitlich an; mehr als 1,5 mm je Meter (höchstens 3 mm) gilt in der Praxis als zu viel. Zum Schluss Verriegelung, Glas aus 1 m Abstand und die Fugen innen und außen ansehen. Jede Abweichung mit Foto als Mangel erfassen.",
+   "note": null,
+   "confidence": "mittel"
+  },
+  "windows/stepF4": {
+   "row": "F4",
+   "screenType": "Prüfschritt",
+   "route": "inspection/windows/F4/step/1",
+   "fixtureRow": null,
+   "steps": [
+    {
+     "n": "1",
+     "label": "Drehstellung: Flügel bleibt stehen",
+     "text": "Flügel in Drehstellung etwa 45° öffnen und loslassen. Er darf weder auf- noch zufallen.",
+     "limit": "Flügel bleibt in jeder Öffnungsstellung stehen",
+     "source": "Praxiswert; Pendeln deutet auf Einbau außer Lot",
+     "confidence": "mittel"
+    },
+    {
+     "n": "2",
+     "label": "Kippstellung: Flügel hält Position",
+     "text": "Griff nach oben, Flügel kippen. Er hängt gleichmäßig in der Kippschere und springt nicht aus der Führung.",
+     "limit": null,
+     "source": "Praxiswert",
+     "confidence": "hoch"
+    },
+    {
+     "n": "3",
+     "label": "Sitzt das Fenster im Wasser?",
+     "text": "Wasserwaage oben und seitlich an den Rahmen halten – die Blase muss jeweils mittig stehen.",
+     "limit": "Abweichung aus Lot und Waage ≤ 1,5 mm je m, höchstens 3 mm",
+     "source": "RAL-Leitfaden Montage von Fenstern und Haustüren (Abschnitt nicht geprüft); Wert als Praxiswert verbreitet, Fundstelle nicht geprüft",
+     "confidence": "mittel"
+    },
+    {
+     "n": "4",
+     "label": "Schließen & Verriegeln, Griff leichtgängig",
+     "text": "Flügel schließen und Griff nach unten drehen. Er muss ohne Ruck einrasten, der Flügel liegt rundum an der Dichtung an.",
+     "limit": "Papierstreifen zwischen Flügel und Rahmen klemmt im geschlossenen Zustand rundum",
+     "source": "Praxiswert",
+     "confidence": "mittel"
+    },
+    {
+     "n": "5",
+     "label": "Glas, Rahmen & Beschläge unbeschädigt",
+     "text": "Scheibe aus mind. 1 m Abstand bei Tageslicht ansehen, nicht gegen die Sonne. Rahmen und Beschläge auf Kratzer und Dellen prüfen, Schutzfolie muss ab sein.",
+     "limit": "Prüfabstand mind. 1 m, diffuses Tageslicht, senkrechter Blick",
+     "source": "Richtlinie zur Beurteilung der visuellen Qualität von Glas für das Bauwesen (BF), Prüfbedingungen",
+     "confidence": "mittel"
+    },
+    {
+     "n": "6",
+     "label": "Anschlussfugen & Fensterbank dicht",
+     "text": "Innen: Folie bzw. Dichtstoff rundum ohne Lücken. Außen: Fensterbank mit Gefälle nach außen, seitliche Abschlüsse dicht, Entwässerungsschlitze unten im Rahmen frei.",
+     "limit": "Innen dichter als außen; Fensterbank außen mit Gefälle nach außen (Praxis ca. 5°)",
+     "source": "DIN 4108-7 (Luftdichtheit, hoch); RAL-Leitfaden Montage von Fenstern und Haustüren (Abschnitt nicht geprüft); Gefällewert Praxiswert",
+     "confidence": "mittel"
+    }
+   ],
+   "hint": "Flügel, Lot und Fugen jetzt prüfen – nach Putz und Maler sind Korrekturen teuer.",
+   "anleitung": "Für jedes Dreh-Kipp-Fenster brauchen Sie eine Wasserwaage, ein Blatt Papier und Ihr Handy für Fotos. Prüfen Sie zuerst, ob der Flügel in Dreh- und Kippstellung stehen bleibt – fällt er auf oder zu, sitzt das Fenster meist nicht im Lot. Legen Sie danach die Wasserwaage oben und seitlich an; mehr als 1,5 mm je Meter (höchstens 3 mm) gilt in der Praxis als zu viel. Zum Schluss Verriegelung, Glas aus 1 m Abstand und die Fugen innen und außen ansehen. Jede Abweichung mit Foto als Mangel erfassen.",
+   "note": "Raum und Typ fehlen im Fixture (nur „Alle 6“); Dreh-Kipp angenommen.",
+   "confidence": "mittel"
+  },
+  "windows/stepF5": {
+   "row": "F5",
+   "screenType": "Prüfschritt",
+   "route": "inspection/windows/F5/step/1",
+   "fixtureRow": null,
+   "steps": [
+    {
+     "n": "1",
+     "label": "Drehstellung: Flügel bleibt stehen",
+     "text": "Flügel in Drehstellung etwa 45° öffnen und loslassen. Er darf weder auf- noch zufallen.",
+     "limit": "Flügel bleibt in jeder Öffnungsstellung stehen",
+     "source": "Praxiswert; Pendeln deutet auf Einbau außer Lot",
+     "confidence": "mittel"
+    },
+    {
+     "n": "2",
+     "label": "Kippstellung: Flügel hält Position",
+     "text": "Griff nach oben, Flügel kippen. Er hängt gleichmäßig in der Kippschere und springt nicht aus der Führung.",
+     "limit": null,
+     "source": "Praxiswert",
+     "confidence": "hoch"
+    },
+    {
+     "n": "3",
+     "label": "Sitzt das Fenster im Wasser?",
+     "text": "Wasserwaage oben und seitlich an den Rahmen halten – die Blase muss jeweils mittig stehen.",
+     "limit": "Abweichung aus Lot und Waage ≤ 1,5 mm je m, höchstens 3 mm",
+     "source": "RAL-Leitfaden Montage von Fenstern und Haustüren (Abschnitt nicht geprüft); Wert als Praxiswert verbreitet, Fundstelle nicht geprüft",
+     "confidence": "mittel"
+    },
+    {
+     "n": "4",
+     "label": "Schließen & Verriegeln, Griff leichtgängig",
+     "text": "Flügel schließen und Griff nach unten drehen. Er muss ohne Ruck einrasten, der Flügel liegt rundum an der Dichtung an.",
+     "limit": "Papierstreifen zwischen Flügel und Rahmen klemmt im geschlossenen Zustand rundum",
+     "source": "Praxiswert",
+     "confidence": "mittel"
+    },
+    {
+     "n": "5",
+     "label": "Glas, Rahmen & Beschläge unbeschädigt",
+     "text": "Scheibe aus mind. 1 m Abstand bei Tageslicht ansehen, nicht gegen die Sonne. Rahmen und Beschläge auf Kratzer und Dellen prüfen, Schutzfolie muss ab sein.",
+     "limit": "Prüfabstand mind. 1 m, diffuses Tageslicht, senkrechter Blick",
+     "source": "Richtlinie zur Beurteilung der visuellen Qualität von Glas für das Bauwesen (BF), Prüfbedingungen",
+     "confidence": "mittel"
+    },
+    {
+     "n": "6",
+     "label": "Anschlussfugen & Fensterbank dicht",
+     "text": "Innen: Folie bzw. Dichtstoff rundum ohne Lücken. Außen: Fensterbank mit Gefälle nach außen, seitliche Abschlüsse dicht, Entwässerungsschlitze unten im Rahmen frei.",
+     "limit": "Innen dichter als außen; Fensterbank außen mit Gefälle nach außen (Praxis ca. 5°)",
+     "source": "DIN 4108-7 (Luftdichtheit, hoch); RAL-Leitfaden Montage von Fenstern und Haustüren (Abschnitt nicht geprüft); Gefällewert Praxiswert",
+     "confidence": "mittel"
+    }
+   ],
+   "hint": "Flügel, Lot und Fugen jetzt prüfen – nach Putz und Maler sind Korrekturen teuer.",
+   "anleitung": "Für jedes Dreh-Kipp-Fenster brauchen Sie eine Wasserwaage, ein Blatt Papier und Ihr Handy für Fotos. Prüfen Sie zuerst, ob der Flügel in Dreh- und Kippstellung stehen bleibt – fällt er auf oder zu, sitzt das Fenster meist nicht im Lot. Legen Sie danach die Wasserwaage oben und seitlich an; mehr als 1,5 mm je Meter (höchstens 3 mm) gilt in der Praxis als zu viel. Zum Schluss Verriegelung, Glas aus 1 m Abstand und die Fugen innen und außen ansehen. Jede Abweichung mit Foto als Mangel erfassen.",
+   "note": "Raum und Typ fehlen im Fixture (nur „Alle 6“); Dreh-Kipp angenommen.",
+   "confidence": "mittel"
+  },
+  "windows/stepF6": {
+   "row": "F6",
+   "screenType": "Prüfschritt",
+   "route": "inspection/windows/F6/step/1",
+   "fixtureRow": null,
+   "steps": [
+    {
+     "n": "1",
+     "label": "Drehstellung: Flügel bleibt stehen",
+     "text": "Flügel in Drehstellung etwa 45° öffnen und loslassen. Er darf weder auf- noch zufallen.",
+     "limit": "Flügel bleibt in jeder Öffnungsstellung stehen",
+     "source": "Praxiswert; Pendeln deutet auf Einbau außer Lot",
+     "confidence": "mittel"
+    },
+    {
+     "n": "2",
+     "label": "Kippstellung: Flügel hält Position",
+     "text": "Griff nach oben, Flügel kippen. Er hängt gleichmäßig in der Kippschere und springt nicht aus der Führung.",
+     "limit": null,
+     "source": "Praxiswert",
+     "confidence": "hoch"
+    },
+    {
+     "n": "3",
+     "label": "Sitzt das Fenster im Wasser?",
+     "text": "Wasserwaage oben und seitlich an den Rahmen halten – die Blase muss jeweils mittig stehen.",
+     "limit": "Abweichung aus Lot und Waage ≤ 1,5 mm je m, höchstens 3 mm",
+     "source": "RAL-Leitfaden Montage von Fenstern und Haustüren (Abschnitt nicht geprüft); Wert als Praxiswert verbreitet, Fundstelle nicht geprüft",
+     "confidence": "mittel"
+    },
+    {
+     "n": "4",
+     "label": "Schließen & Verriegeln, Griff leichtgängig",
+     "text": "Flügel schließen und Griff nach unten drehen. Er muss ohne Ruck einrasten, der Flügel liegt rundum an der Dichtung an.",
+     "limit": "Papierstreifen zwischen Flügel und Rahmen klemmt im geschlossenen Zustand rundum",
+     "source": "Praxiswert",
+     "confidence": "mittel"
+    },
+    {
+     "n": "5",
+     "label": "Glas, Rahmen & Beschläge unbeschädigt",
+     "text": "Scheibe aus mind. 1 m Abstand bei Tageslicht ansehen, nicht gegen die Sonne. Rahmen und Beschläge auf Kratzer und Dellen prüfen, Schutzfolie muss ab sein.",
+     "limit": "Prüfabstand mind. 1 m, diffuses Tageslicht, senkrechter Blick",
+     "source": "Richtlinie zur Beurteilung der visuellen Qualität von Glas für das Bauwesen (BF), Prüfbedingungen",
+     "confidence": "mittel"
+    },
+    {
+     "n": "6",
+     "label": "Anschlussfugen & Fensterbank dicht",
+     "text": "Innen: Folie bzw. Dichtstoff rundum ohne Lücken. Außen: Fensterbank mit Gefälle nach außen, seitliche Abschlüsse dicht, Entwässerungsschlitze unten im Rahmen frei.",
+     "limit": "Innen dichter als außen; Fensterbank außen mit Gefälle nach außen (Praxis ca. 5°)",
+     "source": "DIN 4108-7 (Luftdichtheit, hoch); RAL-Leitfaden Montage von Fenstern und Haustüren (Abschnitt nicht geprüft); Gefällewert Praxiswert",
+     "confidence": "mittel"
+    }
+   ],
+   "hint": "Flügel, Lot und Fugen jetzt prüfen – nach Putz und Maler sind Korrekturen teuer.",
+   "anleitung": "Für jedes Dreh-Kipp-Fenster brauchen Sie eine Wasserwaage, ein Blatt Papier und Ihr Handy für Fotos. Prüfen Sie zuerst, ob der Flügel in Dreh- und Kippstellung stehen bleibt – fällt er auf oder zu, sitzt das Fenster meist nicht im Lot. Legen Sie danach die Wasserwaage oben und seitlich an; mehr als 1,5 mm je Meter (höchstens 3 mm) gilt in der Praxis als zu viel. Zum Schluss Verriegelung, Glas aus 1 m Abstand und die Fugen innen und außen ansehen. Jede Abweichung mit Foto als Mangel erfassen.",
+   "note": "Raum und Typ fehlen im Fixture (nur „Alle 6“); Dreh-Kipp angenommen.",
+   "confidence": "mittel"
+  },
+  "windows/stepF7": {
+   "row": "F7 · Kind 1",
+   "screenType": "Prüfschritt",
+   "route": "inspection/windows/F7/step/1",
+   "fixtureRow": "byTrade.windows.checks.elements.floors.1.items.0",
+   "steps": [
+    {
+     "n": "1",
+     "label": "Drehstellung: Flügel bleibt stehen",
+     "text": "Flügel in Drehstellung etwa 45° öffnen und loslassen. Er darf weder auf- noch zufallen.",
+     "limit": "Flügel bleibt in jeder Öffnungsstellung stehen",
+     "source": "Praxiswert; Pendeln deutet auf Einbau außer Lot",
+     "confidence": "mittel"
+    },
+    {
+     "n": "2",
+     "label": "Kippstellung: Flügel hält Position",
+     "text": "Griff nach oben, Flügel kippen. Er hängt gleichmäßig in der Kippschere und springt nicht aus der Führung.",
+     "limit": null,
+     "source": "Praxiswert",
+     "confidence": "hoch"
+    },
+    {
+     "n": "3",
+     "label": "Sitzt das Fenster im Wasser?",
+     "text": "Wasserwaage oben und seitlich an den Rahmen halten – die Blase muss jeweils mittig stehen.",
+     "limit": "Abweichung aus Lot und Waage ≤ 1,5 mm je m, höchstens 3 mm",
+     "source": "RAL-Leitfaden Montage von Fenstern und Haustüren (Abschnitt nicht geprüft); Wert als Praxiswert verbreitet, Fundstelle nicht geprüft",
+     "confidence": "mittel"
+    },
+    {
+     "n": "4",
+     "label": "Schließen & Verriegeln, Griff leichtgängig",
+     "text": "Flügel schließen und Griff nach unten drehen. Er muss ohne Ruck einrasten, der Flügel liegt rundum an der Dichtung an.",
+     "limit": "Papierstreifen zwischen Flügel und Rahmen klemmt im geschlossenen Zustand rundum",
+     "source": "Praxiswert",
+     "confidence": "mittel"
+    },
+    {
+     "n": "5",
+     "label": "Glas, Rahmen & Beschläge unbeschädigt",
+     "text": "Scheibe aus mind. 1 m Abstand bei Tageslicht ansehen, nicht gegen die Sonne. Rahmen und Beschläge auf Kratzer und Dellen prüfen, Schutzfolie muss ab sein.",
+     "limit": "Prüfabstand mind. 1 m, diffuses Tageslicht, senkrechter Blick",
+     "source": "Richtlinie zur Beurteilung der visuellen Qualität von Glas für das Bauwesen (BF), Prüfbedingungen",
+     "confidence": "mittel"
+    },
+    {
+     "n": "6",
+     "label": "Anschlussfugen & Fensterbank dicht",
+     "text": "Innen: Folie bzw. Dichtstoff rundum ohne Lücken. Außen: Fensterbank mit Gefälle nach außen, seitliche Abschlüsse dicht, Entwässerungsschlitze unten im Rahmen frei.",
+     "limit": "Innen dichter als außen; Fensterbank außen mit Gefälle nach außen (Praxis ca. 5°)",
+     "source": "DIN 4108-7 (Luftdichtheit, hoch); RAL-Leitfaden Montage von Fenstern und Haustüren (Abschnitt nicht geprüft); Gefällewert Praxiswert",
+     "confidence": "mittel"
+    }
+   ],
+   "hint": "Flügel, Lot und Fugen jetzt prüfen – nach Putz und Maler sind Korrekturen teuer.",
+   "anleitung": "Für jedes Dreh-Kipp-Fenster brauchen Sie eine Wasserwaage, ein Blatt Papier und Ihr Handy für Fotos. Prüfen Sie zuerst, ob der Flügel in Dreh- und Kippstellung stehen bleibt – fällt er auf oder zu, sitzt das Fenster meist nicht im Lot. Legen Sie danach die Wasserwaage oben und seitlich an; mehr als 1,5 mm je Meter (höchstens 3 mm) gilt in der Praxis als zu viel. Zum Schluss Verriegelung, Glas aus 1 m Abstand und die Fugen innen und außen ansehen. Jede Abweichung mit Foto als Mangel erfassen.",
+   "note": null,
+   "confidence": "mittel"
+  },
+  "windows/stepF9": {
+   "row": "F9 · Bad",
+   "screenType": "Prüfschritt",
+   "route": "inspection/windows/F9/step/1",
+   "fixtureRow": "byTrade.windows.checks.elements.floors.1.items.2",
+   "steps": [
+    {
+     "n": "1",
+     "label": "Kippstellung: Flügel hält Position",
+     "text": "Griff nach oben, Flügel kippen. Er hängt beidseitig gleichmäßig in der Kippschere und bleibt stehen.",
+     "limit": null,
+     "source": "Praxiswert",
+     "confidence": "hoch"
+    },
+    {
+     "n": "2",
+     "label": "Ornamentglas blickdicht",
+     "text": "Von außen bzw. aus dem Raum ansehen: Das Glas soll blickdicht sein, Ornament ohne Fehlstellen, wie bemustert.",
+     "limit": null,
+     "source": "Praxiswert; Glasart laut Auftrag",
+     "confidence": "mittel"
+    },
+    {
+     "n": "3",
+     "label": "Sitzt das Fenster im Wasser?",
+     "text": "Wasserwaage oben und seitlich an den Rahmen halten – die Blase muss jeweils mittig stehen.",
+     "limit": "Abweichung aus Lot und Waage ≤ 1,5 mm je m, höchstens 3 mm",
+     "source": "RAL-Leitfaden Montage von Fenstern und Haustüren (Abschnitt nicht geprüft); Wert als Praxiswert verbreitet, Fundstelle nicht geprüft",
+     "confidence": "mittel"
+    },
+    {
+     "n": "4",
+     "label": "Schließen & Verriegeln, Griff leichtgängig",
+     "text": "Flügel schließen und Griff nach unten drehen. Er muss ohne Ruck einrasten, der Flügel liegt rundum an der Dichtung an.",
+     "limit": "Papierstreifen zwischen Flügel und Rahmen klemmt im geschlossenen Zustand rundum",
+     "source": "Praxiswert",
+     "confidence": "mittel"
+    },
+    {
+     "n": "5",
+     "label": "Glas, Rahmen & Beschläge unbeschädigt",
+     "text": "Scheibe aus mind. 1 m Abstand bei Tageslicht ansehen, nicht gegen die Sonne. Rahmen und Beschläge auf Kratzer und Dellen prüfen, Schutzfolie muss ab sein.",
+     "limit": "Prüfabstand mind. 1 m, diffuses Tageslicht, senkrechter Blick",
+     "source": "Richtlinie zur Beurteilung der visuellen Qualität von Glas für das Bauwesen (BF), Prüfbedingungen",
+     "confidence": "mittel"
+    },
+    {
+     "n": "6",
+     "label": "Anschlussfugen & Fensterbank dicht",
+     "text": "Innen: Folie bzw. Dichtstoff rundum ohne Lücken. Außen: Fensterbank mit Gefälle nach außen, seitliche Abschlüsse dicht, Entwässerungsschlitze unten im Rahmen frei.",
+     "limit": "Innen dichter als außen; Fensterbank außen mit Gefälle nach außen (Praxis ca. 5°)",
+     "source": "DIN 4108-7 (Luftdichtheit, hoch); RAL-Leitfaden Montage von Fenstern und Haustüren (Abschnitt nicht geprüft); Gefällewert Praxiswert",
+     "confidence": "mittel"
+    }
+   ],
+   "hint": "Flügel, Lot und Fugen jetzt prüfen – nach Putz und Maler sind Korrekturen teuer.",
+   "anleitung": "Beim Kippfenster im Bad prüfen Sie, ob der Flügel beidseitig in der Kippschere hängt und stehen bleibt und ob das Ornamentglas blickdicht und wie bemustert ist. Danach wie bei jedem Fenster: Wasserwaage anlegen, Verriegelung testen, Glas und Rahmen ansehen, Fugen innen und außen prüfen.",
+   "note": null,
+   "confidence": "mittel"
+  },
+  "shell/earthElectrode": {
+   "row": "Fundamenterder vor Betonieren",
+   "screenType": "Prüfschritt",
+   "route": "inspection/shell/earthElectrode/step/1",
+   "fixtureRow": "byTrade.shell.groups.0.rows.0",
+   "steps": [
+    {
+     "n": "1",
+     "label": "Erder umlaufend als geschlossener Ring",
+     "text": "Band- oder Rundstahl läuft im äußeren Fundament einmal rund ums Haus, ohne Lücke.",
+     "limit": null,
+     "source": "DIN 18014 (Fundamenterder)",
+     "confidence": "hoch"
+    },
+    {
+     "n": "2",
+     "label": "Maschen nicht größer als 20 × 20 m",
+     "text": "Bei großen Bodenplatten Querverbindungen laut Plan. Beim Einfamilienhaus meist nur der Ring.",
+     "limit": "Maschenweite ≤ 20 m × 20 m",
+     "source": "DIN 18014 (Fundamenterder)",
+     "confidence": "hoch"
+    },
+    {
+     "n": "3",
+     "label": "Mit Bewehrung verbunden",
+     "text": "Verbinder etwa alle 2 m zwischen Erder und Bewehrung. Fotos von mehreren Stellen.",
+     "limit": "Abstand der Verbindungen ca. 2 m",
+     "source": "DIN 18014 (Fundamenterder); Abstand aus Erinnerung, bitte prüfen",
+     "confidence": "mittel"
+    },
+    {
+     "n": "4",
+     "label": "Anschlussfahnen am Hausanschlussraum",
+     "text": "Mindestens eine Fahne ragt im Hausanschlussraum heraus, lang genug und gegen Korrosion geschützt.",
+     "limit": "Fahnenlänge mind. 1,5 m",
+     "source": "DIN 18014 (Fundamenterder)",
+     "confidence": "mittel"
+    },
+    {
+     "n": "5",
+     "label": "Ringerder bei Dämmung unter der Platte",
+     "text": "Liegt Dämmung unter der Bodenplatte oder ist sie WU-Beton, muss ein Ringerder aus Edelstahl (V4A) darunter liegen.",
+     "limit": "Werkstoff Edelstahl 1.4571 im Erdreich",
+     "source": "DIN 18014 (Fundamenterder)",
+     "confidence": "mittel"
+    },
+    {
+     "n": "6",
+     "label": "Dokumentation & Durchgangsmessung",
+     "text": "Fotos und Messprotokoll der Elektrofachkraft anfordern.",
+     "limit": null,
+     "source": "DIN 18014 (Fundamenterder) (Dokumentationspflicht)",
+     "confidence": "hoch"
+    }
+   ],
+   "hint": "Nach dem Betonieren ist der Erder unsichtbar – nur Fotos belegen ihn.",
+   "anleitung": "Gehen Sie vor dem Betonieren einmal um das Fundament und fotografieren Sie den Erder an mehreren Stellen, besonders die Verbinder zur Bewehrung und die Anschlussfahne im Hausanschlussraum. Fragen Sie, ob unter der Platte gedämmt wird – dann gehört ein Edelstahl-Ringerder ins Erdreich. Lassen Sie sich das Messprotokoll der Elektrofachkraft geben; ohne Protokoll keine Freigabe zum Betonieren.",
+   "note": null,
+   "confidence": "mittel"
+  },
+  "shell/basementSealing": {
+   "row": "Kellerabdichtung vor Verfüllen",
+   "screenType": "Prüfschritt",
+   "route": "inspection/shell/basementSealing/step/1",
+   "fixtureRow": "byTrade.shell.groups.0.rows.1",
+   "steps": [
+    {
+     "n": "1",
+     "label": "Abdichtung wie geplant",
+     "text": "Bauart laut Plan: weiße Wanne (WU-Beton), Bitumendickbeschichtung oder Bahnen. Lastfall aus dem Bodengutachten.",
+     "limit": "Wassereinwirkungsklasse laut Gutachten (W1-E bis W4-E)",
+     "source": "DIN 18533 (Abdichtung erdberührter Bauteile); WU-Beton: DAfStb-Richtlinie",
+     "confidence": "hoch"
+    },
+    {
+     "n": "2",
+     "label": "Schichtdicke dokumentiert",
+     "text": "Bei Bitumendickbeschichtung (PMBC) misst die Firma die Nassschichtdicke mit Messkamm – Protokoll anfordern.",
+     "limit": "PMBC Trockenschichtdicke ≥ 3 mm (W1-E), ≥ 4 mm mit Verstärkungseinlage (W2.1-E)",
+     "source": "DIN 18533 (Abdichtung erdberührter Bauteile)-3, Werte bitte gegen Norm prüfen",
+     "confidence": "mittel"
+    },
+    {
+     "n": "3",
+     "label": "Kehle & Übergang Bodenplatte",
+     "text": "Übergang Wand–Bodenplatte mit Hohlkehle bzw. Dichtband, ohne Fehlstellen.",
+     "limit": null,
+     "source": "DIN 18533 (Abdichtung erdberührter Bauteile)",
+     "confidence": "mittel"
+    },
+    {
+     "n": "4",
+     "label": "Rohrdurchführungen eingebunden",
+     "text": "Jede Leitung durch die Kellerwand hat Flansch oder Manschette, an die Abdichtung angeschlossen.",
+     "limit": null,
+     "source": "DIN 18533 (Abdichtung erdberührter Bauteile)",
+     "confidence": "hoch"
+    },
+    {
+     "n": "5",
+     "label": "Abdichtungshöhe über Gelände",
+     "text": "Abdichtung reicht über das spätere Gelände hinaus (Spritzwasser).",
+     "limit": "Im Bauzustand ≥ 30 cm, im Endzustand ≥ 15 cm über Gelände",
+     "source": "DIN 18533 (Abdichtung erdberührter Bauteile)",
+     "confidence": "mittel"
+    },
+    {
+     "n": "6",
+     "label": "Schutzschicht vor Verfüllen",
+     "text": "Perimeterdämmung oder Schutzplatte vollständig. Beschichtung durchgetrocknet (Herstellerangabe).",
+     "limit": null,
+     "source": "DIN 18533 (Abdichtung erdberührter Bauteile); Trocknungszeit Herstellerangabe",
+     "confidence": "hoch"
+    }
+   ],
+   "hint": "Nach dem Verfüllen sieht niemand mehr die Abdichtung – lückenlos fotografieren.",
+   "anleitung": "Vereinbaren Sie mit dem Rohbauer einen Termin, bevor die Baugrube verfüllt wird. Fotografieren Sie jede Wand von unten bis oben, besonders Ecken, den Übergang zur Bodenplatte und jede Rohrdurchführung. Fragen Sie nach dem Protokoll zur Schichtdicke und prüfen Sie, ob die Abdichtung im Endzustand mindestens 15 cm über das Gelände reicht. Fehlstellen vor dem Verfüllen als Mangel erfassen.",
+   "note": null,
+   "confidence": "mittel"
+  },
+  "shell/masonry": {
+   "row": "Mauerwerk vollfugig, ohne Risse",
+   "screenType": "Prüfschritt",
+   "route": "inspection/shell/masonry/step/1",
+   "fixtureRow": "byTrade.shell.groups.1.rows.1",
+   "steps": [
+    {
+     "n": "1",
+     "label": "Lagerfugen vollflächig",
+     "text": "Mörtel in den waagrechten Fugen lückenlos. Bei Planziegeln Dünnbett vollflächig.",
+     "limit": null,
+     "source": "DIN EN 1996-1-1/NA; DIN 18330 (VOB/C)",
+     "confidence": "mittel"
+    },
+    {
+     "n": "2",
+     "label": "Stoßfugen geschlossen",
+     "text": "Senkrechte Fugen ohne offene Spalten. Bei Steinen mit Nut und Feder sind unvermörtelte Stoßfugen zulässig.",
+     "limit": "Offene Stoßfugen > 5 mm beidseitig mit Mörtel schließen",
+     "source": "DIN EN 1996-1-1/NA; Wert bitte prüfen",
+     "confidence": "mittel"
+    },
+    {
+     "n": "3",
+     "label": "Steine versetzt (Überbindemaß)",
+     "text": "Fugen dürfen nicht übereinander liegen. Versatz mit dem Zollstock messen.",
+     "limit": "Überbindemaß ≥ 0,4 × Steinhöhe, mind. 45 mm",
+     "source": "DIN EN 1996-1-1/NA",
+     "confidence": "hoch"
+    },
+    {
+     "n": "4",
+     "label": "Keine Risse",
+     "text": "Wände mit Taschenlampe absuchen, Risse mit Risslineal messen und fotografieren.",
+     "limit": "Jeder Riss dokumentieren; Haarrisse < 0,2 mm meist unbedenklich",
+     "source": "Praxiswert (Rissbreite)",
+     "confidence": "niedrig"
+    },
+    {
+     "n": "5",
+     "label": "Wände eben",
+     "text": "2-m-Richtlatte an die Wand halten und den größten Spalt messen.",
+     "limit": "≤ 10 mm auf 1 m Messpunktabstand (nichtflächenfertige Wände)",
+     "source": "DIN 18202, Tabelle 3, Zeile 5",
+     "confidence": "mittel"
+    }
+   ],
+   "hint": "Risse vor dem Putz fotografieren – danach lässt sich die Ursache kaum noch klären.",
+   "anleitung": "Prüfen Sie das Mauerwerk, bevor Elektriker und Putzer kommen. Mit der Taschenlampe flach an der Wand entlang leuchten zeigt offene Fugen und Risse. Messen Sie das Überbindemaß an einigen Stellen und legen Sie die 2-m-Latte an – mehr als 10 mm Spalt auf 1 m sind bei Rohbauwänden zu viel. Jeden Riss mit Risslineal und Foto festhalten.",
+   "note": null,
+   "confidence": "niedrig"
+  },
+  "shell/openings": {
+   "row": "Aussparungen für Leitungen & Treppe",
+   "screenType": "Prüfschritt",
+   "route": "inspection/shell/openings/step/1",
+   "fixtureRow": "byTrade.shell.groups.1.rows.2",
+   "steps": [
+    {
+     "n": "1",
+     "label": "Durchbrüche laut Plan",
+     "text": "Lage und Größe mit dem Schlitz- und Durchbruchsplan vergleichen.",
+     "limit": null,
+     "source": "Schlitz- und Durchbruchsplan des Planers",
+     "confidence": "hoch"
+    },
+    {
+     "n": "2",
+     "label": "Nachträgliche Schlitze freigegeben",
+     "text": "Gestemmte Schlitze nur in zulässiger Tiefe und Lage – sonst Freigabe des Statikers.",
+     "limit": "Grenzen nach DIN EN 1996-1-1/NA (Schlitztabellen)",
+     "source": "DIN EN 1996-1-1/NA",
+     "confidence": "mittel"
+    },
+    {
+     "n": "3",
+     "label": "Treppenloch im Maß",
+     "text": "Länge und Breite der Deckenöffnung messen.",
+     "limit": "Lichte Öffnung bis 3 m: ± 12 mm, 3 bis 6 m: ± 16 mm",
+     "source": "DIN 18202, Tabelle 1, Zeile 5",
+     "confidence": "mittel"
+    },
+    {
+     "n": "4",
+     "label": "Kopfhöhe an der Treppe",
+     "text": "Von der Stufenvorderkante senkrecht bis zur Deckenkante messen.",
+     "limit": "Lichte Durchgangshöhe ≥ 2,00 m",
+     "source": "DIN 18065",
+     "confidence": "hoch"
+    }
+   ],
+   "hint": "Fehlende Durchbrüche später zu bohren kostet Zeit und schwächt die Decke.",
+   "anleitung": "Nehmen Sie den Schlitz- und Durchbruchsplan mit und haken Sie jeden Durchbruch ab. Am Treppenloch Länge und Breite messen und die spätere Kopfhöhe prüfen: Über jeder Stufe müssen mindestens 2,00 m frei bleiben. Gestemmte Schlitze fotografieren und bei tiefen oder waagrechten Schlitzen den Statiker fragen.",
+   "note": null,
+   "confidence": "mittel"
+  },
+  "shell/lintels": {
+   "row": "Stürze & Ringanker fotografiert",
+   "screenType": "Prüfschritt",
+   "route": "inspection/shell/lintels/step/1",
+   "fixtureRow": "byTrade.shell.groups.1.rows.3",
+   "steps": [
+    {
+     "n": "1",
+     "label": "Sturz über jeder Öffnung",
+     "text": "Jede Fenster- und Türöffnung hat einen Sturz laut Plan.",
+     "limit": null,
+     "source": "Statik / Positionsplan",
+     "confidence": "hoch"
+    },
+    {
+     "n": "2",
+     "label": "Auflager ausreichend",
+     "text": "Sturz liegt beidseitig genug auf – mit Zollstock messen.",
+     "limit": "Auflagertiefe laut Zulassung, häufig ≥ 11,5 cm",
+     "source": "Herstellerzulassung; Wert Praxiswert",
+     "confidence": "niedrig"
+    },
+    {
+     "n": "3",
+     "label": "Ringanker vollständig",
+     "text": "Ringanker bzw. Ringbalken läuft umlaufend, Bewehrung vor dem Betonieren fotografiert.",
+     "limit": null,
+     "source": "Statik",
+     "confidence": "hoch"
+    },
+    {
+     "n": "4",
+     "label": "Dämmung vor Ringbalken",
+     "text": "Bei Außenwänden ohne Zusatzdämmung: Dämmstreifen außen vor dem Beton (Wärmebrücke).",
+     "limit": null,
+     "source": "Praxiswert; laut Wärmeschutznachweis",
+     "confidence": "mittel"
+    }
+   ],
+   "hint": "Bewehrung im Ringbalken nur vor dem Betonieren sichtbar.",
+   "anleitung": "Fotografieren Sie jeden Sturz und den Ringanker, bevor betoniert oder verputzt wird. Messen Sie an einigen Stürzen, wie weit sie auf der Wand aufliegen, und vergleichen Sie mit dem Positionsplan des Statikers. Achten Sie bei Außenwänden auf den Dämmstreifen vor dem Ringbalken.",
+   "note": null,
+   "confidence": "niedrig"
+  },
+  "shell/reinforcement": {
+   "row": "Bewehrungsabnahme durch Statiker",
+   "screenType": "Prüfschritt",
+   "route": "inspection/shell/reinforcement/step/1",
+   "fixtureRow": "byTrade.shell.groups.2.rows.0",
+   "steps": [
+    {
+     "n": "1",
+     "label": "Termin vor jedem Betonieren",
+     "text": "Bodenplatte, Decken, Ringbalken: Abnahme jeweils vor dem Betonieren.",
+     "limit": null,
+     "source": "Landesbauordnung / Bauvertrag; je nach Bundesland Pflicht",
+     "confidence": "mittel"
+    },
+    {
+     "n": "2",
+     "label": "Abstandhalter eingebaut",
+     "text": "Bewehrung liegt nicht auf Schalung oder Boden, sondern auf Abstandhaltern.",
+     "limit": "Betondeckung laut Bewehrungsplan",
+     "source": "DIN EN 1992-1-1/NA; Maß laut Plan",
+     "confidence": "hoch"
+    },
+    {
+     "n": "3",
+     "label": "Protokoll erhalten",
+     "text": "Unterschriebenes Abnahmeprotokoll mit Datum und Bauteil anfordern.",
+     "limit": null,
+     "source": "Praxiswert",
+     "confidence": "hoch"
+    }
+   ],
+   "hint": "Ohne Protokoll nicht betonieren lassen.",
+   "anleitung": "Bitten Sie den Rohbauer, Ihnen jeden Betoniertermin rechtzeitig zu nennen, und klären Sie, wer die Bewehrung abnimmt. Fotografieren Sie die Bewehrung selbst, besonders die Abstandhalter. Lassen Sie sich das unterschriebene Protokoll geben, bevor der Beton kommt.",
+   "note": null,
+   "confidence": "mittel"
+  },
+  "shell/deliveryNotes": {
+   "row": "Lieferscheine Beton & Steine",
+   "screenType": "Prüfschritt",
+   "route": "inspection/shell/deliveryNotes/step/1",
+   "fixtureRow": "byTrade.shell.groups.2.rows.1",
+   "steps": [
+    {
+     "n": "1",
+     "label": "Betonsorte wie bestellt",
+     "text": "Festigkeitsklasse (z. B. C25/30), Expositionsklasse und Konsistenz mit der Statik vergleichen.",
+     "limit": null,
+     "source": "DIN EN 206 / DIN 1045-2; Werte laut Statik",
+     "confidence": "hoch"
+    },
+    {
+     "n": "2",
+     "label": "Zeit auf dem Lieferschein",
+     "text": "Zeit der Wasserzugabe und Entladezeit vergleichen.",
+     "limit": "Entladen spätestens 90 min nach Wasserzugabe",
+     "source": "DIN 1045-3; Fundstelle bitte prüfen",
+     "confidence": "mittel"
+    },
+    {
+     "n": "3",
+     "label": "Kein Wasser auf der Baustelle",
+     "text": "Wasser nachträglich in den Mischer zu geben, ist nicht zulässig.",
+     "limit": null,
+     "source": "DIN 1045-3",
+     "confidence": "mittel"
+    },
+    {
+     "n": "4",
+     "label": "Steine wie im Wärmeschutznachweis",
+     "text": "Steinart, Festigkeitsklasse und Wärmeleitfähigkeit mit Plan und Nachweis vergleichen.",
+     "limit": null,
+     "source": "GEG-Nachweis / Statik",
+     "confidence": "hoch"
+    }
+   ],
+   "hint": "Lieferscheine sind der Nachweis, dass das richtige Material verbaut wurde.",
+   "anleitung": "Sammeln Sie zu jeder Betonlieferung und jeder Steinlieferung den Lieferschein und fotografieren Sie ihn. Vergleichen Sie Betonsorte und Steinart mit Statik und Wärmeschutznachweis. Prüfen Sie die Uhrzeiten: Zwischen Wasserzugabe und Entladen sollen höchstens 90 Minuten liegen.",
+   "note": null,
+   "confidence": "mittel"
+  },
+  "electrical/living": {
+   "row": "Wohnen / Essen",
+   "screenType": "Raumprüfung",
+   "route": "inspection/electrical/room/living",
+   "fixtureRow": "byTrade.electrical.groups.1.rows.1",
+   "steps": [
+    {
+     "n": "1",
+     "label": "Anzahl & Position laut Plan",
+     "text": "Steckdosen, Schalter und Auslässe mit dem Elektroplan vergleichen und abhaken.",
+     "limit": "Leitungen nur in Installationszonen: 15–45 cm unter Decke bzw. über Boden, 10–30 cm neben Öffnungen und Ecken",
+     "source": "DIN 18015-3",
+     "confidence": "hoch"
+    },
+    {
+     "n": "2",
+     "label": "Jede Steckdose testen",
+     "text": "Steckdosentester einstecken. Zeigt er „korrekt“, ist die Dose richtig angeschlossen. Dosen nicht öffnen – nur einstecken und ablesen.",
+     "limit": null,
+     "source": "Praxiswert; Messungen macht der Elektriker (DIN VDE 0100-600)",
+     "confidence": "hoch"
+    },
+    {
+     "n": "3",
+     "label": "Jeder Schalter schaltet das richtige Licht",
+     "text": "Jeden Schalter betätigen, bei Wechselschaltung von beiden Stellen.",
+     "limit": null,
+     "source": "Elektroplan",
+     "confidence": "hoch"
+    },
+    {
+     "n": "4",
+     "label": "Daten- & Antennendosen angeschlossen",
+     "text": "TV- und Netzwerkdosen vorhanden und beschriftet. Funktion zeigt erst der Anschluss eines Geräts.",
+     "limit": null,
+     "source": "Elektroplan",
+     "confidence": "mittel"
+    },
+    {
+     "n": "5",
+     "label": "Abdeckungen gerade, keine offenen Dosen",
+     "text": "Alle Rahmen waagrecht, kein Spalt zur Wand, keine Dose ohne Abdeckung.",
+     "limit": null,
+     "source": "Praxiswert",
+     "confidence": "hoch"
+    }
+   ],
+   "hint": "Steckdosentester zeigt nur die Verdrahtung – die Messungen stehen im Prüfprotokoll.",
+   "anleitung": "Nehmen Sie den Elektroplan und einen Steckdosentester mit. Haken Sie zuerst jede Steckdose, jeden Schalter und jeden Auslass ab, dann stecken Sie den Tester in jede Dose. Leuchtet er nicht „korrekt“, die Dose im Raster als Fehler markieren. Dosen nie öffnen. Zum Schluss alle Schalter betätigen und die Abdeckungen ansehen.",
+   "note": null,
+   "confidence": "mittel"
+  },
+  "electrical/bath": {
+   "row": "Bad",
+   "screenType": "Raumprüfung",
+   "route": "inspection/electrical/room/bath",
+   "fixtureRow": "byTrade.electrical.groups.1.rows.2",
+   "steps": [
+    {
+     "n": "1",
+     "label": "Anzahl & Position laut Plan",
+     "text": "Steckdosen, Schalter und Auslässe mit dem Elektroplan vergleichen und abhaken.",
+     "limit": "Leitungen nur in Installationszonen: 15–45 cm unter Decke bzw. über Boden, 10–30 cm neben Öffnungen und Ecken",
+     "source": "DIN 18015-3",
+     "confidence": "hoch"
+    },
+    {
+     "n": "2",
+     "label": "Jede Steckdose testen",
+     "text": "Steckdosentester einstecken. Zeigt er „korrekt“, ist die Dose richtig angeschlossen. Dosen nicht öffnen – nur einstecken und ablesen.",
+     "limit": null,
+     "source": "Praxiswert; Messungen macht der Elektriker (DIN VDE 0100-600)",
+     "confidence": "hoch"
+    },
+    {
+     "n": "3",
+     "label": "Jeder Schalter schaltet das richtige Licht",
+     "text": "Jeden Schalter betätigen, bei Wechselschaltung von beiden Stellen.",
+     "limit": null,
+     "source": "Elektroplan",
+     "confidence": "hoch"
+    },
+    {
+     "n": "4",
+     "label": "Abstand zu Wanne & Dusche",
+     "text": "Keine Steckdose und kein Schalter im Bereich um Wanne und Dusche.",
+     "limit": "Steckdosen mind. 60 cm waagrecht vom Wannen- bzw. Duschrand; Geräte im Bereich 1/2 mind. IPX4",
+     "source": "DIN VDE 0100-701",
+     "confidence": "hoch"
+    },
+    {
+     "n": "5",
+     "label": "Alle Stromkreise mit FI",
+     "text": "Im Zählerschrank prüfen, dass die Bad-Stromkreise hinter einem FI-Schalter liegen.",
+     "limit": "FI-Schutzschalter ≤ 30 mA",
+     "source": "DIN VDE 0100-701",
+     "confidence": "hoch"
+    }
+   ],
+   "hint": "Im Bad gelten Schutzbereiche um Wanne und Dusche.",
+   "anleitung": "Prüfen Sie im Bad wie in jedem Raum Anzahl und Funktion von Steckdosen und Schaltern. Messen Sie zusätzlich den Abstand jeder Steckdose zum Rand von Wanne und Dusche: Mindestens 60 cm waagrecht müssen frei bleiben. Lampen und Lüfter nahe der Dusche brauchen mindestens Schutzart IPX4 – das steht auf dem Typschild. Alle Stromkreise im Bad müssen über einen FI-Schalter mit 30 mA laufen.",
+   "note": null,
+   "confidence": "hoch"
+  },
+  "electrical/protocol": {
+   "row": "Prüfprotokoll VDE 0100-600",
+   "screenType": "Prüfschritt",
+   "route": "inspection/electrical/protocol/step/1",
+   "fixtureRow": "byTrade.electrical.groups.2.rows.0",
+   "steps": [
+    {
+     "n": "1",
+     "label": "Protokoll vollständig",
+     "text": "Besichtigen, Erproben und Messen für jeden Stromkreis eingetragen, unterschrieben.",
+     "limit": null,
+     "source": "DIN VDE 0100-600 (Erstprüfung)",
+     "confidence": "hoch"
+    },
+    {
+     "n": "2",
+     "label": "Isolationswiderstand eingetragen",
+     "text": "Wert je Stromkreis ablesen.",
+     "limit": "≥ 1 MΩ bei 500 V Prüfspannung",
+     "source": "DIN VDE 0100-600",
+     "confidence": "hoch"
+    },
+    {
+     "n": "3",
+     "label": "FI-Prüfung eingetragen",
+     "text": "Auslösezeit und Berührungsspannung je FI-Schalter.",
+     "limit": "Berührungsspannung ≤ 50 V; Auslösezeit bei IΔn ≤ 300 ms",
+     "source": "DIN VDE 0100-600; DIN EN 61008 (Auslösezeit)",
+     "confidence": "mittel"
+    },
+    {
+     "n": "4",
+     "label": "Erdungswiderstand eingetragen",
+     "text": "Messwert des Fundament- bzw. Ringerders.",
+     "limit": null,
+     "source": "DIN VDE 0100-600; DIN 18014",
+     "confidence": "mittel"
+    }
+   ],
+   "hint": "Ohne Prüfprotokoll gilt die Anlage nicht als fertig.",
+   "anleitung": "Fordern Sie das Prüfprotokoll nach DIN VDE 0100-600 beim Elektriker an, bevor Sie abnehmen. Prüfen Sie, ob jeder Stromkreis aus der Stromkreisliste darin vorkommt, ob Isolationswiderstände eingetragen sind (mindestens 1 MΩ) und ob jeder FI-Schalter mit Auslösezeit geprüft wurde. Das Protokoll muss unterschrieben sein.",
+   "note": null,
+   "confidence": "mittel"
+  },
+  "electrical/circuitList": {
+   "row": "Verteilerplan & Stromkreisliste",
+   "screenType": "Prüfschritt",
+   "route": "inspection/electrical/circuitList/step/1",
+   "fixtureRow": "byTrade.electrical.groups.2.rows.1",
+   "steps": [
+    {
+     "n": "1",
+     "label": "Stromkreisliste passt zum Verteiler",
+     "text": "Beschriftung im Zählerschrank mit der Liste vergleichen.",
+     "limit": null,
+     "source": "DIN VDE 0100-510 (Dokumentation); Abschnitt nicht geprüft",
+     "confidence": "mittel"
+    },
+    {
+     "n": "2",
+     "label": "Leitungswege dokumentiert",
+     "text": "Plan oder Fotos der Rohinstallation mit Maßen – wichtig für spätere Bohrungen.",
+     "limit": null,
+     "source": "Praxiswert",
+     "confidence": "mittel"
+    },
+    {
+     "n": "3",
+     "label": "Unterlagen digital abgelegt",
+     "text": "PDF in den Dokumenten speichern.",
+     "limit": null,
+     "source": "Praxiswert",
+     "confidence": "hoch"
+    }
+   ],
+   "hint": "Fotos der Rohinstallation ersetzen fehlende Leitungspläne.",
+   "anleitung": "Vergleichen Sie die Stromkreisliste mit der Beschriftung im Zählerschrank: Jede Sicherung muss in der Liste stehen und umgekehrt. Bitten Sie um einen Plan der Leitungswege oder nutzen Sie Ihre Fotos aus der Rohinstallation. Legen Sie alles als PDF in den Dokumenten ab.",
+   "note": null,
+   "confidence": "mittel"
+  },
+  "plumbing/insulation": {
+   "row": "Dämmung Warmwasser",
+   "screenType": "Prüfschritt",
+   "route": "inspection/plumbing/insulation/step/1",
+   "fixtureRow": "byTrade.plumbing.groups.0.rows.2",
+   "steps": [
+    {
+     "n": "1",
+     "label": "Warmwasser & Zirkulation gedämmt",
+     "text": "Alle Warmwasser- und Zirkulationsleitungen lückenlos gedämmt, auch an Bögen und Armaturen.",
+     "limit": "Dämmdicke (λ 0,035): bis 22 mm Innen-Ø 20 mm; 22–35 mm 30 mm; 35–100 mm wie Innen-Ø; halbe Dicke in Wand- und Deckendurchbrüchen",
+     "source": "GEG, Anlage 8",
+     "confidence": "hoch"
+    },
+    {
+     "n": "2",
+     "label": "Kaltwasser gegen Erwärmung gedämmt",
+     "text": "Kaltwasserleitungen neben warmen Leitungen oder in Schächten gedämmt.",
+     "limit": "Kaltwasser soll 25 °C nicht überschreiten",
+     "source": "DIN 1988-200",
+     "confidence": "mittel"
+    },
+    {
+     "n": "3",
+     "label": "Fotos vor dem Verschließen",
+     "text": "Jede Leitung im Schacht und in der Wand fotografieren.",
+     "limit": null,
+     "source": "Praxiswert",
+     "confidence": "hoch"
+    }
+   ],
+   "hint": "Die Dämmdicke steht auf dem Dämmschlauch – fotografieren.",
+   "anleitung": "Prüfen Sie vor dem Verputzen und vor dem Estrich, ob alle Warmwasser- und Zirkulationsleitungen lückenlos gedämmt sind. Die Dämmdicke steht meist auf dem Dämmschlauch; bei Leitungen bis 22 mm Innendurchmesser sind 20 mm üblich (GEG). Kaltwasserleitungen neben warmen Leitungen müssen ebenfalls gedämmt sein. Alles fotografieren.",
+   "note": null,
+   "confidence": "mittel"
+  },
+  "plumbing/floorHeating": {
+   "row": "Fußbodenheizung",
+   "screenType": "Prüfschritt",
+   "route": "inspection/plumbing/floorHeating/step/1",
+   "fixtureRow": "byTrade.plumbing.groups.1.rows.0",
+   "steps": [
+    {
+     "n": "1",
+     "label": "Heizkreise wie geplant verlegt",
+     "text": "Verlegeabstand und Heizkreise mit dem Plan vergleichen, Kreise am Verteiler beschriftet.",
+     "limit": null,
+     "source": "Heizlastberechnung / Verlegeplan",
+     "confidence": "hoch"
+    },
+    {
+     "n": "2",
+     "label": "Druckprobe vor dem Estrich",
+     "text": "Druck am Manometer ablesen und Protokoll anfordern.",
+     "limit": "Prüfdruck mind. 6 bar (Wert laut Protokoll)",
+     "source": "DIN EN 1264-4; Prüfdruck bitte gegen Norm prüfen",
+     "confidence": "niedrig"
+    },
+    {
+     "n": "3",
+     "label": "Druck bleibt beim Estricheinbau",
+     "text": "Rohre stehen während des Estrichs unter Druck – Manometer am Einbautag fotografieren.",
+     "limit": null,
+     "source": "DIN EN 1264-4",
+     "confidence": "hoch"
+    },
+    {
+     "n": "4",
+     "label": "Rohrüberdeckung ausreichend",
+     "text": "Estrichdicke über dem Rohr mit dem Estrichleger klären.",
+     "limit": "Zementestrich ≥ 45 mm über Rohr",
+     "source": "DIN 18560-2",
+     "confidence": "mittel"
+    }
+   ],
+   "hint": "Undichte Heizrohre im Estrich sind ein teurer Schaden.",
+   "anleitung": "Lassen Sie sich die Druckprobe der Fußbodenheizung vor dem Estrich zeigen und das Protokoll geben. Fotografieren Sie das Manometer am Tag des Estricheinbaus – die Rohre müssen dann noch unter Druck stehen, damit ein Leck sofort auffällt. Prüfen Sie, ob die Heizkreise am Verteiler beschriftet sind.",
+   "note": null,
+   "confidence": "niedrig"
+  },
+  "plumbing/heatPump": {
+   "row": "Wärmepumpe & Verteiler",
+   "screenType": "Prüfschritt",
+   "route": "inspection/plumbing/heatPump/step/1",
+   "fixtureRow": "byTrade.plumbing.groups.1.rows.1",
+   "steps": [
+    {
+     "n": "1",
+     "label": "Hydraulischer Abgleich bestätigt",
+     "text": "Formular zum Abgleich (z. B. VdZ-Formular) mit Einstellwerten je Heizkreis anfordern.",
+     "limit": null,
+     "source": "DIN 18380 (VOB/C); Förderbedingungen BEG; Abschnitt nicht geprüft",
+     "confidence": "mittel"
+    },
+    {
+     "n": "2",
+     "label": "Durchfluss am Verteiler eingestellt",
+     "text": "Durchflussanzeiger je Heizkreis mit den Werten im Formular vergleichen.",
+     "limit": null,
+     "source": "Abgleichsberechnung",
+     "confidence": "mittel"
+    },
+    {
+     "n": "3",
+     "label": "Vorlauftemperatur passend",
+     "text": "Heizkurve an der Wärmepumpe ablesen.",
+     "limit": "Auslegung Fußbodenheizung meist ≤ 35 °C",
+     "source": "Praxiswert; laut Heizlastberechnung",
+     "confidence": "niedrig"
+    },
+    {
+     "n": "4",
+     "label": "Inbetriebnahmeprotokoll & Einweisung",
+     "text": "Protokoll, Bedienungsanleitung und Einweisung erhalten; Kondensatablauf frostsicher.",
+     "limit": null,
+     "source": "DIN 18380 (VOB/C)",
+     "confidence": "mittel"
+    }
+   ],
+   "hint": "Ohne Abgleich arbeitet die Wärmepumpe teurer.",
+   "anleitung": "Bitten Sie den Heizungsbauer um die Bestätigung des hydraulischen Abgleichs mit den Einstellwerten je Heizkreis und vergleichen Sie diese mit den Anzeigen am Verteiler. Lassen Sie sich die Heizkurve der Wärmepumpe erklären und das Inbetriebnahmeprotokoll geben. Fragen Sie, wohin das Kondensat abläuft und ob es frostsicher ist.",
+   "note": null,
+   "confidence": "niedrig"
+  },
+  "plumbing/bathUpperWc": {
+   "row": "Bad OG · WC",
+   "screenType": "Objekte",
+   "route": null,
+   "fixtureRow": null,
+   "steps": [
+    {
+     "n": "1",
+     "label": "Spülung stoppt, kein Nachlaufen",
+     "text": "Nach dem Spülen Papier hinten an die Schüssel legen – es muss trocken bleiben.",
+     "limit": null,
+     "source": "Praxiswert",
+     "confidence": "hoch"
+    },
+    {
+     "n": "2",
+     "label": "Große & kleine Spültaste",
+     "text": "Beide Tasten testen, Spülkasten füllt sich vollständig.",
+     "limit": "Spülmenge ca. 6 l / 3 l",
+     "source": "DIN EN 997; Werte bitte prüfen",
+     "confidence": "mittel"
+    },
+    {
+     "n": "3",
+     "label": "WC fest, wackelt nicht",
+     "text": "Mit beiden Händen seitlich drücken.",
+     "limit": null,
+     "source": "Praxiswert",
+     "confidence": "hoch"
+    },
+    {
+     "n": "4",
+     "label": "Silikonfuge geschlossen",
+     "text": "Zwischen WC und Wand ohne Lücken.",
+     "limit": null,
+     "source": "Praxiswert",
+     "confidence": "hoch"
+    }
+   ],
+   "hint": "Jedes Objekt einzeln abhaken; Mangel mit Foto erfassen.",
+   "anleitung": "Spülen Sie mit großer und kleiner Taste und legen Sie danach ein Stück Papier hinten an die Schüssel – wird es nass, läuft Wasser nach. Drücken Sie seitlich gegen das WC, es darf nicht wackeln, und prüfen Sie die Silikonfuge.",
+   "note": "Route entfällt: Objekt-Chip im Screen SanBad, keine Zeile; der Vorschlag war nicht gültig (fünf Segmente, Umlaute).",
+   "confidence": "mittel"
+  },
+  "plumbing/bathUpperShower": {
+   "row": "Bad OG · Dusche",
+   "screenType": "Objekte",
+   "route": null,
+   "fixtureRow": null,
+   "steps": [
+    {
+     "n": "1",
+     "label": "Ablauf schluckt alles",
+     "text": "2 Minuten voll aufdrehen – kein Wasser darf stehen bleiben.",
+     "limit": null,
+     "source": "Praxiswert",
+     "confidence": "hoch"
+    },
+    {
+     "n": "2",
+     "label": "Thermostat begrenzt bei 38 °C",
+     "text": "Griff bis zur Sperre drehen, Wasser darf nicht heißer werden.",
+     "limit": "Sperre bei 38 °C",
+     "source": "DIN EN 1111; Sperrtemperatur Praxiswert",
+     "confidence": "mittel"
+    },
+    {
+     "n": "3",
+     "label": "Duschwand dicht",
+     "text": "Beim Duschen außen auf Wasser am Boden achten.",
+     "limit": null,
+     "source": "Praxiswert",
+     "confidence": "hoch"
+    },
+    {
+     "n": "4",
+     "label": "Silikonfugen geschlossen",
+     "text": "Alle Ecken und der Übergang zur Duschwand ohne Lücken.",
+     "limit": null,
+     "source": "Praxiswert",
+     "confidence": "hoch"
+    }
+   ],
+   "hint": "Jedes Objekt einzeln abhaken; Mangel mit Foto erfassen.",
+   "anleitung": "Drehen Sie die Dusche 2 Minuten voll auf: Der Ablauf muss alles schlucken, kein Wasser darf stehen bleiben oder aus der Duschwand laufen. Drehen Sie den Thermostat bis zur Sperre – üblich sind 38 °C. Silikonfugen in allen Ecken ansehen.",
+   "note": "Route entfällt: Objekt-Chip im Screen SanBad, keine Zeile; der Vorschlag war nicht gültig (fünf Segmente, Umlaute).",
+   "confidence": "mittel"
+  },
+  "plumbing/bathUpperRadiator": {
+   "row": "Bad OG · Heizkörper",
+   "screenType": "Objekte",
+   "route": null,
+   "fixtureRow": null,
+   "steps": [
+    {
+     "n": "1",
+     "label": "Wird gleichmäßig warm",
+     "text": "Thermostat auf 5 stellen, nach 15 Minuten oben und unten fühlen.",
+     "limit": null,
+     "source": "Praxiswert",
+     "confidence": "hoch"
+    },
+    {
+     "n": "2",
+     "label": "Entlüftet, kein Gluckern",
+     "text": "Auf Geräusche achten.",
+     "limit": null,
+     "source": "Praxiswert",
+     "confidence": "hoch"
+    },
+    {
+     "n": "3",
+     "label": "Fest montiert",
+     "text": "Leicht ziehen – Halter dürfen nicht nachgeben.",
+     "limit": null,
+     "source": "Praxiswert",
+     "confidence": "hoch"
+    }
+   ],
+   "hint": "Jedes Objekt einzeln abhaken; Mangel mit Foto erfassen.",
+   "anleitung": "Stellen Sie das Thermostat auf 5 und fühlen Sie nach etwa 15 Minuten oben und unten: Der Heizkörper soll gleichmäßig warm sein und nicht gluckern. Ziehen Sie leicht daran, um die Halter zu prüfen.",
+   "note": "Route entfällt: Objekt-Chip im Screen SanBad, keine Zeile; der Vorschlag war nicht gültig (fünf Segmente, Umlaute).",
+   "confidence": "hoch"
+  },
+  "plumbing/bathUpperFan": {
+   "row": "Bad OG · Lüfter",
+   "screenType": "Objekte",
+   "route": null,
+   "fixtureRow": null,
+   "steps": [
+    {
+     "n": "1",
+     "label": "Läuft an",
+     "text": "Licht einschalten bzw. Schalter betätigen – Lüfter springt an.",
+     "limit": null,
+     "source": "Praxiswert",
+     "confidence": "hoch"
+    },
+    {
+     "n": "2",
+     "label": "Saugt spürbar",
+     "text": "Blatt Papier vor das Gitter halten – es muss angesaugt werden.",
+     "limit": "Abluft Bad laut Planung, z. B. 40 m³/h",
+     "source": "DIN 18017-3; Wert bitte prüfen",
+     "confidence": "niedrig"
+    },
+    {
+     "n": "3",
+     "label": "Nachlauf funktioniert",
+     "text": "Nach dem Ausschalten läuft der Lüfter einige Minuten weiter (falls geplant).",
+     "limit": null,
+     "source": "Praxiswert",
+     "confidence": "mittel"
+    },
+    {
+     "n": "4",
+     "label": "Luft strömt nach",
+     "text": "Türspalt unten ca. 1 cm oder Überströmöffnung vorhanden.",
+     "limit": "Nachströmöffnung ca. 150 cm² (≈ 1 cm Türspalt)",
+     "source": "DIN 18017-3; Wert bitte prüfen",
+     "confidence": "niedrig"
+    }
+   ],
+   "hint": "Jedes Objekt einzeln abhaken; Mangel mit Foto erfassen.",
+   "anleitung": "Schalten Sie den Lüfter ein und halten Sie ein Blatt Papier vor das Gitter – es muss angesaugt werden. Prüfen Sie den Nachlauf und ob unter der Tür ein Spalt von etwa 1 cm bleibt, damit Luft nachströmen kann. Den geplanten Volumenstrom nennt der Installateur.",
+   "note": "Route entfällt: Objekt-Chip im Screen SanBad, keine Zeile; der Vorschlag war nicht gültig (fünf Segmente, Umlaute).",
+   "confidence": "niedrig"
+  },
+  "plumbing/guestWcKitchen": {
+   "row": "Gäste-WC & Küche",
+   "screenType": "Objekte",
+   "route": "inspection/plumbing/room/guestWcKitchen",
+   "fixtureRow": "byTrade.plumbing.groups.2.rows.1",
+   "steps": [
+    {
+     "n": "1",
+     "label": "WC: Spülung stoppt, kein Nachlaufen",
+     "text": "Nach dem Spülen Papier hinten an die Schüssel legen – es muss trocken bleiben.",
+     "limit": null,
+     "source": "Praxiswert",
+     "confidence": "hoch"
+    },
+    {
+     "n": "2",
+     "label": "WC: Große & kleine Spültaste",
+     "text": "Beide Tasten testen, Spülkasten füllt sich vollständig.",
+     "limit": "Spülmenge ca. 6 l / 3 l",
+     "source": "DIN EN 997; Werte bitte prüfen",
+     "confidence": "mittel"
+    },
+    {
+     "n": "3",
+     "label": "WC: WC fest, wackelt nicht",
+     "text": "Mit beiden Händen seitlich drücken.",
+     "limit": null,
+     "source": "Praxiswert",
+     "confidence": "hoch"
+    },
+    {
+     "n": "4",
+     "label": "WC: Silikonfuge geschlossen",
+     "text": "Zwischen WC und Wand ohne Lücken.",
+     "limit": null,
+     "source": "Praxiswert",
+     "confidence": "hoch"
+    },
+    {
+     "n": "5",
+     "label": "Waschtisch: Warm links, kalt rechts",
+     "text": "Hebel ganz nach links: Wasser wird warm.",
+     "limit": null,
+     "source": "Praxiswert",
+     "confidence": "hoch"
+    },
+    {
+     "n": "6",
+     "label": "Waschtisch: Wasser läuft zügig ab",
+     "text": "Becken voll laufen lassen, Stopfen ziehen.",
+     "limit": null,
+     "source": "Praxiswert",
+     "confidence": "hoch"
+    },
+    {
+     "n": "7",
+     "label": "Waschtisch: Siphon & Anschlüsse trocken",
+     "text": "Mit Papiertuch unten abwischen.",
+     "limit": null,
+     "source": "Praxiswert",
+     "confidence": "hoch"
+    },
+    {
+     "n": "8",
+     "label": "Waschtisch: Silikonfuge geschlossen",
+     "text": "Zwischen Becken und Wand ohne Lücken.",
+     "limit": null,
+     "source": "Praxiswert",
+     "confidence": "hoch"
+    },
+    {
+     "n": "9",
+     "label": "Spüle: Warm & kalt richtig",
+     "text": "Hebel nach links warm, nach rechts kalt.",
+     "limit": null,
+     "source": "Praxiswert",
+     "confidence": "hoch"
+    },
+    {
+     "n": "10",
+     "label": "Spüle: Ablauf dicht",
+     "text": "Becken füllen, ablaufen lassen, Siphon im Unterschrank abwischen.",
+     "limit": null,
+     "source": "Praxiswert",
+     "confidence": "hoch"
+    },
+    {
+     "n": "11",
+     "label": "Spülmaschine: Eckventil vorhanden",
+     "text": "Anschluss mit Absperrventil im Unterschrank.",
+     "limit": null,
+     "source": "Praxiswert",
+     "confidence": "hoch"
+    },
+    {
+     "n": "12",
+     "label": "Spülmaschine: Ablauf angeschlossen",
+     "text": "Ablaufschlauch am Siphon mit Rückflussschutz bzw. Schlaufe.",
+     "limit": null,
+     "source": "Praxiswert; Herstellerangabe",
+     "confidence": "mittel"
+    }
+   ],
+   "hint": "Unterschränke in der Küche erst nach der Prüfung einräumen.",
+   "anleitung": "Prüfen Sie im Gäste-WC das WC wie im Bad (Spülung, Nachlaufen, fester Sitz) und den Waschtisch (warm/kalt, Ablauf, trockener Siphon). In der Küche Spüle füllen und ablaufen lassen, im Unterschrank auf Tropfen achten, und den Anschluss der Spülmaschine mit Eckventil und Ablauf ansehen.",
+   "note": null,
+   "confidence": "mittel"
+  },
+  "screed/height": {
+   "row": "Höhe zum Meterriss",
+   "screenType": "Prüfschritt",
+   "route": "inspection/screed/height/step/1",
+   "fixtureRow": "byTrade.screed.groups.0.rows.0",
+   "steps": [
+    {
+     "n": "1",
+     "label": "Meterriss in jedem Raum",
+     "text": "Die Markierung 1 m über fertigem Fußboden ist an mehreren Wänden sichtbar.",
+     "limit": null,
+     "source": "Praxiswert",
+     "confidence": "hoch"
+    },
+    {
+     "n": "2",
+     "label": "Abstand messen",
+     "text": "Vom Meterriss senkrecht bis zur Estrichoberfläche messen. Soll = 100 cm minus Dicke des Bodenbelags.",
+     "limit": "Grenzabweichung nach DIN 18202, Tabelle 1 (Maße im Aufriss) – Wert bitte prüfen",
+     "source": "DIN 18202, Tabelle 1",
+     "confidence": "niedrig"
+    },
+    {
+     "n": "3",
+     "label": "Gleiche Höhe an Türen",
+     "text": "Estrich beidseitig jeder Tür messen. Unterschiede führen später zu Stolperkanten.",
+     "limit": "Praxis: Höhenunterschied an Türen ≤ ca. 5 mm",
+     "source": "Praxiswert",
+     "confidence": "niedrig"
+    }
+   ],
+   "hint": "Wichtig sind vor allem gleiche Höhen an den Türübergängen.",
+   "anleitung": "Messen Sie in jedem Raum vom Meterriss senkrecht nach unten bis zum Estrich. Der Abstand soll 100 cm minus Belagsdicke betragen – bei 15 mm Fliese also 98,5 cm. Vergleichen Sie besonders die Werte beidseitig jeder Tür; Unterschiede werden später zur Stolperkante.",
+   "note": null,
+   "confidence": "niedrig"
+  },
+  "screed/edgeStrip": {
+   "row": "Randdämmstreifen",
+   "screenType": "Prüfschritt",
+   "route": "inspection/screed/edgeStrip/step/1",
+   "fixtureRow": "byTrade.screed.groups.0.rows.1",
+   "steps": [
+    {
+     "n": "1",
+     "label": "Streifen lückenlos",
+     "text": "An allen Wänden, Türzargen, Pfosten und Rohrdurchführungen umlaufend.",
+     "limit": "Bewegung des Estrichs von mind. 5 mm möglich",
+     "source": "DIN 18560-2",
+     "confidence": "mittel"
+    },
+    {
+     "n": "2",
+     "label": "Folie an Streifen angeschlossen",
+     "text": "Abdeckfolie liegt am Randstreifen an, kein Estrich läuft dahinter.",
+     "limit": null,
+     "source": "DIN 18560-2; Schallschutz DIN 4109",
+     "confidence": "mittel"
+    },
+    {
+     "n": "3",
+     "label": "Überstand erst später abschneiden",
+     "text": "Überstand bleibt stehen, bis Fliesen bzw. Belag fertig verfugt sind.",
+     "limit": null,
+     "source": "Praxiswert",
+     "confidence": "hoch"
+    }
+   ],
+   "hint": "Fehlender Randstreifen ist eine Schallbrücke.",
+   "anleitung": "Gehen Sie direkt nach dem Estrich alle Wände ab: Der Randdämmstreifen muss überall zwischen Estrich und Wand stehen, auch an Türzargen und Rohren. Nirgends darf Estrich die Wand berühren, sonst überträgt sich Trittschall. Der überstehende Streifen wird erst nach dem Bodenbelag abgeschnitten.",
+   "note": null,
+   "confidence": "mittel"
+  },
+  "screed/cracks": {
+   "row": "Risse & Hohlstellen",
+   "screenType": "Prüfschritt",
+   "route": "inspection/screed/cracks/step/1",
+   "fixtureRow": "byTrade.screed.groups.0.rows.3",
+   "steps": [
+    {
+     "n": "1",
+     "label": "Fugen laut Fugenplan",
+     "text": "Bewegungs- und Scheinfugen an Türen und großen Flächen wie geplant.",
+     "limit": null,
+     "source": "DIN 18560-2; Fugenplan des Planers",
+     "confidence": "hoch"
+    },
+    {
+     "n": "2",
+     "label": "Abklopfen",
+     "text": "Mit Hammerstiel in Abständen auf den Estrich klopfen; hohl klingende Stellen markieren.",
+     "limit": null,
+     "source": "Praxiswert",
+     "confidence": "mittel"
+    },
+    {
+     "n": "3",
+     "label": "Risse messen",
+     "text": "Risse mit Risslineal messen und fotografieren.",
+     "limit": "Kein Grenzwert in der Norm; jeden Riss dem Estrichleger melden",
+     "source": "Praxiswert",
+     "confidence": "niedrig"
+    },
+    {
+     "n": "4",
+     "label": "Ränder nicht hochgewölbt",
+     "text": "Richtlatte an den Rand legen: Ränder dürfen nicht hochstehen (Schüsselung).",
+     "limit": null,
+     "source": "Praxiswert",
+     "confidence": "mittel"
+    }
+   ],
+   "hint": "Risse vor dem Belag sanieren lassen – unter Fliesen reißen sie weiter.",
+   "anleitung": "Klopfen Sie den Estrich mit einem Hammerstiel in Abständen ab und markieren Sie hohl klingende Stellen. Messen Sie Risse mit einem Risslineal und fotografieren Sie sie mit dem Lineal im Bild. Prüfen Sie, ob die Fugen laut Fugenplan vorhanden sind, besonders unter Türen bei Fußbodenheizung.",
+   "note": null,
+   "confidence": "niedrig"
+  },
+  "screed/cmLimit": {
+   "row": "CM-Messung · Grenzwert",
+   "screenType": "Prüfschritt",
+   "route": "inspection/screed/readiness",
+   "fixtureRow": null,
+   "steps": [
+    {
+     "n": "1",
+     "label": "Messstellen markiert",
+     "text": "Bei Fußbodenheizung markierte Messstellen nutzen, damit kein Rohr getroffen wird.",
+     "limit": null,
+     "source": "Schnittstellenkoordination beheizte Fußbodenkonstruktionen (BVF)",
+     "confidence": "hoch"
+    },
+    {
+     "n": "2",
+     "label": "Messung durchgeführt",
+     "text": "Probe aus dem unteren Drittel des Estrichs, Ergebnis ins Protokoll.",
+     "limit": null,
+     "source": "Praxiswert (CM-Methode)",
+     "confidence": "mittel"
+    },
+    {
+     "n": "3",
+     "label": "Ergebnis unter Grenzwert",
+     "text": "Wert mit dem Grenzwert für Estrich und Belag vergleichen.",
+     "limit": "Zementestrich: 2,0 CM-% unbeheizt, 1,8 CM-% beheizt · Calciumsulfatestrich: 0,5 CM-% unbeheizt, 0,3 CM-% beheizt",
+     "source": "ATV DIN 18352/18356/18365 bzw. Schnittstellenkoordination (BVF); Werte bitte prüfen, teils belagsabhängig",
+     "confidence": "mittel"
+    }
+   ],
+   "hint": "Bodenbelag erst nach Freigabe.",
+   "anleitung": "Die CM-Messung macht der Bodenleger oder Fliesenleger vor dem Verlegen. Lassen Sie sich das Ergebnis geben und vergleichen Sie es mit dem Grenzwert: Zementestrich mit Fußbodenheizung höchstens 1,8 CM-%, Calciumsulfatestrich höchstens 0,3 CM-%. Liegt der Wert darüber, weiter heizen und später erneut messen.",
+   "note": "Füllt den bestehenden Platzhalter „– CM-%“ in checks.readiness.cm[2]; kein eigener Screen.",
+   "confidence": "mittel"
+  },
+  "tiles/showerSealing": {
+   "row": "Dusche bodengleich",
+   "screenType": "Prüfschritt",
+   "route": "inspection/tiles/showerSealing/step/1",
+   "fixtureRow": "byTrade.tiles.groups.0.rows.0",
+   "steps": [
+    {
+     "n": "1",
+     "label": "Dichtband in Ecken & Übergängen",
+     "text": "In allen Ecken Boden–Wand und Wand–Wand Dichtband eingebettet.",
+     "limit": null,
+     "source": "DIN 18534 (Abdichtung von Innenräumen)",
+     "confidence": "hoch"
+    },
+    {
+     "n": "2",
+     "label": "Ablauf eingebunden",
+     "text": "Ablauf bzw. Rinne mit Dichtflansch an die Abdichtung angeschlossen.",
+     "limit": null,
+     "source": "DIN 18534 (Abdichtung von Innenräumen)",
+     "confidence": "hoch"
+    },
+    {
+     "n": "3",
+     "label": "Manschetten an Rohren",
+     "text": "Jede Rohrdurchführung in der Duschwand mit Dichtmanschette.",
+     "limit": null,
+     "source": "DIN 18534 (Abdichtung von Innenräumen)",
+     "confidence": "hoch"
+    },
+    {
+     "n": "4",
+     "label": "Zwei Lagen, Fläche geschlossen",
+     "text": "Abdichtung in zwei Lagen, keine Fehlstellen; Schichtdicke laut Hersteller.",
+     "limit": "Wassereinwirkungsklasse laut Planung (bodengleiche Dusche i. d. R. W1-I oder W2-I)",
+     "source": "DIN 18534 (Abdichtung von Innenräumen)-1; Klasse bitte prüfen",
+     "confidence": "niedrig"
+    },
+    {
+     "n": "5",
+     "label": "Abdichtung hoch genug",
+     "text": "An der Duschwand bis über den Duschkopf.",
+     "limit": "Praxis: mind. 20 cm über Duschkopf",
+     "source": "Praxiswert (ZDB-Merkblatt); Wert bitte prüfen",
+     "confidence": "niedrig"
+    },
+    {
+     "n": "6",
+     "label": "Gefälle zum Ablauf",
+     "text": "Wasser auf den Boden gießen: Es muss zum Ablauf laufen.",
+     "limit": "Praxis 1–2 %; barrierefrei max. 2 %",
+     "source": "Praxiswert; DIN 18040-2",
+     "confidence": "mittel"
+    }
+   ],
+   "hint": "Nach dem Fliesen ist die Abdichtung nicht mehr sichtbar.",
+   "anleitung": "Prüfen Sie die Abdichtung der Dusche, bevor gefliest wird. Fotografieren Sie Ecken, Ablauf und jede Rohrdurchführung: Dichtband, Dichtflansch und Manschetten müssen eingebettet sein. Gießen Sie etwas Wasser auf den Boden – es muss zum Ablauf laufen. Lassen Sie sich die Produktdaten und das Abdichtungsprotokoll geben.",
+   "note": null,
+   "confidence": "niedrig"
+  },
+  "tiles/wallSealing": {
+   "row": "Wandflächen Bad",
+   "screenType": "Prüfschritt",
+   "route": "inspection/tiles/wallSealing/step/1",
+   "fixtureRow": "byTrade.tiles.groups.0.rows.1",
+   "steps": [
+    {
+     "n": "1",
+     "label": "Abdichtung im Spritzwasserbereich",
+     "text": "Wand an der Wanne flächig abgedichtet.",
+     "limit": "Höhe laut Planung; Praxis mind. 20 cm über Armatur",
+     "source": "DIN 18534 (Abdichtung von Innenräumen); Höhe Praxiswert",
+     "confidence": "niedrig"
+    },
+    {
+     "n": "2",
+     "label": "Wannenanschluss mit Dichtband",
+     "text": "Zwischen Wanne und Wand umlaufendes Dichtband.",
+     "limit": null,
+     "source": "DIN 18534 (Abdichtung von Innenräumen)",
+     "confidence": "hoch"
+    },
+    {
+     "n": "3",
+     "label": "Manschetten an Armaturen",
+     "text": "Jede Rohrdurchführung mit Dichtmanschette.",
+     "limit": null,
+     "source": "DIN 18534 (Abdichtung von Innenräumen)",
+     "confidence": "hoch"
+    }
+   ],
+   "hint": "Silikon allein ist keine Abdichtung, sondern eine Wartungsfuge.",
+   "anleitung": "Prüfen Sie vor dem Fliesen die Wand an der Badewanne: Sie muss im Spritzwasserbereich flächig abgedichtet sein, mit Dichtband zwischen Wanne und Wand und Manschetten an allen Armaturen. Fotografieren Sie die Flächen. Die spätere Silikonfuge ersetzt die Abdichtung nicht.",
+   "note": null,
+   "confidence": "niedrig"
+  },
+  "tiles/guestWc": {
+   "row": "Gäste-WC",
+   "screenType": "Fliesen",
+   "route": "inspection/tiles/room/guestWc",
+   "fixtureRow": "byTrade.tiles.groups.1.rows.1",
+   "steps": [
+    {
+     "n": "1",
+     "label": "Fliese & Verlegemuster wie bemustert",
+     "text": "Sorte, Format und Muster mit der Bemusterung vergleichen.",
+     "limit": null,
+     "source": "Bauvertrag / Bemusterung",
+     "confidence": "hoch"
+    },
+    {
+     "n": "2",
+     "label": "Fugenbild gleichmäßig, Fugen voll",
+     "text": "Fugen gleich breit, durchgehend gefüllt, keine Löcher.",
+     "limit": null,
+     "source": "DIN 18352 (VOB/C)",
+     "confidence": "mittel"
+    },
+    {
+     "n": "3",
+     "label": "Hohlstellen abklopfen",
+     "text": "Mit dem Griff eines Schraubendrehers leicht auf jede Fliese klopfen. Klingt sie hohl, im Raster antippen.",
+     "limit": "Vereinzelte Hohlstellen am Rand sind nach Fachmeinung nicht zwingend ein Mangel; großflächig oder gerissen schon",
+     "source": "DIN 18352; Bewertung Praxiswert",
+     "confidence": "niedrig"
+    },
+    {
+     "n": "4",
+     "label": "Ebenheit Boden",
+     "text": "2-m-Richtlatte auflegen und größten Spalt messen.",
+     "limit": "Boden ≤ 4 mm, Wand ≤ 5 mm auf 1 m Messpunktabstand",
+     "source": "DIN 18202, Tabelle 3, Zeilen 3 und 6",
+     "confidence": "hoch"
+    },
+    {
+     "n": "5",
+     "label": "Kanten, Schnitte & Schienen sauber",
+     "text": "Keine ausgebrochenen Schnitte, Schienen an Außenecken.",
+     "limit": "Praxis: Versatz benachbarter Kanten ≤ ca. 1 mm",
+     "source": "Praxiswert",
+     "confidence": "niedrig"
+    },
+    {
+     "n": "6",
+     "label": "Fugen über Estrichfugen",
+     "text": "Bewegungsfugen des Estrichs im Belag übernommen, an Wänden Silikon.",
+     "limit": null,
+     "source": "DIN 18352; DIN 18560-2",
+     "confidence": "hoch"
+    }
+   ],
+   "hint": "Hohlstellen im Raster antippen; Fotos mit Richtlatte im Bild.",
+   "anleitung": "Prüfen Sie die Fliesen bei Tageslicht. Vergleichen Sie zuerst Sorte und Muster mit der Bemusterung, dann das Fugenbild. Klopfen Sie jede Fliese mit dem Griff eines Schraubendrehers ab und markieren Sie hohl klingende im Raster. Legen Sie die 2-m-Latte auf: Mehr als 4 mm Spalt auf 1 m am Boden sind zu viel. Zum Schluss Kanten, Schienen und die Fugen über den Estrichfugen ansehen.",
+   "note": "Grid-Beschriftungen (wallLabel/gridAria) frei gewählt – Raumlage nicht im Fixture.",
+   "confidence": "niedrig"
+  },
+  "tiles/kitchen": {
+   "row": "Küche",
+   "screenType": "Fliesen",
+   "route": "inspection/tiles/room/kitchen",
+   "fixtureRow": "byTrade.tiles.groups.1.rows.2",
+   "steps": [
+    {
+     "n": "1",
+     "label": "Fliese & Verlegemuster wie bemustert",
+     "text": "Sorte, Format und Muster mit der Bemusterung vergleichen.",
+     "limit": null,
+     "source": "Bauvertrag / Bemusterung",
+     "confidence": "hoch"
+    },
+    {
+     "n": "2",
+     "label": "Fugenbild gleichmäßig, Fugen voll",
+     "text": "Fugen gleich breit, durchgehend gefüllt, keine Löcher.",
+     "limit": null,
+     "source": "DIN 18352 (VOB/C)",
+     "confidence": "mittel"
+    },
+    {
+     "n": "3",
+     "label": "Hohlstellen abklopfen",
+     "text": "Mit dem Griff eines Schraubendrehers leicht auf jede Fliese klopfen. Klingt sie hohl, im Raster antippen.",
+     "limit": "Vereinzelte Hohlstellen am Rand sind nach Fachmeinung nicht zwingend ein Mangel; großflächig oder gerissen schon",
+     "source": "DIN 18352; Bewertung Praxiswert",
+     "confidence": "niedrig"
+    },
+    {
+     "n": "4",
+     "label": "Ebenheit Wand",
+     "text": "2-m-Richtlatte auflegen und größten Spalt messen.",
+     "limit": "Boden ≤ 4 mm, Wand ≤ 5 mm auf 1 m Messpunktabstand",
+     "source": "DIN 18202, Tabelle 3, Zeilen 3 und 6",
+     "confidence": "hoch"
+    },
+    {
+     "n": "5",
+     "label": "Kanten, Schnitte & Schienen sauber",
+     "text": "Keine ausgebrochenen Schnitte, Schienen an Außenecken.",
+     "limit": "Praxis: Versatz benachbarter Kanten ≤ ca. 1 mm",
+     "source": "Praxiswert",
+     "confidence": "niedrig"
+    },
+    {
+     "n": "6",
+     "label": "Fugen über Estrichfugen",
+     "text": "Bewegungsfugen des Estrichs im Belag übernommen, an Wänden Silikon.",
+     "limit": null,
+     "source": "DIN 18352; DIN 18560-2",
+     "confidence": "hoch"
+    }
+   ],
+   "hint": "Hohlstellen im Raster antippen; Fotos mit Richtlatte im Bild.",
+   "anleitung": "Prüfen Sie die Fliesen bei Tageslicht. Vergleichen Sie zuerst Sorte und Muster mit der Bemusterung, dann das Fugenbild. Klopfen Sie jede Fliese mit dem Griff eines Schraubendrehers ab und markieren Sie hohl klingende im Raster. Legen Sie die 2-m-Latte auf: Mehr als 4 mm Spalt auf 1 m am Boden sind zu viel. Zum Schluss Kanten, Schienen und die Fugen über den Estrichfugen ansehen.",
+   "note": "Grid-Beschriftungen (wallLabel/gridAria) frei gewählt – Raumlage nicht im Fixture.",
+   "confidence": "niedrig"
+  },
+  "tiles/hall": {
+   "row": "Flur & Diele",
+   "screenType": "Fliesen",
+   "route": "inspection/tiles/room/hall",
+   "fixtureRow": "byTrade.tiles.groups.1.rows.3",
+   "steps": [
+    {
+     "n": "1",
+     "label": "Fliese & Verlegemuster wie bemustert",
+     "text": "Sorte, Format und Muster mit der Bemusterung vergleichen.",
+     "limit": null,
+     "source": "Bauvertrag / Bemusterung",
+     "confidence": "hoch"
+    },
+    {
+     "n": "2",
+     "label": "Fugenbild gleichmäßig, Fugen voll",
+     "text": "Fugen gleich breit, durchgehend gefüllt, keine Löcher.",
+     "limit": null,
+     "source": "DIN 18352 (VOB/C)",
+     "confidence": "mittel"
+    },
+    {
+     "n": "3",
+     "label": "Hohlstellen abklopfen",
+     "text": "Mit dem Griff eines Schraubendrehers leicht auf jede Fliese klopfen. Klingt sie hohl, im Raster antippen.",
+     "limit": "Vereinzelte Hohlstellen am Rand sind nach Fachmeinung nicht zwingend ein Mangel; großflächig oder gerissen schon",
+     "source": "DIN 18352; Bewertung Praxiswert",
+     "confidence": "niedrig"
+    },
+    {
+     "n": "4",
+     "label": "Ebenheit Boden",
+     "text": "2-m-Richtlatte auflegen und größten Spalt messen.",
+     "limit": "Boden ≤ 4 mm, Wand ≤ 5 mm auf 1 m Messpunktabstand",
+     "source": "DIN 18202, Tabelle 3, Zeilen 3 und 6",
+     "confidence": "hoch"
+    },
+    {
+     "n": "5",
+     "label": "Kanten, Schnitte & Schienen sauber",
+     "text": "Keine ausgebrochenen Schnitte, Schienen an Außenecken.",
+     "limit": "Praxis: Versatz benachbarter Kanten ≤ ca. 1 mm",
+     "source": "Praxiswert",
+     "confidence": "niedrig"
+    },
+    {
+     "n": "6",
+     "label": "Fugen über Estrichfugen",
+     "text": "Bewegungsfugen des Estrichs im Belag übernommen, an Wänden Silikon.",
+     "limit": null,
+     "source": "DIN 18352; DIN 18560-2",
+     "confidence": "hoch"
+    }
+   ],
+   "hint": "Hohlstellen im Raster antippen; Fotos mit Richtlatte im Bild.",
+   "anleitung": "Prüfen Sie die Fliesen bei Tageslicht. Vergleichen Sie zuerst Sorte und Muster mit der Bemusterung, dann das Fugenbild. Klopfen Sie jede Fliese mit dem Griff eines Schraubendrehers ab und markieren Sie hohl klingende im Raster. Legen Sie die 2-m-Latte auf: Mehr als 4 mm Spalt auf 1 m am Boden sind zu viel. Zum Schluss Kanten, Schienen und die Fugen über den Estrichfugen ansehen.",
+   "note": "Grid-Beschriftungen (wallLabel/gridAria) frei gewählt – Raumlage nicht im Fixture.",
+   "confidence": "niedrig"
+  },
+  "tiles/spareTiles": {
+   "row": "Ersatzfliesen",
+   "screenType": "Prüfschritt",
+   "route": "inspection/tiles/spareTiles/step/1",
+   "fixtureRow": "byTrade.tiles.groups.2.rows.0",
+   "steps": [
+    {
+     "n": "1",
+     "label": "1 Karton je Sorte übergeben",
+     "text": "Je Fliesensorte mindestens ein Karton, trocken gelagert.",
+     "limit": null,
+     "source": "Praxiswert; nur wenn vertraglich vereinbart",
+     "confidence": "mittel"
+    },
+    {
+     "n": "2",
+     "label": "Charge & Kaliber notiert",
+     "text": "Angaben vom Karton fotografieren – spätere Nachlieferungen weichen im Farbton ab.",
+     "limit": null,
+     "source": "Praxiswert",
+     "confidence": "hoch"
+    },
+    {
+     "n": "3",
+     "label": "Fugenmasse & Silikon notiert",
+     "text": "Produkt und Farbton für Reparaturen notieren.",
+     "limit": null,
+     "source": "Praxiswert",
+     "confidence": "hoch"
+    }
+   ],
+   "hint": "Ohne Charge passt eine Ersatzfliese oft nicht im Farbton.",
+   "anleitung": "Lassen Sie sich je Fliesensorte mindestens einen Karton übergeben und fotografieren Sie die Kartonaufschrift mit Charge und Kaliber. Notieren Sie außerdem Fugenmasse und Silikon mit Farbton. So lassen sich spätere Schäden passend reparieren.",
+   "note": null,
+   "confidence": "mittel"
+  },
+  "painting/kitchen": {
+   "row": "Küche",
+   "screenType": "Maler",
+   "route": "inspection/painting/room/kitchen",
+   "fixtureRow": "byTrade.painting.groups.0.rows.1",
+   "steps": [
+    {
+     "n": "1",
+     "label": "Farbton wie bemustert",
+     "text": "Bei Tageslicht mit der Musterfläche vergleichen.",
+     "limit": null,
+     "source": "Bauvertrag / Bemusterung",
+     "confidence": "hoch"
+    },
+    {
+     "n": "2",
+     "label": "Streiflicht-Test",
+     "text": "Raum abdunkeln, Taschenlampe flach an die Wand halten und langsam entlangführen. Leichte Schatten sind bei Q3 zulässig – Grate, Riefen und Ansätze nicht.",
+     "limit": "Qualitätsstufe Q3; Beurteilung eigentlich bei Gebrauchslicht",
+     "source": "Merkblätter Q1–Q4 (Bundesverband Gips, Merkblatt Nr. 2 bzw. Putzoberflächen im Innenbereich)",
+     "confidence": "mittel"
+    },
+    {
+     "n": "3",
+     "label": "Kanten zu Decke, Fenster & Türen sauber",
+     "text": "Gerade Kanten, keine Farbe auf Zargen und Fensterrahmen.",
+     "limit": null,
+     "source": "DIN 18363 (VOB/C)",
+     "confidence": "mittel"
+    },
+    {
+     "n": "4",
+     "label": "Keine Farbe auf Steckdosen & Boden",
+     "text": "Abdeckungen, Schalter und Boden sauber.",
+     "limit": null,
+     "source": "DIN 18363 (VOB/C), Schutz angrenzender Bauteile",
+     "confidence": "mittel"
+    },
+    {
+     "n": "5",
+     "label": "Abwaschbar wie bestellt",
+     "text": "Datenblatt der Farbe ansehen.",
+     "limit": "Nassabriebklasse 1 oder 2 (scheuerbeständig)",
+     "source": "DIN EN 13300",
+     "confidence": "hoch"
+    }
+   ],
+   "hint": "Leichte Schatten im Streiflicht sind bei Q3 kein Mangel.",
+   "anleitung": "Prüfen Sie jede Wand und die Decke zuerst bei Tageslicht auf Farbton und Deckung. Für Unebenheiten hilft der Streiflicht-Test mit der Taschenlampe; bei Qualitätsstufe Q3 sind leichte Schatten zulässig, Grate und Ansätze nicht. Zum Schluss Kanten an Decke, Fenstern und Türen sowie Steckdosen und Boden ansehen. Jede Wand im Auswahlfeld abhaken. In der Küche zusätzlich das Datenblatt prüfen: abwaschbare Farbe hat Nassabriebklasse 1 oder 2.",
+   "note": "Wandnamen frei gewählt (Himmelsrichtungen nicht im Fixture).",
+   "confidence": "mittel"
+  },
+  "painting/hall": {
+   "row": "Flur & Treppenhaus",
+   "screenType": "Maler",
+   "route": "inspection/painting/room/hall",
+   "fixtureRow": "byTrade.painting.groups.0.rows.2",
+   "steps": [
+    {
+     "n": "1",
+     "label": "Farbton wie bemustert",
+     "text": "Bei Tageslicht mit der Musterfläche vergleichen.",
+     "limit": null,
+     "source": "Bauvertrag / Bemusterung",
+     "confidence": "hoch"
+    },
+    {
+     "n": "2",
+     "label": "Streiflicht-Test",
+     "text": "Raum abdunkeln, Taschenlampe flach an die Wand halten und langsam entlangführen. Leichte Schatten sind bei Q3 zulässig – Grate, Riefen und Ansätze nicht.",
+     "limit": "Qualitätsstufe Q3; Beurteilung eigentlich bei Gebrauchslicht",
+     "source": "Merkblätter Q1–Q4 (Bundesverband Gips, Merkblatt Nr. 2 bzw. Putzoberflächen im Innenbereich)",
+     "confidence": "mittel"
+    },
+    {
+     "n": "3",
+     "label": "Kanten zu Decke, Fenster & Türen sauber",
+     "text": "Gerade Kanten, keine Farbe auf Zargen und Fensterrahmen.",
+     "limit": null,
+     "source": "DIN 18363 (VOB/C)",
+     "confidence": "mittel"
+    },
+    {
+     "n": "4",
+     "label": "Keine Farbe auf Steckdosen & Boden",
+     "text": "Abdeckungen, Schalter und Boden sauber.",
+     "limit": null,
+     "source": "DIN 18363 (VOB/C), Schutz angrenzender Bauteile",
+     "confidence": "mittel"
+    },
+    {
+     "n": "5",
+     "label": "Strapazierfähig an Treppe & Flur",
+     "text": "Datenblatt ansehen, Wände an der Treppe besonders.",
+     "limit": "Praxis: Nassabriebklasse 2",
+     "source": "DIN EN 13300; Klasse Praxiswert",
+     "confidence": "mittel"
+    }
+   ],
+   "hint": "Leichte Schatten im Streiflicht sind bei Q3 kein Mangel.",
+   "anleitung": "Prüfen Sie jede Wand und die Decke zuerst bei Tageslicht auf Farbton und Deckung. Für Unebenheiten hilft der Streiflicht-Test mit der Taschenlampe; bei Qualitätsstufe Q3 sind leichte Schatten zulässig, Grate und Ansätze nicht. Zum Schluss Kanten an Decke, Fenstern und Türen sowie Steckdosen und Boden ansehen. Jede Wand im Auswahlfeld abhaken. Im Treppenhaus auf Kanten an Treppe und Geländer achten.",
+   "note": "Wandnamen frei gewählt (Himmelsrichtungen nicht im Fixture).",
+   "confidence": "mittel"
+  },
+  "painting/bedroom": {
+   "row": "Schlafen",
+   "screenType": "Maler",
+   "route": "inspection/painting/room/bedroom",
+   "fixtureRow": "byTrade.painting.groups.1.rows.0",
+   "steps": [
+    {
+     "n": "1",
+     "label": "Farbton wie bemustert",
+     "text": "Bei Tageslicht mit der Musterfläche vergleichen.",
+     "limit": null,
+     "source": "Bauvertrag / Bemusterung",
+     "confidence": "hoch"
+    },
+    {
+     "n": "2",
+     "label": "Streiflicht-Test",
+     "text": "Raum abdunkeln, Taschenlampe flach an die Wand halten und langsam entlangführen. Leichte Schatten sind bei Q3 zulässig – Grate, Riefen und Ansätze nicht.",
+     "limit": "Qualitätsstufe Q3; Beurteilung eigentlich bei Gebrauchslicht",
+     "source": "Merkblätter Q1–Q4 (Bundesverband Gips, Merkblatt Nr. 2 bzw. Putzoberflächen im Innenbereich)",
+     "confidence": "mittel"
+    },
+    {
+     "n": "3",
+     "label": "Kanten zu Decke, Fenster & Türen sauber",
+     "text": "Gerade Kanten, keine Farbe auf Zargen und Fensterrahmen.",
+     "limit": null,
+     "source": "DIN 18363 (VOB/C)",
+     "confidence": "mittel"
+    },
+    {
+     "n": "4",
+     "label": "Keine Farbe auf Steckdosen & Boden",
+     "text": "Abdeckungen, Schalter und Boden sauber.",
+     "limit": null,
+     "source": "DIN 18363 (VOB/C), Schutz angrenzender Bauteile",
+     "confidence": "mittel"
+    },
+    {
+     "n": "5",
+     "label": "Akzentkante gerade",
+     "text": "Übergang Salbei zu Weiß ohne Wellen und Überlappung.",
+     "limit": null,
+     "source": "Praxiswert",
+     "confidence": "hoch"
+    }
+   ],
+   "hint": "Leichte Schatten im Streiflicht sind bei Q3 kein Mangel.",
+   "anleitung": "Prüfen Sie jede Wand und die Decke zuerst bei Tageslicht auf Farbton und Deckung. Für Unebenheiten hilft der Streiflicht-Test mit der Taschenlampe; bei Qualitätsstufe Q3 sind leichte Schatten zulässig, Grate und Ansätze nicht. Zum Schluss Kanten an Decke, Fenstern und Türen sowie Steckdosen und Boden ansehen. Jede Wand im Auswahlfeld abhaken. An der Akzentwand den Farbübergang aus der Nähe ansehen.",
+   "note": "Wandnamen frei gewählt (Himmelsrichtungen nicht im Fixture).",
+   "confidence": "mittel"
+  },
+  "painting/children": {
+   "row": "Kind 1 & Kind 2",
+   "screenType": "Maler",
+   "route": "inspection/painting/room/children",
+   "fixtureRow": "byTrade.painting.groups.1.rows.1",
+   "steps": [
+    {
+     "n": "1",
+     "label": "Farbton wie bemustert",
+     "text": "Bei Tageslicht mit der Musterfläche vergleichen.",
+     "limit": null,
+     "source": "Bauvertrag / Bemusterung",
+     "confidence": "hoch"
+    },
+    {
+     "n": "2",
+     "label": "Streiflicht-Test",
+     "text": "Raum abdunkeln, Taschenlampe flach an die Wand halten und langsam entlangführen. Leichte Schatten sind bei Q3 zulässig – Grate, Riefen und Ansätze nicht.",
+     "limit": "Qualitätsstufe Q3; Beurteilung eigentlich bei Gebrauchslicht",
+     "source": "Merkblätter Q1–Q4 (Bundesverband Gips, Merkblatt Nr. 2 bzw. Putzoberflächen im Innenbereich)",
+     "confidence": "mittel"
+    },
+    {
+     "n": "3",
+     "label": "Kanten zu Decke, Fenster & Türen sauber",
+     "text": "Gerade Kanten, keine Farbe auf Zargen und Fensterrahmen.",
+     "limit": null,
+     "source": "DIN 18363 (VOB/C)",
+     "confidence": "mittel"
+    },
+    {
+     "n": "4",
+     "label": "Keine Farbe auf Steckdosen & Boden",
+     "text": "Abdeckungen, Schalter und Boden sauber.",
+     "limit": null,
+     "source": "DIN 18363 (VOB/C), Schutz angrenzender Bauteile",
+     "confidence": "mittel"
+    },
+    {
+     "n": "5",
+     "label": "Emissionsarm wie bestellt",
+     "text": "Datenblatt bzw. Siegel der Farbe prüfen.",
+     "limit": null,
+     "source": "Praxiswert (z. B. Umweltzeichen)",
+     "confidence": "mittel"
+    }
+   ],
+   "hint": "Leichte Schatten im Streiflicht sind bei Q3 kein Mangel.",
+   "anleitung": "Prüfen Sie jede Wand und die Decke zuerst bei Tageslicht auf Farbton und Deckung. Für Unebenheiten hilft der Streiflicht-Test mit der Taschenlampe; bei Qualitätsstufe Q3 sind leichte Schatten zulässig, Grate und Ansätze nicht. Zum Schluss Kanten an Decke, Fenstern und Türen sowie Steckdosen und Boden ansehen. Jede Wand im Auswahlfeld abhaken. Für Kinderzimmer auf emissionsarme Farbe laut Bestellung achten.",
+   "note": "Wandnamen frei gewählt (Himmelsrichtungen nicht im Fixture).",
+   "confidence": "mittel"
+  },
+  "painting/bath": {
+   "row": "Bad OG",
+   "screenType": "Maler",
+   "route": "inspection/painting/room/bath",
+   "fixtureRow": "byTrade.painting.groups.1.rows.2",
+   "steps": [
+    {
+     "n": "1",
+     "label": "Farbton wie bemustert",
+     "text": "Bei Tageslicht mit der Musterfläche vergleichen.",
+     "limit": null,
+     "source": "Bauvertrag / Bemusterung",
+     "confidence": "hoch"
+    },
+    {
+     "n": "2",
+     "label": "Streiflicht-Test",
+     "text": "Raum abdunkeln, Taschenlampe flach an die Wand halten und langsam entlangführen. Leichte Schatten sind bei Q3 zulässig – Grate, Riefen und Ansätze nicht.",
+     "limit": "Qualitätsstufe Q3; Beurteilung eigentlich bei Gebrauchslicht",
+     "source": "Merkblätter Q1–Q4 (Bundesverband Gips, Merkblatt Nr. 2 bzw. Putzoberflächen im Innenbereich)",
+     "confidence": "mittel"
+    },
+    {
+     "n": "3",
+     "label": "Kanten zu Decke, Fenster & Türen sauber",
+     "text": "Gerade Kanten, keine Farbe auf Zargen und Fensterrahmen.",
+     "limit": null,
+     "source": "DIN 18363 (VOB/C)",
+     "confidence": "mittel"
+    },
+    {
+     "n": "4",
+     "label": "Keine Farbe auf Steckdosen & Boden",
+     "text": "Abdeckungen, Schalter und Boden sauber.",
+     "limit": null,
+     "source": "DIN 18363 (VOB/C), Schutz angrenzender Bauteile",
+     "confidence": "mittel"
+    },
+    {
+     "n": "5",
+     "label": "Feuchtraumgeeignet wie bestellt",
+     "text": "Datenblatt ansehen; keine Farbe auf Fliesen und Silikon.",
+     "limit": null,
+     "source": "DIN 18363 (VOB/C); Herstellerangabe",
+     "confidence": "mittel"
+    }
+   ],
+   "hint": "Leichte Schatten im Streiflicht sind bei Q3 kein Mangel.",
+   "anleitung": "Prüfen Sie jede Wand und die Decke zuerst bei Tageslicht auf Farbton und Deckung. Für Unebenheiten hilft der Streiflicht-Test mit der Taschenlampe; bei Qualitätsstufe Q3 sind leichte Schatten zulässig, Grate und Ansätze nicht. Zum Schluss Kanten an Decke, Fenstern und Türen sowie Steckdosen und Boden ansehen. Jede Wand im Auswahlfeld abhaken. Im Bad prüfen, dass die Farbe feuchtraumgeeignet ist und nicht auf Fliesen oder Silikon reicht.",
+   "note": "Wandnamen frei gewählt (Himmelsrichtungen nicht im Fixture).",
+   "confidence": "mittel"
+  }
+ },
+ "patches": [
+  {
+   "path": "inspections.byTrade.screed.checks.readiness.cm[2].meta",
+   "from": "– CM-%",
+   "to": "– CM-% · Grenzwert 1,8",
+   "note": "Vorschlag; Grenzwert hängt von Estrichart ab (siehe inspectionGuides screed/cmLimit)",
+   "status": "Vorschlag – nicht angewendet"
+  }
+ ]
+}

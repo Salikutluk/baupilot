@@ -330,6 +330,11 @@ data class AppData(
 
         private const val OVERVIEW = "inspections.overview"
 
+        /** The window step of the prototype (F8, step 3); the N1 steps of the other windows sit beside it. */
+        private const val FIXTURE_STEP = "stepF8"
+
+        private const val STEP_SCREEN = "AbnPruefung"
+
         private val STEP_NUMBER = Regex("^[1-9][0-9]*$")
 
         private const val ELECTRICAL_TRADE = "electrical"
@@ -619,7 +624,7 @@ data class AppData(
             val inspection = loadInspections(repository, steps)
             val early = loadEarlyTrades(repository, inspection.inspections.rows, steps)
             val earlyChecks: Set<AppRoute> =
-                early.measureChecks.keys + early.roomChecks.keys + early.panelChecks.keys + early.smokeChecks.keys
+                early.measureChecks.keys + early.roomChecks.keys + early.panelChecks.keys + early.smokeChecks.keys + early.steps.keys
             val later = loadLaterTrades(repository, earlyChecks, steps)
             return AppData(
                 appearance = appearance,
@@ -636,7 +641,7 @@ data class AppData(
                 inspections = inspection.inspections,
                 defectsBoard = inspection.defectsBoard,
                 inspectionElements = mapOf(INSPECTED_TRADE to inspection.elements),
-                inspectionSteps = inspection.steps.toMap(),
+                inspectionSteps = inspection.steps + early.steps + later.steps,
                 defectForm = inspection.defectForm,
                 signOffs = mapOf(INSPECTED_TRADE to inspection.signOff),
                 tradeProtocols = early.tradeProtocols,
@@ -679,7 +684,7 @@ data class AppData(
             }
             val overview = repository.inspectionOverview()
             val elementsCheck = repository.inspectionCheck(INSPECTED_TRADE, "elements", ElementsCheck.serializer())
-            val stepCheck = repository.inspectionCheck(INSPECTED_TRADE, "stepF8", StepCheck.serializer())
+            val stepCheck = repository.inspectionCheck(INSPECTED_TRADE, FIXTURE_STEP, StepCheck.serializer())
             val formCheck = repository.inspectionCheck(INSPECTED_TRADE, "defectF2", DefectFormCheck.serializer())
             val signatureCheck = repository.inspectionCheck(INSPECTED_TRADE, "signature", SignatureCheck.serializer())
 
@@ -735,20 +740,37 @@ data class AppData(
 
             // F2: the fixture models are the baseline the captured steps are laid over.
             val fixtureElements = buildElements(elementsCheck)
-            val step = buildStep(stepCheck, fixtureElements.nextTarget as? AppRoute.InspectionStep
-                ?: throw RepositoryException.Decoding("$CHECKS.elements.floors.items.route"), ::statusLabel)
-            val labels = step.done.map { it.label } + step.current.title + step.next.map { it.label }
+            val step = buildStep(
+                stepCheck,
+                fixtureElements.nextTarget as? AppRoute.InspectionStep
+                    ?: throw RepositoryException.Decoding("$CHECKS.elements.floors.items.route"),
+                ::statusLabel,
+                "$CHECKS.$FIXTURE_STEP",
+                elementTitle = true,
+            )
+            val labels = stepLabels(step)
+            val stepScreens = LiveStatus.stepScreens(step, fixtureElements, steps, labels, statusLabel("ok"), statusLabel("open")).toMutableMap()
+            // M10 N1 (M10A-D50): every other window step check (fixtures/n1-content.json) is built the same way.
+            for (key in stepCheckKeys(repository, INSPECTED_TRADE) - FIXTURE_STEP) {
+                val path = "${tradePath(INSPECTED_TRADE)}.checks.$key"
+                val check = repository.inspectionCheck(INSPECTED_TRADE, key, StepCheck.serializer())
+                val elementId = key.removePrefix("step")
+                val route = AppRoute.InspectionStep(INSPECTED_TRADE, elementId, stepNumber(check.current.n, "$path.current"))
+                val model = buildStep(check, route, ::statusLabel, path, elementTitle = true)
+                stepScreens += LiveStatus.stepScreens(model, fixtureElements, steps, stepLabels(model), statusLabel("ok"), statusLabel("open"))
+            }
             val elements = LiveStatus.floorMore(
                 LiveStatus.elements(fixtureElements, steps, labels.size, statusLabel("ok"), statusLabel("open")),
                 statusLabel("ok"),
                 statusLabel("defect"),
                 statusLabel("open"),
+                stepScreens.keys,
             )
             return InspectionParts(
                 inspections = LiveStatus.inspections(fixtureInspections, steps, elements, now, statusLabel("today")),
                 defectsBoard = defectsBoard,
                 elements = elements,
-                steps = LiveStatus.stepScreens(step, fixtureElements, steps, labels, statusLabel("ok"), statusLabel("open")),
+                steps = stepScreens,
                 defectForm = buildDefectForm(formCheck, now, repository.designNow()),
                 signOff = buildSignOff(signatureCheck),
             )
@@ -761,6 +783,7 @@ data class AppData(
             val roomChecks: Map<AppRoute, RoomCheckModel>,
             val panelChecks: Map<AppRoute, PanelCheckModel>,
             val smokeChecks: Map<AppRoute, SmokeCheckModel>,
+            val steps: Map<AppRoute, StepModel>,
         )
 
         private fun tradePath(tradeId: String) = "inspections.byTrade.$tradeId"
@@ -769,6 +792,34 @@ data class AppData(
         private fun valuesAt(steps: List<LiveStep>, route: AppRoute): kotlinx.serialization.json.JsonObject? {
             val key = de.baupilot.capture.StepKeys.of(route) ?: return null
             return steps.firstOrNull { it.key == key }?.values?.takeIf { it.isNotEmpty() }
+        }
+
+        private fun stepLabels(step: StepModel): List<String> =
+            step.done.map { it.label } + step.current.title + step.next.map { it.label }
+
+        /** The keys of [tradeId]'s checks whose `screen` is AbnPruefung, in fixture order. */
+        private suspend fun stepCheckKeys(repository: BackendRepository, tradeId: String): List<String> {
+            val trade = ((repository.inspections() as? JsonObject)?.get("byTrade") as? JsonObject)?.get(tradeId) as? JsonObject
+            val checks = trade?.get("checks") as? JsonObject ?: return emptyList()
+            return checks.filter { (_, node) -> ((node as? JsonObject)?.get("screen") as? JsonPrimitive)?.contentOrNull == STEP_SCREEN }
+                .keys.toList()
+        }
+
+        /**
+         * M10 N1 (M10A-D50): a check of another trade shown on the step screen (AbnPruefung). Its steps are
+         * `inspection/<trade>/<check>/step/<n>`, so recording, photos and "In Ordnung -> next step" work as for a window.
+         */
+        private fun checkStepScreens(
+            tradeId: String,
+            key: String,
+            check: StepCheck,
+            steps: List<LiveStep>,
+            statusLabel: (String) -> String,
+        ): Map<AppRoute.InspectionStep, StepModel> {
+            val path = "${tradePath(tradeId)}.checks.$key"
+            val route = AppRoute.InspectionStep(tradeId, key, stepNumber(check.current.n, "$path.current"))
+            val model = buildStep(check, route, statusLabel, path, elementTitle = false)
+            return LiveStatus.stepScreens(model, null, steps, stepLabels(model), statusLabel("ok"), statusLabel("open"))
         }
 
         /** A step number: a JSON string holding a positive integer; anything else is a decoding error at [field]. */
@@ -782,8 +833,10 @@ data class AppData(
             steps: List<LiveStep>,
         ): EarlyTradeParts {
             for (name in M5_SCREENS) repository.screenText(name, EmptyScreenText.serializer())
-            val defectLabel = repository.inspectionOverview().statusLabels["defect"]?.value
-                ?: throw RepositoryException.Decoding("$OVERVIEW.statusLabels")
+            val overviewLabels = repository.inspectionOverview().statusLabels
+            fun statusLabel(key: String): String =
+                overviewLabels[key]?.value ?: throw RepositoryException.Decoding("$OVERVIEW.statusLabels")
+            val defectLabel = statusLabel("defect")
             val statusByTrade = rows.associate { it.tradeId to it.status }
 
             val protocols = ScreenCopy.Protocol.TRADES.associateWith { repository.tradeSlice(it, TradeProtocolDto.serializer()) }
@@ -793,6 +846,7 @@ data class AppData(
             val roomChecks = LinkedHashMap<AppRoute, RoomCheckModel>()
             val panelChecks = LinkedHashMap<AppRoute, PanelCheckModel>()
             val smokeChecks = LinkedHashMap<AppRoute, SmokeCheckModel>()
+            val stepScreens = LinkedHashMap<AppRoute, StepModel>()
             val checkSources = protocols.map { (tradeId, dto) -> tradeId to dto.checks } + (ELECTRICAL_TRADE to electrical.checks)
             for ((tradeId, checks) in checkSources) {
                 for ((key, node) in checks.orEmpty()) {
@@ -830,15 +884,20 @@ data class AppData(
                                 valuesAt(steps, route),
                             )
                         }
+                        STEP_SCREEN -> stepScreens += checkStepScreens(
+                            tradeId, key, repository.inspectionCheck(tradeId, key, StepCheck.serializer()), steps, ::statusLabel,
+                        )
                         else -> throw RepositoryException.Decoding(path)
                     }
                 }
             }
 
-            val resolvable: Set<AppRoute> = measureChecks.keys + roomChecks.keys + panelChecks.keys + smokeChecks.keys
-            // D9: a link to a check or room must resolve at load time, never on tap.
+            val resolvable: Set<AppRoute> = measureChecks.keys + roomChecks.keys + panelChecks.keys + smokeChecks.keys + stepScreens.keys
+            // D9: a link to a check, room or (N1) check step must resolve at load time, never on tap.
             fun resolve(route: AppRoute?, field: String) {
-                if ((route is AppRoute.InspectionCheck || route is AppRoute.InspectionRoom) && route !in resolvable) {
+                if ((route is AppRoute.InspectionCheck || route is AppRoute.InspectionRoom || route is AppRoute.InspectionStep) &&
+                    route !in resolvable
+                ) {
                     throw RepositoryException.Decoding(field)
                 }
             }
@@ -859,6 +918,7 @@ data class AppData(
                 roomChecks = roomChecks,
                 panelChecks = panelChecks,
                 smokeChecks = smokeChecks,
+                steps = stepScreens,
             )
         }
 
@@ -871,6 +931,7 @@ data class AppData(
             val objectChecks: Map<AppRoute, ObjectCheckModel>,
             val tileChecks: Map<AppRoute, TileCheckModel>,
             val paintChecks: Map<AppRoute, PaintCheckModel>,
+            val steps: Map<AppRoute, StepModel>,
         )
 
         /**
@@ -899,6 +960,7 @@ data class AppData(
             val objectChecks = LinkedHashMap<AppRoute, ObjectCheckModel>()
             val tileChecks = LinkedHashMap<AppRoute, TileCheckModel>()
             val paintChecks = LinkedHashMap<AppRoute, PaintCheckModel>()
+            val stepScreens = LinkedHashMap<AppRoute, StepModel>()
             for ((tradeId, dto) in trades) {
                 for ((key, node) in dto.checks.orEmpty()) {
                     val path = "${tradePath(tradeId)}.checks.$key"
@@ -954,6 +1016,9 @@ data class AppData(
                                 valuesAt(steps, route),
                             )
                         }
+                        STEP_SCREEN -> stepScreens += checkStepScreens(
+                            tradeId, key, repository.inspectionCheck(tradeId, key, StepCheck.serializer()), steps, ::statusLabel,
+                        )
                         else -> throw RepositoryException.Decoding("$path.screen")
                     }
                 }
@@ -962,9 +1027,10 @@ data class AppData(
             // D2: the union of the M5 and M6 check routes. Every kind of check route is tested here, including
             // `InspectionCheckItem`; a copy of the M5 condition would let item routes pass unchecked.
             val resolvable: Set<AppRoute> = earlyChecks + slopeChecks.keys + pressureChecks.keys + flatnessChecks.keys +
-                readinessChecks.keys + objectChecks.keys + tileChecks.keys + paintChecks.keys
+                readinessChecks.keys + objectChecks.keys + tileChecks.keys + paintChecks.keys + stepScreens.keys
             fun resolve(route: AppRoute?, field: String) {
-                if ((route is AppRoute.InspectionCheck || route is AppRoute.InspectionRoom || route is AppRoute.InspectionCheckItem) &&
+                if ((route is AppRoute.InspectionCheck || route is AppRoute.InspectionRoom || route is AppRoute.InspectionCheckItem ||
+                        route is AppRoute.InspectionStep) &&
                     route !in resolvable
                 ) {
                     throw RepositoryException.Decoding(field)
@@ -985,6 +1051,7 @@ data class AppData(
                 objectChecks = objectChecks,
                 tileChecks = tileChecks,
                 paintChecks = paintChecks,
+                steps = stepScreens,
             )
         }
 
@@ -1548,13 +1615,25 @@ data class AppData(
             )
         }
 
-        private fun buildStep(check: StepCheck, route: AppRoute.InspectionStep, statusLabel: (String) -> String): StepModel {
-            val path = "$CHECKS.stepF8"
+        /**
+         * The step screen of [check] at [path]. A window step ([elementTitle]) names its element first: "F8 · Schlafen", or
+         * "F4" alone (N1, no room in the fixture). The fixture step has two photo texts; an N1 step may have one, which
+         * then labels both tiles.
+         */
+        private fun buildStep(
+            check: StepCheck,
+            route: AppRoute.InspectionStep,
+            statusLabel: (String) -> String,
+            path: String,
+            elementTitle: Boolean,
+        ): StepModel {
             val number = check.current.n.takeIf { STEP_NUMBER.matches(it) }?.toIntOrNull()
-            if (number != route.step || !check.title.startsWith("${route.elementId} · ")) {
+            val titled = !elementTitle || check.title == route.elementId || check.title.startsWith("${route.elementId} · ")
+            if (number != route.step || !titled) {
                 throw RepositoryException.Decoding(path)
             }
-            if (check.current.photos.size != 2) throw RepositoryException.Decoding("$path.current.photos")
+            val photoCount = if (path.endsWith(".$FIXTURE_STEP")) 2..2 else 1..2
+            if (check.current.photos.size !in photoCount) throw RepositoryException.Decoding("$path.current.photos")
             return StepModel(
                 route = route,
                 counter = side(check.counter, "$path.counter"),
@@ -1565,8 +1644,8 @@ data class AppData(
                     n = number,
                     title = check.current.title,
                     text = check.current.text,
-                    photoCaption = check.current.photos[0],
-                    addPhotoLabel = check.current.photos[1],
+                    photoCaption = check.current.photos.first(),
+                    addPhotoLabel = check.current.photos.last(),
                 ),
                 guideLabel = ScreenCopy.AbnPruefung.GUIDE,
                 defectLabel = statusLabel("defect"),

@@ -62,6 +62,9 @@ class TestBaupilotApplication : BaupilotApplication() {
             clock = clock,
             onOutboxChanged = scheduler::requestSync,
         )
+        // M10 N1: the provisional content as in the app, so the UI tests reach the N1 checks.
+        val n1 = de.baupilot.data.N1Content.readAsset(this)
+        repository.n1Json = { n1 }
         val auth = DemoAuth()
         val remote = FakeRemoteGateway()
         return AppServices(

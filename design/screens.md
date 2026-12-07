@@ -59,3 +59,14 @@
 Dunkel-Varianten (`*Dark.dc.html`) sind Hüllen: derselbe Screen mit `dark = true`.
 
 Interaktive Parameter im Prototyp: `RohbauMasse.toleranz` (12 mm, 1–30), `EsEbenheit.grenzwert` (4 mm, 1–15), `SanGefaelle.soll` (1,0 %, 0,5–3).
+
+## N1-Routen (vorläufig)
+
+Entwurf – fachliche Prüfung ausstehend. Inhalte aus `fixtures/n1-content.json` (Entscheidung des Nutzers vom 06.12.2026: eigene Datei, vorläufig). Keine neuen Screens, Referenzen oder Prototypen: die Routen öffnen bestehende Screen-Typen. Ohne die Datei bleiben die Zeilen Platzhalter.
+
+- Prüfschritt (Typ wie Nr. 12, AbnPruefung), Fenster: `inspection/windows/{el}/step/{n}` für F1–F7 und F9 (F8 bleibt aus `fixtures/baupilot.json`)
+- Prüfschritt (Typ wie Nr. 12, AbnPruefung), andere Gewerke: `inspection/{trade}/{check}/step/{n}` – `shell/earthElectrode`, `shell/basementSealing`, `shell/masonry`, `shell/openings`, `shell/lintels`, `shell/reinforcement`, `shell/deliveryNotes`, `electrical/protocol`, `electrical/circuitList`, `plumbing/insulation`, `plumbing/floorHeating`, `plumbing/heatPump`, `screed/height`, `screed/edgeStrip`, `screed/cracks`, `tiles/showerSealing`, `tiles/wallSealing`, `tiles/spareTiles`
+- Raumprüfung (Typ wie Nr. 21, ElRaum): `inspection/electrical/room/living`, `inspection/electrical/room/bath`
+- Objekte (Typ wie Nr. 27, SanBad): `inspection/plumbing/room/guestWcKitchen`
+- Raumprüfung (Typ wie Nr. 32, FlBad): `inspection/tiles/room/guestWc`, `inspection/tiles/room/kitchen`, `inspection/tiles/room/hall`
+- Raumprüfung (Typ wie Nr. 34, MaRaum): `inspection/painting/room/kitchen`, `inspection/painting/room/hall`, `inspection/painting/room/bedroom`, `inspection/painting/room/children`, `inspection/painting/room/bath`

@@ -150,9 +150,15 @@ object LiveStatus {
     /**
      * M9 W17: the elements "Alle n" adds to each floor. Floor i holds the elements i·n+1 … i·n+n (EG F1–F6, OG F7–F12, as
      * the fixture numbers them); the listed ones are left out. The status is the progress segment; the prototype has no
-     * room or type for them, so the row shows the id only.
+     * room or type for them, so the row shows the id only. M10 N1: a row opens its step 1 when [stepRoutes] holds it.
      */
-    fun floorMore(model: ElementsModel, okLabel: String, defectLabel: String, openLabel: String): ElementsModel {
+    fun floorMore(
+        model: ElementsModel,
+        okLabel: String,
+        defectLabel: String,
+        openLabel: String,
+        stepRoutes: Set<AppRoute> = emptySet(),
+    ): ElementsModel {
         val prefix = model.floors.flatMap { it.items }.firstOrNull()?.id?.takeWhile { it.isLetter() } ?: return model
         return model.copy(
             floors = model.floors.mapIndexed { index, floor ->
@@ -167,7 +173,8 @@ object LiveStatus {
                         ElementStatus.Defect -> defectLabel
                         else -> openLabel
                     }
-                    ElementRow(id = id, room = id, type = "", label = label, status = status, target = null)
+                    val first = AppRoute.InspectionStep(model.tradeId, id, 1)
+                    ElementRow(id = id, room = id, type = "", label = label, status = status, target = first.takeIf { it in stepRoutes })
                 }
                 floor.copy(more = more)
             },
@@ -177,11 +184,12 @@ object LiveStatus {
     /**
      * The step screens of the element of [base] (AbnPruefung), one per step (F4). [labels] are the step titles in
      * order; the fixture step keeps its card, the others take their title from [labels] and the photo texts of
-     * [base]. Done rows show the captured status; `nextOpen` is the first later step without a status.
+     * [base]. Done rows show the captured status; `nextOpen` is the first later step without a status. Without [elements]
+     * (M10 N1: a check of another trade) every step starts open.
      */
     fun stepScreens(
         base: StepModel,
-        elements: ElementsModel,
+        elements: ElementsModel?,
         steps: List<LiveStep>,
         labels: List<String>,
         okLabel: String,
@@ -189,8 +197,9 @@ object LiveStatus {
     ): Map<AppRoute.InspectionStep, StepModel> {
         val total = labels.size
         val route = base.route
-        val row = elements.floors.flatMap { it.items }.firstOrNull { it.id == route.elementId }
-        val baseline = baseline(row, indexOf(route.elementId)?.let { elements.progress.getOrNull(it) }, total)
+        val row = elements?.floors?.flatMap { it.items }?.firstOrNull { it.id == route.elementId }
+        val segment = elements?.let { indexOf(route.elementId)?.let { index -> it.progress.getOrNull(index) } }
+        val baseline = baseline(row, segment, total)
         val recorded = elementSteps(route.tradeId, steps)[route.elementId].orEmpty()
         val statuses = merged(baseline, recorded)
         val photos = elementPhotos(route, steps)
@@ -273,7 +282,12 @@ object LiveStatus {
      * "n Mangel/Mängel", any other capture turns a row that had not started into [RUNNING]. `null` keeps [label].
      */
     fun rowLabel(target: AppRoute?, label: String, steps: List<LiveStep>): String? {
-        val key = target?.let { StepKeys.of(it) } ?: return null
+        // M10 N1: a row opening step 1 of a check counts every step of that check.
+        val key = when (target) {
+            is AppRoute.InspectionStep -> "${target.tradeId}/element/${target.elementId}"
+            null -> return null
+            else -> StepKeys.of(target) ?: return null
+        }
         val captured = steps.filter { it.key == key || it.key.startsWith("$key/") }
         if (captured.isEmpty()) return null
         val defects = captured.count { it.status == StepStatus.DEFECT }

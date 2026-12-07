@@ -110,6 +110,14 @@ class LocalRepository(
      */
     var seedsDemoProject: Boolean = true
 
+    /**
+     * M10 N1 (M10A-D49): the provisional `fixtures/n1-content.json`, laid over the fixture's inspections by [N1Content];
+     * `null` (no file) keeps the fixture alone.
+     */
+    var n1Json: () -> String? = { null }
+
+    private var cachedInspections: Triple<FixtureSource, String?, JsonObject>? = null
+
     /** Seeds the D3 content from the bundled fixture. Idempotent; see [FixtureSeeder]. */
     suspend fun ensureSeeded() {
         if (!seedsDemoProject) return
@@ -496,8 +504,19 @@ class LocalRepository(
         return groups.map { (title, items) -> NotificationGroup(title, items) }
     }
 
+    /** The fixture's inspections with the N1 content laid over them (cached per fixture and N1 text). */
+    private fun designInspections(): JsonObject {
+        val source = source()
+        val n1 = n1Json()
+        cachedInspections?.takeIf { it.first === source && it.second == n1 }?.let { return it.third }
+        val inspections = source.fixture.inspections
+        val merged = (if (n1 == null) inspections else de.baupilot.data.N1Content.overlay(inspections, n1)).jsonObject
+        cachedInspections = Triple(source, n1, merged)
+        return merged
+    }
+
     override suspend fun inspections(): JsonElement {
-        val base = source().fixture.inspections.jsonObject
+        val base = designInspections()
         val overview = base["overview"]?.jsonObject ?: throw RepositoryException.Decoding("inspections.overview")
         val statusLabels = overview["statusLabels"] as? JsonObject
         val fixtureRows = (overview["rows"] as? JsonArray).orEmpty().map { it.jsonObject }

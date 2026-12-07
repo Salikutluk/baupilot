@@ -42,6 +42,12 @@ class BaupilotRootLoadTest {
         assertNotNull(data)
         // StatusChipColors are plain classes (identity equality): compare the rendered models without the hash.
         fun AppData.rendered() = toString().replace(Regex("@[0-9a-f]+"), "@")
-        assertEquals(AppData.load(MockRepository(fixture)).rendered(), data!!.rendered())
+        // M10 N1: the test application bundles fixtures/n1-content.json like the app.
+        val n1 = File(System.getProperty("baupilot.repoRoot"), "fixtures/n1-content.json").readText()
+        val mock = MockRepository(fixture)
+        val withN1 = object : de.baupilot.data.BackendRepository by mock {
+            override suspend fun inspections() = de.baupilot.data.N1Content.overlay(mock.inspections(), n1)
+        }
+        assertEquals(AppData.load(withN1).rendered(), data!!.rendered())
     }
 }
