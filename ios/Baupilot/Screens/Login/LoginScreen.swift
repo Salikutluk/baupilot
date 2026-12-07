@@ -2,6 +2,8 @@ import SwiftUI
 
 enum LoginAction {
     case submit(email: String, password: String), apple
+    /// „Bauvorhaben anlegen“ opens „Konto erstellen“ (live only; user decision of 06.12.2026).
+    case create
 }
 
 /// Login (Main.dc.html): own layout, no `ScreenScaffold`. The bottom block is pinned to the bottom.
@@ -107,7 +109,7 @@ struct LoginScreen: View {
             Text(model.newHere + ScreenCopy.Login.newHereSeparator)
                 .interText(14, .regular)
                 .foregroundStyle(Tokens.muted.color)
-            Button(action: {}) {
+            Button(action: { if appActions.live { onAction(.create) } }) {
                 Text(model.create)
                     .interText(14, .semibold)
                     .foregroundStyle(Tokens.accent.color)

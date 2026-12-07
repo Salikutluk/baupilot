@@ -1,7 +1,8 @@
 // S1 (R23): one Appwrite team per project. Executed by the apps (POST, body `{ action, ... }`, caller in
 // `x-appwrite-user-id`):
-//   create  `{ projectId, name? }`  only a member of the role team `bauherr`: creates the team `p-<projectId>` with the
-//           caller as `owner` + `bauherr` and the `projects` row (so `merge-row` accepts writes for the project)
+//   create  `{ projectId, name? }`  any signed-in user (07.12.2026: a freshly registered account creates its first
+//           project): creates the team `p-<projectId>` with the caller as `owner` + `bauherr`, the `projects` row (so
+//           `merge-row` accepts writes for the project) and adds the caller to the role team `bauherr` (like `joined`)
 //   joined  `{ projectId }`         after accepting an invitation: adds the caller to the role team of their project role
 // Invitations themselves are sent by the app (Teams.createMembership as the team owner; Appwrite mails the link).
 
@@ -30,7 +31,6 @@ export async function runProjects(sdk, userId, request) {
   const team = teamOf(projectId);
 
   if (action === 'create') {
-    if (!(await sdk.rolesIn(userId, 'bauherr'))) return fail(403, 'forbidden');
     const label = typeof name === 'string' && name.trim() ? name.trim().slice(0, 128) : projectId;
     try {
       await sdk.createTeam(team, label);
@@ -40,6 +40,7 @@ export async function runProjects(sdk, userId, request) {
       if (!(await sdk.rolesIn(userId, team))?.includes('owner')) return fail(409, 'project exists');
     }
     await ignoreConflict(sdk.addMember(team, userId, ['owner', 'bauherr']));
+    await ignoreConflict(sdk.addMember('bauherr', userId, []));
     if (!(await sdk.getRow('projects', projectId))) {
       await sdk.upsertRow('projects', projectId, { projectId, sortKey: 0, stamps: '{}', deleted: false }, projectRowPermissions(projectId));
     }

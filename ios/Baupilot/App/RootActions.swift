@@ -109,6 +109,27 @@ final class RootActions: AppActions {
         await login { try await auth.logIn(email: email, password: password) }
     }
 
+    /// „Konto erstellen“: name, e-mail and password (≥ 8) are checked here; the server refuses a taken e-mail or a
+    /// rejected password with an alert. Success signs in like a login.
+    func register(firstName: String, lastName: String, email: String, password: String) async -> Bool {
+        let name = [firstName, lastName].map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }
+            .joined(separator: " ")
+        let address = email.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !name.isEmpty else {
+            alert = .projectNameMissing
+            return false
+        }
+        guard address.wholeMatch(of: Self.emailPattern) != nil else {
+            alert = .inviteEmailInvalid
+            return false
+        }
+        guard password.count >= 8 else {
+            alert = .registerPasswordShort
+            return false
+        }
+        return await login { try await auth.register(email: address, password: password, name: name) }
+    }
+
     func logInWithApple() async -> Bool {
         await login { try await auth.logInWithApple(presenter: presenter) }
     }

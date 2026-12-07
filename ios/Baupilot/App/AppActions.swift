@@ -84,6 +84,8 @@ protocol AppActions: Sendable {
     func changePhoto(_ bytes: Data) async
     /// M10 „ZIP erstellen und teilen“.
     func exportProject() async
+    /// „Konto erstellen“ (screen 51): creates the account and signs in; `true` once signed in.
+    func register(firstName: String, lastName: String, email: String, password: String) async -> Bool
     /// M10 N6: the defects resolved in the app (title, meta, „behoben dd.MM.“) and the total resolved count.
     func loadResolved() async -> (rows: [(String, String, String)], total: Int)?
     /// M10 A-P3: stores „system“, „light“ or „dark“.
@@ -125,6 +127,7 @@ extension AppActions {
     func deleteAccount() async -> Bool { false }
     func changePhoto(_ bytes: Data) async {}
     func exportProject() async {}
+    func register(firstName: String, lastName: String, email: String, password: String) async -> Bool { false }
     func loadResolved() async -> (rows: [(String, String, String)], total: Int)? { nil }
     func setAppearance(_ value: String) async {}
     func changePassword(old: String, new: String) async {}

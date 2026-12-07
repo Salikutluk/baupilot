@@ -39,9 +39,12 @@ struct AppNavigation: Equatable, Sendable {
     var selectedTab: AppTab = .home
     var paths: [AppTab: [AppRoute]] = [:]
     var inspectionsView: InspectionsView = .trades
+    /// „Konto erstellen“ (screen 51) over the login.
+    var registering = false
 
     mutating func logIn() {
         isLoggedIn = true
+        registering = false
         selectedTab = .home
         paths = [:]
         inspectionsView = .trades

@@ -22,6 +22,7 @@ final class LoginActionTests: XCTestCase {
             switch action {
             case .submit(let email, let password): received.append("\(email)|\(password)")
             case .apple: received.append("apple")
+            case .create: received.append("create")
             }
         })
         screen.onAction(.submit(email: "a@b.c", password: "x"))
