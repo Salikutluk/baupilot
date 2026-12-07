@@ -41,6 +41,9 @@ interface BackendRepository {
 
     /** W9: ids of the documents whose record names a PDF file (imported or synced); none for the fixture. */
     suspend fun documentFiles(): Set<String> = emptySet()
+
+    /** M10 A-P8: whether the screens show the fixture's demo project; a real project shows only its own data. */
+    suspend fun isDemoProject(): Boolean = true
 }
 
 /** M10 N4: what „Profil bearbeiten“ stores on the device. */

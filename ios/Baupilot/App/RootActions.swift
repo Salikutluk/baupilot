@@ -865,7 +865,8 @@ final class RootActions: AppActions {
         do {
             let user = await auth.cachedUser()
             try await projectStore.create(
-                projectId: projectId, project: project, userId: user?.id, role: ProjectRole.bauherr.rawValue)
+                projectId: projectId, project: project, userId: user?.id, role: ProjectRole.bauherr.rawValue,
+                owner: await auth.account())
         } catch {
             Self.log.warning("project store failed: \(String(describing: error), privacy: .public)")
             alert = .saveFailed

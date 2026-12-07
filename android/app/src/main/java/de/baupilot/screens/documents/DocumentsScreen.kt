@@ -102,16 +102,18 @@ fun DocumentsScreen(
                 }
             }
         }
-        HintCard(
+        // M10 A-P8: a real project has no hint card.
+        val banner = model.banner
+        if (banner != null) HintCard(
             icon = BaupilotIcon.Clock,
-            title = model.banner.title,
-            subtitle = model.banner.sub,
-            amount = model.banner.amount,
+            title = banner.title,
+            subtitle = banner.sub,
+            amount = banner.amount,
             modifier = Modifier.testTag("ph.Dokumente.hint"),
             // M10 A-P5 (live only): the hint opens its invoice when it has a viewer or a file, else the „Rechnungen“ filter.
             onClick = if (searchable) {
                 {
-                    val target = model.rows.firstOrNull { it.id == model.banner.documentId }?.target
+                    val target = model.rows.firstOrNull { it.id == banner.documentId }?.target
                     if (target != null) {
                         onOpen(target)
                     } else {

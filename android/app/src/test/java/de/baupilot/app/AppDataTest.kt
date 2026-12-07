@@ -375,7 +375,7 @@ class AppDataTest {
 
     @Test
     fun documentsBannerFromFixture() = runTest {
-        val banner = AppData.load(repository).documents.banner
+        val banner = AppData.load(repository).documents.banner!!
         assertEquals("Rechnung prüfen & zahlen", banner.title)
         assertEquals("Fenster & Türen · fällig 22.12.", banner.sub)
         assertEquals("18.400 €", banner.amount)

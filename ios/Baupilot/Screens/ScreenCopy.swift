@@ -23,6 +23,13 @@ enum ScreenCopy {
         static let newHereSeparator = " "
     }
 
+    /// M10 A-P8: texts a real project builds from its own record.
+    enum RealProject {
+        static let separator = " · "
+        static let scheduleAria = "Zeitplan aller Gewerke"
+        static let profileGroup = "Bauvorhaben"
+    }
+
     enum Home {
         // IosHome.dc.html:22
         static let title = "Übersicht"
@@ -34,6 +41,8 @@ enum ScreenCopy {
         static let scheduleLink = "Zeitplan"
         // IosHome.dc.html:66
         static let documents = "Dokumente"
+        /// M10 A-P8: the trade card of a real project that has asked for nothing yet (no prototype text).
+        static let nothingNeeded = "Noch nichts angefragt"
 
         /// Status tone per trade row, keyed by tradeId (IosHome.dc.html:100-102):
         /// Beauftragt uses the ok tone, Vergleichen the info tone, Anfragen the accent tone.

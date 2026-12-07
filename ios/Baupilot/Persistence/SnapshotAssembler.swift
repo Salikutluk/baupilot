@@ -42,6 +42,9 @@ enum SnapshotAssembler {
         let root: [String: WireJSON]
         let fixtureProjectId: String
         let active: String
+        /// M10 A-P8: the active project is the fixture's demo project. A real (created or synced) project gets none of
+        /// the fixture's data: no stand-in trade or inspection row, no schedule asks, no comparison, no base counts.
+        var isDemo: Bool { active == fixtureProjectId }
         let rows: [Row]
         var skipped: [String: String] = [:]
 
@@ -74,6 +77,10 @@ enum SnapshotAssembler {
             doc["inspections"] = try inspections()
             doc["defects"] = .array(defectObjects())
             if let resolved = resolvedCount() { doc["resolvedDefects"] = resolved }
+            if !isDemo, case var .object(schedule)? = root["schedule"] {
+                schedule["asks"] = .array([])
+                doc["schedule"] = .object(schedule)
+            }
             doc["notifications"] = .array(notificationGroups())
             doc["project"] = .object(project(tradeIds: Set(trades.compactMap { Self.string($0, "id") })))
             return doc
@@ -87,6 +94,7 @@ enum SnapshotAssembler {
             var decoded = accepted(.projects, as: Project.self).first?.fields
             decoded?["id"] = .string(active)
             let project = decoded ?? fallback
+            if !isDemo { return project }
             if let tradeId = Self.phaseTradeId(project), tradeIds.contains(tradeId) { return project }
             if decoded != nil, let tradeId = Self.phaseTradeId(fallback), tradeIds.contains(tradeId) {
                 var patched = project
@@ -102,7 +110,7 @@ enum SnapshotAssembler {
             let live = accepted(.trades, as: Trade.self) { trade, _ in
                 trade.detail != nil && trade.statusLabel == nil ? "trade detail without status label" : nil
             }.map { WireJSON.object($0.fields) }
-            guard let phaseTrade = Self.phaseTradeId(Self.object(root["project"]) ?? [:]),
+            guard isDemo, let phaseTrade = Self.phaseTradeId(Self.object(root["project"]) ?? [:]),
                   !live.contains(where: { Self.string($0, "id") == phaseTrade }),
                   case let .array(fixtureTrades)? = root["trades"],
                   let standIn = fixtureTrades.first(where: { Self.string($0, "id") == phaseTrade })
@@ -117,7 +125,7 @@ enum SnapshotAssembler {
         /// The fixture comparisons whose offers are all live.
         private mutating func comparisons() -> [WireJSON] {
             let offerIds = Set(accepted(.offers, as: Offer.self).map(\.id))
-            guard case let .array(fixtureComparisons)? = root["comparisons"] else { return [] }
+            guard isDemo, case let .array(fixtureComparisons)? = root["comparisons"] else { return [] }
             return fixtureComparisons.filter { comparison in
                 guard case let .object(members) = comparison, case let .array(ids)? = members["offerIds"] else { return true }
                 return ids.allSatisfy { id in
@@ -144,6 +152,29 @@ enum SnapshotAssembler {
             func baseCount(_ key: String) -> Int {
                 if case let .int(value)? = baseCounts[key] { return Int(value) }
                 return 0
+            }
+            // M10 A-P8: a real project counts its own documents, not the fixture's plus imports.
+            if !isDemo {
+                let kinds = items.compactMap { Self.string(.object($0.fields), "kind") }
+                var counts = baseCounts
+                counts["all"] = .int(Int64(kinds.count))
+                var sums: [String: Int] = [:]
+                for kind in ["offer", "contract", "invoice", "plan"] {
+                    sums[kind] = kinds.filter { $0 == kind }.count
+                    counts[kind] = .int(Int64(sums[kind] ?? 0))
+                }
+                counts["trades"] = .int(Int64(accepted(.trades, as: Trade.self).count))
+                if case let .array(categories)? = base["categories"] {
+                    base["categories"] = .array(categories.map { category in
+                        guard case var .object(members) = category, let kind = Self.string(category, "kind"),
+                              let sum = sums[kind] else { return category }
+                        members["count"] = .string(String(sum))
+                        return .object(members)
+                    })
+                }
+                base["counts"] = .object(counts)
+                base["items"] = .array(items.map { .object($0.fields) })
+                return .object(base)
             }
             var counts = baseCounts
             counts["all"] = .int(Int64(baseCount("all") + imported.count))
@@ -181,6 +212,7 @@ enum SnapshotAssembler {
                       case let .object(fields)? = try? WireJSON(data: row.fields) else { return false }
                 return fields["status"] == .string("resolved")
             }.count
+            if !isDemo { return .object(["count": .string(String(resolved))]) }
             guard resolved > 0, case let .object(base)? = root["resolvedDefects"], case let .string(count)? = base["count"],
                   let n = Int(count) else { return nil }
             return .object(["count": .string(String(n + resolved))])
@@ -229,7 +261,7 @@ enum SnapshotAssembler {
 
             // The protocol screens need an accepted or reserved row of their trade: another status, a missing or
             // a skipped row is replaced by the fixture's row of that trade.
-            for tradeId in SnapshotAssembler.protocolTrades {
+            for tradeId in SnapshotAssembler.protocolTrades where isDemo {
                 let usable = rows.contains {
                     Self.string($0, "tradeId") == tradeId && Self.hasBanner(Self.string($0, "status"))
                 }

@@ -11,7 +11,12 @@ import java.time.Instant
 import java.time.ZoneOffset
 import kotlinx.coroutines.test.runTest
 import org.junit.After
+import de.baupilot.app.AppData
+import de.baupilot.app.RealProject
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -80,6 +85,63 @@ class ProjectsTest {
         val queued = db.outbox().all().filter { it.kind == OutboxKind.UPSERT && it.projectId == "pnew" }.map { it.tableId }
         assertEquals(listOf("projects") + List(11) { "trades" } + "members", queued)
         assertEquals("1", db.state().get("known:pnew"))
+    }
+
+    /** M10 A-P8: a created project shows its own data only; switching back shows the demo project unchanged. */
+    @Test
+    fun aNewProjectShowsNoDemoData() = runTest {
+        val demo = AppData.load(repo)
+        repo.createProject("pnew", draft, "user", "bauherr", de.baupilot.backend.AccountInfo("Erika Beispiel", "erika@example.com"))
+        assertFalse(repo.isDemoProject())
+        val data = AppData.load(repo)
+
+        assertEquals("Garage Lindenweg 3 · Lindenweg 3, 12345 Musterstadt", data.home.projectLabel)
+        assertEquals("1 / 11", data.home.phaseLabel)
+        assertEquals("Erdarbeiten", data.home.phaseTitle)
+        assertEquals("", data.home.moveInLabel)
+        assertTrue(data.home.trades.isEmpty())
+        assertEquals(listOf("0", "0", "0", "0"), data.home.docs.map { it.count })
+        assertTrue(data.schedule.asks.isEmpty())
+        assertEquals("Zeitplan aller Gewerke", data.schedule.ariaLabel)
+        assertEquals(11, data.schedule.layout.rows.size)
+        // Baubeginn Mai 2027, today 18.12.2026: the axis starts in May, nothing has started, no today line.
+        assertEquals(listOf("Mai 27", "Sep", "Jan", "Mai 28", "Sep"), data.schedule.layout.monthLabels.map { it.label })
+        assertFalse(data.schedule.layout.showsToday)
+        assertTrue(data.schedule.layout.rows.all { it.state == de.baupilot.schedule.ScheduleState.Planned && it.diamondCenterX == null })
+        assertTrue(demo.schedule.layout.showsToday)
+        assertEquals("Erika Beispiel", data.profile.name)
+        assertEquals("EB", data.profile.initials)
+        assertEquals("erika@example.com", data.profile.email)
+        assertEquals("Bauherr", repo.project().owner.role)
+        assertNull(data.documents.banner)
+        assertTrue(data.documents.rows.isEmpty())
+        assertEquals("0", data.documents.countBadge)
+        assertEquals(listOf("Alle 0", "Angebote 0", "Verträge 0", "Rechnungen 0", "Pläne 0"), data.documents.filters.map { it.text })
+        assertTrue(data.inspections.rows.isEmpty())
+        assertTrue(data.defectsBoard.cards.isEmpty())
+        assertTrue(data.comparisons.isEmpty())
+        assertTrue(data.notifications.groups.isEmpty())
+        assertTrue(data.tradeProtocols.isEmpty())
+        assertEquals(null, RealProject.month("Frühjahr"))
+        assertEquals(2026 * 12 + 2, RealProject.month("März 2026"))
+        assertEquals(2026 * 12 + 2, RealProject.month("03/2026"))
+        assertEquals(2027 * 12 + 4, RealProject.month("5.2027"))
+        val bauvorhaben = data.profile.groups.first { it.title == "Bauvorhaben" }
+        assertEquals(
+            listOf("Garage Lindenweg 3 · Lindenweg 3, 12345 Musterstadt" to "Baubeginn Mai 2027", "Beteiligte" to ""),
+            bauvorhaben.rows.map { it.label to it.sub },
+        )
+
+        repo.setActiveProject("musterweg-12")
+        val back = AppData.load(repo)
+        // StatusChipColors are plain objects, so the rows compare without them.
+        assertEquals(demo.home.copy(trades = emptyList()), back.home.copy(trades = emptyList()))
+        assertEquals(demo.home.trades.map { it.copy(colors = back.home.trades[0].colors) }, back.home.trades.map { it.copy(colors = back.home.trades[0].colors) })
+        assertEquals(demo.schedule, back.schedule)
+        assertEquals(demo.documents, back.documents)
+        assertEquals(demo.inspections, back.inspections)
+        assertEquals(demo.profile.groups, back.profile.groups)
+        assertNotNull(back.documents.banner)
     }
 
     @Test

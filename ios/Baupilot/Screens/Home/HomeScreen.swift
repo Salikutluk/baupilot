@@ -46,6 +46,16 @@ struct HomeScreen: View {
                         identifier: "home.schedule")))
             Card(style: .hero, padding: EdgeInsets()) {
                 VStack(spacing: 0) {
+                    // M10 A-P8: a real project without asks shows one muted line.
+                    if model.trades.isEmpty {
+                        Text(ScreenCopy.Home.nothingNeeded)
+                            .interText(15, .regular)
+                            .foregroundStyle(Tokens.muted.color)
+                            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                            .padding(.horizontal, 16)
+                            .padding(.vertical, 8)
+                            .accessibilityIdentifier("home.nothingNeeded")
+                    }
                     ForEach(Array(model.trades.enumerated()), id: \.offset) { index, trade in
                         ListRow(
                             title: trade.name, subtitle: trade.when,

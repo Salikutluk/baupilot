@@ -129,6 +129,12 @@ final class LocalRepository: BackendRepository {
     func measurements() async throws -> JSONValue { try await snapshot().measurements() }
     func screen(_ name: String) async throws -> JSONValue? { try await snapshot().screen(name) }
 
+    /// M10 A-P8: the active project is the fixture's „Musterweg 12“ (demo store, tests); a created or synced project is not.
+    func isDemoProject() async -> Bool {
+        guard let active = try? await project().id, let demo = try? await MockRepository(data: fixture).project().id else { return true }
+        return active == demo
+    }
+
     private func snapshot() async throws -> MockRepository {
         try await store.snapshotRepository(fixture: fixture)
     }

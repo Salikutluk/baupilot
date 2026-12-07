@@ -44,17 +44,20 @@ struct DocumentsScreen: View {
         }
     }
 
-    private var banner: some View {
+    @ViewBuilder private var banner: some View {
+        // M10 A-P8: a real project has no hint card.
+        if let banner = model.banner {
         HintCard(
-            icon: .clockW22, title: model.banner.title, subtitle: model.banner.sub, amount: model.banner.amount,
+            icon: .clockW22, title: banner.title, subtitle: banner.sub, amount: banner.amount,
             background: Tokens.aSoft, tileBackground: Tokens.accent, tileForeground: Tokens.onAccent,
             subtitleColor: Tokens.aFg, action: live ? { openBanner() } : nil)
         .accessibilityIdentifier("ph.Dokumente.hint")
+        }
     }
 
     /// M10 A-P5 (live only): the hint opens its invoice when it has a viewer or a file, else the „Rechnungen“ filter.
     private func openBanner() {
-        if let target = model.rows.first(where: { $0.id == model.banner.documentId })?.target {
+        if let target = model.rows.first(where: { $0.id == model.banner?.documentId })?.target {
             onAction(.openDocument(target))
         } else if let invoices = model.filters.firstIndex(where: { $0.kind == .invoice }) {
             filter = invoices

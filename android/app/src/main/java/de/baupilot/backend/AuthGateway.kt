@@ -50,6 +50,9 @@ interface AuthGateway {
     suspend fun register(email: String, password: String, name: String): LoginResult =
         LoginResult.Refused(LoginRefusal.NotConfigured)
 
+    /** M10 A-P8: the signed-in account's name and e-mail (`GET /account`); `null` offline or signed out. */
+    suspend fun account(): AccountInfo? = null
+
     /** W19: Google sign-in through the browser (Appwrite OAuth); a gateway without a backend refuses. */
     suspend fun logInWithGoogle(activity: androidx.activity.ComponentActivity): LoginResult =
         LoginResult.Refused(LoginRefusal.NotConfigured)
@@ -59,3 +62,6 @@ private val ROLE_PRIORITY = listOf("bauherr", "architekt", "handwerker")
 
 /** D25: the first of bauherr, architekt, handwerker among the user's team ids; null if none. */
 fun resolveRole(teamIds: Collection<String>): String? = ROLE_PRIORITY.firstOrNull { it in teamIds }
+
+/** M10 A-P8: name and e-mail of the signed-in account; a created project's owner. */
+data class AccountInfo(val name: String, val email: String)

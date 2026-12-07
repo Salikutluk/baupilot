@@ -34,6 +34,7 @@ private final class SessionBridgingAuth: AuthGateway {
     }
 
     func cachedUser() async -> AuthUser? { await inner.cachedUser() }
+    func account() async -> AccountInfo? { await inner.account() }
 
     func updatePrefs(_ prefs: [String: Bool]) async throws { try await inner.updatePrefs(prefs) }
     func createRecovery(email: String, url: URL) async throws { try await inner.createRecovery(email: email, url: url) }

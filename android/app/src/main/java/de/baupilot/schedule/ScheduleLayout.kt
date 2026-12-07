@@ -29,6 +29,8 @@ data class ScheduleLayout(
     val todayX: Float,
     val todayLabelX: Float,
     val monthLabels: List<MonthLabel>,
+    /** M10 A-P8: today lies on the time axis (always for the fixture). */
+    val showsToday: Boolean = true,
 ) {
     /** Left edge of the 2-wide today line. */
     val todayDrawX: Float get() = snap(todayX.toDouble()).toFloat()
@@ -74,6 +76,7 @@ data class ScheduleLayout(
                 todayX = (CHART_ORIGIN + track * roundHalfAway(today / span, 4)).toFloat(),
                 todayLabelX = (x(today) - 14.0).toFloat(),
                 monthLabels = schedule.axis.map { MonthLabel(x(it.month.toDouble()).toFloat(), it.label) },
+                showsToday = today >= 0 && today <= span,
             )
         }
     }

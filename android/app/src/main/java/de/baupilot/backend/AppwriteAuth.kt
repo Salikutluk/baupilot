@@ -167,6 +167,14 @@ class AppwriteAuth(
         prefs.edit().remove(KEY_USER).remove(KEY_ROLE).apply()
     }
 
+    override suspend fun account(): AccountInfo? = try {
+        account.get().let { AccountInfo(it.name, it.email) }
+    } catch (e: AppwriteException) {
+        null
+    } catch (e: IOException) {
+        null
+    }
+
     override suspend fun updatePassword(password: String, oldPassword: String) {
         account.updatePassword(password, oldPassword)
     }

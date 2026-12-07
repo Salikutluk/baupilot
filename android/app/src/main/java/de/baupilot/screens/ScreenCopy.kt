@@ -30,9 +30,19 @@ object ScreenCopy {
         const val SOCIAL_MARK = "G"
     }
 
+    /** M10 A-P8: texts a real project builds from its own record. */
+    object RealProject {
+        const val SCHEDULE_ARIA = "Zeitplan aller Gewerke"
+        const val PROFILE_GROUP = "Bauvorhaben"
+        const val PARTICIPANTS = "Beteiligte"
+    }
+
     object Home {
         /** AndHome.dc.html:20 */
         const val TITLE = "Übersicht"
+
+        /** M10 A-P8: the trade card of a real project that has asked for nothing yet (no prototype text). */
+        const val NOTHING_NEEDED = "Noch nichts angefragt"
 
         /** AndHome.dc.html:32 */
         const val PHASE_KICKER = "Aktuelle Phase"

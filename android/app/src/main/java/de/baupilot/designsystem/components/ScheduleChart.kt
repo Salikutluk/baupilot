@@ -97,7 +97,8 @@ fun ScheduleChart(
         }
         Box(Modifier.fillMaxWidth().height(rowsHeight)) {
             layout.rows.forEachIndexed { index, row -> ChartRow(row, index) }
-            Box(
+            // M10 A-P8: a project that has not started (or is over) draws no today line.
+            if (layout.showsToday) Box(
                 Modifier
                     .offset(x = layout.todayDrawX.dp)
                     .width(2.dp)
@@ -105,7 +106,7 @@ fun ScheduleChart(
                     .background(Tokens.text.color()),
             )
         }
-        Box(Modifier.fillMaxWidth().padding(top = 4.dp)) {
+        if (layout.showsToday) Box(Modifier.fillMaxWidth().padding(top = 4.dp)) {
             BaupilotText(
                 text = todayLabel,
                 size = 11.sp,

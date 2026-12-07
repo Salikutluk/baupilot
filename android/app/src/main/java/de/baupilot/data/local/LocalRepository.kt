@@ -186,6 +186,7 @@ class LocalRepository(
         val decoded = decodeRecords(SyncTable.Projects, Project.serializer()).firstOrNull()?.value?.copy(id = projectId)
         val fallback = source().fixture.project.copy(id = projectId)
         val project = decoded ?: fallback
+        if (!isDemoProject()) return project
         val tradeIds = trades().map { it.id }
         if (project.phase.tradeId in tradeIds) return project
         return if (decoded != null && fallback.phase.tradeId in tradeIds) decoded.copy(phase = fallback.phase) else project
@@ -207,12 +208,19 @@ class LocalRepository(
             }
         }.map { it.value }
         val phaseTrade = source().fixture.project.phase.tradeId
-        if (live.any { it.id == phaseTrade }) return live
+        if (!isDemoProject() || live.any { it.id == phaseTrade }) return live
         val standIn = source().fixture.trades.firstOrNull { it.id == phaseTrade } ?: return live
         return live + standIn
     }
 
-    override suspend fun schedule(): Schedule = source().fixture.schedule
+    override suspend fun schedule(): Schedule =
+        source().fixture.schedule.let { if (isDemoProject()) it else it.copy(asks = emptyList()) }
+
+    /**
+     * M10 A-P8: the active project is the fixture's demo project „Musterweg 12“. A real (created or synced) project gets
+     * none of the fixture's data: no stand-in trade or inspection row, no schedule asks, no comparison, no base counts.
+     */
+    override suspend fun isDemoProject(): Boolean = activeProjectId() == source().fixture.project.id
 
     override suspend fun offers(tradeId: String?): List<Offer> {
         val all = liveOffers()
@@ -221,6 +229,7 @@ class LocalRepository(
 
     /** The fixture comparison, or `null` when one of its offers is gone or skipped (the Vergleich link then disappears). */
     override suspend fun comparison(tradeId: String): Comparison? {
+        if (!isDemoProject()) return null
         val comparison = source().fixture.comparisons.firstOrNull { it.tradeId == tradeId } ?: return null
         val ids = liveOffers().map { it.id }.toSet()
         return comparison.takeIf { c -> c.offerIds.all { it in ids } }
@@ -244,15 +253,18 @@ class LocalRepository(
                 else -> null
             }
         }
-        val imported = items.filter { it.fields["origin"].asContent() == ORIGIN_IMPORT }.map { it.value.kind }
+        val demo = isDemoProject()
+        // M10 A-P8: a real project counts its own documents, not the fixture's plus imports.
+        val imported = items.filter { !demo || it.fields["origin"].asContent() == ORIGIN_IMPORT }.map { it.value.kind }
         fun importedOf(kind: String) = imported.count { it == kind }
+        val zero = if (demo) base.counts else DocumentCounts(0, 0, 0, 0, 0, trades().size)
         val counts = DocumentCounts(
-            all = base.counts.all + imported.size,
-            offer = base.counts.offer + importedOf("offer"),
-            contract = base.counts.contract + importedOf("contract"),
-            invoice = base.counts.invoice + importedOf("invoice"),
-            plan = base.counts.plan + importedOf("plan"),
-            trades = base.counts.trades,
+            all = zero.all + imported.size,
+            offer = zero.offer + importedOf("offer"),
+            contract = zero.contract + importedOf("contract"),
+            invoice = zero.invoice + importedOf("invoice"),
+            plan = zero.plan + importedOf("plan"),
+            trades = zero.trades,
         )
         val categories = base.categories.map { category ->
             val sum = when (category.kind) {
@@ -295,6 +307,7 @@ class LocalRepository(
         val resolved = storage { db.records().list(SyncTable.Defects.id, activeProjectId()) }.count { row ->
             !row.deleted && Converters.stringToFields(row.fields)["status"].asContent() == STATUS_RESOLVED
         }
+        if (!isDemoProject()) return ResolvedDefects(resolved.toString())
         if (resolved == 0) return base
         return base.count.toIntOrNull()?.let { ResolvedDefects((it + resolved).toString()) } ?: base
     }
@@ -533,7 +546,7 @@ class LocalRepository(
         // The protocol screens need an accepted or reserved row of their trade: another status, a missing or a skipped
         // row is replaced by the fixture's row of that trade (I17).
         val rows = ArrayList(live)
-        for (tradeId in ScreenCopy.Protocol.TRADES) {
+        for (tradeId in ScreenCopy.Protocol.TRADES.takeIf { isDemoProject() }.orEmpty()) {
             val usable = rows.any { it["tradeId"].asContent() == tradeId && hasBanner(it["status"].asContent()) }
             if (usable) continue
             val fixtureRow = fixtureRows.firstOrNull { it["tradeId"].asContent() == tradeId } ?: continue
@@ -1254,9 +1267,19 @@ class LocalRepository(
      * of the fixture as a plan (all „geplant“, no labels, no detail; decision M10A-D17) and the user's member row; the
      * new project becomes the active one. Trade rows are `<projectId>.<tradeId>`, since row ids are unique per table.
      */
-    suspend fun createProject(projectId: String, project: NewProject, userId: String?, role: String?) {
+    suspend fun createProject(
+        projectId: String,
+        project: NewProject,
+        userId: String?,
+        role: String?,
+        account: de.baupilot.backend.AccountInfo? = null,
+    ) {
         val fixture = source().fixture
-        val owner = try {
+        // M10 A-P8: the signed-in account owns the project; without one the active project's owner, then the fixture's.
+        val owner = account?.let {
+            val name = it.name.ifBlank { it.email }
+            de.baupilot.data.Owner(name, de.baupilot.app.initialsOf(name), it.email, de.baupilot.backend.ProjectRole.Bauherr.label)
+        } ?: try {
             project().owner
         } catch (e: RepositoryException.NoProject) {
             fixture.project.owner

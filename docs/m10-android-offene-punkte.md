@@ -101,7 +101,7 @@ Backend: `docs/m10-s1.md`. Freigabe des Nutzers am 06.12.2026 („S1 yes wire it
 ### Offene Punkte
 
 - **A-P7:** Das Fixture-Projekt „Musterweg 12“ wird bei jeder Installation weiter angelegt (Demo). Für Nutzer, die nicht Mitglied sind, scheitert seine Übertragung (403, „no project“) still. Entfernen oder ausblenden, sobald echte Projekte der Normalfall sind – Entscheidung des Nutzers.
-- **A-P8:** Zeitplan, Dokument-Kategorien und Bildschirmtexte (Home, Zeitplan) kommen weiter aus dem Fixture, auch für neue Projekte.
+- ~~**A-P8:**~~ Zeitplan, Dokument-Kategorien und Bildschirmtexte (Home, Zeitplan) kommen weiter aus dem Fixture, auch für neue Projekte. – erledigt (M10A-D55 … D59).
 - ~~**A-P9:** Endpunkt~~ – umgestellt auf `https://api.mybaupilot.app/v1` (M10A-D24).
 - **A-P10:** Leerzustand von selbst, wenn kein Projekt mehr da ist (D9): nach dem Löschen aller Projekte; folgt mit A-P7.
 
@@ -252,3 +252,27 @@ Entscheidung des Nutzers vom 06.12.2026: eigene Datei, vorläufig. Grundlage ist
 |---|---|
 | `(cd android && ./gradlew --offline --continue :app:testDebugUnitTest :app:compileReleaseKotlin)` auf main mit N1 | `BUILD SUCCESSFUL`: 1176 Tests, 0 Fehler |
 | `cd scripts && node --test test/` | 151/151 |
+
+## PR · A-P8 Echte Daten statt Demo-Daten (Android)
+
+Fehlerbild (Fatih, 07.12.2026): Ein neu angelegtes Bauvorhaben zeigt Demo-Daten. Ursache wie auf iOS (I-D51): `LocalRepository` und `AppData` füllen alles, was der Datensatz nicht hat, aus dem Fixture-Projekt „Musterweg 12“ auf. Das betrifft Texte, Zeitplan, Zähler, Ersatzzeilen, Hinweiskarte, Vergleich und Eigentümer.
+
+| # | Entscheidung | Begründung |
+|---|---|---|
+| M10A-D55 | Ein echtes Projekt ist jedes, dessen id nicht die des Fixture-Projekts ist (`BackendRepository.isDemoProject()`). `LocalRepository` lässt für ein echtes Projekt alles weg, was aus dem Fixture käme: Ersatz-Gewerk, Phasen-Ersatz, Anfragen, Vergleich und Ersatz-Abnahmezeilen. Die Dokument-Zähler zählen nur die eigenen Dokumente (`counts.trades` = Gewerke), „Behoben“ nur die in der App behobenen Mängel. Protokolle gibt es nur für Gewerke mit Abnahmezeile. | A-P8. Demo, Snapshots, Galerie und Goldens bleiben unverändert. |
+| M10A-D56 | Home eines echten Projekts: „<Typ> · <Adresse>“, Phase „n / m“, „Einzug geplant <…>“ (leer ohne Einzug), Dokument-Kacheln aus den Kategorien. Ohne Anfragen zeigt die Karte eine graue Zeile „Noch nichts angefragt“ (`BaupilotListItem`, 48 dp). Android-Home hat keine Baubeginn-Zeile, daher keine neue. | Wie I-D52. |
+| M10A-D57 | Zeitplan eines echten Projekts: Die Achse beginnt beim Baubeginn, „Heute“ zählt von dort (Berlin). Liegt der Tag außerhalb der Achse, fehlen Linie und „Heute“ (`ScheduleLayout.showsToday`). Die Anfrage-Karte fehlt ohne Anfragen; aria „Zeitplan aller Gewerke“. | Wie I-D53. |
+| M10A-D58 | Dokumente: Zähler und Filter aus den eigenen Dokumenten, keine Rechnungs-Hinweiskarte (`banner` = null). Profil → Bauvorhaben: Zeile = Projekt-Label mit „Baubeginn <…>“, Beteiligte ohne Untertitel. | Wie I-D54, in der Form der Android-Zeilen. |
+| M10A-D59 | Eigentümer eines neu angelegten Projekts ist das angemeldete Konto (`account.get()`: Name, sonst E-Mail; Rolle „Bauherr“); ohne Konto der alte Weg. | Wie I-D55. |
+
+### Offene Punkte
+
+- Ein schon vorher angelegtes Projekt behält den kopierten Eigentümer bis „Profil bearbeiten → Sichern“.
+- Die Prüf-Screens der Gewerke bleiben Prototyp-Inhalt; in einem echten Projekt sind sie erst über eine Abnahmezeile erreichbar.
+
+### Verifikation
+
+| Befehl | Ergebnis |
+|---|---|
+| `(cd android && ./gradlew --offline --continue :app:testDebugUnitTest :app:compileReleaseKotlin)` | `BUILD SUCCESSFUL`: 1177 Tests, 0 Fehler |
+| Neuer Test | `ProjectsTest.aNewProjectShowsNoDemoData`: angelegtes Projekt ohne Demo-Daten (Home, Zeitplan, Dokumente, Abnahmen, Profil, Eigentümer); zurück auf die Demo, und alles ist wie vorher. |

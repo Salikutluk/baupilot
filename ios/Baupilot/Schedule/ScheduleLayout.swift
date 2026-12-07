@@ -33,6 +33,8 @@ public struct ScheduleLayout: Equatable, Sendable {
     /// Left edge of the "Heute" text.
     public let todayLabelX: CGFloat
     public let monthLabels: [MonthLabel]
+    /// M10 A-P8: today lies on the time axis (always for the fixture).
+    public var showsToday: Bool = true
 
     public static let nameColumn: CGFloat = 118
     public static let columnGap: CGFloat = 8
@@ -81,6 +83,7 @@ public struct ScheduleLayout: Equatable, Sendable {
             rows: rows,
             todayX: CGFloat(originX + track * round4(today / span)),
             todayLabelX: CGFloat(x(today) - 14),
-            monthLabels: schedule.axis.map { MonthLabel(x: CGFloat(x(Double($0.month))), label: $0.label) })
+            monthLabels: schedule.axis.map { MonthLabel(x: CGFloat(x(Double($0.month))), label: $0.label) },
+            showsToday: today >= 0 && today <= span)
     }
 }

@@ -167,3 +167,36 @@ Entscheidung des Nutzers vom 06.12.2026: eigene Datei, vorläufig. iOS folgt And
 | Befehl | Ergebnis |
 |---|---|
 | `xcodebuild test -project Baupilot.xcodeproj -scheme Baupilot -destination 'platform=iOS Simulator,name=iPhone 15'` (voll, auf main mit N1) | Unit: 938 Tests, 68 Fehler = die 68 bekannten `ScreenSnapshotTests`. UI: 134 Tests, 0 Fehler (auch `AccessibilityAuditUITests`) |
+
+## PR · A-P8 Echte Daten statt Demo-Daten (iOS)
+
+Fehlerbild (Fatih, 07.12.2026): Ein neu angelegtes Bauvorhaben zeigt Demo-Daten. Ursache: Die Live-App setzt jeden Screen aus dem Fixture zusammen und legt nur die gespeicherten Datensätze darüber. Was der Datensatz nicht hat, kam für jedes Projekt aus „Musterweg 12“:
+- Übersicht: alle Texte (Projekt, Phase, Termine, „Als Nächstes benötigt“, Dokument-Zahlen)
+- Zeitplan: Achse, „Heute“, Anfrage-Karte, Zustände nach dem Fixture-Datum
+- Dokumente: Zähler und Rechnungs-Hinweis
+- Profil: Bauvorhaben-Zeilen und Eigentümer „Max Mustermann“
+- Abnahmen: Ersatzzeilen Erdarbeiten, Rohbau und Zimmerer
+- Mängel: „Behoben“-Zahl
+- Vergleich
+
+| # | Entscheidung | Begründung |
+|---|---|---|
+| I-D51 | Ein echtes Projekt ist jedes, dessen id nicht die des Fixture-Projekts ist (`BackendRepository.isDemoProject`). Für ein echtes Projekt nimmt `SnapshotAssembler` aus dem Fixture weder Ersatz-Gewerk noch Phasen-Ersatz, Ersatz-Abnahmezeilen, Vergleiche oder Anfragen. Die Dokument-Zähler zählen nur die eigenen Dokumente, „Behoben“ nur die in der App behobenen Mängel. | A-P8. Demo, Snapshots, Galerie und Goldens bleiben unverändert (Fixture-Projekt). |
+| I-D52 | Die Übersicht eines echten Projekts baut ihre Texte aus dem Datensatz in der Schreibweise des Prototyps: „<Name> · <Adresse>“, „Phase n von m“, „Baubeginn <…>“, „Einzug geplant <…>“ (leer ohne Einzug), Dokument-Zahlen aus den Kategorien. Ohne Anfragen zeigt die Karte „Als Nächstes benötigt“ eine graue Zeile „Noch nichts angefragt“. | Es gibt keine Leerzustand-Komponente für Listen in Karten; eine Textzeile mit vorhandenen Tokens (muted, 15 pt, ≥ 44 pt hoch) ist die kleinste Lösung. |
+| I-D53 | Zeitplan eines echten Projekts: Die Achse beginnt beim Baubeginn (Monatsname oder MM.JJJJ, gleiche Abstände wie im Prototyp, Jahr bei jedem 12. Monat). „Heute“ zählt vom Baubeginn bis zum heutigen Tag in Berlin; liegt es außerhalb der Achse, fehlen Linie und „Heute“. Es gibt keine Anfrage-Karte. Ein Baubeginn, der sich nicht lesen lässt, gibt keine Achsenbeschriftung und keine Linie. | Die Balken bleiben der Standardplan des Projekts (11 Gewerke). |
+| I-D54 | Dokumente eines echten Projekts: Die Kopfzeile lautet „n Dokumente · m Gewerke“, es gibt keine Rechnungs-Hinweiskarte. Profil → Bauvorhaben: Projekt = Adresse (sonst Name), Baubeginn = Datensatz, Beteiligte leer. | Die Hinweiskarte gehört zur Demo-Rechnung. |
+| I-D55 | Eigentümer eines neu angelegten Projekts ist das angemeldete Konto (`GET /account`: Name, sonst E-Mail; Rolle „Bauherr“), nicht mehr die Kopie des Fixture-Eigentümers. Offline oder ohne Konto bleibt der alte Weg. | Profil zeigte sonst „Max Mustermann“. |
+
+### Offene Punkte
+
+- Ein schon vor diesem PR angelegtes Projekt behält den kopierten Eigentümer „Max Mustermann“, bis man „Profil bearbeiten → Sichern“ nutzt.
+- Ein geplantes Gewerk ohne Angaben zeigt auf dem Gewerk-Screen nur seinen Titel (wie vorher für geplante Gewerke der Demo).
+- Die Prüf-Screens der Gewerke (Messwerte, Räume) sind weiter Prototyp-Inhalt. Sie sind in einem echten Projekt erst über eine Abnahmezeile erreichbar, und die gibt es dort noch nicht.
+
+### Verifikation
+
+| Lauf | Ergebnis |
+|---|---|
+| Unit-Tests (`BaupilotTests`, iPhone 15) | 939 Tests, 68 Fehler – genau die bekannten 68 `ScreenSnapshotTests` (Baseline, unverändert), sonst keine. |
+| UI-Tests (`BaupilotUITests`) | 134 Tests, 0 Fehler. |
+| Neuer Test | `ProjectsTests/testANewProjectShowsNoDemoData`: neues Projekt zeigt nur eigene Daten und Leerzustände; zurück auf „Musterweg 12“ ist die Demo unverändert. |

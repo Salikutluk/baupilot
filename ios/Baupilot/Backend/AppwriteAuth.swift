@@ -67,6 +67,14 @@ final class AppwriteAuth: AuthGateway {
         return await finishLogin(userId: userId)
     }
 
+    func account() async -> AccountInfo? {
+        guard let data = try? await request("GET", "/account"), case let .object(members)? = try? WireJSON(data: data),
+              case let .string(email)? = members["email"] else { return nil }
+        var name = ""
+        if case let .string(text)? = members["name"] { name = text }
+        return AccountInfo(name: name, email: email)
+    }
+
     func logInWithApple(presenter: OAuthPresenter) async throws -> AuthUser {
         guard let projectId else { throw AuthError.notConfigured }
         // A provider switched off on the server answers the browser with a JSON error page; ask first and say so.

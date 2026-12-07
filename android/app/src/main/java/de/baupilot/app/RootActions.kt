@@ -913,7 +913,9 @@ class RootActions(
         val work = inBackground(PROJECT) {
             try {
                 services.projects.create(projectId, project.name.trim())
-                services.repository.createProject(projectId, project, services.auth.cachedUserId, ProjectRole.Bauherr.id)
+                services.repository.createProject(
+                    projectId, project, services.auth.cachedUserId, ProjectRole.Bauherr.id, services.auth.account(),
+                )
                 services.sync.requestSync()
                 null
             } catch (e: CancellationException) {
