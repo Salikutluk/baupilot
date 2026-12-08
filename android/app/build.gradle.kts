@@ -105,6 +105,15 @@ tasks.withType<Test> {
     systemProperty("baupilot.recordGoldens", record)
     inputs.property("baupilot.recordGoldens", record)
     if (record == "true") outputs.upToDateWhen { false }
+    // Robolectric downloads its 213 MB android-all-instrumented jar on first use. CI sets these so the jar
+    // comes from a Maven Central mirror into a folder that outlives the runner pod (see ci.yml); without
+    // them (local builds) Robolectric keeps its defaults: repo1.maven.org into ~/.m2/repository.
+    providers.environmentVariable("ROBOLECTRIC_MAVEN_REPO_LOCAL").orNull?.let {
+        systemProperty("maven.repo.local", it)
+    }
+    providers.environmentVariable("ROBOLECTRIC_REPO_URL").orNull?.let {
+        systemProperty("robolectric.dependency.repo.url", it)
+    }
 }
 
 tasks.withType<Test>().matching { it.name.endsWith("UnitTest") }.configureEach {
