@@ -132,10 +132,23 @@ jobs:
           # ("Failed to find package 'tools'"). AGP downloads anything else it needs.
           packages: platform-tools platforms;android-36
       - uses: gradle/actions/setup-gradle@v4
+      - name: Robolectric jar cache on the k3s node
+        # Maven Central answers repeated downloads of Robolectric's 213 MB runtime jar from this network
+        # with HTTP 429, and every runner pod starts empty, so up to 237 tests per run failed with "Failed to
+        # fetch maven artifact org.robolectric:android-all-instrumented". The jar now lives on the node
+        # (hostPath, survives pods) and is fetched from Google's mirror of Maven Central at most once.
+        run: sudo install -d -o "$(id -u)" /ci-artifacts/.cache/robolectric-m2
       - name: Unit and snapshot tests
         # ANDROID_HOME comes from setup-android above; no local.properties.
         # compileReleaseKotlin proves the release variant compiles without the debug-only gallery.
-        run: cd android && ./gradlew --continue :app:testDebugUnitTest :app:compileReleaseKotlin
+        # The init script sends Gradle's Maven Central requests to the same mirror (429s hit those too).
+        # ROBOLECTRIC_*: read in android/app/build.gradle.kts and passed on to the test JVMs.
+        env:
+          ROBOLECTRIC_MAVEN_REPO_LOCAL: /ci-artifacts/.cache/robolectric-m2
+          ROBOLECTRIC_REPO_URL: https://maven-central.storage-download.googleapis.com/maven2
+        run: |
+          cd android && ./gradlew --continue --init-script ../.github/gradle/central-mirror.init.gradle.kts \
+            :app:testDebugUnitTest :app:compileReleaseKotlin
       - name: Diff report
         if: always()
         # continue-on-error: see the iOS job; the Gradle test step is the gate.
@@ -152,9 +165,9 @@ jobs:
       - name: Store artifacts on the k3s node
         if: always()
         # /ci-artifacts = hostPath /var/lib/ci-artifacts-baupilot on the node (infra/arc-runners-baupilot.yaml).
-        # Runs older than 14 days are removed here.
+        # Runs older than 14 days are removed here; .cache (the Robolectric jar) is kept.
         run: |
-          sudo find /ci-artifacts -mindepth 1 -maxdepth 1 -mtime +14 -exec rm -rf {} +
+          sudo find /ci-artifacts -mindepth 1 -maxdepth 1 ! -name .cache -mtime +14 -exec rm -rf {} +
           dest="/ci-artifacts/$GITHUB_RUN_ID/android"
           sudo install -d -o "$(id -u)" "$dest"
           for p in reports/android build/snapshots/android reports/android-gallery build/snapshots/android-gallery android/app/build/paparazzi/failures android/app/build/reports/tests; do
