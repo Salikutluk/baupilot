@@ -121,10 +121,13 @@ public struct ScheduleChart: View {
             VStack(spacing: 0) {
                 ForEach(layout.rows, id: \.tradeId) { rowView($0) }
             }
-            Rectangle()
-                .fill(Tokens.text.color)
-                .frame(width: Metrics.todayWidth)
-                .padding(.leading, layout.todayDrawX)
+            // M10 A-P8: a project that has not started (or is over) draws no today line.
+            if layout.showsToday {
+                Rectangle()
+                    .fill(Tokens.text.color)
+                    .frame(width: Metrics.todayWidth)
+                    .padding(.leading, layout.todayDrawX)
+            }
         }
         .frame(height: CGFloat(layout.rows.count) * ScheduleLayout.rowPitch, alignment: .topLeading)
     }
@@ -145,7 +148,7 @@ public struct ScheduleChart: View {
         VStack(spacing: 0) {
             monthHeader
             rows
-            todayRow
+            if layout.showsToday { todayRow }
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(accessibilityLabel)

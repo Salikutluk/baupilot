@@ -31,7 +31,8 @@ protocol ProjectStoring: Sendable {
     func preselect(_ projectId: String) async throws
     /// After the server created the project: the project record, the 11 standard trades as a plan and the user's
     /// member row, all queued; the new project becomes the active one.
-    func create(projectId: String, project: NewProject, userId: String?, role: String?) async throws
+    /// `owner`: the signed-in account (M10 A-P8); without one the active project's owner, then the fixture's.
+    func create(projectId: String, project: NewProject, userId: String?, role: String?, owner: AccountInfo?) async throws
     func setAppearance(_ value: String) async throws
     /// M10 N6: the defects of `projectId` resolved in the app, newest first (title, „Gewerk · zuständig“, resolvedAt).
     func resolvedDefects(projectId: String) async throws -> [(title: String, meta: String, resolvedAt: Date?)]
@@ -60,7 +61,7 @@ struct LocalProjects: ProjectStoring {
     func setActive(_ projectId: String) async throws { try await store.setActiveProject(projectId) }
     func preselect(_ projectId: String) async throws { try await store.setState(StateKey.activeProject, projectId) }
 
-    func create(projectId: String, project: NewProject, userId: String?, role: String?) async throws {
+    func create(projectId: String, project: NewProject, userId: String?, role: String?, owner: AccountInfo? = nil) async throws {
         guard case let .object(root)? = try? WireJSON(data: fixture), case let .array(trades)? = root["trades"],
               case let .object(fixtureProject)? = root["project"] else { throw RepositoryError.decoding("fixture") }
         let plan: [[String: WireJSON]] = trades.compactMap { trade -> [String: WireJSON]? in
@@ -73,6 +74,13 @@ struct LocalProjects: ProjectStoring {
         let stamp = await stamps.next()
         try await store.createProject(
             projectId: projectId, project: project, trades: plan, fallbackOwner: fixtureProject["owner"],
+            account: owner.map { account in
+                let name = account.name.isEmpty ? account.email : account.name
+                return .object([
+                    "name": .string(name), "initials": .string(SavedProfile.initials(name)), "email": .string(account.email),
+                    "role": .string(ProjectRole.bauherr.label),
+                ])
+            },
             member: userId.flatMap { user in role.map { (user, $0) } }, stamp: stamp)
     }
 
@@ -189,10 +197,10 @@ extension LocalStore {
 
     // swiftlint:disable:next function_parameter_count
     func createProject(
-        projectId: String, project: NewProject, trades: [[String: WireJSON]], fallbackOwner: WireJSON?,
+        projectId: String, project: NewProject, trades: [[String: WireJSON]], fallbackOwner: WireJSON?, account: WireJSON? = nil,
         member: (userId: String, role: String)?, stamp: FieldStamp
     ) throws {
-        let owner = try activeProjectId().flatMap { try record(table: .projects, id: $0)?.fields["owner"] } ?? fallbackOwner
+        let owner = try account ?? activeProjectId().flatMap { try record(table: .projects, id: $0)?.fields["owner"] } ?? fallbackOwner
         try write {
             var fields: [String: WireJSON] = [
                 "id": .string(projectId), "name": .string(project.name), "buildingType": .string(project.name),

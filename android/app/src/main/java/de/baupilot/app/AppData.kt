@@ -228,7 +228,8 @@ data class DocumentsModel(
     val filtersLabel: String,
     val filters: List<DocumentFilter>,
     val initialFilter: Int,
-    val banner: DocumentBanner,
+    /** `null` for a real project (M10 A-P8): the prototype's invoice hint belongs to the demo. */
+    val banner: DocumentBanner?,
     val recentLabel: String,
     val byTradeLabel: String,
     val rows: List<DocumentRow>,
@@ -373,6 +374,8 @@ data class AppData(
             val zeitplanText = repository.screenText("Zeitplan", ZeitplanScreenText.serializer())
             val profilText = repository.screenText("Profil", ProfilScreenText.serializer())
 
+            // M10 A-P8: a real project shows its own record and counts instead of the prototype's texts.
+            val real = if (repository.isDemoProject()) null else RealProject(project)
             val phaseTitle = trades.firstOrNull { it.id == project.phase.tradeId }?.name
                 ?: throw RepositoryException.Decoding("project.phase.tradeId")
 
@@ -388,17 +391,18 @@ data class AppData(
                 social = loginText.social,
                 create = loginText.create,
             )
+            val homeDocuments = repository.documents()
             val unread = repository.notifications().sumOf { group -> group.items.count { it.unread } }
             val home = HomeModel(
-                projectLabel = homeText.projectLabel,
+                projectLabel = real?.projectLabel ?: homeText.projectLabel,
                 // W6: the bell follows the unread count; the fixture texts keep their wording.
                 notificationsAria = LiveStatus.withNumbers(homeText.notificationsAria, unread),
                 badge = if (unread == 0) null else LiveStatus.withNumbers(homeText.badge, unread),
-                phaseLabel = homeText.phaseLabel,
+                phaseLabel = real?.phaseLabel ?: homeText.phaseLabel,
                 phaseTitle = phaseTitle,
                 progress = project.phase.progressPercent / 100f,
-                moveInLabel = homeText.moveInLabel,
-                trades = homeText.trades.map { row ->
+                moveInLabel = real?.moveInLabel ?: homeText.moveInLabel,
+                trades = if (real != null) emptyList() else homeText.trades.map { row ->
                     HomeTradeRow(
                         initial = row.initial,
                         name = row.name,
@@ -412,17 +416,17 @@ data class AppData(
                 docs = homeText.docs.mapIndexed { index, doc ->
                     HomeDocTile(
                         doc.label,
-                        doc.count,
+                        real?.let { homeDocuments.categories.firstOrNull { it.label == doc.label }?.count } ?: doc.count,
                         DOC_ICONS.getOrNull(index) ?: throw RepositoryException.Decoding("screens.Home.android.docs"),
                     )
                 },
                 tabs = homeText.tabs,
             )
             val scheduleModel = ScheduleModel(
-                moveInLabel = zeitplanText.moveInLabel,
-                ariaLabel = zeitplanText.ariaLabel,
+                moveInLabel = real?.moveInLabel ?: zeitplanText.moveInLabel,
+                ariaLabel = if (real != null) ScreenCopy.RealProject.SCHEDULE_ARIA else zeitplanText.ariaLabel,
                 asks = schedule.asks.map { ask -> ScheduleAskRow(ask.name, ask.sub, RouteParser.route(ask.target, "schedule.asks.target")) },
-                layout = ScheduleLayout.make(trades, schedule, CHART_WIDTH),
+                layout = ScheduleLayout.make(trades, real?.schedule(schedule, repository.now()) ?: schedule, CHART_WIDTH),
                 tabs = zeitplanText.tabs,
             )
             val preferences = repository.preferences()
@@ -442,7 +446,8 @@ data class AppData(
                             val key = if (row.isToggle) Preferences.KEYS.getOrNull(toggleIndex++) else null
                             // M10 A-P3: the Design row names the chosen appearance (the fixture's text for „system“).
                             val sub = if (row.label == ScreenCopy.Profil.DESIGN) ScreenCopy.Profil.appearanceLabel(appearance) ?: row.sub else row.sub
-                            ProfileRow(row.label, sub, row.isToggle, key?.let { preferences[it] } ?: row.checked, key)
+                            val (label, value) = real?.profileRow(group.title, row.label, sub) ?: (row.label to sub)
+                            ProfileRow(label, value, row.isToggle, key?.let { preferences[it] } ?: row.checked, key)
                         },
                         group.link,
                     )
@@ -547,17 +552,20 @@ data class AppData(
                 throw RepositoryException.Decoding(filterField)
             }
             val documents = DocumentsModel(
-                countBadge = dokumenteText.countBadge,
+                countBadge = if (real != null) documentItems.counts.all.toString() else dokumenteText.countBadge,
                 addLabel = ScreenCopy.Dokumente.UPLOAD,
                 uploadLabel = ScreenCopy.Dokumente.UPLOAD,
                 searchLabel = dokumenteText.searchLabel,
                 filtersLabel = ScreenCopy.Dokumente.FILTERS,
                 filters = dokumenteText.filters.mapIndexed { index, chip ->
-                    DocumentFilter(chip.text, if (index == 0) null else DocumentKind.of(categories[index - 1].kind, filterField))
+                    // M10 A-P8: a real project's chips carry its own counts („Alle 0“).
+                    val text = if (real == null) chip.text else chip.text.substringBeforeLast(' ') + " " +
+                        (if (index == 0) documentItems.counts.all.toString() else categories[index - 1].count)
+                    DocumentFilter(text, if (index == 0) null else DocumentKind.of(categories[index - 1].kind, filterField))
                 },
                 initialFilter = dokumenteText.filters.indexOfFirst { it.selected }.takeIf { it >= 0 }
                     ?: throw RepositoryException.Decoding(filterField),
-                banner = DocumentBanner(
+                banner = if (real != null) null else DocumentBanner(
                     dokumenteText.banner.title, dokumenteText.banner.sub, dokumenteText.banner.amount, dokumenteText.banner.documentId,
                 ),
                 recentLabel = dokumenteText.recentLabel,
@@ -902,7 +910,8 @@ data class AppData(
                 }
             }
 
-            val tradeProtocols = protocols.mapValues { (tradeId, dto) ->
+            // M10 A-P8: a real project without an overview row of the trade has no protocol to open.
+            val tradeProtocols = protocols.filterKeys { it in statusByTrade }.mapValues { (tradeId, dto) ->
                 val model = buildProtocol(tradeId, dto, statusByTrade[tradeId], defectLabel)
                 model.groups.flatMap { it.rows }.forEach { row ->
                     resolve((row.target as? NavigationTarget.Push)?.route, "${tradePath(tradeId)}.groups.rows.route")
@@ -1731,3 +1740,58 @@ internal fun initialsOf(name: String): String =
     name.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }.let { words ->
         (words.take(1) + words.drop(1).takeLast(1)).joinToString("") { it.take(1).uppercase() }
     }
+
+/**
+ * M10 A-P8: the texts of a real (created or synced) project, built from its record instead of the prototype's
+ * „Musterweg 12“ texts; the wording follows the prototype.
+ */
+internal class RealProject(private val project: de.baupilot.data.Project) {
+    val projectLabel: String get() = listOf(project.buildingType, project.address).filter { it.isNotEmpty() }.joinToString(" · ")
+    val phaseLabel: String get() = "${project.phase.current} / ${project.phase.total}"
+    val moveInLabel: String get() = if (project.moveIn.isEmpty()) "" else "Einzug geplant ${project.moveIn}"
+
+    /**
+     * Zeitplan: the axis starts at the project's Baubeginn („Mai 2027“, „05.2027“) and today is counted from it; a
+     * Baubeginn that does not parse gives no axis labels and no today line. No asks.
+     */
+    fun schedule(base: de.baupilot.data.Schedule, now: java.time.LocalDate): de.baupilot.data.Schedule {
+        val start = month(project.constructionStart)
+            ?: return base.copy(originLabel = project.constructionStart, todayMonth = -1.0, axis = emptyList(), asks = emptyList())
+        val elapsed = (now.year * 12 + now.monthValue - 1 - start) + (now.dayOfMonth - 1).toDouble() / now.lengthOfMonth()
+        val axis = base.axis.map { tick ->
+            val index = start + tick.month
+            val name = MONTH_NAMES[index % 12]
+            de.baupilot.data.AxisTick(tick.month, if (tick.month % 12 == 0) "$name ${"%02d".format((index / 12) % 100)}" else name)
+        }
+        return base.copy(originLabel = project.constructionStart, todayMonth = elapsed, axis = axis, asks = emptyList())
+    }
+
+    companion object {
+        val MONTH_NAMES = listOf("Jan", "Feb", "Mär", "Apr", "Mai", "Jun", "Jul", "Aug", "Sep", "Okt", "Nov", "Dez")
+        private val KEYS = listOf("jan", "feb", "mar", "apr", "mai", "jun", "jul", "aug", "sep", "okt", "nov", "dez")
+
+        /** „März 2026“, „Mär 2026“, „3.2026“, „03/2026“ → months since year 0 (year·12 + month−1); anything else `null`. */
+        fun month(text: String): Int? {
+            val parts = text.lowercase().split(' ', '.', '/', '-').filter { it.isNotEmpty() }
+            if (parts.size != 2) return null
+            val year = parts[1].toIntOrNull()?.takeIf { it >= 1900 } ?: return null
+            val number = parts[0].toIntOrNull()
+            val month = if (number != null) {
+                number.takeIf { it in 1..12 }
+            } else {
+                val word = parts[0].replace("ä", "a").replace("ae", "a")
+                KEYS.indexOfFirst { word.startsWith(it) }.takeIf { it >= 0 }?.plus(1)
+            }
+            return month?.let { year * 12 + it - 1 }
+        }
+    }
+
+    /** Profil → Bauvorhaben: the project row names the project and its start, „Beteiligte“ names nobody yet. */
+    fun profileRow(group: String, label: String, sub: String?): Pair<String, String?>? {
+        if (group != ScreenCopy.RealProject.PROFILE_GROUP) return null
+        return when (label) {
+            ScreenCopy.RealProject.PARTICIPANTS -> label to ""
+            else -> projectLabel to (if (project.constructionStart.isEmpty()) "" else "Baubeginn ${project.constructionStart}")
+        }
+    }
+}

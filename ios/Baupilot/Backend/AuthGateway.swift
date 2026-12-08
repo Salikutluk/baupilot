@@ -64,6 +64,8 @@ protocol AuthGateway: Sendable {
     func updatePassword(_ password: String, old: String) async throws
     /// „Konto erstellen“: creates the account, then signs in like `logIn`.
     func register(email: String, password: String, name: String) async throws -> AuthUser
+    /// M10 A-P8: the signed-in account's name and e-mail (`GET /account`); `nil` offline or signed out.
+    func account() async -> AccountInfo?
 }
 
 extension AuthGateway {
@@ -73,6 +75,13 @@ extension AuthGateway {
     func updatePrefs(_ prefs: [String: Bool]) async throws {}
     func createRecovery(email: String, url: URL) async throws { throw AuthError.notConfigured }
     func register(email: String, password: String, name: String) async throws -> AuthUser { throw AuthError.notConfigured }
+    func account() async -> AccountInfo? { nil }
+}
+
+/// M10 A-P8: name and e-mail of the signed-in account; a created project's owner.
+struct AccountInfo: Equatable, Sendable {
+    let name: String
+    let email: String
 }
 
 /// Where the cached user and role are kept: the `cachedUser` and `cachedRole` keys of the state entity (`StateKey`).

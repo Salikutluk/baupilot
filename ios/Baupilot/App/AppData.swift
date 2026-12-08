@@ -235,7 +235,8 @@ struct DocumentsModel: Sendable {
     let filtersLabel: String
     let filters: [Filter]
     let initialFilter: Int
-    let banner: Banner
+    /// `nil` for a real project (M10 A-P8): the prototype's invoice hint belongs to the demo.
+    let banner: Banner?
     let recentLabel: String
     let byTradeLabel: String
     var rows: [Row]
@@ -400,6 +401,8 @@ struct AppData: Sendable {
         let saved = await repo.savedProfile()
         let appearance = await repo.appearance()
         let avatar = await repo.avatar()
+        // M10 A-P8: a real project shows its own record and counts instead of the prototype's texts.
+        let real = await repo.isDemoProject() ? nil : RealProject(project: project, documents: documents)
         let toggleIndex = Counter()
         let unread = notificationGroups.reduce(0) { $0 + $1.items.filter(\.unread).count }
 
@@ -482,16 +485,16 @@ struct AppData: Sendable {
                 forgot: loginText.forgot, submit: loginText.submit, social: loginText.social,
                 newHere: loginText.newHere, create: loginText.create),
             home: HomeModel(
-                projectLabel: homeText.projectLabel,
+                projectLabel: real?.projectLabel ?? homeText.projectLabel,
                 // M9 W6: the bell follows the unread notifications; the fixture text keeps its wording.
                 notificationsAria: LiveStatus.withNumbers(homeText.notificationsAria, unread),
                 hasUnreadNotifications: unread > 0,
-                phaseLabel: homeText.phaseLabel,
+                phaseLabel: real?.phaseLabel ?? homeText.phaseLabel,
                 phaseTitle: phaseTitle,
                 progress: Double(project.phase.progressPercent) / 100,
-                constructionLabel: homeText.constructionLabel,
-                moveInLabel: homeText.moveInLabel,
-                trades: homeText.trades.map { trade in
+                constructionLabel: real?.constructionLabel ?? homeText.constructionLabel,
+                moveInLabel: real?.moveInLabel ?? homeText.moveInLabel,
+                trades: real != nil ? [] : homeText.trades.map { trade in
                     HomeModel.TradeRow(
                         tradeId: trade.tradeId, name: trade.name, kw: trade.kw, when: trade.when,
                         statusLabel: trade.statusLabel,
@@ -499,19 +502,20 @@ struct AppData: Sendable {
                 },
                 docs: homeText.docs.enumerated().map { index, doc in
                     HomeModel.DocTile(
-                        label: doc.label, count: doc.count,
+                        label: doc.label, count: real?.count(of: doc.label) ?? doc.count,
                         icon: index < ScreenCopy.Home.docIcons.count ? ScreenCopy.Home.docIcons[index] : .document)
                 },
                 tabs: try tabItems(homeText.tabs, in: "Home")),
             schedule: ScheduleModel(
-                moveInLabel: zeitplanText.moveInLabel,
-                ariaLabel: zeitplanText.ariaLabel,
+                moveInLabel: real?.moveInLabel ?? zeitplanText.moveInLabel,
+                ariaLabel: real != nil ? ScreenCopy.RealProject.scheduleAria : zeitplanText.ariaLabel,
                 asks: try schedule.asks.map { ask in
                     ScheduleModel.AskRow(
                         name: ask.name, sub: ask.sub,
                         target: try RouteParser.route(ask.target, field: "schedule.asks.target"))
                 },
-                layout: ScheduleLayout.make(trades: trades, schedule: schedule, chartWidth: chartWidth),
+                layout: ScheduleLayout.make(
+                    trades: trades, schedule: real?.schedule(schedule, now: now) ?? schedule, chartWidth: chartWidth),
                 tabs: try tabItems(zeitplanText.tabs, in: "Zeitplan")),
             profile: ProfileModel(
                 initials: saved.map { SavedProfile.initials($0.name) } ?? project.owner.initials,
@@ -526,7 +530,7 @@ struct AppData: Sendable {
                             let chosen = $0.label == ScreenCopy.Profil.appearance
                                 ? ScreenCopy.Profil.appearances.first { $0.1 == appearance && appearance != "system" }?.0 : nil
                             return ProfileModel.Row(
-                                label: $0.label, value: chosen ?? $0.value, isLink: $0.isLink,
+                                label: $0.label, value: chosen ?? real?.profileValue(group.title, $0.label) ?? $0.value, isLink: $0.isLink,
                                 isToggle: $0.isToggle, checked: key.flatMap { preferences[$0] } ?? $0.checked, prefKey: key)
                         },
                         link: group.link)
@@ -543,7 +547,7 @@ struct AppData: Sendable {
             comparisons: try compareModels(comparisonsByTrade, offers: offers, links: links),
             documents: withFirms(
                 try documentsModel(
-                    documents, text: dokumenteText, links: links,
+                    documents, text: dokumenteText, links: links, real: real,
                     title: try tabItems(dokumenteText.tabs, in: "Dokumente").first { $0.tab == .documents }?.label),
                 items: documents.items, offers: offers),
             viewers: try viewerModels(documents.items, comparisonTradeIds: Set(comparisonsByTrade.keys)),
@@ -876,7 +880,8 @@ struct AppData: Sendable {
 
         let routes = Set(result.checkTitles.keys).union(result.steps.keys)
         for tradeId in ScreenCopy.ProtocolCopy.protocolTrades {
-            if let dto = protocolDtos[tradeId] {
+            // M10 A-P8: a real project without an overview row of the trade has no protocol to open.
+            if let dto = protocolDtos[tradeId], overview.rows.contains(where: { $0.tradeId == tradeId }) {
                 result.protocols[tradeId] = try protocolModel(
                     dto, tradeId: tradeId, overview: overview, routes: routes)
             }
@@ -1672,7 +1677,8 @@ struct AppData: Sendable {
     }
 
     private nonisolated static func documentsModel(
-        _ documents: Documents, text: DokumenteScreenText, links: [String: AppRoute], title: String?
+        _ documents: Documents, text: DokumenteScreenText, links: [String: AppRoute], real: RealProject? = nil,
+        title: String?
     ) throws -> DocumentsModel {
         let filterPath = "screens.Dokumente.ios.filters"
         guard text.filters.count == documents.categories.count + 1 else { throw RepositoryError.decoding(filterPath) }
@@ -1688,7 +1694,7 @@ struct AppData: Sendable {
         }
         guard let title else { throw RepositoryError.decoding("screens.Dokumente.ios.tabs.route") }
         return DocumentsModel(
-            kicker: text.headerLabel,
+            kicker: real?.documentsKicker ?? text.headerLabel,
             title: title,
             countBadge: String(documents.counts.all),
             addLabel: ScreenCopy.Dokumente.addLabel,
@@ -1697,7 +1703,7 @@ struct AppData: Sendable {
             filtersLabel: ScreenCopy.Dokumente.filtersLabel,
             filters: filters,
             initialFilter: text.filters.firstIndex { $0.selected } ?? 0,
-            banner: DocumentsModel.Banner(
+            banner: real != nil ? nil : DocumentsModel.Banner(
                 title: text.banner.title, sub: text.banner.sub, amount: text.banner.amount, documentId: text.banner.documentId),
             recentLabel: text.recentLabel,
             byTradeLabel: text.byTradeLabel,
@@ -1784,4 +1790,69 @@ private final class Counter: @unchecked Sendable {
 
 extension Array {
     subscript(safe index: Int) -> Element? { indices.contains(index) ? self[index] : nil }
+}
+
+/// M10 A-P8: the texts of a real (created or synced) project, built from its record and documents instead of the
+/// prototype's „Musterweg 12“ texts; the wording follows the prototype.
+nonisolated struct RealProject: Sendable {
+    let project: Project
+    let documents: Documents
+
+    var projectLabel: String {
+        [project.buildingType, project.address].filter { !$0.isEmpty }.joined(separator: ScreenCopy.RealProject.separator)
+    }
+    var phaseLabel: String { "Phase \(project.phase.current) von \(project.phase.total)" }
+    var constructionLabel: String { project.constructionStart.isEmpty ? "" : "Baubeginn \(project.constructionStart)" }
+    var moveInLabel: String { project.moveIn.isEmpty ? "" : "Einzug geplant \(project.moveIn)" }
+    var documentsKicker: String { "\(documents.counts.all) Dokumente · \(documents.counts.trades) Gewerke" }
+
+    /// Zeitplan: the axis starts at the project's Baubeginn („Mai 2027“, „05.2027“) and today is counted from it; a
+    /// Baubeginn that does not parse gives no axis labels and no today line. No asks.
+    func schedule(_ base: Schedule, now: Date) -> Schedule {
+        guard let start = Self.month(project.constructionStart) else {
+            return Schedule(originLabel: project.constructionStart, spanMonths: base.spanMonths, todayMonth: -1, axis: [], asks: [])
+        }
+        var berlin = Calendar(identifier: .gregorian)
+        berlin.timeZone = TimeZone(identifier: "Europe/Berlin") ?? .current
+        let parts = berlin.dateComponents([.year, .month, .day], from: now)
+        let days = Double(berlin.range(of: .day, in: .month, for: now)?.count ?? 30)
+        let elapsed = Double((parts.year ?? 0) * 12 + (parts.month ?? 1) - 1 - start) + Double((parts.day ?? 1) - 1) / days
+        let axis = base.axis.map { label -> Schedule.AxisLabel in
+            let index = start + label.month
+            let name = Self.monthNames[index % 12]
+            return Schedule.AxisLabel(month: label.month, label: label.month % 12 == 0 ? "\(name) \(String(format: "%02d", (index / 12) % 100))" : name)
+        }
+        return Schedule(originLabel: project.constructionStart, spanMonths: base.spanMonths, todayMonth: elapsed, axis: axis, asks: [])
+    }
+
+    static let monthNames = ["Jan", "Feb", "Mär", "Apr", "Mai", "Jun", "Jul", "Aug", "Sep", "Okt", "Nov", "Dez"]
+
+    /// „März 2026“, „Mär 2026“, „3.2026“, „03/2026“ → months since year 0 (year·12 + month−1); anything else `nil`.
+    static func month(_ text: String) -> Int? {
+        let parts = text.lowercased().split(whereSeparator: { " ./-".contains($0) }).map(String.init)
+        guard parts.count == 2, let year = Int(parts[1]), year >= 1900 else { return nil }
+        let month: Int?
+        if let number = Int(parts[0]) {
+            month = (1...12).contains(number) ? number : nil
+        } else {
+            let word = parts[0].replacingOccurrences(of: "ä", with: "a").replacingOccurrences(of: "ae", with: "a")
+            month = ["jan", "feb", "mar", "apr", "mai", "jun", "jul", "aug", "sep", "okt", "nov", "dez"]
+                .firstIndex { word.hasPrefix($0) }.map { $0 + 1 }
+        }
+        return month.map { year * 12 + $0 - 1 }
+    }
+
+    /// The count of the document category labelled `label` („Angebote“ …).
+    func count(of label: String) -> String? { documents.categories.first { $0.label == label }?.count }
+
+    /// Profil → Bauvorhaben: Projekt, Baubeginn and Beteiligte follow the project; other rows keep their text.
+    func profileValue(_ group: String, _ label: String) -> String? {
+        guard group == ScreenCopy.RealProject.profileGroup else { return nil }
+        switch label {
+        case "Projekt": return project.address.isEmpty ? project.buildingType : project.address
+        case "Baubeginn": return project.constructionStart
+        case "Beteiligte": return ""
+        default: return nil
+        }
+    }
 }

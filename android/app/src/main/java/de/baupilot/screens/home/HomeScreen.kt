@@ -74,6 +74,16 @@ fun HomeScreen(model: HomeModel, onAction: (HomeAction) -> Unit) {
         PhaseCard(model)
         Column {
             SectionHeader(ScreenCopy.Home.NEXT_NEEDED, SectionHeaderStyle.Overview(SectionLink(ScreenCopy.Home.ALL, testTag = "ph.Home.alle")))
+            // M10 A-P8: a real project without asks shows one muted line.
+            if (model.trades.isEmpty()) {
+                BaupilotListItem(
+                    title = ScreenCopy.Home.NOTHING_NEEDED,
+                    titleColor = Tokens.muted,
+                    minHeight = ListItemHeight.H48,
+                    horizontalPadding = 0.dp,
+                    modifier = Modifier.testTag("home.nothingNeeded"),
+                )
+            }
             model.trades.forEach { trade ->
                 BaupilotListItem(
                     title = trade.name,

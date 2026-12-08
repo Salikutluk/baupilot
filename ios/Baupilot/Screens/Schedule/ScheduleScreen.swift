@@ -53,7 +53,8 @@ struct ScheduleScreen: View {
     var body: some View {
         ScreenScaffold(kind: .tabRoot, sectionSpacing: .regular) {
             header
-            askCard
+            // M10 A-P8: a real project without asks shows no ask card.
+            if !model.asks.isEmpty { askCard }
             legend
             ScheduleChart(
                 layout: model.layout, todayLabel: ScreenCopy.Zeitplan.today,

@@ -28,6 +28,8 @@ protocol BackendRepository: Sendable {
     func documentFiles() async -> Set<String>
     /// M10 „Foto ändern“: the profile photo on this device, if one was chosen.
     func avatar() async -> URL?
+    /// M10 A-P8: whether the screens show the fixture's demo project; a real project shows only its own data.
+    func isDemoProject() async -> Bool
 }
 
 extension BackendRepository {
@@ -38,6 +40,7 @@ extension BackendRepository {
     func appearance() async -> String { "system" }
     func documentFiles() async -> Set<String> { [] }
     func avatar() async -> URL? { nil }
+    func isDemoProject() async -> Bool { true }
 }
 
 /// M10 N4: what „Profil bearbeiten“ stores on the device (Android: `SavedProfile`).

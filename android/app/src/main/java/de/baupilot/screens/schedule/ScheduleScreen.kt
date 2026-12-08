@@ -54,7 +54,8 @@ fun ScheduleScreen(model: ScheduleModel, onAction: (ScheduleAction) -> Unit) {
         spacing = 12.dp,
         modifier = Modifier.testTag("screen.schedule"),
     ) {
-        BaupilotCard(
+        // M10 A-P8: a real project without asks shows no ask card.
+        if (model.asks.isNotEmpty()) BaupilotCard(
             container = Tokens.primaryContainer,
             modifier = Modifier.fillMaxWidth(),
             padding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),

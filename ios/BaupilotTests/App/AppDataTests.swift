@@ -297,7 +297,8 @@ final class AppDataTests: XCTestCase {
     }
 
     func testDocumentsBannerFromFixture() async throws {
-        let banner = try await loaded().documents.banner
+        let documents = try await loaded().documents
+        let banner = try XCTUnwrap(documents.banner)
         XCTAssertEqual(banner.title, "Rechnung prüfen & zahlen")
         XCTAssertEqual(banner.sub, "Fenster & Türen · fällig 22.12.")
         XCTAssertEqual(banner.amount, "18.400 €")
