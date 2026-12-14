@@ -69,6 +69,8 @@ final class M9DocumentsUITests: XCTestCase {
         launchProbe(screen: "Dokumente")
         tap("ph.Dokumente.add")
         expectProbeLine("import dc_[A-Za-z0-9_-]+ ")
+        // The form that files the document follows the import; saving it unchanged keeps the kind.
+        tap("document.details.save")
         let row = app.descendants(matching: .any)
             .matching(NSPredicate(format: "identifier BEGINSWITH 'documents.row.dc_'")).firstMatch
         XCTAssertTrue(row.waitForExistence(timeout: 10), "imported row")

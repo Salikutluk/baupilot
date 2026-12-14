@@ -23,7 +23,7 @@ struct SignOffScreen: View {
                     CountTile(value: stat.value, label: stat.label, tone: tone(stat.tone))
                 }
             }
-            Card(style: .row, padding: EdgeInsets()) {
+            if !model.defects.isEmpty { Card(style: .row, padding: EdgeInsets()) {
                 VStack(spacing: 0) {
                     ForEach(Array(model.defects.enumerated()), id: \.offset) { index, defect in
                         DotRow(
@@ -31,18 +31,20 @@ struct SignOffScreen: View {
                             trailing: defect.due, showsDivider: index > 0, divider: Tokens.border.abnSignatur)
                     }
                 }
-            }
+            } }
             Text(model.reservation)
                 .interText(13, .regular, lineHeight: .factor(1.4), lines: .block)
                 .foregroundStyle(Tokens.muted.color)
                 .padding(.top, -4)
                 .padding(.horizontal, 4)
             HStack(alignment: .top, spacing: 10) {
-                SignatureCard(
-                    style: .signed(
-                        name: model.craftsmanName, status: model.craftsmanStatus, statusColor: Tokens.oFg),
-                    caption: model.craftsmanLabel, divider: Tokens.border.abnSignatur,
-                    padAccessibilityLabel: model.signatureLabel, identifier: "sign.craftsman")
+                if model.craftsmanSample {
+                    SignatureCard(
+                        style: .signed(
+                            name: model.craftsmanName, status: model.craftsmanStatus, statusColor: Tokens.oFg),
+                        caption: model.craftsmanLabel, divider: Tokens.border.abnSignatur,
+                        padAccessibilityLabel: model.signatureLabel, identifier: "sign.craftsman")
+                }
                 SignatureCard(
                     style: .pending(
                         name: model.ownerName, status: model.ownerPending, placeholder: model.signHereLabel,

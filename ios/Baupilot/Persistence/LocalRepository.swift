@@ -96,6 +96,16 @@ final class LocalRepository: BackendRepository {
         return Set(rows.filter { !$0.deleted && LocalStore.string($0.fields["fileId"]) != nil }.map(\.id))
     }
 
+    func awardedFirms() async -> [String: String] {
+        guard let projectId = try? await store.activeProjectId(),
+              let rows = try? await store.records(projectId: projectId, table: .offers) else { return [:] }
+        return Dictionary(rows.compactMap { row in
+            guard !row.deleted, row.fields["state"] == .string("awarded"), let trade = LocalStore.string(row.fields["tradeId"]),
+                  let firm = LocalStore.string(row.fields["firm"]) else { return nil }
+            return (trade, firm)
+        }, uniquingKeysWith: { _, last in last })
+    }
+
     /// M9 F2: the step records of the active project with the photos each owns.
     func steps() async throws -> [LiveStep] {
         try await store.liveSteps()

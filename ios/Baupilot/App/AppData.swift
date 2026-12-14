@@ -350,6 +350,9 @@ struct AppData: Sendable {
     var documentDetails: [String: DocumentDetails] = [:]
     /// The trade ids by phase.
     var tradeOrder: [String] = []
+    /// Created project: the inspection per trade and the defect form per step; empty for the demo project.
+    var projectInspections: [String: ProjectInspectionModel] = [:]
+    var defectForms: [AppRoute: DefectFormModel] = [:]
 
     /// Fixed iOS content width of the schedule chart (not measured).
     private static let chartWidth: CGFloat = 350
@@ -453,17 +456,31 @@ struct AppData: Sendable {
             ) { fixture, _ in fixture }
         }
         guard let berlin = TimeZone(identifier: "Europe/Berlin") else { throw RepositoryError.fixtureMissing("Europe/Berlin") }
-        let inspectionsModel = LiveStatus.inspections(
+        let designInspections = LiveStatus.inspections(
             fixtureInspections, steps: steps, elements: elements, today: CalendarDay.from(now, timeZone: berlin),
             todayLabel: try statusLabel("today", in: overview.statusLabels))
         let form = try defectFormModel(formCheck, now: now, designNow: designNow)
         let signOff = try signOffModel(signatureCheck)
+        // Created project: its inspections come from the check lists and its own records.
+        let own = real == nil ? nil : ProjectInspections(
+            checklists: try ProjectChecklists.bundled(), project: project, trades: trades, firms: await repo.awardedFirms(), defects: defects,
+            steps: steps, overview: overview, okLabel: okLabel, defectLabel: try statusLabel("defect", in: overview.statusLabels),
+            openLabel: openLabel,
+            today: now.formatted(Date.VerbatimFormatStyle(
+                format: "\(day: .twoDigits).\(month: .twoDigits).\(year: .defaultDigits)", timeZone: berlin,
+                calendar: Calendar(identifier: .gregorian))))
+        var inspectionsModel = designInspections
+        if let own {
+            inspectionsModel.rows = try own.rows(
+                label: { try statusLabel($0, in: overview.statusLabels) }, text: { try iosText($0, "inspections.overview.rows.sub") })
+        }
         let early = try await earlyTrades(repo, overview: overview, steps: steps)
         let later = try await laterTrades(
             repo, overview: overview, earlyRoutes: Set(early.checkTitles.keys).union(early.steps.keys), steps: steps)
         let windowStepRoutes = Set(stepScreens.keys)
         stepScreens.merge(early.steps) { first, _ in first }
         stepScreens.merge(later.steps) { first, _ in first }
+        if let own { stepScreens = own.stepScreens() }
 
         let homeTabs = try tabItems(homeText.tabs, in: "Home")
         let routeTitles = RouteTitles(
@@ -473,11 +490,11 @@ struct AppData: Sendable {
                 documents.items.map { ($0.id, $0.title) }, uniquingKeysWith: { first, _ in first }),
             compareTitle: RouteTitles.compareTitle,
             notificationsTitle: ScreenCopy.notificationsTitle,
-            inspectionTitles: Dictionary(
+            inspectionTitles: own != nil ? tradeNames : Dictionary(
                 overview.rows.map { ($0.tradeId, $0.name) }, uniquingKeysWith: { first, _ in first }),
             stepTitles: stepScreens.mapValues(\.title),
             newDefectTitle: ScreenCopy.AbnMangel.title,
-            signOffTitles: [signOff.inspectionId: signOff.title],
+            signOffTitles: own?.signOffs().mapValues(\.title) ?? [signOff.inspectionId: signOff.title],
             checkTitles: early.checkTitles.merging(later.checkTitles) { first, _ in first },
             inspectionBackLabels: Dictionary(
                 uniqueKeysWithValues: ScreenCopy.TradeOverview.backLabels.map {
@@ -567,7 +584,7 @@ struct AppData: Sendable {
                 openLabel: openLabel, stepRoutes: windowStepRoutes)],
             inspectionSteps: stepScreens,
             defectForm: form,
-            signOffs: [signOff.inspectionId: signOff],
+            signOffs: own?.signOffs() ?? [signOff.inspectionId: signOff],
             tradeProtocols: early.protocols,
             electricalOverviews: early.electrical.mapValues {
                 LiveStatus.electrical($0, steps: steps, tone: ScreenCopy.ElUebersicht.tone(statusLabel:))
@@ -587,6 +604,8 @@ struct AppData: Sendable {
             tileChecks: LiveValues.apply(later.tile, steps, LiveValues.tiles),
             paintChecks: LiveValues.apply(later.paint, steps, LiveValues.paint))
         data.appearance = appearance
+        data.projectInspections = own?.models() ?? [:]
+        data.defectForms = own?.defectForms(form) ?? [:]
         data.documentDetails = Dictionary(documents.items.map { item in
             let offer = offers.first { $0.documentId == item.id }
             let price = offer?.price ?? item.amount ?? ""

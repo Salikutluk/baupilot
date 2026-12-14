@@ -87,6 +87,8 @@ struct SignOffWrite: Sendable {
     /// The relative path of the protocol PDF.
     let path: String
     let stamp: FieldStamp
+    /// Created project: the inspection record to write when the trade has none yet.
+    var newInspection: [String: WireJSON] = [:]
 }
 
 struct DiscardedPhoto: Sendable, Equatable {
@@ -275,7 +277,16 @@ extension LocalStore {
         try write {
             let projectId = sign.projectId
             try requireProjectInTransaction(projectId)
-            guard let inspection = try recordEntity(table: .inspections, id: sign.inspectionId)?.syncRecord(),
+            // A created project's inspection has the id `<projectId>.<tradeId>` (like its trades) and starts with its sign-off.
+            let tradeRow = try tradeRecord(projectId: projectId, tradeId: sign.inspectionId)?.id
+            let created = tradeRow == "\(projectId).\(sign.inspectionId)" ? tradeRow : nil
+            let rowId = created ?? sign.inspectionId
+            if let created, try recordEntity(table: .inspections, id: created) == nil {
+                try putInTransaction(
+                    table: .inspections, id: created, projectId: projectId, changes: sign.newInspection, stamp: sign.stamp,
+                    sortKey: try nextSortKeyInTransaction(table: .inspections, projectId: projectId))
+            }
+            guard let inspection = try recordEntity(table: .inspections, id: rowId)?.syncRecord(),
                   !inspection.deleted, inspection.projectId == projectId
             else { throw CaptureError.unknownProject }
             if let signedId = Self.string(inspection.fields["protocolId"]), !signedId.isEmpty,
@@ -308,7 +319,7 @@ extension LocalStore {
                 sortKey: try nextSortKeyInTransaction(table: .protocols, projectId: projectId)
             )
             try putInTransaction(
-                table: .inspections, id: sign.inspectionId, projectId: projectId,
+                table: .inspections, id: rowId, projectId: projectId,
                 changes: ["signedAt": .string(sign.createdAt), "protocolId": .string(sign.protocolId)],
                 stamp: sign.stamp
             )
@@ -319,7 +330,7 @@ extension LocalStore {
             )
             try enqueueUpsertInTransaction(table: .signatures, rowId: sign.signatureId, projectId: projectId)
             try enqueueUpsertInTransaction(table: .protocols, rowId: sign.protocolId, projectId: projectId)
-            try enqueueUpsertInTransaction(table: .inspections, rowId: sign.inspectionId, projectId: projectId)
+            try enqueueUpsertInTransaction(table: .inspections, rowId: rowId, projectId: projectId)
             try bumpDataVersionInTransaction()
             try hook?()
             return sign.protocolId
@@ -496,7 +507,7 @@ extension LocalStore {
                 if let text = ios ?? android { return .object(["ios": .string(ios ?? text), "android": .string(android ?? text)]) }
             }
         }
-        let name = Self.string(try recordEntity(table: .trades, id: tradeId)?.syncRecord().fields["name"]) ?? tradeId
+        let name = Self.string(try tradeRecord(projectId: projectId, tradeId: tradeId)?.fields["name"]) ?? tradeId
         return .object(["ios": .string(name), "android": .string(name.uppercased(with: Locale(identifier: "de_DE")))])
     }
 
@@ -609,10 +620,10 @@ final class LocalCaptureRepository: CaptureRepository {
               let label = DueLabels.deadlineLabel(deadline)
         else { throw CaptureError.io("deadline") }
         let write = DefectWrite(
-            projectId: projectId, id: draftId, tradeId: tradeId, title: form.title, description: values.description,
+            projectId: projectId, id: draftId, tradeId: tradeId, title: values.title ?? form.title, description: values.description,
             severity: form.severities[values.severity], deadline: deadline, deadlineLabel: label,
             dueLabel: DueLabels.dueLabel(days: days), urgency: DueLabels.urgency(days: days),
-            notify: values.notify, responsible: form.responsible, elementId: stepKey.flatMap(Self.elementId),
+            notify: values.notify, responsible: values.responsible ?? form.responsible, elementId: stepKey.flatMap(Self.elementId),
             stepKey: stepKey, stamp: await stamps.next(),
             photoPath: { [files] fileId in
                 try Self.relative(try files.url(projectId: projectId, kind: .photos, id: fileId), to: files.root)
@@ -678,7 +689,15 @@ final class LocalCaptureRepository: CaptureRepository {
                         ),
                         protocolId: doc.protocolId, fileSha256: exported.fileSha256,
                         contentSha256: exported.contentSha256, contentJson: exported.contentJson,
-                        createdAt: doc.createdAt, path: try Self.relative(exported.fileURL, to: files.root), stamp: stamp
+                        createdAt: doc.createdAt, path: try Self.relative(exported.fileURL, to: files.root), stamp: stamp,
+                        newInspection: [
+                            "tradeId": .string(doc.tradeId), "name": .string(doc.tradeName),
+                            "sub": .string(
+                                "abgenommen \(doc.createdLocal.prefix(10))"
+                                    + (doc.defects.isEmpty ? "" : " · \(LiveStatus.defectLabel(doc.defects.count)) offen")),
+                            "status": .string(doc.defects.isEmpty ? "accepted" : "reserved"),
+                            "route": .string("inspection/\(doc.tradeId)"),
+                        ]
                     ),
                     hook: beforeCommit
                 )

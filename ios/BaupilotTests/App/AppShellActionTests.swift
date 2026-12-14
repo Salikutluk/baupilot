@@ -28,7 +28,7 @@ private final class RecordingActions: AppActions {
     }
     func capturePhoto(route: AppRoute, part: String?) async { calls.append("photo \(part ?? "-")") }
     func navigationChanged(_ navigation: AppNavigation) {}
-    func captureDraftPhoto() async {}
+    func captureDraftPhoto() async -> Bool { false }
     func saveDefect(tradeId: String, stepRoute: AppRoute?, values: DefectFormValues) async -> Bool {
         calls.append("saveDefect \(tradeId)")
         savedStepRoute = .some(stepRoute)

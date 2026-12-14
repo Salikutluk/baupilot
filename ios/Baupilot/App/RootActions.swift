@@ -234,16 +234,19 @@ final class RootActions: AppActions {
         }
     }
 
-    func captureDraftPhoto() async {
-        guard let draftId = tracker.draftId, begin("draftPhoto") else { return }
+    @discardableResult
+    func captureDraftPhoto() async -> Bool {
+        guard let draftId = tracker.draftId, begin("draftPhoto") else { return false }
         defer { finish("draftPhoto") }
-        guard let jpeg = await takePhoto() else { return }
+        guard let jpeg = await takePhoto() else { return false }
         do {
             let projectId = try await project().id
             _ = try await capture.addDraftPhoto(projectId: projectId, draftId: draftId, jpeg: jpeg)
             haptics.success()
+            return true
         } catch {
             fail("captureDraftPhoto", error)
+            return false
         }
     }
 

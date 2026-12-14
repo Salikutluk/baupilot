@@ -1,0 +1,50 @@
+import SwiftUI
+
+/// The inspection of a trade in a created project: its checks and the sign-off (list style of `FlUebersichtScreen`).
+struct ProjectInspectionScreen: View {
+    let model: ProjectInspectionModel
+    let backLabel: String
+    let onBack: () -> Void
+    let onAction: (ProtocolAction) -> Void
+
+    var body: some View {
+        ScreenScaffold(kind: .protocol, sectionSpacing: .regular) {
+            BackBar(label: backLabel, action: onBack)
+            DetailTitle(model.title, subtitle: model.subtitle, style: .size30)
+            VStack(alignment: .leading, spacing: 8) {
+                SectionHeader("Prüfungen", style: .caps(inset: 4, link: nil))
+                Card(style: .row, padding: EdgeInsets()) {
+                    VStack(spacing: 0) {
+                        ForEach(Array(model.rows.enumerated()), id: \.element.id) { index, row in
+                            ListRow(
+                                title: row.name, subtitle: row.sub, leading: .none,
+                                trailing: .badge(StatusBadge(row.statusLabel, tone: tone(row.status))),
+                                density: .minHeight(56), showsDivider: index > 0, subtitleLines: .greedy, textGap: 1,
+                                action: { onAction(.open(.push(row.target))) }
+                            )
+                            .accessibilityIdentifier("project.inspection.\(row.id)")
+                        }
+                    }
+                }
+            }
+            if model.signed {
+                PrimaryButton("Protokoll ansehen", action: { onAction(.pdf(tradeId: model.tradeId)) })
+                    .accessibilityIdentifier("project.inspection.protocol")
+            } else if model.canSign {
+                PrimaryButton("Abnahme abschließen", action: { onAction(.open(.push(.signOff(inspectionId: model.tradeId)))) })
+                    .accessibilityIdentifier("project.inspection.sign")
+            }
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("screen.inspection.\(model.tradeId)")
+    }
+
+    private func tone(_ status: ElementStatus) -> StatusBadge.Tone {
+        switch status {
+        case .defect: .error()
+        case .now: .accent
+        case .ok: .ok
+        case .open: .neutral()
+        }
+    }
+}

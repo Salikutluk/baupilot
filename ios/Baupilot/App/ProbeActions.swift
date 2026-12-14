@@ -109,6 +109,10 @@ final class ProbeCaptureTap: CaptureRepository, @unchecked Sendable {
         try await inner.updateDocument(projectId: projectId, documentId: documentId, tradeId: tradeId, kind: kind)
         note("change:\(documentId) \(tradeId ?? "-") \(kind ?? "-")")
     }
+
+    func saveDocumentDetails(projectId: String, documentId: String, details: DocumentDetails, withOffer: Bool) async throws {
+        try await inner.saveDocumentDetails(projectId: projectId, documentId: documentId, details: details, withOffer: withOffer)
+    }
 }
 
 /// The camera of the probe mode: a tiny JPEG at once, nothing is presented.
@@ -199,9 +203,9 @@ final class ProbeActions: AppActions {
         inner.navigationChanged(navigation)
     }
 
-    func captureDraftPhoto() async {
+    func captureDraftPhoto() async -> Bool {
         let mark = tap.eventCount
-        await inner.captureDraftPhoto()
+        return await inner.captureDraftPhoto()
         append("draftPhoto \(Self.id(of: "draftPhoto", in: tap.events(since: mark)) ?? "none")")
     }
 

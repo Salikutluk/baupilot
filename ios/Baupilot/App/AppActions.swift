@@ -13,7 +13,9 @@ protocol AppActions: Sendable {
     func capturePhoto(route: AppRoute, part: String?) async
     /// Feeds the `DefectDraftTracker`.
     func navigationChanged(_ navigation: AppNavigation)
-    func captureDraftPhoto() async
+    /// `true` when a photo was stored.
+    @discardableResult
+    func captureDraftPhoto() async -> Bool
     func saveDefect(tradeId: String, stepRoute: AppRoute?, values: DefectFormValues) async -> Bool
     func finishSignOff(inspectionId: String, strokes: SignatureStrokes) async -> Bool
     /// Returns the id of the new document; `nil` when nothing was imported.
@@ -151,7 +153,7 @@ struct NoAppActions: AppActions {
     func recordStep(route: AppRoute, part: String?, status: StepStatus?, values: [String: WireJSON]) async {}
     func capturePhoto(route: AppRoute, part: String?) async {}
     func navigationChanged(_ navigation: AppNavigation) {}
-    func captureDraftPhoto() async {}
+    func captureDraftPhoto() async -> Bool { false }
     func saveDefect(tradeId: String, stepRoute: AppRoute?, values: DefectFormValues) async -> Bool { true }
     func finishSignOff(inspectionId: String, strokes: SignatureStrokes) async -> Bool { true }
     func importDocument(tradeId: String?, kind: String) async -> String? { nil }

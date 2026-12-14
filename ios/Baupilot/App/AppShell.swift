@@ -13,6 +13,8 @@ struct AppShell: View {
     @State private var projectsLive = M10ProjectsLive()
     /// M10 N5: the template text chosen in „Vorlagen“ for the next new defect.
     @State private var templateText: String?
+    /// The photos taken for the open defect form of a created project.
+    @State private var draftPhotos = 0
     /// M10 A-P3: the Darstellung choice is showing.
     @State private var choosingAppearance = false
     /// M10 A-P2: the password alert is showing, with its two fields.
@@ -25,7 +27,7 @@ struct AppShell: View {
     @State private var templateBody = ""
     /// M10 „Konto löschen“: the system confirmation is showing.
     @State private var deletingAccount = false
-    /// The document being filed („Dokument zuordnen“).
+    /// The document being filed („Zuordnen“).
     @State private var filing: DocumentDraft?
 
     init(navigation: Binding<AppNavigation>, data: AppData) {
@@ -53,7 +55,10 @@ struct AppShell: View {
             }
         }
         .ignoresSafeArea()
-        .onChange(of: navigation) { _, new in actions.navigationChanged(new) }
+        .onChange(of: navigation) { _, new in
+            actions.navigationChanged(new)
+            if !new.path(for: new.selectedTab).contains(.newDefect) { draftPhotos = 0 }
+        }
         .alert(
             AppShellRouting.unsentTitle,
             isPresented: Binding(get: { unsent != nil }, set: { if !$0 { unsent = nil } })
@@ -317,7 +322,9 @@ struct AppShell: View {
         _ tradeId: String, route: AppRoute, backLabel: String, onBack: @escaping () -> Void,
         fallback: PlaceholderScreen.Presentation
     ) -> some View {
-        if let model = data.inspectionElements[tradeId] {
+        if let model = data.projectInspections[tradeId] {
+            ProjectInspectionScreen(model: model, backLabel: backLabel, onBack: onBack, onAction: handle)
+        } else if let model = data.inspectionElements[tradeId] {
             ElementsScreen(model: model, backLabel: backLabel, onBack: onBack, onAction: handle, onM10: openM10)
         } else if let model = data.tradeProtocols[tradeId], let screen = protocolScreen(
             model, backLabel: backLabel, onBack: onBack) {
@@ -491,7 +498,12 @@ struct AppShell: View {
 
     /// M10 N5: the defect form, with the chosen template's text as its description.
     private var templatedDefectForm: DefectFormModel {
-        var model = data.defectForm
+        let path = navigation.path(for: navigation.selectedTab)
+        var model = AppShellRouting.stepRoute(below: path).flatMap { data.defectForms[$0] } ?? data.defectForm
+        if model.ownProject, draftPhotos > 0 {
+            model.photosLabel = "Fotos (\(draftPhotos))"
+            model.photoLabels = (1...min(draftPhotos, 3)).map { "Foto \($0)" }
+        }
         if let templateText { model.description = templateText }
         return model
     }
@@ -616,7 +628,8 @@ struct AppShell: View {
             navigation.pop()
         case let .save(tradeId, values):
             templateText = nil
-            let hasSignOff = data.signOffs[tradeId] != nil
+            // A created project goes on with the next check; the sign-off is a button of the trade's inspection.
+            let hasSignOff = data.projectInspections.isEmpty && data.signOffs[tradeId] != nil
             let actions = actions
             let navigation = $navigation
             Task {
@@ -626,7 +639,8 @@ struct AppShell: View {
             }
         case .photo:
             let actions = actions
-            Task { await actions.captureDraftPhoto() }
+            let taken = $draftPhotos
+            Task { if await actions.captureDraftPhoto() { taken.wrappedValue += 1 } }
         }
     }
 

@@ -116,7 +116,11 @@ final class ProjectsTests: XCTestCase {
         XCTAssertTrue(data.documents.rows.isEmpty)
         XCTAssertEqual(data.documents.kicker, "0 Dokumente · 11 Gewerke")
         XCTAssertEqual(data.documents.filters.map(\.text), ["Alle 0", "Angebote 0", "Verträge 0", "Rechnungen 0", "Pläne 0"])
-        XCTAssertTrue(data.inspections.rows.isEmpty)
+        XCTAssertEqual(data.inspections.rows.count, 11)
+        XCTAssertTrue(data.inspections.rows.allSatisfy { $0.status == .planned && $0.target == .inspection(tradeId: $0.tradeId) })
+        XCTAssertEqual(data.inspections.rows.first?.subtitle, "9 Prüfschritte")
+        XCTAssertTrue(data.projectInspections.values.allSatisfy { !$0.canSign && !$0.signed })
+        XCTAssertTrue(data.signOffs.isEmpty)
         XCTAssertTrue(data.defectsBoard.cards.isEmpty)
         XCTAssertTrue(data.comparisons.isEmpty)
         XCTAssertTrue(data.notifications.groups.isEmpty)
@@ -133,6 +137,73 @@ final class ProjectsTests: XCTestCase {
         XCTAssertEqual(back.documents.kicker, demo.documents.kicker)
         XCTAssertNotNil(back.documents.banner)
         XCTAssertEqual(back.inspections.rows.count, demo.inspections.rows.count)
+    }
+
+    /// A created project is inspected like the demo: steps, a defect with its own title, the sign-off and the next phase.
+    func testATradeOfACreatedProjectIsInspectedAndSignedOff() async throws {
+        let (store, projects, repository) = try await seeded()
+        try await projects.create(projectId: "pnew", project: draft, userId: "user", role: "bauherr")
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let files = FileStore(root: root)
+        let now = Date(timeIntervalSince1970: 1_797_584_400)
+        let capture = LocalCaptureRepository(
+            store: store, files: files,
+            stamps: StampClock(deviceId: "device", now: { now }, maxSeen: 0, last: 10), now: { now }, fixture: try fixture())
+        let pit = { (n: Int) in AppRoute.inspectionStep(tradeId: "earthworks", elementId: "pit", step: n) }
+
+        _ = try await capture.recordStep(projectId: "pnew", route: pit(1), part: nil, status: .ok, values: [:])
+        _ = try await capture.recordStep(projectId: "pnew", route: pit(2), part: nil, status: .defect, values: [:])
+        _ = try await capture.addStepPhoto(projectId: "pnew", route: pit(1), part: nil, jpeg: Data([1]))
+        var data = try await AppData.load(from: repository)
+        let form = try XCTUnwrap(data.defectForms[pit(2)])
+        XCTAssertEqual(form.context, "Erdarbeiten · Baugrube")
+        XCTAssertEqual(form.description, "")
+        XCTAssertEqual(data.inspectionSteps[pit(1)]?.photos, 1)
+        XCTAssertEqual(data.inspectionSteps[pit(1)]?.nextOpen, pit(3))
+        XCTAssertFalse(try XCTUnwrap(data.inspectionSteps[pit(4)]).current.text.isEmpty)
+        _ = try await capture.saveDefect(
+            projectId: "pnew", draftId: "df_1", tradeId: "earthworks", stepKey: StepKeys.of(pit(2)),
+            values: DefectFormValues(
+                severity: 1, deadlineIndex: 0, deadlineText: "Fr, 15.01.2027", notify: false, description: "Rand bricht ab",
+                title: "Rand bricht ab", responsible: form.responsible))
+
+        data = try await AppData.load(from: repository)
+        XCTAssertEqual(data.inspections.rows.first?.subtitle, "2 von 9 geprüft")
+        let rows = try XCTUnwrap(data.projectInspections["earthworks"]).rows
+        XCTAssertEqual(rows.map(\.statusLabel), ["Offen", "1 Mangel", "Offen"])
+        XCTAssertEqual(rows[1].target, pit(3))
+        XCTAssertEqual(data.defectsBoard.cards.map(\.title), ["Rand bricht ab"])
+        XCTAssertEqual(data.defectsBoard.cards.map(\.trade), ["Erdarbeiten"])
+        let signOff = try XCTUnwrap(data.signOffs["earthworks"])
+        XCTAssertEqual(signOff.stats.map(\.value), ["2", "1", "1"])
+        XCTAssertFalse(signOff.craftsmanSample)
+        XCTAssertTrue(signOff.reservation.hasSuffix("7 von 9 Prüfschritten wurden nicht geprüft."))
+        XCTAssertNil(data.signOffs["shell"])
+
+        var strokes = SignatureStrokes(bounds: CGRect(x: 0, y: 0, width: 10, height: 10))
+        strokes.begin(at: CGPoint(x: 1, y: 1))
+        strokes.extend(to: CGPoint(x: 5, y: 5))
+        strokes.end()
+        let project = try await repository.project()
+        let exported = try ProtocolExporter.export(
+            signOff: signOff, project: project, tradeName: "Erdarbeiten", strokes: strokes, clock: { now }, files: files)
+        _ = try await capture.saveSignOff(projectId: "pnew", inspectionId: "earthworks", strokes: strokes, protocol: exported)
+
+        let record = try await store.record(table: .inspections, id: "pnew.earthworks")
+        XCTAssertEqual(record?.projectId, "pnew")
+        let hasProtocol = try await store.records(projectId: "pnew", table: .protocols).count
+        XCTAssertEqual(hasProtocol, 1)
+        data = try await AppData.load(from: repository)
+        XCTAssertEqual(data.inspections.rows.first?.status, .reserved)
+        XCTAssertEqual(data.projectInspections["earthworks"]?.signed, true)
+        XCTAssertEqual(data.home.phaseTitle, "Rohbau")
+        XCTAssertEqual(data.home.phaseLabel, "Phase 2 von 11")
+
+        try await projects.setActive("musterweg-12")
+        let demo = try await AppData.load(from: repository)
+        XCTAssertTrue(demo.projectInspections.isEmpty)
+        XCTAssertEqual(demo.defectForm.responsible, "Fensterbau Weber GmbH")
     }
 
     /// A created project offers what the demo shows: documents filed under a trade, its offers and their comparison.

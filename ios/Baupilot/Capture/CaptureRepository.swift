@@ -29,6 +29,9 @@ struct DefectFormValues: Equatable, Sendable {
     let deadlineText: String
     let notify: Bool
     let description: String
+    /// Created project: the defect's own title and firm; `nil` takes the prototype form's.
+    var title: String? = nil
+    var responsible: String? = nil
 }
 
 /// The write side of the app. Every write commits its records, its outbox ops and the `dataVersion` bump in one

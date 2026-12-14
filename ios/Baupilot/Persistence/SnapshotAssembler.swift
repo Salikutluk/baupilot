@@ -94,7 +94,7 @@ enum SnapshotAssembler {
             var decoded = accepted(.projects, as: Project.self).first?.fields
             decoded?["id"] = .string(active)
             let project = decoded ?? fallback
-            if !isDemo { return project }
+            if !isDemo { return realPhase(project) }
             if let tradeId = Self.phaseTradeId(project), tradeIds.contains(tradeId) { return project }
             if decoded != nil, let tradeId = Self.phaseTradeId(fallback), tradeIds.contains(tradeId) {
                 var patched = project
@@ -155,8 +155,32 @@ enum SnapshotAssembler {
             }.sorted { ($0.1, $0.0.id) < ($1.1, $1.0.id) }.map(\.0)
         }
 
+        /// The trades with a signed inspection.
+        private mutating func signedTrades() -> Set<String> {
+            Set(accepted(.inspections, as: InspectionOverview.Row.self).filter { Self.string(.object($0.full), "signedAt") != nil }
+                .compactMap { Self.string(.object($0.fields), "tradeId") })
+        }
+
+        /// The phase is the first trade without a signed inspection, the progress the share of signed ones.
+        private mutating func realPhase(_ project: [String: WireJSON]) -> [String: WireJSON] {
+            let signed = signedTrades()
+            let trades = accepted(.trades, as: Trade.self).compactMap { trade -> (phase: Int64, id: String)? in
+                guard case let .int(phase)? = trade.fields["phase"], let id = Self.string(.object(trade.fields), "id") else { return nil }
+                return (phase, id)
+            }.sorted { $0.phase < $1.phase }
+            let done = trades.filter { signed.contains($0.id) }.count
+            guard done > 0, let current = trades.first(where: { !signed.contains($0.id) }) ?? trades.last else { return project }
+            var project = project
+            project["phase"] = .object([
+                "current": .int(Int64((trades.firstIndex { $0.id == current.id } ?? 0) + 1)), "total": .int(Int64(trades.count)),
+                "tradeId": .string(current.id), "progressPercent": .int(Int64(done * 100 / trades.count)),
+            ])
+            return project
+        }
+
         private mutating func realTrades(_ trades: [Accepted]) -> [WireJSON] {
             let offers = realOffers()
+            let signed = signedTrades()
             return trades.map { trade in
                 var fields = trade.fields
                 let id = Self.string(.object(fields), "id") ?? ""
@@ -165,7 +189,10 @@ enum SnapshotAssembler {
                     let iso = (Self.string(.object(trade.full), key) ?? "").split(separator: "-")
                     return .string(iso.count == 3 ? "\(iso[2]).\(iso[1]).\(iso[0])" : "offen")
                 }
-                if Self.string(.object(fields), "statusLabel") == nil {
+                if signed.contains(id) {
+                    fields["scheduleState"] = .string("done")
+                    fields["statusLabel"] = .string("Abgenommen")
+                } else if Self.string(.object(fields), "statusLabel") == nil {
                     let awarded = own.contains { Self.string(.object($0.full), "state") == "awarded" }
                     fields["statusLabel"] = .string(
                         awarded ? DocumentDetails.awarded : Self.byPrice(own).count >= 2 ? "Angebote vergleichen" : "Angebote einholen")

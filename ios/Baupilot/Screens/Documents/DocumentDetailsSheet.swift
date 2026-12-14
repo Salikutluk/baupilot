@@ -6,7 +6,7 @@ struct DocumentDraft: Identifiable, Equatable {
     var details: DocumentDetails
 }
 
-/// „Dokument zuordnen“: kind, trade and, for an offer, firm and price. Not in the prototype; built from the form parts
+/// „Zuordnen“: kind, trade and, for an offer, firm and price. Not in the prototype; built from the form parts
 /// of the M10 screens.
 struct DocumentDetailsSheet: View {
     static let kinds: [(DocumentKind, String)] = [
@@ -38,7 +38,7 @@ struct DocumentDetailsSheet: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 BackBar.modal(
-                    cancel: "Abbrechen", title: "Dokument zuordnen", confirm: "Sichern", onCancel: onCancel, onConfirm: save,
+                    cancel: "Abbrechen", title: "Zuordnen", confirm: "Sichern", onCancel: onCancel, onConfirm: save,
                     cancelIdentifier: "document.details.cancel", confirmIdentifier: "document.details.save")
                 M10Segments(
                     label: "Typ", options: Self.kinds.map(\.1),

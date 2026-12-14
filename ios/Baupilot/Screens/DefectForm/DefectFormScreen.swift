@@ -104,7 +104,14 @@ struct DefectFormScreen: View {
     private var formValues: DefectFormValues {
         DefectFormValues(
             severity: severity, deadlineIndex: deadline, deadlineText: deadlineText, notify: notify,
-            description: description)
+            description: description, title: model.ownProject ? ownTitle : nil,
+            responsible: model.ownProject ? model.responsible : nil)
+    }
+
+    /// The first line of the description, else the step that was not in order.
+    private var ownTitle: String {
+        let first = description.split(whereSeparator: \.isNewline).first.map { $0.trimmingCharacters(in: .whitespaces) } ?? ""
+        return first.isEmpty ? "\(model.finding) – nicht in Ordnung" : String(first.prefix(120))
     }
 
     /// A chip without an offset ("Eigenes Datum") changes nothing: the date picker is out of scope.
