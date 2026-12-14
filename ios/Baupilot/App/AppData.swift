@@ -199,6 +199,8 @@ struct CompareModel: Sendable {
     let awardLabel: String
     /// M9 W7/W8: the offer the award button awards and "Rückfrage" asks about (the best column).
     var awardOfferId: String? = nil
+    /// The question of the confirmation when the button is too short to name the firm.
+    var awardTitle: String? = nil
 }
 
 struct DocumentsModel: Sendable {
@@ -344,6 +346,10 @@ struct AppData: Sendable {
     var appearance = "system"
     /// M10 A-P10: the device has no project; the logged-in app shows the empty state (the rest is the fixture).
     var noProject = false
+    /// What is stored about each document, for the form that files it.
+    var documentDetails: [String: DocumentDetails] = [:]
+    /// The trade ids by phase.
+    var tradeOrder: [String] = []
 
     /// Fixed iOS content width of the schedule chart (not measured).
     private static let chartWidth: CGFloat = 350
@@ -402,7 +408,8 @@ struct AppData: Sendable {
         let appearance = await repo.appearance()
         let avatar = await repo.avatar()
         // M10 A-P8: a real project shows its own record and counts instead of the prototype's texts.
-        let real = await repo.isDemoProject() ? nil : RealProject(project: project, documents: documents)
+        let real = await repo.isDemoProject()
+            ? nil : RealProject(project: project, documents: documents, trades: trades, offers: offers)
         let toggleIndex = Counter()
         let unread = notificationGroups.reduce(0) { $0 + $1.items.filter(\.unread).count }
 
@@ -494,7 +501,7 @@ struct AppData: Sendable {
                 progress: Double(project.phase.progressPercent) / 100,
                 constructionLabel: real?.constructionLabel ?? homeText.constructionLabel,
                 moveInLabel: real?.moveInLabel ?? homeText.moveInLabel,
-                trades: real != nil ? [] : homeText.trades.map { trade in
+                trades: try real?.homeTrades() ?? homeText.trades.map { trade in
                     HomeModel.TradeRow(
                         tradeId: trade.tradeId, name: trade.name, kw: trade.kw, when: trade.when,
                         statusLabel: trade.statusLabel,
@@ -509,7 +516,7 @@ struct AppData: Sendable {
             schedule: ScheduleModel(
                 moveInLabel: real?.moveInLabel ?? zeitplanText.moveInLabel,
                 ariaLabel: real != nil ? ScreenCopy.RealProject.scheduleAria : zeitplanText.ariaLabel,
-                asks: try schedule.asks.map { ask in
+                asks: try real?.asks() ?? schedule.asks.map { ask in
                     ScheduleModel.AskRow(
                         name: ask.name, sub: ask.sub,
                         target: try RouteParser.route(ask.target, field: "schedule.asks.target"))
@@ -543,8 +550,9 @@ struct AppData: Sendable {
             routeTitles: routeTitles,
             trades: try gewerkModels(
                 trades: trades, offers: offers, steps: gewerkText.steps,
-                comparisonTradeIds: Set(comparisonsByTrade.keys), links: links),
-            comparisons: try compareModels(comparisonsByTrade, offers: offers, links: links),
+                comparisonTradeIds: Set(comparisonsByTrade.keys), links: links, real: real),
+            comparisons: try compareModels(
+                comparisonsByTrade, offers: offers, links: links, realTradeNames: real == nil ? nil : tradeNames),
             documents: withFirms(
                 try documentsModel(
                     documents, text: dokumenteText, links: links, real: real,
@@ -579,6 +587,14 @@ struct AppData: Sendable {
             tileChecks: LiveValues.apply(later.tile, steps, LiveValues.tiles),
             paintChecks: LiveValues.apply(later.paint, steps, LiveValues.paint))
         data.appearance = appearance
+        data.documentDetails = Dictionary(documents.items.map { item in
+            let offer = offers.first { $0.documentId == item.id }
+            let price = offer?.price ?? item.amount ?? ""
+            return (item.id, DocumentDetails(
+                kind: item.kind, tradeId: item.tradeId, firm: offer?.firm ?? "",
+                amount: price == DocumentDetails.missingPrice ? "" : price))
+        }, uniquingKeysWith: { first, _ in first })
+        data.tradeOrder = trades.sorted { $0.phase < $1.phase }.map(\.id)
         return data
     }
 
@@ -1583,7 +1599,7 @@ struct AppData: Sendable {
 
     private nonisolated static func gewerkModels(
         trades: [Trade], offers: [Offer], steps: [GewerkScreenText.Step],
-        comparisonTradeIds: Set<String>, links: [String: AppRoute]
+        comparisonTradeIds: Set<String>, links: [String: AppRoute], real: RealProject? = nil
     ) throws -> [String: GewerkModel] {
         var models: [String: GewerkModel] = [:]
         for trade in trades {
@@ -1611,7 +1627,8 @@ struct AppData: Sendable {
                 },
                 bestLabel: ScreenCopy.Gewerk.bestLabel,
                 stepsHeading: ScreenCopy.Gewerk.stepsHeading,
-                steps: zip(steps, ScreenCopy.Gewerk.stepsDone).map { GewerkModel.Step(label: $0.label, done: $1) },
+                steps: real?.steps(of: trade)
+                    ?? zip(steps, ScreenCopy.Gewerk.stepsDone).map { GewerkModel.Step(label: $0.label, done: $1) },
                 compareLabel: ScreenCopy.Gewerk.compareLabel,
                 compareTarget: comparisonTradeIds.contains(trade.id) ? .compare(tradeId: trade.id) : nil,
                 addLabel: ScreenCopy.Gewerk.addLabel,
@@ -1626,7 +1643,8 @@ struct AppData: Sendable {
     }
 
     private nonisolated static func compareModels(
-        _ comparisons: [String: Comparison], offers: [Offer], links: [String: AppRoute]
+        _ comparisons: [String: Comparison], offers: [Offer], links: [String: AppRoute],
+        realTradeNames: [String: String]? = nil
     ) throws -> [String: CompareModel] {
         try comparisons.mapValues { comparison in
             let columnOffers = comparison.offerIds.compactMap { id in
@@ -1642,12 +1660,15 @@ struct AppData: Sendable {
                 guard let text = comparison.pending.value else { throw RepositoryError.decoding("comparisons.pending") }
                 pending = PendingOffer(firm: offer.firm, text: text, offerId: offer.id)
             }
+            let best = columnOffers.first(where: \.best)
+            let awardFirm = realTradeNames == nil ? nil : best.map { "\($0.firm) beauftragen" }
             return CompareModel(
                 tradeId: comparison.tradeId,
                 title: ScreenCopy.Vergleich.title,
                 subtitle: subtitle,
-                deadlineNote: ScreenCopy.Vergleich.deadlineNote,
-                tableLabel: ScreenCopy.Vergleich.tableLabel,
+                deadlineNote: realTradeNames == nil ? ScreenCopy.Vergleich.deadlineNote : "",
+                tableLabel: realTradeNames.map { "Vergleich der Angebote für \($0[comparison.tradeId] ?? comparison.tradeId)" }
+                    ?? ScreenCopy.Vergleich.tableLabel,
                 columns: zip(comparison.columns, columnOffers).map { name, offer in
                     CompareModel.Column(
                         offerId: offer.id, name: name, best: offer.best, target: documentTarget(offer.documentId, links: links))
@@ -1660,8 +1681,9 @@ struct AppData: Sendable {
                 pending: pending,
                 remindLabel: ScreenCopy.Vergleich.remindLabel,
                 askLabel: ScreenCopy.Vergleich.askLabel,
-                awardLabel: ScreenCopy.Vergleich.awardLabel,
-                awardOfferId: columnOffers.first(where: \.best)?.id)
+                awardLabel: awardFirm.map { $0.count <= 18 ? $0 : "Beauftragen" } ?? ScreenCopy.Vergleich.awardLabel,
+                awardOfferId: best?.id,
+                awardTitle: awardFirm.map { $0 + "?" })
         }
     }
 
@@ -1797,6 +1819,64 @@ extension Array {
 nonisolated struct RealProject: Sendable {
     let project: Project
     let documents: Documents
+    let trades: [Trade]
+    let offers: [Offer]
+
+    /// The trades to look at next: not done and not awarded, those with offers first, then by phase.
+    private var next: [(trade: Trade, offers: Int)] {
+        trades.filter { $0.scheduleState != "done" && $0.statusLabel != DocumentDetails.awarded }
+            .map { trade in (trade, offers.filter { $0.tradeId == trade.id }.count) }
+            .sorted { ($0.1 == 0 ? 1 : 0, $0.0.phase) < ($1.1 == 0 ? 1 : 0, $1.0.phase) }
+            .prefix(3).map { $0 }
+    }
+
+    private static func offersText(_ count: Int) -> String {
+        count == 0 ? "Noch keine Angebote" : count == 1 ? "1 Angebot da" : "\(count) Angebote da"
+    }
+
+    /// „KW 8“: the week the trade starts in, counted from the Baubeginn; `nil` without a readable one.
+    private func week(of trade: Trade) -> String? {
+        guard let start = Self.month(project.constructionStart) else { return nil }
+        var calendar = Calendar(identifier: .iso8601)
+        calendar.timeZone = TimeZone(identifier: "Europe/Berlin") ?? .current
+        let months = Int(trade.window.startMonth)
+        let day = 1 + Int((trade.window.startMonth - Double(months)) * 30)
+        let index = start + months
+        return calendar.date(from: DateComponents(year: index / 12, month: index % 12 + 1, day: day))
+            .map { "KW \(calendar.component(.weekOfYear, from: $0))" }
+    }
+
+    /// Übersicht → „Als Nächstes benötigt“.
+    func homeTrades() -> [HomeModel.TradeRow] {
+        next.map { trade, count in
+            HomeModel.TradeRow(
+                tradeId: trade.id, name: trade.name, kw: week(of: trade) ?? "Ph. \(trade.phase)",
+                when: Self.offersText(count), statusLabel: count >= 2 ? "Vergleichen" : "Anfragen",
+                tone: count >= 2 ? .info : .accent)
+        }
+    }
+
+    /// Zeitplan → „Jetzt Handwerker anfragen“.
+    func asks() -> [ScheduleModel.AskRow] {
+        next.map { trade, count in
+            ScheduleModel.AskRow(
+                name: trade.name,
+                sub: [week(of: trade).map { "Start " + $0 }, Self.offersText(count)].compactMap { $0 }
+                    .joined(separator: ScreenCopy.RealProject.separator),
+                target: .trade(id: trade.id))
+        }
+    }
+
+    /// Gewerk → „Nächste Schritte“.
+    func steps(of trade: Trade) -> [GewerkModel.Step] {
+        let awarded = trade.statusLabel == DocumentDetails.awarded
+        let count = offers.filter { $0.tradeId == trade.id }.count
+        return [
+            GewerkModel.Step(label: "Angebote einholen", done: awarded || count >= 2),
+            GewerkModel.Step(label: "Angebote vergleichen", done: awarded),
+            GewerkModel.Step(label: "Auftrag vergeben, Termin fixieren", done: awarded),
+        ]
+    }
 
     var projectLabel: String {
         [project.buildingType, project.address].filter { !$0.isEmpty }.joined(separator: ScreenCopy.RealProject.separator)
@@ -1827,9 +1907,10 @@ nonisolated struct RealProject: Sendable {
 
     static let monthNames = ["Jan", "Feb", "Mär", "Apr", "Mai", "Jun", "Jul", "Aug", "Sep", "Okt", "Nov", "Dez"]
 
-    /// „März 2026“, „Mär 2026“, „3.2026“, „03/2026“ → months since year 0 (year·12 + month−1); anything else `nil`.
+    /// „März 2026“, „Mär 2026“, „3.2026“, „03/2026“, „01.03.2026“ → months since year 0 (year·12 + month−1); anything else `nil`.
     static func month(_ text: String) -> Int? {
-        let parts = text.lowercased().split(whereSeparator: { " ./-".contains($0) }).map(String.init)
+        var parts = text.lowercased().split(whereSeparator: { " ./-".contains($0) }).map(String.init)
+        if parts.count == 3, let day = Int(parts[0]), (1...31).contains(day) { parts.removeFirst() }
         guard parts.count == 2, let year = Int(parts[1]), year >= 1900 else { return nil }
         let month: Int?
         if let number = Int(parts[0]) {

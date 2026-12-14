@@ -16,7 +16,11 @@ protocol AppActions: Sendable {
     func captureDraftPhoto() async
     func saveDefect(tradeId: String, stepRoute: AppRoute?, values: DefectFormValues) async -> Bool
     func finishSignOff(inspectionId: String, strokes: SignatureStrokes) async -> Bool
-    func importDocument(tradeId: String?, kind: String) async
+    /// Returns the id of the new document; `nil` when nothing was imported.
+    @discardableResult
+    func importDocument(tradeId: String?, kind: String) async -> String?
+    /// Kind, trade, firm and price of a document.
+    func saveDocumentDetails(_ id: String, _ details: DocumentDetails) async
     /// M9 F4: "In Ordnung" on an element step. `true` once the capture is stored: the shell then opens the next open
     /// step. The default only records and returns `false`, so `NoAppActions` and test doubles never navigate.
     func passStep(route: AppRoute) async -> Bool
@@ -108,6 +112,7 @@ extension AppActions {
     func sharePdf(_ source: PdfSource, _ id: String, title: String) async {}
     func openProtocol(_ tradeId: String) async -> Bool { false }
     func changeDocument(_ id: String, tradeId: String?, kind: String?) async {}
+    func saveDocumentDetails(_ id: String, _ details: DocumentDetails) async {}
     func setReminder(route: AppRoute, on: Bool, title: String, text: String) async {}
     func requestPasswordReset(email: String) async -> Bool { false }
     func pendingCaptures() async -> Int { 0 }
@@ -149,7 +154,7 @@ struct NoAppActions: AppActions {
     func captureDraftPhoto() async {}
     func saveDefect(tradeId: String, stepRoute: AppRoute?, values: DefectFormValues) async -> Bool { true }
     func finishSignOff(inspectionId: String, strokes: SignatureStrokes) async -> Bool { true }
-    func importDocument(tradeId: String?, kind: String) async {}
+    func importDocument(tradeId: String?, kind: String) async -> String? { nil }
 }
 
 private struct AppActionsKey: EnvironmentKey {

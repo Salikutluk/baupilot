@@ -36,7 +36,7 @@ struct PdfCache: Sendable {
             return row
         case .signedProtocol:
             // The newest protocol of the inspection; a second sign-off is refused, so there is normally one.
-            guard let projectId = try await store.localProjectIds().first else { return nil }
+            guard let projectId = try await store.activeProjectId() else { return nil }
             return try await store.records(projectId: projectId, table: .protocols)
                 .filter { !$0.deleted && LocalStore.string($0.fields["inspectionId"]) == id }
                 .max { (LocalStore.string($0.fields["createdAt"]) ?? "") < (LocalStore.string($1.fields["createdAt"]) ?? "") }

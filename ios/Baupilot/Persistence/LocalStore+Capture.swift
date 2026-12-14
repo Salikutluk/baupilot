@@ -762,10 +762,15 @@ final class LocalCaptureRepository: CaptureRepository {
                 ? ["state": .string("awarded"), "awardedAt": .string(at)] : ["state": .string("declined")]
             writes.append((.offers, other.id, changes, true))
         }
-        if let trade = try await store.record(table: .trades, id: tradeId), !trade.deleted {
-            writes.append((.trades, tradeId, ["statusLabel": .string("Beauftragt")], true))
+        // The row id of a created project's trade is `<projectId>.<tradeId>`.
+        if let trade = try await store.tradeRecord(projectId: projectId, tradeId: tradeId) {
+            writes.append((.trades, trade.id, ["statusLabel": .string(DocumentDetails.awarded)], true))
         }
-        if case let .string(firmId)? = offer.fields["firmId"] {
+        var firm = LocalStore.string(offer.fields["firmId"])
+        if firm == nil, let name = LocalStore.string(offer.fields["firm"]) {
+            firm = try await firmId(named: name, projectId: projectId)
+        }
+        if let firmId = firm {
             writes.append((.outgoing, makeId("og_"), Self.mail("award", offerId, firmId, userId), false))
         }
         let stamp = await stamps.next()
@@ -785,7 +790,59 @@ final class LocalCaptureRepository: CaptureRepository {
         }
     }
 
+    func saveDocumentDetails(projectId: String, documentId: String, details: DocumentDetails, withOffer: Bool) async throws {
+        guard Self.documentKinds.contains(details.kind) else { throw CaptureError.io("document kind") }
+        guard let document = try await store.record(table: .documents, id: documentId), !document.deleted,
+              document.projectId == projectId else { throw CaptureError.unknownProject }
+        let amount = Money.parse(details.amount).map(Money.format)
+        var writes: [(table: SyncSchema.Table, id: String, changes: [String: WireJSON], existing: Bool)] = [(
+            .documents, documentId,
+            [
+                "kind": .string(details.kind), "tradeId": details.tradeId.map(WireJSON.string) ?? .null,
+                "amount": amount.map(WireJSON.string) ?? .null,
+            ], true
+        )]
+        if withOffer {
+            let offer = try await store.records(projectId: projectId, table: .offers)
+                .first { !$0.deleted && $0.fields["documentId"] == .string(documentId) }
+            if details.kind == DocumentKind.offer.rawValue, let tradeId = details.tradeId {
+                let typed = details.firm.trimmingCharacters(in: .whitespacesAndNewlines)
+                let firm = typed.isEmpty ? LocalStore.string(document.fields["title"]) ?? "Angebot" : typed
+                var changes: [String: WireJSON] = [
+                    "tradeId": .string(tradeId), "firm": .string(String(firm.prefix(128))),
+                    "price": .string(amount ?? DocumentDetails.missingPrice),
+                    "firmId": try await firmId(named: firm, projectId: projectId).map(WireJSON.string) ?? .null,
+                ]
+                if offer == nil {
+                    let id = "of_" + documentId.replacingOccurrences(of: "dc_", with: "")
+                    let received = LocalStore.string(document.fields["importedAt"])
+                        .flatMap { try? Date($0, strategy: .iso8601) }.map(Self.berlinDay)
+                    changes["id"] = .string(id)
+                    changes["documentId"] = .string(documentId)
+                    changes["best"] = .bool(false)
+                    changes["pending"] = .bool(false)
+                    changes["meta"] = .string(received.map { "PDF · eingegangen " + $0 } ?? "PDF")
+                    writes.append((.offers, id, changes, false))
+                } else if let offer {
+                    writes.append((.offers, offer.id, changes, true))
+                }
+            } else if let offer {
+                // No longer an offer of a trade: without a trade no screen lists it.
+                writes.append((.offers, offer.id, ["tradeId": .string("")], true))
+            }
+        }
+        let stamp = await stamps.next()
+        try await mapped { try await store.captureChanges(projectId: projectId, writes, stamp: stamp, hook: beforeCommit) }
+    }
+
     // MARK: - helpers
+
+    /// The project's firm with this name, ignoring case.
+    private func firmId(named name: String, projectId: String) async throws -> String? {
+        try await store.records(projectId: projectId, table: .firms).first {
+            !$0.deleted && LocalStore.string($0.fields["name"])?.caseInsensitiveCompare(name) == .orderedSame
+        }?.id
+    }
 
     /// Writes the photo file, then its records. A refusal or a failure deletes the file again.
     private func storePhoto(

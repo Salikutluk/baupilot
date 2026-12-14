@@ -200,3 +200,27 @@ Fehlerbild (Fatih, 07.12.2026): Ein neu angelegtes Bauvorhaben zeigt Demo-Daten.
 | Unit-Tests (`BaupilotTests`, iPhone 15) | 939 Tests, 68 Fehler – genau die bekannten 68 `ScreenSnapshotTests` (Baseline, unverändert), sonst keine. |
 | UI-Tests (`BaupilotUITests`) | 134 Tests, 0 Fehler. |
 | Neuer Test | `ProjectsTests/testANewProjectShowsNoDemoData`: neues Projekt zeigt nur eigene Daten und Leerzustände; zurück auf „Musterweg 12“ ist die Demo unverändert. |
+
+## Dokumente zuordnen und Angebote vergleichen im eigenen Bauvorhaben
+
+Auftrag des Nutzers vom 14.12.2026: „alles was im Demo projekt geht soll auch im eigenen Projekt gehen“. Dieser Teil: Dokumente, Angebote, Vergleich, Gewerk-Screens. Das Demo-Projekt und alle Vorlagen bleiben unverändert.
+
+| Nr. | Entscheidung | Grund |
+|---|---|---|
+| I-D56 | Nach dem Import und im geöffneten PDF („Bearbeiten“) öffnet sich „Dokument zuordnen“: Typ, Gewerk, bei Angeboten Firma und Preis. Der Screen ist nicht im Prototyp. | Ohne Gewerk und Preis gibt es nichts zu vergleichen. |
+| I-D57 | Ein Dokument vom Typ „Angebot“ mit Gewerk legt einen Datensatz in `offers` an (`documentId` zeigt auf das PDF). Ohne Preis steht dort „Preis fehlt“. Ist es kein Angebot mehr, wird `tradeId` leer. | Das Schema reicht, kein Backend-Umbau nötig. |
+| I-D58 | Angebote mit Preis dürfen nur Bauherr und Bauleitung eintragen. Der Handwerker ordnet das Dokument zu und bekommt einen Hinweis. | `offers` ist im Backend auf diese Rollen beschränkt. |
+| I-D59 | Der Vergleich zeigt im eigenen Projekt die zwei günstigsten Angebote mit Preis, Differenz, Eingang und Status. Weitere Angebote nennt der Hinweis darunter. „Bester Preis“ erst ab zwei Preisen. | Der Vergleichs-Screen der Vorlage hat genau zwei Spalten; Leistungen aus dem PDF kennt die App nicht. |
+| I-D60 | Der Gewerk-Screen eines eigenen Projekts nennt Status, Termine und Angebote aus den Daten. Menü, Termine, Firma und Löschen gelten für das geöffnete Gewerk. | Vorher wirkten sie immer auf „Estrich“. |
+| I-D61 | „Nach Gewerk“ zeigt die echten Gewerke mit ihren Dokumenten. Ersetzt I-D52/I-D53, soweit sie Angebote im eigenen Projekt ausschließen. | Auftrag des Nutzers. |
+| I-D62 | PDF-Dateien, Firmen, Prüfschritte und Protokolle werden für das aktive Projekt gelesen, nicht für das erste der Liste. | Beim zweiten Projekt fehlten sonst die Links zu den PDFs. |
+
+### Offene Punkte
+
+- Abnahmen im eigenen Projekt fehlen noch (keine Abnahmezeilen), ebenso auf Android alle Punkte dieses Abschnitts.
+
+### Verifikation
+
+| Lauf | Ergebnis |
+|---|---|
+| Unit-Tests (`BaupilotTests`, iPhone 17) | 943 Tests, 68 Fehler – genau die bekannten 68 `ScreenSnapshotTests`; ihre Bilder sind pixelgleich mit denen von `main`. |

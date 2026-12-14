@@ -65,7 +65,7 @@ struct CompareScreen: View {
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("screen.compare.\(model.tradeId)")
         // M9 W7: the system confirmation before an award.
-        .confirmationDialog(model.awardLabel + "?", isPresented: $confirmingAward, titleVisibility: .visible) {
+        .confirmationDialog(model.awardTitle ?? model.awardLabel + "?", isPresented: $confirmingAward, titleVisibility: .visible) {
             Button("Beauftragen") { if let id = model.awardOfferId { onAction(.award(id)) } }
                 .accessibilityIdentifier("compare.award.confirm")
             Button("Abbrechen", role: .cancel) {}

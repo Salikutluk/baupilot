@@ -319,23 +319,40 @@ final class RootActions: AppActions {
 
     // MARK: - documents
 
-    func importDocument(tradeId: String?, kind: String) async {
-        guard begin("import") else { return }
+    @discardableResult
+    func importDocument(tradeId: String?, kind: String) async -> String? {
+        guard begin("import") else { return nil }
         defer { finish("import") }
         presentation = .documentPicker(tradeId: tradeId, kind: kind)
         let picked = await documents.pick()
         presentation = nil
-        guard let picked else { return }
+        guard let picked else { return nil }
         do {
             let projectId = try await project().id
-            _ = try await capture.importDocument(
+            let id = try await capture.importDocument(
                 projectId: projectId, tradeId: tradeId, kind: kind, fileName: picked.name, data: picked.data)
             await sync.requestSync()
+            return id
         } catch let error as CaptureError {
             alert = Self.alert(for: error)
             Self.log.info("importDocument refused: \(String(describing: error), privacy: .public)")
         } catch {
             fail("importDocument", error)
+        }
+        return nil
+    }
+
+    /// Only bauherr and architekt write offers (`lead` table); another known role still files the document.
+    func saveDocumentDetails(_ id: String, _ details: DocumentDetails) async {
+        let role = await auth.cachedUser()?.role
+        let mayOffer = role.map { [Role.bauherr, .architekt].contains($0) } ?? true
+        do {
+            try await capture.saveDocumentDetails(
+                projectId: project().id, documentId: id, details: details, withOffer: mayOffer)
+            await sync.requestSync()
+            if !mayOffer, details.kind == DocumentKind.offer.rawValue, details.tradeId != nil { alert = .offerForbidden }
+        } catch {
+            fail("saveDocumentDetails", error)
         }
     }
 

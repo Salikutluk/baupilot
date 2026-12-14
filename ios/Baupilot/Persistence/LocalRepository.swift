@@ -45,7 +45,7 @@ final class LocalRepository: BackendRepository {
 
     /// M9: firm contacts.
     func firms() async throws -> [Firm] {
-        guard let projectId = try await store.localProjectIds().first else { return [] }
+        guard let projectId = try await store.activeProjectId() else { return [] }
         return try await store.records(projectId: projectId, table: .firms).compactMap { record in
             guard !record.deleted, case let .string(id)? = record.fields["id"], case let .string(name)? = record.fields["name"] else {
                 return nil
@@ -91,7 +91,7 @@ final class LocalRepository: BackendRepository {
 
     /// M9 W9: the documents whose record names a PDF file.
     func documentFiles() async -> Set<String> {
-        guard let projectId = try? await store.localProjectIds().first,
+        guard let projectId = try? await store.activeProjectId(),
               let rows = try? await store.records(projectId: projectId, table: .documents) else { return [] }
         return Set(rows.filter { !$0.deleted && LocalStore.string($0.fields["fileId"]) != nil }.map(\.id))
     }

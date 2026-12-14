@@ -86,6 +86,10 @@ protocol CaptureRepository: Sendable {
 
     /// W11: a new trade and/or kind for a document; `nil` keeps the field.
     func updateDocument(projectId: String, documentId: String, tradeId: String?, kind: String?) async throws
+
+    /// Kind, trade and amount of a document. An offer with a trade also gets its `offers` row (`withOffer`: the caller
+    /// may write that table), which the trade screen and the comparison read.
+    func saveDocumentDetails(projectId: String, documentId: String, details: DocumentDetails, withOffer: Bool) async throws
 }
 
 /// M9 actions are optional for test doubles: a repository that does not implement them refuses.
@@ -97,6 +101,9 @@ extension CaptureRepository {
     func markNotificationsRead(projectId: String, ids: [String]) async throws { throw CaptureError.io("unsupported") }
     func awardOffer(projectId: String, offerId: String, userId: String?) async throws { throw CaptureError.io("unsupported") }
     func updateDocument(projectId: String, documentId: String, tradeId: String?, kind: String?) async throws {
+        throw CaptureError.io("unsupported")
+    }
+    func saveDocumentDetails(projectId: String, documentId: String, details: DocumentDetails, withOffer: Bool) async throws {
         throw CaptureError.io("unsupported")
     }
 }

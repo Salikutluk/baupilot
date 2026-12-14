@@ -14,6 +14,8 @@ struct PdfScreen: View {
     let onBack: () -> Void
     let load: () async -> URL?
     let onShare: () -> Void
+    /// What the document is filed under („Angebot · Estrich · 9.800 €“); a tap changes it. `nil` for a protocol.
+    var filing: (text: String, action: () -> Void)?
 
     @State private var document: PDFDocument?
     @State private var failed = false
@@ -26,6 +28,21 @@ struct PdfScreen: View {
                     trailing: .icon(.share, size: 22, label: ScreenCopy.DokViewer.shareLabel, action: onShare),
                     trailingIdentifier: "pdf.share")
                 DetailTitle(title, subtitle: nil, style: .size22)
+                if let filing {
+                    Button(action: filing.action) {
+                        HStack(spacing: 8) {
+                            Text(filing.text)
+                                .interText(15, .semibold)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                            Text("Bearbeiten").interText(15, .semibold).foregroundStyle(Tokens.accent.color).fixedSize()
+                        }
+                        .padding(.horizontal, 14)
+                        .frame(minHeight: 48)
+                        .background(Tokens.surface.color, in: RoundedRectangle(cornerRadius: 12))
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("pdf.details")
+                }
             }
             .padding(EdgeInsets(top: 50, leading: 20, bottom: 14, trailing: 20))
             ZStack {

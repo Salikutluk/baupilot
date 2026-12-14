@@ -83,7 +83,7 @@ actor LocalStore {
 
     /// M9 F2: the live step records of the active project, with the number of photos each owns.
     func liveSteps() throws -> [LiveStep] {
-        guard let projectId = try localProjectIds().first else { return [] }
+        guard let projectId = try activeProjectId() else { return [] }
         var photos: [String: Int] = [:]
         for photo in try records(projectId: projectId, table: .photos) where !photo.deleted {
             if case .string("steps")? = photo.fields["ownerTable"], case let .string(owner)? = photo.fields["ownerId"] {

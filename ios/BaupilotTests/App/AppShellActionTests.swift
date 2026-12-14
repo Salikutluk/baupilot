@@ -38,7 +38,7 @@ private final class RecordingActions: AppActions {
         calls.append("signOff \(inspectionId)")
         return signOffResult
     }
-    func importDocument(tradeId: String?, kind: String) async {}
+    func importDocument(tradeId: String?, kind: String) async -> String? { nil }
     var passResult: Bool?
     func passStep(route: AppRoute) async -> Bool {
         calls.append("pass")

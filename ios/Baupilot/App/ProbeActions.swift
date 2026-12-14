@@ -219,10 +219,16 @@ final class ProbeActions: AppActions {
         return ok
     }
 
-    func importDocument(tradeId: String?, kind: String) async {
+    func importDocument(tradeId: String?, kind: String) async -> String? {
         let mark = tap.eventCount
-        await inner.importDocument(tradeId: tradeId, kind: kind)
+        let id = await inner.importDocument(tradeId: tradeId, kind: kind)
         append("import \(Self.id(of: "doc", in: tap.events(since: mark)) ?? "none") \(kind)")
+        return id
+    }
+
+    func saveDocumentDetails(_ id: String, _ details: DocumentDetails) async {
+        await inner.saveDocumentDetails(id, details)
+        append("details \(id) \(details.kind) \(details.tradeId ?? "-")")
     }
 
     // M9: forwarded; one line per call (`resolve <id>`, `mail <kind> <ref> <firm>|none`, `read <ids>`, `award <id>`,
