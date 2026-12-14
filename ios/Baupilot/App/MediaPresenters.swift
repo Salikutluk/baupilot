@@ -120,7 +120,7 @@ struct CameraPicker: UIViewControllerRepresentable {
 }
 
 /// Drives the document picker: `pick()` raises `isPresented` and returns when the picker finishes.
-/// `RootView` shows `DocumentPicker` while `isPresented` is true and calls `finish(nil)` when the sheet is dismissed.
+/// `RootView` shows `DocumentPicker` while `isPresented` is true and calls `sheetDismissed()` when the sheet is gone.
 @MainActor
 final class DocumentPresenter: ObservableObject, DocumentSource {
     @Published var isPresented = false
@@ -135,6 +135,15 @@ final class DocumentPresenter: ObservableObject, DocumentSource {
     func finish(_ document: PickedDocument?) {
         isPresented = false
         pending.finish(document)
+    }
+
+    /// The picker closes its own sheet, and the sheet's `onDismiss` runs just before the delegate delivers the picked
+    /// file. So a dismissal counts as a cancel only when no result follows within `grace`.
+    func sheetDismissed(grace: Duration = .seconds(1)) {
+        Task {
+            try? await Task.sleep(for: grace)
+            if !isPresented { finish(nil) }
+        }
     }
 }
 

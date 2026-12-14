@@ -33,6 +33,29 @@ final class MediaPresentersTests: XCTestCase {
         XCTAssertNil(firstResult)
     }
 
+    /// iOS dismisses the sheet before the picker's delegate delivers the file; the file must not be lost.
+    func testDocumentPresenterKeepsDocumentDeliveredAfterDismissal() async {
+        let presenter = DocumentPresenter()
+        let document = PickedDocument(name: "plan.pdf", data: Data([1, 2, 3]))
+        let task = Task { await presenter.pick() }
+        while !presenter.isPresented { await Task.yield() }
+        presenter.isPresented = false
+        presenter.sheetDismissed()
+        presenter.finish(document)
+        let picked = await task.value
+        XCTAssertEqual(picked, document)
+    }
+
+    func testDocumentPresenterEndsPickWhenDismissedWithoutDocument() async {
+        let presenter = DocumentPresenter()
+        let task = Task { await presenter.pick() }
+        while !presenter.isPresented { await Task.yield() }
+        presenter.isPresented = false
+        presenter.sheetDismissed(grace: .milliseconds(10))
+        let picked = await task.value
+        XCTAssertNil(picked)
+    }
+
     func testFakesReturnTheirResult() async {
         let photo = FakePhotoSource(result: Data([9]))
         let document = FakeDocumentSource(result: PickedDocument(name: "a.pdf", data: Data()))

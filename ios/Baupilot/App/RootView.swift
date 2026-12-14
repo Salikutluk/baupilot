@@ -117,7 +117,7 @@ private struct DocumentSheet: View {
 
     var body: some View {
         Color.clear
-            .sheet(isPresented: $presenter.isPresented, onDismiss: { presenter.finish(nil) }) {
+            .sheet(isPresented: $presenter.isPresented, onDismiss: { presenter.sheetDismissed() }) {
                 DocumentPicker(presenter: presenter)
             }
     }
