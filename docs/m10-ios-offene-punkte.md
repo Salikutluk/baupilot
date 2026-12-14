@@ -230,4 +230,6 @@ Auftrag des Nutzers vom 14.12.2026: „alles was im Demo projekt geht soll auch 
 
 | Lauf | Ergebnis |
 |---|---|
-| Unit-Tests (`BaupilotTests`, iPhone 17) | 943 Tests, 68 Fehler – genau die bekannten 68 `ScreenSnapshotTests`; ihre Bilder sind pixelgleich mit denen von `main`. |
+| Unit-Tests (`BaupilotTests`, iPhone 17) | 944 Tests, 68 Fehler – genau die bekannten 68 `ScreenSnapshotTests`; ihre Bilder sind pixelgleich mit denen von `main`. |
+| UI-Tests (`BaupilotUITests`) | 136 Tests, 1 Fehler: `testSignOutWithUnsentCapturesAsksFirst` erwartete nach dem Import den freien Profil-Tab, jetzt liegt „Zuordnen“ darüber. Test schließt das Formular, danach 2/2 in `M9SignOutUITests`. |
+| Neue Tests | `OwnProjectUITests`: Gewerk prüfen und abnehmen; zwei Angebote zuordnen, vergleichen, beauftragen. |
