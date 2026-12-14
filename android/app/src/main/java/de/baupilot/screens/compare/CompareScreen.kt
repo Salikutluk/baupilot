@@ -83,7 +83,7 @@ fun CompareScreen(
                     size = ButtonSize.Regular,
                     container = FilledContainer.Primary,
                     modifier = Modifier.weight(AWARD_WEIGHT).align(Alignment.Top).testTag("ph.Vergleich.award"),
-                    onClick = model.awardOfferId?.let { id -> { onAction(CompareAction.Award(id, model.awardLabel)) } },
+                    onClick = model.awardOfferId?.let { id -> { onAction(CompareAction.Award(id, model.awardTitle ?: model.awardLabel)) } },
                 )
             }
         },

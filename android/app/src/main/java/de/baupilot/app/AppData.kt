@@ -3,6 +3,7 @@ package de.baupilot.app
 import de.baupilot.capture.LiveStep
 import de.baupilot.capture.PdfSource
 import de.baupilot.capture.Preferences
+import de.baupilot.data.DocumentDetails
 import de.baupilot.data.BackendRepository
 import de.baupilot.data.DefectFormCheck
 import de.baupilot.data.DrainSlopeDto
@@ -202,6 +203,8 @@ data class CompareModel(
     val awardLabel: String,
     /** W7/W8: the offer "beauftragen" awards and "Rückfrage" asks about (the best column). */
     val awardOfferId: String? = null,
+    /** What the confirmation asks when [awardLabel] is too short to name the firm. */
+    val awardTitle: String? = null,
 )
 
 data class DocumentFilter(val text: String, val kind: DocumentKind?)
@@ -322,6 +325,13 @@ data class AppData(
     val paintChecks: Map<AppRoute, PaintCheckModel>,
     /** M10 A-P3: „light“, „dark“ or „system“; the root applies it to every screen. */
     val appearance: String = de.baupilot.data.APPEARANCE_SYSTEM,
+    /** What is stored about each document, for the form that files it. */
+    val documentDetails: Map<String, DocumentDetails> = emptyMap(),
+    /** The trade ids by phase. */
+    val tradeOrder: List<String> = emptyList(),
+    /** Created project: the inspection per trade and the defect form per step; empty for the demo project. */
+    val projectInspections: Map<String, ProjectInspectionModel> = emptyMap(),
+    val defectForms: Map<AppRoute, DefectFormModel> = emptyMap(),
 ) {
     companion object {
         /** The one trade with inspection models in M4 (the other trades are M5/M6). */
@@ -375,7 +385,7 @@ data class AppData(
             val profilText = repository.screenText("Profil", ProfilScreenText.serializer())
 
             // M10 A-P8: a real project shows its own record and counts instead of the prototype's texts.
-            val real = if (repository.isDemoProject()) null else RealProject(project)
+            val real = if (repository.isDemoProject()) null else RealProject(project, trades, repository.offers(null))
             val phaseTitle = trades.firstOrNull { it.id == project.phase.tradeId }?.name
                 ?: throw RepositoryException.Decoding("project.phase.tradeId")
 
@@ -402,7 +412,7 @@ data class AppData(
                 phaseTitle = phaseTitle,
                 progress = project.phase.progressPercent / 100f,
                 moveInLabel = real?.moveInLabel ?: homeText.moveInLabel,
-                trades = if (real != null) emptyList() else homeText.trades.map { row ->
+                trades = real?.homeTrades() ?: homeText.trades.map { row ->
                     HomeTradeRow(
                         initial = row.initial,
                         name = row.name,
@@ -425,7 +435,7 @@ data class AppData(
             val scheduleModel = ScheduleModel(
                 moveInLabel = real?.moveInLabel ?: zeitplanText.moveInLabel,
                 ariaLabel = if (real != null) ScreenCopy.RealProject.SCHEDULE_ARIA else zeitplanText.ariaLabel,
-                asks = schedule.asks.map { ask -> ScheduleAskRow(ask.name, ask.sub, RouteParser.route(ask.target, "schedule.asks.target")) },
+                asks = real?.asks() ?: schedule.asks.map { ask -> ScheduleAskRow(ask.name, ask.sub, RouteParser.route(ask.target, "schedule.asks.target")) },
                 layout = ScheduleLayout.make(trades, real?.schedule(schedule, repository.now()) ?: schedule, CHART_WIDTH),
                 tabs = zeitplanText.tabs,
             )
@@ -518,11 +528,13 @@ data class AppData(
                     throw RepositoryException.Decoding("comparisons.offerIds")
                 }
                 val pendingOffer = offers.firstOrNull { it.tradeId == comparison.tradeId && it.pending }
+                val awardFirm = if (real == null) null else columnOffers.firstOrNull { it!!.best }?.let { "${it.firm} beauftragen" }
                 comparison.tradeId to CompareModel(
                     tradeId = comparison.tradeId,
                     title = ScreenCopy.Vergleich.TITLE,
                     subtitle = comparison.hint.value ?: throw RepositoryException.Decoding("comparisons.hint"),
-                    tableLabel = ScreenCopy.Vergleich.TABLE,
+                    tableLabel = if (real == null) ScreenCopy.Vergleich.TABLE
+                    else "Vergleich der Angebote für ${trades.firstOrNull { it.id == comparison.tradeId }?.name ?: comparison.tradeId}",
                     columns = comparison.columns.mapIndexed { index, name ->
                         val offer = columnOffers[index]!!
                         CompareColumn(offer.id, name, offer.best, documentTarget(offer.documentId))
@@ -538,7 +550,8 @@ data class AppData(
                     },
                     remindLabel = ScreenCopy.Vergleich.REMIND,
                     askLabel = ScreenCopy.Vergleich.ASK,
-                    awardLabel = ScreenCopy.Vergleich.AWARD,
+                    awardLabel = awardFirm?.let { if (it.length <= 22) it else "Beauftragen" } ?: ScreenCopy.Vergleich.AWARD,
+                    awardTitle = awardFirm,
                     awardOfferId = columnOffers.firstOrNull { it!!.best }?.id,
                 )
             }
@@ -634,7 +647,33 @@ data class AppData(
             val earlyChecks: Set<AppRoute> =
                 early.measureChecks.keys + early.roomChecks.keys + early.panelChecks.keys + early.smokeChecks.keys + early.steps.keys
             val later = loadLaterTrades(repository, earlyChecks, steps)
+            // Created project: its inspections come from the check lists and its own records.
+            val own = if (real == null) null else {
+                val labels = repository.inspectionOverview().statusLabels
+                ProjectInspections(
+                    checklists = ProjectChecklists.parse(repository.projectChecklists()),
+                    project = project,
+                    trades = trades,
+                    firms = repository.awardedFirms(),
+                    defects = repository.defects(),
+                    steps = steps,
+                    signed = inspection.inspections.rows,
+                    statusLabel = { labels[it]?.value ?: throw RepositoryException.Decoding("$OVERVIEW.statusLabels") },
+                    today = DeadlineMath.label(repository.now(), 0),
+                )
+            }
+            val documentDetails = documentItems.items.associate { item ->
+                val offer = offers.firstOrNull { it.documentId == item.id }
+                val price = offer?.price ?: item.amount.orEmpty()
+                item.id to DocumentDetails(
+                    item.kind, item.tradeId, offer?.firm.orEmpty(), if (price == DocumentDetails.MISSING_PRICE) "" else price,
+                )
+            }
             return AppData(
+                documentDetails = documentDetails,
+                tradeOrder = trades.sortedBy { it.phase }.map { it.id },
+                projectInspections = own?.models().orEmpty(),
+                defectForms = own?.defectForms(inspection.defectForm).orEmpty(),
                 appearance = appearance,
                 login = login,
                 home = home,
@@ -646,12 +685,12 @@ data class AppData(
                 viewers = viewers,
                 notifications = notificationsModel,
                 tradeNames = trades.associate { it.id to it.name },
-                inspections = inspection.inspections,
+                inspections = own?.let { inspection.inspections.copy(rows = it.rows()) } ?: inspection.inspections,
                 defectsBoard = inspection.defectsBoard,
                 inspectionElements = mapOf(INSPECTED_TRADE to inspection.elements),
-                inspectionSteps = inspection.steps + early.steps + later.steps,
+                inspectionSteps = own?.stepScreens() ?: (inspection.steps + early.steps + later.steps),
                 defectForm = inspection.defectForm,
-                signOffs = mapOf(INSPECTED_TRADE to inspection.signOff),
+                signOffs = own?.signOffs() ?: mapOf(INSPECTED_TRADE to inspection.signOff),
                 tradeProtocols = early.tradeProtocols,
                 electricalOverviews = early.electricalOverviews,
                 measureChecks = early.measureChecks,
@@ -1745,7 +1784,11 @@ internal fun initialsOf(name: String): String =
  * M10 A-P8: the texts of a real (created or synced) project, built from its record instead of the prototype's
  * „Musterweg 12“ texts; the wording follows the prototype.
  */
-internal class RealProject(private val project: de.baupilot.data.Project) {
+internal class RealProject(
+    private val project: de.baupilot.data.Project,
+    private val trades: List<de.baupilot.data.Trade>,
+    private val offers: List<de.baupilot.data.Offer>,
+) {
     val projectLabel: String get() = listOf(project.buildingType, project.address).filter { it.isNotEmpty() }.joinToString(" · ")
     val phaseLabel: String get() = "${project.phase.current} / ${project.phase.total}"
     val moveInLabel: String get() = if (project.moveIn.isEmpty()) "" else "Einzug geplant ${project.moveIn}"
@@ -1766,13 +1809,57 @@ internal class RealProject(private val project: de.baupilot.data.Project) {
         return base.copy(originLabel = project.constructionStart, todayMonth = elapsed, axis = axis, asks = emptyList())
     }
 
+    /** The trades to look at next with their offers: not done and not awarded, those with offers first, then by phase. */
+    private val next: List<Pair<de.baupilot.data.Trade, Int>> =
+        trades.filter { it.scheduleState != "done" && it.statusLabel != DocumentDetails.AWARDED }
+            .map { trade -> trade to offers.count { it.tradeId == trade.id } }
+            .sortedWith(compareBy({ it.second == 0 }, { it.first.phase })).take(3)
+
+    private fun offersText(count: Int) = when (count) {
+        0 -> "Noch keine Angebote"
+        1 -> "1 Angebot da"
+        else -> "$count Angebote da"
+    }
+
+    /** „KW 8“: the week the trade starts in, counted from the Baubeginn; `null` without a readable one. */
+    private fun week(trade: de.baupilot.data.Trade): String? {
+        val start = month(project.constructionStart) ?: return null
+        val months = trade.window.startMonth.toInt()
+        val index = start + months
+        val day = java.time.LocalDate.of(index / 12, index % 12 + 1, 1).plusDays(((trade.window.startMonth - months) * 30).toLong())
+        return "KW ${day.get(java.time.temporal.IsoFields.WEEK_OF_WEEK_BASED_YEAR)}"
+    }
+
+    /** Übersicht → „Als Nächstes benötigt“. */
+    fun homeTrades(): List<HomeTradeRow> = next.map { (trade, count) ->
+        HomeTradeRow(
+            initial = trade.name.take(2),
+            name = trade.name,
+            `when` = listOfNotNull(week(trade)?.let { "ab $it" }, offersText(count)).joinToString(" · "),
+            statusLabel = if (count >= 2) "Vergleichen" else "Anfragen",
+            tradeId = trade.id,
+            colors = if (count >= 2) StatusChipColors.Info else StatusChipColors.Outline,
+        )
+    }
+
+    /** Zeitplan → „Jetzt Handwerker anfragen“. */
+    fun asks(): List<ScheduleAskRow> = next.map { (trade, count) ->
+        ScheduleAskRow(
+            trade.name,
+            listOfNotNull(week(trade)?.let { "Start $it" }, offersText(count)).joinToString(" · "),
+            AppRoute.Trade(trade.id),
+        )
+    }
+
     companion object {
         val MONTH_NAMES = listOf("Jan", "Feb", "Mär", "Apr", "Mai", "Jun", "Jul", "Aug", "Sep", "Okt", "Nov", "Dez")
         private val KEYS = listOf("jan", "feb", "mar", "apr", "mai", "jun", "jul", "aug", "sep", "okt", "nov", "dez")
 
         /** „März 2026“, „Mär 2026“, „3.2026“, „03/2026“ → months since year 0 (year·12 + month−1); anything else `null`. */
         fun month(text: String): Int? {
-            val parts = text.lowercase().split(' ', '.', '/', '-').filter { it.isNotEmpty() }
+            var parts = text.lowercase().split(' ', '.', '/', '-').filter { it.isNotEmpty() }
+            // „01.03.2026“: the day does not matter.
+            if (parts.size == 3 && parts[0].toIntOrNull() in 1..31) parts = parts.drop(1)
             if (parts.size != 2) return null
             val year = parts[1].toIntOrNull()?.takeIf { it >= 1900 } ?: return null
             val number = parts[0].toIntOrNull()

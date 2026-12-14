@@ -130,11 +130,13 @@ fun SignOffScreen(
             }
         }
         Column {
-            SectionHeader(
-                title = model.reservedHeading,
-                style = SectionHeaderStyle.Compact(),
-                modifier = Modifier.padding(vertical = 4.dp),
-            )
+            if (model.defects.isNotEmpty()) {
+                SectionHeader(
+                    title = model.reservedHeading,
+                    style = SectionHeaderStyle.Compact(),
+                    modifier = Modifier.padding(vertical = 4.dp),
+                )
+            }
             model.defects.forEach { defect ->
                 BaupilotListItem(
                     title = defect.title,
@@ -154,15 +156,17 @@ fun SignOffScreen(
             )
         }
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            SignatureCard(
-                SignatureCardStyle.Signed(
-                    label = model.craftsmanLabel,
-                    name = model.craftsmanName,
-                    status = model.craftsmanStatus,
-                    signatureDescription = model.signatureLabel,
-                ),
-                Modifier.testTag("sign.craftsman"),
-            )
+            if (model.craftsmanSample) {
+                SignatureCard(
+                    SignatureCardStyle.Signed(
+                        label = model.craftsmanLabel,
+                        name = model.craftsmanName,
+                        status = model.craftsmanStatus,
+                        signatureDescription = model.signatureLabel,
+                    ),
+                    Modifier.testTag("sign.craftsman"),
+                )
+            }
             SignatureCard(
                 SignatureCardStyle.Pending(
                     caption = model.ownerLabel,

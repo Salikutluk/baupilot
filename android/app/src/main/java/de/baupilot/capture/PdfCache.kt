@@ -53,12 +53,17 @@ class PdfCache(private val db: BaupilotDatabase, private val files: FileStore, p
     private suspend fun record(source: PdfSource, id: String): RecordEntity? = when (source) {
         PdfSource.Document -> db.records().get(SyncTable.Documents.id, id)?.takeIf { !it.deleted }
         // The newest protocol of the inspection; a second sign-off is refused, so there is normally one.
-        PdfSource.Protocol -> db.records().projectIds().flatMap { db.records().list(SyncTable.Protocols.id, it) }
+        PdfSource.Protocol -> db.records().projectIds()
+            // The trade ids repeat in every project, so only the active one counts.
+            .let { ids -> ids.filter { it == (db.state().get(ACTIVE_PROJECT_KEY)?.takeIf { active -> active in ids } ?: ids.first()) } }
+            .flatMap { db.records().list(SyncTable.Protocols.id, it) }
             .filter { !it.deleted && (Converters.stringToFields(it.fields)["inspectionId"] as? JsonPrimitive)?.contentOrNull == id }
             .maxByOrNull { (Converters.stringToFields(it.fields)["createdAt"] as? JsonPrimitive)?.contentOrNull.orEmpty() }
     }
 
     private companion object {
+        /** `LocalRepository`'s key of the active project. */
+        const val ACTIVE_PROJECT_KEY = "activeProject"
         val PDF_MAGIC = "%PDF-".toByteArray(Charsets.US_ASCII)
     }
 }

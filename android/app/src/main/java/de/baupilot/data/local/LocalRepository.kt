@@ -23,6 +23,12 @@ import de.baupilot.capture.SignOffCapture
 import de.baupilot.capture.StepCapture
 import de.baupilot.capture.StepKeys
 import de.baupilot.capture.StepStatus
+import de.baupilot.data.Money
+import de.baupilot.data.DocumentDetails
+import de.baupilot.data.Phase
+import de.baupilot.data.TradeDetail
+import de.baupilot.data.Fact
+import de.baupilot.data.ComparisonRow
 import de.baupilot.data.Comparison
 import de.baupilot.data.Defect
 import de.baupilot.data.DocumentCategory
@@ -116,6 +122,11 @@ class LocalRepository(
      */
     var n1Json: () -> String? = { null }
 
+    /** `fixtures/project-checklists.json` for the inspections of created projects. */
+    var checklistsJson: () -> String? = { null }
+
+    override suspend fun projectChecklists(): String? = checklistsJson()
+
     private var cachedInspections: Triple<FixtureSource, String?, JsonObject>? = null
 
     /** Seeds the D3 content from the bundled fixture. Idempotent; see [FixtureSeeder]. */
@@ -186,7 +197,7 @@ class LocalRepository(
         val decoded = decodeRecords(SyncTable.Projects, Project.serializer()).firstOrNull()?.value?.copy(id = projectId)
         val fallback = source().fixture.project.copy(id = projectId)
         val project = decoded ?: fallback
-        if (!isDemoProject()) return project
+        if (!isDemoProject()) return realPhase(project)
         val tradeIds = trades().map { it.id }
         if (project.phase.tradeId in tradeIds) return project
         return if (decoded != null && fallback.phase.tradeId in tradeIds) decoded.copy(phase = fallback.phase) else project
@@ -207,8 +218,9 @@ class LocalRepository(
                 else -> null
             }
         }.map { it.value }
+        if (!isDemoProject()) return realTrades(live)
         val phaseTrade = source().fixture.project.phase.tradeId
-        if (!isDemoProject() || live.any { it.id == phaseTrade }) return live
+        if (live.any { it.id == phaseTrade }) return live
         val standIn = source().fixture.trades.firstOrNull { it.id == phaseTrade } ?: return live
         return live + standIn
     }
@@ -223,13 +235,13 @@ class LocalRepository(
     override suspend fun isDemoProject(): Boolean = activeProjectId() == source().fixture.project.id
 
     override suspend fun offers(tradeId: String?): List<Offer> {
-        val all = liveOffers()
+        val all = if (isDemoProject()) liveOffers() else realOffers()
         return if (tradeId == null) all else all.filter { it.tradeId == tradeId }
     }
 
     /** The fixture comparison, or `null` when one of its offers is gone or skipped (the Vergleich link then disappears). */
     override suspend fun comparison(tradeId: String): Comparison? {
-        if (!isDemoProject()) return null
+        if (!isDemoProject()) return realComparison(tradeId)
         val comparison = source().fixture.comparisons.firstOrNull { it.tradeId == tradeId } ?: return null
         val ids = liveOffers().map { it.id }.toSet()
         return comparison.takeIf { c -> c.offerIds.all { it in ids } }
@@ -240,6 +252,119 @@ class LocalRepository(
         decodeRecords(SyncTable.Offers, Offer.serializer()) { record ->
             if (record.value.meta.value == null) "offer without android meta" else null
         }.map { it.value }
+
+    // ---- created projects: the demo's trade details and comparisons, built from the project's own records ----
+
+    /** The offers with their firm (by id, else by name) and the cheapest of at least two priced ones per trade marked. */
+    private suspend fun realOffers(): List<Offer> {
+        val offers = liveOffers()
+        val firms = firms()
+        val best = offers.groupBy { it.tradeId }.values.mapNotNull { group -> byPrice(group).takeIf { it.size >= 2 }?.first()?.id }.toSet()
+        return offers.map { offer ->
+            offer.copy(
+                best = offer.id in best,
+                firmId = offer.firmId ?: firms.firstOrNull { it.name.equals(offer.firm, ignoreCase = true) }?.id,
+            )
+        }
+    }
+
+    /** The offers with a readable price, cheapest first. */
+    private fun byPrice(offers: List<Offer>): List<Offer> =
+        offers.mapNotNull { offer -> Money.parse(offer.price)?.let { offer to it } }
+            .sortedWith(compareBy({ it.second }, { it.first.id })).map { it.first }
+
+    /** The award state („awarded“, „declined“) per offer id. */
+    private suspend fun offerStates(): Map<String, String> =
+        decodeRecords(SyncTable.Offers, Offer.serializer()).mapNotNull { record ->
+            record.fields["state"].asContent()?.let { record.value.id to it }
+        }.toMap()
+
+    override suspend fun awardedFirms(): Map<String, String> {
+        if (isDemoProject()) return emptyMap()
+        val states = offerStates()
+        return liveOffers().filter { states[it.id] == STATE_AWARDED }.associate { it.tradeId to it.firm }
+    }
+
+    /** The trades with a signed inspection. */
+    private suspend fun signedTrades(): Set<String> =
+        decodeRecords(SyncTable.Inspections, OverviewRow.serializer())
+            .filter { it.fields["signedAt"].asContent() != null }.map { it.value.tradeId }.toSet()
+
+    /** The phase is the first trade without a signed inspection, the progress the share of signed ones. */
+    private suspend fun realPhase(project: Project): Project {
+        val signed = signedTrades()
+        val trades = decodeRecords(SyncTable.Trades, Trade.serializer()).map { it.value }.sortedBy { it.phase }
+        val done = trades.count { it.id in signed }
+        if (done == 0) return project
+        val current = trades.firstOrNull { it.id !in signed } ?: trades.last()
+        return project.copy(
+            phase = Phase(trades.indexOf(current) + 1, trades.size, current.id, done * 100 / trades.size),
+        )
+    }
+
+    private suspend fun realTrades(trades: List<Trade>): List<Trade> {
+        val offers = realOffers().groupBy { it.tradeId }
+        val states = offerStates()
+        val signed = signedTrades()
+        return trades.map { trade ->
+            val own = offers[trade.id].orEmpty()
+            val dates = tradeDates(trade.id)
+            fun day(iso: String?) = iso?.split("-")?.takeIf { it.size == 3 }?.let { "${it[2]}.${it[1]}.${it[0]}" } ?: "offen"
+            trade.copy(
+                scheduleState = if (trade.id in signed) "done" else trade.scheduleState,
+                statusLabel = when {
+                    trade.id in signed -> "Abgenommen"
+                    trade.statusLabel != null -> trade.statusLabel
+                    own.any { states[it.id] == STATE_AWARDED } -> DocumentDetails.AWARDED
+                    byPrice(own).size >= 2 -> "Angebote vergleichen"
+                    else -> "Angebote einholen"
+                },
+                detail = trade.detail ?: TradeDetail(
+                    phaseLabel = "Phase ${trade.phase} · ${trade.name}",
+                    facts = listOf(
+                        Fact("Beginn", day(dates?.start)), Fact("Ende", day(dates?.end)), Fact("Abnahme", day(dates?.acceptance)),
+                    ),
+                    offersSummary = both(if (own.isEmpty()) "noch keine" else "${own.size} erhalten"),
+                ),
+            )
+        }
+    }
+
+    private fun both(text: String) = PlatformText(text, text)
+
+    /** With at least two priced offers: the two cheapest side by side, the others named in the note. */
+    private suspend fun realComparison(tradeId: String): Comparison? {
+        val priced = byPrice(realOffers().filter { it.tradeId == tradeId })
+        if (priced.size < 2) return null
+        val (a, b) = priced
+        val states = offerStates()
+        val difference = Money.parse(b.price)!! - Money.parse(a.price)!!
+        val same = difference.signum() == 0
+        fun state(offer: Offer) = when (states[offer.id]) {
+            STATE_AWARDED -> DocumentDetails.AWARDED
+            STATE_DECLINED -> "Abgelehnt"
+            else -> "Offen"
+        }
+        fun received(offer: Offer) = offer.meta.value?.substringAfterLast(' ')?.ifEmpty { null } ?: "–"
+        val others = priced.drop(2).joinToString(", ") { "${it.firm} ${it.price}" }
+        val note = (if (same) "Beide Angebote kosten gleich viel." else "${a.firm} ist ${Money.format(difference)} günstiger als ${b.firm}.") +
+            (if (others.isEmpty()) "" else " Weitere Angebote: $others.")
+        val name = decodeRecords(SyncTable.Trades, Trade.serializer()).firstOrNull { it.value.id == tradeId }?.value?.name ?: tradeId
+        return Comparison(
+            tradeId = tradeId,
+            offerIds = listOf(a.id, b.id),
+            columns = listOf(a.firm, b.firm),
+            rows = listOf(
+                ComparisonRow("Preis brutto", a.price, b.price, strong = true),
+                ComparisonRow("Differenz", "–", if (same) "–" else "+ " + Money.format(difference), strong = false),
+                ComparisonRow("Eingang", received(a), received(b), strong = false),
+                ComparisonRow("Status", state(a), state(b), strong = false),
+            ),
+            summary = both(note),
+            hint = both("$name · ${priced.size} Angebote"),
+            pending = both("Noch kein Angebot"),
+        )
+    }
 
     override suspend fun documents(): Documents {
         val base = source().fixture.documents
@@ -751,7 +876,24 @@ class LocalRepository(
             val signatureId = newId("sg_")
             var existingProtocol: String? = null
             val known = transaction {
-                val inspection = db.records().get(SyncTable.Inspections.id, capture.inspectionId)
+                // A created project's inspection has the id `<projectId>.<tradeId>` (like its trades) and starts with its sign-off.
+                val created = tradeRow(projectId, capture.inspectionId)?.id?.takeIf { it == "$projectId.${capture.inspectionId}" }
+                val rowId = created ?: capture.inspectionId
+                if (created != null && db.records().get(SyncTable.Inspections.id, created) == null) {
+                    val open = if (doc.defects.isEmpty()) "" else " · ${de.baupilot.app.LiveStatus.defectLabel(doc.defects.size)} offen"
+                    put(
+                        SyncTable.Inspections, created, projectId,
+                        mapOf(
+                            "tradeId" to JsonPrimitive(doc.tradeId),
+                            "name" to JsonPrimitive(doc.tradeName),
+                            "sub" to JsonPrimitive("abgenommen ${doc.createdLocal.take(10)}$open"),
+                            "status" to JsonPrimitive(if (doc.defects.isEmpty()) "accepted" else "reserved"),
+                            "route" to JsonPrimitive("inspection/${doc.tradeId}"),
+                        ),
+                        nextSortKey(SyncTable.Inspections, projectId),
+                    )
+                }
+                val inspection = db.records().get(SyncTable.Inspections.id, rowId)
                 if (inspection == null || inspection.deleted || inspection.projectId != projectId) {
                     return@transaction false
                 }
@@ -784,7 +926,7 @@ class LocalRepository(
                     ),
                 )
                 put(
-                    SyncTable.Inspections, capture.inspectionId, projectId,
+                    SyncTable.Inspections, rowId, projectId,
                     mapOf("signedAt" to JsonPrimitive(doc.createdAt), "protocolId" to JsonPrimitive(doc.protocolId)),
                 )
                 enqueueUpload(
@@ -793,7 +935,7 @@ class LocalRepository(
                 )
                 enqueueUpsert(SyncTable.Signatures, signatureId, projectId)
                 enqueueUpsert(SyncTable.Protocols, doc.protocolId, projectId)
-                enqueueUpsert(SyncTable.Inspections, capture.inspectionId, projectId)
+                enqueueUpsert(SyncTable.Inspections, rowId, projectId)
                 bumpDataVersion()
                 true
             }
@@ -938,7 +1080,7 @@ class LocalRepository(
     override suspend fun awardOffer(offerId: String, userId: String?): CaptureResult = refusable {
         val projectId = activeProjectId()
         val now = clock.instant().toString()
-        val offers = liveOffers()
+        val offers = offers(null)
         val offer = offers.firstOrNull { it.id == offerId } ?: return@refusable CaptureResult.Refused(CaptureRefusal.UnknownProject)
         transaction {
             requireProject(projectId)
@@ -951,9 +1093,10 @@ class LocalRepository(
                 put(SyncTable.Offers, other.id, projectId, changes)
                 enqueueUpsert(SyncTable.Offers, other.id, projectId)
             }
-            if (db.records().get(SyncTable.Trades.id, offer.tradeId)?.deleted == false) {
-                put(SyncTable.Trades, offer.tradeId, projectId, mapOf("statusLabel" to JsonPrimitive(TRADE_AWARDED)))
-                enqueueUpsert(SyncTable.Trades, offer.tradeId, projectId)
+            // The row id of a created project's trade is `<projectId>.<tradeId>`.
+            tradeRow(projectId, offer.tradeId)?.let { trade ->
+                put(SyncTable.Trades, trade.id, projectId, mapOf("statusLabel" to JsonPrimitive(DocumentDetails.AWARDED)))
+                enqueueUpsert(SyncTable.Trades, trade.id, projectId)
             }
             offer.firmId?.let { putMail(newId("og_"), projectId, "award", offerId, it, userId) }
             bumpDataVersion()
@@ -982,6 +1125,67 @@ class LocalRepository(
         onOutboxChanged()
         CaptureResult.Ok(documentId)
     }
+
+    override suspend fun saveDocumentDetails(documentId: String, details: DocumentDetails, withOffer: Boolean): CaptureResult = refusable {
+        require(details.kind in DOCUMENT_KINDS) { "Unknown document kind ${details.kind}" }
+        val projectId = activeProjectId()
+        val amount = Money.parse(details.amount)?.let(Money::format)
+        val firms = firms()
+        fun text(value: String?): JsonElement = value?.let(::JsonPrimitive) ?: JsonNull
+        val known = transaction {
+            requireProject(projectId)
+            val document = db.records().get(SyncTable.Documents.id, documentId)
+            if (document == null || document.deleted || document.projectId != projectId) return@transaction false
+            put(
+                SyncTable.Documents, documentId, projectId,
+                mapOf("kind" to JsonPrimitive(details.kind), "tradeId" to text(details.tradeId), "amount" to text(amount)),
+            )
+            enqueueUpsert(SyncTable.Documents, documentId, projectId)
+            if (withOffer) {
+                val offer = db.records().list(SyncTable.Offers.id, projectId).firstOrNull { row ->
+                    !row.deleted && Converters.stringToFields(row.fields)["documentId"].asContent() == documentId
+                }
+                val changes = LinkedHashMap<String, JsonElement>()
+                var id = offer?.id
+                if (details.kind == "offer" && details.tradeId != null) {
+                    val stored = Converters.stringToFields(document.fields)
+                    val firm = details.firm.trim().ifEmpty { stored["title"].asContent() ?: "Angebot" }
+                    changes["tradeId"] = JsonPrimitive(details.tradeId)
+                    changes["firm"] = JsonPrimitive(firm.take(FIRM_MAX))
+                    changes["price"] = JsonPrimitive(amount ?: DocumentDetails.MISSING_PRICE)
+                    changes["firmId"] = text(firms.firstOrNull { it.name.equals(firm, ignoreCase = true) }?.id)
+                    if (id == null) {
+                        id = "of_" + documentId.removePrefix("dc_")
+                        val received = try {
+                            stored["importedAt"].asContent()?.let { LocalDate.ofInstant(Instant.parse(it), BERLIN) }
+                        } catch (e: DateTimeException) {
+                            null
+                        }
+                        changes["id"] = JsonPrimitive(id)
+                        changes["documentId"] = JsonPrimitive(documentId)
+                        changes["best"] = JsonPrimitive(false)
+                        changes["pending"] = JsonPrimitive(false)
+                        changes["meta"] = JsonPrimitive(received?.let { "PDF · eingegangen " + DeadlineMath.label(it, 0) } ?: "PDF")
+                    }
+                } else if (id != null) {
+                    // No longer an offer of a trade: without a trade no screen lists it.
+                    changes["tradeId"] = JsonPrimitive("")
+                }
+                if (id != null && changes.isNotEmpty()) {
+                    put(SyncTable.Offers, id, projectId, changes, nextSortKey(SyncTable.Offers, projectId))
+                    enqueueUpsert(SyncTable.Offers, id, projectId)
+                }
+            }
+            bumpDataVersion()
+            true
+        }
+        if (!known) return@refusable CaptureResult.Refused(CaptureRefusal.UnknownProject)
+        onOutboxChanged()
+        CaptureResult.Ok(documentId)
+    }
+
+    /** The photos taken so far for the defect [draftId]. */
+    suspend fun draftPhotoCount(draftId: String): Int = storage { draftPhotos(activeProjectId(), draftId).size }
 
     override suspend fun documentFiles(): Set<String> =
         storage { db.records().list(SyncTable.Documents.id, activeProjectId()) }
@@ -1400,9 +1604,7 @@ class LocalRepository(
         const val STATUS_RESOLVED = "resolved"
         const val STATE_AWARDED = "awarded"
         const val STATE_DECLINED = "declined"
-
-        /** The trade status after an award, as the fixture's commissioned trades ("Beauftragt"). */
-        const val TRADE_AWARDED = "Beauftragt"
+        const val FIRM_MAX = 128
         val MAIL_KINDS = setOf("defect-reminder", "offer-reminder", "award")
         const val PREF_PREFIX = "pref:"
         const val ORIGIN_IMPORT = "import"

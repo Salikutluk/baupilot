@@ -99,6 +99,7 @@ tasks.withType<Test> {
     inputs.file(File(repoRoot, "fixtures/baupilot.json"))
     // M10 N1: the provisional inspection content (optional; the app runs without it).
     inputs.files(File(repoRoot, "fixtures/n1-content.json")).withPropertyName("n1Content")
+    inputs.file(File(repoRoot, "fixtures/project-checklists.json"))
     inputs.files(File(repoRoot, "backend/appwrite/appwrite.config.json")).withPropertyName("appwriteConfig")
     inputs.files(fileTree(File(projectDir, "src/test/goldens"))).withPropertyName("goldens")
     val record = providers.gradleProperty("baupilot.recordGoldens").getOrElse("false")

@@ -117,16 +117,28 @@ private fun CurrentBody(model: StepModel, onAction: (StepAction) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         BaupilotText(text = current.text, size = 14.sp, lineHeight = 20.sp, color = Tokens.muted)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            PhotoTile(
-                kind = PhotoTileKind.Guide(model.guideLabel) { WindowLevelSketch() },
-                height = 80.dp,
-                modifier = Modifier.weight(1f),
-            )
-            PhotoTile(
-                kind = PhotoTileKind.Scene(current.photoCaption, checked = true),
-                height = 80.dp,
-                modifier = Modifier.weight(1f),
-            )
+            val photos = model.photos
+            if (photos == null) {
+                PhotoTile(
+                    kind = PhotoTileKind.Guide(model.guideLabel) { WindowLevelSketch() },
+                    height = 80.dp,
+                    modifier = Modifier.weight(1f),
+                )
+                PhotoTile(
+                    kind = PhotoTileKind.Scene(current.photoCaption, checked = true),
+                    height = 80.dp,
+                    modifier = Modifier.weight(1f),
+                )
+            } else {
+                repeat(photos.coerceAtMost(2)) { index ->
+                    PhotoTile(
+                        kind = PhotoTileKind.Icon(BaupilotIcon.Image),
+                        height = 80.dp,
+                        modifier = Modifier.weight(1f),
+                        contentDescription = "Foto ${index + 1} von $photos",
+                    )
+                }
+            }
             PhotoTile(
                 kind = PhotoTileKind.Add(current.addPhotoLabel),
                 height = 80.dp,

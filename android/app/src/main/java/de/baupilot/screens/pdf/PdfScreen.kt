@@ -30,6 +30,9 @@ import de.baupilot.designsystem.BaupilotText
 import de.baupilot.designsystem.Tokens
 import de.baupilot.designsystem.components.Action
 import de.baupilot.designsystem.components.BarPadding
+import de.baupilot.designsystem.components.BaupilotListItem
+import de.baupilot.designsystem.components.ListItemHeight
+import de.baupilot.designsystem.components.Trailing
 import de.baupilot.designsystem.components.BaupilotTopAppBar
 import de.baupilot.designsystem.components.DetailScreenScaffold
 import de.baupilot.designsystem.components.Nav
@@ -62,6 +65,8 @@ fun PdfScreen(
     onBack: () -> Unit,
     load: (AppRoute.Pdf, (File?) -> Unit) -> Unit,
     onShare: () -> Unit,
+    /** A document's kind, trade and amount with the action that changes them. */
+    filing: Pair<String, () -> Unit>? = null,
 ) {
     var file by remember(route) { mutableStateOf<File?>(null) }
     var pages by remember(route) { mutableStateOf<List<ImageBitmap>?>(null) }
@@ -92,6 +97,15 @@ fun PdfScreen(
         spacing = 0.dp,
         modifier = Modifier.testTag("screen.pdf.${route.source.name.lowercase()}.${route.id}"),
     ) {
+        filing?.let { (text, change) ->
+            BaupilotListItem(
+                title = text,
+                trailing = Trailing.Text("Ändern", 14.sp, Tokens.primary),
+                minHeight = ListItemHeight.H56,
+                onClick = change,
+                modifier = Modifier.testTag("pdf.filing"),
+            )
+        }
         Column(
             Modifier.fillMaxWidth().background(Tokens.well.color()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),

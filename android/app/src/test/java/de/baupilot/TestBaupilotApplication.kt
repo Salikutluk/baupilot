@@ -65,6 +65,7 @@ class TestBaupilotApplication : BaupilotApplication() {
         // M10 N1: the provisional content as in the app, so the UI tests reach the N1 checks.
         val n1 = de.baupilot.data.N1Content.readAsset(this)
         repository.n1Json = { n1 }
+        repository.checklistsJson = { assets.open("project-checklists.json").bufferedReader(Charsets.UTF_8).use { it.readText() } }
         val auth = DemoAuth()
         val remote = FakeRemoteGateway()
         return AppServices(

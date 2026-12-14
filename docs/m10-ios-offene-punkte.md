@@ -214,7 +214,6 @@ Auftrag des Nutzers vom 14.12.2026: „alles was im Demo projekt geht soll auch 
 | I-D60 | Der Gewerk-Screen eines eigenen Projekts nennt Status, Termine und Angebote aus den Daten. Menü, Termine, Firma und Löschen gelten für das geöffnete Gewerk. | Vorher wirkten sie immer auf „Estrich“. |
 | I-D61 | „Nach Gewerk“ zeigt die echten Gewerke mit ihren Dokumenten. Ersetzt I-D52/I-D53, soweit sie Angebote im eigenen Projekt ausschließen. | Auftrag des Nutzers. |
 | I-D62 | PDF-Dateien, Firmen, Prüfschritte und Protokolle werden für das aktive Projekt gelesen, nicht für das erste der Liste. | Beim zweiten Projekt fehlten sonst die Links zu den PDFs. |
-
 | I-D63 | Abnahmen im eigenen Projekt: Jedes Gewerk hat eine Prüfliste aus `fixtures/project-checklists.json` (Texte aus `baupilot.json` und `n1-content.json`; Dachdecker, Außenanlagen, Haustür und einzelne Schritte ergänzt). | Die Prüf-Screens der Demo zeigen feste Räume, Fenster und Messwerte von „Musterweg 12“. |
 | I-D64 | Prüfschritt, Mangel, Unterschrift und PDF nutzen die vorhandenen Screens. Ohne Beispielinhalt: keine Skizze und kein Beispielfoto, leere Beschreibung, keine Unterschrift des Handwerkers. Fotos erscheinen als Kacheln. | Im eigenen Projekt darf nichts Erfundenes stehen, vor allem nicht im Protokoll. |
 | I-D65 | Unterschreiben geht ab dem ersten geprüften Schritt. Das Protokoll nennt offene Mängel und die Zahl der nicht geprüften Schritte. | Nicht jeder Schritt passt zu jedem Haus. |
@@ -225,7 +224,7 @@ Auftrag des Nutzers vom 14.12.2026: „alles was im Demo projekt geht soll auch 
 - Die Prüflisten sind fachlich noch nicht geprüft.
 - „Eigenes Datum“ im Mangel-Formular ist weiter ohne Funktion, wie in der Demo.
 - Einen schon erledigten Prüfschritt kann man nicht gezielt wieder öffnen.
-- Android fehlt für diesen ganzen Abschnitt.
+- Android: gleicher Umfang, siehe `docs/m10-android-offene-punkte.md` (M10A-D60…D63).
 
 ### Verifikation
 

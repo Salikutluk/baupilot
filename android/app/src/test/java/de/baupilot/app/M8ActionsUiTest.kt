@@ -70,7 +70,7 @@ class RecordingActions : AppActions {
         signOffs += SignOff(inspectionId, strokes)
     }
 
-    override fun importDocument(tradeId: String?, kind: String?) {
+    override fun importDocument(tradeId: String?, kind: String?, onStored: (String) -> Unit) {
         imports += Import(tradeId, kind)
     }
 }

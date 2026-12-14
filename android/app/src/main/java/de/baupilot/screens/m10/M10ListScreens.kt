@@ -31,6 +31,7 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import de.baupilot.app.AppRoute
 import de.baupilot.designsystem.BaupilotIcon
 import de.baupilot.designsystem.BaupilotText
 import de.baupilot.designsystem.Icon
@@ -161,11 +162,46 @@ fun GuideScreen(onBack: () -> Unit = {}) {
     }
 }
 
+/** A trade with its documents for „Nach Gewerk“; [target] is `null` for the documents without a trade. */
+class TradeDocuments(val name: String, val target: AppRoute?, val documents: List<Document>) {
+    class Document(val title: String, val sub: String, val target: AppRoute?)
+}
+
 /** M10 N8 „Nach Gewerk“ (AndDokumenteNachGewerk.dc.html): documents grouped by trade. */
 @Composable
-fun DocumentsByTradeScreen(onBack: () -> Unit = {}) {
+fun DocumentsByTradeScreen(
+    onBack: () -> Unit = {},
+    /** Live: the project's trades with their documents; `null` keeps the prototype's sample. */
+    live: List<TradeDocuments>? = null,
+    onOpen: (AppRoute) -> Unit = {},
+) {
     Frame("screen.documents.bytrade") {
         BackBar(Copy.BY_TRADE, onBack)
+        if (live != null) {
+            val count = live.sumOf { it.documents.size }
+            val trades = live.count { it.target != null }
+            Sub("$count ${if (count == 1) "Dokument" else "Dokumente"} in $trades ${if (trades == 1) "Gewerk" else "Gewerken"}")
+            Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())) {
+                live.forEachIndexed { index, group ->
+                    Divided(index > 0) {
+                        BaupilotListItem(
+                            title = group.name, titleWeight = 500, titleColor = Tokens.primary,
+                            subtitle = if (group.documents.isEmpty()) "Keine Dokumente" else null,
+                            minHeight = ListItemHeight.H48, onClick = group.target?.let { route -> { onOpen(route) } },
+                            modifier = Modifier.testTag("bytrade.$index"),
+                        )
+                        group.documents.forEach { document ->
+                            BaupilotListItem(
+                                title = document.title, subtitle = document.sub,
+                                leading = Leading.Avatar.icon(BaupilotIcon.Document, Tokens.primaryContainer, Tokens.onPrimaryContainer),
+                                onClick = document.target?.let { route -> { onOpen(route) } },
+                            )
+                        }
+                    }
+                }
+            }
+            return@Frame
+        }
         Sub(Copy.BY_TRADE_SUB)
         Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())) {
             Copy.BY_TRADE_GROUPS.forEach { group ->
@@ -266,23 +302,26 @@ fun TradeFirmScreen(
     onClose: () -> Unit = {},
     onSave: ((name: String, email: String, phone: String, contact: String, trade: String) -> Unit)? = null,
     sample: Boolean = true,
+    /** Live: the project's trades and the one the form was opened from. */
+    trades: List<String> = Copy.FIRM_TRADES,
+    initialTrade: Int = 0,
 ) {
     // Live forms start empty; the prototype's sample stays for snapshots.
     val values = remember { mutableStateListOf(*Copy.FIRM_FIELDS.map { if (sample) it.second else "" }.toTypedArray()) }
-    var trade by rememberSaveable { mutableIntStateOf(0) }
+    var trade by rememberSaveable { mutableIntStateOf(initialTrade) }
     Frame("screen.trade.firm") {
         BaupilotTopAppBar(
             title = Copy.FIRM_TITLE, padding = BarPadding.Modal, navigation = Nav.Close(onClick = onClose),
             actions = listOf(
                 Action.Text(
                     Copy.SAVE, testTag = "trade.firm.save",
-                    onClick = onSave?.let { save -> { save(values[0], values[2], values[3], values[1], Copy.FIRM_TRADES[trade]) } },
+                    onClick = onSave?.let { save -> { save(values[0], values[2], values[3], values[1], trades[trade]) } },
                 ),
             ),
         )
         Body(Modifier.weight(1f)) {
             Copy.FIRM_FIELDS.forEachIndexed { index, (label, _) -> Field(label, values[index], { values[index] = it }, "trade.firm.$index") }
-            Chips(Copy.FIRM_TRADE, Copy.FIRM_TRADES, trade) { trade = it }
+            Chips(Copy.FIRM_TRADE, trades, trade) { trade = it }
             Note(Copy.FIRM_NOTE, BaupilotIcon.Mail)
         }
     }
