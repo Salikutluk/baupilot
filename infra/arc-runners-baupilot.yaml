@@ -30,7 +30,9 @@ spec:
         githubConfigSecret: arc-github-auth
         runnerScaleSetName: k3s-runners
         minRunners: 0
-        maxRunners: 3
+        # 2026-12-15: 3 -> 2. Up to 12 runner pods (baupilot, evo, vitae) shared one node and filled its disk;
+        # the kubelet then evicted runners mid-job ("runner lost communication"). Now baupilot 2, evo 2, vitae 1.
+        maxRunners: 2
         controllerServiceAccount:
           name: arc-controller
           namespace: arc-systems
@@ -56,6 +58,9 @@ spec:
                   - --insecure-registry=registry-mirror.arc-systems.svc:5000
                 env:
                   - { name: DOCKER_GROUP_GID, value: "123" }
+                resources:
+                  requests: { cpu: 250m, memory: 256Mi, ephemeral-storage: 1Gi }
+                  limits: { ephemeral-storage: 5Gi }
                 securityContext:
                   privileged: true
                 startupProbe:
@@ -68,6 +73,8 @@ spec:
                   - { name: work, mountPath: /home/runner/_work }
                   - { name: dind-sock, mountPath: /var/run }
                   - { name: dind-externals, mountPath: /home/runner/externals }
+                  # Docker's images and layers, counted against the pod and capped (was the container's own layer on node disk).
+                  - { name: dind-storage, mountPath: /var/lib/docker }
             containers:
               - name: runner
                 image: ghcr.io/actions/actions-runner:latest
@@ -75,6 +82,11 @@ spec:
                 env:
                   - { name: DOCKER_HOST, value: unix:///var/run/docker.sock }
                   - { name: RUNNER_WAIT_FOR_DOCKER_IN_SECONDS, value: "120" }
+                # Requests let the scheduler keep extra runners Pending instead of overpacking the node; the
+                # ephemeral-storage limit evicts only the pod that fills the disk. An android job needs ~4 GiB.
+                resources:
+                  requests: { cpu: "1", memory: 3Gi, ephemeral-storage: 10Gi }
+                  limits: { memory: 6Gi, ephemeral-storage: 25Gi }
                 volumeMounts:
                   - { name: work, mountPath: /home/runner/_work }
                   - { name: dind-sock, mountPath: /var/run }
@@ -87,6 +99,8 @@ spec:
                 hostPath:
                   path: /var/lib/ci-artifacts-baupilot
                   type: DirectoryOrCreate
+              - name: dind-storage
+                emptyDir: { sizeLimit: 20Gi }
   syncPolicy:
     automated:
       prune: true
