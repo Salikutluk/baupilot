@@ -8,23 +8,27 @@ import kotlinx.serialization.json.contentOrNull
 
 /** The AI comparison of a trade's offers (`trades.offerComparison`, written by the backend function `offer-analysis`). */
 object OfferAnalysis {
-    data class Row(val label: String, val a: String, val b: String)
+    /** [values]: one per requested offer, in the order of the ids. */
+    data class Row(val label: String, val values: List<String>)
 
     const val DISCLAIMER = "Von der KI aus den Angebots-PDFs gelesen. Wichtiges bitte im Angebot nachprüfen."
 
-    /** The rows for the offers [a] and [b] and the text after the price sentence; `null` without a usable comparison. */
-    fun comparison(text: String?, a: String, b: String): Pair<List<Row>, String>? {
+    /**
+     * The rows for [offerIds] ("–" for an offer the comparison lacks) and the text after the price sentence; `null`
+     * without a usable comparison of at least two of them.
+     */
+    fun comparison(text: String?, offerIds: List<String>): Pair<List<Row>, String>? {
         val root = text?.let { runCatching { Json.parseToJsonElement(it) as? JsonObject }.getOrNull() } ?: return null
         if ("error" in root) return null
         fun strings(element: Any?) = (element as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.contentOrNull }.orEmpty()
         fun JsonObject.text(key: String) = (this[key] as? JsonPrimitive)?.contentOrNull
         val ids = strings(root["offerIds"])
-        val ia = ids.indexOf(a).takeIf { it >= 0 } ?: return null
-        val ib = ids.indexOf(b).takeIf { it >= 0 } ?: return null
+        val indexes = offerIds.map { id -> ids.indexOf(id).takeIf { it >= 0 } }
+        if (indexes.count { it != null } < 2) return null
         val rows = (root["rows"] as? JsonArray).orEmpty().mapNotNull { row ->
             val obj = row as? JsonObject ?: return@mapNotNull null
             val values = strings(obj["values"]).takeIf { it.size == ids.size } ?: return@mapNotNull null
-            Row(obj.text("label") ?: return@mapNotNull null, values[ia], values[ib])
+            Row(obj.text("label") ?: return@mapNotNull null, indexes.map { i -> i?.let { values[it] } ?: "–" })
         }
         var note = ""
         val differences = strings(root["differences"])

@@ -775,11 +775,14 @@ final class LocalCaptureRepository: CaptureRepository {
               case let .string(tradeId)? = offer.fields["tradeId"] else { throw CaptureError.unknownProject }
         let at = Self.iso(now())
         var writes: [(table: SyncSchema.Table, id: String, changes: [String: WireJSON], existing: Bool)] = []
+        // The other offers stay as they are (the owner's decision of 15.12.2026); only an earlier award is reopened.
         for other in try await store.records(projectId: projectId, table: .offers)
         where !other.deleted && other.fields["tradeId"] == .string(tradeId) {
-            let changes: [String: WireJSON] = other.id == offerId
-                ? ["state": .string("awarded"), "awardedAt": .string(at)] : ["state": .string("declined")]
-            writes.append((.offers, other.id, changes, true))
+            if other.id == offerId {
+                writes.append((.offers, other.id, ["state": .string("awarded"), "awardedAt": .string(at)], true))
+            } else if other.fields["state"] == .string("awarded") {
+                writes.append((.offers, other.id, ["state": .string("open")], true))
+            }
         }
         // The row id of a created project's trade is `<projectId>.<tradeId>`.
         if let trade = try await store.tradeRecord(projectId: projectId, tradeId: tradeId) {

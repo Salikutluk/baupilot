@@ -141,11 +141,16 @@ class OwnProjectUiTest {
         tap("trade.compare")
         await { exists("screen.compare.screed") }
         rule.onNode(hasText("Wagner ist 1.450,50 € günstiger als Hahn.")).assertIsDisplayed()
+        // Nothing is preselected; the owner picks the dearer offer.
+        rule.onNode(hasText("Angebot auswählen")).assertIsDisplayed()
+        tap("compare.select.Hahn")
+        rule.onNode(hasText("Hahn beauftragen")).assertIsDisplayed()
         tap("ph.Vergleich.award")
         rule.runOnUiThread { ShadowAlertDialog.getLatestAlertDialog().getButton(android.app.AlertDialog.BUTTON_POSITIVE).performClick() }
-        await { shows("Beauftragt") && shows("Abgelehnt") }
+        await { shows("Beauftragt") }
+        assertTrue(shows("Offen"))
         assertEquals("Beauftragt", runBlocking { repository.trades() }.first { it.id == "screed" }.statusLabel)
-        assertEquals(mapOf("screed" to "Wagner"), runBlocking { repository.awardedFirms() })
+        assertEquals(mapOf("screed" to "Hahn"), runBlocking { repository.awardedFirms() })
     }
 
     /** A document that is no offer any more leaves the trade's offers. */

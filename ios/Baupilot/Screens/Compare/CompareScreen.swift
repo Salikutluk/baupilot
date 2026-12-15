@@ -18,6 +18,26 @@ struct CompareScreen: View {
     /// M9: the award and the remind/ask buttons act only with live actions.
     var live = false
     @State private var confirmingAward = false
+    /// The column the owner picked (real projects only).
+    @State private var picked: Int?
+
+    /// The offer the buttons act on: the pick in a real project, the best column in the demo.
+    private var offerId: String? {
+        guard model.selectable else { return model.awardOfferId }
+        return picked.map { model.columns[$0].offerId }
+    }
+
+    private var awardLabel: String {
+        guard model.selectable, let picked else { return model.awardLabel }
+        let label = "\(model.columns[picked].name) beauftragen"
+        return label.count <= 22 ? label : "Beauftragen"
+    }
+
+    private var awardTitle: String {
+        guard model.selectable, let picked else { return model.awardTitle ?? model.awardLabel + "?" }
+        let price = model.rows.first?.values[safe: picked].map { " für \($0)" } ?? ""
+        return "\(model.columns[picked].name)\(price) beauftragen?"
+    }
 
     /// Card width 350 = 390 - 2 x 20 gutter; padding 14, gap 10, label column 104 (IosVergleich.dc.html:33).
     private let widths = ComparisonLayout.columns(cardWidth: 350, padding: 14, gap: 10, labelColumn: 104)
@@ -36,10 +56,12 @@ struct CompareScreen: View {
                 columns: model.columns.map(column),
                 rows: model.rows.map {
                     ComparisonTable.Row(
-                        label: $0.label, a: $0.a, b: $0.b, strong: $0.strong, highlighted: $0.highlighted)
+                        label: $0.label, values: $0.values, strong: $0.strong, highlighted: $0.highlighted)
                 },
                 widths: widths,
-                accessibilityLabel: model.tableLabel)
+                accessibilityLabel: model.tableLabel,
+                selection: model.selectable
+                    ? ComparisonTable.Selection(label: "Auswahl", selected: picked) { picked = $0 } : nil)
             InfoCallout(text: model.note, icon: .infoW22, tone: .accent, radius: .r14, textSize: 14, textLines: .block)
             if let pending = model.pending {
                 ActionRow(
@@ -52,11 +74,11 @@ struct CompareScreen: View {
                 HStack(spacing: 10) {
                     SecondaryButton(
                         model.askLabel, size: .medium, chip: Tokens.chip.vergleich,
-                        action: live ? model.awardOfferId.map { id in { onAction(.ask(id)) } } : nil)
+                        action: live ? offerId.map { id in { onAction(.ask(id)) } } : nil)
                         .frame(width: Self.barButtonWidths.ask)
                         .accessibilityIdentifier("ph.Vergleich.ask")
                     PrimaryButton(
-                        model.awardLabel, size: .medium, action: live && model.awardOfferId != nil ? { confirmingAward = true } : nil)
+                        awardLabel, size: .medium, action: live && offerId != nil ? { confirmingAward = true } : nil)
                         .frame(width: Self.barButtonWidths.award)
                         .accessibilityIdentifier("ph.Vergleich.award")
                 }
@@ -65,12 +87,12 @@ struct CompareScreen: View {
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("screen.compare.\(model.tradeId)")
         // M9 W7: the system confirmation before an award.
-        .confirmationDialog(model.awardTitle ?? model.awardLabel + "?", isPresented: $confirmingAward, titleVisibility: .visible) {
-            Button("Beauftragen") { if let id = model.awardOfferId { onAction(.award(id)) } }
+        .confirmationDialog(awardTitle, isPresented: $confirmingAward, titleVisibility: .visible) {
+            Button("Beauftragen") { if let id = offerId { onAction(.award(id)) } }
                 .accessibilityIdentifier("compare.award.confirm")
             Button("Abbrechen", role: .cancel) {}
         } message: {
-            Text("Die anderen Angebote dieses Gewerks werden abgelehnt, und die Firma erhält eine Auftragsmitteilung.")
+            Text("Die anderen Angebote dieses Gewerks bleiben offen. Die Firma erhält eine Auftragsmitteilung.")
         }
     }
 

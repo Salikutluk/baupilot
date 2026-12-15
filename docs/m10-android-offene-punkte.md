@@ -301,3 +301,7 @@ Auftrag des Nutzers vom 14.12.2026: „alles was im Demo projekt geht soll auch 
 | `(cd android && ./gradlew --continue :app:testDebugUnitTest)` | `BUILD SUCCESSFUL`: 1181 Tests, 0 Fehler (alle Snapshots und Goldens unverändert) |
 | Neue Tests | `OwnProjectUiTest`: Prüfen, Mangel, Unterschrift, Protokoll-PDF; zwei Angebote zuordnen, vergleichen, beauftragen; Dokument ist kein Angebot mehr; Beträge lesen. |
 | Sichtprüfung | Liste, Übersicht, Prüfschritt, Mangel, Unterschrift und „Zuordnen“ hell und dunkel angesehen. |
+
+## Angebot im Vergleich selbst auswählen
+
+M10A-D64 bis M10A-D66 stehen zusammen mit iOS (I-D71 bis I-D73) in `docs/m10-ios-offene-punkte.md`.

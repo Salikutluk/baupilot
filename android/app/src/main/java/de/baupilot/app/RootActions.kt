@@ -167,7 +167,7 @@ object RootToasts {
     const val OFFER_FORBIDDEN = "Das Dokument ist zugeordnet. Angebote mit Preis eintragen können Bauherr und Bauleitung."
     const val NO_FIRM_EMAIL = "Für diese Firma ist keine E-Mail-Adresse hinterlegt."
     const val NO_MAIL_APP = "Kein E-Mail-Programm gefunden."
-    const val AWARD_MESSAGE = "Die anderen Angebote dieses Gewerks werden abgelehnt, und die Firma erhält eine Auftragsmitteilung."
+    const val AWARD_MESSAGE = "Die anderen Angebote dieses Gewerks bleiben offen. Die Firma erhält eine Auftragsmitteilung."
     const val AWARD_CONFIRM = "Beauftragen"
 
     fun reminderQueued(firm: String) = "Erinnerung an $firm wird gesendet."

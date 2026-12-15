@@ -183,6 +183,9 @@ struct CompareModel: Sendable {
         let b: String
         let strong: Bool
         let highlighted: Bool
+        /// One value per column; the demo's two columns are `[a, b]`.
+        var values: [String] { all ?? [a, b] }
+        var all: [String]? = nil
     }
 
     let tradeId: String
@@ -201,6 +204,9 @@ struct CompareModel: Sendable {
     var awardOfferId: String? = nil
     /// The question of the confirmation when the button is too short to name the firm.
     var awardTitle: String? = nil
+    /// A real project: the owner picks the offer in an „Auswahl“ row; nothing is preselected and the award and
+    /// „Rückfrage“ act on that pick (`awardOfferId` stays nil).
+    var selectable = false
 }
 
 struct DocumentsModel: Sendable {
@@ -1680,7 +1686,6 @@ struct AppData: Sendable {
                 pending = PendingOffer(firm: offer.firm, text: text, offerId: offer.id)
             }
             let best = columnOffers.first(where: \.best)
-            let awardFirm = realTradeNames == nil ? nil : best.map { "\($0.firm) beauftragen" }
             return CompareModel(
                 tradeId: comparison.tradeId,
                 title: ScreenCopy.Vergleich.title,
@@ -1693,16 +1698,18 @@ struct AppData: Sendable {
                         offerId: offer.id, name: name, best: offer.best, target: documentTarget(offer.documentId, links: links))
                 },
                 rows: comparison.rows.map {
-                    CompareModel.Row(
-                        label: $0.label, a: $0.a, b: $0.b, strong: $0.strong, highlighted: $0.a != $0.b && !$0.strong)
+                    let values = $0.values ?? [$0.a, $0.b]
+                    return CompareModel.Row(
+                        label: $0.label, a: $0.a, b: $0.b, strong: $0.strong,
+                        highlighted: Set(values).count > 1 && !$0.strong, all: $0.values)
                 },
                 note: note,
                 pending: pending,
                 remindLabel: ScreenCopy.Vergleich.remindLabel,
                 askLabel: ScreenCopy.Vergleich.askLabel,
-                awardLabel: awardFirm.map { $0.count <= 18 ? $0 : "Beauftragen" } ?? ScreenCopy.Vergleich.awardLabel,
-                awardOfferId: best?.id,
-                awardTitle: awardFirm.map { $0 + "?" })
+                awardLabel: realTradeNames == nil ? ScreenCopy.Vergleich.awardLabel : "Angebot auswählen",
+                awardOfferId: realTradeNames == nil ? best?.id : nil,
+                selectable: realTradeNames != nil)
         }
     }
 

@@ -81,13 +81,16 @@ final class OwnProjectUITests: XCTestCase {
         app.buttons["Angebote vergleichen"].firstMatch.tap()
         expect("screen.compare.screed")
         XCTAssertTrue(app.staticTexts["9.800 €"].exists)
-        XCTAssertTrue(app.buttons["Wagner beauftragen"].exists)
-        app.buttons["Wagner beauftragen"].tap()
+        // Nothing is preselected; the owner picks the dearer offer.
+        XCTAssertTrue(app.buttons["Angebot auswählen"].exists)
+        tap("compare.select.Hahn")
+        XCTAssertTrue(app.buttons["Hahn beauftragen"].isEnabled)
+        app.buttons["Hahn beauftragen"].tap()
         tap("compare.award.confirm")
         // The firm has no contact yet, so the app says that no mail goes out.
         let alert = app.alerts.firstMatch
         XCTAssertTrue(alert.waitForExistence(timeout: 10))
         alert.buttons.firstMatch.tap()
-        XCTAssertTrue(app.descendants(matching: .any)["Status, Beauftragt, Abgelehnt"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.descendants(matching: .any)["Status, Offen, Beauftragt"].waitForExistence(timeout: 10))
     }
 }

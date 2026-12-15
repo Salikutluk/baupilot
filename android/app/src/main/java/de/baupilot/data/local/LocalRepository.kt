@@ -339,38 +339,38 @@ class LocalRepository(
 
     private fun both(text: String) = PlatformText(text, text)
 
-    /** With at least two priced offers: the two cheapest side by side, the others named in the note. */
+    /** With at least two priced offers: every offer side by side, cheapest first; the owner picks one. */
     private suspend fun realComparison(tradeId: String): Comparison? {
         val priced = byPrice(realOffers().filter { it.tradeId == tradeId })
         if (priced.size < 2) return null
         val (a, b) = priced
         val states = offerStates()
-        val difference = Money.parse(b.price)!! - Money.parse(a.price)!!
-        val same = difference.signum() == 0
+        val prices = priced.map { Money.parse(it.price)!! }
+        val difference = prices[1] - prices[0]
         fun state(offer: Offer) = when (states[offer.id]) {
             STATE_AWARDED -> DocumentDetails.AWARDED
             STATE_DECLINED -> "Abgelehnt"
             else -> "Offen"
         }
         fun received(offer: Offer) = offer.meta.value?.substringAfterLast(' ')?.ifEmpty { null } ?: "–"
-        val others = priced.drop(2).joinToString(", ") { "${it.firm} ${it.price}" }
-        val note = (if (same) "Beide Angebote kosten gleich viel." else "${a.firm} ist ${Money.format(difference)} günstiger als ${b.firm}.") +
-            (if (others.isEmpty()) "" else " Weitere Angebote: $others.")
+        fun row(label: String, values: List<String>, strong: Boolean = false) =
+            ComparisonRow(label, values[0], values[1], strong, values)
+        val note = if (difference.signum() == 0) "Beide Angebote kosten gleich viel." else "${a.firm} ist ${Money.format(difference)} günstiger als ${b.firm}."
         val trade = decodeRecords(SyncTable.Trades, Trade.serializer()).firstOrNull { it.value.id == tradeId }
         val name = trade?.value?.name ?: tradeId
         // The store may hold the JSON column as text or already parsed.
         val ai = trade?.fields?.get("offerComparison")?.let { if (it is JsonPrimitive) it.contentOrNull else it.toString() }
-            .let { OfferAnalysis.comparison(it, a.id, b.id) }
+            .let { OfferAnalysis.comparison(it, priced.map { offer -> offer.id }) }
         return Comparison(
             tradeId = tradeId,
-            offerIds = listOf(a.id, b.id),
-            columns = listOf(a.firm, b.firm),
+            offerIds = priced.map { it.id },
+            columns = priced.map { it.firm },
             rows = listOf(
-                ComparisonRow("Preis brutto", a.price, b.price, strong = true),
-                ComparisonRow("Differenz", "–", if (same) "–" else "+ " + Money.format(difference), strong = false),
-            ) + ai?.first.orEmpty().map { ComparisonRow(it.label, it.a, it.b, strong = false) } + listOf(
-                ComparisonRow("Eingang", received(a), received(b), strong = false),
-                ComparisonRow("Status", state(a), state(b), strong = false),
+                row("Preis brutto", priced.map { it.price }, strong = true),
+                row("Differenz", prices.map { if (it.compareTo(prices[0]) == 0) "–" else "+ " + Money.format(it - prices[0]) }),
+            ) + ai?.first.orEmpty().map { row(it.label, it.values) } + listOf(
+                row("Eingang", priced.map(::received)),
+                row("Status", priced.map(::state)),
             ),
             summary = both(note + ai?.second.orEmpty()),
             hint = both("$name · ${priced.size} Angebote"),
@@ -1196,13 +1196,15 @@ class LocalRepository(
         val now = clock.instant().toString()
         val offers = offers(null)
         val offer = offers.firstOrNull { it.id == offerId } ?: return@refusable CaptureResult.Refused(CaptureRefusal.UnknownProject)
+        val states = offerStates()
         transaction {
             requireProject(projectId)
+            // The other offers stay as they are (the owner's decision of 15.12.2026); only an earlier award is reopened.
             for (other in offers.filter { it.tradeId == offer.tradeId }) {
-                val changes = if (other.id == offerId) {
-                    mapOf("state" to JsonPrimitive(STATE_AWARDED), "awardedAt" to JsonPrimitive(now))
-                } else {
-                    mapOf("state" to JsonPrimitive(STATE_DECLINED))
+                val changes = when {
+                    other.id == offerId -> mapOf("state" to JsonPrimitive(STATE_AWARDED), "awardedAt" to JsonPrimitive(now))
+                    states[other.id] == STATE_AWARDED -> mapOf("state" to JsonPrimitive(STATE_OPEN))
+                    else -> continue
                 }
                 put(SyncTable.Offers, other.id, projectId, changes)
                 enqueueUpsert(SyncTable.Offers, other.id, projectId)
@@ -1718,6 +1720,7 @@ class LocalRepository(
         const val STATUS_RESOLVED = "resolved"
         const val STATE_AWARDED = "awarded"
         const val STATE_DECLINED = "declined"
+        const val STATE_OPEN = "open"
         const val FIRM_MAX = 128
         val MAIL_KINDS = setOf("defect-reminder", "offer-reminder", "award")
         const val PREF_PREFIX = "pref:"

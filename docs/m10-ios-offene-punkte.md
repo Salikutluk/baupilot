@@ -249,3 +249,13 @@ Auftrag des Nutzers vom 15.12.2026: Angebote analysieren und die Unterschiede be
 
 - Die PDFs gehen dafür an Anthropic; das gehört in die Datenschutzerklärung.
 - Eine fehlgeschlagene Auswertung lässt sich in der App nicht neu anstoßen.
+
+## Angebot im Vergleich selbst auswählen (iOS, Android)
+
+Auftrag des Nutzers vom 15.12.2026: Am Ende entscheidet der Nutzer, welches Angebot er nimmt. Seine Antworten: nur in eigenen Projekten, die anderen Angebote bleiben „Offen“.
+
+| Nr. | Entscheidung | Grund |
+|---|---|---|
+| I-D71 / M10A-D64 | In einem eigenen Projekt zeigt der Vergleich alle Angebote mit Preis, das günstigste zuerst. Ab drei Angeboten scrollt die Tabelle seitlich, die Spaltenbreite bleibt gleich. Das Demo-Projekt bleibt wie im Prototyp. | Jedes Angebot muss wählbar sein. |
+| I-D72 / M10A-D65 | Unter der Tabelle steht die Zeile „Auswahl“ mit einem Auswahlknopf je Angebot (≥ 44 pt / 48 dp). Vorausgewählt ist nichts: Der Knopf unten heißt „Angebot auswählen“ und tut nichts, bis ein Angebot gewählt ist. Danach heißt er „<Firma> beauftragen“, und die Rückfrage nennt Firma und Preis. „Rückfrage“ geht an das gewählte Angebot. | Der Nutzer entscheidet. |
+| I-D73 / M10A-D66 | Eine Vergabe lehnt die anderen Angebote nicht mehr ab, das gilt auch im Demo-Projekt. Nur eine frühere Vergabe im selben Gewerk wird wieder „Offen“. Der Hinweis im Bestätigungsdialog sagt das. | Antwort des Nutzers; ersetzt die M9-Regel W7 „die anderen werden abgelehnt“. |
