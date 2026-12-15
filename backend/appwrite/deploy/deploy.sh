@@ -16,6 +16,7 @@
 #   FCM_SERVICE_ACCOUNT_JSON            optional: creates/updates provider `fcm`
 #   APNS_AUTH_KEY, APNS_AUTH_KEY_ID, APNS_TEAM_ID, APNS_SANDBOX (true|false)
 #                                       optional: creates/updates provider `apns` (bundle de.baupilot.app)
+#   ANTHROPIC_API_KEY                   optional: secret variable of the function `offer-analysis` (reads offer PDFs)
 #   DRY_RUN=1                           print the commands instead of running them (no network)
 set -euo pipefail
 
@@ -39,7 +40,7 @@ log() { printf '\n==> %s\n' "$*"; }
 # only where the CLI offers no other way; the CLI redacts them in its own output.
 aw() {
   if [[ "${DRY_RUN:-}" == 1 ]]; then
-    printf '[dry-run] appwrite'; printf ' %q' "$@" | sed -E 's/(--(password|auth-key|service-account-json)) [^ ]+/\1 ***/g'; echo
+    printf '[dry-run] appwrite'; printf ' %q' "$@" | sed -E 's/(--(password|auth-key|service-account-json|value)) [^ ]+/\1 ***/g'; echo
     return 0
   fi
   # The CLI can print "✗ Error" for one resource (e.g. a bucket) and still exit 0; treat that as a failure.
@@ -105,6 +106,20 @@ aw push table --all --force
 aw push bucket --all --force
 aw push team --all --force
 
+# Variables take effect with a deployment, so the key is set before the functions are pushed (when the function exists).
+set_anthropic_key() {
+  log "Function variable ANTHROPIC_API_KEY (offer-analysis)"
+  aw functions "$1-variable" --function-id offer-analysis --variable-id anthropic-api-key \
+    --key ANTHROPIC_API_KEY --value "$ANTHROPIC_API_KEY" --secret
+}
+if [[ -z "${ANTHROPIC_API_KEY:-}" ]]; then
+  log "Function variable ANTHROPIC_API_KEY skipped (not set): offer-analysis stays idle"
+elif exists functions get-variable --function-id offer-analysis --variable-id anthropic-api-key; then
+  set_anthropic_key update
+elif exists functions get --function-id offer-analysis; then
+  set_anthropic_key create
+fi
+
 log "Functions (waits for the builds)"
 aw push function --all --force
 
@@ -129,6 +144,13 @@ if [[ -n "${APNS_AUTH_KEY:-}" && -n "${APNS_AUTH_KEY_ID:-}" && -n "${APNS_TEAM_I
     --auth-key "$APNS_AUTH_KEY" --auth-key-id "$APNS_AUTH_KEY_ID" --team-id "$APNS_TEAM_ID" --bundle-id "$APPLE_BUNDLE_ID"
 else
   log "Messaging provider apns skipped (APNS_AUTH_KEY, APNS_AUTH_KEY_ID, APNS_TEAM_ID not all set)"
+fi
+
+if [[ -n "${ANTHROPIC_API_KEY:-}" ]] && ! exists functions get-variable --function-id offer-analysis --variable-id anthropic-api-key; then
+  # The function was new before this run: its deployment needs the variable, so build it again.
+  set_anthropic_key create
+  log "Functions again (offer-analysis has its key now)"
+  aw push function --all --force
 fi
 
 log "Done: $ENDPOINT project $PROJECT_ID"

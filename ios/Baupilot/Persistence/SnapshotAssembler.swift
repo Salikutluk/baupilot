@@ -243,6 +243,8 @@ enum SnapshotAssembler {
                     note += " Weitere Angebote: "
                         + priced.dropFirst(2).map { "\(text($0, "firm")) \(text($0, "price"))" }.joined(separator: ", ") + "."
                 }
+                let ai = OfferAnalysis.comparison(Self.string(.object(trade.full), "offerComparison"), a.id, b.id)
+                if let ai { note += ai.note }
                 return .object([
                     "tradeId": .string(tradeId),
                     "offerIds": .array([.string(a.id), .string(b.id)]),
@@ -250,6 +252,7 @@ enum SnapshotAssembler {
                     "rows": .array([
                         row("Preis brutto", text(a, "price"), text(b, "price"), strong: true),
                         row("Differenz", "–", difference == 0 ? "–" : "+ " + Money.format(difference)),
+                    ] + (ai?.rows ?? []).map { row($0.label, $0.a, $0.b) } + [
                         row("Eingang", received(a), received(b)),
                         row("Status", state(a), state(b)),
                     ]),

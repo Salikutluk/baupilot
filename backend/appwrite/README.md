@@ -6,12 +6,13 @@ Gemeinsames Backend für die Apps (Android zuerst, iOS kann es mitnutzen). Alles
 
 | Datei | Zweck |
 |---|---|
-| `appwrite.config.json` | Appwrite-CLI-Konfiguration (geprüft mit CLI 28.19): Endpunkt `https://api.mybaupilot.app/v1`, Projekt-ID `baupilot`, Datenbank `baupilot` mit 15 Tabellen (M10: `templates`), drei Buckets (M10: `avatars`), drei Teams, E-Mail-Anmeldung, Rechte, sechs Functions |
+| `appwrite.config.json` | Appwrite-CLI-Konfiguration (geprüft mit CLI 28.19): Endpunkt `https://api.mybaupilot.app/v1`, Projekt-ID `baupilot`, Datenbank `baupilot` mit 15 Tabellen (M10: `templates`), drei Buckets (M10: `avatars`), drei Teams, E-Mail-Anmeldung, Rechte, sieben Functions |
 | `functions/deadline-reminders/` | täglich 06:00 UTC: Push „Fristen-Erinnerung“ über Appwrite Messaging (FCM/APNs) |
 | `functions/project-cleanup/` | beim Löschen einer `projects`-Zeile: entfernt alle Zeilen und Dateien des Projekts |
 | `functions/firm-mail/` | bei jeder neuen/geänderten `outgoing`-Zeile: Mangel-Erinnerung, Angebots-Erinnerung oder Auftragsmitteilung als E-Mail an die Firma; idempotent je Zeilen-ID, setzt `sentAt` |
 | `functions/merge-row/` | von den Apps ausgeführt (`{ table, rowId, row }`): vergleicht die Feld-Stempel auf dem Server und schreibt das Ergebnis (R8) mit den Zeilenrechten des Projekt-Teams; prüft Mitgliedschaft und Rolle im Projekt-Team (S1) |
 | `functions/account/` | von den Apps ausgeführt (M10): `delete` löscht das eigene Konto, vorher allein verwaltete Bauvorhaben; aus anderen tritt der Nutzer aus |
+| `functions/offer-analysis/` | bei neuen/geänderten `offers`- und `documents`-Zeilen: liest das Angebots-PDF mit Claude (`offers.analysis`) und vergleicht ab zwei Angeboten die eines Gewerks (`trades.offerComparison`); braucht das Secret `ANTHROPIC_API_KEY` |
 | `functions/projects/` | von den Apps ausgeführt (S1): `create` legt Team `p-<projectId>` und Projektzeile an (jeder angemeldete Nutzer, der dadurch `bauherr` wird; S1-D13), `joined` trägt einen eingeladenen Nutzer nach der Annahme in sein Rollen-Team ein |
 | `deploy/migrate-s1/` | einmalige, idempotente Migration auf S1 (Teams, Mitglieder, Zeilen- und Dateirechte); Ablauf in `docs/m10-s1.md` |
 | `sites/invite/` | statische Seite für den Einladungslink: gibt die Parameter an die App weiter (`baupilot://invite?…`) |
@@ -45,6 +46,7 @@ GitHub-Einstellungen (Settings → Secrets and variables → Actions, Umgebung `
 | `FCM_SERVICE_ACCOUNT_JSON` | Secret | nein | Firebase-Service-Account-JSON → Anbieter `fcm` |
 | `APNS_AUTH_KEY` | Secret | nein | Inhalt der `.p8`-Datei → Anbieter `apns` |
 | `APNS_AUTH_KEY_ID`, `APNS_TEAM_ID` | Secret | nein | Schlüssel-ID und Team-ID |
+| `ANTHROPIC_API_KEY` | Secret | nein | Schlüssel für `offer-analysis`; ohne ihn bleibt die Function untätig |
 | `APNS_SANDBOX` | Variable | nein | `true` (Vorgabe, Debug-Builds) oder `false` |
 
 Lokal ohne Netzwerk prüfen, welche Befehle laufen würden: `APPWRITE_EMAIL=x APPWRITE_PASSWORD=x DRY_RUN=1 deploy/deploy.sh`.

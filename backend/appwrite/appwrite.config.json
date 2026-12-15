@@ -163,6 +163,29 @@
         "files.write"
       ],
       "path": "functions/account"
+    },
+    {
+      "$id": "offer-analysis",
+      "name": "offer-analysis",
+      "runtime": "node-22",
+      "execute": [],
+      "events": [
+        "databases.baupilot.tables.offers.rows.*.create",
+        "databases.baupilot.tables.offers.rows.*.update",
+        "databases.baupilot.tables.documents.rows.*.update"
+      ],
+      "schedule": "",
+      "timeout": 300,
+      "enabled": true,
+      "logging": true,
+      "entrypoint": "src/main.js",
+      "commands": "npm install",
+      "scopes": [
+        "rows.read",
+        "rows.write",
+        "files.read"
+      ],
+      "path": "functions/offer-analysis"
     }
   ],
   "tablesDB": [
@@ -499,6 +522,12 @@
           "type": "boolean",
           "required": false,
           "array": false
+        },
+        {
+          "key": "offerComparison",
+          "type": "longtext",
+          "required": false,
+          "array": false
         }
       ],
       "indexes": [
@@ -625,6 +654,12 @@
           "required": false,
           "array": false,
           "size": 64
+        },
+        {
+          "key": "analysis",
+          "type": "longtext",
+          "required": false,
+          "array": false
         }
       ],
       "indexes": [

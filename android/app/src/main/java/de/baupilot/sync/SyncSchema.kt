@@ -104,6 +104,8 @@ object SyncSchema {
                 "acceptanceDate" to ColumnKind.Text(10),
                 "showInSchedule" to ColumnKind.Bool,
                 "remind" to ColumnKind.Bool,
+                // Written by the function `offer-analysis`: the AI comparison of the trade's offers (JSON text).
+                "offerComparison" to LONG_TEXT,
             ),
         ),
         TableSpec(
@@ -120,7 +122,8 @@ object SyncSchema {
                 "firmId" to ID,
             ),
             // M9 W7: the award state of an offer.
-            extraFields = linkedMapOf("state" to ColumnKind.Text(16), "awardedAt" to TIMESTAMP),
+            // `analysis`: what `offer-analysis` read from the offer's PDF (JSON text).
+            extraFields = linkedMapOf("state" to ColumnKind.Text(16), "awardedAt" to TIMESTAMP, "analysis" to LONG_TEXT),
         ),
         TableSpec(
             SyncTable.Documents,

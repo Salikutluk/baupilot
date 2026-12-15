@@ -220,7 +220,8 @@ enum SyncSchema {
         case .notifications:
             [Column("group", .text(128)), Column("readAt", timestamp)]
         case .offers:
-            [Column("state", .text(16)), Column("awardedAt", timestamp)]
+            // `analysis`: what the function `offer-analysis` read from the offer's PDF (JSON text).
+            [Column("state", .text(16)), Column("awardedAt", timestamp), Column("analysis", longText)]
         case .projects:
             // M10 N3: the name and the Bauweise of „Bauvorhaben anlegen“ (Android; iOS syncs them).
             [Column("name", .text(128)), Column("construction", .text(32))]
@@ -229,6 +230,8 @@ enum SyncSchema {
             [
                 Column("startDate", .text(10)), Column("endDate", .text(10)), Column("acceptanceDate", .text(10)),
                 Column("showInSchedule", .bool), Column("remind", .bool),
+                // The AI comparison of the trade's offers, written by `offer-analysis` (JSON text).
+                Column("offerComparison", longText),
             ]
         case .firms:
             // M10 (approved 06.12.2026): contact person and trade of „Firma hinzufügen“.
