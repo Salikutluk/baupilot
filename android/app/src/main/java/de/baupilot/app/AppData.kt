@@ -186,7 +186,15 @@ data class GewerkModel(
 data class CompareColumn(val offerId: String, val name: String, val best: Boolean, val target: AppRoute?)
 
 /** `highlighted` is `a != b && !strong` (D12); views do no maths. */
-data class CompareRow(val label: String, val a: String, val b: String, val strong: Boolean, val highlighted: Boolean)
+data class CompareRow(
+    val label: String,
+    val a: String,
+    val b: String,
+    val strong: Boolean,
+    val highlighted: Boolean,
+    /** One value per column; the demo's two columns are `[a, b]`. */
+    val values: List<String> = listOf(a, b),
+)
 
 data class PendingOffer(val firm: String, val text: String, val offerId: String = "")
 
@@ -206,6 +214,11 @@ data class CompareModel(
     val awardOfferId: String? = null,
     /** What the confirmation asks when [awardLabel] is too short to name the firm. */
     val awardTitle: String? = null,
+    /**
+     * A real project: the owner picks the offer in an „Auswahl“ row; nothing is preselected and the award and
+     * „Rückfrage“ act on that pick ([awardOfferId] stays null).
+     */
+    val selectable: Boolean = false,
 )
 
 data class DocumentFilter(val text: String, val kind: DocumentKind?)
@@ -532,7 +545,6 @@ data class AppData(
                     throw RepositoryException.Decoding("comparisons.offerIds")
                 }
                 val pendingOffer = offers.firstOrNull { it.tradeId == comparison.tradeId && it.pending }
-                val awardFirm = if (real == null) null else columnOffers.firstOrNull { it!!.best }?.let { "${it.firm} beauftragen" }
                 comparison.tradeId to CompareModel(
                     tradeId = comparison.tradeId,
                     title = ScreenCopy.Vergleich.TITLE,
@@ -543,7 +555,10 @@ data class AppData(
                         val offer = columnOffers[index]!!
                         CompareColumn(offer.id, name, offer.best, documentTarget(offer.documentId))
                     },
-                    rows = comparison.rows.map { CompareRow(it.label, it.a, it.b, it.strong, it.a != it.b && !it.strong) },
+                    rows = comparison.rows.map {
+                        val values = it.values ?: listOf(it.a, it.b)
+                        CompareRow(it.label, it.a, it.b, it.strong, values.toSet().size > 1 && !it.strong, values)
+                    },
                     note = comparison.summary.value ?: throw RepositoryException.Decoding("comparisons.summary"),
                     pending = pendingOffer?.let {
                         PendingOffer(
@@ -554,9 +569,9 @@ data class AppData(
                     },
                     remindLabel = ScreenCopy.Vergleich.REMIND,
                     askLabel = ScreenCopy.Vergleich.ASK,
-                    awardLabel = awardFirm?.let { if (it.length <= 22) it else "Beauftragen" } ?: ScreenCopy.Vergleich.AWARD,
-                    awardTitle = awardFirm,
-                    awardOfferId = columnOffers.firstOrNull { it!!.best }?.id,
+                    awardLabel = if (real == null) ScreenCopy.Vergleich.AWARD else "Angebot auswählen",
+                    awardOfferId = if (real == null) columnOffers.firstOrNull { it!!.best }?.id else null,
+                    selectable = real != null,
                 )
             }
 

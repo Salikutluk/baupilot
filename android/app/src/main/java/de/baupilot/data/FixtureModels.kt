@@ -112,7 +112,14 @@ data class Firm(
 )
 
 @Serializable
-data class ComparisonRow(val label: String, val a: String, val b: String, val strong: Boolean)
+data class ComparisonRow(
+    val label: String,
+    val a: String,
+    val b: String,
+    val strong: Boolean,
+    /** One value per column when a real project compares more than two offers. */
+    val values: List<String>? = null,
+)
 
 @Serializable
 data class Comparison(
