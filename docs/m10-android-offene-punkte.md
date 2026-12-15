@@ -304,4 +304,4 @@ Auftrag des Nutzers vom 14.12.2026: „alles was im Demo projekt geht soll auch 
 
 ## Angebot im Vergleich selbst auswählen
 
-M10A-D64 bis M10A-D66 stehen zusammen mit iOS (I-D71 bis I-D73) in `docs/m10-ios-offene-punkte.md`.
+M10A-D64 bis M10A-D69 stehen zusammen mit iOS (I-D71 bis I-D76) in `docs/m10-ios-offene-punkte.md`.

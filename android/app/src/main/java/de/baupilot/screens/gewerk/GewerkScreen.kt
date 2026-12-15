@@ -25,7 +25,10 @@ import de.baupilot.designsystem.components.FilledButton
 import de.baupilot.designsystem.components.FilledContainer
 import de.baupilot.designsystem.components.Nav
 import de.baupilot.designsystem.components.OfferItem
+import de.baupilot.designsystem.components.StatusChip
+import de.baupilot.designsystem.components.StatusChipColors
 import de.baupilot.designsystem.components.TagChip
+import de.baupilot.data.DocumentDetails
 import de.baupilot.designsystem.components.TagChipStyle
 import de.baupilot.designsystem.components.TonalIconButton
 import de.baupilot.screens.ScreenCopy
@@ -71,7 +74,9 @@ fun GewerkScreen(
         },
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            TagChip(model.statusLabel, TagChipStyle.Filled)
+            val firm = model.awardedFirm
+            if (firm != null) StatusChip("${DocumentDetails.AWARDED}: $firm", StatusChipColors.Ok(Tokens.okBg.gewerk))
+            else TagChip(model.statusLabel, TagChipStyle.Filled)
             TagChip(model.phaseLabel, TagChipStyle.Outlined)
         }
         BaupilotCard(padding = PaddingValues(0.dp)) {
@@ -88,8 +93,8 @@ fun GewerkScreen(
                     firm = offer.firm,
                     meta = offer.meta,
                     price = offer.price,
-                    best = offer.best,
-                    bestLabel = model.bestLabel,
+                    best = offer.best || (model.awardedFirm != null && offer.firm == model.awardedFirm),
+                    bestLabel = if (model.awardedFirm != null && offer.firm == model.awardedFirm) DocumentDetails.AWARDED else model.bestLabel,
                     pending = offer.pending,
                     bestBackground = Tokens.okBg.gewerk,
                     onClick = offer.target?.let { target -> { onNavigate(target) } },

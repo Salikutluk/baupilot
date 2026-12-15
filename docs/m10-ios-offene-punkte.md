@@ -259,3 +259,13 @@ Auftrag des Nutzers vom 15.12.2026: Am Ende entscheidet der Nutzer, welches Ange
 | I-D71 / M10A-D64 | In einem eigenen Projekt zeigt der Vergleich alle Angebote mit Preis, das günstigste zuerst. Ab drei Angeboten scrollt die Tabelle seitlich, die Spaltenbreite bleibt gleich. Das Demo-Projekt bleibt wie im Prototyp. | Jedes Angebot muss wählbar sein. |
 | I-D72 / M10A-D65 | Unter der Tabelle steht die Zeile „Auswahl“ mit einem Auswahlknopf je Angebot (≥ 44 pt / 48 dp). Vorausgewählt ist nichts: Der Knopf unten heißt „Angebot auswählen“ und tut nichts, bis ein Angebot gewählt ist. Danach heißt er „<Firma> beauftragen“, und die Rückfrage nennt Firma und Preis. „Rückfrage“ geht an das gewählte Angebot. | Der Nutzer entscheidet. |
 | I-D73 / M10A-D66 | Eine Vergabe lehnt die anderen Angebote nicht mehr ab, das gilt auch im Demo-Projekt. Nur eine frühere Vergabe im selben Gewerk wird wieder „Offen“. Der Hinweis im Bestätigungsdialog sagt das. | Antwort des Nutzers; ersetzt die M9-Regel W7 „die anderen werden abgelehnt“. |
+
+## Beauftragte Gewerke sichtbar (iOS, Android)
+
+Auftrag des Nutzers vom 15.12.2026: Es soll sichtbar sein, welche Gewerke schon beauftragt sind. Der Nutzer hat alle drei vorgeschlagenen Stellen gewählt. Das gilt nur in eigenen Projekten, das Demo-Projekt bleibt wie im Prototyp.
+
+| Nr. | Entscheidung | Grund |
+|---|---|---|
+| I-D74 / M10A-D67 | Übersicht: Unter „Als Nächstes benötigt“ folgen bis zu drei beauftragte, nicht abgenommene Gewerke mit grünem Badge „Beauftragt“ und dem Firmennamen. | Antwort des Nutzers. |
+| I-D75 / M10A-D68 | Gewerk: Der Status-Chip heißt „Beauftragt: <Firma>“ und ist grün. Das beauftragte Angebot trägt statt „Günstigstes“ das Badge „Beauftragt“. | Antwort des Nutzers. |
+| I-D76 / M10A-D69 | Zeitplan: Unter dem Diagramm steht die Karte „Beauftragte Firmen“ mit „✓ <Firma> · Start KW n“ je Gewerk. Ein Tipp öffnet das Gewerk. | Antwort des Nutzers. |

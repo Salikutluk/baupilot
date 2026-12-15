@@ -79,5 +79,23 @@ fun ScheduleScreen(model: ScheduleModel, onAction: (ScheduleAction) -> Unit) {
         }
         ScheduleLegend(LEGEND)
         ScheduleChart(model.layout, ScreenCopy.Zeitplan.TODAY, model.ariaLabel)
+        if (model.awarded.isNotEmpty()) BaupilotCard(
+            modifier = Modifier.fillMaxWidth(),
+            padding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+        ) {
+            BaupilotText(
+                text = "Beauftragte Firmen", size = 14.sp, weight = 500, color = Tokens.okFg,
+                modifier = Modifier.padding(vertical = 4.dp),
+            )
+            model.awarded.forEachIndexed { index, row ->
+                val trade = row.target as? AppRoute.Trade
+                AskRow(
+                    title = row.name,
+                    subtitle = row.sub,
+                    onClick = trade?.let { { onAction(ScheduleAction.OpenTrade(it.id)) } },
+                    modifier = Modifier.testTag("schedule.awarded.$index"),
+                )
+            }
+        }
     }
 }

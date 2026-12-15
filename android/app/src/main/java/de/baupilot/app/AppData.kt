@@ -107,6 +107,8 @@ data class ScheduleModel(
     val ariaLabel: String,
     val asks: List<ScheduleAskRow>,
     val layout: ScheduleLayout,
+    /** A real project: the trades with an awarded firm („Beauftragte Firmen“). */
+    val awarded: List<ScheduleAskRow> = emptyList(),
     val tabs: List<TabText>,
 )
 
@@ -181,6 +183,8 @@ data class GewerkModel(
     val compareTarget: AppRoute?,
     val addLabel: String,
     val moreLabel: String,
+    /** A real project: the firm the trade is awarded to; the chip names it and its offer says „Beauftragt“. */
+    val awardedFirm: String? = null,
 )
 
 data class CompareColumn(val offerId: String, val name: String, val best: Boolean, val target: AppRoute?)
@@ -402,7 +406,7 @@ data class AppData(
             val profilText = repository.screenText("Profil", ProfilScreenText.serializer())
 
             // M10 A-P8: a real project shows its own record and counts instead of the prototype's texts.
-            val real = if (repository.isDemoProject()) null else RealProject(project, trades, repository.offers(null))
+            val real = if (repository.isDemoProject()) null else RealProject(project, trades, repository.offers(null), repository.awardedFirms())
             val phaseTitle = trades.firstOrNull { it.id == project.phase.tradeId }?.name
                 ?: throw RepositoryException.Decoding("project.phase.tradeId")
 
@@ -452,6 +456,7 @@ data class AppData(
             val scheduleModel = ScheduleModel(
                 moveInLabel = real?.moveInLabel ?: zeitplanText.moveInLabel,
                 ariaLabel = if (real != null) ScreenCopy.RealProject.SCHEDULE_ARIA else zeitplanText.ariaLabel,
+                awarded = real?.awardedRows().orEmpty(),
                 asks = real?.asks() ?: schedule.asks.map { ask -> ScheduleAskRow(ask.name, ask.sub, RouteParser.route(ask.target, "schedule.asks.target")) },
                 layout = ScheduleLayout.make(trades, real?.schedule(schedule, repository.now()) ?: schedule, CHART_WIDTH),
                 tabs = zeitplanText.tabs,
@@ -531,6 +536,7 @@ data class AppData(
                         )
                     },
                     bestLabel = ScreenCopy.Gewerk.BEST,
+                    awardedFirm = real?.awarded?.get(trade.id),
                     tabs = gewerkText.tabs.map { GewerkTab(it.label, it.selected) },
                     compareLabel = ScreenCopy.Gewerk.COMPARE,
                     compareTarget = if (trade.id in compareByTrade) AppRoute.Compare(trade.id) else null,
@@ -1809,6 +1815,8 @@ internal class RealProject(
     private val project: de.baupilot.data.Project,
     private val trades: List<de.baupilot.data.Trade>,
     private val offers: List<de.baupilot.data.Offer>,
+    /** Trade id → the firm of its awarded offer. */
+    val awarded: Map<String, String> = emptyMap(),
 ) {
     val projectLabel: String get() = listOf(project.buildingType, project.address).filter { it.isNotEmpty() }.joinToString(" · ")
     val phaseLabel: String get() = "${project.phase.current} / ${project.phase.total}"
@@ -1860,6 +1868,32 @@ internal class RealProject(
             statusLabel = if (count >= 2) "Vergleichen" else "Anfragen",
             tradeId = trade.id,
             colors = if (count >= 2) StatusChipColors.Info else StatusChipColors.Outline,
+        )
+    } + awardedHomeRows()
+
+    /** Awarded trades that are not done yet, by phase. */
+    private val awardedTrades: List<Pair<de.baupilot.data.Trade, String>> =
+        trades.filter { it.scheduleState != "done" }.sortedBy { it.phase }
+            .mapNotNull { trade -> awarded[trade.id]?.let { trade to it } }
+
+    /** Übersicht → after „Als Nächstes benötigt“: the awarded trades with their firm. */
+    private fun awardedHomeRows(): List<HomeTradeRow> = awardedTrades.take(3).map { (trade, firm) ->
+        HomeTradeRow(
+            initial = trade.name.take(2),
+            name = trade.name,
+            `when` = listOfNotNull(week(trade)?.let { "ab $it" }, firm).joinToString(" · "),
+            statusLabel = DocumentDetails.AWARDED,
+            tradeId = trade.id,
+            colors = StatusChipColors.Ok(),
+        )
+    }
+
+    /** Zeitplan → „Beauftragte Firmen“. */
+    fun awardedRows(): List<ScheduleAskRow> = awardedTrades.map { (trade, firm) ->
+        ScheduleAskRow(
+            trade.name,
+            listOfNotNull("✓ $firm", week(trade)?.let { "Start $it" }).joinToString(" · "),
+            AppRoute.Trade(trade.id),
         )
     }
 

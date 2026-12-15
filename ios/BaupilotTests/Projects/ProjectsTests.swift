@@ -250,6 +250,14 @@ final class ProjectsTests: XCTestCase {
         try await capture.awardOffer(projectId: "pnew", offerId: compare.columns[0].offerId, userId: "user")
         let mails = try await store.records(projectId: "pnew", table: .outgoing)
         XCTAssertEqual(mails.count, 1)
+        // The award shows on the Übersicht, the Gewerk screen and the Zeitplan.
+        data = try await AppData.load(from: repository)
+        let awardedRow = try XCTUnwrap(data.home.trades.first { $0.tradeId == "screed" })
+        XCTAssertEqual(awardedRow.statusLabel, "Beauftragt")
+        XCTAssertEqual(awardedRow.when, "Wagner")
+        XCTAssertEqual(data.trades["screed"]?.awardedFirm, "Wagner")
+        XCTAssertEqual(data.schedule.awarded.map(\.name), ["Estrich"])
+        XCTAssertTrue(data.schedule.awarded.first?.sub.hasPrefix("✓ Wagner") == true)
         // Two offers leave the trade: one is no comparison.
         for id in ids.prefix(2) {
             try await capture.saveDocumentDetails(

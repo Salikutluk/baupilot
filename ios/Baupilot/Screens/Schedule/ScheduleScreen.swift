@@ -28,6 +28,21 @@ struct ScheduleScreen: View {
         }
     }
 
+    /// A real project: the trades with their awarded firm.
+    private var awardedCard: some View {
+        Card(style: .standard) {
+            VStack(alignment: .leading, spacing: 8) {
+                Text("Beauftragte Firmen")
+                    .interText(13, .semibold)
+                    .foregroundStyle(Tokens.okText.color)
+                ForEach(Array(model.awarded.enumerated()), id: \.offset) { index, row in
+                    AskRow(title: row.name, subtitle: row.sub, action: action(for: row))
+                        .accessibilityIdentifier("schedule.awarded.\(index)")
+                }
+            }
+        }
+    }
+
     /// Kicker and title (IosZeitplan:21-22).
     private var header: some View {
         VStack(alignment: .leading, spacing: 2) {
@@ -59,6 +74,7 @@ struct ScheduleScreen: View {
             ScheduleChart(
                 layout: model.layout, todayLabel: ScreenCopy.Zeitplan.today,
                 accessibilityLabel: model.ariaLabel)
+            if !model.awarded.isEmpty { awardedCard }
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("screen.schedule")
