@@ -13,6 +13,8 @@ struct AppShell: View {
     @State private var projectsLive = M10ProjectsLive()
     /// M10 N5: the template text chosen in „Vorlagen“ for the next new defect.
     @State private var templateText: String?
+    /// The photos taken for the open defect form of a created project.
+    @State private var draftPhotos = 0
     /// M10 A-P3: the Darstellung choice is showing.
     @State private var choosingAppearance = false
     /// M10 A-P2: the password alert is showing, with its two fields.
@@ -25,6 +27,8 @@ struct AppShell: View {
     @State private var templateBody = ""
     /// M10 „Konto löschen“: the system confirmation is showing.
     @State private var deletingAccount = false
+    /// The document being filed („Zuordnen“).
+    @State private var filing: DocumentDraft?
 
     init(navigation: Binding<AppNavigation>, data: AppData) {
         _navigation = navigation
@@ -51,7 +55,10 @@ struct AppShell: View {
             }
         }
         .ignoresSafeArea()
-        .onChange(of: navigation) { _, new in actions.navigationChanged(new) }
+        .onChange(of: navigation) { _, new in
+            actions.navigationChanged(new)
+            if !new.path(for: new.selectedTab).contains(.newDefect) { draftPhotos = 0 }
+        }
         .alert(
             AppShellRouting.unsentTitle,
             isPresented: Binding(get: { unsent != nil }, set: { if !$0 { unsent = nil } })
@@ -97,6 +104,15 @@ struct AppShell: View {
                 templateTitle = ""
                 templateBody = ""
             }
+        }
+        .sheet(item: $filing) { draft in
+            DocumentDetailsSheet(
+                draft: draft, trades: data.tradeOrder.map { (id: $0, name: data.tradeNames[$0] ?? $0) },
+                onCancel: { filing = nil },
+                onSave: { saved in
+                    filing = nil
+                    run { await $0.saveDocumentDetails(saved.id, saved.details) }
+                })
         }
         .alert("Konto löschen?", isPresented: $deletingAccount) {
             Button("Konto löschen", role: .destructive) {
@@ -283,7 +299,10 @@ struct AppShell: View {
             PdfScreen(
                 route: route, title: title, backLabel: backLabel, onBack: onBack,
                 load: { [actions] in await actions.pdfFile(source, id) },
-                onShare: { run { await $0.sharePdf(source, id, title: title) } })
+                onShare: { run { await $0.sharePdf(source, id, title: title) } },
+                filing: source == .document ? data.documentDetails[id].map { details in
+                    (text: filingText(details), action: { filing = DocumentDraft(id: id, details: details) })
+                } : nil)
         case let .inspectionCheckItem(tradeId, check, item):
             if let model = data.slopeChecks[route] {
                 SanGefaelleScreen(
@@ -303,7 +322,9 @@ struct AppShell: View {
         _ tradeId: String, route: AppRoute, backLabel: String, onBack: @escaping () -> Void,
         fallback: PlaceholderScreen.Presentation
     ) -> some View {
-        if let model = data.inspectionElements[tradeId] {
+        if let model = data.projectInspections[tradeId] {
+            ProjectInspectionScreen(model: model, backLabel: backLabel, onBack: onBack, onAction: handle)
+        } else if let model = data.inspectionElements[tradeId] {
             ElementsScreen(model: model, backLabel: backLabel, onBack: onBack, onAction: handle, onM10: openM10)
         } else if let model = data.tradeProtocols[tradeId], let screen = protocolScreen(
             model, backLabel: backLabel, onBack: onBack) {
@@ -378,7 +399,7 @@ struct AppShell: View {
     private func m10Destination(_ screen: M10Screen, backLabel: String) -> some View {
         let projectScreen = [
             .projektAnlegen, .projektWechseln, .mitgliedEinladen, .profilBearbeiten, .firmaHinzufuegen, .gewerkMenue, .vorlagen,
-            .behobeneMaengel, .konto, .termineBearbeiten, .datenexport,
+            .behobeneMaengel, .konto, .termineBearbeiten, .datenexport, .dokumenteNachGewerk,
         ].contains(screen)
         let view = M10ScreenView(screen: screen, live: actions.live && projectScreen ? liveContent : nil) { action in
             switch action {
@@ -396,14 +417,17 @@ struct AppShell: View {
             case let .saveProfile(first, last, phone):
                 Task { if await actions.saveProfile(firstName: first, lastName: last, phone: phone) { navigation.pop() } }
             case let .addFirm(name, email, phone, contact, trade):
-                let tradeId = M10Copy.firmTrades[safe: trade]?.1 ?? "screed"
+                let tradeId = currentTradeId ?? M10Copy.firmTrades[safe: trade]?.1 ?? "screed"
                 Task {
                     if await actions.addFirm(name: name, email: email, phone: phone, contact: contact, tradeId: tradeId) {
                         navigation.pop()
                     }
                 }
+            case let .route(route):
+                navigation.open(route)
             case let .saveDates(dates, schedule, remind):
-                Task { if await actions.saveTradeDates("screed", dates: dates, schedule: schedule, remind: remind) { navigation.pop() } }
+                let tradeId = currentTradeId ?? "screed"
+                Task { if await actions.saveTradeDates(tradeId, dates: dates, schedule: schedule, remind: remind) { navigation.pop() } }
             case .addTemplate:
                 addingTemplate = true
             case .deleteAccount:
@@ -416,8 +440,9 @@ struct AppShell: View {
                 break
             case .deleteTrade:
                 // The menu sits above the Gewerk; both leave once the trade is gone.
+                let tradeId = currentTradeId ?? "screed"
                 Task {
-                    if await actions.deleteTrade("screed") {
+                    if await actions.deleteTrade(tradeId) {
                         navigation.pop()
                         navigation.pop()
                     }
@@ -434,7 +459,7 @@ struct AppShell: View {
             }
         }
         .task(id: screen) { if actions.live && projectScreen { await loadProjectsLive(screen) } }
-        if screen == .gewerkMenue, let model = data.trades["screed"] {
+        if screen == .gewerkMenue, let model = data.trades[currentTradeId ?? "screed"] {
             ZStack {
                 GewerkScreen(model: model, backLabel: backLabel, onBack: { navigation.pop() }, onAction: handle)
                 view
@@ -451,12 +476,34 @@ struct AppShell: View {
         let email = data.profile.contact.components(separatedBy: ScreenCopy.Profil.contactSeparator).first ?? ""
         live.profile = (parts.first ?? "", parts.count > 1 ? parts[1] : "", data.profile.phone, email, data.profile.initials)
         live.photo = data.profile.photo
+        live.trade = currentTradeId.map { (id: $0, name: data.tradeNames[$0] ?? $0) }
+        live.byTrade = documentsByTrade
         return live
+    }
+
+    private var documentsByTrade: [(name: String, route: AppRoute?, documents: [(title: String, sub: String, route: AppRoute?)])] {
+        let byTrade = Dictionary(grouping: data.documents.rows) { row -> String in
+            data.documentDetails[row.id]?.tradeId.flatMap { data.tradeNames[$0] == nil ? nil : $0 } ?? ""
+        }
+        func documents(_ id: String) -> [(title: String, sub: String, route: AppRoute?)] {
+            (byTrade[id] ?? []).map { row in
+                let kind = DocumentDetailsSheet.kinds.first { $0.0 == row.kind }?.1
+                return (title: row.title, sub: [kind, row.amount ?? row.meta].compactMap { $0 }.joined(separator: " · "), route: row.target)
+            }
+        }
+        let loose = documents("")
+        return data.tradeOrder.map { (name: data.tradeNames[$0] ?? $0, route: .trade(id: $0), documents: documents($0)) }
+            + (loose.isEmpty ? [] : [(name: "Ohne Gewerk", route: nil, documents: loose)])
     }
 
     /// M10 N5: the defect form, with the chosen template's text as its description.
     private var templatedDefectForm: DefectFormModel {
-        var model = data.defectForm
+        let path = navigation.path(for: navigation.selectedTab)
+        var model = AppShellRouting.stepRoute(below: path).flatMap { data.defectForms[$0] } ?? data.defectForm
+        if model.ownProject, draftPhotos > 0 {
+            model.photosLabel = "Fotos (\(draftPhotos))"
+            model.photoLabels = (1...min(draftPhotos, 3)).map { "Foto \($0)" }
+        }
         if let templateText { model.description = templateText }
         return model
     }
@@ -467,7 +514,9 @@ struct AppShell: View {
         case .behobeneMaengel:
             projectsLive.resolved = await actions.loadResolved()
         case .termineBearbeiten:
-            projectsLive.dates = await actions.loadTradeDates("screed") ?? (["", "", ""], true, true)
+            // Without the reset the fields stay empty when the same dates load again.
+            projectsLive.dates = nil
+            projectsLive.dates = await actions.loadTradeDates(currentTradeId ?? "screed") ?? (["", "", ""], true, true)
         case .vorlagen:
             projectsLive.templates = await actions.loadTemplates()
         case .projektWechseln:
@@ -579,7 +628,8 @@ struct AppShell: View {
             navigation.pop()
         case let .save(tradeId, values):
             templateText = nil
-            let hasSignOff = data.signOffs[tradeId] != nil
+            // A created project goes on with the next check; the sign-off is a button of the trade's inspection.
+            let hasSignOff = data.projectInspections.isEmpty && data.signOffs[tradeId] != nil
             let actions = actions
             let navigation = $navigation
             Task {
@@ -589,7 +639,8 @@ struct AppShell: View {
             }
         case .photo:
             let actions = actions
-            Task { await actions.captureDraftPhoto() }
+            let taken = $draftPhotos
+            Task { if await actions.captureDraftPhoto() { taken.wrappedValue += 1 } }
         }
     }
 
@@ -663,9 +714,29 @@ struct AppShell: View {
         Task { await AppShellRouting.passStep(route: route, next: next, actions: actions, navigation: navigation) }
     }
 
+    /// The document is stored first; the form that files it follows and can be cancelled without losing it.
     private func importDocument(tradeId: String?, kind: String) {
         let actions = actions
-        Task { await actions.importDocument(tradeId: tradeId, kind: kind) }
+        let filing = $filing
+        Task {
+            guard let id = await actions.importDocument(tradeId: tradeId, kind: kind) else { return }
+            filing.wrappedValue = DocumentDraft(id: id, details: DocumentDetails(kind: kind, tradeId: tradeId))
+        }
+    }
+
+    private func filingText(_ details: DocumentDetails) -> String {
+        [
+            DocumentDetailsSheet.kinds.first { $0.0.rawValue == details.kind }?.1,
+            details.tradeId.flatMap { data.tradeNames[$0] } ?? "Kein Gewerk",
+            details.amount.isEmpty ? nil : details.amount,
+        ].compactMap { $0 }.joined(separator: " · ")
+    }
+
+    /// The trade whose screen lies on the current stack; the trade menu and its forms act on it.
+    private var currentTradeId: String? {
+        navigation.path(for: navigation.selectedTab).reversed().lazy.compactMap { route -> String? in
+            if case let .trade(id) = route { id } else { nil }
+        }.first
     }
 
     private static func barTab(_ tab: AppTab) -> TabBar.Tab {

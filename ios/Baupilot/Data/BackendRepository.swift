@@ -30,6 +30,8 @@ protocol BackendRepository: Sendable {
     func avatar() async -> URL?
     /// M10 A-P8: whether the screens show the fixture's demo project; a real project shows only its own data.
     func isDemoProject() async -> Bool
+    /// The firm with the order per trade.
+    func awardedFirms() async -> [String: String]
 }
 
 extension BackendRepository {
@@ -41,6 +43,7 @@ extension BackendRepository {
     func documentFiles() async -> Set<String> { [] }
     func avatar() async -> URL? { nil }
     func isDemoProject() async -> Bool { true }
+    func awardedFirms() async -> [String: String] { [:] }
 }
 
 /// M10 N4: what „Profil bearbeiten“ stores on the device (Android: `SavedProfile`).

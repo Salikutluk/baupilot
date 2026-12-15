@@ -191,6 +191,17 @@ final class AppServices {
             log.error("Seeding the store failed: \(String(describing: error), privacy: .public)")
         }
 
+        #if DEBUG
+        // UI tests: a created project beside the demo one (creating one in the app needs the server).
+        if isProbe, ProcessInfo.processInfo.arguments.contains("-BaupilotOwnProject") {
+            try? await LocalProjects(store: store, stamps: await stampClock(store), fixture: fixture).create(
+                projectId: "own", project: NewProject(
+                    name: "Haus Lindenweg", address: "Lindenweg 3, 12345 Musterstadt", constructionStart: "01.01.2027",
+                    construction: "Massiv"),
+                userId: nil, role: nil)
+        }
+        #endif
+
         // M9 F1: the DEBUG test modes (probe and the in-memory store of the UI tests) keep the design day 18.12.2026,
         // 10:00 Berlin, so due texts, late defects and deadline chips match the fixture whatever the simulator's date.
         let clock: @Sendable () -> Date

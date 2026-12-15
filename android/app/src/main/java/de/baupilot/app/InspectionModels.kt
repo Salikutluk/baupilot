@@ -138,6 +138,8 @@ data class StepModel(
     val progress: Float,
     /** F4: the step "In Ordnung" opens next; `null` returns to the element list. */
     val nextOpen: AppRoute.InspectionStep? = null,
+    /** Created project: the number of photos of the step; `null` draws the prototype's guide and sample photo. */
+    val photos: Int? = null,
 )
 
 data class DeadlineOption(val label: String, val offsetDays: Int?)
@@ -165,6 +167,8 @@ data class DefectFormModel(
     val responsible: String,
     val notifyLabel: String,
     val notifyInitial: Boolean,
+    /** Created project: the photos shown are the ones taken for this defect. */
+    val ownProject: Boolean = false,
 ) {
     /** The date field text for deadline chip [option]; null when the option has no offset or does not exist. */
     fun deadlineText(option: Int): String? {
@@ -196,6 +200,8 @@ data class SignOffModel(
     val finishLabel: String,
     val note: String,
     val finishTarget: NavigationTarget,
+    /** The prototype's signed craftsman tile; a created project shows no signature nobody gave. */
+    val craftsmanSample: Boolean = true,
 )
 
 // --- M5: early trades and electrical ---

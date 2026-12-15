@@ -77,6 +77,9 @@ final class M9SignOutUITests: XCTestCase {
         launchProbe(screen: "Dokumente")
         tap("ph.Dokumente.add")
         expectProbeLine("import dc_[A-Za-z0-9_-]+ ")
+        // „Zuordnen“ follows the import and covers the tab bar.
+        tap("document.details.cancel")
+        XCTAssertTrue(element("document.details.cancel").waitForNonExistence(timeout: 10))
         signOut()
         expectProbeLine("pending [1-9]")
         let dialog = app.staticTexts["Nicht übertragene Erfassungen verwerfen?"]

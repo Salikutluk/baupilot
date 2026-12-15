@@ -65,6 +65,13 @@ struct GewerkScreen: View {
             SectionHeader(model.offersHeading, style: .title(note: model.offersSummary))
             Card(padding: EdgeInsets()) {
                 VStack(spacing: 0) {
+                    if model.offers.isEmpty {
+                        Text(ScreenCopy.Gewerk.noOffers)
+                            .interText(15, .regular)
+                            .foregroundStyle(Tokens.muted.color)
+                            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                            .padding(.horizontal, 14)
+                    }
                     ForEach(Array(model.offers.enumerated()), id: \.element.id) { index, offer in
                         offerRow(offer, index: index)
                     }

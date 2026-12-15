@@ -109,6 +109,10 @@ final class ProbeCaptureTap: CaptureRepository, @unchecked Sendable {
         try await inner.updateDocument(projectId: projectId, documentId: documentId, tradeId: tradeId, kind: kind)
         note("change:\(documentId) \(tradeId ?? "-") \(kind ?? "-")")
     }
+
+    func saveDocumentDetails(projectId: String, documentId: String, details: DocumentDetails, withOffer: Bool) async throws {
+        try await inner.saveDocumentDetails(projectId: projectId, documentId: documentId, details: details, withOffer: withOffer)
+    }
 }
 
 /// The camera of the probe mode: a tiny JPEG at once, nothing is presented.
@@ -199,9 +203,9 @@ final class ProbeActions: AppActions {
         inner.navigationChanged(navigation)
     }
 
-    func captureDraftPhoto() async {
+    func captureDraftPhoto() async -> Bool {
         let mark = tap.eventCount
-        await inner.captureDraftPhoto()
+        return await inner.captureDraftPhoto()
         append("draftPhoto \(Self.id(of: "draftPhoto", in: tap.events(since: mark)) ?? "none")")
     }
 
@@ -219,10 +223,16 @@ final class ProbeActions: AppActions {
         return ok
     }
 
-    func importDocument(tradeId: String?, kind: String) async {
+    func importDocument(tradeId: String?, kind: String) async -> String? {
         let mark = tap.eventCount
-        await inner.importDocument(tradeId: tradeId, kind: kind)
+        let id = await inner.importDocument(tradeId: tradeId, kind: kind)
         append("import \(Self.id(of: "doc", in: tap.events(since: mark)) ?? "none") \(kind)")
+        return id
+    }
+
+    func saveDocumentDetails(_ id: String, _ details: DocumentDetails) async {
+        await inner.saveDocumentDetails(id, details)
+        append("details \(id) \(details.kind) \(details.tradeId ?? "-")")
     }
 
     // M9: forwarded; one line per call (`resolve <id>`, `mail <kind> <ref> <firm>|none`, `read <ids>`, `award <id>`,

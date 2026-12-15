@@ -62,16 +62,24 @@ struct InspectionStepScreen: View {
             )
             .padding(.bottom, -1)
             HStack(spacing: 8) {
-                PhotoTile(
-                    kind: .guide(
-                        title: model.guideLabel,
-                        illustration: AnyView(
-                            WindowLevelSketchView(
-                                stroke: Tokens.muted, level: Tokens.accent, bubble: Tokens.chip.core))),
-                    height: .h84)
-                PhotoTile(
-                    kind: .scene(AnyView(PhotoPlaceholder()), caption: model.current.photoCaption, checked: true),
-                    height: .h84)
+                if let photos = model.photos {
+                    ForEach(0..<min(photos, 2), id: \.self) { index in
+                        PhotoTile(
+                            kind: .icon(.image), height: .h84, chip: Tokens.chip.abnMangel,
+                            accessibilityLabel: "Foto \(index + 1) von \(photos)")
+                    }
+                } else {
+                    PhotoTile(
+                        kind: .guide(
+                            title: model.guideLabel,
+                            illustration: AnyView(
+                                WindowLevelSketchView(
+                                    stroke: Tokens.muted, level: Tokens.accent, bubble: Tokens.chip.core))),
+                        height: .h84)
+                    PhotoTile(
+                        kind: .scene(AnyView(PhotoPlaceholder()), caption: model.current.photoCaption, checked: true),
+                        height: .h84)
+                }
                 PhotoTile(
                     kind: .add(label: model.current.addPhotoLabel), height: .h84,
                     identifier: "step.photo.add", action: { onAction(.photo(part: nil)) })

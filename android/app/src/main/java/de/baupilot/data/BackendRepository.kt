@@ -44,6 +44,12 @@ interface BackendRepository {
 
     /** M10 A-P8: whether the screens show the fixture's demo project; a real project shows only its own data. */
     suspend fun isDemoProject(): Boolean = true
+
+    /** The check lists of created projects (`fixtures/project-checklists.json`). */
+    suspend fun projectChecklists(): String? = null
+
+    /** Created project: the firm with the order per trade id. */
+    suspend fun awardedFirms(): Map<String, String> = emptyMap()
 }
 
 /** M10 N4: what „Profil bearbeiten“ stores on the device. */

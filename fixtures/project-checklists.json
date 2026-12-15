@@ -1,0 +1,1197 @@
+{
+  "review": "Prüfschritte für eigene Bauvorhaben. Aus baupilot.json und n1-content.json abgeleitet, fehlende Gewerke ergänzt; fachlich noch nicht geprüft.",
+  "trades": {
+    "earthworks": [
+      {
+        "id": "stakeout",
+        "name": "Absteckung",
+        "steps": [
+          {
+            "label": "Schnurgerüst vom Vermesser",
+            "text": "Protokoll des Vermessers anfordern und das Schnurgerüst fotografieren."
+          },
+          {
+            "label": "Gebäudeecken & Höhe laut Lageplan",
+            "text": "Lage der Ecken und die Höhe mit dem genehmigten Lageplan vergleichen."
+          }
+        ]
+      },
+      {
+        "id": "pit",
+        "name": "Baugrube",
+        "steps": [
+          {
+            "label": "Tiefe laut Plan",
+            "text": "Tiefe an mehreren Stellen messen und mit dem Plan vergleichen."
+          },
+          {
+            "label": "Böschung bzw. Verbau standsicher",
+            "text": "Keine Risse oder Abbrüche am Rand. Nicht in eine ungesicherte Grube steigen."
+          },
+          {
+            "label": "Boden wie im Bodengutachten",
+            "text": "Bodenart auf der Sohle mit dem Gutachten vergleichen, bei Abweichung den Gutachter fragen."
+          },
+          {
+            "label": "Kein stehendes Wasser",
+            "text": "Die Sohle ist trocken und nicht aufgeweicht."
+          }
+        ]
+      },
+      {
+        "id": "drainsFilling",
+        "name": "Leitungen & Verfüllung",
+        "steps": [
+          {
+            "label": "Grundleitungen & Drainage fotografiert",
+            "text": "Jede Leitung vor dem Verfüllen mit Zollstock im Bild fotografieren."
+          },
+          {
+            "label": "Verfüllung lagenweise verdichtet",
+            "text": "Die Firma verdichtet in Lagen. Verdichtungsprotokoll anfordern."
+          },
+          {
+            "label": "Mutterboden gesichert, Aushub abgefahren",
+            "text": "Mutterboden liegt getrennt auf einer Miete, Nachweise für den Aushub liegen vor."
+          }
+        ]
+      }
+    ],
+    "shell": [
+      {
+        "id": "earthElectrode",
+        "name": "Fundamenterder vor Betonieren",
+        "steps": [
+          {
+            "label": "Erder umlaufend als geschlossener Ring",
+            "text": "Band- oder Rundstahl läuft im äußeren Fundament einmal rund ums Haus, ohne Lücke."
+          },
+          {
+            "label": "Maschen nicht größer als 20 × 20 m",
+            "text": "Bei großen Bodenplatten Querverbindungen laut Plan. Beim Einfamilienhaus meist nur der Ring."
+          },
+          {
+            "label": "Mit Bewehrung verbunden",
+            "text": "Verbinder etwa alle 2 m zwischen Erder und Bewehrung. Fotos von mehreren Stellen."
+          },
+          {
+            "label": "Anschlussfahnen am Hausanschlussraum",
+            "text": "Mindestens eine Fahne ragt im Hausanschlussraum heraus, lang genug und gegen Korrosion geschützt."
+          },
+          {
+            "label": "Ringerder bei Dämmung unter der Platte",
+            "text": "Liegt Dämmung unter der Bodenplatte oder ist sie WU-Beton, muss ein Ringerder aus Edelstahl (V4A) darunter liegen."
+          },
+          {
+            "label": "Dokumentation & Durchgangsmessung",
+            "text": "Fotos und Messprotokoll der Elektrofachkraft anfordern."
+          }
+        ]
+      },
+      {
+        "id": "basementSealing",
+        "name": "Kellerabdichtung vor Verfüllen",
+        "steps": [
+          {
+            "label": "Abdichtung wie geplant",
+            "text": "Bauart laut Plan: weiße Wanne (WU-Beton), Bitumendickbeschichtung oder Bahnen. Lastfall aus dem Bodengutachten."
+          },
+          {
+            "label": "Schichtdicke dokumentiert",
+            "text": "Bei Bitumendickbeschichtung (PMBC) misst die Firma die Nassschichtdicke mit Messkamm – Protokoll anfordern."
+          },
+          {
+            "label": "Kehle & Übergang Bodenplatte",
+            "text": "Übergang Wand–Bodenplatte mit Hohlkehle bzw. Dichtband, ohne Fehlstellen."
+          },
+          {
+            "label": "Rohrdurchführungen eingebunden",
+            "text": "Jede Leitung durch die Kellerwand hat Flansch oder Manschette, an die Abdichtung angeschlossen."
+          },
+          {
+            "label": "Abdichtungshöhe über Gelände",
+            "text": "Abdichtung reicht über das spätere Gelände hinaus (Spritzwasser)."
+          },
+          {
+            "label": "Schutzschicht vor Verfüllen",
+            "text": "Perimeterdämmung oder Schutzplatte vollständig. Beschichtung durchgetrocknet (Herstellerangabe)."
+          }
+        ]
+      },
+      {
+        "id": "dimensions",
+        "name": "Maße & Lot von Wänden und Öffnungen",
+        "steps": [
+          {
+            "label": "Breite der Öffnungen",
+            "text": "Zollstock oben, mittig und unten anlegen. Den kleinsten Wert mit dem Plan vergleichen."
+          },
+          {
+            "label": "Höhe der Öffnungen",
+            "text": "Links, mittig und rechts messen. Den kleinsten Wert mit dem Plan vergleichen."
+          },
+          {
+            "label": "Wände im Lot",
+            "text": "Lange Wasserwaage senkrecht an die Wand halten, die Blase muss mittig stehen."
+          }
+        ]
+      },
+      {
+        "id": "masonry",
+        "name": "Mauerwerk vollfugig, ohne Risse",
+        "steps": [
+          {
+            "label": "Lagerfugen vollflächig",
+            "text": "Mörtel in den waagrechten Fugen lückenlos. Bei Planziegeln Dünnbett vollflächig."
+          },
+          {
+            "label": "Stoßfugen geschlossen",
+            "text": "Senkrechte Fugen ohne offene Spalten. Bei Steinen mit Nut und Feder sind unvermörtelte Stoßfugen zulässig."
+          },
+          {
+            "label": "Steine versetzt (Überbindemaß)",
+            "text": "Fugen dürfen nicht übereinander liegen. Versatz mit dem Zollstock messen."
+          },
+          {
+            "label": "Keine Risse",
+            "text": "Wände mit Taschenlampe absuchen, Risse mit Risslineal messen und fotografieren."
+          },
+          {
+            "label": "Wände eben",
+            "text": "2-m-Richtlatte an die Wand halten und den größten Spalt messen."
+          }
+        ]
+      },
+      {
+        "id": "openings",
+        "name": "Aussparungen für Leitungen & Treppe",
+        "steps": [
+          {
+            "label": "Durchbrüche laut Plan",
+            "text": "Lage und Größe mit dem Schlitz- und Durchbruchsplan vergleichen."
+          },
+          {
+            "label": "Nachträgliche Schlitze freigegeben",
+            "text": "Gestemmte Schlitze nur in zulässiger Tiefe und Lage – sonst Freigabe des Statikers."
+          },
+          {
+            "label": "Treppenloch im Maß",
+            "text": "Länge und Breite der Deckenöffnung messen."
+          },
+          {
+            "label": "Kopfhöhe an der Treppe",
+            "text": "Von der Stufenvorderkante senkrecht bis zur Deckenkante messen."
+          }
+        ]
+      },
+      {
+        "id": "lintels",
+        "name": "Stürze & Ringanker",
+        "steps": [
+          {
+            "label": "Sturz über jeder Öffnung",
+            "text": "Jede Fenster- und Türöffnung hat einen Sturz laut Plan."
+          },
+          {
+            "label": "Auflager ausreichend",
+            "text": "Sturz liegt beidseitig genug auf – mit Zollstock messen."
+          },
+          {
+            "label": "Ringanker vollständig",
+            "text": "Ringanker bzw. Ringbalken läuft umlaufend, Bewehrung vor dem Betonieren fotografiert."
+          },
+          {
+            "label": "Dämmung vor Ringbalken",
+            "text": "Bei Außenwänden ohne Zusatzdämmung: Dämmstreifen außen vor dem Beton (Wärmebrücke)."
+          }
+        ]
+      },
+      {
+        "id": "reinforcement",
+        "name": "Bewehrungsabnahme durch Statiker",
+        "steps": [
+          {
+            "label": "Termin vor jedem Betonieren",
+            "text": "Bodenplatte, Decken, Ringbalken: Abnahme jeweils vor dem Betonieren."
+          },
+          {
+            "label": "Abstandhalter eingebaut",
+            "text": "Bewehrung liegt nicht auf Schalung oder Boden, sondern auf Abstandhaltern."
+          },
+          {
+            "label": "Protokoll erhalten",
+            "text": "Unterschriebenes Abnahmeprotokoll mit Datum und Bauteil anfordern."
+          }
+        ]
+      },
+      {
+        "id": "deliveryNotes",
+        "name": "Lieferscheine Beton & Steine",
+        "steps": [
+          {
+            "label": "Betonsorte wie bestellt",
+            "text": "Festigkeitsklasse (z. B. C25/30), Expositionsklasse und Konsistenz mit der Statik vergleichen."
+          },
+          {
+            "label": "Zeit auf dem Lieferschein",
+            "text": "Zeit der Wasserzugabe und Entladezeit vergleichen."
+          },
+          {
+            "label": "Kein Wasser auf der Baustelle",
+            "text": "Wasser nachträglich in den Mischer zu geben, ist nicht zulässig."
+          },
+          {
+            "label": "Steine wie im Wärmeschutznachweis",
+            "text": "Steinart, Festigkeitsklasse und Wärmeleitfähigkeit mit Plan und Nachweis vergleichen."
+          }
+        ]
+      }
+    ],
+    "carpentry": [
+      {
+        "id": "timber",
+        "name": "Holz & Lieferung",
+        "steps": [
+          {
+            "label": "Holzart & Güte laut Lieferschein",
+            "text": "Lieferschein mit Statik und Auftrag vergleichen und ablegen."
+          },
+          {
+            "label": "Holz trocken, ohne Risse & Schimmel",
+            "text": "Balken rundum ansehen. Feuchteprotokoll anfordern."
+          }
+        ]
+      },
+      {
+        "id": "structure",
+        "name": "Konstruktion",
+        "steps": [
+          {
+            "label": "Dachneigung laut Plan",
+            "text": "Digitale Wasserwaage auf einen Sparren legen und den Wert mit dem Plan vergleichen."
+          },
+          {
+            "label": "Firsthöhe laut Plan",
+            "text": "Maß vom Zimmerer zeigen lassen und mit dem Plan vergleichen."
+          },
+          {
+            "label": "Dachüberstand Traufe & Ortgang",
+            "text": "An mehreren Stellen messen, der Überstand ist überall gleich."
+          },
+          {
+            "label": "Anker & Schrauben vollständig",
+            "text": "Alle Winkel und Anker sind ausgeschraubt, keine Löcher leer."
+          }
+        ]
+      },
+      {
+        "id": "roofPreparation",
+        "name": "Vorbereitung Dachdecker",
+        "steps": [
+          {
+            "label": "Unterdeckbahn dicht, Stöße überlappt",
+            "text": "Keine Löcher, Stöße überlappt und verklebt, Anschlüsse an Durchdringungen dicht."
+          },
+          {
+            "label": "Konter- & Dachlattung gleichmäßig",
+            "text": "Abstände sind gleichmäßig, die Latten sitzen fest."
+          }
+        ]
+      }
+    ],
+    "roofing": [
+      {
+        "id": "covering",
+        "name": "Eindeckung",
+        "steps": [
+          {
+            "label": "Ziegel & Farbe wie bestellt",
+            "text": "Lieferschein mit dem Auftrag vergleichen."
+          },
+          {
+            "label": "Keine gebrochenen Ziegel",
+            "text": "Dachfläche vom Boden oder Gerüst aus mit Fernglas oder Zoom absuchen."
+          },
+          {
+            "label": "Reihen gerade, Ziegel liegen an",
+            "text": "Entlang der Reihen schauen: keine Wellen, keine abstehenden Ziegel."
+          },
+          {
+            "label": "Sturmsicherung eingebaut",
+            "text": "Klammern laut Nachweis der Firma, Fotos anfordern."
+          }
+        ]
+      },
+      {
+        "id": "connections",
+        "name": "Anschlüsse & Entwässerung",
+        "steps": [
+          {
+            "label": "Anschlüsse an Kamin, Gauben & Fenster dicht",
+            "text": "Bleche und Manschetten rundum ohne Lücken. Dachboden nach Regen auf nasse Stellen ansehen."
+          },
+          {
+            "label": "First & Ortgang befestigt",
+            "text": "First- und Ortgangziegel sitzen fest, der First ist belüftet."
+          },
+          {
+            "label": "Dachrinne mit Gefälle",
+            "text": "Wasser in die Rinne gießen: Es läuft zum Fallrohr, nichts bleibt stehen."
+          },
+          {
+            "label": "Schneefang & Tritte laut Plan",
+            "text": "Vorhanden, wo der Plan sie vorsieht, und fest montiert."
+          }
+        ]
+      }
+    ],
+    "windows": [
+      {
+        "id": "windows",
+        "name": "Dreh-Kipp-Fenster",
+        "steps": [
+          {
+            "label": "Drehstellung: Flügel bleibt stehen",
+            "text": "Flügel in Drehstellung etwa 45° öffnen und loslassen. Er darf weder auf- noch zufallen."
+          },
+          {
+            "label": "Kippstellung: Flügel hält Position",
+            "text": "Griff nach oben, Flügel kippen. Er hängt gleichmäßig in der Kippschere und springt nicht aus der Führung."
+          },
+          {
+            "label": "Sitzt das Fenster im Wasser?",
+            "text": "Wasserwaage oben und seitlich an den Rahmen halten – die Blase muss jeweils mittig stehen."
+          },
+          {
+            "label": "Schließen & Verriegeln, Griff leichtgängig",
+            "text": "Flügel schließen und Griff nach unten drehen. Er muss ohne Ruck einrasten, der Flügel liegt rundum an der Dichtung an."
+          },
+          {
+            "label": "Glas, Rahmen & Beschläge unbeschädigt",
+            "text": "Scheibe aus mind. 1 m Abstand bei Tageslicht ansehen, nicht gegen die Sonne. Rahmen und Beschläge auf Kratzer und Dellen prüfen, Schutzfolie muss ab sein."
+          },
+          {
+            "label": "Anschlussfugen & Fensterbank dicht",
+            "text": "Innen: Folie bzw. Dichtstoff rundum ohne Lücken. Außen: Fensterbank mit Gefälle nach außen, seitliche Abschlüsse dicht, Entwässerungsschlitze unten im Rahmen frei."
+          }
+        ]
+      },
+      {
+        "id": "slidingDoors",
+        "name": "Schiebetüren",
+        "steps": [
+          {
+            "label": "Flügel lässt sich leicht schieben",
+            "text": "Griff um 180° drehen, bis der Flügel angehoben ist, dann ganz auf- und zuschieben. Er läuft ohne Ruckeln und Schleifen."
+          },
+          {
+            "label": "Flügel bleibt in jeder Position stehen",
+            "text": "Flügel halb öffnen und loslassen. Er darf nicht von selbst weiterrollen; am Ende fängt ihn der Puffer ab."
+          },
+          {
+            "label": "Sitzt das Fenster im Wasser?",
+            "text": "Wasserwaage oben und seitlich an den Rahmen halten – die Blase muss jeweils mittig stehen."
+          },
+          {
+            "label": "Schließen & Verriegeln",
+            "text": "Flügel zuschieben und Griff zurückdrehen. Der Flügel senkt sich in die Dichtung und lässt sich nicht mehr bewegen."
+          },
+          {
+            "label": "Glas, Rahmen & Beschläge unbeschädigt",
+            "text": "Scheibe aus mind. 1 m Abstand bei Tageslicht ansehen, nicht gegen die Sonne. Rahmen und Beschläge auf Kratzer und Dellen prüfen, Schutzfolie muss ab sein."
+          },
+          {
+            "label": "Schwelle & Anschlüsse dicht",
+            "text": "Schwelle außen an Abdichtung bzw. Entwässerungsrinne angeschlossen, Entwässerungsschlitze frei. Innen Anschlussfolie rundum ohne Lücken."
+          }
+        ]
+      },
+      {
+        "id": "frontDoor",
+        "name": "Haustür",
+        "steps": [
+          {
+            "label": "Tür schließt leicht und dicht",
+            "text": "Tür schließen: Sie rastet ohne Druck ein, die Dichtung liegt rundum an."
+          },
+          {
+            "label": "Schloss & Schlüssel",
+            "text": "Von innen und außen abschließen. Alle Schlüssel und die Sicherungskarte sind übergeben."
+          },
+          {
+            "label": "Rahmen & Oberfläche unbeschädigt",
+            "text": "Bei Tageslicht auf Kratzer und Dellen ansehen."
+          }
+        ]
+      }
+    ],
+    "electrical": [
+      {
+        "id": "panel",
+        "name": "Zählerschrank & FI-Test",
+        "steps": [
+          {
+            "label": "Abdeckungen vollständig",
+            "text": "Nur von außen prüfen. Keine Abdeckungen abschrauben – das macht der Elektriker."
+          },
+          {
+            "label": "Jede Sicherung beschriftet",
+            "text": "Beschriftung ist lesbar und nennt den Raum oder das Gerät."
+          },
+          {
+            "label": "FI-Schutzschalter testen",
+            "text": "Prüftaste „T“ am FI-Schalter drücken. Der Hebel muss sofort nach unten springen, danach wieder nach oben stellen."
+          },
+          {
+            "label": "Überspannungsschutz vorhanden",
+            "text": "Vom Elektriker zeigen lassen."
+          }
+        ]
+      },
+      {
+        "id": "smoke",
+        "name": "Rauchwarnmelder",
+        "steps": [
+          {
+            "label": "In allen Pflichträumen montiert",
+            "text": "Schlaf- und Kinderzimmer sowie Flure, die als Fluchtweg dienen."
+          },
+          {
+            "label": "Melder an der Decke montiert",
+            "text": "Möglichst mittig, mind. 50 cm Abstand zu Wand und Lampe."
+          },
+          {
+            "label": "Testknopf drücken",
+            "text": "Ca. 3 Sekunden halten – der Melder muss laut piepen."
+          }
+        ]
+      },
+      {
+        "id": "rooms",
+        "name": "Räume",
+        "steps": [
+          {
+            "label": "Anzahl & Position laut Plan",
+            "text": "Steckdosen, Schalter und Auslässe mit dem Elektroplan vergleichen und abhaken."
+          },
+          {
+            "label": "Jede Steckdose testen",
+            "text": "Steckdosentester einstecken. Zeigt er „korrekt“, ist die Dose richtig angeschlossen. Dosen nicht öffnen – nur einstecken und ablesen."
+          },
+          {
+            "label": "Jeder Schalter schaltet das richtige Licht",
+            "text": "Jeden Schalter betätigen, bei Wechselschaltung von beiden Stellen."
+          },
+          {
+            "label": "Daten- & Antennendosen angeschlossen",
+            "text": "TV- und Netzwerkdosen vorhanden und beschriftet. Funktion zeigt erst der Anschluss eines Geräts."
+          },
+          {
+            "label": "Abdeckungen gerade, keine offenen Dosen",
+            "text": "Alle Rahmen waagrecht, kein Spalt zur Wand, keine Dose ohne Abdeckung."
+          }
+        ]
+      },
+      {
+        "id": "bath",
+        "name": "Bad",
+        "steps": [
+          {
+            "label": "Anzahl & Position laut Plan",
+            "text": "Steckdosen, Schalter und Auslässe mit dem Elektroplan vergleichen und abhaken."
+          },
+          {
+            "label": "Jede Steckdose testen",
+            "text": "Steckdosentester einstecken. Zeigt er „korrekt“, ist die Dose richtig angeschlossen. Dosen nicht öffnen – nur einstecken und ablesen."
+          },
+          {
+            "label": "Jeder Schalter schaltet das richtige Licht",
+            "text": "Jeden Schalter betätigen, bei Wechselschaltung von beiden Stellen."
+          },
+          {
+            "label": "Abstand zu Wanne & Dusche",
+            "text": "Keine Steckdose und kein Schalter im Bereich um Wanne und Dusche."
+          },
+          {
+            "label": "Alle Stromkreise mit FI",
+            "text": "Im Zählerschrank prüfen, dass die Bad-Stromkreise hinter einem FI-Schalter liegen."
+          }
+        ]
+      },
+      {
+        "id": "protocol",
+        "name": "Prüfprotokoll VDE 0100-600",
+        "steps": [
+          {
+            "label": "Protokoll vollständig",
+            "text": "Besichtigen, Erproben und Messen für jeden Stromkreis eingetragen, unterschrieben."
+          },
+          {
+            "label": "Isolationswiderstand eingetragen",
+            "text": "Wert je Stromkreis ablesen."
+          },
+          {
+            "label": "FI-Prüfung eingetragen",
+            "text": "Auslösezeit und Berührungsspannung je FI-Schalter."
+          },
+          {
+            "label": "Erdungswiderstand eingetragen",
+            "text": "Messwert des Fundament- bzw. Ringerders."
+          }
+        ]
+      },
+      {
+        "id": "circuitList",
+        "name": "Verteilerplan & Stromkreisliste",
+        "steps": [
+          {
+            "label": "Stromkreisliste passt zum Verteiler",
+            "text": "Beschriftung im Zählerschrank mit der Liste vergleichen."
+          },
+          {
+            "label": "Leitungswege dokumentiert",
+            "text": "Plan oder Fotos der Rohinstallation mit Maßen – wichtig für spätere Bohrungen."
+          },
+          {
+            "label": "Unterlagen digital abgelegt",
+            "text": "PDF in den Dokumenten speichern."
+          }
+        ]
+      }
+    ],
+    "plumbing": [
+      {
+        "id": "slope",
+        "name": "Gefälle Abwasser",
+        "steps": [
+          {
+            "label": "Gefälle jeder Leitung messen",
+            "text": "Digitale Wasserwaage aufs Rohr legen und Prozent ablesen. Sollwert vom Installateur nennen lassen."
+          },
+          {
+            "label": "Fotos vor dem Verschließen",
+            "text": "Nach Estrich und Verkleidung lässt sich fehlendes Gefälle kaum noch korrigieren."
+          }
+        ]
+      },
+      {
+        "id": "pressure",
+        "name": "Druckprobe Trinkwasser",
+        "steps": [
+          {
+            "label": "Leitungen sichtbar & beschriftet",
+            "text": "Die Druckprobe findet statt, bevor Wände und Böden geschlossen werden."
+          },
+          {
+            "label": "Manometer zu Beginn",
+            "text": "Druck ablesen und fotografieren."
+          },
+          {
+            "label": "Manometer am Ende ablesen",
+            "text": "Prüfdruck und Dauer legt der Installateur fest. Der Druck darf nicht abfallen."
+          },
+          {
+            "label": "Protokoll erhalten",
+            "text": "Unterschriebenes Protokoll der Druckprobe anfordern."
+          }
+        ]
+      },
+      {
+        "id": "insulation",
+        "name": "Dämmung Warmwasser",
+        "steps": [
+          {
+            "label": "Warmwasser & Zirkulation gedämmt",
+            "text": "Alle Warmwasser- und Zirkulationsleitungen lückenlos gedämmt, auch an Bögen und Armaturen."
+          },
+          {
+            "label": "Kaltwasser gegen Erwärmung gedämmt",
+            "text": "Kaltwasserleitungen neben warmen Leitungen oder in Schächten gedämmt."
+          },
+          {
+            "label": "Fotos vor dem Verschließen",
+            "text": "Jede Leitung im Schacht und in der Wand fotografieren."
+          }
+        ]
+      },
+      {
+        "id": "floorHeating",
+        "name": "Fußbodenheizung",
+        "steps": [
+          {
+            "label": "Heizkreise wie geplant verlegt",
+            "text": "Verlegeabstand und Heizkreise mit dem Plan vergleichen, Kreise am Verteiler beschriftet."
+          },
+          {
+            "label": "Druckprobe vor dem Estrich",
+            "text": "Druck am Manometer ablesen und Protokoll anfordern."
+          },
+          {
+            "label": "Druck bleibt beim Estricheinbau",
+            "text": "Rohre stehen während des Estrichs unter Druck – Manometer am Einbautag fotografieren."
+          },
+          {
+            "label": "Rohrüberdeckung ausreichend",
+            "text": "Estrichdicke über dem Rohr mit dem Estrichleger klären."
+          }
+        ]
+      },
+      {
+        "id": "heatPump",
+        "name": "Wärmepumpe & Verteiler",
+        "steps": [
+          {
+            "label": "Hydraulischer Abgleich bestätigt",
+            "text": "Formular zum Abgleich (z. B. VdZ-Formular) mit Einstellwerten je Heizkreis anfordern."
+          },
+          {
+            "label": "Durchfluss am Verteiler eingestellt",
+            "text": "Durchflussanzeiger je Heizkreis mit den Werten im Formular vergleichen."
+          },
+          {
+            "label": "Vorlauftemperatur passend",
+            "text": "Heizkurve an der Wärmepumpe ablesen."
+          },
+          {
+            "label": "Inbetriebnahmeprotokoll & Einweisung",
+            "text": "Protokoll, Bedienungsanleitung und Einweisung erhalten; Kondensatablauf frostsicher."
+          }
+        ]
+      },
+      {
+        "id": "toilet",
+        "name": "WC",
+        "steps": [
+          {
+            "label": "Spülung stoppt, kein Nachlaufen",
+            "text": "Nach dem Spülen Papier hinten an die Schüssel legen – es muss trocken bleiben."
+          },
+          {
+            "label": "Große & kleine Spültaste",
+            "text": "Beide Tasten testen, Spülkasten füllt sich vollständig."
+          },
+          {
+            "label": "WC fest, wackelt nicht",
+            "text": "Mit beiden Händen seitlich drücken."
+          },
+          {
+            "label": "Silikonfuge geschlossen",
+            "text": "Zwischen WC und Wand ohne Lücken."
+          }
+        ]
+      },
+      {
+        "id": "washbasin",
+        "name": "Waschtisch",
+        "steps": [
+          {
+            "label": "Warm links, kalt rechts",
+            "text": "Hebel ganz nach links: Wasser wird warm."
+          },
+          {
+            "label": "Wasser läuft zügig ab",
+            "text": "Becken voll laufen lassen, Stopfen ziehen."
+          },
+          {
+            "label": "Siphon & Anschlüsse trocken",
+            "text": "Mit Papiertuch unten abwischen."
+          },
+          {
+            "label": "Silikonfuge geschlossen",
+            "text": "Zwischen Becken und Wand ohne Lücken."
+          }
+        ]
+      },
+      {
+        "id": "shower",
+        "name": "Dusche",
+        "steps": [
+          {
+            "label": "Ablauf schluckt alles",
+            "text": "2 Minuten voll aufdrehen – kein Wasser darf stehen bleiben."
+          },
+          {
+            "label": "Thermostat begrenzt bei 38 °C",
+            "text": "Griff bis zur Sperre drehen, Wasser darf nicht heißer werden."
+          },
+          {
+            "label": "Duschwand dicht",
+            "text": "Beim Duschen außen auf Wasser am Boden achten."
+          },
+          {
+            "label": "Silikonfugen geschlossen",
+            "text": "Alle Ecken und der Übergang zur Duschwand ohne Lücken."
+          }
+        ]
+      },
+      {
+        "id": "radiator",
+        "name": "Heizkörper",
+        "steps": [
+          {
+            "label": "Wird gleichmäßig warm",
+            "text": "Thermostat auf 5 stellen, nach 15 Minuten oben und unten fühlen."
+          },
+          {
+            "label": "Entlüftet, kein Gluckern",
+            "text": "Auf Geräusche achten."
+          },
+          {
+            "label": "Fest montiert",
+            "text": "Leicht ziehen – Halter dürfen nicht nachgeben."
+          }
+        ]
+      },
+      {
+        "id": "fan",
+        "name": "Lüfter",
+        "steps": [
+          {
+            "label": "Läuft an",
+            "text": "Licht einschalten bzw. Schalter betätigen – Lüfter springt an."
+          },
+          {
+            "label": "Saugt spürbar",
+            "text": "Blatt Papier vor das Gitter halten – es muss angesaugt werden."
+          },
+          {
+            "label": "Nachlauf funktioniert",
+            "text": "Nach dem Ausschalten läuft der Lüfter einige Minuten weiter (falls geplant)."
+          },
+          {
+            "label": "Luft strömt nach",
+            "text": "Türspalt unten ca. 1 cm oder Überströmöffnung vorhanden."
+          }
+        ]
+      },
+      {
+        "id": "kitchen",
+        "name": "Küche",
+        "steps": [
+          {
+            "label": "Spüle: Warm & kalt richtig",
+            "text": "Hebel nach links warm, nach rechts kalt."
+          },
+          {
+            "label": "Spüle: Ablauf dicht",
+            "text": "Becken füllen, ablaufen lassen, Siphon im Unterschrank abwischen."
+          },
+          {
+            "label": "Spülmaschine: Eckventil vorhanden",
+            "text": "Anschluss mit Absperrventil im Unterschrank."
+          },
+          {
+            "label": "Spülmaschine: Ablauf angeschlossen",
+            "text": "Ablaufschlauch am Siphon mit Rückflussschutz bzw. Schlaufe."
+          }
+        ]
+      }
+    ],
+    "screed": [
+      {
+        "id": "height",
+        "name": "Höhe zum Meterriss",
+        "steps": [
+          {
+            "label": "Meterriss in jedem Raum",
+            "text": "Die Markierung 1 m über fertigem Fußboden ist an mehreren Wänden sichtbar."
+          },
+          {
+            "label": "Abstand messen",
+            "text": "Vom Meterriss senkrecht bis zur Estrichoberfläche messen. Soll = 100 cm minus Dicke des Bodenbelags."
+          },
+          {
+            "label": "Gleiche Höhe an Türen",
+            "text": "Estrich beidseitig jeder Tür messen. Unterschiede führen später zu Stolperkanten."
+          }
+        ]
+      },
+      {
+        "id": "edgeStrip",
+        "name": "Randdämmstreifen",
+        "steps": [
+          {
+            "label": "Streifen lückenlos",
+            "text": "An allen Wänden, Türzargen, Pfosten und Rohrdurchführungen umlaufend."
+          },
+          {
+            "label": "Folie an Streifen angeschlossen",
+            "text": "Abdeckfolie liegt am Randstreifen an, kein Estrich läuft dahinter."
+          },
+          {
+            "label": "Überstand erst später abschneiden",
+            "text": "Überstand bleibt stehen, bis Fliesen bzw. Belag fertig verfugt sind."
+          }
+        ]
+      },
+      {
+        "id": "flatness",
+        "name": "Ebenheit",
+        "steps": [
+          {
+            "label": "2-m-Richtlatte in jedem Raum auflegen",
+            "text": "An mehreren Stellen und Richtungen den größten Spalt messen."
+          },
+          {
+            "label": "Spalt im vereinbarten Maß",
+            "text": "Wert mit der im Vertrag vereinbarten Toleranz vergleichen."
+          }
+        ]
+      },
+      {
+        "id": "cracks",
+        "name": "Risse & Hohlstellen",
+        "steps": [
+          {
+            "label": "Fugen laut Fugenplan",
+            "text": "Bewegungs- und Scheinfugen an Türen und großen Flächen wie geplant."
+          },
+          {
+            "label": "Abklopfen",
+            "text": "Mit Hammerstiel in Abständen auf den Estrich klopfen; hohl klingende Stellen markieren."
+          },
+          {
+            "label": "Risse messen",
+            "text": "Risse mit Risslineal messen und fotografieren."
+          },
+          {
+            "label": "Ränder nicht hochgewölbt",
+            "text": "Richtlatte an den Rand legen: Ränder dürfen nicht hochstehen (Schüsselung)."
+          }
+        ]
+      },
+      {
+        "id": "heating",
+        "name": "Aufheizprotokoll",
+        "steps": [
+          {
+            "label": "Plan vom Heizungsbauer erhalten",
+            "text": "Er legt Beginn, Temperatur und Dauer fest."
+          },
+          {
+            "label": "Vorlauftemperatur täglich notiert",
+            "text": "Am Verteiler ablesen und fotografieren."
+          },
+          {
+            "label": "Protokoll unterschrieben",
+            "text": "Der Bodenleger braucht es vor der Verlegung."
+          }
+        ]
+      },
+      {
+        "id": "moisture",
+        "name": "CM-Messung",
+        "steps": [
+          {
+            "label": "Messstellen markiert",
+            "text": "Bei Fußbodenheizung markierte Messstellen nutzen, damit kein Rohr getroffen wird."
+          },
+          {
+            "label": "Messung durchgeführt",
+            "text": "Probe aus dem unteren Drittel des Estrichs, Ergebnis ins Protokoll."
+          },
+          {
+            "label": "Ergebnis unter Grenzwert",
+            "text": "Wert mit dem Grenzwert für Estrich und Belag vergleichen."
+          }
+        ]
+      }
+    ],
+    "tiles": [
+      {
+        "id": "showerSealing",
+        "name": "Abdichtung Dusche",
+        "steps": [
+          {
+            "label": "Dichtband in Ecken & Übergängen",
+            "text": "In allen Ecken Boden–Wand und Wand–Wand Dichtband eingebettet."
+          },
+          {
+            "label": "Ablauf eingebunden",
+            "text": "Ablauf bzw. Rinne mit Dichtflansch an die Abdichtung angeschlossen."
+          },
+          {
+            "label": "Manschetten an Rohren",
+            "text": "Jede Rohrdurchführung in der Duschwand mit Dichtmanschette."
+          },
+          {
+            "label": "Zwei Lagen, Fläche geschlossen",
+            "text": "Abdichtung in zwei Lagen, keine Fehlstellen; Schichtdicke laut Hersteller."
+          },
+          {
+            "label": "Abdichtung hoch genug",
+            "text": "An der Duschwand bis über den Duschkopf."
+          },
+          {
+            "label": "Gefälle zum Ablauf",
+            "text": "Wasser auf den Boden gießen: Es muss zum Ablauf laufen."
+          }
+        ]
+      },
+      {
+        "id": "wallSealing",
+        "name": "Abdichtung Wandflächen Bad",
+        "steps": [
+          {
+            "label": "Abdichtung im Spritzwasserbereich",
+            "text": "Wand an der Wanne flächig abgedichtet."
+          },
+          {
+            "label": "Wannenanschluss mit Dichtband",
+            "text": "Zwischen Wanne und Wand umlaufendes Dichtband."
+          },
+          {
+            "label": "Manschetten an Armaturen",
+            "text": "Jede Rohrdurchführung mit Dichtmanschette."
+          }
+        ]
+      },
+      {
+        "id": "floors",
+        "name": "Boden",
+        "steps": [
+          {
+            "label": "Fliese & Verlegemuster wie bemustert",
+            "text": "Sorte, Format und Muster mit der Bemusterung vergleichen."
+          },
+          {
+            "label": "Fugenbild gleichmäßig, Fugen voll",
+            "text": "Fugen gleich breit, durchgehend gefüllt, keine Löcher."
+          },
+          {
+            "label": "Hohlstellen abklopfen",
+            "text": "Mit dem Griff eines Schraubendrehers leicht auf jede Fliese klopfen. Klingt sie hohl, die Stelle markieren."
+          },
+          {
+            "label": "Ebenheit Boden",
+            "text": "2-m-Richtlatte auflegen und größten Spalt messen."
+          },
+          {
+            "label": "Kanten, Schnitte & Schienen sauber",
+            "text": "Keine ausgebrochenen Schnitte, Schienen an Außenecken."
+          },
+          {
+            "label": "Fugen über Estrichfugen",
+            "text": "Bewegungsfugen des Estrichs im Belag übernommen, an Wänden Silikon."
+          }
+        ]
+      },
+      {
+        "id": "walls",
+        "name": "Wand",
+        "steps": [
+          {
+            "label": "Fliese & Verlegemuster wie bemustert",
+            "text": "Sorte, Format und Muster mit der Bemusterung vergleichen."
+          },
+          {
+            "label": "Fugenbild gleichmäßig, Fugen voll",
+            "text": "Fugen gleich breit, durchgehend gefüllt, keine Löcher."
+          },
+          {
+            "label": "Hohlstellen abklopfen",
+            "text": "Mit dem Griff eines Schraubendrehers leicht auf jede Fliese klopfen. Klingt sie hohl, die Stelle markieren."
+          },
+          {
+            "label": "Ebenheit Wand",
+            "text": "2-m-Richtlatte auflegen und größten Spalt messen."
+          },
+          {
+            "label": "Kanten, Schnitte & Schienen sauber",
+            "text": "Keine ausgebrochenen Schnitte, Schienen an Außenecken."
+          },
+          {
+            "label": "Fugen über Estrichfugen",
+            "text": "Bewegungsfugen des Estrichs im Belag übernommen, an Wänden Silikon."
+          }
+        ]
+      },
+      {
+        "id": "joints",
+        "name": "Silikonfugen & Gefälle",
+        "steps": [
+          {
+            "label": "Dusche: Wasser läuft zum Ablauf",
+            "text": "Wasser auf den Boden gießen, es darf nicht stehen bleiben."
+          },
+          {
+            "label": "Silikonfugen an Ecken & Wanne",
+            "text": "Fugen geschlossen, ohne Lücken und Blasen."
+          }
+        ]
+      },
+      {
+        "id": "spareTiles",
+        "name": "Ersatzfliesen",
+        "steps": [
+          {
+            "label": "1 Karton je Sorte übergeben",
+            "text": "Je Fliesensorte mindestens ein Karton, trocken gelagert."
+          },
+          {
+            "label": "Charge & Kaliber notiert",
+            "text": "Angaben vom Karton fotografieren – spätere Nachlieferungen weichen im Farbton ab."
+          },
+          {
+            "label": "Fugenmasse & Silikon notiert",
+            "text": "Produkt und Farbton für Reparaturen notieren."
+          }
+        ]
+      }
+    ],
+    "painting": [
+      {
+        "id": "living",
+        "name": "Wohn- & Schlafräume",
+        "steps": [
+          {
+            "label": "Farbton wie bemustert",
+            "text": "Bei Tageslicht mit der Musterfläche vergleichen."
+          },
+          {
+            "label": "Streiflicht-Test",
+            "text": "Raum abdunkeln, Taschenlampe flach an die Wand halten und langsam entlangführen. Leichte Schatten sind bei Q3 zulässig – Grate, Riefen und Ansätze nicht."
+          },
+          {
+            "label": "Kanten zu Decke, Fenster & Türen sauber",
+            "text": "Gerade Kanten, keine Farbe auf Zargen und Fensterrahmen."
+          },
+          {
+            "label": "Keine Farbe auf Steckdosen & Boden",
+            "text": "Abdeckungen, Schalter und Boden sauber."
+          },
+          {
+            "label": "Gleichmäßig deckend, keine Läufer",
+            "text": "Wände und Decken aus verschiedenen Winkeln ansehen."
+          }
+        ]
+      },
+      {
+        "id": "kitchen",
+        "name": "Küche",
+        "steps": [
+          {
+            "label": "Farbton wie bemustert",
+            "text": "Bei Tageslicht mit der Musterfläche vergleichen."
+          },
+          {
+            "label": "Streiflicht-Test",
+            "text": "Raum abdunkeln, Taschenlampe flach an die Wand halten und langsam entlangführen. Leichte Schatten sind bei Q3 zulässig – Grate, Riefen und Ansätze nicht."
+          },
+          {
+            "label": "Kanten zu Decke, Fenster & Türen sauber",
+            "text": "Gerade Kanten, keine Farbe auf Zargen und Fensterrahmen."
+          },
+          {
+            "label": "Keine Farbe auf Steckdosen & Boden",
+            "text": "Abdeckungen, Schalter und Boden sauber."
+          },
+          {
+            "label": "Abwaschbar wie bestellt",
+            "text": "Datenblatt der Farbe ansehen."
+          }
+        ]
+      },
+      {
+        "id": "hall",
+        "name": "Flur & Treppenhaus",
+        "steps": [
+          {
+            "label": "Farbton wie bemustert",
+            "text": "Bei Tageslicht mit der Musterfläche vergleichen."
+          },
+          {
+            "label": "Streiflicht-Test",
+            "text": "Raum abdunkeln, Taschenlampe flach an die Wand halten und langsam entlangführen. Leichte Schatten sind bei Q3 zulässig – Grate, Riefen und Ansätze nicht."
+          },
+          {
+            "label": "Kanten zu Decke, Fenster & Türen sauber",
+            "text": "Gerade Kanten, keine Farbe auf Zargen und Fensterrahmen."
+          },
+          {
+            "label": "Keine Farbe auf Steckdosen & Boden",
+            "text": "Abdeckungen, Schalter und Boden sauber."
+          },
+          {
+            "label": "Strapazierfähig an Treppe & Flur",
+            "text": "Datenblatt ansehen, Wände an der Treppe besonders."
+          }
+        ]
+      },
+      {
+        "id": "bath",
+        "name": "Bad",
+        "steps": [
+          {
+            "label": "Farbton wie bemustert",
+            "text": "Bei Tageslicht mit der Musterfläche vergleichen."
+          },
+          {
+            "label": "Streiflicht-Test",
+            "text": "Raum abdunkeln, Taschenlampe flach an die Wand halten und langsam entlangführen. Leichte Schatten sind bei Q3 zulässig – Grate, Riefen und Ansätze nicht."
+          },
+          {
+            "label": "Kanten zu Decke, Fenster & Türen sauber",
+            "text": "Gerade Kanten, keine Farbe auf Zargen und Fensterrahmen."
+          },
+          {
+            "label": "Keine Farbe auf Steckdosen & Boden",
+            "text": "Abdeckungen, Schalter und Boden sauber."
+          },
+          {
+            "label": "Feuchtraumgeeignet wie bestellt",
+            "text": "Datenblatt ansehen; keine Farbe auf Fliesen und Silikon."
+          }
+        ]
+      }
+    ],
+    "landscaping": [
+      {
+        "id": "paving",
+        "name": "Wege & Terrasse",
+        "steps": [
+          {
+            "label": "Belag & Muster wie bestellt",
+            "text": "Material und Verlegemuster mit dem Auftrag vergleichen."
+          },
+          {
+            "label": "Gefälle vom Haus weg",
+            "text": "Wasser ausgießen: Es läuft vom Haus weg."
+          },
+          {
+            "label": "Keine wackelnden Platten",
+            "text": "Fläche abgehen, jede Platte liegt fest und ohne Stolperkante."
+          }
+        ]
+      },
+      {
+        "id": "drainage",
+        "name": "Entwässerung & Sockel",
+        "steps": [
+          {
+            "label": "Rinnen & Abläufe frei",
+            "text": "Wasser einlaufen lassen, es läuft ab."
+          },
+          {
+            "label": "Abdichtung am Sockel geschützt",
+            "text": "Das Gelände liegt nicht über der Abdichtung, Spritzschutz ist vorhanden."
+          }
+        ]
+      },
+      {
+        "id": "garden",
+        "name": "Garten & Einfriedung",
+        "steps": [
+          {
+            "label": "Oberboden eben & ohne Bauschutt",
+            "text": "Fläche abgehen, größere Steine und Reste sind entfernt."
+          },
+          {
+            "label": "Zaun & Tor fest",
+            "text": "Tor schließt leicht, die Pfosten wackeln nicht."
+          }
+        ]
+      }
+    ]
+  }
+}

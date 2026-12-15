@@ -15,7 +15,15 @@ interface AppActions {
     fun capturePhoto(route: AppRoute, part: String?)
     fun saveDefect(draft: DefectFormValues, below: AppRoute?)
     fun finishSignOff(inspectionId: String, strokes: SignatureStrokes, onSuccess: () -> Unit)
-    fun importDocument(tradeId: String?, kind: String?)
+
+    /** [onStored] gets the id of the stored document. */
+    fun importDocument(tradeId: String?, kind: String?, onStored: (String) -> Unit = {})
+
+    /** „Zuordnen → Sichern“: kind, trade, firm and price of a document. */
+    fun saveDocumentDetails(documentId: String, details: de.baupilot.data.DocumentDetails) = Unit
+
+    /** Created project: the number of photos taken for the open defect form. */
+    fun loadDraftPhotos(onReady: (Int) -> Unit) = Unit
 
     /**
      * M9: true when the screens may act on their own (search, filters, selections). [None] and the snapshot paths keep
@@ -149,6 +157,6 @@ interface AppActions {
         override fun capturePhoto(route: AppRoute, part: String?) = Unit
         override fun saveDefect(draft: DefectFormValues, below: AppRoute?) = Unit
         override fun finishSignOff(inspectionId: String, strokes: SignatureStrokes, onSuccess: () -> Unit) = onSuccess()
-        override fun importDocument(tradeId: String?, kind: String?) = Unit
+        override fun importDocument(tradeId: String?, kind: String?, onStored: (String) -> Unit) = Unit
     }
 }

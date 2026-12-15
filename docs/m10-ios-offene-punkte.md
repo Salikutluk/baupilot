@@ -200,3 +200,36 @@ Fehlerbild (Fatih, 07.12.2026): Ein neu angelegtes Bauvorhaben zeigt Demo-Daten.
 | Unit-Tests (`BaupilotTests`, iPhone 15) | 939 Tests, 68 Fehler – genau die bekannten 68 `ScreenSnapshotTests` (Baseline, unverändert), sonst keine. |
 | UI-Tests (`BaupilotUITests`) | 134 Tests, 0 Fehler. |
 | Neuer Test | `ProjectsTests/testANewProjectShowsNoDemoData`: neues Projekt zeigt nur eigene Daten und Leerzustände; zurück auf „Musterweg 12“ ist die Demo unverändert. |
+
+## Dokumente zuordnen und Angebote vergleichen im eigenen Bauvorhaben
+
+Auftrag des Nutzers vom 14.12.2026: „alles was im Demo projekt geht soll auch im eigenen Projekt gehen“. Dieser Teil: Dokumente, Angebote, Vergleich, Gewerk-Screens. Das Demo-Projekt und alle Vorlagen bleiben unverändert.
+
+| Nr. | Entscheidung | Grund |
+|---|---|---|
+| I-D56 | Nach dem Import und im geöffneten PDF („Bearbeiten“) öffnet sich „Zuordnen“: Typ, Gewerk, bei Angeboten Firma und Preis. Der Screen ist nicht im Prototyp. | Ohne Gewerk und Preis gibt es nichts zu vergleichen. |
+| I-D57 | Ein Dokument vom Typ „Angebot“ mit Gewerk legt einen Datensatz in `offers` an (`documentId` zeigt auf das PDF). Ohne Preis steht dort „Preis fehlt“. Ist es kein Angebot mehr, wird `tradeId` leer. | Das Schema reicht, kein Backend-Umbau nötig. |
+| I-D58 | Angebote mit Preis dürfen nur Bauherr und Bauleitung eintragen. Der Handwerker ordnet das Dokument zu und bekommt einen Hinweis. | `offers` ist im Backend auf diese Rollen beschränkt. |
+| I-D59 | Der Vergleich zeigt im eigenen Projekt die zwei günstigsten Angebote mit Preis, Differenz, Eingang und Status. Weitere Angebote nennt der Hinweis darunter. „Bester Preis“ erst ab zwei Preisen. | Der Vergleichs-Screen der Vorlage hat genau zwei Spalten; Leistungen aus dem PDF kennt die App nicht. |
+| I-D60 | Der Gewerk-Screen eines eigenen Projekts nennt Status, Termine und Angebote aus den Daten. Menü, Termine, Firma und Löschen gelten für das geöffnete Gewerk. | Vorher wirkten sie immer auf „Estrich“. |
+| I-D61 | „Nach Gewerk“ zeigt die echten Gewerke mit ihren Dokumenten. Ersetzt I-D52/I-D53, soweit sie Angebote im eigenen Projekt ausschließen. | Auftrag des Nutzers. |
+| I-D62 | PDF-Dateien, Firmen, Prüfschritte und Protokolle werden für das aktive Projekt gelesen, nicht für das erste der Liste. | Beim zweiten Projekt fehlten sonst die Links zu den PDFs. |
+| I-D63 | Abnahmen im eigenen Projekt: Jedes Gewerk hat eine Prüfliste aus `fixtures/project-checklists.json` (Texte aus `baupilot.json` und `n1-content.json`; Dachdecker, Außenanlagen, Haustür und einzelne Schritte ergänzt). | Die Prüf-Screens der Demo zeigen feste Räume, Fenster und Messwerte von „Musterweg 12“. |
+| I-D64 | Prüfschritt, Mangel, Unterschrift und PDF nutzen die vorhandenen Screens. Ohne Beispielinhalt: keine Skizze und kein Beispielfoto, leere Beschreibung, keine Unterschrift des Handwerkers. Fotos erscheinen als Kacheln. | Im eigenen Projekt darf nichts Erfundenes stehen, vor allem nicht im Protokoll. |
+| I-D65 | Unterschreiben geht ab dem ersten geprüften Schritt. Das Protokoll nennt offene Mängel und die Zahl der nicht geprüften Schritte. | Nicht jeder Schritt passt zu jedem Haus. |
+| I-D66 | Die Abnahmezeile (`inspections`, id `<projekt>.<gewerk>`) entsteht erst mit der Unterschrift. Danach gilt das Gewerk als „Abgenommen“; Phase und Fortschritt der Übersicht zählen die abgenommenen Gewerke. | Kein Backend-Umbau, keine leeren Zeilen. |
+
+### Offene Punkte
+
+- Die Prüflisten sind fachlich noch nicht geprüft.
+- „Eigenes Datum“ im Mangel-Formular ist weiter ohne Funktion, wie in der Demo.
+- Einen schon erledigten Prüfschritt kann man nicht gezielt wieder öffnen.
+- Android: gleicher Umfang, siehe `docs/m10-android-offene-punkte.md` (M10A-D60…D63).
+
+### Verifikation
+
+| Lauf | Ergebnis |
+|---|---|
+| Unit-Tests (`BaupilotTests`, iPhone 17) | 944 Tests, 68 Fehler – genau die bekannten 68 `ScreenSnapshotTests`; ihre Bilder sind pixelgleich mit denen von `main`. |
+| UI-Tests (`BaupilotUITests`) | 136 Tests, 1 Fehler: `testSignOutWithUnsentCapturesAsksFirst` erwartete nach dem Import den freien Profil-Tab, jetzt liegt „Zuordnen“ darüber. Test schließt das Formular, danach 2/2 in `M9SignOutUITests`. |
+| Neue Tests | `OwnProjectUITests`: Gewerk prüfen und abnehmen; zwei Angebote zuordnen, vergleichen, beauftragen. |

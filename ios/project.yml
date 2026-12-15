@@ -19,6 +19,9 @@ targets:
       # M10 N1 (I-D32): the provisional inspection content; only the live app (LocalRepository) lays it over the fixture.
       - path: ../fixtures/n1-content.json
         buildPhase: resources
+      # The check lists of created projects (I-D63).
+      - path: ../fixtures/project-checklists.json
+        buildPhase: resources
     info:
       path: build/Info.plist
       properties:

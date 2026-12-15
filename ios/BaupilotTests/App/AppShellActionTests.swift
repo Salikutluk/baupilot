@@ -28,7 +28,7 @@ private final class RecordingActions: AppActions {
     }
     func capturePhoto(route: AppRoute, part: String?) async { calls.append("photo \(part ?? "-")") }
     func navigationChanged(_ navigation: AppNavigation) {}
-    func captureDraftPhoto() async {}
+    func captureDraftPhoto() async -> Bool { false }
     func saveDefect(tradeId: String, stepRoute: AppRoute?, values: DefectFormValues) async -> Bool {
         calls.append("saveDefect \(tradeId)")
         savedStepRoute = .some(stepRoute)
@@ -38,7 +38,7 @@ private final class RecordingActions: AppActions {
         calls.append("signOff \(inspectionId)")
         return signOffResult
     }
-    func importDocument(tradeId: String?, kind: String) async {}
+    func importDocument(tradeId: String?, kind: String) async -> String? { nil }
     var passResult: Bool?
     func passStep(route: AppRoute) async -> Bool {
         calls.append("pass")

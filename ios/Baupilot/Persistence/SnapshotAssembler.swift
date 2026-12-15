@@ -94,7 +94,7 @@ enum SnapshotAssembler {
             var decoded = accepted(.projects, as: Project.self).first?.fields
             decoded?["id"] = .string(active)
             let project = decoded ?? fallback
-            if !isDemo { return project }
+            if !isDemo { return realPhase(project) }
             if let tradeId = Self.phaseTradeId(project), tradeIds.contains(tradeId) { return project }
             if decoded != nil, let tradeId = Self.phaseTradeId(fallback), tradeIds.contains(tradeId) {
                 var patched = project
@@ -107,10 +107,12 @@ enum SnapshotAssembler {
         /// Live trades. The trade named by the fixture's phase always exists: when a remote edit deleted or
         /// broke it, the fixture's own trade stands in.
         private mutating func acceptedTrades() -> [WireJSON] {
-            let live = accepted(.trades, as: Trade.self) { trade, _ in
+            let accepted = accepted(.trades, as: Trade.self) { trade, _ in
                 trade.detail != nil && trade.statusLabel == nil ? "trade detail without status label" : nil
-            }.map { WireJSON.object($0.fields) }
-            guard isDemo, let phaseTrade = Self.phaseTradeId(Self.object(root["project"]) ?? [:]),
+            }
+            if !isDemo { return realTrades(accepted) }
+            let live = accepted.map { WireJSON.object($0.fields) }
+            guard let phaseTrade = Self.phaseTradeId(Self.object(root["project"]) ?? [:]),
                   !live.contains(where: { Self.string($0, "id") == phaseTrade }),
                   case let .array(fixtureTrades)? = root["trades"],
                   let standIn = fixtureTrades.first(where: { Self.string($0, "id") == phaseTrade })
@@ -119,13 +121,150 @@ enum SnapshotAssembler {
         }
 
         private mutating func offerObjects() -> [WireJSON] {
-            accepted(.offers, as: Offer.self).map { .object($0.fields) }
+            isDemo ? accepted(.offers, as: Offer.self).map { .object($0.fields) } : realOffers().map { .object($0.fields) }
+        }
+
+        // MARK: real projects: the demo's trade details and comparisons, built from the project's own records
+
+        /// The offers with their firm (by id, else by name) and the cheapest of at least two priced ones per trade marked.
+        private mutating func realOffers() -> [Accepted] {
+            let offers = accepted(.offers, as: Offer.self)
+            let firms = accepted(.firms, as: Firm.self)
+            var best: Set<String> = []
+            for (_, group) in Dictionary(grouping: offers, by: { Self.string(.object($0.fields), "tradeId") ?? "" }) {
+                let priced = Self.byPrice(group)
+                if priced.count >= 2, let first = priced.first { best.insert(first.id) }
+            }
+            return offers.map { offer in
+                var fields = offer.fields
+                fields["best"] = .bool(best.contains(offer.id))
+                if Self.string(.object(fields), "firmId") == nil, let name = Self.string(.object(fields), "firm"),
+                   let firm = firms.first(where: {
+                       Self.string(.object($0.fields), "name")?.caseInsensitiveCompare(name) == .orderedSame
+                   }) {
+                    fields["firmId"] = .string(firm.id)
+                }
+                return Accepted(id: offer.id, fields: fields, full: offer.full)
+            }
+        }
+
+        /// The offers with a readable price, cheapest first.
+        private static func byPrice(_ offers: [Accepted]) -> [Accepted] {
+            offers.compactMap { offer in
+                string(.object(offer.fields), "price").flatMap(Money.parse).map { (offer, $0) }
+            }.sorted { ($0.1, $0.0.id) < ($1.1, $1.0.id) }.map(\.0)
+        }
+
+        /// The trades with a signed inspection.
+        private mutating func signedTrades() -> Set<String> {
+            Set(accepted(.inspections, as: InspectionOverview.Row.self).filter { Self.string(.object($0.full), "signedAt") != nil }
+                .compactMap { Self.string(.object($0.fields), "tradeId") })
+        }
+
+        /// The phase is the first trade without a signed inspection, the progress the share of signed ones.
+        private mutating func realPhase(_ project: [String: WireJSON]) -> [String: WireJSON] {
+            let signed = signedTrades()
+            let trades = accepted(.trades, as: Trade.self).compactMap { trade -> (phase: Int64, id: String)? in
+                guard case let .int(phase)? = trade.fields["phase"], let id = Self.string(.object(trade.fields), "id") else { return nil }
+                return (phase, id)
+            }.sorted { $0.phase < $1.phase }
+            let done = trades.filter { signed.contains($0.id) }.count
+            guard done > 0, let current = trades.first(where: { !signed.contains($0.id) }) ?? trades.last else { return project }
+            var project = project
+            project["phase"] = .object([
+                "current": .int(Int64((trades.firstIndex { $0.id == current.id } ?? 0) + 1)), "total": .int(Int64(trades.count)),
+                "tradeId": .string(current.id), "progressPercent": .int(Int64(done * 100 / trades.count)),
+            ])
+            return project
+        }
+
+        private mutating func realTrades(_ trades: [Accepted]) -> [WireJSON] {
+            let offers = realOffers()
+            let signed = signedTrades()
+            return trades.map { trade in
+                var fields = trade.fields
+                let id = Self.string(.object(fields), "id") ?? ""
+                let own = offers.filter { Self.string(.object($0.fields), "tradeId") == id }
+                func day(_ key: String) -> WireJSON {
+                    let iso = (Self.string(.object(trade.full), key) ?? "").split(separator: "-")
+                    return .string(iso.count == 3 ? "\(iso[2]).\(iso[1]).\(iso[0])" : "offen")
+                }
+                if signed.contains(id) {
+                    fields["scheduleState"] = .string("done")
+                    fields["statusLabel"] = .string("Abgenommen")
+                } else if Self.string(.object(fields), "statusLabel") == nil {
+                    let awarded = own.contains { Self.string(.object($0.full), "state") == "awarded" }
+                    fields["statusLabel"] = .string(
+                        awarded ? DocumentDetails.awarded : Self.byPrice(own).count >= 2 ? "Angebote vergleichen" : "Angebote einholen")
+                }
+                if fields["detail"] == nil || fields["detail"] == .null {
+                    var phase = ""
+                    if case let .int(number)? = fields["phase"] { phase = "Phase \(number) · " }
+                    fields["detail"] = .object([
+                        "phaseLabel": .string(phase + (Self.string(.object(fields), "name") ?? id)),
+                        "facts": .array([("Beginn", "startDate"), ("Ende", "endDate"), ("Abnahme", "acceptanceDate")].map {
+                            .object(["label": .string($0.0), "value": day($0.1)])
+                        }),
+                        "offersSummary": .string(own.isEmpty ? "noch keine" : "\(own.count) erhalten"),
+                    ])
+                }
+                return .object(fields)
+            }
+        }
+
+        /// Per trade with at least two priced offers: the two cheapest side by side, the others named in the note.
+        private mutating func realComparisons() -> [WireJSON] {
+            let offers = realOffers()
+            return accepted(.trades, as: Trade.self).compactMap { trade -> WireJSON? in
+                guard let tradeId = Self.string(.object(trade.fields), "id") else { return nil }
+                let priced = Self.byPrice(offers.filter { Self.string(.object($0.fields), "tradeId") == tradeId })
+                guard priced.count >= 2 else { return nil }
+                func text(_ offer: Accepted, _ key: String) -> String { Self.string(.object(offer.fields), key) ?? "" }
+                let prices = priced.map { Money.parse(text($0, "price")) ?? 0 }
+                let difference = prices[1] - prices[0]
+                func state(_ offer: Accepted) -> String {
+                    switch Self.string(.object(offer.full), "state") {
+                    case "awarded": DocumentDetails.awarded
+                    case "declined": "Abgelehnt"
+                    default: "Offen"
+                    }
+                }
+                func row(_ label: String, _ a: String, _ b: String, strong: Bool = false) -> WireJSON {
+                    .object(["label": .string(label), "a": .string(a), "b": .string(b), "strong": .bool(strong)])
+                }
+                func received(_ offer: Accepted) -> String {
+                    text(offer, "meta").components(separatedBy: " ").last.flatMap { $0.isEmpty ? nil : $0 } ?? "–"
+                }
+                let (a, b) = (priced[0], priced[1])
+                var note = difference == 0
+                    ? "Beide Angebote kosten gleich viel."
+                    : "\(text(a, "firm")) ist \(Money.format(difference)) günstiger als \(text(b, "firm"))."
+                if priced.count > 2 {
+                    note += " Weitere Angebote: "
+                        + priced.dropFirst(2).map { "\(text($0, "firm")) \(text($0, "price"))" }.joined(separator: ", ") + "."
+                }
+                return .object([
+                    "tradeId": .string(tradeId),
+                    "offerIds": .array([.string(a.id), .string(b.id)]),
+                    "columns": .array([.string(text(a, "firm")), .string(text(b, "firm"))]),
+                    "rows": .array([
+                        row("Preis brutto", text(a, "price"), text(b, "price"), strong: true),
+                        row("Differenz", "–", difference == 0 ? "–" : "+ " + Money.format(difference)),
+                        row("Eingang", received(a), received(b)),
+                        row("Status", state(a), state(b)),
+                    ]),
+                    "summary": .string(note),
+                    "hint": .string("\(Self.string(.object(trade.fields), "name") ?? tradeId) · \(priced.count) Angebote"),
+                    "pending": .string("Noch kein Angebot"),
+                ])
+            }
         }
 
         /// The fixture comparisons whose offers are all live.
         private mutating func comparisons() -> [WireJSON] {
+            if !isDemo { return realComparisons() }
             let offerIds = Set(accepted(.offers, as: Offer.self).map(\.id))
-            guard isDemo, case let .array(fixtureComparisons)? = root["comparisons"] else { return [] }
+            guard case let .array(fixtureComparisons)? = root["comparisons"] else { return [] }
             return fixtureComparisons.filter { comparison in
                 guard case let .object(members) = comparison, case let .array(ids)? = members["offerIds"] else { return true }
                 return ids.allSatisfy { id in

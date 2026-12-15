@@ -276,3 +276,28 @@ Fehlerbild (Fatih, 07.12.2026): Ein neu angelegtes Bauvorhaben zeigt Demo-Daten.
 |---|---|
 | `(cd android && ./gradlew --offline --continue :app:testDebugUnitTest :app:compileReleaseKotlin)` | `BUILD SUCCESSFUL`: 1177 Tests, 0 Fehler |
 | Neuer Test | `ProjectsTest.aNewProjectShowsNoDemoData`: angelegtes Projekt ohne Demo-Daten (Home, Zeitplan, Dokumente, Abnahmen, Profil, Eigentümer); zurück auf die Demo, und alles ist wie vorher. |
+
+## PR · Dokumente, Angebote und Abnahmen im eigenen Bauvorhaben (Android)
+
+Auftrag des Nutzers vom 14.12.2026: „alles was im Demo projekt geht soll auch im eigenen Projekt gehen“. Gegenstück zu I-D56…I-D66 (iOS). Das Demo-Projekt und alle Vorlagen bleiben unverändert.
+
+| # | Entscheidung | Begründung |
+|---|---|---|
+| M10A-D60 | „Zuordnen“ (`AppRoute.DocumentDetails`): Typ, Gewerk, bei Angeboten Firma und Preis. Öffnet sich nach dem Import und im PDF über die Zeile „… Ändern“. Nicht im Prototyp, gebaut aus den M10-Formularteilen. | Wie I-D56…I-D58; Datensatz in `offers`, Preise nur durch Bauherr und Bauleitung. |
+| M10A-D61 | Vergleich, Gewerk-Screen, „Als Nächstes benötigt“, Anfragen im Zeitplan und „Nach Gewerk“ kommen im eigenen Projekt aus den eigenen Daten. Ersetzt M10A-D55…D57, soweit sie Anfragen, Vergleich und Abnahmen ausschließen. | Wie I-D59…I-D61. |
+| M10A-D62 | Das Beauftragen sucht die Gewerk-Zeile mit `<projekt>.<gewerk>`; Protokoll-PDFs werden nur im aktiven Projekt gesucht. | Vorher blieb der Status des Gewerks im eigenen Projekt stehen, und das PDF konnte aus einem anderen Projekt kommen. |
+| M10A-D63 | Abnahmen aus `fixtures/project-checklists.json`, dieselbe Datei wie iOS. Prüfschritt, Mangel, Unterschrift und PDF nutzen die vorhandenen Screens ohne Beispielinhalt. | Wie I-D63…I-D66. |
+
+### Offene Punkte
+
+- Die Prüflisten sind fachlich noch nicht geprüft.
+- „Eigenes Datum“ im Mangel-Formular ist weiter ohne Funktion, wie in der Demo.
+- Einen schon erledigten Prüfschritt kann man nicht gezielt wieder öffnen.
+
+### Verifikation
+
+| Befehl | Ergebnis |
+|---|---|
+| `(cd android && ./gradlew --continue :app:testDebugUnitTest)` | `BUILD SUCCESSFUL`: 1181 Tests, 0 Fehler (alle Snapshots und Goldens unverändert) |
+| Neue Tests | `OwnProjectUiTest`: Prüfen, Mangel, Unterschrift, Protokoll-PDF; zwei Angebote zuordnen, vergleichen, beauftragen; Dokument ist kein Angebot mehr; Beträge lesen. |
+| Sichtprüfung | Liste, Übersicht, Prüfschritt, Mangel, Unterschrift und „Zuordnen“ hell und dunkel angesehen. |

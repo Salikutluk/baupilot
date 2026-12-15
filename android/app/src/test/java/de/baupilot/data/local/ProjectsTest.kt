@@ -43,6 +43,7 @@ class ProjectsTest {
             .allowMainThreadQueries()
             .build()
         repo = LocalRepository(db, { fixture }, FileStore(tmp.newFolder()), StampClock(clock, "device") { 0L }, clock) {}
+        repo.checklistsJson = { java.io.File(System.getProperty("baupilot.repoRoot"), "fixtures/project-checklists.json").readText() }
         repo.ensureSeeded()
     }
 
@@ -78,7 +79,7 @@ class ProjectsTest {
         assertEquals(1, project.phase.current)
         val trades = repo.trades()
         assertEquals(11, trades.size)
-        assertTrue(trades.all { it.scheduleState == "planned" && !it.askNow && it.statusLabel == null && it.detail == null })
+        assertTrue(trades.all { it.scheduleState == "planned" && !it.askNow && it.statusLabel == "Angebote einholen" })
         assertTrue("the active project's records only", repo.defects().isEmpty())
         assertTrue(db.records().list(SyncTable.Trades.id, "pnew").all { it.id.startsWith("pnew.") })
 
@@ -99,9 +100,10 @@ class ProjectsTest {
         assertEquals("1 / 11", data.home.phaseLabel)
         assertEquals("Erdarbeiten", data.home.phaseTitle)
         assertEquals("", data.home.moveInLabel)
-        assertTrue(data.home.trades.isEmpty())
+        assertEquals(listOf("earthworks", "shell", "carpentry"), data.home.trades.map { it.tradeId })
+        assertEquals("ab KW 17 · Noch keine Angebote", data.home.trades.first().`when`)
         assertEquals(listOf("0", "0", "0", "0"), data.home.docs.map { it.count })
-        assertTrue(data.schedule.asks.isEmpty())
+        assertEquals("Start KW 17 · Noch keine Angebote", data.schedule.asks.first().sub)
         assertEquals("Zeitplan aller Gewerke", data.schedule.ariaLabel)
         assertEquals(11, data.schedule.layout.rows.size)
         // Baubeginn Mai 2027, today 18.12.2026: the axis starts in May, nothing has started, no today line.
@@ -117,7 +119,10 @@ class ProjectsTest {
         assertTrue(data.documents.rows.isEmpty())
         assertEquals("0", data.documents.countBadge)
         assertEquals(listOf("Alle 0", "Angebote 0", "Verträge 0", "Rechnungen 0", "Pläne 0"), data.documents.filters.map { it.text })
-        assertTrue(data.inspections.rows.isEmpty())
+        assertEquals(11, data.inspections.rows.size)
+        assertEquals("9 Prüfschritte", data.inspections.rows.first().subtitle)
+        assertTrue(data.projectInspections.values.none { it.canSign || it.signed })
+        assertTrue(data.signOffs.isEmpty())
         assertTrue(data.defectsBoard.cards.isEmpty())
         assertTrue(data.comparisons.isEmpty())
         assertTrue(data.notifications.groups.isEmpty())
@@ -125,6 +130,7 @@ class ProjectsTest {
         assertEquals(null, RealProject.month("Frühjahr"))
         assertEquals(2026 * 12 + 2, RealProject.month("März 2026"))
         assertEquals(2026 * 12 + 2, RealProject.month("03/2026"))
+        assertEquals(2026 * 12 + 2, RealProject.month("01.03.2026"))
         assertEquals(2027 * 12 + 4, RealProject.month("5.2027"))
         val bauvorhaben = data.profile.groups.first { it.title == "Bauvorhaben" }
         assertEquals(

@@ -104,6 +104,8 @@ enum ScreenCopy {
         static let moreLabel = "Weitere Aktionen"
         /// Done state of each step by position (IosGewerk.dc.html:118-120): step 1 done, steps 2 and 3 open.
         static let stepsDone = [true, false, false]
+        /// A trade of a real project without offers (no prototype text).
+        static let noOffers = "Noch keine Angebote"
     }
 
     enum Vergleich {

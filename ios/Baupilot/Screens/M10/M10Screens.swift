@@ -48,6 +48,8 @@ enum M10Action: Equatable {
     /// „Konto erstellen“ (live only).
     case register(first: String, last: String, email: String, password: String)
     case deleteTrade
+    /// „Nach Gewerk“ (live only): a trade or a document.
+    case route(AppRoute)
     case useTemplate(String)
     /// M10 A-P2 (live only): Konto → „Passwort ändern“.
     case changePassword
@@ -69,6 +71,10 @@ struct M10ProjectsLive {
     var templates: [(String, String)] = []
     /// „Profil bearbeiten“: the profile photo, if one was chosen.
     var photo: URL?
+    /// The trade the menu, „Termine“ and „Firma hinzufügen“ belong to.
+    var trade: (id: String, name: String)?
+    /// „Nach Gewerk“: every trade by phase with its documents, then those without a trade (`route` is `nil`).
+    var byTrade: [(name: String, route: AppRoute?, documents: [(title: String, sub: String, route: AppRoute?)])] = []
 }
 
 // MARK: - parts
@@ -215,7 +221,7 @@ private struct M10Section: View {
     }
 }
 
-private struct M10Field: View {
+struct M10Field: View {
     let label: String
     let value: String
     var muted = false
@@ -290,7 +296,7 @@ private struct M10Foot: View {
     }
 }
 
-private struct M10Segments: View {
+struct M10Segments: View {
     let label: String
     let options: [String]
     @State var selected: Int
@@ -617,15 +623,33 @@ struct M10ScreenView: View {
         case .dokumenteNachGewerk:
             M10Frame(screen: screen) {
                 backBar("Dokumente")
-                M10Title(text: "Nach Gewerk", sub: "26 Dokumente in 11 Gewerken")
-                ForEach(M10Copy.byTrade, id: \.0) { group in
-                    VStack(alignment: .leading, spacing: 8) {
-                        HStack(alignment: .firstTextBaseline) {
-                            SectionHeader(group.0, style: .caps(inset: 14))
-                            Spacer(minLength: 0)
-                            Text("Alle \(group.1)").interText(13, .regular).foregroundStyle(Tokens.accent.color).padding(.trailing, 4)
+                if let live {
+                    let count = live.byTrade.reduce(0) { $0 + $1.documents.count }
+                    M10Title(
+                        text: "Nach Gewerk",
+                        sub: "\(count) \(count == 1 ? "Dokument" : "Dokumente") in \(live.byTrade.filter { $0.route != nil }.count) Gewerken")
+                    ForEach(Array(live.byTrade.enumerated()), id: \.offset) { index, group in
+                        M10Section(rows: [
+                            M10Row(
+                                label: group.name, value: String(group.documents.count), link: group.route != nil, weight: .semibold,
+                                action: group.route.map { route in { onAction(.route(route)) } }, identifier: "bytrade.\(index)"),
+                        ] + group.documents.map { document in
+                            M10Row(
+                                label: document.title, sub: document.sub, icon: .document, link: document.route != nil,
+                                action: document.route.map { route in { onAction(.route(route)) } })
+                        }, rowIdentifier: "bytrade.\(index).document")
+                    }
+                } else {
+                    M10Title(text: "Nach Gewerk", sub: "26 Dokumente in 11 Gewerken")
+                    ForEach(M10Copy.byTrade, id: \.0) { group in
+                        VStack(alignment: .leading, spacing: 8) {
+                            HStack(alignment: .firstTextBaseline) {
+                                SectionHeader(group.0, style: .caps(inset: 14))
+                                Spacer(minLength: 0)
+                                Text("Alle \(group.1)").interText(13, .regular).foregroundStyle(Tokens.accent.color).padding(.trailing, 4)
+                            }
+                            M10Section(rows: group.2.map { M10Row(label: $0.0, sub: $0.1, icon: .document) })
                         }
-                        M10Section(rows: group.2.map { M10Row(label: $0.0, sub: $0.1, icon: .document) })
                     }
                 }
             }
@@ -635,7 +659,7 @@ struct M10ScreenView: View {
                 Tokens.scrim.color.ignoresSafeArea()
                 VStack(spacing: 8) {
                     VStack(spacing: 0) {
-                        Text("Estrich · Estrichbau Wagner").interText(13, .regular).foregroundStyle(Tokens.muted.color)
+                        Text(live?.trade?.name ?? "Estrich · Estrichbau Wagner").interText(13, .regular).foregroundStyle(Tokens.muted.color)
                             .frame(maxWidth: .infinity).padding(.vertical, 14)
                         menuButton("Termine bearbeiten", Tokens.accent, .termineBearbeiten)
                         menuButton("Firma hinzufügen", Tokens.accent, .firmaHinzufuegen)
@@ -660,7 +684,7 @@ struct M10ScreenView: View {
                 if let live {
                     // M10 (decision 2): TT.MM.JJJJ, prefilled from the trade; an empty field clears the date.
                     BackBar.modal(
-                        cancel: "Abbrechen", title: "Termine · Estrich", confirm: "Sichern", onCancel: back,
+                        cancel: "Abbrechen", title: "Termine · \(live.trade?.name ?? "Estrich")", confirm: "Sichern", onCancel: back,
                         onConfirm: { onAction(.saveDates(dates: [name, address, start], schedule: schedule, remind: remind)) },
                         cancelIdentifier: "m10.cancel", confirmIdentifier: "trade.dates.save")
                     M10Field(label: "Beginn", value: "", text: $name, identifier: "trade.dates.0")
@@ -679,7 +703,9 @@ struct M10ScreenView: View {
                     M10Field(label: "Abnahme", value: "Mo, 25.01.2027")
                     M10Section(rows: [M10Row(label: "Im Zeitplan anzeigen", toggle: true), M10Row(label: "Erinnerung vor der Abnahme", toggle: true)])
                 }
-                M10Note(text: "Belegreife frühestens 28 Tage nach Einbau (Zementestrich). Der Zeitplan verschiebt Fliesen und Maler mit.", tone: .warn)
+                if live == nil || live?.trade?.id == "screed" {
+                    M10Note(text: "Belegreife frühestens 28 Tage nach Einbau (Zementestrich). Der Zeitplan verschiebt Fliesen und Maler mit.", tone: .warn)
+                }
             }
             .onChange(of: live?.dates?.dates ?? []) { _, texts in
                 guard let dates = live?.dates, !datesSeeded, texts.count == 3 else { return }
@@ -708,7 +734,11 @@ struct M10ScreenView: View {
                     M10Field(label: "E-Mail", value: "angebote@wagner-estrich.example")
                     M10Field(label: "Telefon", value: "+49 30 1234567")
                 }
-                M10Segments(label: "Gewerk", options: M10Copy.firmTrades.map(\.0), selected: 0) { trade = $0 }
+                if let trade = live?.trade {
+                    M10Field(label: "Gewerk", value: trade.name)
+                } else {
+                    M10Segments(label: "Gewerk", options: M10Copy.firmTrades.map(\.0), selected: 0) { trade = $0 }
+                }
                 M10Note(text: "Mit E-Mail-Adresse kann Baupilot Erinnerungen und Auftragsmitteilungen an die Firma senden.", icon: .mail)
             }
         case .registrieren:

@@ -19,6 +19,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import de.baupilot.capture.PdfSource
 import de.baupilot.capture.StepStatus
+import de.baupilot.screens.documents.DOCUMENT_KIND_NAMES
+import de.baupilot.screens.documents.DocumentDetailsScreen
+import de.baupilot.screens.inspections.ProjectInspectionScreen
+import de.baupilot.screens.m10.TradeDocuments
 import de.baupilot.screens.ScreenCopy
 import de.baupilot.screens.pdf.PdfScreen
 import de.baupilot.designsystem.Tokens
@@ -158,6 +162,7 @@ private fun providerKey(tab: AppTab, path: List<AppRoute>, view: InspectionsView
         AppRoute.Templates -> "templates"
         AppRoute.ResolvedDefects -> "defects:resolved"
         AppRoute.DocumentsByTrade -> "documents:bytrade"
+        is AppRoute.DocumentDetails -> "documents:details:${route.id}"
         is AppRoute.Guide -> "guide:${route.tradeId}"
         is AppRoute.TradeMenu -> "menu:${route.tradeId}"
         is AppRoute.TradeDates -> "dates:${route.tradeId}"
@@ -221,6 +226,10 @@ private fun TabContent(
     // Work that outlives the click (sign-off export, sign-out) navigates from the state of its end, not of its start.
     val latestState by rememberUpdatedState(state)
     val latestChange by rememberUpdatedState(onStateChange)
+    // The document is stored first; the form that files it follows and can be closed without losing it.
+    val onImport = { tradeId: String?, kind: String ->
+        actions.importDocument(tradeId, kind) { id -> latestChange(latestState.open(AppRoute.DocumentDetails(id))) }
+    }
     if (route != null) {
         when (route) {
             is AppRoute.Trade -> {
@@ -230,7 +239,7 @@ private fun TabContent(
                         model = model,
                         onBack = onBack,
                         onNavigate = { onStateChange(state.open(it)) },
-                        onAttach = { actions.importDocument(model.tradeId, "offer") },
+                        onAttach = { onImport(model.tradeId, "offer") },
                         onMore = { onStateChange(state.open(AppRoute.TradeMenu(model.tradeId))) },
                     )
                 } else {
@@ -294,7 +303,15 @@ private fun TabContent(
                         }
                     }
                 }
-                if (elements != null) {
+                val own = data.projectInspections[route.tradeId]
+                if (own != null) {
+                    ProjectInspectionScreen(
+                        model = own,
+                        onBack = onBack,
+                        onOpen = { onStateChange(state.open(it)) },
+                        onProtocol = { onProtocol(ProtocolAction.Pdf) },
+                    )
+                } else if (elements != null) {
                     ElementsScreen(
                         model = elements,
                         onBack = onBack,
@@ -373,8 +390,17 @@ private fun TabContent(
                 }
             }
 
-            AppRoute.NewDefect -> DefectFormScreen(
-                model = templateText?.let { data.defectForm.copy(description = it) } ?: data.defectForm,
+            AppRoute.NewDefect -> {
+              val below = state.path(tab).let { it.getOrNull(it.size - 2) }
+              val base = data.defectForms[below] ?: data.defectForm
+              var photos by remember { mutableIntStateOf(0) }
+              if (base.ownProject) LaunchedEffect(data) { actions.loadDraftPhotos { photos = it } }
+              val form = if (photos == 0) base else base.copy(
+                  photosLabel = "Fotos ($photos)",
+                  photoLabels = (1..photos.coerceAtMost(3)).map { "Foto $it" },
+              )
+              DefectFormScreen(
+                model = templateText?.let { form.copy(description = it) } ?: form,
                 onAction = { action ->
                     when (action) {
                         DefectFormAction.Cancel -> {
@@ -389,13 +415,15 @@ private fun TabContent(
                             onStateChange(
                                 state.saveDefect(
                                     formTradeId = action.tradeId,
-                                    hasSignOff = data.signOffs[action.tradeId] != null,
+                                    // A created project goes on with the next check; its inspection has the sign-off button.
+                                    hasSignOff = !base.ownProject && data.signOffs[action.tradeId] != null,
                                 ),
                             )
                         }
                     }
                 },
-            )
+              )
+            }
 
             is AppRoute.SignOff -> {
                 val model = data.signOffs[route.inspectionId]
@@ -590,6 +618,12 @@ private fun TabContent(
                     onBack = onBack,
                     load = actions::loadPdf,
                     onShare = { actions.sharePdf(route.source, route.id, title) },
+                    filing = data.documentDetails[route.id]?.takeIf { route.source == PdfSource.Document }?.let { details ->
+                        val kind = DOCUMENT_KIND_NAMES.firstOrNull { it.first.key == details.kind }?.second
+                        val trade = details.tradeId?.let { data.tradeNames[it] } ?: "Kein Gewerk"
+                        listOfNotNull(kind, trade, details.amount.ifEmpty { null }).joinToString(" · ") to
+                            { onStateChange(state.open(AppRoute.DocumentDetails(route.id))) }
+                    },
                 )
             }
 
@@ -636,7 +670,26 @@ private fun TabContent(
                 }
             }
             is AppRoute.Guide -> GuideScreen(onBack = onBack)
-            AppRoute.DocumentsByTrade -> DocumentsByTradeScreen(onBack = onBack)
+            AppRoute.DocumentsByTrade -> DocumentsByTradeScreen(
+                onBack = onBack,
+                live = if (actions.live) documentsByTrade(data) else null,
+                onOpen = { onStateChange(state.open(it)) },
+            )
+            is AppRoute.DocumentDetails -> {
+                // Right after an import the reload that brings the document may still run.
+                val details = data.documentDetails[route.id]
+                if (details != null) {
+                    DocumentDetailsScreen(
+                        details = details,
+                        trades = data.tradeOrder.map { it to (data.tradeNames[it] ?: it) },
+                        onClose = onBack,
+                        onSave = {
+                            actions.saveDocumentDetails(route.id, it)
+                            onBack()
+                        },
+                    )
+                }
+            }
             is AppRoute.TradeMenu -> {
                 val model = data.trades[route.tradeId]
                 if (model != null) GewerkScreen(model = model, onBack = onBack)
@@ -679,6 +732,8 @@ private fun TabContent(
                     null
                 },
                 sample = !actions.live,
+                trades = if (actions.live) data.tradeOrder.map { data.tradeNames[it] ?: it } else ScreenCopy.M10Lists.FIRM_TRADES,
+                initialTrade = if (actions.live) data.tradeOrder.indexOf(route.tradeId).coerceAtLeast(0) else 0,
             )
 
             AppRoute.Projects -> {
@@ -808,7 +863,7 @@ private fun TabContent(
         AppTab.Documents -> DocumentsScreen(
             model = data.documents,
             onOpen = { onStateChange(state.open(it)) },
-            onImport = { kind -> actions.importDocument(null, kind ?: "plan") },
+            onImport = { kind -> onImport(null, kind ?: "plan") },
             searchable = actions.live,
             onByTrade = { onStateChange(state.open(AppRoute.DocumentsByTrade)) },
         )
@@ -825,6 +880,18 @@ private fun TabContent(
             onDesign = if (actions.live) actions::chooseAppearance else null,
         )
     }
+}
+
+/** „Nach Gewerk“: every trade by phase with its documents, then the documents without a trade. */
+private fun documentsByTrade(data: AppData): List<TradeDocuments> {
+    val byTrade = data.documents.rows.groupBy { row -> data.documentDetails[row.id]?.tradeId?.takeIf { it in data.tradeNames } }
+    fun documents(tradeId: String?) = byTrade[tradeId].orEmpty().map { row ->
+        val kind = DOCUMENT_KIND_NAMES.firstOrNull { it.first == row.kind }?.second
+        TradeDocuments.Document(row.title, listOfNotNull(kind, row.amount ?: row.meta).joinToString(" · "), row.target)
+    }
+    val loose = documents(null)
+    return data.tradeOrder.map { TradeDocuments(data.tradeNames[it] ?: it, AppRoute.Trade(it), documents(it)) } +
+        if (loose.isEmpty()) emptyList() else listOf(TradeDocuments("Ohne Gewerk", null, loose))
 }
 
 @Composable

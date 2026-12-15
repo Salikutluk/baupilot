@@ -164,6 +164,7 @@ object RootToasts {
     const val NOT_PDF = "Nur PDF-Dateien können importiert werden."
     const val TOO_LARGE = "Die Datei ist größer als 50 MB."
     const val STORAGE_FAILED = "Speichern fehlgeschlagen."
+    const val OFFER_FORBIDDEN = "Das Dokument ist zugeordnet. Angebote mit Preis eintragen können Bauherr und Bauleitung."
     const val NO_FIRM_EMAIL = "Für diese Firma ist keine E-Mail-Adresse hinterlegt."
     const val NO_MAIL_APP = "Kein E-Mail-Programm gefunden."
     const val AWARD_MESSAGE = "Die anderen Angebote dieses Gewerks werden abgelehnt, und die Firma erhält eine Auftragsmitteilung."
@@ -1075,7 +1076,7 @@ class RootActions(
     }
 
     override fun saveDefect(draft: DefectFormValues, below: AppRoute?) {
-        val model = data()?.defectForm ?: return
+        val model = data()?.let { it.defectForms[below] ?: it.defectForm } ?: return
         val severity = model.severities.getOrNull(draft.severityIndex) ?: return
         val offset = model.deadlineOptions.getOrNull(draft.deadlineIndex)?.offsetDays
             ?: model.deadlineOptions.getOrNull(model.initialDeadline)?.offsetDays
@@ -1156,8 +1157,12 @@ class RootActions(
         }
     }
 
-    override fun importDocument(tradeId: String?, kind: String?) {
+    /** Not in [session]: after a recreation the import still runs, only the form does not follow by itself. */
+    private var onImported: (String) -> Unit = {}
+
+    override fun importDocument(tradeId: String?, kind: String?, onStored: (String) -> Unit) {
         if (session.pending != null || session.resolving) return
+        onImported = onStored
         launchPending(PendingCapture.Import(tradeId, kind ?: "plan")) { environment.launchDocument() }
     }
 
@@ -1171,7 +1176,30 @@ class RootActions(
         val pending = session.pending as? PendingCapture.Import ?: return
         session.pending = null
         if (uri == null) return
-        write { services.repository.importDocument(environment.source(uri), ImportRequest(pending.tradeId, pending.kind)) }
+        val done = onImported
+        onImported = {}
+        val work = writeAsync { services.repository.importDocument(environment.source(uri), ImportRequest(pending.tradeId, pending.kind)) }
+        startOnMain { (work.await() as? CaptureResult.Ok)?.let { done(it.id) } }
+    }
+
+    override fun saveDocumentDetails(documentId: String, details: de.baupilot.data.DocumentDetails) {
+        write {
+            // `offers` can only be written by the lead roles; another member files the document without its offer.
+            val mayOffer = ProjectRole.of(services.auth.cachedRole) != ProjectRole.Handwerker
+            val result = services.repository.saveDocumentDetails(documentId, details, withOffer = mayOffer)
+            if (!mayOffer && details.kind == "offer" && details.tradeId != null) environment.toast(RootToasts.OFFER_FORBIDDEN)
+            result
+        }
+    }
+
+    override fun loadDraftPhotos(onReady: (Int) -> Unit) {
+        val id = session.draftId ?: return onReady(0)
+        services.appScope.launch {
+            guarded("draftPhotos") {
+                val count = services.repository.draftPhotoCount(id)
+                withContext(Dispatchers.Main) { onReady(count) }
+            }
+        }
     }
 
     /** Keeps [pending] for the result callback; a missing camera or document app leaves nothing pending. */

@@ -125,6 +125,8 @@ struct StepModel: Sendable, Equatable {
     let defectTarget: AppRoute
     /// F4: the step "In Ordnung" opens next; nil returns to the element list.
     var nextOpen: AppRoute? = nil
+    /// Created project: the number of photos taken; `nil` shows the prototype's guide and sample photo.
+    var photos: Int? = nil
 }
 
 struct DefectFormModel: Sendable, Equatable {
@@ -142,8 +144,8 @@ struct DefectFormModel: Sendable, Equatable {
     let descriptionLabel: String
     /// M10 N5: a template can fill it („Vorlage einsetzen“).
     var description: String
-    let photosLabel: String
-    let photoLabels: [String]
+    var photosLabel: String
+    var photoLabels: [String]
     let addPhotoLabel: String
     let severityLabel: String
     let severities: [String]
@@ -156,6 +158,8 @@ struct DefectFormModel: Sendable, Equatable {
     let responsible: String
     let notifyLabel: String
     let notifyInitial: Bool
+    /// Created project: the saved defect takes its title and firm from this form.
+    var ownProject = false
 
     /// The date text of a deadline chip ("Fr, 15.01.2027"); nil for a chip without an offset or out of range.
     func deadlineText(option: Int) -> String? {
@@ -195,7 +199,9 @@ struct SignOffModel: Sendable, Equatable {
     let signatureLabel: String
     let finishLabel: String
     let note: String
-    let finishTarget: NavigationTarget = .defects
+    /// `false` hides the craftsman's card: nobody but the owner signs in the app.
+    var craftsmanSample = true
+    var finishTarget: NavigationTarget = .defects
 }
 
 enum ProtocolTone: Sendable, Equatable { case ok, warn }

@@ -47,6 +47,9 @@ sealed interface AppRoute {
     data object ResolvedDefects : AppRoute
     data class Guide(val tradeId: String) : AppRoute
     data object DocumentsByTrade : AppRoute
+
+    /** The form that files an imported document: kind, trade, firm and price. */
+    data class DocumentDetails(val id: String) : AppRoute
     data class TradeMenu(val tradeId: String) : AppRoute
     data class TradeDates(val tradeId: String) : AppRoute
     data class TradeFirm(val tradeId: String) : AppRoute
@@ -203,6 +206,7 @@ data class AppNavigationState(
         private const val TEMPLATES = "templates"
         private const val RESOLVED = "defects/resolved"
         private const val BY_TRADE = "documents/by-trade"
+        private const val DETAILS_PREFIX = "details:"
         private const val GUIDE_PREFIX = "guide:"
         private const val MENU_PREFIX = "menu:"
         private const val DATES_PREFIX = "dates:"
@@ -239,6 +243,7 @@ data class AppNavigationState(
             AppRoute.Templates -> TEMPLATES
             AppRoute.ResolvedDefects -> RESOLVED
             AppRoute.DocumentsByTrade -> BY_TRADE
+            is AppRoute.DocumentDetails -> DETAILS_PREFIX + route.id
             is AppRoute.Guide -> GUIDE_PREFIX + route.tradeId
             is AppRoute.TradeMenu -> MENU_PREFIX + route.tradeId
             is AppRoute.TradeDates -> DATES_PREFIX + route.tradeId
@@ -256,6 +261,7 @@ data class AppNavigationState(
             text == TEMPLATES -> AppRoute.Templates
             text == RESOLVED -> AppRoute.ResolvedDefects
             text == BY_TRADE -> AppRoute.DocumentsByTrade
+            text.startsWith(DETAILS_PREFIX) -> AppRoute.DocumentDetails(text.removePrefix(DETAILS_PREFIX))
             text.startsWith(GUIDE_PREFIX) -> AppRoute.Guide(text.removePrefix(GUIDE_PREFIX))
             text.startsWith(MENU_PREFIX) -> AppRoute.TradeMenu(text.removePrefix(MENU_PREFIX))
             text.startsWith(DATES_PREFIX) -> AppRoute.TradeDates(text.removePrefix(DATES_PREFIX))

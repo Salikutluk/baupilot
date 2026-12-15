@@ -36,4 +36,10 @@ interface CaptureRepository {
 
     /** W11: a new trade and/or kind for a document; null keeps the field. */
     suspend fun updateDocument(documentId: String, tradeId: String?, kind: String?): CaptureResult
+
+    /**
+     * Files a document: kind, trade and amount. With [withOffer] an offer of a trade also gets its `offers` row (or
+     * updates it), and a document that is no offer any more leaves the trade's offers.
+     */
+    suspend fun saveDocumentDetails(documentId: String, details: de.baupilot.data.DocumentDetails, withOffer: Boolean): CaptureResult
 }
