@@ -23,6 +23,7 @@ import de.baupilot.capture.SignOffCapture
 import de.baupilot.capture.StepCapture
 import de.baupilot.capture.StepKeys
 import de.baupilot.capture.StepStatus
+import de.baupilot.data.OfferAnalysis
 import de.baupilot.data.Money
 import de.baupilot.data.DocumentDetails
 import de.baupilot.data.Phase
@@ -349,7 +350,9 @@ class LocalRepository(
         val others = priced.drop(2).joinToString(", ") { "${it.firm} ${it.price}" }
         val note = (if (same) "Beide Angebote kosten gleich viel." else "${a.firm} ist ${Money.format(difference)} günstiger als ${b.firm}.") +
             (if (others.isEmpty()) "" else " Weitere Angebote: $others.")
-        val name = decodeRecords(SyncTable.Trades, Trade.serializer()).firstOrNull { it.value.id == tradeId }?.value?.name ?: tradeId
+        val trade = decodeRecords(SyncTable.Trades, Trade.serializer()).firstOrNull { it.value.id == tradeId }
+        val name = trade?.value?.name ?: tradeId
+        val ai = OfferAnalysis.comparison(trade?.fields?.get("offerComparison").asContent(), a.id, b.id)
         return Comparison(
             tradeId = tradeId,
             offerIds = listOf(a.id, b.id),
@@ -357,10 +360,11 @@ class LocalRepository(
             rows = listOf(
                 ComparisonRow("Preis brutto", a.price, b.price, strong = true),
                 ComparisonRow("Differenz", "–", if (same) "–" else "+ " + Money.format(difference), strong = false),
+            ) + ai?.first.orEmpty().map { ComparisonRow(it.label, it.a, it.b, strong = false) } + listOf(
                 ComparisonRow("Eingang", received(a), received(b), strong = false),
                 ComparisonRow("Status", state(a), state(b), strong = false),
             ),
-            summary = both(note),
+            summary = both(note + ai?.second.orEmpty()),
             hint = both("$name · ${priced.size} Angebote"),
             pending = both("Noch kein Angebot"),
         )

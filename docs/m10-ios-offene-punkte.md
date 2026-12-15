@@ -233,3 +233,19 @@ Auftrag des Nutzers vom 14.12.2026: „alles was im Demo projekt geht soll auch 
 | Unit-Tests (`BaupilotTests`, iPhone 17) | 944 Tests, 68 Fehler – genau die bekannten 68 `ScreenSnapshotTests`; ihre Bilder sind pixelgleich mit denen von `main`. |
 | UI-Tests (`BaupilotUITests`) | 136 Tests, 1 Fehler: `testSignOutWithUnsentCapturesAsksFirst` erwartete nach dem Import den freien Profil-Tab, jetzt liegt „Zuordnen“ darüber. Test schließt das Formular, danach 2/2 in `M9SignOutUITests`. |
 | Neue Tests | `OwnProjectUITests`: Gewerk prüfen und abnehmen; zwei Angebote zuordnen, vergleichen, beauftragen. |
+
+## Angebote mit KI auswerten (iOS, Android, Backend)
+
+Auftrag des Nutzers vom 15.12.2026: Angebote analysieren und die Unterschiede besser zeigen, „mach es mit KI“.
+
+| Nr. | Entscheidung | Grund |
+|---|---|---|
+| I-D67 | Neue Function `offer-analysis` (Ereignisse auf `offers` und `documents`): Sie liest das PDF eines zugeordneten Angebots mit Claude (`claude-opus-5-5`, strukturierte Antwort) und speichert das Ergebnis in `offers.analysis`. Ab zwei ausgewerteten Angeboten eines Gewerks vergleicht sie diese und schreibt `trades.offerComparison`. Beide Spalten tragen einen Feldstempel (`by` = `offer-analysis`), die Apps holen sie wie jede andere Spalte. | Kein Aufruf aus den Apps, kein Schlüssel auf dem Gerät. |
+| I-D68 | Jede Datei wird einmal gelesen (`fileSha256`), ein Vergleich nur bei neuer Angebotsmenge, neuem Preis oder neuer Auswertung. Ein Fehler wird gespeichert und für dieselbe Datei nicht wiederholt. | Kosten begrenzen, keine Schleife über das eigene Update-Ereignis. |
+| I-D69 | Der Vergleich zeigt unter Preis und Differenz die Zeilen der KI und im Hinweis die wichtigsten Unterschiede, „Darauf achten“ und den Satz, dass die KI die PDFs gelesen hat. Ohne Auswertung bleibt er wie bisher. | Bestehender Screen, kein neues Layout. |
+| I-D70 | Der Schlüssel kommt als GitHub-Secret `ANTHROPIC_API_KEY`; `deploy.sh` legt ihn als geheime Variable der Function an. Ohne Schlüssel tut die Function nichts. | Keine Geheimnisse im Repo. |
+
+### Offene Punkte
+
+- Die PDFs gehen dafür an Anthropic; das gehört in die Datenschutzerklärung.
+- Eine fehlgeschlagene Auswertung lässt sich in der App nicht neu anstoßen.

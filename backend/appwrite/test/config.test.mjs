@@ -82,8 +82,8 @@ test('steps and members have the unique index of the plan', () => {
 test('the fixture and extra fields of the plan exist with the planned kinds', () => {
   const expected = {
     projects: ['id', 'buildingType', 'address', 'constructionStart', 'moveIn', 'phase', 'unreadNotifications', 'owner', 'name', 'construction'],
-    trades: ['id', 'name', 'phase', 'window', 'scheduleState', 'askNow', 'weekLabel', 'statusLabel', 'detail', 'startDate', 'endDate', 'acceptanceDate', 'showInSchedule', 'remind'],
-    offers: ['id', 'tradeId', 'firm', 'price', 'best', 'pending', 'meta', 'documentId', 'state', 'awardedAt', 'firmId'],
+    trades: ['id', 'name', 'phase', 'window', 'scheduleState', 'askNow', 'weekLabel', 'statusLabel', 'detail', 'startDate', 'endDate', 'acceptanceDate', 'showInSchedule', 'remind', 'offerComparison'],
+    offers: ['id', 'tradeId', 'firm', 'price', 'best', 'pending', 'meta', 'documentId', 'state', 'awardedAt', 'firmId', 'analysis'],
     documents: ['id', 'kind', 'tradeId', 'title', 'meta', 'amount', 'due', 'statusLabel', 'viewer', 'fileId', 'fileSha256', 'sizeBytes', 'origin', 'importedAt'],
     inspections: ['tradeId', 'name', 'sub', 'status', 'route', 'signedAt', 'protocolId'],
     steps: ['stepKey', 'tradeId', 'status', 'values', 'capturedAt'],
@@ -150,7 +150,8 @@ test('functions', () => {
   const merge = config.functions.find((f) => f.$id === 'merge-row');
   const projects = config.functions.find((f) => f.$id === 'projects');
   const account = config.functions.find((f) => f.$id === 'account');
-  assert.equal(config.functions.length, 6);
+  const analysis = config.functions.find((f) => f.$id === 'offer-analysis');
+  assert.equal(config.functions.length, 7);
   // M10 „Konto löschen“: any signed-in user deletes their own account.
   assert.deepEqual(account.execute, ['users']);
   assert.deepEqual(account.events, []);
@@ -184,6 +185,17 @@ test('functions', () => {
   assert.deepEqual(projects.execute, ['users']);
   assert.deepEqual([...projects.scopes].sort(), ['rows.read', 'rows.write', 'teams.read', 'teams.write', 'users.read']);
   assert.equal(projects.path, 'functions/projects');
+  // Reads offer PDFs with Claude; started by offer and document rows, never by a client.
+  assert.equal(analysis.runtime, 'node-22');
+  assert.deepEqual(analysis.events, [
+    'databases.baupilot.tables.offers.rows.*.create', 'databases.baupilot.tables.offers.rows.*.update',
+    'databases.baupilot.tables.documents.rows.*.update',
+  ]);
+  assert.deepEqual(analysis.execute, []);
+  assert.deepEqual([...analysis.scopes].sort(), ['files.read', 'rows.read', 'rows.write']);
+  assert.equal(analysis.path, 'functions/offer-analysis');
+  assert.equal(column(table('offers'), 'analysis').type, 'longtext');
+  assert.equal(column(table('trades'), 'offerComparison').type, 'longtext');
 });
 
 test('permission matrix (S1): no table rights; rows carry the project team rights set by the functions', () => {
