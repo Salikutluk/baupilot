@@ -19,6 +19,7 @@ public enum BaupilotIcon: String, CaseIterable {
     case camera = "ic_camera"
     case chartLine = "ic_chart_line"
     case checkCircleW24 = "ic_check_circle_w24"
+    case check = "ic_check"
     case checkW22 = "ic_check_w22"
     case checkW26 = "ic_check_w26"
     case checkW30 = "ic_check_w30"
