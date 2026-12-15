@@ -30,13 +30,13 @@ final class M10DataTests: XCTestCase {
         let stored = try await projects.saveTradeDates(
             projectId: projectId, tradeId: "screed",
             dates: TradeDates(start: "2027-01-11", end: "2027-01-22", acceptance: nil, showInSchedule: false, remind: true))
-        XCTAssertTrue(stored)
+        XCTAssertTrue(stored.stored)
         let dates = try await projects.tradeDates(projectId: projectId, tradeId: "screed")
         XCTAssertEqual(dates, TradeDates(start: "2027-01-11", end: "2027-01-22", acceptance: nil, showInSchedule: false, remind: true))
         let ops = try await store.outbox()
         XCTAssertTrue(ops.contains { $0.table == "trades" && $0.rowId == "screed" })
         let unknown = try await projects.saveTradeDates(projectId: projectId, tradeId: "nope", dates: TradeDates())
-        XCTAssertFalse(unknown)
+        XCTAssertFalse(unknown.stored)
     }
 
     func testAFirmKeepsItsContactAndTrade() async throws {

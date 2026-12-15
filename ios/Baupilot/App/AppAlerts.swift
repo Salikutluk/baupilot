@@ -38,6 +38,9 @@ enum AppAlert: String, CaseIterable, Sendable {
     case profileSaved = "Profil gesichert."
     case tradeDeletePhase = "Das Gewerk der aktuellen Bauphase kann nicht gelöscht werden."
     case tradeDeleteForbidden = "Gewerke löschen können Bauherr und Bauleitung."
+    case tradeEditForbidden = "Gewerke ändern können Bauherr und Bauleitung."
+    case tradeDone = "Als erledigt markiert"
+    case planShifted = "Plan angepasst"
     case offerForbidden = "Das Dokument ist zugeordnet. Angebote mit Preis eintragen können Bauherr und Bauleitung."
     case firmSaved = "Firma gesichert."
     /// M10 data (decision 2, 6; Android `RootToasts`).

@@ -32,12 +32,12 @@ final class ScheduleLayoutTests: XCTestCase {
     }
 
     private func synthetic(
-        start: Double, end: Double, today: Double = 10
+        start: Double, end: Double, today: Double = 10, state: String = "planned"
     ) -> ScheduleRowLayout? {
         let trade = Trade(
             id: "t", name: "T", phase: 1,
             window: Trade.Window(startMonth: start, endMonth: end),
-            scheduleState: "planned", askNow: false,
+            scheduleState: state, askNow: false,
             weekLabel: nil, statusLabel: nil, detail: nil)
         let schedule = Schedule(
             originLabel: "", spanMonths: 19, todayMonth: today, axis: [], asks: [])
@@ -65,6 +65,7 @@ final class ScheduleLayoutTests: XCTestCase {
             case .done: state = "done"
             case .running: state = "running"
             case .planned: state = "planned"
+            case .overdue: state = "overdue"
             }
             XCTAssertEqual(state, trade.scheduleState, trade.id)
         }
@@ -88,6 +89,16 @@ final class ScheduleLayoutTests: XCTestCase {
         let running = try XCTUnwrap(synthetic(start: 9.5, end: 11))
         XCTAssertEqual(running.state, .running)
         XCTAssertNil(running.diamondCenterX)
+    }
+
+    /// docs/gewerk-erledigt.md GE-D4: done only from scheduleState; a passed end that is not done is overdue up to today.
+    func testDoneAndOverdue() throws {
+        XCTAssertEqual(synthetic(start: 12, end: 13, state: "done")?.state, .done)
+        let overdue = try XCTUnwrap(synthetic(start: 5, end: 8))
+        XCTAssertEqual(overdue.state, .overdue)
+        XCTAssertEqual(overdue.barWidth, try XCTUnwrap(synthetic(start: 5, end: 10, today: 9)).barWidth, accuracy: accuracy)
+        XCTAssertNil(overdue.diamondCenterX)
+        XCTAssertEqual(synthetic(start: 5, end: 10, state: "running")?.state, .overdue)
     }
 
     func testBarMinWidthIs10() throws {

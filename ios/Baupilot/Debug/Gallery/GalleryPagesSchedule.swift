@@ -5,11 +5,11 @@ import SwiftUI
 /// trades of the fixture at the screen's content width, so the snapping of D22 is exercised.
 struct GallerySchedulePage: View {
     private static let sample: ScheduleLayout = {
-        func trade(_ id: String, _ name: String, _ start: Double, _ end: Double) -> Trade {
+        func trade(_ id: String, _ name: String, _ start: Double, _ end: Double, _ state: String = "") -> Trade {
             Trade(
                 id: id, name: name, phase: 1,
                 window: Trade.Window(startMonth: start, endMonth: end),
-                scheduleState: "", askNow: false, weekLabel: nil, statusLabel: nil, detail: nil)
+                scheduleState: state, askNow: false, weekLabel: nil, statusLabel: nil, detail: nil)
         }
         let schedule = Schedule(
             originLabel: "", spanMonths: 19, todayMonth: 9.6,
@@ -21,7 +21,7 @@ struct GallerySchedulePage: View {
             asks: [])
         return ScheduleLayout.make(
             trades: [
-                trade("earthworks", "Erdarbeiten", 0, 1.5),
+                trade("earthworks", "Erdarbeiten", 0, 1.5, PlanShift.done),
                 trade("windows", "Fenster & Türen", 9.4, 10),
                 trade("electrical", "Elektro", 10.1, 12),
                 trade("screed", "Estrich", 11.6, 13),

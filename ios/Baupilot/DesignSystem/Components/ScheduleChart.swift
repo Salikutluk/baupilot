@@ -74,6 +74,7 @@ public struct ScheduleChart: View {
         case .done: return Tokens.done
         case .running: return Tokens.accent
         case .planned: return Tokens.plan
+        case .overdue: return Tokens.wFg.core
         }
     }
 
@@ -95,7 +96,7 @@ public struct ScheduleChart: View {
             Rectangle().fill(Tokens.border.core.color).frame(height: Metrics.border)
             VStack(spacing: 0) {
                 Text(row.name)
-                    .interText(13, row.state == .running ? .bold : .medium)
+                    .interText(13, row.state == .running || row.state == .overdue ? .bold : .medium)
                     .truncationMode(.tail)
                     .foregroundStyle(Tokens.text.color)
             }

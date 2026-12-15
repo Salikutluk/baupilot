@@ -79,7 +79,12 @@ protocol AppActions: Sendable {
     /// M10 „Termine“ (decision 2): the trade's dates as TT.MM.JJJJ texts and its two switches; `nil` without the trade.
     func loadTradeDates(_ tradeId: String) async -> (dates: [String], schedule: Bool, remind: Bool)?
     /// M10 „Termine“ → „Sichern“: TT.MM.JJJJ (empty clears a date); `true` when stored (the form then closes).
-    func saveTradeDates(_ tradeId: String, dates: [String], schedule: Bool, remind: Bool) async -> Bool
+    /// The end moved with following open trades: `replan` asks „Plan anpassen“ (docs/gewerk-erledigt.md).
+    func saveTradeDates(_ tradeId: String, dates: [String], schedule: Bool, remind: Bool) async -> PlanStep
+    /// docs/gewerk-erledigt.md „Als erledigt markieren“, „Wieder öffnen“ and „Vorziehen“/„Verschieben“.
+    func markTradeDone(_ tradeId: String) async -> PlanStep
+    func reopenTrade(_ tradeId: String) async -> Bool
+    func shiftFollowing(_ tradeId: String, days: Int) async -> Bool
     /// M10 „Vorlagen“: the project's own templates (title, text), oldest first.
     func loadTemplates() async -> [(String, String)]
     /// M10 „Vorlage anlegen“; `true` when stored.
@@ -128,7 +133,10 @@ extension AppActions {
     func deleteTrade(_ tradeId: String) async -> Bool { false }
     func addFirm(name: String, email: String, phone: String, contact: String, tradeId: String) async -> Bool { false }
     func loadTradeDates(_ tradeId: String) async -> (dates: [String], schedule: Bool, remind: Bool)? { nil }
-    func saveTradeDates(_ tradeId: String, dates: [String], schedule: Bool, remind: Bool) async -> Bool { false }
+    func saveTradeDates(_ tradeId: String, dates: [String], schedule: Bool, remind: Bool) async -> PlanStep { PlanStep() }
+    func markTradeDone(_ tradeId: String) async -> PlanStep { PlanStep() }
+    func reopenTrade(_ tradeId: String) async -> Bool { false }
+    func shiftFollowing(_ tradeId: String, days: Int) async -> Bool { false }
     func loadTemplates() async -> [(String, String)] { [] }
     func addTemplate(title: String, text: String) async -> Bool { false }
     func deleteAccount() async -> Bool { false }
@@ -168,4 +176,17 @@ extension EnvironmentValues {
         get { self[AppActionsKey.self] }
         set { self[AppActionsKey.self] = newValue }
     }
+}
+
+/// docs/gewerk-erledigt.md: a trade write; `replan` (the trade's end moved by `days` to `end`, ISO) when „Plan anpassen“
+/// should ask.
+struct PlanStep: Equatable, Sendable {
+    struct Replan: Equatable, Sendable {
+        let tradeId: String
+        let days: Int
+        let end: String
+    }
+
+    var stored = false
+    var replan: Replan?
 }

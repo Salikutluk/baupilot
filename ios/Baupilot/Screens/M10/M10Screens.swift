@@ -9,6 +9,8 @@ enum M10Screen: String, CaseIterable, Sendable {
          firmaHinzufuegen, leerzustand
     /// Screen 51 (user decision of 06.12.2026): „Konto erstellen“, opened from the login.
     case registrieren
+    /// Screen 52 (docs/gewerk-erledigt.md): „Plan anpassen“ over the Gewerk, after its end moved.
+    case planAnpassen
 
     /// The reference name (design/screens.md).
     var name: String { rawValue.prefix(1).uppercased() + rawValue.dropFirst() }
@@ -22,7 +24,7 @@ enum M10Screen: String, CaseIterable, Sendable {
         .datenexport: "Daten exportieren", .hilfe: "Hilfe", .vorlagen: "Vorlagen", .behobeneMaengel: "Behobene Mängel",
         .anleitung: "Anleitung", .dokumenteNachGewerk: "Nach Gewerk", .gewerkMenue: "Estrich",
         .termineBearbeiten: "Termine", .firmaHinzufuegen: "Firma hinzufügen", .leerzustand: "Bauvorhaben",
-        .registrieren: "Konto erstellen",
+        .registrieren: "Konto erstellen", .planAnpassen: "Estrich",
     ]
 }
 
@@ -48,6 +50,10 @@ enum M10Action: Equatable {
     /// „Konto erstellen“ (live only).
     case register(first: String, last: String, email: String, password: String)
     case deleteTrade
+    /// docs/gewerk-erledigt.md: „Als erledigt markieren“ / „Wieder öffnen“ and the dialog's two buttons.
+    case markDone
+    case keepPlan
+    case movePlan
     /// „Nach Gewerk“ (live only): a trade or a document.
     case route(AppRoute)
     case useTemplate(String)
@@ -73,6 +79,9 @@ struct M10ProjectsLive {
     var photo: URL?
     /// The trade the menu, „Termine“ and „Firma hinzufügen“ belong to.
     var trade: (id: String, name: String)?
+    /// docs/gewerk-erledigt.md: the trade is done (menu „Wieder öffnen“) and the „Plan anpassen“ texts.
+    var done = false
+    var replan: PlanShift.Dialog?
     /// „Nach Gewerk“: every trade by phase with its documents, then those without a trade (`route` is `nil`).
     var byTrade: [(name: String, route: AppRoute?, documents: [(title: String, sub: String, route: AppRoute?)])] = []
 }
@@ -661,6 +670,9 @@ struct M10ScreenView: View {
                     VStack(spacing: 0) {
                         Text(live?.trade?.name ?? "Estrich · Estrichbau Wagner").interText(13, .regular).foregroundStyle(Tokens.muted.color)
                             .frame(maxWidth: .infinity).padding(.vertical, 14)
+                        menuButton(
+                            live?.done == true ? "Wieder öffnen" : "Als erledigt markieren", Tokens.accent, nil,
+                            identifier: "done", action: live == nil ? nil : { onAction(.markDone) })
                         menuButton("Termine bearbeiten", Tokens.accent, .termineBearbeiten)
                         menuButton("Firma hinzufügen", Tokens.accent, .firmaHinzufuegen)
                         menuButton("Gewerk löschen", Tokens.danger, nil, action: live == nil ? nil : { onAction(.deleteTrade) })
@@ -794,6 +806,11 @@ struct M10ScreenView: View {
                 .background(Tokens.bar.color)
                 .overlay(alignment: .top) { Rectangle().fill(Tokens.border.color).frame(height: 1) }
             }
+        case .planAnpassen:
+            // Live without a question (restored state): nothing to ask.
+            if let dialog = live == nil ? Self.samplePlan : live?.replan {
+                PlanDialog(dialog: dialog, onKeep: { onAction(.keepPlan) }, onMove: live == nil ? nil : { onAction(.movePlan) })
+            }
         case .leerzustand:
             M10Frame(screen: screen) {
                 VStack(spacing: 14) {
@@ -816,15 +833,72 @@ struct M10ScreenView: View {
         }
     }
 
-    private func menuButton(_ label: String, _ color: ColorToken, _ target: M10Screen?, action: (() -> Void)? = nil) -> some View {
+    /// IosPlanAnpassen.dc.html: Estrich done on 15.12.2026, 4 weeks early.
+    static let samplePlan = PlanShift.dialog(
+        trade: "Estrich", end: PlanShift.day(2026, 12, 15), days: -28, followers: ["Fliesen", "Maler", "Außenanlagen"])
+
+    private func menuButton(
+        _ label: String, _ color: ColorToken, _ target: M10Screen?, identifier: String = "delete", action: (() -> Void)? = nil
+    ) -> some View {
         VStack(spacing: 0) {
             Rectangle().fill(Tokens.border.color).frame(height: 1)
             Button { if let target { onAction(.open(target)) } else { action?() } } label: {
                 Text(label).interText(20, .regular).foregroundStyle(color.color).frame(maxWidth: .infinity, minHeight: 57)
             }
             .buttonStyle(.plain)
-            .accessibilityIdentifier("trade.menu.\(target?.rawValue ?? "delete")")
+            .accessibilityIdentifier("trade.menu.\(target?.rawValue ?? identifier)")
         }
+    }
+}
+
+/// docs/gewerk-erledigt.md „Plan anpassen“ (IosPlanAnpassen.dc.html): an alert drawn in the app so it can be
+/// snapshotted. Only its two buttons close it.
+struct PlanDialog: View {
+    let dialog: PlanShift.Dialog
+    let onKeep: () -> Void
+    let onMove: (() -> Void)?
+
+    var body: some View {
+        ZStack {
+            Tokens.scrim.color.ignoresSafeArea()
+            VStack(spacing: 0) {
+                VStack(spacing: 4) {
+                    Text(dialog.title).interText(17, .semibold, lineHeight: .factor(22.0 / 17), lines: .greedy)
+                        .accessibilityAddTraits(.isHeader)
+                    Text(dialog.body).interText(13, .regular, lineHeight: .factor(18.0 / 13), lines: .greedy)
+                }
+                .multilineTextAlignment(.center)
+                .foregroundStyle(Tokens.text.color)
+                .frame(maxWidth: .infinity)
+                // Prototype padding 19/16/20; Inter draws 1 pt higher in SwiftUI than in Chrome here (golden vs design).
+                .padding(EdgeInsets(top: 20, leading: 16, bottom: 19, trailing: 16))
+                Rectangle().fill(Tokens.border.color).frame(height: 1)
+                HStack(spacing: 0) {
+                    button(dialog.keep, .regular, "trade.replan.keep", onKeep)
+                    Rectangle().fill(Tokens.border.color).frame(width: 1)
+                    button(dialog.move, .semibold, "trade.replan.move", onMove)
+                }
+                .fixedSize(horizontal: false, vertical: true)
+            }
+            .background(Tokens.surface.color)
+            .clipShape(RoundedRectangle(cornerRadius: 14))
+            .padding(.horizontal, 60)
+            .accessibilityElement(children: .contain)
+            .accessibilityLabel(dialog.title)
+        }
+        .ignoresSafeArea()
+        .accessibilityIdentifier("trade.replan")
+    }
+
+    private func button(_ label: String, _ weight: InterWeight, _ identifier: String, _ action: (() -> Void)?) -> some View {
+        Button { action?() } label: {
+            Text(label).interText(17, weight).foregroundStyle(Tokens.accent.color)
+                // The same baseline offset as the text above (4 px at 3x against the design).
+                .offset(y: 4.0 / 3)
+                .frame(maxWidth: .infinity, minHeight: 44)
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier(identifier)
     }
 }
 

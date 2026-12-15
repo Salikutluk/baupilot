@@ -28,6 +28,13 @@ final class DebugScreensTests: XCTestCase {
         XCTAssertEqual(Set(DebugScreens.all.map(\.name)).count, 34)
     }
 
+    /// The M10 rows (35 ff.: 16 from M10, „Konto erstellen“ row 51, „Plan anpassen“ row 52) are the M10 screens, in order.
+    func testM10ScreensAreScreensMdRows() throws {
+        let rows = try screensMdNames(m10: true)
+        XCTAssertEqual(rows.count, 18)
+        XCTAssertEqual(M10Screen.allCases.map(\.name), rows)
+    }
+
     func testUnknownLaunchNameIsNil() throws {
         let suite = "DebugScreensTests-\(UUID().uuidString)"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))

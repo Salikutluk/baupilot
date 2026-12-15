@@ -161,15 +161,16 @@ enum SnapshotAssembler {
                 .compactMap { Self.string(.object($0.fields), "tradeId") })
         }
 
-        /// The phase is the first trade without a signed inspection, the progress the share of signed ones.
+        /// The phase is the first trade neither signed off nor done, the progress the share of those.
         private mutating func realPhase(_ project: [String: WireJSON]) -> [String: WireJSON] {
             let signed = signedTrades()
-            let trades = accepted(.trades, as: Trade.self).compactMap { trade -> (phase: Int64, id: String)? in
+            let trades = accepted(.trades, as: Trade.self).compactMap { trade -> (phase: Int64, id: String, done: Bool)? in
                 guard case let .int(phase)? = trade.fields["phase"], let id = Self.string(.object(trade.fields), "id") else { return nil }
-                return (phase, id)
+                // docs/gewerk-erledigt.md: a done trade counts like a signed one.
+                return (phase, id, signed.contains(id) || Self.string(.object(trade.fields), "scheduleState") == PlanShift.done)
             }.sorted { $0.phase < $1.phase }
-            let done = trades.filter { signed.contains($0.id) }.count
-            guard done > 0, let current = trades.first(where: { !signed.contains($0.id) }) ?? trades.last else { return project }
+            let done = trades.filter(\.done).count
+            guard done > 0, let current = trades.first(where: { !$0.done }) ?? trades.last else { return project }
             var project = project
             project["phase"] = .object([
                 "current": .int(Int64((trades.firstIndex { $0.id == current.id } ?? 0) + 1)), "total": .int(Int64(trades.count)),
@@ -191,7 +192,9 @@ enum SnapshotAssembler {
                 }
                 if signed.contains(id) {
                     fields["scheduleState"] = .string("done")
-                    fields["statusLabel"] = .string("Abgenommen")
+                    fields["statusLabel"] = .string(PlanShift.signed)
+                } else if Self.string(.object(fields), "scheduleState") == PlanShift.done {
+                    fields["statusLabel"] = .string("Erledigt")
                 } else if Self.string(.object(fields), "statusLabel") == nil {
                     let awarded = own.contains { Self.string(.object($0.full), "state") == "awarded" }
                     fields["statusLabel"] = .string(
