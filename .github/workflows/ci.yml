@@ -143,11 +143,14 @@ jobs:
         # compileReleaseKotlin proves the release variant compiles without the debug-only gallery.
         # The init script sends Gradle's Maven Central requests to the same mirror (429s hit those too).
         # ROBOLECTRIC_*: read in android/app/build.gradle.kts and passed on to the test JVMs.
+        # Kotlin daemon heap: it defaults to the Gradle daemon's 2g on top of it; with ~4 GiB per job the k3s node
+        # swapped hard (shared SSD with k3s's database, which then crashed). Capped at 1.5g.
         env:
           ROBOLECTRIC_MAVEN_REPO_LOCAL: /ci-artifacts/.cache/robolectric-m2
           ROBOLECTRIC_REPO_URL: https://maven-central.storage-download.googleapis.com/maven2
         run: |
           cd android && ./gradlew --continue --init-script ../.github/gradle/central-mirror.init.gradle.kts \
+            -Pkotlin.daemon.jvmargs=-Xmx1536m \
             :app:testDebugUnitTest :app:compileReleaseKotlin
       - name: Diff report
         if: always()
