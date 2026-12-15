@@ -41,7 +41,7 @@ test('an offer is read once per file and stored with its stamp', async () => {
   assert.deepEqual(JSON.parse(w.rows['offers/of_a'].stamps).analysis, { at: AT, by: STAMP_BY });
   assert.ok(w.asked[0].prompt.includes('„Estrich“'));
   // Its own update fires the event again: nothing is asked twice.
-  assert.deepEqual(await runOfferAnalysis(w.deps, 'offers', w.rows['offers/of_a'], AT + 1), { outcome: 'done', analysed: 0, compared: 0 });
+  assert.deepEqual(await runOfferAnalysis(w.deps, 'offers', w.rows['offers/of_a'], AT + 1), { outcome: 'done', analysed: 0, compared: 0, skipped: ['of_a: already read'] });
   assert.equal(w.asked.length, 1);
 });
 
@@ -57,7 +57,7 @@ test('the second analysed offer compares the trade, once per set of offers', asy
   assert.deepEqual(stamps.name, { at: 1, by: 'u' });
   assert.deepEqual(stamps.offerComparison, { at: AT, by: STAMP_BY });
   assert.equal(w.asked.length, 3);
-  assert.deepEqual(await runOfferAnalysis(w.deps, 'offers', w.rows['offers/of_b'], AT + 5), { outcome: 'done', analysed: 0, compared: 0 });
+  assert.deepEqual(await runOfferAnalysis(w.deps, 'offers', w.rows['offers/of_b'], AT + 5), { outcome: 'done', analysed: 0, compared: 0, skipped: ['of_b: already read'] });
   // A new price is a new basis.
   w.rows['offers/of_b'].price = '10.000 €';
   assert.equal((await runOfferAnalysis(w.deps, 'offers', w.rows['offers/of_b'], AT + 6)).compared, 1);

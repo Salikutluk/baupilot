@@ -64,10 +64,13 @@ export default async ({ req, res, log, error }) => {
     return JSON.parse(text);
   };
 
-  const table = (req.headers['x-appwrite-event'] ?? '').split('.')[3];
+  const event = req.headers['x-appwrite-event'] ?? '';
+  const row = req.bodyJson;
+  // The row names its table; the event header is the fallback.
+  const table = row?.$tableId ?? row?.$collectionId ?? event.split('.')[3];
   try {
-    const result = await runOfferAnalysis({ sdk, ask }, table, req.bodyJson);
-    log(JSON.stringify(result));
+    const result = await runOfferAnalysis({ sdk, ask }, table, row);
+    log(JSON.stringify({ event, table, row: row?.$id, ...result }));
     return res.json(result);
   } catch (e) {
     error(`offer-analysis failed: ${e?.message ?? e}`);

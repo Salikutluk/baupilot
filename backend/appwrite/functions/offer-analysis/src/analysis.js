@@ -113,14 +113,17 @@ export async function runOfferAnalysis({ sdk, ask }, table, row, at = now()) {
     : table === 'offers' ? [row] : [];
   const trades = new Set();
   let analysed = 0;
+  const skipped = [];
   for (const offer of offers) {
-    if (!offer.documentId || !offer.tradeId) continue;
+    if (!offer.documentId || !offer.tradeId) { skipped.push(`${offer.$id}: no document or trade`); continue; }
     trades.add(offer.tradeId);
-    if (await analyseOffer({ sdk, ask }, offer, at)) analysed++;
+    const done = await analyseOffer({ sdk, ask }, offer, at);
+    if (done === true) analysed++;
+    else skipped.push(`${offer.$id}: ${done}`);
   }
   let compared = 0;
   for (const tradeId of trades) if (await compareTrade({ sdk, ask }, offers[0].projectId, tradeId, at)) compared++;
-  return { outcome: 'done', analysed, compared };
+  return { outcome: 'done', analysed, compared, ...(skipped.length ? { skipped } : {}) };
 }
 
 async function tradeRow(sdk, projectId, tradeId) {
@@ -131,11 +134,12 @@ async function tradeRow(sdk, projectId, tradeId) {
 /** Reads the offer's PDF once per file (`fileSha256`); a failed read is stored too and not retried for that file. */
 async function analyseOffer({ sdk, ask }, offer, at) {
   const document = await sdk.getRow('documents', offer.documentId);
-  if (!document?.fileId || document.deleted) return false;
+  if (!document || document.deleted) return 'no document row';
+  if (!document.fileId) return 'document has no file';
   const known = json(offer.analysis);
-  if (known && known.fileSha256 === document.fileSha256) return false;
+  if (known && known.fileSha256 === document.fileSha256) return 'already read';
   const pdf = await sdk.download(document.fileId);
-  if (!pdf) return false; // not uploaded yet: the update of the document row brings it back
+  if (!pdf) return 'file not uploaded yet'; // the update of the document row brings it back
   const trade = (await tradeRow(sdk, offer.projectId, offer.tradeId))?.name ?? offer.tradeId;
   let result;
   try {
