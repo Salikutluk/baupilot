@@ -80,10 +80,12 @@ public struct ComparisonTable: View {
             VStack(spacing: 0) {
                 Rectangle().fill(Tokens.border.core.color).frame(height: 1)
                 HStack(spacing: 10) {
-                    Text(row.label)
-                        .interText(13, .regular)
-                        .foregroundStyle(Tokens.muted.color)
-                        .frame(width: widths.label, alignment: .leading)
+                    // Short texts keep the one-line geometry; longer ones (the AI rows) wrap instead of truncating.
+                    ViewThatFits(in: .horizontal) {
+                        label(.single)
+                        label(.block)
+                    }
+                    .frame(width: widths.label, alignment: .leading)
                     value(row.a)
                     value(row.b)
                 }
@@ -94,14 +96,29 @@ public struct ComparisonTable: View {
             .accessibilityElement(children: .combine)
         }
 
+        private func label(_ lines: TextLines) -> some View {
+            Text(row.label)
+                .interText(13, .regular, lines: lines)
+                .foregroundStyle(Tokens.muted.color)
+                .fixedSize(horizontal: lines == .single, vertical: false)
+        }
+
         private func value(_ text: String) -> some View {
+            ViewThatFits(in: .horizontal) {
+                value(text, .single)
+                value(text, .block)
+            }
+            .frame(width: widths.value, alignment: .leading)
+        }
+
+        private func value(_ text: String, _ lines: TextLines) -> some View {
             Text(text)
-                .interText(14, row.strong ? .bold : .medium)
+                .interText(14, row.strong ? .bold : .medium, lines: lines)
+                .fixedSize(horizontal: lines == .single, vertical: false)
                 .foregroundStyle(Tokens.text.color)
                 // A 17 pt line box centred in 40 sits at 11.5; Chrome paints it at 12. 1 pt of padding makes the
                 // box 18 tall, which centres at 11 and moves the glyphs down by that half point.
                 .padding(.top, 1)
-                .frame(width: widths.value, alignment: .leading)
         }
     }
 
