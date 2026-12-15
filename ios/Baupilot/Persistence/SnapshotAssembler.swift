@@ -243,7 +243,7 @@ enum SnapshotAssembler {
                     note += " Weitere Angebote: "
                         + priced.dropFirst(2).map { "\(text($0, "firm")) \(text($0, "price"))" }.joined(separator: ", ") + "."
                 }
-                let ai = OfferAnalysis.comparison(Self.string(.object(trade.full), "offerComparison"), a.id, b.id)
+                let ai = OfferAnalysis.comparison(Self.jsonText(trade.full["offerComparison"]), a.id, b.id)
                 if let ai { note += ai.note }
                 return .object([
                     "tradeId": .string(tradeId),
@@ -465,6 +465,15 @@ enum SnapshotAssembler {
         private static func object(_ value: WireJSON?) -> [String: WireJSON]? {
             if case let .object(members)? = value { return members }
             return nil
+        }
+
+        /// A JSON column as text: the store may hold it as text or already parsed.
+        private static func jsonText(_ value: WireJSON?) -> String? {
+            switch value {
+            case let .string(text)?: text
+            case let .object(members)?: String(data: WireJSON.object(members).data(), encoding: .utf8)
+            default: nil
+            }
         }
 
         private static func string(_ value: WireJSON, _ key: String) -> String? {

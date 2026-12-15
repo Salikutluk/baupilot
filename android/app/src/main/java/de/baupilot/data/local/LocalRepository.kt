@@ -352,7 +352,9 @@ class LocalRepository(
             (if (others.isEmpty()) "" else " Weitere Angebote: $others.")
         val trade = decodeRecords(SyncTable.Trades, Trade.serializer()).firstOrNull { it.value.id == tradeId }
         val name = trade?.value?.name ?: tradeId
-        val ai = OfferAnalysis.comparison(trade?.fields?.get("offerComparison").asContent(), a.id, b.id)
+        // The store may hold the JSON column as text or already parsed.
+        val ai = trade?.fields?.get("offerComparison")?.let { if (it is JsonPrimitive) it.contentOrNull else it.toString() }
+            .let { OfferAnalysis.comparison(it, a.id, b.id) }
         return Comparison(
             tradeId = tradeId,
             offerIds = listOf(a.id, b.id),
