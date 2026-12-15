@@ -20,3 +20,9 @@ data class TradeDates(
     val showInSchedule: Boolean,
     val remind: Boolean,
 )
+
+/**
+ * docs/gewerk-erledigt.md: a trade write and the plan question it raises. [days] ≠ 0 when the trade's end moved and
+ * following open trades exist („Plan anpassen“ asks); [end] is the new end as ISO date.
+ */
+data class PlanResult(val result: de.baupilot.capture.CaptureResult, val days: Int = 0, val end: String? = null)

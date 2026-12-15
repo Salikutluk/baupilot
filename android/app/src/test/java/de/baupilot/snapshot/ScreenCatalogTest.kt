@@ -30,11 +30,11 @@ class ScreenCatalogTest {
         assertEquals(expected, ScreenCatalog.all.map { it.first })
     }
 
-    /** Every M10 catalog screen is a row 35 ff. of `design/screens.md`, in table order (16 from M10 plus „Konto erstellen“, row 51). */
+    /** Every M10 catalog screen is a row 35 ff. of `design/screens.md`, in table order (16 from M10, „Konto erstellen“ row 51, „Plan anpassen“ row 52). */
     @Test
     fun m10NamesAreScreensMdRows() {
         val rows = screensMdOrder(m10 = true)
-        assertEquals(17, rows.size)
+        assertEquals(18, rows.size)
         assertEquals(rows, ScreenCatalog.m10.map { it.first })
     }
 

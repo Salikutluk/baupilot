@@ -50,6 +50,10 @@ import de.baupilot.data.ResolvedDefects
 import de.baupilot.data.Schedule
 import de.baupilot.data.StepRecord
 import de.baupilot.data.Trade
+import de.baupilot.data.TradeWindow
+import de.baupilot.schedule.PlanShift
+import kotlin.math.max
+import kotlin.math.min
 import de.baupilot.data.BackendRepository
 import de.baupilot.inspection.DeadlineMath
 import de.baupilot.protocol.ExportedProtocol
@@ -291,13 +295,14 @@ class LocalRepository(
         decodeRecords(SyncTable.Inspections, OverviewRow.serializer())
             .filter { it.fields["signedAt"].asContent() != null }.map { it.value.tradeId }.toSet()
 
-    /** The phase is the first trade without a signed inspection, the progress the share of signed ones. */
+    /** The phase is the first trade neither signed off nor done, the progress the share of those (GE: done counts). */
     private suspend fun realPhase(project: Project): Project {
         val signed = signedTrades()
         val trades = decodeRecords(SyncTable.Trades, Trade.serializer()).map { it.value }.sortedBy { it.phase }
-        val done = trades.count { it.id in signed }
+        fun finished(trade: Trade) = trade.id in signed || trade.scheduleState == PlanShift.DONE
+        val done = trades.count(::finished)
         if (done == 0) return project
-        val current = trades.firstOrNull { it.id !in signed } ?: trades.last()
+        val current = trades.firstOrNull { !finished(it) } ?: trades.last()
         return project.copy(
             phase = Phase(trades.indexOf(current) + 1, trades.size, current.id, done * 100 / trades.size),
         )
@@ -312,9 +317,10 @@ class LocalRepository(
             val dates = tradeDates(trade.id)
             fun day(iso: String?) = iso?.split("-")?.takeIf { it.size == 3 }?.let { "${it[2]}.${it[1]}.${it[0]}" } ?: "offen"
             trade.copy(
-                scheduleState = if (trade.id in signed) "done" else trade.scheduleState,
+                scheduleState = if (trade.id in signed) PlanShift.DONE else trade.scheduleState,
                 statusLabel = when {
-                    trade.id in signed -> "Abgenommen"
+                    trade.id in signed -> PlanShift.SIGNED
+                    trade.scheduleState == PlanShift.DONE -> "Erledigt"
                     trade.statusLabel != null -> trade.statusLabel
                     own.any { states[it.id] == STATE_AWARDED } -> DocumentDetails.AWARDED
                     byPrice(own).size >= 2 -> "Angebote vergleichen"
@@ -571,28 +577,130 @@ class LocalRepository(
         )
     }
 
-    /** M10 N9 „Termine bearbeiten → Sichern“: ISO dates (or null to clear) and the two switches on the trade, queued. */
-    suspend fun saveTradeDates(tradeId: String, dates: TradeDates): CaptureResult = refusable {
-        val projectId = activeProjectId()
-        val saved = transaction {
-            requireProject(projectId)
-            val row = tradeRow(projectId, tradeId) ?: return@transaction false
-            val changes = linkedMapOf<String, JsonElement>(
-                "startDate" to (dates.start?.let(::JsonPrimitive) ?: JsonNull),
-                "endDate" to (dates.end?.let(::JsonPrimitive) ?: JsonNull),
-                "acceptanceDate" to (dates.acceptance?.let(::JsonPrimitive) ?: JsonNull),
-                "showInSchedule" to JsonPrimitive(dates.showInSchedule),
-                "remind" to JsonPrimitive(dates.remind),
-            )
-            put(SyncTable.Trades, row.id, projectId, changes)
-            enqueueUpsert(SyncTable.Trades, row.id, projectId)
-            bumpDataVersion()
-            true
+    /**
+     * M10 N9 „Termine bearbeiten → Sichern“: ISO dates (or null to clear) and the two switches on the trade, queued.
+     * Beginn/Ende also move the `window` (GE-D5); a changed end with following open trades asks „Plan anpassen“.
+     */
+    suspend fun saveTradeDates(tradeId: String, dates: TradeDates): PlanResult = planWrite(tradeId) { f, start, _ ->
+        val changes = linkedMapOf<String, JsonElement>(
+            "startDate" to (dates.start?.let(::JsonPrimitive) ?: JsonNull),
+            "endDate" to (dates.end?.let(::JsonPrimitive) ?: JsonNull),
+            "acceptanceDate" to (dates.acceptance?.let(::JsonPrimitive) ?: JsonNull),
+            "showInSchedule" to JsonPrimitive(dates.showInSchedule),
+            "remind" to JsonPrimitive(dates.remind),
+        )
+        val window = window(f)
+        if (start != null && window != null) {
+            val a = dates.start?.let(PlanShift::parse)?.let { max(0.0, PlanShift.month(start, it)) } ?: window.startMonth
+            val b = dates.end?.let(PlanShift::parse)?.let { max(0.0, PlanShift.month(start, it)) } ?: window.endMonth
+            changes["window"] = windowJson(TradeWindow(min(a, b), b))
         }
-        if (!saved) return@refusable CaptureResult.Refused(CaptureRefusal.UnknownProject)
+        changes
+    }
+
+    /**
+     * docs/gewerk-erledigt.md „Als erledigt markieren“ (real projects only): done today, the window ends today, a
+     * future Beginn becomes today. An end that moved with following open trades asks „Plan anpassen“.
+     */
+    suspend fun markTradeDone(tradeId: String): PlanResult {
+        if (isDemoProject()) return PlanResult(CaptureResult.Refused(CaptureRefusal.UnknownProject))
+        return planWrite(tradeId) { f, start, today ->
+            val iso = JsonPrimitive(today.toString())
+            val changes = linkedMapOf<String, JsonElement>("scheduleState" to JsonPrimitive(PlanShift.DONE), "endDate" to iso)
+            val begun = f["startDate"].asContent()?.let(PlanShift::parse)
+            if (begun != null && begun > today) changes["startDate"] = iso
+            val window = window(f)
+            if (start != null && window != null) {
+                val b = max(0.0, PlanShift.month(start, today))
+                changes["window"] = windowJson(TradeWindow(min(window.startMonth, b), b))
+            }
+            changes
+        }
+    }
+
+    /** „Wieder öffnen“: planned again (running when it has begun); the dates stay. */
+    suspend fun reopenTrade(tradeId: String): CaptureResult = planWrite(tradeId) { f, start, today ->
+        val begun = f["startDate"].asContent()?.let(PlanShift::parse)
+            ?: window(f)?.let { w -> start?.let { PlanShift.date(it, w.startMonth) } }
+        mapOf("scheduleState" to JsonPrimitive(if (begun != null && begun <= today) "running" else "planned"))
+    }.result
+
+    /** „Vorziehen“/„Verschieben“: every following open trade by [days], its window and its set dates. */
+    suspend fun shiftFollowingTrades(tradeId: String, days: Int): CaptureResult = refusable {
+        val projectId = activeProjectId()
+        val start = de.baupilot.app.RealProject.month(project().constructionStart)
+        val followers = PlanShift.followers(trades(), tradeId).map { it.id }.toSet()
+        if (followers.isEmpty()) return@refusable CaptureResult.Refused(CaptureRefusal.UnknownProject)
+        transaction {
+            requireProject(projectId)
+            for (row in db.records().list(SyncTable.Trades.id, projectId)) {
+                val f = Converters.stringToFields(row.fields)
+                if (row.deleted || f["id"].asContent() !in followers) continue
+                val changes = linkedMapOf<String, JsonElement>()
+                for (key in listOf("startDate", "endDate", "acceptanceDate")) {
+                    f[key].asContent()?.let(PlanShift::parse)?.let { changes[key] = JsonPrimitive(it.plusDays(days.toLong()).toString()) }
+                }
+                val window = window(f)
+                if (start != null && window != null) changes["window"] = windowJson(PlanShift.shift(start, window, days.toLong()))
+                if (changes.isEmpty()) continue
+                put(SyncTable.Trades, row.id, projectId, changes)
+                enqueueUpsert(SyncTable.Trades, row.id, projectId)
+            }
+            bumpDataVersion()
+        }
         onOutboxChanged()
         CaptureResult.Ok(tradeId)
     }
+
+    /**
+     * Writes [change] (from the trade's fields, the Baubeginn month and today) to the trade and reports how far its
+     * effective end moved when following open trades exist.
+     */
+    private suspend fun planWrite(
+        tradeId: String,
+        change: (fields: JsonObject, start: Int?, today: LocalDate) -> Map<String, JsonElement>,
+    ): PlanResult {
+        var days = 0
+        var end: String? = null
+        val result = refusable {
+            val projectId = activeProjectId()
+            val start = de.baupilot.app.RealProject.month(project().constructionStart)
+            val today = now()
+            val saved = transaction {
+                requireProject(projectId)
+                val row = tradeRow(projectId, tradeId) ?: return@transaction null
+                val before = Converters.stringToFields(row.fields)
+                val changes = change(before, start, today)
+                put(SyncTable.Trades, row.id, projectId, changes)
+                enqueueUpsert(SyncTable.Trades, row.id, projectId)
+                bumpDataVersion()
+                before to JsonObject(before + changes)
+            } ?: return@refusable CaptureResult.Refused(CaptureRefusal.UnknownProject)
+            onOutboxChanged()
+            val old = effectiveEnd(saved.first, start)
+            val new = effectiveEnd(saved.second, start)
+            if (old != null && new != null && PlanShift.followers(trades(), tradeId).isNotEmpty()) {
+                days = PlanShift.days(old, new).toInt()
+                end = new.toString()
+            }
+            CaptureResult.Ok(tradeId)
+        }
+        return PlanResult(result, if (result is CaptureResult.Ok) days else 0, end)
+    }
+
+    private fun window(f: JsonObject): TradeWindow? = try {
+        f["window"]?.let { FixtureJson.decodeFromJsonElement(TradeWindow.serializer(), it) }
+    } catch (e: SerializationException) {
+        null
+    } catch (e: IllegalArgumentException) {
+        null
+    }
+
+    private fun windowJson(window: TradeWindow): JsonElement = FixtureJson.encodeToJsonElement(TradeWindow.serializer(), window)
+
+    /** `endDate`, else the window's end (with a readable Baubeginn). */
+    private fun effectiveEnd(f: JsonObject, start: Int?): LocalDate? =
+        f["endDate"].asContent()?.let(PlanShift::parse) ?: start?.let { s -> window(f)?.let { PlanShift.date(s, it.endMonth) } }
 
     /** M10 N5 (S1-D9): the project's own templates, oldest first. */
     suspend fun templates(): List<de.baupilot.data.TemplateRecord> =

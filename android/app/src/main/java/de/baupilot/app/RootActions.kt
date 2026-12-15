@@ -220,6 +220,9 @@ object RootToasts {
     fun tradeDeleteMessage(name: String) = "„$name“ wird mit Terminen und Status aus diesem Bauvorhaben entfernt."
     const val TRADE_DELETE_CONFIRM = "Löschen"
     const val TRADE_DELETE_FORBIDDEN = "Gewerke löschen können Bauherr und Bauleitung."
+    const val TRADE_EDIT_FORBIDDEN = "Gewerke ändern können Bauherr und Bauleitung."
+    const val TRADE_DONE = "Als erledigt markiert"
+    const val PLAN_SHIFTED = "Plan angepasst"
     const val TRADE_DELETE_PHASE = "Das Gewerk der aktuellen Bauphase kann nicht gelöscht werden."
     const val FIRM_SAVED = "Firma gesichert."
     const val CREATE_FAILED = "Das Bauvorhaben konnte nicht angelegt werden. Das Anlegen braucht Internet."
@@ -677,23 +680,79 @@ class RootActions(
     }
 
     /** M10 N9: „dd.MM.yyyy“ fields (empty clears) to ISO dates on the trade (S1-D7). */
-    override fun saveTradeDates(tradeId: String, dates: List<String>, schedule: Boolean, remind: Boolean, onDone: () -> Unit) {
+    override fun saveTradeDates(tradeId: String, dates: List<String>, schedule: Boolean, remind: Boolean, onDone: (AppRoute.TradeReplan?) -> Unit) {
         val iso = dates.map { text -> if (text.isBlank()) "" else isoDate(text.trim()) }
         if (iso.any { it == null }) {
             environment.toast(RootToasts.DATES_INVALID)
             return
         }
         val (start, end, acceptance) = iso.map { it?.ifEmpty { null } }
-        val work = writeAsync {
-            services.repository.saveTradeDates(tradeId, de.baupilot.data.local.TradeDates(start, end, acceptance, schedule, remind))
+        val work = services.appScope.async {
+            val plan = services.repository.saveTradeDates(tradeId, de.baupilot.data.local.TradeDates(start, end, acceptance, schedule, remind))
+            store { plan.result }
+            plan
         }
         startOnMain {
-            if (work.await() is CaptureResult.Ok) {
+            val plan = work.await()
+            if (plan.result is CaptureResult.Ok) {
                 environment.toast(RootToasts.DATES_SAVED)
+                onDone(plan.replan(tradeId))
+            }
+        }
+    }
+
+    /** docs/gewerk-erledigt.md: lead roles only, like „Gewerk löschen“; the demo project stays as it is. */
+    override fun markTradeDone(tradeId: String, onDone: (AppRoute.TradeReplan?) -> Unit) {
+        if (!mayPlan()) return
+        val work = services.appScope.async {
+            val plan = try {
+                if (services.repository.isDemoProject()) return@async null
+                services.repository.markTradeDone(tradeId)
+            } catch (e: RepositoryException) {
+                Log.w(TAG, "Trade could not be marked done", e)
+                de.baupilot.data.local.PlanResult(CaptureResult.Refused(de.baupilot.capture.CaptureRefusal.StorageFailed))
+            }
+            store { plan.result }
+            plan
+        }
+        startOnMain {
+            val plan = work.await() ?: return@startOnMain
+            if (plan.result !is CaptureResult.Ok) return@startOnMain
+            val replan = plan.replan(tradeId)
+            if (replan == null) environment.toast(RootToasts.TRADE_DONE)
+            onDone(replan)
+        }
+    }
+
+    override fun reopenTrade(tradeId: String, onDone: () -> Unit) {
+        if (!mayPlan()) return
+        val work = writeAsync { services.repository.reopenTrade(tradeId) }
+        startOnMain { if (work.await() is CaptureResult.Ok) onDone() }
+    }
+
+    override fun shiftFollowing(tradeId: String, days: Int, onDone: () -> Unit) {
+        if (!mayPlan()) return
+        val work = writeAsync { services.repository.shiftFollowingTrades(tradeId, days) }
+        startOnMain {
+            if (work.await() is CaptureResult.Ok) {
+                environment.toast(RootToasts.PLAN_SHIFTED)
                 onDone()
             }
         }
     }
+
+    /** Only bauherr and architekt write trades; an unknown role (no backend) goes ahead and the server decides. */
+    private fun mayPlan(): Boolean {
+        val role = services.auth.cachedRole
+        if (role != null && role !in LEAD_ROLES) {
+            environment.toast(RootToasts.TRADE_EDIT_FORBIDDEN)
+            return false
+        }
+        return true
+    }
+
+    private fun de.baupilot.data.local.PlanResult.replan(tradeId: String): AppRoute.TradeReplan? =
+        end?.takeIf { days != 0 }?.let { AppRoute.TradeReplan(tradeId, days, it) }
 
     override fun addFirmWith(name: String, email: String, phone: String, contact: String, trade: String, onDone: () -> Unit) {
         if (name.isBlank()) {

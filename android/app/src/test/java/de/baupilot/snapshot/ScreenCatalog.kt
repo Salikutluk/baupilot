@@ -84,6 +84,9 @@ object ScreenCatalog {
         "FirmaHinzufuegen" to AppNavigationState().logIn().open(AppRoute.Trade("screed")).open(AppRoute.TradeFirm("screed")),
         "Leerzustand" to AppNavigationState().logIn().open(AppRoute.NoProject),
         "Registrieren" to AppNavigationState(registering = true),
+        // docs/gewerk-erledigt.md: Estrich done on 15.12.2026, 4 weeks early (AndPlanAnpassen.dc.html).
+        "PlanAnpassen" to AppNavigationState().logIn().open(AppRoute.Trade("screed"))
+            .open(AppRoute.TradeReplan("screed", -28, "2026-12-15")),
     )
 
     fun state(name: String): AppNavigationState =

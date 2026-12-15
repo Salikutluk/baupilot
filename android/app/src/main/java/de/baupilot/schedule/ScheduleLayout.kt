@@ -6,7 +6,8 @@ import kotlin.math.abs
 import kotlin.math.floor
 import kotlin.math.max
 
-enum class ScheduleState { Done, Running, Planned }
+/** Overdue: the end has passed and the trade is not done (docs/gewerk-erledigt.md GE-D4). */
+enum class ScheduleState { Done, Running, Planned, Overdue }
 
 /** One chart row. `barX`/`barWidth`/`diamondCenterX` are unsnapped; the chart draws only `draw*` for boxes (D22). */
 data class ScheduleRowLayout(
@@ -54,12 +55,14 @@ data class ScheduleLayout(
 
             val rows = trades.map { trade ->
                 val a = trade.window.startMonth
-                val b = trade.window.endMonth
                 val state = when {
-                    b <= today -> ScheduleState.Done
+                    trade.scheduleState == PlanShift.DONE -> ScheduleState.Done
+                    trade.window.endMonth <= today -> ScheduleState.Overdue
                     a <= today -> ScheduleState.Running
                     else -> ScheduleState.Planned
                 }
+                // An overdue bar runs on to today.
+                val b = if (state == ScheduleState.Overdue) max(today, a) else trade.window.endMonth
                 val askAt = a - 2.0
                 val diamond = state == ScheduleState.Planned && today - 0.5 <= askAt && askAt < today + 2.0
                 ScheduleRowLayout(

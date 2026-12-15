@@ -29,13 +29,13 @@ class ScheduleLayoutTest {
 
     private fun row(id: String) = layout.rows.first { it.tradeId == id }
 
-    private fun synthetic(startMonth: Double, endMonth: Double, today: Double): ScheduleRowLayout {
+    private fun synthetic(startMonth: Double, endMonth: Double, today: Double, state: String = "planned"): ScheduleRowLayout {
         val trade = Trade(
             id = "t",
             name = "T",
             phase = 1,
             window = TradeWindow(startMonth, endMonth),
-            scheduleState = "planned",
+            scheduleState = state,
             askNow = false,
         )
         val sched = Schedule("x", 19, today, listOf(AxisTick(0, "a")), emptyList())
@@ -88,6 +88,17 @@ class ScheduleLayoutTest {
         val running = synthetic(9.0, 11.0, 10.0)
         assertEquals(ScheduleState.Running, running.state)
         assertNull(running.diamondCenterX)
+    }
+
+    /** docs/gewerk-erledigt.md GE-D4: done only from scheduleState; a passed end that is not done is overdue up to today. */
+    @Test
+    fun doneAndOverdue() {
+        assertEquals(ScheduleState.Done, synthetic(12.0, 13.0, 10.0, "done").state)
+        val overdue = synthetic(5.0, 8.0, 10.0)
+        assertEquals(ScheduleState.Overdue, overdue.state)
+        assertEquals(synthetic(5.0, 10.0, 9.0).barWidth, overdue.barWidth, delta)
+        assertNull(overdue.diamondCenterX)
+        assertEquals(ScheduleState.Overdue, synthetic(5.0, 10.0, 10.0, "running").state)
     }
 
     @Test
