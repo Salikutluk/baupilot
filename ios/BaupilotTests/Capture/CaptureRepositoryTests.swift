@@ -825,7 +825,7 @@ final class CaptureRepositoryTests: XCTestCase {
         XCTAssertEqual(unread, ["notif-defect-overdue"])
     }
 
-    func testAwardDeclinesTheOthersSetsTheTradeAndQueuesTheAwardMail() async throws {
+    func testAwardLeavesTheOthersOpenSetsTheTradeAndQueuesTheAwardMail() async throws {
         let h = try await harness()
         try await h.repo.awardOffer(projectId: projectId, offerId: "offer-wagner", userId: "u1")
         let wagner = try await record(h, .offers, "offer-wagner")
@@ -833,12 +833,18 @@ final class CaptureRepositoryTests: XCTestCase {
         let hahn = try await record(h, .offers, "offer-hahn")
         let lorenz = try await record(h, .offers, "offer-lorenz")
         let trade = try await record(h, .trades, "screed")
-        XCTAssertEqual(hahn.fields["state"], .string("declined"))
-        XCTAssertEqual(lorenz.fields["state"], .string("declined"))
+        XCTAssertNil(hahn.fields["state"])
+        XCTAssertNil(lorenz.fields["state"])
         XCTAssertEqual(trade.fields["statusLabel"], .string("Beauftragt"))
         let mails = try await h.store.records(projectId: projectId, table: .outgoing)
         XCTAssertEqual(mails.map { $0.fields["kind"] }, [.string("award")])
         XCTAssertEqual(mails.first?.fields["firmId"], .string("firm-wagner"))
+        // A later award of another offer reopens the earlier one.
+        try await h.repo.awardOffer(projectId: projectId, offerId: "offer-hahn", userId: "u1")
+        let reopened = try await record(h, .offers, "offer-wagner")
+        let awarded = try await record(h, .offers, "offer-hahn")
+        XCTAssertEqual(reopened.fields["state"], .string("open"))
+        XCTAssertEqual(awarded.fields["state"], .string("awarded"))
     }
 
     func testUpdateDocumentSetsTradeAndKindAndRefusesUnknownKinds() async throws {

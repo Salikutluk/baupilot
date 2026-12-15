@@ -19,17 +19,33 @@ public struct ComparisonTable: View {
 
     public struct Row {
         public let label: String
-        public let a: String
-        public let b: String
+        /// One value per column.
+        public let values: [String]
         public let strong: Bool
         public let highlighted: Bool
 
         public init(label: String, a: String, b: String, strong: Bool, highlighted: Bool) {
+            self.init(label: label, values: [a, b], strong: strong, highlighted: highlighted)
+        }
+
+        public init(label: String, values: [String], strong: Bool, highlighted: Bool) {
             self.label = label
-            self.a = a
-            self.b = b
+            self.values = values
             self.strong = strong
             self.highlighted = highlighted
+        }
+    }
+
+    /// The „Auswahl“ row of a real project: one radio per column, nothing picked until the owner taps one.
+    public struct Selection {
+        public let label: String
+        public let selected: Int?
+        public let onSelect: (Int) -> Void
+
+        public init(label: String, selected: Int?, onSelect: @escaping (Int) -> Void) {
+            self.label = label
+            self.selected = selected
+            self.onSelect = onSelect
         }
     }
 
@@ -86,8 +102,7 @@ public struct ComparisonTable: View {
                         label(.block)
                     }
                     .frame(width: widths.label, alignment: .leading)
-                    value(row.a)
-                    value(row.b)
+                    ForEach(Array(row.values.enumerated()), id: \.offset) { _, text in value(text) }
                 }
                 .padding(.horizontal, 14)
                 .frame(minHeight: minHeight)
@@ -128,11 +143,13 @@ public struct ComparisonTable: View {
     private let rowMinHeight: CGFloat
     private let highlight: ColorToken
     private let accessibilityLabel: String
+    private let selection: Selection?
 
     public init(
         columns: [Column], rows: [Row], widths: ComparisonLayout.Widths, rowMinHeight: CGFloat = 40,
-        highlight: ColorToken = Tokens.diff, accessibilityLabel: String
+        highlight: ColorToken = Tokens.diff, accessibilityLabel: String, selection: Selection? = nil
     ) {
+        self.selection = selection
         self.columns = columns
         self.rows = rows
         self.widths = widths
@@ -143,6 +160,22 @@ public struct ComparisonTable: View {
 
     public var body: some View {
         let shape = RoundedRectangle(cornerRadius: 16)
+        // More than two offers: the table scrolls sideways at the same column widths.
+        Group {
+            if columns.count > 2 {
+                ScrollView(.horizontal, showsIndicators: false) { table }
+            } else {
+                table
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Tokens.surface.color, in: shape)
+        .clipShape(shape)
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(accessibilityLabel)
+    }
+
+    private var table: some View {
         VStack(spacing: 0) {
             HStack(alignment: .bottom, spacing: 10) {
                 Color.clear.frame(width: widths.label, height: 0)
@@ -154,11 +187,53 @@ public struct ComparisonTable: View {
             ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
                 RowView(row: row, widths: widths, minHeight: rowMinHeight, highlight: highlight)
             }
+            if let selection {
+                VStack(spacing: 0) {
+                    Rectangle().fill(Tokens.border.core.color).frame(height: 1)
+                    HStack(spacing: 10) {
+                        Text(selection.label)
+                            .interText(13, .regular)
+                            .foregroundStyle(Tokens.muted.color)
+                            .frame(width: widths.label, alignment: .leading)
+                        ForEach(Array(columns.enumerated()), id: \.offset) { index, column in
+                            SelectionCell(
+                                picked: selection.selected == index, name: column.name, width: widths.value
+                            ) { selection.onSelect(index) }
+                        }
+                    }
+                    .padding(.horizontal, 14)
+                }
+            }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Tokens.surface.color, in: shape)
-        .clipShape(shape)
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel(accessibilityLabel)
+    }
+
+    /// A radio with its word, 44 pt tall.
+    struct SelectionCell: View {
+        let picked: Bool
+        let name: String
+        let width: CGFloat
+        let action: () -> Void
+
+        var body: some View {
+            Button(action: action) {
+                HStack(spacing: 8) {
+                    ZStack {
+                        Circle().strokeBorder(picked ? Tokens.accent.color : Tokens.muted.color, lineWidth: 2)
+                        if picked { Circle().fill(Tokens.accent.color).padding(5) }
+                    }
+                    .frame(width: 22, height: 22)
+                    Text(picked ? "Gewählt" : "Wählen")
+                        .interText(14, picked ? .bold : .medium)
+                        .foregroundStyle(picked ? Tokens.accent.color : Tokens.text.color)
+                }
+                .frame(width: width, alignment: .leading)
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(name)
+            .accessibilityAddTraits(picked ? .isSelected : [])
+            .accessibilityIdentifier("compare.select.\(name)")
+        }
     }
 }
