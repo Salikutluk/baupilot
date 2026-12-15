@@ -10,7 +10,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.border
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -44,7 +50,12 @@ data class ComparisonRow(
     val b: String,
     val strong: Boolean,
     val highlighted: Boolean,
+    /** One value per column. */
+    val values: List<String> = listOf(a, b),
 )
+
+/** The „Auswahl“ row of a real project: one radio per column, nothing picked until the owner taps one. */
+data class ComparisonSelection(val label: String, val selected: Int?, val onSelect: (Int) -> Unit)
 
 /**
  * Comparison table (AndVergleich:22): `surfaceContainer`, radius 16, clipped. The header (padding 12 16 10, gap 10,
@@ -62,16 +73,20 @@ fun ComparisonTable(
     modifier: Modifier = Modifier,
     rowMinHeight: Dp = 44.dp,
     highlight: ColorToken = Tokens.diff,
+    selection: ComparisonSelection? = null,
 ) {
+    // More than two offers: the table scrolls sideways at the same column widths.
+    val scroll = if (columns.size > 2) Modifier.horizontalScroll(rememberScrollState()) else Modifier.fillMaxWidth()
     Column(
         modifier = modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(Tokens.Radius.card))
             .background(Tokens.surfaceContainer.color())
-            .semantics { this.contentDescription = contentDescription },
+            .semantics { this.contentDescription = contentDescription }
+            .then(scroll),
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 10.dp),
+            modifier = Modifier.padding(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 10.dp),
             verticalAlignment = Alignment.Bottom,
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
@@ -79,8 +94,49 @@ fun ComparisonTable(
             columns.forEach { HeaderCell(it, Modifier.width(widths.value.dp)) }
         }
         rows.forEach { TableRow(it, widths, rowMinHeight, highlight) }
+        if (selection != null) SelectionRow(selection, columns, widths)
     }
 }
+
+@Composable
+private fun SelectionRow(selection: ComparisonSelection, columns: List<ComparisonColumn>, widths: ComparisonWidths) {
+    Column {
+        Box(Modifier.width(rowWidth(columns.size, widths)).height(1.dp).background(Tokens.divider.color()))
+        Row(
+            modifier = Modifier.padding(horizontal = 16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            BaupilotText(text = selection.label, size = 13.sp, color = Tokens.muted, modifier = Modifier.width(widths.label.dp))
+            columns.forEachIndexed { index, column ->
+                val picked = selection.selected == index
+                Row(
+                    modifier = Modifier
+                        .width(widths.value.dp)
+                        .heightIn(min = 48.dp)
+                        .selectable(selected = picked, role = Role.RadioButton) { selection.onSelect(index) }
+                        .semantics { this.contentDescription = column.name }
+                        .testTag("compare.select.${column.name}"),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    val ring = if (picked) Tokens.primary else Tokens.muted
+                    Box(Modifier.size(22.dp).border(2.dp, ring.color(), CircleShape), contentAlignment = Alignment.Center) {
+                        if (picked) Box(Modifier.size(12.dp).clip(CircleShape).background(Tokens.primary.color()))
+                    }
+                    BaupilotText(
+                        text = if (picked) "Gewählt" else "Wählen", size = 14.sp, weight = if (picked) 500 else 400,
+                        color = if (picked) Tokens.primary else Tokens.text,
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** The width of one table line: padding, label and value columns with their gaps. */
+private fun rowWidth(columns: Int, widths: ComparisonWidths) =
+    (32f + widths.label + columns * (widths.value + 10f)).dp
 
 @Composable
 private fun HeaderCell(column: ComparisonColumn, modifier: Modifier) {
@@ -102,10 +158,10 @@ private fun HeaderCell(column: ComparisonColumn, modifier: Modifier) {
 private fun TableRow(row: ComparisonRow, widths: ComparisonWidths, minHeight: Dp, highlight: ColorToken) {
     val weight = if (row.strong) 500 else 400
     val fill = if (row.highlighted) Modifier.background(highlight.color()) else Modifier
-    Column(Modifier.fillMaxWidth()) {
-        Box(Modifier.fillMaxWidth().height(1.dp).background(Tokens.divider.color()))
+    Column {
+        Box(Modifier.width(rowWidth(row.values.size, widths)).height(1.dp).background(Tokens.divider.color()))
         Row(
-            modifier = Modifier.fillMaxWidth().then(fill).heightIn(min = minHeight).padding(horizontal = 16.dp),
+            modifier = Modifier.width(rowWidth(row.values.size, widths)).then(fill).heightIn(min = minHeight).padding(horizontal = 16.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
@@ -113,14 +169,12 @@ private fun TableRow(row: ComparisonRow, widths: ComparisonWidths, minHeight: Dp
                 text = row.label, size = 13.sp, color = Tokens.muted,
                 modifier = Modifier.width(widths.label.dp).then(wholeDpCentered()),
             )
-            BaupilotText(
-                text = row.a, size = 14.sp, weight = weight, color = Tokens.text,
-                modifier = Modifier.width(widths.value.dp).then(wholeDpCentered()),
-            )
-            BaupilotText(
-                text = row.b, size = 14.sp, weight = weight, color = Tokens.text,
-                modifier = Modifier.width(widths.value.dp).then(wholeDpCentered()),
-            )
+            row.values.forEach { value ->
+                BaupilotText(
+                    text = value, size = 14.sp, weight = weight, color = Tokens.text,
+                    modifier = Modifier.width(widths.value.dp).then(wholeDpCentered()),
+                )
+            }
         }
     }
 }

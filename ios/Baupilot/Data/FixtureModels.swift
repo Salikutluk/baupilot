@@ -121,6 +121,8 @@ struct Comparison: Decodable, Sendable {
         let label: String
         let a: String
         let b: String
+        /// One value per column when a real project compares more than two offers.
+        var values: [String]?
         let strong: Bool
     }
 

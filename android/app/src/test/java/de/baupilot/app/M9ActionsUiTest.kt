@@ -23,6 +23,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -169,7 +170,7 @@ class M9ActionsUiTest {
     }
 
     @Test
-    fun w7AwardAsksFirstThenAwardsDeclinesAndQueuesTheAwardMail() {
+    fun w7AwardAsksFirstThenAwardsLeavesTheOthersOpenAndQueuesTheAwardMail() {
         openCompare()
         tap("ph.Vergleich.award")
         val dialog = ShadowAlertDialog.getLatestAlertDialog()
@@ -177,8 +178,8 @@ class M9ActionsUiTest {
         assertEquals(emptyList<JsonObject>(), outgoing())
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).performClick()
         await { field(SyncTable.Offers, "offer-wagner", "state") == "awarded" }
-        assertEquals("declined", field(SyncTable.Offers, "offer-hahn", "state"))
-        assertEquals("declined", field(SyncTable.Offers, "offer-lorenz", "state"))
+        assertNull(field(SyncTable.Offers, "offer-hahn", "state"))
+        assertNull(field(SyncTable.Offers, "offer-lorenz", "state"))
         assertEquals("Beauftragt", field(SyncTable.Trades, "screed", "statusLabel"))
         val mail = outgoing().single()
         assertEquals("award" to "firm-wagner", (mail["kind"] as JsonPrimitive).content to (mail["firmId"] as JsonPrimitive).content)

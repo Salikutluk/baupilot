@@ -237,12 +237,17 @@ final class ProjectsTests: XCTestCase {
         XCTAssertEqual(trade.compareTarget, .compare(tradeId: "screed"))
         XCTAssertTrue(trade.offers.allSatisfy { $0.target != nil })
         let compare = try XCTUnwrap(data.comparisons["screed"])
-        XCTAssertEqual(compare.columns.map(\.name), ["Wagner", "Mittel GmbH"])
-        XCTAssertEqual(compare.note, "Wagner ist 0,50 € günstiger als Mittel GmbH. Weitere Angebote: Teuer GmbH 12.500 €.")
-        XCTAssertEqual(compare.awardLabel, "Wagner beauftragen")
+        XCTAssertEqual(compare.columns.map(\.name), ["Wagner", "Mittel GmbH", "Teuer GmbH"])
+        XCTAssertEqual(compare.rows.first?.values, ["9.800 €", "9.800,50 €", "12.500 €"])
+        XCTAssertEqual(compare.rows[1].values, ["–", "+ 0,50 €", "+ 2.700 €"])
+        XCTAssertEqual(compare.note, "Wagner ist 0,50 € günstiger als Mittel GmbH.")
+        // Nothing is preselected: the owner picks the offer.
+        XCTAssertTrue(compare.selectable)
+        XCTAssertNil(compare.awardOfferId)
+        XCTAssertEqual(compare.awardLabel, "Angebot auswählen")
         XCTAssertNil(compare.pending)
 
-        try await capture.awardOffer(projectId: "pnew", offerId: try XCTUnwrap(compare.awardOfferId), userId: "user")
+        try await capture.awardOffer(projectId: "pnew", offerId: compare.columns[0].offerId, userId: "user")
         let mails = try await store.records(projectId: "pnew", table: .outgoing)
         XCTAssertEqual(mails.count, 1)
         // Two offers leave the trade: one is no comparison.
