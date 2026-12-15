@@ -132,7 +132,7 @@ private fun ChartRow(row: ScheduleRowLayout, index: Int) {
             BaupilotText(
                 text = row.name,
                 size = 13.sp,
-                weight = if (row.state == ScheduleState.Running) 700 else 400,
+                weight = if (row.state == ScheduleState.Running || row.state == ScheduleState.Overdue) 700 else 400,
                 color = Tokens.text,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -143,6 +143,7 @@ private fun ChartRow(row: ScheduleRowLayout, index: Int) {
             ScheduleState.Done -> Tokens.done
             ScheduleState.Running -> Tokens.primary
             ScheduleState.Planned -> Tokens.plan
+            ScheduleState.Overdue -> Tokens.warnFg
         }
         Box(
             Modifier

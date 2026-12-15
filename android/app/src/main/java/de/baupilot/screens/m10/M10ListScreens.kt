@@ -29,6 +29,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.paneTitle
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import de.baupilot.app.AppRoute
@@ -50,6 +52,8 @@ import de.baupilot.designsystem.components.SectionHeaderStyle
 import de.baupilot.designsystem.components.StatusChip
 import de.baupilot.designsystem.components.StatusChipColors
 import de.baupilot.designsystem.components.StatusChipSize
+import de.baupilot.designsystem.components.TextButton
+import de.baupilot.designsystem.components.TextButtonSize
 import de.baupilot.designsystem.components.Trailing
 import de.baupilot.screens.profile.M10_SUB_LINE_HEIGHT
 import de.baupilot.screens.projects.Body
@@ -231,7 +235,15 @@ fun DocumentsByTradeScreen(
 
 /** M10 N9: the overflow menu of a trade (AndGewerkMenue.dc.html), drawn over the Gewerk screen. */
 @Composable
-fun TradeMenu(onDates: () -> Unit, onFirm: () -> Unit, onDismiss: () -> Unit, onDelete: (() -> Unit)? = null) {
+fun TradeMenu(
+    onDates: () -> Unit,
+    onFirm: () -> Unit,
+    onDismiss: () -> Unit,
+    onDelete: (() -> Unit)? = null,
+    /** docs/gewerk-erledigt.md: „Als erledigt markieren“, or „Wieder öffnen“ when [done]. */
+    onDone: (() -> Unit)? = null,
+    done: Boolean = false,
+) {
     Box(Modifier.fillMaxSize().background(Tokens.scrim.color()).clickable(onClick = onDismiss).testTag("trade.menu")) {
         Column(
             Modifier.align(Alignment.TopEnd).padding(top = 88.dp, end = 12.dp).width(240.dp)
@@ -239,9 +251,34 @@ fun TradeMenu(onDates: () -> Unit, onFirm: () -> Unit, onDismiss: () -> Unit, on
                 .background(Tokens.surfaceContainer.color(), RoundedCornerShape(4.dp))
                 .padding(vertical = 8.dp),
         ) {
+            MenuItem(if (done) Copy.MENU_REOPEN else Copy.MENU_DONE, BaupilotIcon.Check, Tokens.text, "trade.menu.done", onDone)
             MenuItem(Copy.MENU_DATES, BaupilotIcon.Calendar, Tokens.text, "trade.menu.dates", onDates)
             MenuItem(Copy.MENU_FIRM, BaupilotIcon.Building, Tokens.text, "trade.menu.firm", onFirm)
             MenuItem(Copy.MENU_DELETE, BaupilotIcon.Trash, Tokens.error, "trade.menu.delete", onDelete)
+        }
+    }
+}
+
+/** docs/gewerk-erledigt.md „Plan anpassen“ (AndPlanAnpassen.dc.html): an M3 dialog over the Gewerk screen. */
+@Composable
+fun PlanDialog(title: String, body: String, keep: String, move: String, onKeep: () -> Unit, onMove: (() -> Unit)?) {
+    // An alert dialog: only its buttons close it.
+    Box(Modifier.fillMaxSize().background(Tokens.scrim.color()).testTag("trade.replan")) {
+        Column(
+            Modifier.align(Alignment.Center).padding(horizontal = 39.dp).fillMaxWidth()
+                .background(Tokens.surfaceContainerHigh.color(), RoundedCornerShape(28.dp))
+                .semantics { paneTitle = title }
+                .padding(24.dp),
+        ) {
+            BaupilotText(text = title, size = 24.sp, lineHeight = 32.sp, color = Tokens.text)
+            BaupilotText(text = body, size = 14.sp, lineHeight = 20.sp, color = Tokens.muted, modifier = Modifier.padding(top = 16.dp))
+            Row(
+                Modifier.fillMaxWidth().padding(top = 24.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+            ) {
+                TextButton(keep, Modifier.testTag("trade.replan.keep"), size = TextButtonSize.Compact40, onClick = onKeep)
+                TextButton(move, Modifier.testTag("trade.replan.move"), size = TextButtonSize.Compact40, onClick = onMove)
+            }
         }
     }
 }

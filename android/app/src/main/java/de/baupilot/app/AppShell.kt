@@ -90,6 +90,7 @@ import de.baupilot.screens.m10.TemplatesScreen
 import de.baupilot.screens.m10.TradeDatesScreen
 import de.baupilot.screens.m10.TradeFirmScreen
 import de.baupilot.screens.m10.TradeMenu
+import de.baupilot.screens.m10.PlanDialog
 import de.baupilot.screens.projects.EmptyStateScreen
 import de.baupilot.screens.projects.InviteScreen
 import de.baupilot.screens.projects.MemberRowModel
@@ -167,6 +168,7 @@ private fun providerKey(tab: AppTab, path: List<AppRoute>, view: InspectionsView
         is AppRoute.TradeMenu -> "menu:${route.tradeId}"
         is AppRoute.TradeDates -> "dates:${route.tradeId}"
         is AppRoute.TradeFirm -> "firm:${route.tradeId}"
+        is AppRoute.TradeReplan -> "replan:${route.tradeId}"
     }
     return "${tab.route}/${path.size}/$top"
 }
@@ -703,6 +705,16 @@ private fun TabContent(
                     } else {
                         null
                     },
+                    done = route.tradeId in data.doneTrades,
+                    onDone = when {
+                        !actions.live -> null
+                        route.tradeId in data.doneTrades -> {
+                            { actions.reopenTrade(route.tradeId) { latestChange(latestState.pop()) } }
+                        }
+                        else -> {
+                            { actions.markTradeDone(route.tradeId) { replan -> latestChange(latestState.pop().let { s -> replan?.let(s::open) ?: s }) } }
+                        }
+                    },
                 )
             }
             is AppRoute.TradeDates -> {
@@ -715,12 +727,32 @@ private fun TabContent(
                     title = if (actions.live && name != null) ScreenCopy.M10Lists.datesTitle(name) else ScreenCopy.M10Lists.DATES_TITLE,
                     onSave = if (actions.live && initial != null) {
                         { dates, schedule, remind ->
-                            actions.saveTradeDates(route.tradeId, dates, schedule, remind) { latestChange(latestState.pop()) }
+                            actions.saveTradeDates(route.tradeId, dates, schedule, remind) { replan ->
+                                latestChange(latestState.pop().let { s -> replan?.let(s::open) ?: s })
+                            }
                         }
                     } else {
                         null
                     },
                 )
+            }
+            is AppRoute.TradeReplan -> {
+                data.trades[route.tradeId]?.let { GewerkScreen(model = it, onBack = onBack) }
+                val end = de.baupilot.schedule.PlanShift.parse(route.end)
+                if (end != null) {
+                    val text = de.baupilot.schedule.PlanShift.dialog(
+                        data.tradeNames[route.tradeId] ?: route.tradeId, end, route.days, data.followers[route.tradeId].orEmpty(),
+                    )
+                    PlanDialog(
+                        title = text.title, body = text.body, keep = text.keep, move = text.move,
+                        onKeep = onBack,
+                        onMove = if (actions.live) {
+                            { actions.shiftFollowing(route.tradeId, route.days) { latestChange(latestState.pop()) } }
+                        } else {
+                            null
+                        },
+                    )
+                }
             }
             is AppRoute.TradeFirm -> TradeFirmScreen(
                 onClose = onBack,

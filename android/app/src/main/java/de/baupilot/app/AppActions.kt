@@ -125,8 +125,20 @@ interface AppActions {
     /** M10 N9: the stored dates of [tradeId] for „Termine bearbeiten“ („dd.MM.yyyy“ or empty, and the two switches). */
     fun loadTradeDates(tradeId: String, onReady: (dates: List<String>, switches: List<Boolean>) -> Unit) = Unit
 
-    /** M10 N9 „Termine bearbeiten → Sichern“; [onDone] closes the form. */
-    fun saveTradeDates(tradeId: String, dates: List<String>, schedule: Boolean, remind: Boolean, onDone: () -> Unit) = Unit
+    /**
+     * M10 N9 „Termine bearbeiten → Sichern“; [onDone] closes the form, with the „Plan anpassen“ route when the end moved
+     * and following open trades exist (docs/gewerk-erledigt.md).
+     */
+    fun saveTradeDates(tradeId: String, dates: List<String>, schedule: Boolean, remind: Boolean, onDone: (AppRoute.TradeReplan?) -> Unit) = Unit
+
+    /** docs/gewerk-erledigt.md „Als erledigt markieren“; [onDone] closes the menu, with „Plan anpassen“ when it asks. */
+    fun markTradeDone(tradeId: String, onDone: (AppRoute.TradeReplan?) -> Unit) = Unit
+
+    /** docs/gewerk-erledigt.md „Wieder öffnen“. */
+    fun reopenTrade(tradeId: String, onDone: () -> Unit) = Unit
+
+    /** docs/gewerk-erledigt.md „Vorziehen“/„Verschieben“: the following open trades by [days]. */
+    fun shiftFollowing(tradeId: String, days: Int, onDone: () -> Unit) = Unit
 
     /** M10 N9 „Firma hinzufügen“ with contact person and trade (S1-D8). */
     fun addFirmWith(name: String, email: String, phone: String, contact: String, trade: String, onDone: () -> Unit) =

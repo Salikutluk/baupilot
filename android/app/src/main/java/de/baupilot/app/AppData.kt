@@ -54,6 +54,7 @@ import de.baupilot.inspection.MeasureDimension
 import de.baupilot.inspection.MeasureViewModel
 import de.baupilot.inspection.SlopeLabels
 import de.baupilot.inspection.SlopeViewModel
+import de.baupilot.schedule.PlanShift
 import de.baupilot.schedule.ScheduleLayout
 import de.baupilot.screens.ScreenCopy
 import java.util.Locale
@@ -332,6 +333,9 @@ data class AppData(
     /** Created project: the inspection per trade and the defect form per step; empty for the demo project. */
     val projectInspections: Map<String, ProjectInspectionModel> = emptyMap(),
     val defectForms: Map<AppRoute, DefectFormModel> = emptyMap(),
+    /** docs/gewerk-erledigt.md: the done trades (menu „Wieder öffnen“) and each trade's following open trades by name. */
+    val doneTrades: Set<String> = emptySet(),
+    val followers: Map<String, List<String>> = emptyMap(),
 ) {
     companion object {
         /** The one trade with inspection models in M4 (the other trades are M5/M6). */
@@ -672,6 +676,8 @@ data class AppData(
             return AppData(
                 documentDetails = documentDetails,
                 tradeOrder = trades.sortedBy { it.phase }.map { it.id },
+                doneTrades = trades.filter { it.scheduleState == PlanShift.DONE }.map { it.id }.toSet(),
+                followers = trades.associate { t -> t.id to PlanShift.followers(trades, t.id).map { it.name } },
                 projectInspections = own?.models().orEmpty(),
                 defectForms = own?.defectForms(inspection.defectForm).orEmpty(),
                 appearance = appearance,

@@ -53,6 +53,9 @@ sealed interface AppRoute {
     data class TradeMenu(val tradeId: String) : AppRoute
     data class TradeDates(val tradeId: String) : AppRoute
     data class TradeFirm(val tradeId: String) : AppRoute
+
+    /** docs/gewerk-erledigt.md „Plan anpassen“ (`trade/{id}/replan`): the trade's end moved by [days] to [end] (ISO). */
+    data class TradeReplan(val tradeId: String, val days: Int, val end: String) : AppRoute
 }
 
 /** The two views of the Abnahmen tab root (D2); part of the navigation state, so snapshots can render either. */
@@ -211,6 +214,7 @@ data class AppNavigationState(
         private const val MENU_PREFIX = "menu:"
         private const val DATES_PREFIX = "dates:"
         private const val FIRM_PREFIX = "firm:"
+        private const val REPLAN_PREFIX = "replan:"
         private const val INSPECTION_PREFIX = "inspection:"
         private const val STEP_PREFIX = "step:"
         private const val NEW_DEFECT = "defect:new"
@@ -220,6 +224,7 @@ data class AppNavigationState(
         private const val ITEM_PREFIX = "item:"
         private val ID = Regex("^[A-Za-z0-9][A-Za-z0-9_-]*$")
         private val STEP_NUMBER = Regex("^[1-9][0-9]*$")
+        private val PLAN_DATE = Regex("^[0-9]{4}-[0-9]{2}-[0-9]{2}$")
 
         private fun encode(route: AppRoute): String = when (route) {
             is AppRoute.Trade -> TRADE_PREFIX + route.id
@@ -248,6 +253,7 @@ data class AppNavigationState(
             is AppRoute.TradeMenu -> MENU_PREFIX + route.tradeId
             is AppRoute.TradeDates -> DATES_PREFIX + route.tradeId
             is AppRoute.TradeFirm -> FIRM_PREFIX + route.tradeId
+            is AppRoute.TradeReplan -> "$REPLAN_PREFIX${route.tradeId}/${route.days}/${route.end}"
         }
 
         /** Throws on an unknown string, so [Saver] restores nothing instead of guessing a route (I7). */
@@ -266,6 +272,7 @@ data class AppNavigationState(
             text.startsWith(MENU_PREFIX) -> AppRoute.TradeMenu(text.removePrefix(MENU_PREFIX))
             text.startsWith(DATES_PREFIX) -> AppRoute.TradeDates(text.removePrefix(DATES_PREFIX))
             text.startsWith(FIRM_PREFIX) -> AppRoute.TradeFirm(text.removePrefix(FIRM_PREFIX))
+            text.startsWith(REPLAN_PREFIX) -> decodeReplan(text)
             text.startsWith(SETTINGS_PREFIX) ->
                 AppRoute.Settings(de.baupilot.screens.profile.SettingsPage.valueOf(text.removePrefix(SETTINGS_PREFIX)))
             text.startsWith(TRADE_PREFIX) -> AppRoute.Trade(text.removePrefix(TRADE_PREFIX))
@@ -282,6 +289,14 @@ data class AppNavigationState(
                 AppRoute.Pdf(de.baupilot.capture.PdfSource.valueOf(source), id)
             }
             else -> throw IllegalArgumentException("Unknown route: $text")
+        }
+
+        /** `<trade>/<days>/<yyyy-MM-dd>`. */
+        private fun decodeReplan(text: String): AppRoute {
+            val parts = text.removePrefix(REPLAN_PREFIX).split("/")
+            val days = parts.getOrNull(1)?.toIntOrNull()
+            require(parts.size == 3 && ID.matches(parts[0]) && days != null && days != 0 && PLAN_DATE.matches(parts[2])) { "Unknown route: $text" }
+            return AppRoute.TradeReplan(parts[0], days, parts[2])
         }
 
         /** `<trade>/<check>/<item>`: exactly three parts, each a valid id. */

@@ -382,6 +382,9 @@ object ScreenCopy {
         )
         fun all(count: String) = "Alle $count"
 
+        /** AndGewerkMenue.dc.html: first row; docs/gewerk-erledigt.md (GE-D2) for a done trade. */
+        const val MENU_DONE = "Als erledigt markieren"
+        const val MENU_REOPEN = "Wieder öffnen"
         const val MENU_DATES = "Termine bearbeiten"
         const val MENU_FIRM = "Firma hinzufügen"
         const val MENU_DELETE = "Gewerk löschen"
