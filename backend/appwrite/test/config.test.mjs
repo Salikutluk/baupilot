@@ -190,6 +190,7 @@ test('functions', () => {
   assert.deepEqual(analysis.events, [
     'databases.baupilot.tables.offers.rows.*.create', 'databases.baupilot.tables.offers.rows.*.update',
     'databases.baupilot.tables.documents.rows.*.update',
+    'databases.baupilot.tables.offers.rows.*.upsert', 'databases.baupilot.tables.documents.rows.*.upsert',
   ]);
   assert.deepEqual(analysis.execute, []);
   assert.deepEqual([...analysis.scopes].sort(), ['files.read', 'rows.read', 'rows.write']);

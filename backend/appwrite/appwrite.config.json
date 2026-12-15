@@ -172,7 +172,9 @@
       "events": [
         "databases.baupilot.tables.offers.rows.*.create",
         "databases.baupilot.tables.offers.rows.*.update",
-        "databases.baupilot.tables.documents.rows.*.update"
+        "databases.baupilot.tables.documents.rows.*.update",
+        "databases.baupilot.tables.offers.rows.*.upsert",
+        "databases.baupilot.tables.documents.rows.*.upsert"
       ],
       "schedule": "",
       "timeout": 300,

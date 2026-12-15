@@ -152,5 +152,12 @@ if [[ -n "${ANTHROPIC_API_KEY:-}" ]] && ! exists functions get-variable --functi
   log "Functions again (offer-analysis has its key now)"
   aw push function --all --force
 fi
+if [[ -n "${ANTHROPIC_API_KEY:-}" ]]; then
+  if exists functions get-variable --function-id offer-analysis --variable-id anthropic-api-key; then
+    log "offer-analysis has its key"
+  else
+    log "offer-analysis has no key after the push"; exit 1
+  fi
+fi
 
 log "Done: $ENDPOINT project $PROJECT_ID"
