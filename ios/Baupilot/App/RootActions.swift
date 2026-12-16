@@ -696,19 +696,56 @@ final class RootActions: AppActions {
         return (texts, dates.showInSchedule, dates.remind)
     }
 
-    func saveTradeDates(_ tradeId: String, dates: [String], schedule: Bool, remind: Bool) async -> Bool {
-        guard let projectStore else { return false }
+    func saveTradeDates(_ tradeId: String, dates: [String], schedule: Bool, remind: Bool) async -> PlanStep {
+        guard let projectStore else { return PlanStep() }
         let trimmed = dates.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
         let iso = trimmed.map { $0.isEmpty ? nil : Self.isoDate($0) }
         guard trimmed.count == 3, zip(trimmed, iso).allSatisfy({ $0.isEmpty || $1 != nil }) else {
             alert = .datesInvalid
-            return false
+            return PlanStep()
         }
+        let result: PlanResult
         do {
-            let stored = try await projectStore.saveTradeDates(
+            result = try await projectStore.saveTradeDates(
                 projectId: project().id, tradeId: tradeId,
                 dates: TradeDates(start: iso[0], end: iso[1], acceptance: iso[2], showInSchedule: schedule, remind: remind))
-            guard stored else {
+            guard result.stored else {
+                alert = .saveFailed
+                return PlanStep()
+            }
+        } catch {
+            alert = .saveFailed
+            return PlanStep()
+        }
+        await sync.requestSync()
+        alert = .datesSaved
+        return PlanStep(stored: true, replan: await replan(tradeId, result))
+    }
+
+    /// docs/gewerk-erledigt.md: lead roles only, like „Gewerk löschen“; the demo project stays as it is.
+    func markTradeDone(_ tradeId: String) async -> PlanStep {
+        guard let projectStore, await mayPlan(), let repository, !(await repository.isDemoProject()) else { return PlanStep() }
+        let result: PlanResult
+        do {
+            result = try await projectStore.markTradeDone(projectId: project().id, tradeId: tradeId, today: today())
+            guard result.stored else {
+                alert = .saveFailed
+                return PlanStep()
+            }
+        } catch {
+            alert = .saveFailed
+            return PlanStep()
+        }
+        await sync.requestSync()
+        let replan = await replan(tradeId, result)
+        if replan == nil { alert = .tradeDone }
+        return PlanStep(stored: true, replan: replan)
+    }
+
+    func reopenTrade(_ tradeId: String) async -> Bool {
+        guard let projectStore, await mayPlan() else { return false }
+        do {
+            guard try await projectStore.reopenTrade(projectId: project().id, tradeId: tradeId, today: today()) else {
                 alert = .saveFailed
                 return false
             }
@@ -717,8 +754,48 @@ final class RootActions: AppActions {
             return false
         }
         await sync.requestSync()
-        alert = .datesSaved
         return true
+    }
+
+    func shiftFollowing(_ tradeId: String, days: Int) async -> Bool {
+        guard let projectStore, let repository, await mayPlan() else { return false }
+        do {
+            let followers = Set(PlanShift.followers(try await repository.trades(), of: tradeId).map(\.id))
+            guard !followers.isEmpty, try await projectStore.shiftTrades(projectId: project().id, tradeIds: followers, days: days) else {
+                alert = .saveFailed
+                return false
+            }
+        } catch {
+            alert = .saveFailed
+            return false
+        }
+        await sync.requestSync()
+        alert = .planShifted
+        return true
+    }
+
+    /// Only bauherr and architekt write trades; no role (no backend) goes ahead and the server decides.
+    private func mayPlan() async -> Bool {
+        if let role = await auth.cachedUser()?.role, ![Role.bauherr, .architekt].contains(role) {
+            alert = .tradeEditForbidden
+            return false
+        }
+        return true
+    }
+
+    /// „Plan anpassen“ asks when the end moved and following open trades exist.
+    private func replan(_ tradeId: String, _ result: PlanResult) async -> PlanStep.Replan? {
+        guard result.days != 0, let end = result.end, let trades = try? await repository?.trades(),
+              !PlanShift.followers(trades, of: tradeId).isEmpty else { return nil }
+        return PlanStep.Replan(tradeId: tradeId, days: result.days, end: end)
+    }
+
+    /// Today in Europe/Berlin as a day of `PlanShift`.
+    private func today() -> Date {
+        var berlin = Calendar(identifier: .gregorian)
+        berlin.timeZone = TimeZone(identifier: "Europe/Berlin") ?? .current
+        let p = berlin.dateComponents([.year, .month, .day], from: clock())
+        return PlanShift.day(p.year ?? 2000, p.month ?? 1, p.day ?? 1)
     }
 
     func loadTemplates() async -> [(String, String)] {

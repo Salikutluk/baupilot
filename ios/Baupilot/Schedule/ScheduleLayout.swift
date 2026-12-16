@@ -1,7 +1,8 @@
 import CoreGraphics
 import Foundation
 
-public enum ScheduleState: Equatable, Sendable { case done, running, planned }
+/// overdue: the end has passed and the trade is not done (docs/gewerk-erledigt.md GE-D4).
+public enum ScheduleState: Equatable, Sendable { case done, running, planned, overdue }
 
 public struct ScheduleRowLayout: Equatable, Sendable {
     public let tradeId: String
@@ -66,8 +67,16 @@ public struct ScheduleLayout: Equatable, Sendable {
 
         let rows = trades.map { trade -> ScheduleRowLayout in
             let a = trade.window.startMonth
-            let b = trade.window.endMonth
-            let state: ScheduleState = b <= today ? .done : (a <= today ? .running : .planned)
+            let state: ScheduleState
+            if trade.scheduleState == PlanShift.done {
+                state = .done
+            } else if trade.window.endMonth <= today {
+                state = .overdue
+            } else {
+                state = a <= today ? .running : .planned
+            }
+            // An overdue bar runs on to today.
+            let b = state == .overdue ? max(today, a) : trade.window.endMonth
             let askAt = a - 2
             let showsDiamond = state == .planned && today - 0.5 <= askAt && askAt < today + 2
             return ScheduleRowLayout(

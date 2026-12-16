@@ -18,7 +18,7 @@ final class M10SnapshotTests: XCTestCase {
 
     private func view(_ screen: M10Screen) async throws -> AnyView {
         BaupilotFonts.registerIfNeeded()
-        if screen == .gewerkMenue {
+        if screen == .gewerkMenue || screen == .planAnpassen {
             let data = try await AppData.load(from: MockRepository.bundled())
             let model = try XCTUnwrap(data.trades["screed"])
             return AnyView(ZStack {

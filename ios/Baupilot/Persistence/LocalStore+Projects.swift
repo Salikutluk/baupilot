@@ -44,7 +44,11 @@ protocol ProjectStoring: Sendable {
     func addFirm(projectId: String, name: String, email: String, phone: String, contact: String, tradeId: String) async throws
     /// M10 data (decision 2): trade dates, own templates (newest last) and the ZIP rows of every table.
     func tradeDates(projectId: String, tradeId: String) async throws -> TradeDates?
-    func saveTradeDates(projectId: String, tradeId: String, dates: TradeDates) async throws -> Bool
+    func saveTradeDates(projectId: String, tradeId: String, dates: TradeDates) async throws -> PlanResult
+    /// docs/gewerk-erledigt.md: „Als erledigt markieren“, „Wieder öffnen“, „Vorziehen“/„Verschieben“.
+    func markTradeDone(projectId: String, tradeId: String, today: Date) async throws -> PlanResult
+    func reopenTrade(projectId: String, tradeId: String, today: Date) async throws -> Bool
+    func shiftTrades(projectId: String, tradeIds: Set<String>, days: Int) async throws -> Bool
     func templates(projectId: String) async throws -> [(title: String, text: String)]
     func addTemplate(projectId: String, title: String, text: String) async throws
     func exportTables(projectId: String) async throws -> [String: [[String: WireJSON]]]
@@ -134,8 +138,20 @@ struct LocalProjects: ProjectStoring {
             showInSchedule: flag("showInSchedule"), remind: flag("remind"))
     }
 
-    func saveTradeDates(projectId: String, tradeId: String, dates: TradeDates) async throws -> Bool {
+    func saveTradeDates(projectId: String, tradeId: String, dates: TradeDates) async throws -> PlanResult {
         try await store.saveTradeDates(projectId: projectId, tradeId: tradeId, dates: dates, stamp: await stamps.next())
+    }
+
+    func markTradeDone(projectId: String, tradeId: String, today: Date) async throws -> PlanResult {
+        try await store.markTradeDone(projectId: projectId, tradeId: tradeId, today: today, stamp: await stamps.next())
+    }
+
+    func reopenTrade(projectId: String, tradeId: String, today: Date) async throws -> Bool {
+        try await store.reopenTrade(projectId: projectId, tradeId: tradeId, today: today, stamp: await stamps.next())
+    }
+
+    func shiftTrades(projectId: String, tradeIds: Set<String>, days: Int) async throws -> Bool {
+        try await store.shiftTrades(projectId: projectId, tradeIds: tradeIds, days: days, stamp: await stamps.next())
     }
 
     func templates(projectId: String) async throws -> [(title: String, text: String)] {

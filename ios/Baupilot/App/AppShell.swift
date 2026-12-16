@@ -11,6 +11,8 @@ struct AppShell: View {
     @State private var unsent: Int?
     /// M10 S1: the live content of the project screens, loaded when one opens.
     @State private var projectsLive = M10ProjectsLive()
+    /// docs/gewerk-erledigt.md: what „Plan anpassen“ asks about while it shows.
+    @State private var replan: PlanStep.Replan?
     /// M10 N5: the template text chosen in „Vorlagen“ for the next new defect.
     @State private var templateText: String?
     /// The photos taken for the open defect form of a created project.
@@ -399,7 +401,7 @@ struct AppShell: View {
     private func m10Destination(_ screen: M10Screen, backLabel: String) -> some View {
         let projectScreen = [
             .projektAnlegen, .projektWechseln, .mitgliedEinladen, .profilBearbeiten, .firmaHinzufuegen, .gewerkMenue, .vorlagen,
-            .behobeneMaengel, .konto, .termineBearbeiten, .datenexport, .dokumenteNachGewerk,
+            .behobeneMaengel, .konto, .termineBearbeiten, .datenexport, .dokumenteNachGewerk, .planAnpassen,
         ].contains(screen)
         let view = M10ScreenView(screen: screen, live: actions.live && projectScreen ? liveContent : nil) { action in
             switch action {
@@ -427,7 +429,21 @@ struct AppShell: View {
                 navigation.open(route)
             case let .saveDates(dates, schedule, remind):
                 let tradeId = currentTradeId ?? "screed"
-                Task { if await actions.saveTradeDates(tradeId, dates: dates, schedule: schedule, remind: remind) { navigation.pop() } }
+                Task { replanAfter(await actions.saveTradeDates(tradeId, dates: dates, schedule: schedule, remind: remind)) }
+            case .markDone:
+                let tradeId = currentTradeId ?? "screed"
+                Task {
+                    if data.doneTrades.contains(tradeId) {
+                        if await actions.reopenTrade(tradeId) { navigation.pop() }
+                    } else {
+                        replanAfter(await actions.markTradeDone(tradeId))
+                    }
+                }
+            case .keepPlan:
+                navigation.pop()
+            case .movePlan:
+                guard let replan else { navigation.pop(); break }
+                Task { if await actions.shiftFollowing(replan.tradeId, days: replan.days) { navigation.pop() } }
             case .addTemplate:
                 addingTemplate = true
             case .deleteAccount:
@@ -459,13 +475,23 @@ struct AppShell: View {
             }
         }
         .task(id: screen) { if actions.live && projectScreen { await loadProjectsLive(screen) } }
-        if screen == .gewerkMenue, let model = data.trades[currentTradeId ?? "screed"] {
+        if screen == .gewerkMenue || screen == .planAnpassen, let model = data.trades[currentTradeId ?? "screed"] {
             ZStack {
                 GewerkScreen(model: model, backLabel: backLabel, onBack: { navigation.pop() }, onAction: handle)
                 view
             }
         } else {
             view
+        }
+    }
+
+    /// The menu or the „Termine“ form closes; „Plan anpassen“ takes its place when the end moved.
+    private func replanAfter(_ step: PlanStep) {
+        guard step.stored else { return }
+        navigation.pop()
+        if let next = step.replan {
+            replan = next
+            navigation.open(.m10(.planAnpassen))
         }
     }
 
@@ -477,6 +503,14 @@ struct AppShell: View {
         live.profile = (parts.first ?? "", parts.count > 1 ? parts[1] : "", data.profile.phone, email, data.profile.initials)
         live.photo = data.profile.photo
         live.trade = currentTradeId.map { (id: $0, name: data.tradeNames[$0] ?? $0) }
+        live.done = currentTradeId.map(data.doneTrades.contains) ?? false
+        live.replan = replan.flatMap { step in
+            PlanShift.parse(step.end).map { end in
+                PlanShift.dialog(
+                    trade: data.tradeNames[step.tradeId] ?? step.tradeId, end: end, days: step.days,
+                    followers: data.followers[step.tradeId] ?? [])
+            }
+        }
         live.byTrade = documentsByTrade
         return live
     }

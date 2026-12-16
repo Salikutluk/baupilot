@@ -356,6 +356,9 @@ struct AppData: Sendable {
     var documentDetails: [String: DocumentDetails] = [:]
     /// The trade ids by phase.
     var tradeOrder: [String] = []
+    /// docs/gewerk-erledigt.md: the done trades (menu „Wieder öffnen“) and each trade's following open trades by name.
+    var doneTrades: Set<String> = []
+    var followers: [String: [String]] = [:]
     /// Created project: the inspection per trade and the defect form per step; empty for the demo project.
     var projectInspections: [String: ProjectInspectionModel] = [:]
     var defectForms: [AppRoute: DefectFormModel] = [:]
@@ -620,6 +623,8 @@ struct AppData: Sendable {
                 amount: price == DocumentDetails.missingPrice ? "" : price))
         }, uniquingKeysWith: { first, _ in first })
         data.tradeOrder = trades.sorted { $0.phase < $1.phase }.map(\.id)
+        data.doneTrades = Set(trades.filter { $0.scheduleState == PlanShift.done }.map(\.id))
+        data.followers = Dictionary(trades.map { trade in (trade.id, PlanShift.followers(trades, of: trade.id).map(\.name)) }) { first, _ in first }
         return data
     }
 
