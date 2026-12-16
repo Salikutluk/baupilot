@@ -530,6 +530,19 @@
           "type": "longtext",
           "required": false,
           "array": false
+        },
+        {
+          "key": "finalPriceCents",
+          "type": "integer",
+          "required": false,
+          "array": false
+        },
+        {
+          "key": "finalPriceAt",
+          "type": "varchar",
+          "required": false,
+          "array": false,
+          "size": 10
         }
       ],
       "indexes": [
@@ -1840,6 +1853,105 @@
         },
         {
           "key": "tradeId",
+          "type": "varchar",
+          "required": false,
+          "array": false,
+          "size": 64
+        }
+      ],
+      "indexes": [
+        {
+          "key": "idx_projectId",
+          "type": "key",
+          "columns": [
+            "projectId"
+          ],
+          "orders": [
+            "asc"
+          ]
+        }
+      ]
+    },
+    {
+      "$id": "expenses",
+      "$permissions": [],
+      "databaseId": "baupilot",
+      "name": "Expenses",
+      "enabled": true,
+      "rowSecurity": true,
+      "columns": [
+        {
+          "key": "projectId",
+          "type": "varchar",
+          "size": 64,
+          "required": true,
+          "array": false,
+          "default": null
+        },
+        {
+          "key": "sortKey",
+          "type": "integer",
+          "required": true,
+          "array": false,
+          "default": null
+        },
+        {
+          "key": "stamps",
+          "type": "longtext",
+          "required": true,
+          "array": false,
+          "default": null
+        },
+        {
+          "key": "deleted",
+          "type": "boolean",
+          "required": false,
+          "array": false,
+          "default": false
+        },
+        {
+          "key": "id",
+          "type": "varchar",
+          "required": false,
+          "array": false,
+          "size": 64
+        },
+        {
+          "key": "title",
+          "type": "varchar",
+          "required": false,
+          "array": false,
+          "size": 255
+        },
+        {
+          "key": "vendor",
+          "type": "varchar",
+          "required": false,
+          "array": false,
+          "size": 128
+        },
+        {
+          "key": "amountCents",
+          "type": "integer",
+          "required": false,
+          "array": false
+        },
+        {
+          "key": "date",
+          "type": "varchar",
+          "required": false,
+          "array": false,
+          "size": 10
+        },
+        {
+          "key": "tradeId",
+          "type": "varchar",
+          "required": false,
+          "array": false,
+          "size": 64
+        },
+        {
+          "key": "createdBy",
           "type": "varchar",
           "required": false,
           "array": false,

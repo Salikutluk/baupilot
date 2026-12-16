@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 const raw = readFileSync(fileURLToPath(new URL('../appwrite.config.json', import.meta.url)), 'utf8');
 const config = JSON.parse(raw);
 
-const TABLE_IDS = ['projects', 'members', 'trades', 'offers', 'documents', 'inspections', 'steps', 'defects', 'signatures', 'notifications', 'photos', 'protocols', 'firms', 'outgoing', 'templates'];
+const TABLE_IDS = ['projects', 'members', 'trades', 'offers', 'documents', 'inspections', 'steps', 'defects', 'signatures', 'notifications', 'photos', 'protocols', 'firms', 'outgoing', 'templates', 'expenses'];
 const TEAMS = ['bauherr', 'architekt', 'handwerker'];
 const MB = 1024 * 1024;
 // Appwrite event reference, TablesDB (server 1.8, CLI 13.3): databases.[databaseId].tables.[tableId].rows.[rowId].delete
@@ -82,7 +82,7 @@ test('steps and members have the unique index of the plan', () => {
 test('the fixture and extra fields of the plan exist with the planned kinds', () => {
   const expected = {
     projects: ['id', 'buildingType', 'address', 'constructionStart', 'moveIn', 'phase', 'unreadNotifications', 'owner', 'name', 'construction'],
-    trades: ['id', 'name', 'phase', 'window', 'scheduleState', 'askNow', 'weekLabel', 'statusLabel', 'detail', 'startDate', 'endDate', 'acceptanceDate', 'showInSchedule', 'remind', 'offerComparison'],
+    trades: ['id', 'name', 'phase', 'window', 'scheduleState', 'askNow', 'weekLabel', 'statusLabel', 'detail', 'startDate', 'endDate', 'acceptanceDate', 'showInSchedule', 'remind', 'offerComparison', 'finalPriceCents', 'finalPriceAt'],
     offers: ['id', 'tradeId', 'firm', 'price', 'best', 'pending', 'meta', 'documentId', 'state', 'awardedAt', 'firmId', 'analysis'],
     documents: ['id', 'kind', 'tradeId', 'title', 'meta', 'amount', 'due', 'statusLabel', 'viewer', 'fileId', 'fileSha256', 'sizeBytes', 'origin', 'importedAt'],
     inspections: ['tradeId', 'name', 'sub', 'status', 'route', 'signedAt', 'protocolId'],
@@ -95,6 +95,7 @@ test('the fixture and extra fields of the plan exist with the planned kinds', ()
     members: ['userId', 'role'],
     firms: ['id', 'name', 'email', 'phone', 'contact', 'tradeId'],
     templates: ['id', 'title', 'text', 'tradeId'],
+    expenses: ['id', 'title', 'vendor', 'amountCents', 'date', 'tradeId', 'createdBy'],
     outgoing: ['kind', 'refId', 'firmId', 'createdBy', 'sentAt', 'error'],
   };
   for (const id of TABLE_IDS) {

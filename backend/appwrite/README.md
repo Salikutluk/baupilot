@@ -6,7 +6,7 @@ Gemeinsames Backend für die Apps (Android zuerst, iOS kann es mitnutzen). Alles
 
 | Datei | Zweck |
 |---|---|
-| `appwrite.config.json` | Appwrite-CLI-Konfiguration (geprüft mit CLI 28.19): Endpunkt `https://api.mybaupilot.app/v1`, Projekt-ID `baupilot`, Datenbank `baupilot` mit 15 Tabellen (M10: `templates`), drei Buckets (M10: `avatars`), drei Teams, E-Mail-Anmeldung, Rechte, sieben Functions |
+| `appwrite.config.json` | Appwrite-CLI-Konfiguration (geprüft mit CLI 28.19): Endpunkt `https://api.mybaupilot.app/v1`, Projekt-ID `baupilot`, Datenbank `baupilot` mit 16 Tabellen (M10: `templates`; Kosten: `expenses`), drei Buckets (M10: `avatars`), drei Teams, E-Mail-Anmeldung, Rechte, sieben Functions |
 | `functions/deadline-reminders/` | täglich 06:00 UTC: Push „Fristen-Erinnerung“ über Appwrite Messaging (FCM/APNs) |
 | `functions/project-cleanup/` | beim Löschen einer `projects`-Zeile: entfernt alle Zeilen und Dateien des Projekts |
 | `functions/firm-mail/` | bei jeder neuen/geänderten `outgoing`-Zeile: Mangel-Erinnerung, Angebots-Erinnerung oder Auftragsmitteilung als E-Mail an die Firma; idempotent je Zeilen-ID, setzt `sentAt` |
@@ -60,7 +60,7 @@ Voraussetzungen auf dem Server: Laufzeit `node-22` in `_APP_FUNCTIONS_RUNTIMES` 
 S1 (M10, `docs/m10-s1.md`): ein Team je Projekt, Zeilen- und Dateisicherheit.
 
 - Projekt-Team `p-<projectId>` mit den Mitgliedsrollen `bauherr`, `architekt`, `handwerker` (Anleger zusätzlich `owner`). Drei Rollen-Teams `bauherr`, `architekt`, `handwerker` für die Rollenrechte: `merge-row` ausführen und Dateien hochladen (alle drei).
-- Alle Tabellen `rowSecurity: true` ohne Tabellenrechte. Jede Zeile: Lesen für das Projekt-Team; Ändern für die schreibenden Rollen im Projekt-Team – `steps`, `photos`, `signatures`, `protocols`, `defects`, `documents`, `members`, `inspections`, `outgoing` alle drei, `projects`, `trades`, `offers`, `notifications`, `firms` nur `bauherr` und `architekt`; Löschen der `projects`-Zeile nur `bauherr`.
+- Alle Tabellen `rowSecurity: true` ohne Tabellenrechte. Jede Zeile: Lesen für das Projekt-Team; Ändern für die schreibenden Rollen im Projekt-Team – `steps`, `photos`, `signatures`, `protocols`, `defects`, `documents`, `members`, `inspections`, `outgoing` alle drei, `projects`, `trades`, `offers`, `notifications`, `firms`, `expenses` nur `bauherr` und `architekt` (`expenses` lesen auch nur diese beiden); Löschen der `projects`-Zeile nur `bauherr`.
 - Geschrieben wird über `merge-row` (setzt die Rechte); Projekte legt nur `projects` an, ohne Projektzeile schreibt `merge-row` nichts.
 - `outgoing` (M9): alle drei Teams legen Zeilen an (`kind` = `defect-reminder` | `offer-reminder` | `award`, `refId`, `firmId`, `createdBy`); nur `firm-mail` setzt `sentAt` bzw. `error` (`no-firm`, `no-email`, `no-ref`).
 - Buckets `photos` (jpg/jpeg, 20 MB) und `pdfs` (pdf, 50 MB): Verschlüsselung und Virenscan an, `fileSecurity: true`; Anlegen für die drei Rollen-Teams, jede Datei trägt Lesen für ihr Projekt-Team; kein Löschen durch Clients.

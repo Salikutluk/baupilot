@@ -10,6 +10,8 @@ export const TABLES = {
   projects: 'lead', trades: 'lead', offers: 'lead', notifications: 'lead', firms: 'lead',
   members: 'all', documents: 'all', inspections: 'all', steps: 'all', defects: 'all',
   signatures: 'all', photos: 'all', protocols: 'all', outgoing: 'all', templates: 'all',
+  // Kosten (docs/kosten-endpreis.md): own expenses, written and read by bauherr and architekt only.
+  expenses: 'lead',
 };
 const LEADS = ['bauherr', 'architekt'];
 const ALL = ['bauherr', 'architekt', 'handwerker'];
@@ -35,8 +37,10 @@ export function mayWrite(table, roles) {
 export function rowPermissions(table, projectId) {
   const team = teamOf(projectId);
   const writers = TABLES[table] === 'lead' ? LEADS : ALL;
+  // Kosten: expenses are not shown to the handwerker, so only the leads read them.
+  const readers = table === 'expenses' ? LEADS.map((r) => `read("team:${team}/${r}")`) : [`read("team:${team}")`];
   return [
-    `read("team:${team}")`,
+    ...readers,
     ...writers.map((r) => `update("team:${team}/${r}")`),
     ...(table === 'projects' ? [`delete("team:${team}/bauherr")`] : []),
   ];
