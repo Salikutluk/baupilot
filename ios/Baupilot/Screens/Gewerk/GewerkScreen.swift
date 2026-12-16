@@ -54,7 +54,11 @@ struct GewerkScreen: View {
                 .foregroundStyle(Tokens.text.color)
                 .accessibilityAddTraits(.isHeader)
             HStack(spacing: 8) {
-                Chip(model.statusLabel, tone: .accent)
+                if let firm = model.awardedFirm {
+                    Chip("\(DocumentDetails.awarded): \(firm)", tone: .ok)
+                } else {
+                    Chip(model.statusLabel, tone: .accent)
+                }
                 Chip(model.phaseLabel, tone: .neutral())
             }
         }
@@ -87,8 +91,9 @@ struct GewerkScreen: View {
             trailing: .amount(
                 offer.price, size: 15, weight: .bold,
                 color: offer.pending ? Tokens.muted : Tokens.text,
-                badge: offer.best
-                    ? StatusBadge(model.bestLabel, tone: .ok, size: .mini, weight: .bold) : nil),
+                badge: model.awardedFirm != nil && offer.firm == model.awardedFirm
+                    ? StatusBadge(DocumentDetails.awarded, tone: .ok, size: .mini, weight: .bold)
+                    : offer.best ? StatusBadge(model.bestLabel, tone: .ok, size: .mini, weight: .bold) : nil),
             density: .padded(v: 12), showsDivider: index > 0,
             action: documentAction(offer.target)
         )

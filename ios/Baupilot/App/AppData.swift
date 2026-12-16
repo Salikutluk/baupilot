@@ -86,6 +86,8 @@ struct ScheduleModel: Sendable {
     let moveInLabel: String
     let ariaLabel: String
     let asks: [AskRow]
+    /// A real project: the trades with an awarded firm („Beauftragte Firmen“).
+    var awarded: [AskRow] = []
     let layout: ScheduleLayout
     let tabs: [AppTabItem]
 }
@@ -160,6 +162,8 @@ struct GewerkModel: Sendable {
     let compareTarget: AppRoute?
     let addLabel: String
     let moreLabel: String
+    /// A real project: the firm the trade is awarded to; the chip names it and its offer row says „Beauftragt“.
+    var awardedFirm: String? = nil
 }
 
 struct PendingOffer: Sendable, Equatable {
@@ -421,7 +425,8 @@ struct AppData: Sendable {
         let avatar = await repo.avatar()
         // M10 A-P8: a real project shows its own record and counts instead of the prototype's texts.
         let real = await repo.isDemoProject()
-            ? nil : RealProject(project: project, documents: documents, trades: trades, offers: offers)
+            ? nil : RealProject(
+                project: project, documents: documents, trades: trades, offers: offers, awarded: await repo.awardedFirms())
         let toggleIndex = Counter()
         let unread = notificationGroups.reduce(0) { $0 + $1.items.filter(\.unread).count }
 
@@ -547,6 +552,7 @@ struct AppData: Sendable {
                         name: ask.name, sub: ask.sub,
                         target: try RouteParser.route(ask.target, field: "schedule.asks.target"))
                 },
+                awarded: real?.awardedRows() ?? [],
                 layout: ScheduleLayout.make(
                     trades: trades, schedule: real?.schedule(schedule, now: now) ?? schedule, chartWidth: chartWidth),
                 tabs: try tabItems(zeitplanText.tabs, in: "Zeitplan")),
@@ -1662,7 +1668,8 @@ struct AppData: Sendable {
                 compareLabel: ScreenCopy.Gewerk.compareLabel,
                 compareTarget: comparisonTradeIds.contains(trade.id) ? .compare(tradeId: trade.id) : nil,
                 addLabel: ScreenCopy.Gewerk.addLabel,
-                moreLabel: ScreenCopy.Gewerk.moreLabel)
+                moreLabel: ScreenCopy.Gewerk.moreLabel,
+                awardedFirm: real?.awarded[trade.id])
         }
         return models
     }
@@ -1852,6 +1859,8 @@ nonisolated struct RealProject: Sendable {
     let documents: Documents
     let trades: [Trade]
     let offers: [Offer]
+    /// Trade id → the firm of its awarded offer.
+    var awarded: [String: String] = [:]
 
     /// The trades to look at next: not done and not awarded, those with offers first, then by phase.
     private var next: [(trade: Trade, offers: Int)] {
@@ -1877,13 +1886,34 @@ nonisolated struct RealProject: Sendable {
             .map { "KW \(calendar.component(.weekOfYear, from: $0))" }
     }
 
-    /// Übersicht → „Als Nächstes benötigt“.
+    /// Awarded trades that are not done yet, by phase.
+    private var awardedTrades: [(trade: Trade, firm: String)] {
+        trades.filter { $0.scheduleState != "done" }.sorted { $0.phase < $1.phase }
+            .compactMap { trade in awarded[trade.id].map { (trade, $0) } }
+    }
+
+    /// Übersicht → „Als Nächstes benötigt“, then the awarded trades with their firm.
     func homeTrades() -> [HomeModel.TradeRow] {
         next.map { trade, count in
             HomeModel.TradeRow(
                 tradeId: trade.id, name: trade.name, kw: week(of: trade) ?? "Ph. \(trade.phase)",
                 when: Self.offersText(count), statusLabel: count >= 2 ? "Vergleichen" : "Anfragen",
                 tone: count >= 2 ? .info : .accent)
+        } + awardedTrades.prefix(3).map { trade, firm in
+            HomeModel.TradeRow(
+                tradeId: trade.id, name: trade.name, kw: week(of: trade) ?? "Ph. \(trade.phase)",
+                when: firm, statusLabel: DocumentDetails.awarded, tone: .ok)
+        }
+    }
+
+    /// Zeitplan → „Beauftragte Firmen“.
+    func awardedRows() -> [ScheduleModel.AskRow] {
+        awardedTrades.map { trade, firm in
+            ScheduleModel.AskRow(
+                name: trade.name,
+                sub: ["✓ " + firm, week(of: trade).map { "Start " + $0 }].compactMap { $0 }
+                    .joined(separator: ScreenCopy.RealProject.separator),
+                target: .trade(id: trade.id))
         }
     }
 

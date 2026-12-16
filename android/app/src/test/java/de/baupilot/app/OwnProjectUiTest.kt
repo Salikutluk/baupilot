@@ -151,6 +151,14 @@ class OwnProjectUiTest {
         assertTrue(shows("Offen"))
         assertEquals("Beauftragt", runBlocking { repository.trades() }.first { it.id == "screed" }.statusLabel)
         assertEquals(mapOf("screed" to "Hahn"), runBlocking { repository.awardedFirms() })
+        // The award shows on the Übersicht, the Gewerk screen and the Zeitplan.
+        val data = runBlocking { AppData.load(repository) }
+        val home = data.home.trades.first { it.tradeId == "screed" }
+        assertEquals("Beauftragt", home.statusLabel)
+        assertTrue(home.`when`.endsWith("Hahn"))
+        assertEquals("Hahn", data.trades.getValue("screed").awardedFirm)
+        assertEquals(listOf("Estrich"), data.schedule.awarded.map { it.name })
+        assertTrue(data.schedule.awarded.single().sub.startsWith("✓ Hahn"))
     }
 
     /** A document that is no offer any more leaves the trade's offers. */
