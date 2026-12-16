@@ -19,6 +19,10 @@ data class Fixture(
     val resolvedDefects: ResolvedDefects,
     val notifications: List<NotificationGroup>,
     val screens: JsonElement,
+    /** docs/kosten-endpreis.md: the demo project's own expenses, its budget and the sync-only cost fields. */
+    val expenses: List<ExpenseRecord>,
+    val budget: BudgetRecord,
+    val costs: FixtureCosts,
 )
 
 @Serializable

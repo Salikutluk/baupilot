@@ -18,6 +18,10 @@ enum class SyncTable(val id: String) {
 
     /** M10 (approved 06.12.2026): defect text templates of a project („Vorlage anlegen“). */
     Templates("templates"),
+
+    /** docs/kosten-endpreis.md: own expenses and the budget; only bauherr and architekt read and write them. */
+    Expenses("expenses"),
+    Budget("budget"),
 }
 
 enum class SyncBucket(val id: String) {
@@ -106,6 +110,9 @@ object SyncSchema {
                 "remind" to ColumnKind.Bool,
                 // Written by the function `offer-analysis`: the AI comparison of the trade's offers (JSON text).
                 "offerComparison" to LONG_TEXT,
+                // docs/kosten-endpreis.md: the price actually paid, in cents, and the day it was entered (ISO).
+                "finalPriceCents" to ColumnKind.Long_,
+                "finalPriceAt" to ColumnKind.Text(10),
             ),
         ),
         TableSpec(
@@ -279,6 +286,27 @@ object SyncSchema {
                 "title" to ColumnKind.Text(128),
                 "text" to ColumnKind.Text(1000),
                 "tradeId" to ID,
+            ),
+            extraFields = emptyMap(),
+        ),
+        TableSpec(
+            SyncTable.Expenses,
+            fixtureFields = linkedMapOf(
+                "id" to ID,
+                "title" to ColumnKind.Text(255),
+                "vendor" to ColumnKind.Text(128),
+                "amountCents" to ColumnKind.Long_,
+                "date" to ColumnKind.Text(10),
+                "tradeId" to ID,
+            ),
+            extraFields = linkedMapOf("createdBy" to ID),
+        ),
+        TableSpec(
+            SyncTable.Budget,
+            fixtureFields = linkedMapOf(
+                "ownCents" to ColumnKind.Long_,
+                "loanCents" to ColumnKind.Long_,
+                "otherCents" to ColumnKind.Long_,
             ),
             extraFields = emptyMap(),
         ),

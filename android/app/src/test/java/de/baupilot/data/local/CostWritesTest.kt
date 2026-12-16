@@ -1,0 +1,98 @@
+package de.baupilot.data.local
+
+import androidx.room.Room
+import de.baupilot.capture.CaptureResult
+import de.baupilot.capture.FileStore
+import de.baupilot.data.BudgetRecord
+import de.baupilot.data.CostKind
+import de.baupilot.data.CostModel
+import de.baupilot.data.ExpenseRecord
+import de.baupilot.sync.StampClock
+import de.baupilot.sync.SyncTable
+import java.io.File
+import java.time.Clock
+import java.time.Instant
+import java.time.ZoneOffset
+import kotlinx.coroutines.test.runTest
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+
+/** docs/kosten-endpreis.md: Endpreis, Ausgaben and Budget of a real project, written locally and queued. */
+@RunWith(RobolectricTestRunner::class)
+class CostWritesTest {
+    @get:Rule
+    val tmp = TemporaryFolder()
+
+    private val fixture: String = File(System.getProperty("baupilot.repoRoot"), "fixtures/baupilot.json").readText()
+    private val clock: Clock = Clock.fixed(Instant.parse("2026-12-18T09:00:00Z"), ZoneOffset.UTC)
+    private lateinit var db: BaupilotDatabase
+    private lateinit var repo: LocalRepository
+
+    @Before
+    fun setUp() = runTest {
+        db = Room.inMemoryDatabaseBuilder(RuntimeEnvironment.getApplication(), BaupilotDatabase::class.java)
+            .allowMainThreadQueries()
+            .build()
+        repo = LocalRepository(db, { fixture }, FileStore(tmp.newFolder()), StampClock(clock, "device") { 0L }, clock) {}
+        repo.ensureSeeded()
+        repo.createProject("pnew", NewProject("Haus", "Weg 1", "März 2026", "Massiv"), "user", "bauherr")
+    }
+
+    @After
+    fun tearDown() = db.close()
+
+    @Test
+    fun newProjectStartsWithoutCosts() = runTest {
+        val summary = CostModel.summary(repo.costInputs())
+        assertEquals(0L, summary.paidCents)
+        assertNull(summary.budget)
+        assertTrue(summary.trades.all { it.kind == CostKind.Missing })
+    }
+
+    @Test
+    fun finalPriceIsStoredAndCanBeCleared() = runTest {
+        assertTrue(repo.setFinalPrice("windows", 3745000) is CaptureResult.Ok)
+        assertEquals(3745000L, repo.costInputs().finalPrices["windows"])
+        val trade = CostModel.summary(repo.costInputs()).trades.first { it.tradeId == "windows" }
+        assertEquals(CostKind.Paid, trade.kind)
+
+        repo.setFinalPrice("windows", null)
+        assertNull(repo.costInputs().finalPrices["windows"])
+        assertTrue(repo.setFinalPrice("gibt-es-nicht", 1) is CaptureResult.Refused)
+    }
+
+    @Test
+    fun expensesAreAddedEditedAndDeleted() = runTest {
+        val added = repo.saveExpense(ExpenseRecord("", "Fliesenkleber", "Bauhaus", 8640, "2026-12-12", "tiles"), "user")
+        val id = (added as CaptureResult.Ok).id
+        assertTrue(id.startsWith("expense_"))
+        assertEquals(8640L, CostModel.summary(repo.costInputs()).paidCents)
+
+        repo.saveExpense(ExpenseRecord(id, "Fliesenkleber und Silikon", null, 9000, "2026-12-12", null), "user")
+        val edited = repo.costInputs().expenses.single()
+        assertEquals("Fliesenkleber und Silikon", edited.title)
+        assertNull(edited.vendor)
+        assertNull(edited.tradeId)
+
+        repo.deleteExpense(id)
+        assertTrue(repo.costInputs().expenses.isEmpty())
+        assertEquals(listOf(true), db.records().list(SyncTable.Expenses.id, "pnew").map { it.deleted })
+    }
+
+    @Test
+    fun budgetKeepsOneRow() = runTest {
+        repo.saveBudget(BudgetRecord(25000000, 44200000))
+        repo.saveBudget(BudgetRecord(26000000, 44200000, 1000000))
+        assertEquals(listOf("pnew.budget"), db.records().list(SyncTable.Budget.id, "pnew").map { it.id })
+        assertEquals(71200000L, repo.costInputs().budget!!.totalCents)
+    }
+}

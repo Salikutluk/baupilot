@@ -140,6 +140,21 @@ interface AppActions {
     /** docs/gewerk-erledigt.md „Vorziehen“/„Verschieben“: the following open trades by [days]. */
     fun shiftFollowing(tradeId: String, days: Int, onDone: () -> Unit) = Unit
 
+    /** docs/kosten-endpreis.md (KO-D2): the „Kosten“ entry shows only in the running app and for bauherr/architekt. */
+    val showsCosts: Boolean get() = false
+
+    /** „Endpreis eintragen → Speichern“: [text] is a German amount („37.450,00 €“); [onDone] closes the sheet. */
+    fun setFinalPrice(tradeId: String, text: String, onDone: () -> Unit) = Unit
+
+    /** „Ausgabe hinzufügen → Sichern“ ([id] `null`: new) with the four fields and the optional trade. */
+    fun saveExpense(id: String?, title: String, vendor: String, amount: String, date: String, tradeId: String?, onDone: () -> Unit) = Unit
+
+    /** „Löschen“ on an expense. */
+    fun deleteExpense(id: String, onDone: () -> Unit) = Unit
+
+    /** „Budget → Sichern“: three German amounts, the third may be empty. */
+    fun saveBudget(own: String, loan: String, other: String, onDone: () -> Unit) = Unit
+
     /** M10 N9 „Firma hinzufügen“ with contact person and trade (S1-D8). */
     fun addFirmWith(name: String, email: String, phone: String, contact: String, trade: String, onDone: () -> Unit) =
         addFirm(name, email, phone, onDone)

@@ -254,6 +254,85 @@
       "pending": true,
       "meta": "Angefragt am 05.12.",
       "firmId": "firm-lorenz"
+    },
+    {
+      "id": "offer-schaefer",
+      "tradeId": "earthworks",
+      "firm": "Tiefbau Schäfer",
+      "price": "14.200 €",
+      "best": false,
+      "pending": false,
+      "meta": "Beauftragt"
+    },
+    {
+      "id": "offer-keller",
+      "tradeId": "shell",
+      "firm": "Bauunternehmung Keller",
+      "price": "112.500 €",
+      "best": false,
+      "pending": false,
+      "meta": "Beauftragt"
+    },
+    {
+      "id": "offer-holzbau-becker",
+      "tradeId": "carpentry",
+      "firm": "Holzbau Becker",
+      "price": "24.800 €",
+      "best": false,
+      "pending": false,
+      "meta": "Beauftragt"
+    },
+    {
+      "id": "offer-ost",
+      "tradeId": "roofing",
+      "firm": "Dachdeckerei Ost",
+      "price": "21.300 €",
+      "best": false,
+      "pending": false,
+      "meta": "Beauftragt"
+    },
+    {
+      "id": "offer-weber",
+      "tradeId": "windows",
+      "firm": "Fensterbau Weber",
+      "price": "36.800 €",
+      "best": false,
+      "pending": false,
+      "meta": "Beauftragt",
+      "firmId": "firm-weber"
+    },
+    {
+      "id": "offer-schmitt",
+      "tradeId": "electrical",
+      "firm": "Elektro Schmitt",
+      "price": "21.600 €",
+      "best": false,
+      "pending": false,
+      "meta": "Beauftragt"
+    },
+    {
+      "id": "offer-becker",
+      "tradeId": "plumbing",
+      "firm": "Haustechnik Becker GmbH",
+      "price": "38.900 €",
+      "best": true,
+      "pending": false,
+      "meta": {
+        "ios": "PDF · eingegangen 10.12.",
+        "android": "PDF · 10.12.2026"
+      }
+    },
+    {
+      "id": "offer-sanitaer-becker",
+      "tradeId": "plumbing",
+      "firm": "Sanitär Becker",
+      "price": "42.000 €",
+      "best": false,
+      "pending": false,
+      "meta": {
+        "ios": "PDF · eingegangen 14.12.",
+        "android": "PDF · 14.12.2026"
+      }
     }
   ],
   "firms": [
@@ -2475,7 +2554,8 @@
             "label": "Profil",
             "route": "profile"
           }
-        ]
+        ],
+        "costsLabel": "176.348 € bezahlt"
       },
       "android": {
         "projectLabel": "Einfamilienhaus · Musterweg 12",
@@ -2545,7 +2625,8 @@
             "label": "Profil",
             "route": "profile"
           }
-        ]
+        ],
+        "costsLabel": "176.348 € bezahlt"
       }
     },
     "Zeitplan": {
@@ -3129,5 +3210,62 @@
       "ios": {},
       "android": {}
     }
+  },
+  "expenses": [
+    {
+      "id": "expense-bauhaus",
+      "title": "Fliesenkleber und Silikon",
+      "vendor": "Bauhaus",
+      "amountCents": 8640,
+      "date": "2026-12-12",
+      "tradeId": "tiles"
+    },
+    {
+      "id": "expense-obi",
+      "title": "Bauschaum und Absperrband",
+      "vendor": "OBI",
+      "amountCents": 4215,
+      "date": "2026-11-03"
+    },
+    {
+      "id": "expense-mietpark",
+      "title": "Bautrockner, Miete 7 Tage",
+      "vendor": "Mietpark",
+      "amountCents": 18900,
+      "date": "2026-10-18"
+    }
+  ],
+  "budget": {
+    "ownCents": 25000000,
+    "loanCents": 44200000,
+    "otherCents": 0
+  },
+  "costs": {
+    "awardedOfferIds": [
+      "offer-schaefer",
+      "offer-keller",
+      "offer-holzbau-becker",
+      "offer-ost",
+      "offer-weber",
+      "offer-schmitt"
+    ],
+    "finalPrices": [
+      {
+        "tradeId": "earthworks",
+        "cents": 1538000
+      },
+      {
+        "tradeId": "shell",
+        "cents": 11490000
+      },
+      {
+        "tradeId": "carpentry",
+        "cents": 2480000
+      },
+      {
+        "tradeId": "roofing",
+        "cents": 2095000
+      }
+    ]
   }
 }

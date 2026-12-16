@@ -44,3 +44,17 @@ Einstieg: Übersicht bekommt eine Kachel „Kosten · N € bezahlt“ (iOS unte
 | KO-D2 | Die Referenzen der Übersicht (`Home_{light,dark}.png`, beide Plattformen) bleiben unverändert, wie bei A-P1 (Profil). Der Einstieg „Kosten“ erscheint nur mit `RootActions` (laufende App, auch im Demo-Projekt), nicht im Snapshot mit `AppActions.None`/`NoAppActions`. Der Prototyp zeigt ihn. | Claudes Entscheidung (klein, umkehrbar) |
 | KO-D3 | Screens 53–56 folgen M10-D5: Golden aus der App, ≤ 1,5 % gegen die Vorlage, Seite-an-Seite-Bild. | wie M10 |
 | KO-D4 | Endpreis am Gewerk (`trades.finalPriceCents`), nicht an `inspections`; Budget und Ausgaben in eigenen Tabellen, die nur Bauherr und Bauleitung lesen. | Claudes Entscheidung |
+
+### Android (Branch `claude/kosten-android`)
+
+| # | Entscheidung | Quelle |
+|---|---|---|
+| KO-A1 | Demo-Werte der Kosten stehen im Fixture unter `costs` (`awardedOfferIds`, `finalPrices`), nicht als Felder an `trades`/`offers` (I7: Zusatzfelder erreichen nie die Fixture-DTOs). Der Seeder überträgt sie in `finalPriceCents` bzw. Angebotsstatus `awarded`. `expenses` und `budget` sind eigene Fixture-Schlüssel wie die Tabellen. | Claudes Entscheidung |
+| KO-A2 | Für die Prognose von Sanitär hat das Fixture ein zweites Angebot „Sanitär Becker“ 42.000 € (der Prototyp nennt nur „Günstigstes von 2 Angeboten“). Die Angebote der erledigten Gewerke sind beauftragt; Referenz für „Angebot X“ und Mehrkosten ist das beauftragte, sonst das günstigste Angebot. | Claudes Entscheidung |
+| KO-A3 | Fixture-Schlüssel `date` ist ISO wie `deadline` (Test erweitert); der Erfindungs-Check liest die M10-Prototypen mit (`prototypeCorpus(…, { includeNew: true })`). | Claudes Entscheidung |
+| KO-A4 | „176.348 € bezahlt“ auf der Übersicht wird immer berechnet; der Fixture-Text bleibt und ein Test prüft die Gleichheit. | Claudes Entscheidung |
+| KO-A5 | Texte ohne Prototyp-Vorlage: „abgenommen“ (ohne Angebot), „Einziges Angebot“, „Kein Gewerk“, „Ausgabe bearbeiten“ mit „Löschen“, „Budget eintragen“ ohne Budget (Balken dann relativ zur Prognose, kein Puffer), „Im Angebot: X“ beim Ändern eines Endpreises, „X weniger als im Angebot“ in Grün mit gedrehtem Pfeil. | Claudes Entscheidung |
+| KO-A6 | Nach „Protokoll abschließen“ öffnet sich „Endpreis eintragen“ nur in echten Projekten und nur für Bauherr/Bauleitung; „Speichern“ und „Später eintragen“ führen danach zum Ziel der Abnahme. Im Demo-Projekt bleibt die Abnahme wie bisher; Endpreise gibt es dort über die Zeilen der Kostenübersicht. | Claudes Entscheidung |
+| KO-A7 | Budget-Zeile `<projectId>.budget`; Schreiben auch im Demo-Projekt (lokal). Handwerker sehen den Einstieg nicht und bekommen beim Schreiben „Kosten ändern können Bauherr und Bauleitung.“ | Claudes Entscheidung |
+| KO-A8 | `surfaceContainerLow` (Sheet) kam über `scripts/tokens-supplement.json` dazu; die Balkenfarbe „Beauftragt“ ist `Tokens.track.home` (gleicher Wert). | Claudes Entscheidung |
+| KO-A9 | 14-px-Text der Kostenübersicht nutzt die Zeilenbox, die der Browser der Vorlage bei 3x rendert (49 px, Grundlinie 38 px), statt der 1x-Rundung von `RobotoMetrics` (16/12 dp). Das ist der in M10-D5 beschriebene Browser-Versatz (Glyphen ≈ 2 Gerätepixel tiefer); auf dieser textreichen Seite summierte er sich auf 1,56 % (Grenze 1,5 %). Mit der Anpassung 0,82 %/0,75 %. Nur in `CostsScreens.kt` (`Text14`), das Design-System bleibt unverändert. Umkehrbar, falls der Nutzer lieber die reine 1x-Metrik will (dann bräuchte das Golden eine Ausnahme). | Claudes Entscheidung |

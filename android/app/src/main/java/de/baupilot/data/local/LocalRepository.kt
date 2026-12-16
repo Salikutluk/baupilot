@@ -26,6 +26,8 @@ import de.baupilot.capture.StepStatus
 import de.baupilot.data.OfferAnalysis
 import de.baupilot.data.Money
 import de.baupilot.data.DocumentDetails
+import de.baupilot.data.BudgetRecord
+import de.baupilot.data.ExpenseRecord
 import de.baupilot.data.Phase
 import de.baupilot.data.TradeDetail
 import de.baupilot.data.Fact
@@ -92,6 +94,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.longOrNull
 
 /**
  * Room-backed store. Static design content comes from the bundled fixture (D3); records are decoded with
@@ -705,6 +708,104 @@ class LocalRepository(
     /** M10 N5 (S1-D9): the project's own templates, oldest first. */
     suspend fun templates(): List<de.baupilot.data.TemplateRecord> =
         decodeRecords(SyncTable.Templates, de.baupilot.data.TemplateRecord.serializer()).map { it.value }
+
+    // ---- docs/kosten-endpreis.md: final prices, own expenses, budget ----
+
+    override suspend fun costInputs(): de.baupilot.data.CostInputs {
+        val finals = decodeRecords(SyncTable.Trades, Trade.serializer()).mapNotNull { record ->
+            (record.fields["finalPriceCents"] as? JsonPrimitive)?.takeIf { !it.isString }?.longOrNull?.let { record.value.id to it }
+        }.toMap()
+        return de.baupilot.data.CostInputs(
+            trades = trades(),
+            offers = offers(null),
+            awardedOfferIds = offerStates().filterValues { it == STATE_AWARDED }.keys,
+            finalPrices = finals,
+            expenses = decodeRecords(SyncTable.Expenses, ExpenseRecord.serializer()).map { it.value },
+            budget = decodeRecords(SyncTable.Budget, BudgetRecord.serializer()).firstOrNull()?.value,
+        )
+    }
+
+    /** „Endpreis eintragen“: the trade's final price in cents (`null` clears it) and today as `finalPriceAt`, queued. */
+    suspend fun setFinalPrice(tradeId: String, cents: Long?): CaptureResult = refusable {
+        val projectId = activeProjectId()
+        val today = now().toString()
+        val saved = transaction {
+            requireProject(projectId)
+            val row = tradeRow(projectId, tradeId) ?: return@transaction false
+            put(
+                SyncTable.Trades, row.id, projectId,
+                mapOf(
+                    "finalPriceCents" to (cents?.let(::JsonPrimitive) ?: JsonNull),
+                    "finalPriceAt" to (if (cents == null) JsonNull else JsonPrimitive(today)),
+                ),
+            )
+            enqueueUpsert(SyncTable.Trades, row.id, projectId)
+            bumpDataVersion()
+            true
+        }
+        if (!saved) return@refusable CaptureResult.Refused(CaptureRefusal.UnknownProject)
+        onOutboxChanged()
+        CaptureResult.Ok(tradeId)
+    }
+
+    /** „Ausgabe hinzufügen“ ([expense] id empty: a new one) or its edit; [userId] becomes `createdBy` of a new one. */
+    suspend fun saveExpense(expense: ExpenseRecord, userId: String?): CaptureResult = refusable {
+        val projectId = activeProjectId()
+        val id = expense.id.ifEmpty { newId("expense_") }
+        val saved = transaction {
+            requireProject(projectId)
+            val row = if (expense.id.isEmpty()) null else expenseRow(projectId, expense.id) ?: return@transaction false
+            val fields = FixtureJson.encodeToJsonElement(ExpenseRecord.serializer(), expense.copy(id = id)).jsonObject
+            val changes = LinkedHashMap<String, JsonElement>(fields)
+            // An optional field the user cleared is written as null, so the merge clears it everywhere.
+            if (expense.vendor == null) changes["vendor"] = JsonNull
+            if (expense.tradeId == null) changes["tradeId"] = JsonNull
+            if (row == null && userId != null) changes["createdBy"] = JsonPrimitive(userId)
+            val rowId = row?.id ?: id
+            put(SyncTable.Expenses, rowId, projectId, changes, nextSortKey(SyncTable.Expenses, projectId))
+            enqueueUpsert(SyncTable.Expenses, rowId, projectId)
+            bumpDataVersion()
+            true
+        }
+        if (!saved) return@refusable CaptureResult.Refused(CaptureRefusal.UnknownProject)
+        onOutboxChanged()
+        CaptureResult.Ok(id)
+    }
+
+    /** „Löschen“ on an expense: its record becomes a tombstone and is queued. */
+    suspend fun deleteExpense(expenseId: String): CaptureResult = refusable {
+        val projectId = activeProjectId()
+        val deleted = transaction {
+            requireProject(projectId)
+            val row = expenseRow(projectId, expenseId) ?: return@transaction false
+            db.records().upsert(Converters.toEntity(FieldMerge.touch(Converters.toRecord(row), emptyMap(), stamps.next(), deleted = true)))
+            enqueueUpsert(SyncTable.Expenses, row.id, projectId)
+            bumpDataVersion()
+            true
+        }
+        if (!deleted) return@refusable CaptureResult.Refused(CaptureRefusal.UnknownProject)
+        onOutboxChanged()
+        CaptureResult.Ok(expenseId)
+    }
+
+    /** „Budget → Sichern“: the project's one budget row (`<projectId>.budget` when there is none yet), queued. */
+    suspend fun saveBudget(budget: BudgetRecord): CaptureResult = refusable {
+        val projectId = activeProjectId()
+        transaction {
+            requireProject(projectId)
+            val rowId = db.records().list(SyncTable.Budget.id, projectId).firstOrNull { !it.deleted }?.id ?: "$projectId.budget"
+            put(SyncTable.Budget, rowId, projectId, FixtureJson.encodeToJsonElement(BudgetRecord.serializer(), budget).jsonObject)
+            enqueueUpsert(SyncTable.Budget, rowId, projectId)
+            bumpDataVersion()
+        }
+        onOutboxChanged()
+        CaptureResult.Ok(projectId)
+    }
+
+    private suspend fun expenseRow(projectId: String, expenseId: String) =
+        db.records().list(SyncTable.Expenses.id, projectId).firstOrNull { entity ->
+            !entity.deleted && Converters.stringToFields(entity.fields)["id"].asContent() == expenseId
+        }
 
     /** M10 „Daten exportieren“: id and the live rows of every table of the active project. */
     suspend fun exportTables(): Pair<String, Map<String, List<JsonObject>>> {

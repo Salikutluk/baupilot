@@ -55,6 +55,8 @@ fun BaupilotOutlinedTextField(
     fieldModifier: Modifier = Modifier,
     readOnly: Boolean = false,
     textColor: ColorToken = Tokens.text,
+    /** The empty field's hint; AndBudget:38 draws it in `muted`. */
+    placeholderColor: ColorToken = Tokens.placeholder,
 ) {
     val focused = look == FieldLook.Focused
     val shape = RoundedCornerShape(4.dp)
@@ -87,7 +89,7 @@ fun BaupilotOutlinedTextField(
                 visualTransformation = if (isPassword) PasswordVisualTransformation() else VisualTransformation.None,
                 modifier = fieldModifier.fillMaxWidth().semantics { contentDescription = label },
                 decorationBox = { inner ->
-                    if (value.isEmpty()) BaupilotText(text = placeholder, size = 16.sp, color = Tokens.placeholder)
+                    if (value.isEmpty()) BaupilotText(text = placeholder, size = 16.sp, color = placeholderColor)
                     inner()
                 },
             )

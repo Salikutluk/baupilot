@@ -239,6 +239,9 @@ enum class StatusChipSize(
 
     /** AndRohbauMasse:58: the measured-opening chips, placed fractionally (no whole-dp snapping, R12). */
     H32Body(32.dp, PaddingValues(horizontal = 12.dp), 14.sp, 8.dp),
+
+    /** Padding 2 x 8, height from content (AndKosten:76, the Gewerk badges). */
+    Badge(null, PaddingValues(horizontal = 8.dp, vertical = 2.dp), 12.sp, 8.dp),
 }
 
 /** Fill, text and border of a [StatusChip]. A null [background] or [border] is not drawn. */

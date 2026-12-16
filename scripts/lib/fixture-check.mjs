@@ -102,8 +102,9 @@ const decode = (s) => s.replace(/&(?:amp|lt|gt|quot|#39|nbsp);/g, (e) => ENTITIE
 
 // Decoded text of every light file. A template's literal texts are appended with
 // collapsed whitespace, so a sentence the source wraps over several lines still matches.
-export function prototypeCorpus(protoDir) {
-  return listPrototypes(protoDir)
+/** [includeNew]: also the M10 prototypes (screens.md rows 35 ff.), whose sample values the fixture may carry. */
+export function prototypeCorpus(protoDir, { includeNew = false } = {}) {
+  return listPrototypes(protoDir, { includeNew })
     .filter((p) => !p.dark)
     .map((p) => {
       const path = join(protoDir, p.file);

@@ -56,6 +56,15 @@ class MockRepository(json: String) : BackendRepository {
     override suspend fun screen(name: String): JsonElement? =
         (fixture.screens as? JsonObject)?.get(name)
 
+    override suspend fun costInputs(): CostInputs = CostInputs(
+        trades = fixture.trades,
+        offers = fixture.offers,
+        awardedOfferIds = fixture.costs.awardedOfferIds.toSet(),
+        finalPrices = fixture.costs.finalPrices.associate { it.tradeId to it.cents },
+        expenses = fixture.expenses,
+        budget = fixture.budget,
+    )
+
     companion object {
         private const val ASSET_PATH = "baupilot.json"
 

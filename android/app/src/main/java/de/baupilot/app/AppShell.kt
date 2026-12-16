@@ -101,6 +101,14 @@ import de.baupilot.screens.projects.ProjectCreateScreen
 import de.baupilot.screens.projects.ProjectsScreen
 import de.baupilot.screens.schedule.ScheduleAction
 import de.baupilot.screens.schedule.ScheduleScreen
+import de.baupilot.data.CostModel
+import de.baupilot.data.CostSummary
+import de.baupilot.screens.costs.BudgetScreen
+import de.baupilot.screens.costs.CostsScreen
+import de.baupilot.screens.costs.ExpenseDraft
+import de.baupilot.screens.costs.ExpenseScreen
+import de.baupilot.screens.costs.FinalPriceModel
+import de.baupilot.screens.costs.FinalPriceSheet
 import de.baupilot.screens.signoff.SignOffAction
 import de.baupilot.screens.signoff.SignOffScreen
 import kotlinx.serialization.json.JsonArray
@@ -169,6 +177,10 @@ private fun providerKey(tab: AppTab, path: List<AppRoute>, view: InspectionsView
         is AppRoute.TradeDates -> "dates:${route.tradeId}"
         is AppRoute.TradeFirm -> "firm:${route.tradeId}"
         is AppRoute.TradeReplan -> "replan:${route.tradeId}"
+        AppRoute.Costs -> "costs"
+        AppRoute.CostBudget -> "costs:budget"
+        is AppRoute.Expense -> "costs:expense:${route.id ?: "new"}"
+        is AppRoute.FinalPrice -> "final-price:${route.tradeId}"
     }
     return "${tab.route}/${path.size}/$top"
 }
@@ -436,7 +448,14 @@ private fun TabContent(
                         onAction = { action ->
                             when (action) {
                                 is SignOffAction.Finish -> actions.finishSignOff(route.inspectionId, action.strokes) {
-                                    latestChange(latestState.go(action.target))
+                                    // docs/kosten-endpreis.md (KO-A6): in a real project the final price follows the signature.
+                                    latestChange(
+                                        if (actions.showsCosts && data.realProject && data.costs?.trades?.any { it.tradeId == route.inspectionId } == true) {
+                                            latestState.open(AppRoute.FinalPrice(route.inspectionId))
+                                        } else {
+                                            latestState.go(action.target)
+                                        },
+                                    )
                                 }
                             }
                         },
@@ -820,6 +839,73 @@ private fun TabContent(
                     membersTitle = if (actions.live) "Beteiligte" else ScreenCopy.Projekte.MEMBERS,
                 )
             }
+            AppRoute.Costs -> CostsScreen(
+                summary = data.costs ?: CostSummary.EMPTY,
+                subtitle = data.home.projectLabel,
+                onBack = onBack,
+                onBudget = { onStateChange(state.open(AppRoute.CostBudget)) },
+                onTrade = if (actions.live) ({ id -> onStateChange(state.open(AppRoute.FinalPrice(id))) }) else null,
+                onExpense = if (actions.live) ({ id -> onStateChange(state.open(AppRoute.Expense(id))) }) else null,
+                onAdd = { onStateChange(state.open(AppRoute.Expense())) },
+            )
+
+            AppRoute.CostBudget -> BudgetScreen(
+                initial = if (actions.live) {
+                    val budget = data.costs?.budget
+                    listOf(budget?.ownCents, budget?.loanCents, budget?.otherCents).map { cents -> cents?.takeIf { it > 0 }?.let(CostModel::sum).orEmpty() }
+                } else {
+                    ScreenCopy.Costs.BUDGET_SAMPLE
+                },
+                onClose = onBack,
+                onSave = if (actions.live) ({ own, loan, other -> actions.saveBudget(own, loan, other) { latestChange(latestState.pop()) } }) else null,
+            )
+
+            is AppRoute.Expense -> {
+                val existing = route.id?.let { id -> data.costs?.expenses?.firstOrNull { it.id == id } }
+                ExpenseScreen(
+                    initial = when {
+                        !actions.live -> ExpenseDraft.SAMPLE
+                        existing != null -> ExpenseDraft.of(existing)
+                        else -> ExpenseDraft(listOf("", "", "", CostModel.date(java.time.LocalDate.now().toString())), null)
+                    },
+                    trades = data.tradeOrder.map { it to (data.tradeNames[it] ?: it) },
+                    editing = existing != null,
+                    onClose = onBack,
+                    onSave = if (actions.live) {
+                        { fields, tradeId ->
+                            actions.saveExpense(existing?.id, fields[0], fields[1], fields[2], fields[3], tradeId) { latestChange(latestState.pop()) }
+                        }
+                    } else {
+                        null
+                    },
+                    onDelete = if (actions.live && existing != null) ({ actions.deleteExpense(existing.id) { latestChange(latestState.pop()) } }) else null,
+                )
+            }
+
+            is AppRoute.FinalPrice -> {
+                val below = state.path(tab).let { it.getOrNull(it.size - 2) }
+                // After „Protokoll abschließen“ the sheet closes onto the sign-off's own target.
+                val close = {
+                    val signOff = (below as? AppRoute.SignOff)?.let { data.signOffs[it.inspectionId] }
+                    latestChange(if (signOff != null) latestState.pop().go(signOff.finishTarget) else latestState.pop())
+                }
+                val trade = data.costs?.trades?.firstOrNull { it.tradeId == route.tradeId }
+                Box(Modifier.fillMaxSize()) {
+                    when (below) {
+                        is AppRoute.SignOff -> data.signOffs[below.inspectionId]?.let { SignOffScreen(model = it, onBack = {}, onAction = {}) }
+                        else -> CostsScreen(data.costs ?: CostSummary.EMPTY, data.home.projectLabel)
+                    }
+                    if (trade != null) {
+                        FinalPriceSheet(
+                            model = FinalPriceModel.of(trade),
+                            initial = if (actions.live) FinalPriceModel.of(trade).prefill else ScreenCopy.Costs.FINAL_SAMPLE,
+                            onSave = if (actions.live) ({ text -> actions.setFinalPrice(route.tradeId, text) { close() } }) else null,
+                            onLater = close,
+                        )
+                    }
+                }
+            }
+
             AppRoute.NoProject -> EmptyStateScreen(
                 onCreate = { onStateChange(state.open(AppRoute.ProjectNew)) },
                 onSignOut = { actions.signOut { latestChange(latestState.logOut()) } },
@@ -852,6 +938,7 @@ private fun TabContent(
                     },
                 )
             },
+            onCosts = if (actions.showsCosts) ({ onStateChange(state.open(AppRoute.Costs)) }) else null,
         )
 
         AppTab.Schedule -> ScheduleScreen(

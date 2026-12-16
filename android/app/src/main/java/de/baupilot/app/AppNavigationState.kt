@@ -56,6 +56,16 @@ sealed interface AppRoute {
 
     /** docs/gewerk-erledigt.md „Plan anpassen“ (`trade/{id}/replan`): the trade's end moved by [days] to [end] (ISO). */
     data class TradeReplan(val tradeId: String, val days: Int, val end: String) : AppRoute
+
+    /** docs/kosten-endpreis.md: „Kosten“ (`costs`), „Budget“ (`costs/budget`). */
+    data object Costs : AppRoute
+    data object CostBudget : AppRoute
+
+    /** „Ausgabe hinzufügen“ (`costs/expense/new`, [id] `null`) or the edit of the expense [id]. */
+    data class Expense(val id: String? = null) : AppRoute
+
+    /** „Endpreis eintragen“ (`trade/{id}/final-price`): a sheet over the route below it (Abnahme-Unterschrift or Kosten). */
+    data class FinalPrice(val tradeId: String) : AppRoute
 }
 
 /** The two views of the Abnahmen tab root (D2); part of the navigation state, so snapshots can render either. */
@@ -215,6 +225,11 @@ data class AppNavigationState(
         private const val DATES_PREFIX = "dates:"
         private const val FIRM_PREFIX = "firm:"
         private const val REPLAN_PREFIX = "replan:"
+        private const val COSTS = "costs"
+        private const val COST_BUDGET = "costs/budget"
+        private const val EXPENSE_NEW = "costs/expense/new"
+        private const val EXPENSE_PREFIX = "expense:"
+        private const val FINAL_PRICE_PREFIX = "final-price:"
         private const val INSPECTION_PREFIX = "inspection:"
         private const val STEP_PREFIX = "step:"
         private const val NEW_DEFECT = "defect:new"
@@ -254,6 +269,10 @@ data class AppNavigationState(
             is AppRoute.TradeDates -> DATES_PREFIX + route.tradeId
             is AppRoute.TradeFirm -> FIRM_PREFIX + route.tradeId
             is AppRoute.TradeReplan -> "$REPLAN_PREFIX${route.tradeId}/${route.days}/${route.end}"
+            AppRoute.Costs -> COSTS
+            AppRoute.CostBudget -> COST_BUDGET
+            is AppRoute.Expense -> route.id?.let { EXPENSE_PREFIX + it } ?: EXPENSE_NEW
+            is AppRoute.FinalPrice -> FINAL_PRICE_PREFIX + route.tradeId
         }
 
         /** Throws on an unknown string, so [Saver] restores nothing instead of guessing a route (I7). */
@@ -267,6 +286,12 @@ data class AppNavigationState(
             text == TEMPLATES -> AppRoute.Templates
             text == RESOLVED -> AppRoute.ResolvedDefects
             text == BY_TRADE -> AppRoute.DocumentsByTrade
+            text == COSTS -> AppRoute.Costs
+            text == COST_BUDGET -> AppRoute.CostBudget
+            text == EXPENSE_NEW -> AppRoute.Expense()
+            text.startsWith(EXPENSE_PREFIX) -> AppRoute.Expense(text.removePrefix(EXPENSE_PREFIX).also { require(ID.matches(it)) { "Unknown route: $text" } })
+            text.startsWith(FINAL_PRICE_PREFIX) ->
+                AppRoute.FinalPrice(text.removePrefix(FINAL_PRICE_PREFIX).also { require(ID.matches(it)) { "Unknown route: $text" } })
             text.startsWith(DETAILS_PREFIX) -> AppRoute.DocumentDetails(text.removePrefix(DETAILS_PREFIX))
             text.startsWith(GUIDE_PREFIX) -> AppRoute.Guide(text.removePrefix(GUIDE_PREFIX))
             text.startsWith(MENU_PREFIX) -> AppRoute.TradeMenu(text.removePrefix(MENU_PREFIX))
