@@ -59,6 +59,7 @@
 | 53 | Kosten | prototype/IosKosten.dc.html | prototype/AndKosten.dc.html | reference/{ios,android}/Kosten_{light,dark}.png | `costs` | M10 |
 | 54 | Ausgabe hinzufügen | prototype/IosAusgabe.dc.html | prototype/AndAusgabe.dc.html | reference/{ios,android}/Ausgabe_{light,dark}.png | `costs/expense/new` | M10 |
 | 55 | Endpreis eintragen | prototype/IosEndpreis.dc.html | prototype/AndEndpreis.dc.html | reference/{ios,android}/Endpreis_{light,dark}.png | `trade/{id}/final-price` | M10 |
+| 56 | Budget | prototype/IosBudget.dc.html | prototype/AndBudget.dc.html | reference/{ios,android}/Budget_{light,dark}.png | `costs/budget` | M10 |
 
 Dunkel-Varianten (`*Dark.dc.html`) sind Hüllen: derselbe Screen mit `dark = true`.
 

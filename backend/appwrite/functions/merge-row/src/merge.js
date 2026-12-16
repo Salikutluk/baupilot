@@ -10,10 +10,12 @@ export const TABLES = {
   projects: 'lead', trades: 'lead', offers: 'lead', notifications: 'lead', firms: 'lead',
   members: 'all', documents: 'all', inspections: 'all', steps: 'all', defects: 'all',
   signatures: 'all', photos: 'all', protocols: 'all', outgoing: 'all', templates: 'all',
-  // Kosten (docs/kosten-endpreis.md): own expenses, written and read by bauherr and architekt only.
-  expenses: 'lead',
+  // Kosten (docs/kosten-endpreis.md): own expenses and the budget, written and read by bauherr and architekt only.
+  expenses: 'lead', budget: 'lead',
 };
 const LEADS = ['bauherr', 'architekt'];
+/** Kosten (docs/kosten-endpreis.md): tables only bauherr and architekt read. */
+const PRIVATE = new Set(['expenses', 'budget']);
 const ALL = ['bauherr', 'architekt', 'handwerker'];
 const PROJECT_ID = /^[A-Za-z0-9][A-Za-z0-9._-]{0,33}$/;
 
@@ -37,8 +39,8 @@ export function mayWrite(table, roles) {
 export function rowPermissions(table, projectId) {
   const team = teamOf(projectId);
   const writers = TABLES[table] === 'lead' ? LEADS : ALL;
-  // Kosten: expenses are not shown to the handwerker, so only the leads read them.
-  const readers = table === 'expenses' ? LEADS.map((r) => `read("team:${team}/${r}")`) : [`read("team:${team}")`];
+  // Kosten: expenses and the budget are not shown to the handwerker, so only the leads read them.
+  const readers = PRIVATE.has(table) ? LEADS.map((r) => `read("team:${team}/${r}")`) : [`read("team:${team}")`];
   return [
     ...readers,
     ...writers.map((r) => `update("team:${team}/${r}")`),

@@ -1970,6 +1970,75 @@
           ]
         }
       ]
+    },
+    {
+      "$id": "budget",
+      "$permissions": [],
+      "databaseId": "baupilot",
+      "name": "Budget",
+      "enabled": true,
+      "rowSecurity": true,
+      "columns": [
+        {
+          "key": "projectId",
+          "type": "varchar",
+          "size": 64,
+          "required": true,
+          "array": false,
+          "default": null
+        },
+        {
+          "key": "sortKey",
+          "type": "integer",
+          "required": true,
+          "array": false,
+          "default": null
+        },
+        {
+          "key": "stamps",
+          "type": "longtext",
+          "required": true,
+          "array": false,
+          "default": null
+        },
+        {
+          "key": "deleted",
+          "type": "boolean",
+          "required": false,
+          "array": false,
+          "default": false
+        },
+        {
+          "key": "ownCents",
+          "type": "integer",
+          "required": false,
+          "array": false
+        },
+        {
+          "key": "loanCents",
+          "type": "integer",
+          "required": false,
+          "array": false
+        },
+        {
+          "key": "otherCents",
+          "type": "integer",
+          "required": false,
+          "array": false
+        }
+      ],
+      "indexes": [
+        {
+          "key": "idx_projectId",
+          "type": "key",
+          "columns": [
+            "projectId"
+          ],
+          "orders": [
+            "asc"
+          ]
+        }
+      ]
     }
   ],
   "teams": [

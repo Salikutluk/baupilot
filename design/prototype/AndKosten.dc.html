@@ -23,20 +23,41 @@ a{color:#9C4300}a:hover{color:#753400}
     </div>
   </header>
   <div style="padding: 8px 16px 0; display: flex; flex-direction: column; gap: 16px">
-    <div style="background: {{t.primaryContainer}}; color: {{t.onPrimaryContainer}}; border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 10px">
-      <span style="font-size: 14px; font-weight: 500">Bisher bezahlt</span>
-      <span style="font-size: 32px; line-height: 40px">{{paid}}</span>
-      <div style="height: 4px; border-radius: 2px; background: {{t.track}}">
-        <div style="width: {{share}}; height: 4px; border-radius: 2px; background: {{t.primary}}"></div>
+    <div style="background: {{t.surfaceContainer}}; border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 12px">
+      <div style="display: flex; justify-content: space-between; align-items: center">
+        <span style="font-size: 14px; font-weight: 500; color: {{t.muted}}">Budget</span>
+        <a href="AndBudget.dc.html" style="font-size: 14px; font-weight: 500; color: {{t.primary}}; text-decoration: none; padding: 10px 12px; margin: -10px -12px">Bearbeiten</a>
       </div>
-      <div style="display: flex; justify-content: space-between; font-size: 14px">
-        <span>Noch offen {{open}}</span>
-        <span>Gesamt {{total}}</span>
+      <div style="display: flex; flex-direction: column; gap: 2px">
+        <span style="font-size: 32px; line-height: 40px">{{budget}}</span>
+        <span style="font-size: 14px; color: {{t.muted}}">{{sources}}</span>
+      </div>
+      <div style="height: 8px; border-radius: 4px; background: {{t.offTrack}}; overflow: hidden; display: flex">
+        <sc-for list="{{parts}}" as="p" hint-placeholder-count="3">
+          <div style="width: {{p.width}}; height: 8px; background: {{p.color}}"></div>
+        </sc-for>
+      </div>
+      <div style="display: flex; flex-direction: column">
+        <sc-for list="{{parts}}" as="p" hint-placeholder-count="3">
+          <div style="display: flex; align-items: center; gap: 12px; min-height: 28px; font-size: 14px">
+            <span style="width: 10px; height: 10px; border-radius: 5px; background: {{p.color}}; flex: none"></span>
+            <span style="flex: 1">{{p.label}}</span>
+            <span>{{p.value}}</span>
+          </div>
+        </sc-for>
+        <div style="display: flex; align-items: center; gap: 12px; min-height: 32px; margin-top: 4px; padding-top: 4px; border-top: 1px solid {{t.divider}}; font-size: 14px; font-weight: 700">
+          <span style="flex: 1">Prognose gesamt</span>
+          <span>{{forecast}}</span>
+        </div>
+        <div style="display: flex; align-items: center; gap: 12px; min-height: 28px; font-size: 14px; font-weight: 500; color: {{t.okFg}}">
+          <span style="flex: 1">Puffer</span>
+          <span>{{buffer}}</span>
+        </div>
       </div>
     </div>
-    <div style="display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-radius: 12px; background: {{t.warnBg}}; color: {{t.warnFg}}; font-size: 14px; margin-top: -4px">
-      <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M7 17L17 7M9 7h8v8"></path></svg>
-      <span>{{extra}}</span>
+    <div style="display: flex; align-items: flex-start; gap: 12px; padding: 12px 16px; border-radius: 12px; background: {{t.warnBg}}; color: {{t.warnFg}}; font-size: 14px; line-height: 20px; margin-top: -4px">
+      <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M12 16v-4M12 8h0.01M12 22a10 10 0 1 0 0-20a10 10 0 0 0 0 20z"></path></svg>
+      <span>{{note}}</span>
     </div>
     <div style="display: flex; flex-direction: column">
       <h2 style="margin: 0; font-size: 16px; font-weight: 500; color: {{t.primary}}; height: 40px; display: flex; align-items: center">Gewerke</h2>
@@ -85,19 +106,28 @@ class Component extends DCLogic {
       { name: 'Zimmerer', sub: 'Angebot 24.800 € · abgenommen', value: '24.800 €', delta: '±0 €', even: true },
       { name: 'Dachdecker', sub: 'Angebot 21.300 € · abgenommen', value: '20.950 €', delta: '−350 €', down: true },
       { name: 'Fenster & Türen', sub: 'Beauftragt · Abnahme offen', value: '36.800 €', open: true },
-      { name: 'Elektro', sub: 'Beauftragt · Abnahme offen', value: '21.600 €', open: true }
+      { name: 'Elektro', sub: 'Beauftragt · Abnahme offen', value: '21.600 €', open: true },
+      { name: 'Sanitär & Heizung', sub: 'Günstigstes von 2 Angeboten', value: '38.900 €', cheapest: true },
+      { name: 'Estrich', sub: 'Günstigstes von 2 Angeboten', value: '9.800 €', cheapest: true },
+      { name: 'Fliesen', sub: 'Noch kein Angebot', value: '–', none: true }
     ];
     const expenses = [
       { name: 'Fliesenkleber und Silikon', sub: 'Bauhaus · 12.12.2026', value: '86,40 €' },
       { name: 'Bauschaum und Absperrband', sub: 'OBI · 03.11.2026', value: '42,15 €' },
       { name: 'Bautrockner, Miete 7 Tage', sub: 'Mietpark · 18.10.2026', value: '189,00 €' }
     ];
-    const badge = (g) => g.open ? [t.infoBg, t.infoFg, 'Offen'] : g.up ? [t.warnBg, t.warnFg, g.delta] : g.down ? [t.okBg, t.okFg, g.delta] : [t.surfaceContainerHigh, t.muted, g.delta];
+    const badge = (g) => g.open ? [t.infoBg, t.infoFg, 'Offen'] : g.cheapest ? [t.surfaceContainerHigh, t.muted, 'Prognose'] : g.none ? [t.warnBg, t.warnFg, 'Fehlt'] : g.up ? [t.warnBg, t.warnFg, g.delta] : g.down ? [t.okBg, t.okFg, g.delta] : [t.surfaceContainerHigh, t.muted, g.delta];
     return {
       t,
-      paid: '176.348 €', open: '58.400 €', total: '234.748 €', share: '75%',
-      extra: '3.230 € mehr als in den Angeboten',
-      trades: trades.map((g) => { const [badgeBg, badgeFg, b] = badge(g); return { ...g, badge: b, badgeBg, badgeFg, valueColor: g.open ? t.muted : t.text }; }),
+      budget: '692.000 €', sources: 'Eigenkapital 250.000 € · Finanzierung 442.000 €',
+      parts: [
+        { label: 'Bezahlt', value: '176.348 €', width: '25.5%', color: t.primary },
+        { label: 'Beauftragt, noch offen', value: '58.400 €', width: '8.4%', color: t.track },
+        { label: 'Günstigste Angebote', value: '48.700 €', width: '7%', color: t.outline }
+      ],
+      forecast: '283.448 €', buffer: '408.552 €',
+      note: 'Noch ohne Angebot: Fliesen, Maler, Außenanlagen. Bisher 3.230 € mehr als in den Angeboten.',
+      trades: trades.map((g) => { const [badgeBg, badgeFg, b] = badge(g); return { ...g, badge: b, badgeBg, badgeFg, valueColor: g.open || g.cheapest || g.none ? t.muted : t.text }; }),
       expenses
     };
   }
