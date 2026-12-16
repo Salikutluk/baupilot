@@ -22,6 +22,7 @@ final class N1ContentTests: XCTestCase {
         func inspections() async throws -> JSONValue { try N1Content.overlay(try await mock.inspections(), n1) }
         func measurements() async throws -> JSONValue { try await mock.measurements() }
         func screen(_ name: String) async throws -> JSONValue? { try await mock.screen(name) }
+        func costInputs() async throws -> CostInputs { try await mock.costInputs() }
         func steps() async throws -> [LiveStep] { recorded }
     }
 

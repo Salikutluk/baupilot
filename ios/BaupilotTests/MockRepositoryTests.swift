@@ -40,9 +40,10 @@ final class MockRepositoryTests: XCTestCase {
         let repo = try repository()
         let all = try await repo.offers(tradeId: nil)
         let screed = try await repo.offers(tradeId: "screed")
-        XCTAssertEqual(all.count, 3)
+        // docs/kosten-endpreis.md (KO-A2): the demo also has the offers behind the cost overview.
+        XCTAssertEqual(all.count, 11)
         XCTAssertEqual(screed.count, 3)
-        let none = try await repo.offers(tradeId: "windows")
+        let none = try await repo.offers(tradeId: "tiles")
         XCTAssertTrue(none.isEmpty)
         let comparison = try await repo.comparison(tradeId: "screed")
         XCTAssertNotNil(comparison)

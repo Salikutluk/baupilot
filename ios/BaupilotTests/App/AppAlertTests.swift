@@ -56,6 +56,14 @@ final class AppAlertTests: XCTestCase {
             (.registerPasswordShort, "Das Passwort braucht mindestens 8 Zeichen."),
             (.emailTaken, "Zu dieser E-Mail gibt es schon ein Konto. Bitte anmelden."),
             (.registrationInvalid, "Das Konto konnte so nicht angelegt werden. Bitte ein anderes Passwort wählen."),
+            (.costsForbidden, "Kosten ändern können Bauherr und Bauleitung."),
+            (.amountInvalid, "Bitte einen Betrag eingeben, z. B. 86,40 €."),
+            (.expenseTitleMissing, "Bitte eintragen, was gekauft wurde."),
+            (.expenseDateInvalid, "Bitte das Datum als TT.MM.JJJJ eingeben."),
+            (.finalPriceSaved, "Endpreis gesichert."),
+            (.expenseSaved, "Ausgabe gesichert."),
+            (.expenseDeleted, "Ausgabe gelöscht."),
+            (.budgetSaved, "Budget gesichert."),
         ]
         XCTAssertEqual(Set(expected.map(\.0)), Set(AppAlert.allCases))
         for (alert, text) in expected {

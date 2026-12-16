@@ -31,6 +31,12 @@ struct AppShell: View {
     @State private var deletingAccount = false
     /// The document being filed („Zuordnen“).
     @State private var filing: DocumentDraft?
+    /// docs/kosten-endpreis.md: Kosten is shown, the trade of „Endpreis eintragen“, the expense being edited (`nil`: a
+    /// new one) and where a finished sign-off goes once the final price sheet closes (KO-A6).
+    @State private var showsCosts = false
+    @State private var costTrade: String?
+    @State private var costExpense: String?
+    @State private var finishTarget: NavigationTarget?
 
     init(navigation: Binding<AppNavigation>, data: AppData) {
         _navigation = navigation
@@ -57,6 +63,7 @@ struct AppShell: View {
             }
         }
         .ignoresSafeArea()
+        .task(id: data.realProject) { showsCosts = await actions.showsCosts() }
         .onChange(of: navigation) { _, new in
             actions.navigationChanged(new)
             if !new.path(for: new.selectedTab).contains(.newDefect) { draftPhotos = 0 }
@@ -156,7 +163,9 @@ struct AppShell: View {
     private func root(for tab: AppTab) -> some View {
         switch tab {
         case .home:
-            HomeScreen(model: data.home, onAction: handle)
+            HomeScreen(
+                model: data.home, onAction: handle,
+                costsLabel: showsCosts ? CostCopy.paidLabel(data.costs.paidCents) : nil)
         case .schedule:
             ScheduleScreen(model: data.schedule, onAction: handle)
         case .profile:
@@ -388,6 +397,7 @@ struct AppShell: View {
         case .openScheduleTab: navigation.go(.tab(.schedule))
         case let .openTrade(id): navigation.open(.trade(id: id))
         case .openDocumentsTab: navigation.go(.tab(.documents))
+        case .openCosts: navigation.open(.m10(.kosten))
         }
     }
 
@@ -403,8 +413,12 @@ struct AppShell: View {
             .projektAnlegen, .projektWechseln, .mitgliedEinladen, .profilBearbeiten, .firmaHinzufuegen, .gewerkMenue, .vorlagen,
             .behobeneMaengel, .konto, .termineBearbeiten, .datenexport, .dokumenteNachGewerk, .planAnpassen,
         ].contains(screen)
-        let view = M10ScreenView(screen: screen, live: actions.live && projectScreen ? liveContent : nil) { action in
+        let costScreen = [M10Screen.kosten, .ausgabe, .endpreis, .budget].contains(screen)
+        let live = costScreen ? M10ProjectsLive(costs: costsLive) : actions.live && projectScreen ? liveContent : nil
+        let view = M10ScreenView(screen: screen, live: live) { action in
             switch action {
+            case let .cost(action):
+                handle(action)
             case .back:
                 navigation.pop()
             case let .open(target):
@@ -475,13 +489,95 @@ struct AppShell: View {
             }
         }
         .task(id: screen) { if actions.live && projectScreen { await loadProjectsLive(screen) } }
-        if screen == .gewerkMenue || screen == .planAnpassen, let model = data.trades[currentTradeId ?? "screed"] {
+        if screen == .endpreis {
+            ZStack {
+                finalPriceBase()
+                view
+            }
+        } else if screen == .gewerkMenue || screen == .planAnpassen, let model = data.trades[currentTradeId ?? "screed"] {
             ZStack {
                 GewerkScreen(model: model, backLabel: backLabel, onBack: { navigation.pop() }, onAction: handle)
                 view
             }
         } else {
             view
+        }
+    }
+
+    // MARK: - docs/kosten-endpreis.md
+
+    private var costsLive: CostsLive {
+        var live = CostsLive(summary: data.costs, projectLabel: data.home.projectLabel)
+        live.trades = data.tradeOrder.map { (id: $0, name: data.tradeNames[$0] ?? $0) }
+        if let id = costExpense, let expense = data.costs.expenses.first(where: { $0.id == id }) {
+            live.expense = .of(expense)
+            live.editing = true
+        } else {
+            live.expense = .new(today: Date())
+        }
+        live.budget = data.costs.budget.map { budget in
+            [budget.ownCents, budget.loanCents, budget.otherCents].map { $0 > 0 ? CostModel.sum($0) : "" }
+        } ?? ["", "", ""]
+        live.finalPrice = costTrade.flatMap { id in data.costs.trades.first { $0.tradeId == id } }.map(FinalPriceModel.of)
+        return live
+    }
+
+    /// Under „Endpreis eintragen“: the sign-off it follows, else the cost overview.
+    @ViewBuilder
+    private func finalPriceBase() -> some View {
+        let path = navigation.path(for: navigation.selectedTab)
+        if path.count > 1, case let .signOff(id) = path[path.count - 2], let model = data.signOffs[id] {
+            SignOffScreen(
+                model: model, backLabel: self.backLabel(for: .signOff(inspectionId: id), from: navigation.selectedTab),
+                onBack: {}, onAction: { _ in })
+        } else {
+            CostsScreen(summary: data.costs, projectLabel: data.home.projectLabel)
+        }
+    }
+
+    private func handle(_ action: CostAction) {
+        let actions = actions
+        switch action {
+        case .back:
+            navigation.pop()
+        case .budget:
+            navigation.open(.m10(.budget))
+        case let .trade(id):
+            costTrade = id
+            navigation.open(.m10(.endpreis))
+        case let .expense(id):
+            costExpense = id
+            navigation.open(.m10(.ausgabe))
+        case .add:
+            costExpense = nil
+            navigation.open(.m10(.ausgabe))
+        case let .saveExpense(fields, tradeId):
+            let id = costExpense
+            Task {
+                if await actions.saveExpense(
+                    id: id, title: fields[0], vendor: fields[1], amount: fields[2], date: fields[3], tradeId: tradeId) {
+                    navigation.pop()
+                }
+            }
+        case .deleteExpense:
+            guard let id = costExpense else { return }
+            Task { if await actions.deleteExpense(id) { navigation.pop() } }
+        case let .saveBudget(fields):
+            Task { if await actions.saveBudget(own: fields[0], loan: fields[1], other: fields[2]) { navigation.pop() } }
+        case let .saveFinalPrice(text):
+            guard let tradeId = costTrade else { return }
+            Task { if await actions.setFinalPrice(tradeId: tradeId, text: text) { closeFinalPrice() } }
+        case .later:
+            closeFinalPrice()
+        }
+    }
+
+    /// The sheet closes; after a sign-off the app goes on to the sign-off's target (KO-A6).
+    private func closeFinalPrice() {
+        navigation.pop()
+        if let target = finishTarget {
+            finishTarget = nil
+            if case .signOff = navigation.path(for: navigation.selectedTab).last { navigation.go(target) }
         }
     }
 
@@ -708,10 +804,19 @@ struct AppShell: View {
         case let .finish(target, strokes):
             let actions = actions
             let navigation = $navigation
+            // KO-A6: in a real project the lead roles enter the final price first.
+            let asksPrice = showsCosts && data.realProject && data.costs.trades.contains { $0.tradeId == inspectionId }
             Task {
-                await AppShellRouting.finishSignOff(
-                    inspectionId: inspectionId, target: target, strokes: strokes, actions: actions,
-                    navigation: navigation)
+                if asksPrice {
+                    guard await actions.finishSignOff(inspectionId: inspectionId, strokes: strokes) else { return }
+                    finishTarget = target
+                    costTrade = inspectionId
+                    navigation.wrappedValue.open(.m10(.endpreis))
+                } else {
+                    await AppShellRouting.finishSignOff(
+                        inspectionId: inspectionId, target: target, strokes: strokes, actions: actions,
+                        navigation: navigation)
+                }
             }
         }
     }

@@ -103,6 +103,14 @@ protocol AppActions: Sendable {
     func setAppearance(_ value: String) async
     /// M10 A-P2: Appwrite checks `old` and sets `new`; the result is an alert.
     func changePassword(old: String, new: String) async
+    /// docs/kosten-endpreis.md: Kosten is shown (Bauherr and Bauleitung; no role: the server decides).
+    func showsCosts() async -> Bool
+    /// „Speichern“ of „Endpreis eintragen“, „Sichern“ of „Ausgabe“ (`id` nil: a new one) and „Budget“, „Löschen“.
+    /// `true` once stored.
+    func setFinalPrice(tradeId: String, text: String) async -> Bool
+    func saveExpense(id: String?, title: String, vendor: String, amount: String, date: String, tradeId: String?) async -> Bool
+    func deleteExpense(_ id: String) async -> Bool
+    func saveBudget(own: String, loan: String, other: String) async -> Bool
 }
 
 extension AppActions {
@@ -146,6 +154,11 @@ extension AppActions {
     func loadResolved() async -> (rows: [(String, String, String)], total: Int)? { nil }
     func setAppearance(_ value: String) async {}
     func changePassword(old: String, new: String) async {}
+    func showsCosts() async -> Bool { false }
+    func setFinalPrice(tradeId: String, text: String) async -> Bool { false }
+    func saveExpense(id: String?, title: String, vendor: String, amount: String, date: String, tradeId: String?) async -> Bool { false }
+    func deleteExpense(_ id: String) async -> Bool { false }
+    func saveBudget(own: String, loan: String, other: String) async -> Bool { false }
 
     func passStep(route: AppRoute) async -> Bool {
         await recordStep(route: route, part: nil, status: .ok, values: [:])

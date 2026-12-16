@@ -84,7 +84,11 @@ final class LocalRepositoryTests: XCTestCase {
         func ids(_ table: SyncSchema.Table) -> [String] { records.filter { $0.table == table }.map(\.id) }
         XCTAssertEqual(ids(.projects), ["musterweg-12"])
         XCTAssertEqual(ids(.trades).count, 11)
-        XCTAssertEqual(ids(.offers).count, 3)
+        // docs/kosten-endpreis.md: the demo's offers for the cost overview, its expenses and its budget.
+        XCTAssertEqual(ids(.offers).count, 11)
+        XCTAssertEqual(ids(.expenses).count, 3)
+        XCTAssertEqual(ids(.budget), [FixtureSeeder.budgetRow])
+        XCTAssertEqual(records.first { $0.table == .trades && $0.id == "earthworks" }?.fields["finalPriceCents"], .int(1_538_000))
         XCTAssertEqual(ids(.documents).count, 5)
         XCTAssertEqual(ids(.defects).count, 3)
         XCTAssertEqual(ids(.inspections).first, "earthworks")

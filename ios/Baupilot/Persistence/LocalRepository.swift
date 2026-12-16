@@ -139,6 +139,19 @@ final class LocalRepository: BackendRepository {
     func measurements() async throws -> JSONValue { try await snapshot().measurements() }
     func screen(_ name: String) async throws -> JSONValue? { try await snapshot().screen(name) }
 
+    /// docs/kosten-endpreis.md: the snapshot's trades and offers with the cost fields of the active project's records.
+    func costInputs() async throws -> CostInputs {
+        let trades = try await trades()
+        let offers = try await offers(tradeId: nil)
+        guard let projectId = try await store.activeProjectId() else {
+            return CostInputs(trades: trades, offers: offers, awardedOfferIds: [], finalPrices: [:], expenses: [], budget: nil)
+        }
+        let costs = try await store.costRecords(projectId: projectId)
+        return CostInputs(
+            trades: trades, offers: offers, awardedOfferIds: costs.awarded, finalPrices: costs.finals, expenses: costs.expenses,
+            budget: costs.budget)
+    }
+
     /// M10 A-P8: the active project is the fixture's „Musterweg 12“ (demo store, tests); a created or synced project is not.
     func isDemoProject() async -> Bool {
         guard let active = try? await project().id, let demo = try? await MockRepository(data: fixture).project().id else { return true }

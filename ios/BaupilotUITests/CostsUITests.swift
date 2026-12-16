@@ -1,0 +1,76 @@
+import XCTest
+
+/// docs/kosten-endpreis.md: in a created project the sign-off asks for the final price, and Kosten takes expenses and the
+/// budget (through the real `RootActions`; Android: CostsUiTest).
+@MainActor
+final class CostsUITests: XCTestCase {
+    private var app: XCUIApplication!
+
+    override func setUp() async throws {
+        continueAfterFailure = false
+        app = XCUIApplication()
+    }
+
+    private func element(_ identifier: String) -> XCUIElement { app.descendants(matching: .any)[identifier].firstMatch }
+
+    private func tap(_ identifier: String, line: UInt = #line) {
+        XCTAssertTrue(element(identifier).waitForExistence(timeout: 10), identifier, line: line)
+        element(identifier).coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+    }
+
+    private func type(_ identifier: String, _ text: String, line: UInt = #line) {
+        tap(identifier, line: line)
+        element(identifier).typeText(text)
+    }
+
+    private func label(_ text: String) -> XCUIElement {
+        app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch
+    }
+
+    func testFinalPriceExpenseAndBudget() {
+        app.launchArguments = ["-BaupilotProbe", "-BaupilotOwnProject", "-BaupilotScreen", "AbnGewerke"]
+        app.launch()
+
+        // Sign off Erdarbeiten, then enter its final price.
+        tap("inspections.trade.earthworks")
+        tap("project.inspection.pit")
+        tap("ph.AbnPruefung.ok")
+        tap("step.defect")
+        tap("defect.save")
+        tap("project.inspection.sign")
+        let owner = element("sign.owner")
+        XCTAssertTrue(owner.waitForExistence(timeout: 10))
+        owner.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.5))
+            .press(forDuration: 0.1, thenDragTo: owner.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.6)))
+        tap("sign.finish")
+        type("costs.finalPrice.field", "15.380,00 €")
+        tap("costs.finalPrice.save")
+        XCTAssertTrue(app.staticTexts["Endpreis gesichert."].waitForExistence(timeout: 10))
+        app.buttons["OK"].firstMatch.tap()
+
+        // Übersicht → Kosten: the final price counts as paid; an expense adds to it.
+        for _ in 0..<5 where !element("tab.home").exists { tap("nav.back") }
+        tap("tab.home")
+        tap("home.costs")
+        XCTAssertTrue(element("costs.trade.earthworks").waitForExistence(timeout: 10))
+        XCTAssertTrue(element("costs.trade.earthworks").label.contains("15.380 €"))
+        tap("costs.add")
+        type("costs.expense.field.0", "Silikon")
+        type("costs.expense.field.1", "OBI")
+        type("costs.expense.field.2", "42,15")
+        tap("costs.expense.save")
+        XCTAssertTrue(app.staticTexts["Ausgabe gesichert."].waitForExistence(timeout: 10))
+        app.buttons["OK"].firstMatch.tap()
+        XCTAssertTrue(label("15.422 €").waitForExistence(timeout: 10))
+
+        // Budget: 250.000 + 442.000 = 692.000 €.
+        tap("costs.budget")
+        type("costs.budget.field.0", "250.000")
+        type("costs.budget.field.1", "442.000")
+        XCTAssertTrue(element("costs.budget.total").label.contains("692.000 €"))
+        tap("costs.budget.save")
+        XCTAssertTrue(app.staticTexts["Budget gesichert."].waitForExistence(timeout: 10))
+        app.buttons["OK"].firstMatch.tap()
+        XCTAssertTrue(label("676.578 €").waitForExistence(timeout: 10))
+    }
+}

@@ -10,6 +10,8 @@ enum SyncSchema {
         case firms, outgoing
         /// M10 (approved 06.12.2026): defect text templates of a project („Vorlage anlegen“).
         case templates
+        /// docs/kosten-endpreis.md (KO-D4): own expenses and the project's budget, lead roles only.
+        case expenses, budget
     }
 
     enum Bucket: String, Sendable {
@@ -190,6 +192,13 @@ enum SyncSchema {
             ]
         case .templates:
             [Column("id", id), Column("title", .text(128)), Column("text", .text(1000)), Column("tradeId", id)]
+        case .expenses:
+            [
+                Column("id", id), Column("title", .text(255)), Column("vendor", .text(128)), Column("amountCents", .long),
+                Column("date", .text(10)), Column("tradeId", id),
+            ]
+        case .budget:
+            [Column("ownCents", .long), Column("loanCents", .long), Column("otherCents", .long)]
         }
     }
 
@@ -232,11 +241,15 @@ enum SyncSchema {
                 Column("showInSchedule", .bool), Column("remind", .bool),
                 // The AI comparison of the trade's offers, written by `offer-analysis` (JSON text).
                 Column("offerComparison", longText),
+                // docs/kosten-endpreis.md: the price paid in the end (cents) and the day it was entered (ISO).
+                Column("finalPriceCents", .long), Column("finalPriceAt", .text(10)),
             ]
         case .firms:
             // M10 (approved 06.12.2026): contact person and trade of „Firma hinzufügen“.
             [Column("contact", .text(128)), Column("tradeId", id)]
-        case .members, .steps, .signatures, .photos, .protocols, .outgoing, .templates:
+        case .expenses:
+            [Column("createdBy", id)]
+        case .members, .steps, .signatures, .photos, .protocols, .outgoing, .templates, .budget:
             []
         }
     }

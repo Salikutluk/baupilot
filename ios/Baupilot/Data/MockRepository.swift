@@ -57,6 +57,14 @@ struct MockRepository: BackendRepository {
     func inspections() async throws -> JSONValue { fixture.inspections }
     func measurements() async throws -> JSONValue { fixture.measurements }
 
+    /// docs/kosten-endpreis.md: the demo costs straight from the fixture.
+    func costInputs() async throws -> CostInputs {
+        CostInputs(
+            trades: fixture.trades, offers: fixture.offers, awardedOfferIds: Set(fixture.costs?.awardedOfferIds ?? []),
+            finalPrices: Dictionary((fixture.costs?.finalPrices ?? []).map { ($0.tradeId, $0.cents) }) { first, _ in first },
+            expenses: fixture.expenses ?? [], budget: fixture.budget)
+    }
+
     func screen(_ name: String) async throws -> JSONValue? {
         guard case let .object(screens) = fixture.screens else { return nil }
         return screens[name]

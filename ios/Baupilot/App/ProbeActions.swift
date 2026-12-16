@@ -338,6 +338,32 @@ final class ProbeActions: AppActions {
         return ok
     }
 
+    func showsCosts() async -> Bool { await inner.showsCosts() }
+
+    func setFinalPrice(tradeId: String, text: String) async -> Bool {
+        let ok = await inner.setFinalPrice(tradeId: tradeId, text: text)
+        append("finalPrice \(tradeId) \(ok ? "ok" : "refused")")
+        return ok
+    }
+
+    func saveExpense(id: String?, title: String, vendor: String, amount: String, date: String, tradeId: String?) async -> Bool {
+        let ok = await inner.saveExpense(id: id, title: title, vendor: vendor, amount: amount, date: date, tradeId: tradeId)
+        append("expense \(ok ? "ok" : "refused")")
+        return ok
+    }
+
+    func deleteExpense(_ id: String) async -> Bool {
+        let ok = await inner.deleteExpense(id)
+        append("expenseDelete \(ok ? "ok" : "refused")")
+        return ok
+    }
+
+    func saveBudget(own: String, loan: String, other: String) async -> Bool {
+        let ok = await inner.saveBudget(own: own, loan: loan, other: other)
+        append("budget \(ok ? "ok" : "refused")")
+        return ok
+    }
+
     nonisolated static func berlinDay(_ date: Date) -> String {
         let format = DateFormatter()
         format.timeZone = TimeZone(identifier: "Europe/Berlin")

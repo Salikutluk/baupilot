@@ -774,6 +774,104 @@ final class RootActions: AppActions {
         return true
     }
 
+    // MARK: - docs/kosten-endpreis.md
+
+    func showsCosts() async -> Bool {
+        guard live, let role = await auth.cachedUser()?.role else { return live }
+        return [Role.bauherr, .architekt].contains(role)
+    }
+
+    /// KO-A7: Handwerker get an alert; the demo project writes locally too.
+    private func mayEditCosts() async -> Bool {
+        if await showsCosts() { return true }
+        alert = .costsForbidden
+        return false
+    }
+
+    /// Runs one cost write; `false` (with „Speichern fehlgeschlagen.“) when it was not stored.
+    private func writeCosts(_ saved: AppAlert, _ write: (ProjectStoring, String) async throws -> Bool) async -> Bool {
+        guard let projectStore else { return false }
+        do {
+            guard try await write(projectStore, project().id) else {
+                alert = .saveFailed
+                return false
+            }
+        } catch {
+            alert = .saveFailed
+            return false
+        }
+        await sync.requestSync()
+        alert = saved
+        return true
+    }
+
+    func setFinalPrice(tradeId: String, text: String) async -> Bool {
+        guard await mayEditCosts() else { return false }
+        guard let cents = CostModel.parseInput(text) else {
+            alert = .amountInvalid
+            return false
+        }
+        let today = Self.isoDay(clock())
+        return await writeCosts(.finalPriceSaved) { store, projectId in
+            try await store.setFinalPrice(projectId: projectId, tradeId: tradeId, cents: cents, today: today)
+        }
+    }
+
+    func saveExpense(id: String?, title: String, vendor: String, amount: String, date: String, tradeId: String?) async -> Bool {
+        guard await mayEditCosts() else { return false }
+        let title = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !title.isEmpty else {
+            alert = .expenseTitleMissing
+            return false
+        }
+        guard let cents = CostModel.parseInput(amount) else {
+            alert = .amountInvalid
+            return false
+        }
+        guard let iso = CostModel.isoDate(date) else {
+            alert = .expenseDateInvalid
+            return false
+        }
+        let vendor = vendor.trimmingCharacters(in: .whitespacesAndNewlines)
+        let expense = ExpenseRecord(
+            id: id ?? "", title: title, vendor: vendor.isEmpty ? nil : vendor, amountCents: cents, date: iso, tradeId: tradeId)
+        let userId = await auth.cachedUser()?.id
+        return await writeCosts(.expenseSaved) { store, projectId in
+            try await store.saveExpense(projectId: projectId, expense: expense, userId: userId) != nil
+        }
+    }
+
+    func deleteExpense(_ id: String) async -> Bool {
+        guard await mayEditCosts() else { return false }
+        return await writeCosts(.expenseDeleted) { store, projectId in
+            try await store.deleteExpense(projectId: projectId, expenseId: id)
+        }
+    }
+
+    func saveBudget(own: String, loan: String, other: String) async -> Bool {
+        guard await mayEditCosts() else { return false }
+        // An empty field is 0 €; anything else must be an amount.
+        let values = [own, loan, other].map { text -> Int64? in
+            text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? 0 : CostModel.parseInput(text)
+        }
+        guard let own = values[0], let loan = values[1], let other = values[2] else {
+            alert = .amountInvalid
+            return false
+        }
+        return await writeCosts(.budgetSaved) { store, projectId in
+            try await store.saveBudget(projectId: projectId, budget: BudgetRecord(ownCents: own, loanCents: loan, otherCents: other))
+            return true
+        }
+    }
+
+    /// Today in Europe/Berlin as ISO `yyyy-MM-dd`.
+    nonisolated static func isoDay(_ date: Date) -> String {
+        var berlin = Calendar(identifier: .gregorian)
+        berlin.timeZone = TimeZone(identifier: "Europe/Berlin") ?? .current
+        let p = berlin.dateComponents([.year, .month, .day], from: date)
+        return String(format: "%04d-%02d-%02d", p.year ?? 2000, p.month ?? 1, p.day ?? 1)
+    }
+
     /// Only bauherr and architekt write trades; no role (no backend) goes ahead and the server decides.
     private func mayPlan() async -> Bool {
         if let role = await auth.cachedUser()?.role, ![Role.bauherr, .architekt].contains(role) {

@@ -58,3 +58,13 @@ Einstieg: Übersicht bekommt eine Kachel „Kosten · N € bezahlt“ (iOS unte
 | KO-A7 | Budget-Zeile `<projectId>.budget`; Schreiben auch im Demo-Projekt (lokal). Handwerker sehen den Einstieg nicht und bekommen beim Schreiben „Kosten ändern können Bauherr und Bauleitung.“ | Claudes Entscheidung |
 | KO-A8 | `surfaceContainerLow` (Sheet) kam über `scripts/tokens-supplement.json` dazu; die Balkenfarbe „Beauftragt“ ist `Tokens.track.home` (gleicher Wert). | Claudes Entscheidung |
 | KO-A9 | 14-px-Text der Kostenübersicht nutzt die Zeilenbox, die der Browser der Vorlage bei 3x rendert (49 px, Grundlinie 38 px), statt der 1x-Rundung von `RobotoMetrics` (16/12 dp). Das ist der in M10-D5 beschriebene Browser-Versatz (Glyphen ≈ 2 Gerätepixel tiefer); auf dieser textreichen Seite summierte er sich auf 1,56 % (Grenze 1,5 %). Mit der Anpassung 0,82 %/0,75 %. Nur in `CostsScreens.kt` (`Text14`), das Design-System bleibt unverändert. Umkehrbar, falls der Nutzer lieber die reine 1x-Metrik will (dann bräuchte das Golden eine Ausnahme). | Claudes Entscheidung |
+
+### iOS (Branch `claude/kosten-ios`, auf `claude/kosten-android`)
+
+| # | Entscheidung | Quelle |
+|---|---|---|
+| KO-I1 | Fixture, Seeder-Regeln (KO-A1), Texte (KO-A5), Endpreis nach der Abnahme (KO-A6) und Rollen/Budget-Zeile (KO-A7) wie Android. Die Screens 53–56 sind `M10Screen`-Fälle (`kosten`, `ausgabe`, `endpreis`, `budget`) in der Reihenfolge von design/screens.md; welches Gewerk bzw. welche Ausgabe offen ist, hält `AppShell`. | Claudes Entscheidung |
+| KO-I2 | Ob „Kosten“ erscheint, fragt `AppActions.showsCosts()` (asynchron, weil die Rolle aus `AuthGateway.cachedUser()` kommt); `NoAppActions` → nie (KO-D2). Der Probe (`ProbeActions`) reicht die fünf Kosten-Aktionen an `RootActions` durch und protokolliert sie. | Claudes Entscheidung |
+| KO-I3 | „Endpreis eintragen“ ist ein eigenes Blatt über der Abnahme (bzw. über der Kostenübersicht, wenn aus einer Zeile geöffnet), kein System-Sheet: so stimmt es mit der Vorlage überein und bleibt im Golden. „Gewerk“ in „Ausgabe“ wählt über ein `Menu`. | Claudes Entscheidung |
+| KO-I4 | Ohne geändertes Design-System: `M10Frame`, `M10Section` und `M10Note` sind nicht mehr `private`, `M10Field` hat einen optionalen grauen Platzhalter (`prompt`, „z. B. KfW, Förderung“). | Claudes Entscheidung |
+| KO-I5 | Goldens gegen die Vorlage (mittlere Kanaldifferenz, `M10SnapshotTests`): Kosten 1,23 %/1,06 %, Ausgabe 1,29 %/1,21 %, Endpreis 1,42 %/1,39 %, Budget 0,85 %/0,80 % (hell/dunkel, Grenze 1,5 %). Seite-an-Seite: `docs/kosten-endpreis/*_ios.png`. | M10-D5 |

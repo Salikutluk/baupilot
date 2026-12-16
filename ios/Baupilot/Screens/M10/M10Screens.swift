@@ -11,6 +11,8 @@ enum M10Screen: String, CaseIterable, Sendable {
     case registrieren
     /// Screen 52 (docs/gewerk-erledigt.md): „Plan anpassen“ over the Gewerk, after its end moved.
     case planAnpassen
+    /// Screens 53–56 (docs/kosten-endpreis.md): Kosten, Ausgabe hinzufügen, Endpreis eintragen, Budget.
+    case kosten, ausgabe, endpreis, budget
 
     /// The reference name (design/screens.md).
     var name: String { rawValue.prefix(1).uppercased() + rawValue.dropFirst() }
@@ -25,6 +27,7 @@ enum M10Screen: String, CaseIterable, Sendable {
         .anleitung: "Anleitung", .dokumenteNachGewerk: "Nach Gewerk", .gewerkMenue: "Estrich",
         .termineBearbeiten: "Termine", .firmaHinzufuegen: "Firma hinzufügen", .leerzustand: "Bauvorhaben",
         .registrieren: "Konto erstellen", .planAnpassen: "Estrich",
+        .kosten: "Kosten", .ausgabe: "Ausgabe", .endpreis: "Endpreis", .budget: "Budget",
     ]
 }
 
@@ -59,6 +62,8 @@ enum M10Action: Equatable {
     case useTemplate(String)
     /// M10 A-P2 (live only): Konto → „Passwort ändern“.
     case changePassword
+    /// docs/kosten-endpreis.md: the cost screens.
+    case cost(CostAction)
 }
 
 /// M10 S1: the live content of the project screens; `nil` keeps the prototype's content (snapshots).
@@ -84,6 +89,8 @@ struct M10ProjectsLive {
     var replan: PlanShift.Dialog?
     /// „Nach Gewerk“: every trade by phase with its documents, then those without a trade (`route` is `nil`).
     var byTrade: [(name: String, route: AppRoute?, documents: [(title: String, sub: String, route: AppRoute?)])] = []
+    /// docs/kosten-endpreis.md: Kosten, Ausgabe, Budget and Endpreis.
+    var costs: CostsLive?
 }
 
 // MARK: - parts
@@ -107,7 +114,7 @@ struct M10Row: Identifiable {
     var identifier: String?
 }
 
-private struct M10Frame<Content: View, Bottom: View>: View {
+struct M10Frame<Content: View, Bottom: View>: View {
     let screen: M10Screen
     var top: CGFloat = 50
     @ViewBuilder let content: () -> Content
@@ -149,7 +156,7 @@ private struct M10Title: View {
     }
 }
 
-private struct M10Section: View {
+struct M10Section: View {
     var title: String?
     let rows: [M10Row]
     /// M10 S1: a tap on row `index` (live project rows); `nil` keeps the rows inert.
@@ -240,6 +247,8 @@ struct M10Field: View {
     /// „Konto erstellen“: a hidden password, and a 13 `muted` hint below the field.
     var secure = false
     var hint: String?
+    /// docs/kosten-endpreis.md: the muted text of an empty editable field („z. B. KfW, Förderung“).
+    var prompt: String?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -253,7 +262,7 @@ struct M10Field: View {
                         .accessibilityLabel(label)
                         .accessibilityIdentifier(identifier ?? label)
                 } else if let text {
-                    TextField("", text: text)
+                    TextField("", text: text, prompt: prompt.map { Text($0).foregroundStyle(Tokens.muted.color) })
                         .font(.inter(16, .regular))
                         .foregroundStyle(Tokens.text.color)
                         .autocorrectionDisabled()
@@ -274,7 +283,7 @@ struct M10Field: View {
     }
 }
 
-private struct M10Note: View {
+struct M10Note: View {
     enum Tone { case info, warn }
     let text: String
     var tone: Tone = .info
@@ -805,6 +814,20 @@ struct M10ScreenView: View {
                 .padding(EdgeInsets(top: 12, leading: 20, bottom: 34, trailing: 20))
                 .background(Tokens.bar.color)
                 .overlay(alignment: .top) { Rectangle().fill(Tokens.border.color).frame(height: 1) }
+            }
+        case .kosten:
+            CostsScreen(
+                summary: live?.costs?.summary ?? .empty, projectLabel: live?.costs?.projectLabel ?? "",
+                onAction: { onAction(.cost($0)) })
+        case .ausgabe:
+            ExpenseScreen(live: live?.costs, onAction: { onAction(.cost($0)) })
+        case .budget:
+            BudgetScreen(live: live?.costs, onAction: { onAction(.cost($0)) })
+        case .endpreis:
+            if let model = live?.costs?.finalPrice {
+                FinalPriceSheet(model: model, initial: model.prefill, editable: true, onAction: { onAction(.cost($0)) })
+            } else {
+                FinalPriceSheet(model: .sample, initial: CostCopy.finalSample, editable: false)
             }
         case .planAnpassen:
             // Live without a question (restored state): nothing to ask.

@@ -52,6 +52,8 @@ final class OwnProjectUITests: XCTestCase {
         owner.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.5))
             .press(forDuration: 0.1, thenDragTo: owner.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.6)))
         tap("sign.finish")
+        // docs/kosten-endpreis.md (KO-A6): the final price sheet comes first in a created project.
+        tap("costs.finalPrice.later")
         tap("project.inspection.protocol")
         expect("pdf.page")
     }
