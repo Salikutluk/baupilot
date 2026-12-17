@@ -53,6 +53,7 @@ import androidx.compose.ui.platform.LocalView
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
+import de.baupilot.sync.ForegroundPoll
 import de.baupilot.AppServices
 import de.baupilot.backend.Invitation
 import de.baupilot.BaupilotApplication
@@ -160,6 +161,12 @@ fun BaupilotRoot(
                 }
             }
         }
+    }
+
+    // Sync: a pull now and every minute while started, signed in and backed by a server (not demo, not tests).
+    LaunchedEffect(services, lifecycleOwner, state.isLoggedIn) {
+        if (!services.config.isConfigured || !state.isLoggedIn) return@LaunchedEffect
+        lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) { ForegroundPoll.run(services.sync) }
     }
 
     BackHandler(enabled = state.canPop) { change(state.pop()) }

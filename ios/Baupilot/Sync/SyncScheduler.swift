@@ -41,22 +41,27 @@ struct SystemNetworkPath: NetworkPath {
 /// network becoming reachable, the app coming to the foreground, a login and a `BGAppRefreshTask`. Drains run one at
 /// a time; a request during a drain runs one more drain afterwards. A `.retry` is repeated after 30 s, doubling up
 /// to 15 min, while the process lives. `.authRequired` is not retried: the next login triggers a drain.
+/// With a backend (`polls`), a foreground app also drains every `pollSeconds`, so a second open device sees changes
+/// within a minute; a tick while a drain runs is dropped.
 actor SyncScheduler {
     static let backgroundTaskId = "de.baupilot.sync"
     static let debounceSeconds: TimeInterval = 1
     static let firstRetrySeconds: TimeInterval = 30
     static let maxRetrySeconds: TimeInterval = 900
     static let refreshIntervalSeconds: TimeInterval = 6 * 3600
+    static let pollSeconds: TimeInterval = 60
 
     private static let log = Logger(subsystem: "de.baupilot", category: "sync")
 
     private let engine: DrainingEngine
     private let path: NetworkPath
     private let sleeper: Sleeper
+    private let polls: Bool
 
     private var debounceTask: Task<Void, Never>?
     private var retryTask: Task<Void, Never>?
     private var monitorTask: Task<Void, Never>?
+    private var pollTask: Task<Void, Never>?
     private var retryDelay = SyncScheduler.firstRetrySeconds
     private var reachable = false
     private var busy = false
@@ -67,11 +72,14 @@ actor SyncScheduler {
     /// The delay of the retry waiting to fire, or nil when none is scheduled.
     private(set) var pendingRetryDelay: TimeInterval?
 
-    init(engine: DrainingEngine, path: NetworkPath, sleeper: Sleeper) {
+    init(engine: DrainingEngine, path: NetworkPath, sleeper: Sleeper, polls: Bool = false) {
         self.engine = engine
         self.path = path
         self.sleeper = sleeper
+        self.polls = polls
     }
+
+    var isPolling: Bool { pollTask != nil }
 
     // MARK: - triggers
 
@@ -85,9 +93,23 @@ actor SyncScheduler {
         }
     }
 
-    /// `scenePhase` became `.active`.
+    /// `scenePhase` became `.active`: one drain now, then one every `pollSeconds` until `background()`.
     func foreground() {
         trigger()
+        guard polls, pollTask == nil else { return }
+        pollTask = Task { [sleeper] in
+            while true {
+                do { try await sleeper.sleep(seconds: Self.pollSeconds) } catch { return }
+                if Task.isCancelled { return }
+                self.pollFired()
+            }
+        }
+    }
+
+    /// `scenePhase` left `.active`.
+    func background() {
+        pollTask?.cancel()
+        pollTask = nil
     }
 
     /// A login succeeded: whatever stopped on `.authRequired` may run again.
@@ -111,6 +133,7 @@ actor SyncScheduler {
         debounceTask?.cancel()
         debounceTask = nil
         cancelRetry()
+        background()
         rerunRequested = false
         reachable = false
     }
@@ -141,6 +164,10 @@ actor SyncScheduler {
     private func debounceFired() {
         debounceTask = nil
         trigger()
+    }
+
+    private func pollFired() {
+        if !loopActive { trigger() }
     }
 
     private func pathChanged(satisfied: Bool) {

@@ -202,4 +202,71 @@ final class SyncSchedulerTests: XCTestCase {
         XCTAssertEqual(engine.calls, 2)
         XCTAssertEqual(engine.maxInFlight, 1)
     }
+
+    // MARK: - foreground poll
+
+    func testForegroundDrainsNowThenEverySixtySeconds() async {
+        let engine = DrainingEngineFake([done])
+        let sleeper = ManualSleeper()
+        let scheduler = SyncScheduler(engine: engine, path: FakeNetworkPath(), sleeper: sleeper, polls: true)
+        await scheduler.foreground()
+        await eventually { engine.calls == 1 && sleeper.waitingCount == 1 }
+        XCTAssertEqual(sleeper.durations, [SyncScheduler.pollSeconds])
+        sleeper.releaseAll()
+        await eventually { engine.calls == 2 && sleeper.waitingCount == 1 }
+        sleeper.releaseAll()
+        await eventually { engine.calls == 3 && sleeper.waitingCount == 1 }
+        XCTAssertEqual(SyncScheduler.pollSeconds, 60)
+    }
+
+    func testSecondForegroundStartsNoSecondPoll() async {
+        let engine = DrainingEngineFake([done])
+        let sleeper = ManualSleeper()
+        let scheduler = SyncScheduler(engine: engine, path: FakeNetworkPath(), sleeper: sleeper, polls: true)
+        await scheduler.foreground()
+        await scheduler.foreground()
+        await eventually { engine.calls >= 1 && sleeper.waitingCount == 1 }
+        for _ in 0..<1000 { await Task.yield() }
+        XCTAssertEqual(sleeper.waitingCount, 1)
+    }
+
+    func testBackgroundStopsThePoll() async {
+        let engine = DrainingEngineFake([done])
+        let sleeper = ManualSleeper()
+        let scheduler = SyncScheduler(engine: engine, path: FakeNetworkPath(), sleeper: sleeper, polls: true)
+        await scheduler.foreground()
+        await eventually { engine.calls == 1 && sleeper.waitingCount == 1 }
+        await scheduler.background()
+        await eventually { sleeper.waitingCount == 0 }
+        let polling = await scheduler.isPolling
+        XCTAssertFalse(polling)
+        for _ in 0..<1000 { await Task.yield() }
+        XCTAssertEqual(engine.calls, 1)
+    }
+
+    func testTickDuringADrainIsDropped() async {
+        let engine = DrainingEngineFake([done], holdFirst: true)
+        let sleeper = ManualSleeper()
+        let scheduler = SyncScheduler(engine: engine, path: FakeNetworkPath(), sleeper: sleeper, polls: true)
+        await scheduler.foreground()
+        await eventually { engine.calls == 1 && sleeper.waitingCount == 1 }
+        sleeper.releaseAll()
+        await eventually { sleeper.waitingCount == 1 }
+        engine.release()
+        for _ in 0..<1000 { await Task.yield() }
+        XCTAssertEqual(engine.calls, 1)
+        XCTAssertEqual(engine.maxInFlight, 1)
+    }
+
+    func testWithoutBackendForegroundDoesNotPoll() async {
+        let engine = DrainingEngineFake([.notConfigured])
+        let sleeper = ManualSleeper()
+        let scheduler = make(engine, sleeper: sleeper)
+        await scheduler.foreground()
+        await eventually { engine.calls == 1 }
+        for _ in 0..<1000 { await Task.yield() }
+        XCTAssertEqual(sleeper.waitingCount, 0)
+        let polling = await scheduler.isPolling
+        XCTAssertFalse(polling)
+    }
 }

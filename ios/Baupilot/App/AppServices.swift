@@ -225,7 +225,7 @@ final class AppServices {
         if let cached = await selected.cachedUser() { session.set(userId: cached.id, role: cached.role?.rawValue) }
         let engine = SyncEngine(
             store: store, gateway: gateway, session: session, clock: stamps, files: files, queries: PullQuery())
-        let scheduler = SyncScheduler(engine: engine, path: SystemNetworkPath(), sleeper: TaskSleeper())
+        let scheduler = SyncScheduler(engine: engine, path: SystemNetworkPath(), sleeper: TaskSleeper(), polls: configured)
         let push: PushRegistrar = configured
             ? AppwritePushRegistrar(http: http, state: LocalStorePushState(store: store), providerId: config.apnsProviderId)
             : NoPushRegistrar()
