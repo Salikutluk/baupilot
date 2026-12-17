@@ -67,7 +67,10 @@ struct RootView: View {
         .onChange(of: scenePhase) { _, phase in
             guard let services else { return }
             if phase == .background { Task { await services.scheduler?.scheduleBackgroundRefresh() } }
-            guard phase == .active else { return }
+            guard phase == .active else {
+                Task { await services.scheduler?.background() }
+                return
+            }
             Task {
                 await services.scheduler?.foreground()
                 if let reloaded = await services.reloadIfChanged() { data = reloaded }
