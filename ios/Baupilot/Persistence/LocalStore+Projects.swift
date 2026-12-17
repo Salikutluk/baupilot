@@ -57,6 +57,8 @@ protocol ProjectStoring: Sendable {
     func saveExpense(projectId: String, expense: ExpenseRecord, userId: String?) async throws -> String?
     func deleteExpense(projectId: String, expenseId: String) async throws -> Bool
     func saveBudget(projectId: String, budget: BudgetRecord) async throws
+    /// docs/eigenleistung.md: the trade as Eigenleistung with its optional material estimate, or back to normal.
+    func setSelfPerformed(projectId: String, tradeId: String, selfPerformed: Bool, estimateCents: Int64?) async throws -> Bool
     /// The screens reload (a new profile photo).
     func touch() async throws
 }
@@ -194,6 +196,11 @@ struct LocalProjects: ProjectStoring {
 
     func saveBudget(projectId: String, budget: BudgetRecord) async throws {
         try await store.saveBudget(projectId: projectId, budget: budget, stamp: await stamps.next())
+    }
+
+    func setSelfPerformed(projectId: String, tradeId: String, selfPerformed: Bool, estimateCents: Int64?) async throws -> Bool {
+        try await store.setSelfPerformed(
+            projectId: projectId, tradeId: tradeId, selfPerformed: selfPerformed, estimateCents: estimateCents, stamp: await stamps.next())
     }
 
     func exportTables(projectId: String) async throws -> [String: [[String: WireJSON]]] {

@@ -364,6 +364,12 @@ final class ProbeActions: AppActions {
         return ok
     }
 
+    func saveSelfPerformed(tradeId: String, selfPerformed: Bool, estimate: String) async -> Bool {
+        let ok = await inner.saveSelfPerformed(tradeId: tradeId, selfPerformed: selfPerformed, estimate: estimate)
+        append("selfPerformed \(tradeId) \(ok ? "ok" : "refused")")
+        return ok
+    }
+
     nonisolated static func berlinDay(_ date: Date) -> String {
         let format = DateFormatter()
         format.timeZone = TimeZone(identifier: "Europe/Berlin")

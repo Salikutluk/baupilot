@@ -73,4 +73,31 @@ final class CostsUITests: XCTestCase {
         app.buttons["OK"].firstMatch.tap()
         XCTAssertTrue(label("676.578 €").waitForExistence(timeout: 10))
     }
+
+    /// docs/eigenleistung.md: the menu marks the trade as Eigenleistung; its material counts in Kosten.
+    func testSelfPerformedTradeCountsItsMaterial() {
+        app.launchArguments = ["-BaupilotProbe", "-BaupilotOwnProject", "-BaupilotScreen", "Gewerk"]
+        app.launch()
+
+        tap("ph.Gewerk.more")
+        tap("trade.menu.eigenleistung")
+        type("self.estimate", "5.000")
+        tap("self.save")
+        XCTAssertTrue(app.staticTexts["Eigenleistung gesichert."].waitForExistence(timeout: 10))
+        app.buttons["OK"].firstMatch.tap()
+
+        // Screen 58: „Material hinzufügen“ opens „Ausgabe“ with the trade set.
+        tap("self.material.add")
+        type("costs.expense.field.0", "Kies")
+        type("costs.expense.field.2", "120,00")
+        XCTAssertTrue(element("costs.expense.trade").label.contains("Estrich"))
+        tap("costs.expense.save")
+        XCTAssertTrue(app.staticTexts["Ausgabe gesichert."].waitForExistence(timeout: 10))
+        app.buttons["OK"].firstMatch.tap()
+        XCTAssertTrue(label("120,00 €").waitForExistence(timeout: 10))
+        XCTAssertTrue(label("2 % von 5.000 €").exists)
+
+        tap("ph.Gewerk.more")
+        XCTAssertTrue(app.buttons["Eigenleistung bearbeiten"].waitForExistence(timeout: 10))
+    }
 }

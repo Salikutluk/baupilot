@@ -13,6 +13,8 @@ enum M10Screen: String, CaseIterable, Sendable {
     case planAnpassen
     /// Screens 53–56 (docs/kosten-endpreis.md): Kosten, Ausgabe hinzufügen, Endpreis eintragen, Budget.
     case kosten, ausgabe, endpreis, budget
+    /// Screens 57–58 (docs/eigenleistung.md): the Eigenleistung form and the Gewerk as Eigenleistung.
+    case eigenleistung, gewerkEigen
 
     /// The reference name (design/screens.md).
     var name: String { rawValue.prefix(1).uppercased() + rawValue.dropFirst() }
@@ -28,6 +30,7 @@ enum M10Screen: String, CaseIterable, Sendable {
         .termineBearbeiten: "Termine", .firmaHinzufuegen: "Firma hinzufügen", .leerzustand: "Bauvorhaben",
         .registrieren: "Konto erstellen", .planAnpassen: "Estrich",
         .kosten: "Kosten", .ausgabe: "Ausgabe", .endpreis: "Endpreis", .budget: "Budget",
+        .eigenleistung: "Eigenleistung", .gewerkEigen: "Maler",
     ]
 }
 
@@ -86,6 +89,8 @@ struct M10ProjectsLive {
     var trade: (id: String, name: String)?
     /// docs/gewerk-erledigt.md: the trade is done (menu „Wieder öffnen“) and the „Plan anpassen“ texts.
     var done = false
+    /// docs/eigenleistung.md: the trade is an Eigenleistung (menu „Eigenleistung bearbeiten“).
+    var selfPerformed = false
     var replan: PlanShift.Dialog?
     /// „Nach Gewerk“: every trade by phase with its documents, then those without a trade (`route` is `nil`).
     var byTrade: [(name: String, route: AppRoute?, documents: [(title: String, sub: String, route: AppRoute?)])] = []
@@ -682,6 +687,9 @@ struct M10ScreenView: View {
                         menuButton(
                             live?.done == true ? "Wieder öffnen" : "Als erledigt markieren", Tokens.accent, nil,
                             identifier: "done", action: live == nil ? nil : { onAction(.markDone) })
+                        menuButton(
+                            live?.selfPerformed == true ? "Eigenleistung bearbeiten" : "Als Eigenleistung markieren", Tokens.accent,
+                            .eigenleistung)
                         menuButton("Termine bearbeiten", Tokens.accent, .termineBearbeiten)
                         menuButton("Firma hinzufügen", Tokens.accent, .firmaHinzufuegen)
                         menuButton("Gewerk löschen", Tokens.danger, nil, action: live == nil ? nil : { onAction(.deleteTrade) })
@@ -821,6 +829,12 @@ struct M10ScreenView: View {
                 onAction: { onAction(.cost($0)) })
         case .ausgabe:
             ExpenseScreen(live: live?.costs, onAction: { onAction(.cost($0)) })
+        case .eigenleistung:
+            // The app shows the live form (AppShell); this is the prototype's sample.
+            SelfPerformedScreen(
+                trade: CostCopy.selfSampleTrade, selfPerformed: true, estimate: CostCopy.selfSampleEstimate, onSave: nil, onCancel: back)
+        case .gewerkEigen:
+            SelfTradeScreen(model: .sample, backLabel: "Übersicht", onBack: back)
         case .budget:
             BudgetScreen(live: live?.costs, onAction: { onAction(.cost($0)) })
         case .endpreis:

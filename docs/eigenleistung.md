@@ -56,3 +56,22 @@ Wunsch des Nutzers (17.12.2026): Gewerke selbst machen können, z. B. Elektro al
 | Gewerk in Eigenleistung (58) | 0,70 % | 0,68 % | [GewerkEigen_android.png](eigenleistung/GewerkEigen_android.png) |
 
 Bilder: App hell, Vorlage hell, App dunkel, Vorlage dunkel.
+
+## Umsetzung iOS
+
+Gleiche Regeln wie Android (EL-A1 bis EL-A6, EL-A8, EL-A9), dazu:
+
+| # | Entscheidung |
+|---|---|
+| EL-I1 | Screen 58 zeigt „Nächste Schritte“ wie im iOS-Prototyp; der erste Schritt ist erledigt, die beiden anderen offen. Der „+“-Knopf („Dokument hinzufügen“) bleibt ohne Aktion. |
+| EL-I2 | Auf Screen 58 haben Chip-Zeile (27,73 pt) und Kachel-Streifen (64,67 pt) die CSS-Höhe als feste Höhe, weil der gemeinsame Streifen auf ganze Punkte rundet (sonst 2,1 % statt 0,7 %). Der gemeinsame Baustein bleibt unverändert, damit die übrigen Screens gleich bleiben. |
+| EL-I3 | Das Menü öffnet Screen 57 als eigenen M10-Screen (`eigenleistung`); Screen 58 ist der Gewerk-Screen selbst. `gewerkEigen` gibt es als M10-Fall nur für Galerie und Snapshot. |
+
+### Golden-Abweichungen iOS (iPhone 15, Grenze 1,5 %)
+
+| Screen | hell | dunkel | Bild |
+|---|---|---|---|
+| Kosten (53) | 1,25 % | 1,09 % | [Kosten_ios.png](eigenleistung/Kosten_ios.png) |
+| Gewerk-Menü (47) | 1,23 % | 1,10 % | [GewerkMenue_ios.png](eigenleistung/GewerkMenue_ios.png) |
+| Eigenleistung (57) | 0,80 % | 0,77 % | [Eigenleistung_ios.png](eigenleistung/Eigenleistung_ios.png) |
+| Gewerk in Eigenleistung (58) | 0,74 % | 0,67 % | [GewerkEigen_ios.png](eigenleistung/GewerkEigen_ios.png) |

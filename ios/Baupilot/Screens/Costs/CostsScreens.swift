@@ -143,6 +143,36 @@ enum CostCopy {
     static func fromCheapest(_ price: String) -> String { "Vorbefüllt aus dem günstigsten Angebot: \(price)" }
     static func offerWas(_ price: String) -> String { "Im Angebot: \(price)" }
     static func finalDelta(_ amount: String, more: Bool) -> String { "\(amount) \(more ? "mehr" : "weniger") als im Angebot" }
+
+    // docs/eigenleistung.md: Kosten rows, screen 57 (IosEigenleistung) and 58 (IosGewerkEigen).
+    static let selfOpen = "Eigenleistung, Material offen"
+    static let badgeSelf = "Eigenleistung"
+    static func subSelf(_ material: String, _ estimate: String?) -> String {
+        estimate.map { "Material \(material) von geschätzt \($0)" } ?? "Material \(material)"
+    }
+    /// An estimate: whole euros as „3.500 €“, else with cents.
+    static func estimate(_ cents: Int64) -> String { cents % 100 == 0 ? CostModel.sum(cents) : CostModel.exact(cents) }
+    static let selfTitle = "Eigenleistung"
+    static let selfSwitch = "Mache ich selbst"
+    static let selfSwitchSub = "Ohne Firma, ohne Angebote und Endpreis"
+    static let selfEstimate = "Geschätzte Materialkosten (optional)"
+    static let selfEstimateHelp = "Fließt in die Prognose, bis das Material gekauft ist."
+    static func selfNote(_ trade: String) -> String {
+        "Es zählen nur Materialkosten: Ausgaben mit Gewerk \(trade). Angebote bleiben gespeichert und zählen nicht mehr."
+    }
+    static let selfSampleTrade = "Maler"
+    static let selfSampleEstimate = "3.500 €"
+    static let selfSampleWindow = "KW 30–32"
+    static let selfChip = "Eigenleistung"
+    static let factWindow = "Zeitfenster"
+    static let factMaterial = "Material bisher"
+    static let factEstimate = "Geschätzt"
+    static let material = "Material"
+    static func materialProgress(_ percent: Int, _ estimate: String) -> String { "\(percent) % von \(estimate)" }
+    static let materialAdd = "Material hinzufügen"
+    static let attach = "Dokument hinzufügen"
+    static let stepsTitle = "Nächste Schritte"
+    static let steps = ["Als Eigenleistung markiert", "Material kaufen und eintragen", "Fertigstellen und abnehmen"]
 }
 
 enum CostAction: Equatable {
@@ -183,8 +213,11 @@ struct CostsScreen: View {
                     }
                     if !summary.expenses.isEmpty {
                         section(CostCopy.expenses) {
+                            // docs/eigenleistung.md: the material of an Eigenleistung names its trade.
+                            let selfNames = Dictionary(
+                                summary.trades.filter { $0.kind == .selfPerformed }.map { ($0.tradeId, $0.name) }) { first, _ in first }
                             ForEach(Array(summary.expenses.enumerated()), id: \.offset) { index, expense in
-                                expenseRow(expense, divider: index > 0)
+                                expenseRow(expense, selfTrade: expense.tradeId.flatMap { selfNames[$0] }, divider: index > 0)
                             }
                         }
                     }
@@ -207,7 +240,7 @@ struct CostsScreen: View {
             (CostCopy.paid, summary.paidCents, Tokens.accent),
             (CostCopy.open, summary.openCents, Tokens.iFg),
             (CostCopy.cheapest, summary.cheapestCents, Tokens.off),
-        ]
+        ] + (summary.hasSelf ? [(CostCopy.selfOpen, summary.selfOpenCents, Tokens.oFg)] : [])
         // Shares of the budget, or of the forecast while there is none.
         let whole = Double(max(budget?.totalCents ?? summary.forecastCents, 1))
         let extra = summary.extraCents == 0 ? nil : summary.extraCents
@@ -316,6 +349,9 @@ struct CostsScreen: View {
         case .open: (sub, badge) = (CostCopy.subOpen, (CostCopy.badgeOpen, Tokens.iSoft, Tokens.iFg))
         case .forecast: (sub, badge) = (CostCopy.subForecast(trade.pricedOffers), (CostCopy.badgeForecast, Tokens.chip.core, Tokens.muted))
         case .missing: (sub, badge) = (CostCopy.subMissing, (CostCopy.badgeMissing, Tokens.wSoft, Tokens.wFg.core))
+        case .selfPerformed:
+            sub = CostCopy.subSelf(CostModel.exact(trade.materialCents), trade.estimateCents.map(CostCopy.estimate))
+            badge = (CostCopy.badgeSelf, Tokens.iSoft, Tokens.iFg)
         }
         return Button { onAction(.trade(trade.tradeId)) } label: {
             row(divider: divider) {
@@ -337,10 +373,10 @@ struct CostsScreen: View {
         .accessibilityIdentifier("costs.trade.\(trade.tradeId)")
     }
 
-    private func expenseRow(_ expense: ExpenseRecord, divider: Bool) -> some View {
+    private func expenseRow(_ expense: ExpenseRecord, selfTrade: String?, divider: Bool) -> some View {
         Button { onAction(.expense(expense.id)) } label: {
             row(divider: divider) {
-                titled(expense.title, ([expense.vendor, CostModel.date(expense.date)].compactMap { $0 }).joined(separator: " · "))
+                titled(expense.title, ([expense.vendor, CostModel.date(expense.date), selfTrade].compactMap { $0 }).joined(separator: " · "))
                 Text(CostModel.exact(expense.amountCents)).interText(15, .semibold).fixedSize()
             }
         }

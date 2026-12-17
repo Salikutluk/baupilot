@@ -27,8 +27,15 @@ struct FixtureCosts: Decodable, Sendable {
         let cents: Int64
     }
 
+    /// docs/eigenleistung.md: a trade done by the owners (`trades.selfPerformed`, `materialEstimateCents`).
+    struct SelfPerformed: Decodable, Sendable {
+        let tradeId: String
+        let estimateCents: Int64?
+    }
+
     let awardedOfferIds: [String]
     let finalPrices: [FinalPrice]
+    let selfPerformed: [SelfPerformed]?
 }
 
 /// What the cost overview is computed from. `budget` `nil`: none entered yet.
@@ -39,13 +46,16 @@ struct CostInputs: Sendable {
     var finalPrices: [String: Int64]
     var expenses: [ExpenseRecord]
     var budget: BudgetRecord?
+    /// docs/eigenleistung.md: the Eigenleistung trades and their material estimate in cents (`nil`: none).
+    var selfTrades: [String: Int64?] = [:]
 }
 
 /// How a trade counts in the overview (docs/kosten-endpreis.md, Rechenregeln).
-enum CostKind: Equatable, Sendable { case paid, open, forecast, missing }
+enum CostKind: Equatable, Sendable { case paid, open, forecast, missing, selfPerformed }
 
 /// One trade of the overview. `cents` is the final price, the awarded or the cheapest offer, or `nil` (`.missing`).
 /// `offerCents`/`offerFirm` is the trade's offer of reference: the awarded one, else the cheapest with a price.
+/// Eigenleistung (`.selfPerformed`): `cents` is the larger of `estimateCents` and `materialCents`, offers do not count.
 struct TradeCost: Equatable, Sendable {
     let tradeId: String
     let name: String
@@ -55,6 +65,12 @@ struct TradeCost: Equatable, Sendable {
     let offerFirm: String?
     let offerAwarded: Bool
     let pricedOffers: Int
+    /// Σ of the trade's own expenses (the material of an Eigenleistung).
+    var materialCents: Int64 = 0
+    var estimateCents: Int64?
+
+    /// Eigenleistung: estimate still to buy, never below 0.
+    var materialOpenCents: Int64 { kind == .selfPerformed ? max(0, (estimateCents ?? 0) - materialCents) : 0 }
 
     /// Final price minus the offer, when both exist.
     var deltaCents: Int64? {
@@ -73,8 +89,11 @@ struct CostSummary: Equatable, Sendable {
     let budget: BudgetRecord?
     /// Σ (final − offer) over the trades with both.
     let extraCents: Int64
+    /// docs/eigenleistung.md „Eigenleistung, Material offen“: Σ max(0, estimate − material).
+    var selfOpenCents: Int64 = 0
 
-    var forecastCents: Int64 { paidCents + openCents + cheapestCents }
+    var forecastCents: Int64 { paidCents + openCents + cheapestCents + selfOpenCents }
+    var hasSelf: Bool { trades.contains { $0.kind == .selfPerformed } }
     var bufferCents: Int64? { budget.map { $0.totalCents - forecastCents } }
     var missing: [String] { trades.filter { $0.kind == .missing }.map(\.name) }
 
@@ -93,7 +112,8 @@ enum CostModel {
             openCents: trades.filter { $0.kind == .open }.reduce(0) { $0 + ($1.cents ?? 0) },
             cheapestCents: trades.filter { $0.kind == .forecast }.reduce(0) { $0 + ($1.cents ?? 0) },
             budget: inputs.budget,
-            extraCents: final.reduce(0) { $0 + ($1.deltaCents ?? 0) })
+            extraCents: final.reduce(0) { $0 + ($1.deltaCents ?? 0) },
+            selfOpenCents: trades.reduce(0) { $0 + $1.materialOpenCents })
     }
 
     static func trade(_ trade: Trade, _ inputs: CostInputs) -> TradeCost {
@@ -102,6 +122,12 @@ enum CostModel {
             .sorted { ($0.1, $0.0.id) < ($1.1, $1.0.id) }
         let awarded = priced.first { inputs.awardedOfferIds.contains($0.0.id) }
         let reference = awarded ?? priced.first
+        if let estimate = inputs.selfTrades[trade.id] {
+            let material = inputs.expenses.filter { $0.tradeId == trade.id }.reduce(0) { $0 + $1.amountCents }
+            return TradeCost(
+                tradeId: trade.id, name: trade.name, kind: .selfPerformed, cents: max(estimate ?? 0, material), offerCents: nil,
+                offerFirm: nil, offerAwarded: false, pricedOffers: priced.count, materialCents: material, estimateCents: estimate)
+        }
         let kind: CostKind
         let value: Int64?
         if let final = inputs.finalPrices[trade.id] {

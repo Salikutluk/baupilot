@@ -64,6 +64,8 @@ final class AppAlertTests: XCTestCase {
             (.expenseSaved, "Ausgabe gesichert."),
             (.expenseDeleted, "Ausgabe gelöscht."),
             (.budgetSaved, "Budget gesichert."),
+            (.selfSaved, "Eigenleistung gesichert."),
+            (.selfRemoved, "Eigenleistung aufgehoben."),
         ]
         XCTAssertEqual(Set(expected.map(\.0)), Set(AppAlert.allCases))
         for (alert, text) in expected {
