@@ -14,6 +14,8 @@ protocol BackendRepository: Sendable {
     func inspections() async throws -> JSONValue
     func measurements() async throws -> JSONValue
     func screen(_ name: String) async throws -> JSONValue?
+    /// docs/kosten-endpreis.md: trades, offers, final prices, expenses and budget of the active project.
+    func costInputs() async throws -> CostInputs
     /// M9: the day the fixture was designed on (`meta.now`); frozen design texts such as the default Frist are relative to it.
     func designNow() async throws -> Date
     /// M9 F2: the captured steps; none means the read models show exactly the fixture.

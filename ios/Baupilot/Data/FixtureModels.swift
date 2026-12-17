@@ -14,6 +14,11 @@ struct Fixture: Decodable, Sendable {
     let resolvedDefects: ResolvedDefects
     let notifications: [NotificationGroup]
     let screens: JSONValue
+    /// docs/kosten-endpreis.md: the demo project's own expenses, budget and sync-only cost fields.
+    /// Optional: the snapshot of the local store need not carry them (`LocalRepository.costInputs` reads the records).
+    let expenses: [ExpenseRecord]?
+    let budget: BudgetRecord?
+    let costs: FixtureCosts?
 }
 
 struct Meta: Decodable, Sendable {

@@ -2,12 +2,17 @@ import SwiftUI
 
 enum HomeAction {
     case openNotifications, openScheduleTab, openTrade(String), openDocumentsTab
+    /// docs/kosten-endpreis.md: the Kosten row (live only).
+    case openCosts
 }
 
 /// Übersicht (IosHome.dc.html): header with bell, phase card, trade list and document grid.
 struct HomeScreen: View {
     let model: HomeModel
     let onAction: (HomeAction) -> Void
+    /// docs/kosten-endpreis.md (KO-D2): „176.348 € bezahlt“ shows the Kosten row under the documents; `nil` (snapshots,
+    /// demo without actions, Handwerker) keeps the reference screen.
+    var costsLabel: String?
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
@@ -88,6 +93,24 @@ struct HomeScreen: View {
                         }
                     }
                 }
+            }
+            if let costsLabel {
+                Button { onAction(.openCosts) } label: {
+                    HStack(spacing: 10) {
+                        Icon(.euro, size: 20, color: Tokens.accent.color)
+                        Text(CostCopy.homeRow).interText(15, .semibold).foregroundStyle(Tokens.text.color)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                        Text(costsLabel).interText(15, .semibold).foregroundStyle(Tokens.muted.color)
+                        Icon(.chevronRightW22, size: 16, color: Tokens.muted.color)
+                    }
+                    .padding(.horizontal, 14)
+                    .frame(maxWidth: .infinity, minHeight: 52, maxHeight: 52)
+                    .background(Tokens.surface.color, in: RoundedRectangle(cornerRadius: 14))
+                    .contentShape(RoundedRectangle(cornerRadius: 14))
+                }
+                .buttonStyle(.plain)
+                .accessibilityElement(children: .combine)
+                .accessibilityIdentifier("home.costs")
             }
         }
     }

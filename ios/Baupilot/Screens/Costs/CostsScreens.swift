@@ -1,0 +1,594 @@
+import SwiftUI
+
+/// docs/kosten-endpreis.md: the live content of Kosten, Ausgabe, Budget and Endpreis; `nil` in `M10ProjectsLive`
+/// keeps the prototypes' samples (snapshots).
+struct CostsLive {
+    var summary = CostSummary.empty
+    var projectLabel = ""
+    /// „Ausgabe“: the four field texts, the trade and whether an existing expense is edited.
+    var expense = ExpenseDraft.empty
+    var editing = false
+    /// The trades for „Gewerk“ (id, name) in phase order.
+    var trades: [(id: String, name: String)] = []
+    /// „Budget“: the three field texts.
+    var budget = ["", "", ""]
+    /// „Endpreis eintragen“: the trade and the field's first text.
+    var finalPrice: FinalPriceModel?
+    /// The Übersicht row is shown (lead roles, real data; KO-D2).
+    var shown = false
+}
+
+/// What „Ausgabe“ starts with: title, vendor, amount, date (TT.MM.JJJJ) and the trade.
+struct ExpenseDraft {
+    var fields: [String]
+    var tradeId: String?
+
+    static let empty = ExpenseDraft(fields: ["", "", "", ""], tradeId: nil)
+
+    static func of(_ expense: ExpenseRecord) -> ExpenseDraft {
+        ExpenseDraft(
+            fields: [expense.title, expense.vendor ?? "", CostModel.exact(expense.amountCents), CostModel.date(expense.date)],
+            tradeId: expense.tradeId)
+    }
+
+    /// A new expense dated today.
+    static func new(today: Date) -> ExpenseDraft {
+        var berlin = Calendar(identifier: .gregorian)
+        berlin.timeZone = TimeZone(identifier: "Europe/Berlin") ?? .current
+        let p = berlin.dateComponents([.year, .month, .day], from: today)
+        return ExpenseDraft(fields: ["", "", "", String(format: "%02d.%02d.%04d", p.day ?? 1, p.month ?? 1, p.year ?? 2000)], tradeId: nil)
+    }
+}
+
+/// „Endpreis eintragen“ of one trade.
+struct FinalPriceModel: Equatable {
+    let tradeId: String
+    let tradeName: String
+    let firm: String?
+    let offerCents: Int64?
+    let awarded: Bool
+    let finalCents: Int64?
+
+    /// The final price, else the offer (awarded, else cheapest), else empty.
+    var prefill: String { (finalCents ?? offerCents).map(CostModel.exact) ?? "" }
+
+    var from: String? {
+        offerCents.map(CostModel.sum).map { offer in
+            finalCents != nil ? CostCopy.offerWas(offer) : awarded ? CostCopy.fromOrder(offer) : CostCopy.fromCheapest(offer)
+        }
+    }
+
+    static func of(_ trade: TradeCost) -> FinalPriceModel {
+        FinalPriceModel(
+            tradeId: trade.tradeId, tradeName: trade.name, firm: trade.offerFirm, offerCents: trade.offerCents,
+            awarded: trade.offerAwarded, finalCents: trade.kind == .paid ? trade.cents : nil)
+    }
+
+    /// IosEndpreis.dc.html: Fensterbau Weber, 36.800 € ordered, 37.450,00 € typed.
+    static let sample = FinalPriceModel(
+        tradeId: "windows", tradeName: "Fenster & Türen", firm: "Fensterbau Weber", offerCents: 3_680_000, awarded: true,
+        finalCents: nil)
+}
+
+/// The texts (Ios{Kosten,Ausgabe,Budget,Endpreis}.dc.html; those without a prototype: KO-A5, Android `ScreenCopy.Costs`).
+enum CostCopy {
+    static let homeRow = "Kosten"
+    static func paidLabel(_ cents: Int64) -> String { "\(CostModel.sum(cents)) bezahlt" }
+
+    static let title = "Kosten"
+    static let back = "Übersicht"
+    static let budget = "Budget"
+    static let edit = "Bearbeiten"
+    static let enterBudget = "Budget eintragen"
+    static let paid = "Bezahlt"
+    static let open = "Beauftragt, noch offen"
+    static let cheapest = "Günstigste Angebote"
+    static let forecast = "Prognose gesamt"
+    static let buffer = "Puffer"
+    static let trades = "Gewerke"
+    static let expenses = "Weitere Ausgaben"
+    static let add = "Ausgabe hinzufügen"
+    static let badgeOpen = "Offen"
+    static let badgeForecast = "Prognose"
+    static let badgeMissing = "Fehlt"
+    static let subOpen = "Beauftragt · Abnahme offen"
+    static let subMissing = "Noch kein Angebot"
+    static let noValue = "–"
+    static func subPaid(_ offer: String?) -> String { offer.map { "Angebot \($0) · abgenommen" } ?? "abgenommen" }
+    static func subForecast(_ count: Int) -> String { count == 1 ? "Einziges Angebot" : "Günstigstes von \(count) Angeboten" }
+    static func sources(own: String, loan: String, other: String?) -> String {
+        (["Eigenkapital \(own)", "Finanzierung \(loan)"] + (other.map { ["Weitere Mittel \($0)"] } ?? [])).joined(separator: " · ")
+    }
+
+    static func note(missing: [String], extra: String?, more: Bool) -> String? {
+        let parts = [
+            missing.isEmpty ? nil : "Noch ohne Angebot: \(missing.joined(separator: ", ")).",
+            extra.map { "Bisher \($0) \(more ? "mehr" : "weniger") als in den Angeboten." },
+        ].compactMap { $0 }
+        return parts.isEmpty ? nil : parts.joined(separator: " ")
+    }
+
+    static let expenseTitle = "Ausgabe"
+    static let cancel = "Abbrechen"
+    static let save = "Sichern"
+    static let delete = "Löschen"
+    static let fieldTitle = "Was wurde gekauft?"
+    static let fieldVendor = "Wo? (optional)"
+    static let fieldAmount = "Betrag"
+    static let fieldDate = "Datum"
+    static let trade = "Gewerk"
+    static let tradeSub = "Optional, für die Übersicht je Gewerk"
+    static let noTrade = "Kein Gewerk"
+    static let expenseNote = "Die Ausgabe zählt sofort zu „Bisher bezahlt“."
+    static let expenseSample = ["Fliesenkleber und Silikon", "Bauhaus", "86,40 €", "Sa, 12.12.2026"]
+    static let expenseSampleTrade = "Fliesen"
+
+    static let fieldOwn = "Eigenkapital"
+    static let fieldLoan = "Finanzierung (Bank)"
+    static let fieldOther = "Weitere Mittel (optional)"
+    static let otherPrompt = "z. B. KfW, Förderung"
+    static let total = "Gesamt verfügbar"
+    static let budgetNote = "Budget und Kosten sehen nur Bauherr und Bauleitung."
+    static let budgetSample = ["250.000 €", "442.000 €", ""]
+
+    static let finalTitle = "Endpreis eintragen"
+    static let finalField = "Endpreis (brutto)"
+    static let finalSave = "Speichern und abschließen"
+    static let finalLater = "Später eintragen"
+    static let finalSample = "37.450,00 €"
+    static func finalQuestion(firm: String?, trade: String) -> String {
+        firm.map { "Was hat \($0) für \(trade) am Ende berechnet?" } ?? "Was wurde für \(trade) am Ende berechnet?"
+    }
+    static func fromOrder(_ price: String) -> String { "Vorbefüllt aus dem Auftrag: \(price)" }
+    static func fromCheapest(_ price: String) -> String { "Vorbefüllt aus dem günstigsten Angebot: \(price)" }
+    static func offerWas(_ price: String) -> String { "Im Angebot: \(price)" }
+    static func finalDelta(_ amount: String, more: Bool) -> String { "\(amount) \(more ? "mehr" : "weniger") als im Angebot" }
+}
+
+enum CostAction: Equatable {
+    case back
+    case budget
+    case trade(String)
+    case expense(String)
+    case add
+    case saveExpense([String], tradeId: String?)
+    case deleteExpense
+    case saveBudget([String])
+    case saveFinalPrice(String)
+    case later
+}
+
+// MARK: - Kosten (IosKosten.dc.html, screen 53)
+
+struct CostsScreen: View {
+    let summary: CostSummary
+    let projectLabel: String
+    var onAction: (CostAction) -> Void = { _ in }
+
+    var body: some View {
+        ZStack(alignment: .bottom) {
+            Tokens.bg.color
+            ScrollView(.vertical) {
+                VStack(alignment: .leading, spacing: 14) {
+                    BackBar(label: CostCopy.back, action: { onAction(.back) })
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(CostCopy.title).interText(32, .bold, tracking: -0.6).accessibilityAddTraits(.isHeader)
+                        Text(projectLabel).interText(13, .semibold).foregroundStyle(Tokens.muted.color)
+                    }
+                    budgetCard
+                    section(CostCopy.trades) {
+                        ForEach(Array(summary.trades.enumerated()), id: \.offset) { index, trade in
+                            tradeRow(trade, divider: index > 0)
+                        }
+                    }
+                    if !summary.expenses.isEmpty {
+                        section(CostCopy.expenses) {
+                            ForEach(Array(summary.expenses.enumerated()), id: \.offset) { index, expense in
+                                expenseRow(expense, divider: index > 0)
+                            }
+                        }
+                    }
+                }
+                .padding(EdgeInsets(top: 50, leading: 20, bottom: 120, trailing: 20))
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .scrollIndicators(.hidden)
+            CostButtonBar(label: CostCopy.add, icon: .plusW24, identifier: "costs.add") { onAction(.add) }
+        }
+        .foregroundStyle(Tokens.text.color)
+        .ignoresSafeArea()
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("screen.costs")
+    }
+
+    private var budgetCard: some View {
+        let budget = summary.budget.flatMap { $0.totalCents > 0 ? $0 : nil }
+        let parts: [(String, Int64, ColorToken)] = [
+            (CostCopy.paid, summary.paidCents, Tokens.accent),
+            (CostCopy.open, summary.openCents, Tokens.iFg),
+            (CostCopy.cheapest, summary.cheapestCents, Tokens.off),
+        ]
+        // Shares of the budget, or of the forecast while there is none.
+        let whole = Double(max(budget?.totalCents ?? summary.forecastCents, 1))
+        let extra = summary.extraCents == 0 ? nil : summary.extraCents
+        return VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                Text(CostCopy.budget).interText(13, .semibold).foregroundStyle(Tokens.muted.color)
+                Spacer(minLength: 0)
+                Button { onAction(.budget) } label: {
+                    Text(budget == nil ? CostCopy.enterBudget : CostCopy.edit).interText(15, .semibold)
+                        .foregroundStyle(Tokens.accent.color)
+                        .frame(minHeight: 44)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .padding(.vertical, -12)
+                .accessibilityIdentifier("costs.budget")
+            }
+            if let budget {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(CostModel.sum(budget.totalCents)).interText(30, .bold, tracking: -0.6)
+                    Text(CostCopy.sources(
+                        own: CostModel.sum(budget.ownCents), loan: CostModel.sum(budget.loanCents),
+                        other: budget.otherCents > 0 ? CostModel.sum(budget.otherCents) : nil))
+                    .interText(13, .regular, lines: .greedy)
+                    .foregroundStyle(Tokens.muted.color)
+                }
+            }
+            GeometryReader { proxy in
+                HStack(spacing: 0) {
+                    ForEach(Array(parts.enumerated()), id: \.offset) { _, part in
+                        part.2.color.frame(width: proxy.size.width * min(max(Double(part.1) / whole, 0), 1))
+                    }
+                    Spacer(minLength: 0)
+                }
+            }
+            .frame(height: 10)
+            .background(Tokens.track.home.color)
+            .clipShape(RoundedRectangle(cornerRadius: 5))
+            .accessibilityHidden(true)
+            VStack(spacing: 0) {
+                ForEach(Array(parts.enumerated()), id: \.offset) { _, part in
+                    HStack(spacing: 8) {
+                        RoundedRectangle(cornerRadius: 3).fill(part.2.color).frame(width: 10, height: 10)
+                        Text(part.0).interText(15, .regular).frame(maxWidth: .infinity, alignment: .leading)
+                        Text(CostModel.sum(part.1)).interText(15, .semibold)
+                    }
+                    .frame(minHeight: 26)
+                    .accessibilityElement(children: .combine)
+                }
+                HStack(spacing: 8) {
+                    Text(CostCopy.forecast).frame(maxWidth: .infinity, alignment: .leading)
+                    Text(CostModel.sum(summary.forecastCents))
+                }
+                .interText(15, .bold)
+                .frame(minHeight: 30)
+                .padding(.top, 7)
+                .overlay(alignment: .top) { Rectangle().fill(Tokens.border.color).frame(height: 1) }
+                .padding(.top, 4)
+                .accessibilityElement(children: .combine)
+                if let buffer = summary.bufferCents, budget != nil {
+                    HStack(spacing: 8) {
+                        Text(CostCopy.buffer).frame(maxWidth: .infinity, alignment: .leading)
+                        Text(CostModel.sum(buffer))
+                    }
+                    .interText(15, .semibold)
+                    .foregroundStyle((buffer < 0 ? Tokens.danger : Tokens.ok.core).color)
+                    .frame(minHeight: 26)
+                    .accessibilityElement(children: .combine)
+                }
+            }
+            if let note = CostCopy.note(missing: summary.missing, extra: extra.map { CostModel.sum(abs($0)) }, more: (extra ?? 0) > 0) {
+                HStack(alignment: .top, spacing: 8) {
+                    Icon(.info, size: 18, color: Tokens.wFg.core.color).padding(.top, 1)
+                    Text(note).interText(14, .regular, lineHeight: .factor(1.4), lines: .greedy)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .foregroundStyle(Tokens.wFg.core.color)
+                .padding(EdgeInsets(top: 10, leading: 12, bottom: 10, trailing: 12))
+                .background(Tokens.wSoft.color, in: RoundedRectangle(cornerRadius: 12))
+                .accessibilityElement(children: .combine)
+            }
+        }
+        .padding(18)
+        .background(Tokens.surface.color, in: RoundedRectangle(cornerRadius: 18))
+    }
+
+    private func section<Rows: View>(_ title: String, @ViewBuilder rows: () -> Rows) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text(title).interText(20, .bold).accessibilityAddTraits(.isHeader)
+            VStack(spacing: 0) { rows() }
+                .background(Tokens.surface.color, in: RoundedRectangle(cornerRadius: 18))
+                .clipShape(RoundedRectangle(cornerRadius: 18))
+        }
+    }
+
+    private func tradeRow(_ trade: TradeCost, divider: Bool) -> some View {
+        let sub: String
+        let badge: (String, ColorToken, ColorToken)?
+        switch trade.kind {
+        case .paid:
+            sub = CostCopy.subPaid(trade.offerCents.map(CostModel.sum))
+            badge = trade.deltaCents.map { delta in
+                (CostModel.delta(delta), delta > 0 ? Tokens.wSoft : delta < 0 ? Tokens.oSoft : Tokens.chip.core,
+                 delta > 0 ? Tokens.wFg.core : delta < 0 ? Tokens.oFg : Tokens.muted)
+            }
+        case .open: (sub, badge) = (CostCopy.subOpen, (CostCopy.badgeOpen, Tokens.iSoft, Tokens.iFg))
+        case .forecast: (sub, badge) = (CostCopy.subForecast(trade.pricedOffers), (CostCopy.badgeForecast, Tokens.chip.core, Tokens.muted))
+        case .missing: (sub, badge) = (CostCopy.subMissing, (CostCopy.badgeMissing, Tokens.wSoft, Tokens.wFg.core))
+        }
+        return Button { onAction(.trade(trade.tradeId)) } label: {
+            row(divider: divider) {
+                titled(trade.name, sub)
+                VStack(alignment: .trailing, spacing: 3) {
+                    Text(trade.cents.map(CostModel.sum) ?? CostCopy.noValue).interText(15, .semibold)
+                        .foregroundStyle((trade.kind == .paid ? Tokens.text : Tokens.muted).color)
+                    if let (text, bg, fg) = badge {
+                        Text(text).interText(12, .semibold).foregroundStyle(fg.color)
+                            .padding(.horizontal, 7).padding(.vertical, 2)
+                            .background(bg.color, in: RoundedRectangle(cornerRadius: 7))
+                    }
+                }
+                .fixedSize()
+                Icon(.chevronRightW22, size: 16, color: Tokens.muted.color)
+            }
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("costs.trade.\(trade.tradeId)")
+    }
+
+    private func expenseRow(_ expense: ExpenseRecord, divider: Bool) -> some View {
+        Button { onAction(.expense(expense.id)) } label: {
+            row(divider: divider) {
+                titled(expense.title, ([expense.vendor, CostModel.date(expense.date)].compactMap { $0 }).joined(separator: " · "))
+                Text(CostModel.exact(expense.amountCents)).interText(15, .semibold).fixedSize()
+            }
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("costs.expense.\(expense.id)")
+    }
+
+    private func titled(_ title: String, _ sub: String) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(title).interText(16, .semibold)
+            Text(sub).interText(13, .regular).foregroundStyle(Tokens.muted.color)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func row<Content: View>(divider: Bool, @ViewBuilder content: () -> Content) -> some View {
+        HStack(spacing: 10) { content() }
+            .padding(EdgeInsets(top: 8, leading: 14, bottom: 8, trailing: 14))
+            .frame(minHeight: 58)
+            .overlay(alignment: .top) { if divider { Rectangle().fill(Tokens.border.color).frame(height: 1) } }
+            .contentShape(Rectangle())
+            .accessibilityElement(children: .combine)
+    }
+}
+
+/// The 54 pt accent button in the bottom bar (IosKosten.dc.html:96).
+private struct CostButtonBar: View {
+    let label: String
+    let icon: BaupilotIcon
+    let identifier: String
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 8) {
+                Icon(icon, size: 20, color: Tokens.onAccent.color)
+                Text(label).interText(17, .semibold)
+            }
+            .foregroundStyle(Tokens.onAccent.color)
+            .frame(maxWidth: .infinity, minHeight: 54)
+            .background(Tokens.accent.color, in: RoundedRectangle(cornerRadius: 16))
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier(identifier)
+        .padding(EdgeInsets(top: 12, leading: 20, bottom: 34, trailing: 20))
+        .background(Tokens.bar.color)
+        .overlay(alignment: .top) { Rectangle().fill(Tokens.border.color).frame(height: 1) }
+    }
+}
+
+// MARK: - Ausgabe (IosAusgabe.dc.html, screen 54)
+
+struct ExpenseScreen: View {
+    /// `nil`: the prototype's fixed sample (snapshots).
+    var live: CostsLive?
+    var onAction: (CostAction) -> Void = { _ in }
+
+    @State private var fields: [String]
+    @State private var tradeId: String?
+
+    init(live: CostsLive?, onAction: @escaping (CostAction) -> Void = { _ in }) {
+        self.live = live
+        self.onAction = onAction
+        _fields = State(initialValue: live?.expense.fields ?? CostCopy.expenseSample)
+        _tradeId = State(initialValue: live?.expense.tradeId)
+    }
+
+    private static let labels = [CostCopy.fieldTitle, CostCopy.fieldVendor, CostCopy.fieldAmount, CostCopy.fieldDate]
+
+    var body: some View {
+        M10Frame(screen: .ausgabe) {
+            BackBar.modal(
+                cancel: CostCopy.cancel, title: CostCopy.expenseTitle, confirm: CostCopy.save, onCancel: { onAction(.back) },
+                onConfirm: live == nil ? nil : { onAction(.saveExpense(fields, tradeId: tradeId)) },
+                cancelIdentifier: "m10.cancel", confirmIdentifier: "costs.expense.save")
+            ForEach(0..<4, id: \.self) { index in
+                if live != nil {
+                    M10Field(label: Self.labels[index], value: "", text: $fields[index], identifier: "costs.expense.field.\(index)")
+                } else {
+                    M10Field(label: Self.labels[index], value: fields[index])
+                }
+            }
+            tradeRow
+            M10Note(text: CostCopy.expenseNote)
+            if live?.editing == true {
+                Button { onAction(.deleteExpense) } label: {
+                    Text(CostCopy.delete).interText(17, .regular).foregroundStyle(Tokens.danger.color)
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("costs.expense.delete")
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var tradeRow: some View {
+        if let live {
+            let name = live.trades.first { $0.id == tradeId }?.name ?? CostCopy.noTrade
+            Menu {
+                Button(CostCopy.noTrade) { tradeId = nil }
+                ForEach(live.trades, id: \.id) { trade in Button(trade.name) { tradeId = trade.id } }
+            } label: {
+                M10Section(rows: [M10Row(label: CostCopy.trade, sub: CostCopy.tradeSub, value: name)])
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("costs.expense.trade")
+        } else {
+            M10Section(rows: [M10Row(label: CostCopy.trade, sub: CostCopy.tradeSub, value: CostCopy.expenseSampleTrade)])
+        }
+    }
+}
+
+// MARK: - Budget (IosBudget.dc.html, screen 56)
+
+struct BudgetScreen: View {
+    var live: CostsLive?
+    var onAction: (CostAction) -> Void = { _ in }
+
+    @State private var fields: [String]
+
+    init(live: CostsLive?, onAction: @escaping (CostAction) -> Void = { _ in }) {
+        self.live = live
+        self.onAction = onAction
+        _fields = State(initialValue: live?.budget ?? CostCopy.budgetSample)
+    }
+
+    private static let labels = [CostCopy.fieldOwn, CostCopy.fieldLoan, CostCopy.fieldOther]
+
+    var body: some View {
+        let total = fields.reduce(Int64(0)) { sum, text in
+            sum + (text.trimmingCharacters(in: .whitespaces).isEmpty ? 0 : CostModel.parseInput(text) ?? 0)
+        }
+        M10Frame(screen: .budget) {
+            BackBar.modal(
+                cancel: CostCopy.cancel, title: CostCopy.budget, confirm: CostCopy.save, onCancel: { onAction(.back) },
+                onConfirm: live == nil ? nil : { onAction(.saveBudget(fields)) },
+                cancelIdentifier: "m10.cancel", confirmIdentifier: "costs.budget.save")
+            ForEach(0..<3, id: \.self) { index in
+                let prompt = index == 2 ? CostCopy.otherPrompt : nil
+                if live != nil {
+                    M10Field(label: Self.labels[index], value: "", text: $fields[index], identifier: "costs.budget.field.\(index)", prompt: prompt)
+                } else {
+                    M10Field(label: Self.labels[index], value: fields[index].isEmpty ? prompt ?? "" : fields[index], muted: fields[index].isEmpty)
+                }
+            }
+            HStack {
+                Text(CostCopy.total).frame(maxWidth: .infinity, alignment: .leading)
+                Text(CostModel.sum(total)).accessibilityIdentifier("costs.budget.total")
+            }
+            .interText(17, .bold)
+            .padding(.horizontal, 14)
+            .frame(minHeight: 52)
+            .background(Tokens.surface.color, in: RoundedRectangle(cornerRadius: 16))
+            .accessibilityElement(children: .combine)
+            M10Note(text: CostCopy.budgetNote)
+        }
+    }
+}
+
+// MARK: - Endpreis (IosEndpreis.dc.html, screen 55): a sheet over the sign-off or the cost overview.
+
+struct FinalPriceSheet: View {
+    let model: FinalPriceModel
+    /// Editable when live; the snapshot shows the prototype's typed value.
+    let editable: Bool
+    var onAction: (CostAction) -> Void = { _ in }
+
+    @State private var text: String
+
+    init(model: FinalPriceModel, initial: String, editable: Bool, onAction: @escaping (CostAction) -> Void = { _ in }) {
+        self.model = model
+        self.editable = editable
+        self.onAction = onAction
+        _text = State(initialValue: initial)
+    }
+
+    var body: some View {
+        let delta = model.offerCents.flatMap { offer in CostModel.parseInput(text).map { $0 - offer } }.flatMap { $0 == 0 ? nil : $0 }
+        ZStack(alignment: .bottom) {
+            Tokens.scrim.color.ignoresSafeArea().onTapGesture { onAction(.later) }.accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 14) {
+                Capsule().fill(Tokens.off.color).frame(width: 36, height: 5).frame(maxWidth: .infinity)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(CostCopy.finalTitle).interText(22, .bold, tracking: -0.3).accessibilityAddTraits(.isHeader)
+                    Text(CostCopy.finalQuestion(firm: model.firm, trade: model.tradeName))
+                        .interText(15, .regular, lineHeight: .factor(1.4), lines: .greedy)
+                        .foregroundStyle(Tokens.muted.color)
+                }
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(CostCopy.finalField).interText(13, .semibold).foregroundStyle(Tokens.muted.color)
+                    Group {
+                        if editable {
+                            TextField("", text: $text)
+                                .font(.inter(20, .semibold))
+                                .keyboardType(.decimalPad)
+                                .accessibilityLabel(CostCopy.finalField)
+                                .accessibilityIdentifier("costs.finalPrice.field")
+                        } else {
+                            Text(text).interText(20, .semibold)
+                        }
+                    }
+                    .foregroundStyle(Tokens.text.color)
+                    .padding(.horizontal, 14)
+                    .frame(maxWidth: .infinity, minHeight: 52, maxHeight: 52, alignment: .leading)
+                    .background(Tokens.surface.color, in: RoundedRectangle(cornerRadius: 12))
+                    .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.accent.color, lineWidth: 2))
+                    if let from = model.from {
+                        Text(from).interText(13, .regular).foregroundStyle(Tokens.muted.color)
+                    }
+                }
+                if let delta {
+                    let more = delta > 0
+                    HStack(spacing: 8) {
+                        Icon(.arrowUpRight, size: 18, color: (more ? Tokens.wFg.core : Tokens.oFg).color)
+                            .rotationEffect(.degrees(more ? 0 : 90))
+                        Text(CostCopy.finalDelta(CostModel.sum(abs(delta)), more: more)).interText(14, .regular)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    .foregroundStyle((more ? Tokens.wFg.core : Tokens.oFg).color)
+                    .padding(EdgeInsets(top: 10, leading: 12, bottom: 10, trailing: 12))
+                    .background((more ? Tokens.wSoft : Tokens.oSoft).color, in: RoundedRectangle(cornerRadius: 12))
+                    .accessibilityElement(children: .combine)
+                }
+                VStack(spacing: -4 + 14) {
+                    Button { onAction(.saveFinalPrice(text)) } label: {
+                        Text(CostCopy.finalSave).interText(17, .semibold).foregroundStyle(Tokens.onAccent.color)
+                            .frame(maxWidth: .infinity, minHeight: 54)
+                            .background(Tokens.accent.color, in: RoundedRectangle(cornerRadius: 16))
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("costs.finalPrice.save")
+                    Button { onAction(.later) } label: {
+                        Text(CostCopy.finalLater).interText(17, .regular).foregroundStyle(Tokens.accent.color)
+                            .frame(maxWidth: .infinity, minHeight: 44)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("costs.finalPrice.later")
+                }
+            }
+            .foregroundStyle(Tokens.text.color)
+            .padding(EdgeInsets(top: 8, leading: 20, bottom: 34, trailing: 20))
+            .background(Tokens.bg.color, in: UnevenRoundedRectangle(topLeadingRadius: 14, topTrailingRadius: 14))
+            .accessibilityElement(children: .contain)
+            .accessibilityLabel(CostCopy.finalTitle)
+            .accessibilityIdentifier("screen.costs.finalPrice")
+        }
+        // The sheet rises above the keyboard; it still reaches under the home indicator.
+        .ignoresSafeArea(.container)
+    }
+}

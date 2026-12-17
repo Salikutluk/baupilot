@@ -61,6 +61,16 @@ enum AppAlert: String, CaseIterable, Sendable {
     case passwordChanged = "Passwort geändert."
     case passwordFailed = "Das Passwort konnte nicht geändert werden. Aktuelles Passwort und Verbindung prüfen."
 
+    /// docs/kosten-endpreis.md (Android `RootToasts`).
+    case costsForbidden = "Kosten ändern können Bauherr und Bauleitung."
+    case amountInvalid = "Bitte einen Betrag eingeben, z. B. 86,40 €."
+    case expenseTitleMissing = "Bitte eintragen, was gekauft wurde."
+    case expenseDateInvalid = "Bitte das Datum als TT.MM.JJJJ eingeben."
+    case finalPriceSaved = "Endpreis gesichert."
+    case expenseSaved = "Ausgabe gesichert."
+    case expenseDeleted = "Ausgabe gelöscht."
+    case budgetSaved = "Budget gesichert."
+
     var text: String { rawValue }
 
     /// The alert of a refused login; a cancelled Apple login shows none.

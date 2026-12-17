@@ -52,6 +52,11 @@ protocol ProjectStoring: Sendable {
     func templates(projectId: String) async throws -> [(title: String, text: String)]
     func addTemplate(projectId: String, title: String, text: String) async throws
     func exportTables(projectId: String) async throws -> [String: [[String: WireJSON]]]
+    /// docs/kosten-endpreis.md: Endpreis (`nil` clears it), Ausgaben (empty id: a new one; returns its id) and Budget.
+    func setFinalPrice(projectId: String, tradeId: String, cents: Int64?, today: String) async throws -> Bool
+    func saveExpense(projectId: String, expense: ExpenseRecord, userId: String?) async throws -> String?
+    func deleteExpense(projectId: String, expenseId: String) async throws -> Bool
+    func saveBudget(projectId: String, budget: BudgetRecord) async throws
     /// The screens reload (a new profile photo).
     func touch() async throws
 }
@@ -168,6 +173,28 @@ struct LocalProjects: ProjectStoring {
     }
 
     func touch() async throws { try await store.touchDataVersion() }
+
+    func setFinalPrice(projectId: String, tradeId: String, cents: Int64?, today: String) async throws -> Bool {
+        try await store.setFinalPrice(projectId: projectId, tradeId: tradeId, cents: cents, today: today, stamp: await stamps.next())
+    }
+
+    func saveExpense(projectId: String, expense: ExpenseRecord, userId: String?) async throws -> String? {
+        let isNew = expense.id.isEmpty
+        let id = isNew ? "expense_" + UUID().uuidString.lowercased().replacingOccurrences(of: "-", with: "") : expense.id
+        let record = ExpenseRecord(
+            id: id, title: expense.title, vendor: expense.vendor, amountCents: expense.amountCents, date: expense.date,
+            tradeId: expense.tradeId)
+        let stored = try await store.saveExpense(projectId: projectId, expense: record, isNew: isNew, userId: userId, stamp: await stamps.next())
+        return stored ? id : nil
+    }
+
+    func deleteExpense(projectId: String, expenseId: String) async throws -> Bool {
+        try await store.deleteExpense(projectId: projectId, expenseId: expenseId, stamp: await stamps.next())
+    }
+
+    func saveBudget(projectId: String, budget: BudgetRecord) async throws {
+        try await store.saveBudget(projectId: projectId, budget: budget, stamp: await stamps.next())
+    }
 
     func exportTables(projectId: String) async throws -> [String: [[String: WireJSON]]] {
         var tables: [String: [[String: WireJSON]]] = [:]

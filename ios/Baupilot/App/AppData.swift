@@ -366,6 +366,10 @@ struct AppData: Sendable {
     /// Created project: the inspection per trade and the defect form per step; empty for the demo project.
     var projectInspections: [String: ProjectInspectionModel] = [:]
     var defectForms: [AppRoute: DefectFormModel] = [:]
+    /// docs/kosten-endpreis.md: the cost overview of the active project.
+    var costs = CostSummary.empty
+    /// M10 A-P8: a created or synced project (KO-A6: only there the sign-off asks for the final price).
+    var realProject = false
 
     /// Fixed iOS content width of the schedule chart (not measured).
     private static let chartWidth: CGFloat = 350
@@ -631,6 +635,8 @@ struct AppData: Sendable {
         data.tradeOrder = trades.sorted { $0.phase < $1.phase }.map(\.id)
         data.doneTrades = Set(trades.filter { $0.scheduleState == PlanShift.done }.map(\.id))
         data.followers = Dictionary(trades.map { trade in (trade.id, PlanShift.followers(trades, of: trade.id).map(\.name)) }) { first, _ in first }
+        data.costs = CostModel.summary(try await repo.costInputs())
+        data.realProject = real != nil
         return data
     }
 
