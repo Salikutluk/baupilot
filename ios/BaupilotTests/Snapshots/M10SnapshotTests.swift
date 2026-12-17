@@ -34,6 +34,14 @@ final class M10SnapshotTests: XCTestCase {
             return AnyView(
                 AppContent(navigation: Binding(get: { state }, set: { state = $0 }), data: data).background(Tokens.bg.color))
         }
+        // docs/eigenleistung.md: the demo's Maler as the app shows it.
+        if screen == .gewerkEigen {
+            let data = try await AppData.load(from: MockRepository.bundled())
+            var state = try XCTUnwrap(DebugScreens.navigation(named: "Home"))
+            state.open(.trade(id: "painting"))
+            return AnyView(
+                AppContent(navigation: Binding(get: { state }, set: { state = $0 }), data: data).background(Tokens.bg.color))
+        }
         return AnyView(M10ScreenView(screen: screen).background(Tokens.bg.color))
     }
 

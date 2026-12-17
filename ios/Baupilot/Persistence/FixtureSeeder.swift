@@ -36,6 +36,7 @@ enum FixtureSeeder {
         // docs/kosten-endpreis.md (KO-A1): the demo's final prices and awarded offers go onto the fixture rows.
         var finals: [String: Int64] = [:]
         var awarded: Set<String> = []
+        var selfTrades: [String: Int64?] = [:]
         if case let .object(costs)? = root["costs"] {
             if case let .array(prices)? = costs["finalPrices"] {
                 for case let .object(price) in prices {
@@ -45,6 +46,12 @@ enum FixtureSeeder {
             if case let .array(ids)? = costs["awardedOfferIds"] {
                 for case let .string(id) in ids { awarded.insert(id) }
             }
+            if case let .array(trades)? = costs["selfPerformed"] {
+                for case let .object(trade) in trades {
+                    guard case let .string(tradeId)? = trade["tradeId"] else { continue }
+                    if case let .int(cents)? = trade["estimateCents"] { selfTrades[tradeId] = cents } else { selfTrades[tradeId] = .some(nil) }
+                }
+            }
         }
         try rows(root["trades"], .trades, idKey: "id", path: "trades")
         try rows(root["offers"], .offers, idKey: "id", path: "offers")
@@ -53,6 +60,10 @@ enum FixtureSeeder {
         out = out.map { record in
             var fields = record.fields
             if record.table == .trades, case let .string(id)? = fields["id"], let cents = finals[id] { fields["finalPriceCents"] = .int(cents) }
+            if record.table == .trades, case let .string(id)? = fields["id"], let estimate = selfTrades[id] {
+                fields["selfPerformed"] = .bool(true)
+                if let estimate { fields["materialEstimateCents"] = .int(estimate) }
+            }
             if record.table == .offers, awarded.contains(record.id) { fields["state"] = .string("awarded") }
             return SyncRecord(
                 table: record.table, id: record.id, projectId: record.projectId, sortKey: record.sortKey, fields: fields,

@@ -70,6 +70,9 @@ enum AppAlert: String, CaseIterable, Sendable {
     case expenseSaved = "Ausgabe gesichert."
     case expenseDeleted = "Ausgabe gelöscht."
     case budgetSaved = "Budget gesichert."
+    /// docs/eigenleistung.md (EL-A3).
+    case selfSaved = "Eigenleistung gesichert."
+    case selfRemoved = "Eigenleistung aufgehoben."
 
     var text: String { rawValue }
 

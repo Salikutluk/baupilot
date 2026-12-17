@@ -36,6 +36,8 @@ struct AppShell: View {
     @State private var showsCosts = false
     @State private var costTrade: String?
     @State private var costExpense: String?
+    /// docs/eigenleistung.md: the trade a new expense starts with („Material hinzufügen“).
+    @State private var costExpenseTrade: String?
     @State private var finishTarget: NavigationTarget?
 
     init(navigation: Binding<AppNavigation>, data: AppData) {
@@ -200,7 +202,9 @@ struct AppShell: View {
             NotificationsScreen(
                 model: data.notifications, backLabel: backLabel, onBack: onBack, onAction: handle, live: actions.live)
         case let .trade(id):
-            if let model = data.trades[id] {
+            if let model = data.selfTrades[id] {
+                selfTrade(model, backLabel: backLabel)
+            } else if let model = data.trades[id] {
                 GewerkScreen(model: model, backLabel: backLabel, onBack: onBack, onAction: handle, onM10: openM10)
             } else {
                 PlaceholderScreen(title: data.routeTitles.title(route), presentation: fallback)
@@ -494,17 +498,44 @@ struct AppShell: View {
                 finalPriceBase()
                 view
             }
+        } else if screen == .gewerkMenue || screen == .planAnpassen, let model = data.selfTrades[currentTradeId ?? "screed"] {
+            ZStack {
+                selfTrade(model, backLabel: backLabel)
+                view
+            }
         } else if screen == .gewerkMenue || screen == .planAnpassen, let model = data.trades[currentTradeId ?? "screed"] {
             ZStack {
                 GewerkScreen(model: model, backLabel: backLabel, onBack: { navigation.pop() }, onAction: handle)
                 view
             }
+        } else if screen == .eigenleistung, actions.live, let tradeId = currentTradeId {
+            // docs/eigenleistung.md screen 57: the trade's switch and estimate; „Sichern“ returns to the Gewerk.
+            let current = data.selfTrades[tradeId]
+            SelfPerformedScreen(
+                trade: data.tradeNames[tradeId] ?? tradeId, selfPerformed: true,
+                estimate: current?.estimateCents.map(CostCopy.estimate) ?? "",
+                onSave: { on, estimate in
+                    Task { if await actions.saveSelfPerformed(tradeId: tradeId, selfPerformed: on, estimate: estimate) { navigation.pop() } }
+                },
+                onCancel: { navigation.pop() })
         } else {
             view
         }
     }
 
     // MARK: - docs/kosten-endpreis.md
+
+    /// docs/eigenleistung.md screen 58: „Material hinzufügen“ opens „Ausgabe“ with the trade set.
+    private func selfTrade(_ model: SelfTradeModel, backLabel: String) -> some View {
+        SelfTradeScreen(
+            model: model, backLabel: backLabel, onBack: { navigation.pop() }, onMore: { openM10(.gewerkMenue) },
+            onExpense: showsCosts ? { id in handle(CostAction.expense(id)) } : nil,
+            onAdd: showsCosts ? {
+                costExpense = nil
+                costExpenseTrade = model.tradeId
+                navigation.open(.m10(.ausgabe))
+            } : nil)
+    }
 
     private var costsLive: CostsLive {
         var live = CostsLive(summary: data.costs, projectLabel: data.home.projectLabel)
@@ -514,6 +545,7 @@ struct AppShell: View {
             live.editing = true
         } else {
             live.expense = .new(today: Date())
+            live.expense.tradeId = costExpenseTrade
         }
         live.budget = data.costs.budget.map { budget in
             [budget.ownCents, budget.loanCents, budget.otherCents].map { $0 > 0 ? CostModel.sum($0) : "" }
@@ -542,14 +574,19 @@ struct AppShell: View {
             navigation.pop()
         case .budget:
             navigation.open(.m10(.budget))
+        case let .trade(id) where data.selfTrades[id] != nil:
+            // An Eigenleistung has no final price: its row opens the trade (screen 58).
+            navigation.open(.trade(id: id))
         case let .trade(id):
             costTrade = id
             navigation.open(.m10(.endpreis))
         case let .expense(id):
             costExpense = id
+            costExpenseTrade = nil
             navigation.open(.m10(.ausgabe))
         case .add:
             costExpense = nil
+            costExpenseTrade = nil
             navigation.open(.m10(.ausgabe))
         case let .saveExpense(fields, tradeId):
             let id = costExpense
@@ -600,6 +637,7 @@ struct AppShell: View {
         live.photo = data.profile.photo
         live.trade = currentTradeId.map { (id: $0, name: data.tradeNames[$0] ?? $0) }
         live.done = currentTradeId.map(data.doneTrades.contains) ?? false
+        live.selfPerformed = currentTradeId.map { data.selfTrades[$0] != nil } ?? false
         live.replan = replan.flatMap { step in
             PlanShift.parse(step.end).map { end in
                 PlanShift.dialog(
@@ -805,7 +843,9 @@ struct AppShell: View {
             let actions = actions
             let navigation = $navigation
             // KO-A6: in a real project the lead roles enter the final price first.
-            let asksPrice = showsCosts && data.realProject && data.costs.trades.contains { $0.tradeId == inspectionId }
+            // docs/eigenleistung.md: an Eigenleistung has no final price.
+            let asksPrice = showsCosts && data.realProject
+                && data.costs.trades.contains { $0.tradeId == inspectionId && $0.kind != .selfPerformed }
             Task {
                 if asksPrice {
                     guard await actions.finishSignOff(inspectionId: inspectionId, strokes: strokes) else { return }

@@ -864,6 +864,22 @@ final class RootActions: AppActions {
         }
     }
 
+    func saveSelfPerformed(tradeId: String, selfPerformed: Bool, estimate: String) async -> Bool {
+        guard await mayEditCosts() else { return false }
+        // The estimate is optional; an entered one must be an amount.
+        var cents: Int64?
+        if selfPerformed, !estimate.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            guard let parsed = CostModel.parseInput(estimate) else {
+                alert = .amountInvalid
+                return false
+            }
+            cents = parsed
+        }
+        return await writeCosts(selfPerformed ? .selfSaved : .selfRemoved) { store, projectId in
+            try await store.setSelfPerformed(projectId: projectId, tradeId: tradeId, selfPerformed: selfPerformed, estimateCents: cents)
+        }
+    }
+
     /// Today in Europe/Berlin as ISO `yyyy-MM-dd`.
     nonisolated static func isoDay(_ date: Date) -> String {
         var berlin = Calendar(identifier: .gregorian)

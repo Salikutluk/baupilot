@@ -18,6 +18,23 @@ extension LocalStore {
         }
     }
 
+    /// docs/eigenleistung.md „Eigenleistung“: marks the trade as done by the owners with an optional material estimate,
+    /// or back to a normal trade (the estimate is cleared). Offers stay (EL-D2). `false` for an unknown trade.
+    func setSelfPerformed(projectId: String, tradeId: String, selfPerformed: Bool, estimateCents: Int64?, stamp: FieldStamp) throws -> Bool {
+        try write {
+            try requireProjectInTransaction(projectId)
+            guard let record = try tradeRecord(projectId: projectId, tradeId: tradeId) else { return false }
+            let estimate = selfPerformed ? estimateCents : nil
+            try putInTransaction(
+                table: .trades, id: record.id, projectId: projectId,
+                changes: ["selfPerformed": .bool(selfPerformed), "materialEstimateCents": estimate.map(WireJSON.int) ?? .null],
+                stamp: stamp)
+            try enqueueUpsertInTransaction(table: .trades, rowId: record.id, projectId: projectId)
+            try bumpDataVersionInTransaction()
+            return true
+        }
+    }
+
     /// „Ausgabe hinzufügen“ (a new `id`) or its edit; a cleared optional field is written as null. `createdBy` only on
     /// a new one. `false` when an edited expense is gone.
     func saveExpense(projectId: String, expense: ExpenseRecord, isNew: Bool, userId: String?, stamp: FieldStamp) throws -> Bool {
@@ -67,10 +84,17 @@ extension LocalStore {
     }
 
     /// The cost fields of `projectId`: final prices by trade id, awarded offer ids, expenses and budget.
-    func costRecords(projectId: String) throws -> (finals: [String: Int64], awarded: Set<String>, expenses: [ExpenseRecord], budget: BudgetRecord?) {
+    func costRecords(projectId: String) throws -> (
+        finals: [String: Int64], awarded: Set<String>, expenses: [ExpenseRecord], budget: BudgetRecord?, selfTrades: [String: Int64?]
+    ) {
         var finals: [String: Int64] = [:]
+        var selfTrades: [String: Int64?] = [:]
         for record in try records(projectId: projectId, table: .trades) where !record.deleted {
-            if case let .string(id)? = record.fields["id"], case let .int(cents)? = record.fields["finalPriceCents"] { finals[id] = cents }
+            guard case let .string(id)? = record.fields["id"] else { continue }
+            if case let .int(cents)? = record.fields["finalPriceCents"] { finals[id] = cents }
+            if record.fields["selfPerformed"] == .bool(true) {
+                if case let .int(cents)? = record.fields["materialEstimateCents"] { selfTrades[id] = cents } else { selfTrades[id] = .some(nil) }
+            }
         }
         let awarded = Set(try records(projectId: projectId, table: .offers).compactMap { record -> String? in
             guard !record.deleted, record.fields["state"] == .string("awarded"), case let .string(id)? = record.fields["id"] else { return nil }
@@ -87,7 +111,7 @@ extension LocalStore {
             func cents(_ key: String) -> Int64 { if case let .int(v)? = record.fields[key] { v } else { 0 } }
             return BudgetRecord(ownCents: cents("ownCents"), loanCents: cents("loanCents"), otherCents: cents("otherCents"))
         }
-        return (finals, awarded, expenses, budget)
+        return (finals, awarded, expenses, budget, selfTrades)
     }
 
     private func expenseRecord(projectId: String, expenseId: String) throws -> SyncRecord? {

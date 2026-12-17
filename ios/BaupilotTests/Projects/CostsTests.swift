@@ -24,17 +24,19 @@ final class CostsTests: XCTestCase {
         return (store, projects, repository)
     }
 
-    /// IosKosten.dc.html: 176.348 / 58.400 / 48.700 €, forecast 283.448 €, buffer 408.552 €, 3.230 € more.
+    /// IosKosten.dc.html (docs/eigenleistung.md): 176.760 / 58.400 / 48.700 / 3.087 €, forecast 286.948 €, buffer 405.052 €,
+    /// 3.230 € more.
     private func assertDemo(_ summary: CostSummary, file: StaticString = #filePath, line: UInt = #line) {
-        XCTAssertEqual(CostModel.sum(summary.paidCents), "176.348 €", file: file, line: line)
+        XCTAssertEqual(CostModel.sum(summary.paidCents), "176.760 €", file: file, line: line)
         XCTAssertEqual(CostModel.sum(summary.openCents), "58.400 €", file: file, line: line)
         XCTAssertEqual(CostModel.sum(summary.cheapestCents), "48.700 €", file: file, line: line)
-        XCTAssertEqual(CostModel.sum(summary.forecastCents), "283.448 €", file: file, line: line)
+        XCTAssertEqual(CostModel.sum(summary.selfOpenCents), "3.087 €", file: file, line: line)
+        XCTAssertEqual(CostModel.sum(summary.forecastCents), "286.948 €", file: file, line: line)
         XCTAssertEqual(summary.budget?.totalCents, 69_200_000, file: file, line: line)
-        XCTAssertEqual(summary.bufferCents.map(CostModel.sum), "408.552 €", file: file, line: line)
+        XCTAssertEqual(summary.bufferCents.map(CostModel.sum), "405.052 €", file: file, line: line)
         XCTAssertEqual(CostModel.sum(summary.extraCents), "3.230 €", file: file, line: line)
-        XCTAssertEqual(summary.missing, ["Fliesen", "Maler", "Außenanlagen"], file: file, line: line)
-        XCTAssertEqual(summary.expenses.map(\.title).first, "Fliesenkleber und Silikon", file: file, line: line)
+        XCTAssertEqual(summary.missing, ["Fliesen", "Außenanlagen"], file: file, line: line)
+        XCTAssertEqual(summary.expenses.map(\.title).first, "Wandfarbe weiß, 30 l", file: file, line: line)
     }
 
     func testDemoNumbersFromTheFixtureAndFromTheSeededStore() async throws {
@@ -43,7 +45,7 @@ final class CostsTests: XCTestCase {
         assertDemo(CostModel.summary(try await repository.costInputs()))
         let data = try await AppData.load(from: MockRepository.bundled())
         // KO-A4: the Übersicht label is computed and equals the fixture's text.
-        XCTAssertEqual(CostCopy.paidLabel(data.costs.paidCents), "176.348 € bezahlt")
+        XCTAssertEqual(CostCopy.paidLabel(data.costs.paidCents), "176.760 € bezahlt")
         XCTAssertFalse(data.realProject)
     }
 
@@ -57,6 +59,60 @@ final class CostsTests: XCTestCase {
         XCTAssertEqual(byId["plumbing"]?.kind, .forecast)
         XCTAssertEqual(byId["plumbing"]?.pricedOffers, 2)
         XCTAssertEqual(byId["tiles"]?.kind, .missing)
+        // docs/eigenleistung.md: Maler is an Eigenleistung, 412,80 € of 3.500 € bought.
+        XCTAssertEqual(byId["painting"]?.kind, .selfPerformed)
+        XCTAssertEqual(byId["painting"]?.materialCents, 41_280)
+        XCTAssertEqual(byId["painting"]?.cents, 350_000)
+        XCTAssertEqual(byId["painting"].map { CostCopy.subSelf(CostModel.exact($0.materialCents), $0.estimateCents.map(CostCopy.estimate)) },
+                       "Material 412,80 € von geschätzt 3.500 €")
+    }
+
+    /// docs/eigenleistung.md: only the material counts; above the estimate the material is the value, nothing stays open.
+    func testSelfTradeCountsOnlyItsMaterial() async throws {
+        let trades = try await MockRepository.bundled().trades()
+        let trade = try XCTUnwrap(trades.first { $0.id == "painting" })
+        func summary(estimate: Int64?, material: Int64) -> CostSummary {
+            CostModel.summary(CostInputs(
+                trades: [trade], offers: [], awardedOfferIds: [], finalPrices: [:],
+                expenses: material == 0 ? [] : [ExpenseRecord(id: "e", title: "Farbe", vendor: nil, amountCents: material, date: "2026-12-01", tradeId: "painting")],
+                budget: nil, selfTrades: ["painting": estimate]))
+        }
+        let open = summary(estimate: 100_000, material: 30_000)
+        XCTAssertEqual(open.selfOpenCents, 70_000)
+        XCTAssertEqual(open.paidCents, 30_000)
+        XCTAssertEqual(open.forecastCents, 100_000)
+        XCTAssertTrue(open.missing.isEmpty)
+        let over = summary(estimate: 100_000, material: 120_000)
+        XCTAssertEqual(over.selfOpenCents, 0)
+        XCTAssertEqual(over.trades.first?.cents, 120_000)
+        let none = summary(estimate: nil, material: 0)
+        XCTAssertEqual(none.trades.first?.kind, .selfPerformed)
+        XCTAssertEqual(none.forecastCents, 0)
+    }
+
+    func testSelfPerformedIsStoredAndCanBeUndone() async throws {
+        let (store, projects, repository) = try await created()
+        let stored = try await projects.setSelfPerformed(projectId: pid, tradeId: "painting", selfPerformed: true, estimateCents: 350_000)
+        XCTAssertTrue(stored)
+        var record = try await store.tradeRecord(projectId: pid, tradeId: "painting")
+        var fields = try XCTUnwrap(record).fields
+        XCTAssertEqual(fields["selfPerformed"], .bool(true))
+        XCTAssertEqual(fields["materialEstimateCents"], .int(350_000))
+        var inputs = try await repository.costInputs()
+        XCTAssertEqual(inputs.selfTrades["painting"], .some(350_000))
+        let ops = try await store.outbox()
+        XCTAssertTrue(ops.contains { $0.table == "trades" && $0.rowId == "pnew.painting" })
+
+        let undone = try await projects.setSelfPerformed(projectId: pid, tradeId: "painting", selfPerformed: false, estimateCents: 1)
+        XCTAssertTrue(undone)
+        record = try await store.tradeRecord(projectId: pid, tradeId: "painting")
+        fields = try XCTUnwrap(record).fields
+        XCTAssertEqual(fields["selfPerformed"], .bool(false))
+        XCTAssertEqual(fields["materialEstimateCents"], .null)
+        inputs = try await repository.costInputs()
+        XCTAssertNil(inputs.selfTrades["painting"])
+        let unknown = try await projects.setSelfPerformed(projectId: pid, tradeId: "nope", selfPerformed: true, estimateCents: nil)
+        XCTAssertFalse(unknown)
     }
 
     func testParsingAndFormatting() {

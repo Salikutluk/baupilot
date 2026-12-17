@@ -243,6 +243,8 @@ enum SyncSchema {
                 Column("offerComparison", longText),
                 // docs/kosten-endpreis.md: the price paid in the end (cents) and the day it was entered (ISO).
                 Column("finalPriceCents", .long), Column("finalPriceAt", .text(10)),
+                // docs/eigenleistung.md: the owners do the trade themselves; only material counts, estimated in cents.
+                Column("selfPerformed", .bool), Column("materialEstimateCents", .long),
             ]
         case .firms:
             // M10 (approved 06.12.2026): contact person and trade of „Firma hinzufügen“.

@@ -111,6 +111,8 @@ protocol AppActions: Sendable {
     func saveExpense(id: String?, title: String, vendor: String, amount: String, date: String, tradeId: String?) async -> Bool
     func deleteExpense(_ id: String) async -> Bool
     func saveBudget(own: String, loan: String, other: String) async -> Bool
+    /// docs/eigenleistung.md „Eigenleistung → Sichern“: the switch and the optional estimate (a German amount or empty).
+    func saveSelfPerformed(tradeId: String, selfPerformed: Bool, estimate: String) async -> Bool
 }
 
 extension AppActions {
@@ -159,6 +161,7 @@ extension AppActions {
     func saveExpense(id: String?, title: String, vendor: String, amount: String, date: String, tradeId: String?) async -> Bool { false }
     func deleteExpense(_ id: String) async -> Bool { false }
     func saveBudget(own: String, loan: String, other: String) async -> Bool { false }
+    func saveSelfPerformed(tradeId: String, selfPerformed: Bool, estimate: String) async -> Bool { false }
 
     func passStep(route: AppRoute) async -> Bool {
         await recordStep(route: route, part: nil, status: .ok, values: [:])

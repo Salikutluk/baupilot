@@ -368,6 +368,8 @@ struct AppData: Sendable {
     var defectForms: [AppRoute: DefectFormModel] = [:]
     /// docs/kosten-endpreis.md: the cost overview of the active project.
     var costs = CostSummary.empty
+    /// docs/eigenleistung.md: the Eigenleistung trades (screen 58) by id.
+    var selfTrades: [String: SelfTradeModel] = [:]
     /// M10 A-P8: a created or synced project (KO-A6: only there the sign-off asks for the final price).
     var realProject = false
 
@@ -637,6 +639,16 @@ struct AppData: Sendable {
         data.followers = Dictionary(trades.map { trade in (trade.id, PlanShift.followers(trades, of: trade.id).map(\.name)) }) { first, _ in first }
         data.costs = CostModel.summary(try await repo.costInputs())
         data.realProject = real != nil
+        data.selfTrades = Dictionary(data.costs.trades.filter { $0.kind == .selfPerformed }.compactMap { cost in
+            trades.first { $0.id == cost.tradeId }.map { trade in
+                (cost.tradeId, SelfTradeModel(
+                    tradeId: cost.tradeId, name: cost.name, phaseLabel: "Phase \(trade.phase) · \(trade.name)",
+                    // The demo's weeks are the prototype's (EL-A2); a real project counts from its Baubeginn.
+                    window: real == nil ? CostCopy.selfSampleWindow : real?.weeks(of: trade) ?? CostCopy.noValue,
+                    materialCents: cost.materialCents, estimateCents: cost.estimateCents,
+                    material: data.costs.expenses.filter { $0.tradeId == cost.tradeId }))
+            }
+        }) { first, _ in first }
         return data
     }
 
@@ -1890,6 +1902,21 @@ nonisolated struct RealProject: Sendable {
         let index = start + months
         return calendar.date(from: DateComponents(year: index / 12, month: index % 12 + 1, day: day))
             .map { "KW \(calendar.component(.weekOfYear, from: $0))" }
+    }
+
+    /// docs/eigenleistung.md „Zeitfenster“: „KW 15–22“ from the trade's window, counted from the Baubeginn.
+    func weeks(of trade: Trade) -> String? {
+        guard let start = Self.month(project.constructionStart) else { return nil }
+        var calendar = Calendar(identifier: .iso8601)
+        calendar.timeZone = TimeZone(identifier: "Europe/Berlin") ?? .current
+        func week(_ months: Double) -> Int? {
+            let whole = Int(months)
+            let index = start + whole
+            return calendar.date(from: DateComponents(year: index / 12, month: index % 12 + 1, day: 1 + Int((months - Double(whole)) * 30)))
+                .map { calendar.component(.weekOfYear, from: $0) }
+        }
+        guard let from = week(trade.window.startMonth), let to = week(trade.window.endMonth) else { return nil }
+        return from == to ? "KW \(from)" : "KW \(from)–\(to)"
     }
 
     /// Awarded trades that are not done yet, by phase.
