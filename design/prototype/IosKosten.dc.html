@@ -37,7 +37,7 @@ a{color:#C2410C}a:hover{color:#9A3412}
         <span style="font-size: 13px; color: {{t.muted}}">{{sources}}</span>
       </div>
       <div style="height: 10px; border-radius: 5px; background: {{t.track}}; overflow: hidden; display: flex">
-        <sc-for list="{{parts}}" as="p" hint-placeholder-count="3">
+        <sc-for list="{{parts}}" as="p" hint-placeholder-count="4">
           <div style="width: {{p.width}}; height: 10px; background: {{p.color}}"></div>
         </sc-for>
       </div>
@@ -123,26 +123,30 @@ class Component extends DCLogic {
       { name: 'Elektro', sub: 'Beauftragt · Abnahme offen', value: '21.600 €', open: true },
       { name: 'Sanitär & Heizung', sub: 'Günstigstes von 2 Angeboten', value: '38.900 €', cheapest: true },
       { name: 'Estrich', sub: 'Günstigstes von 2 Angeboten', value: '9.800 €', cheapest: true },
-      { name: 'Fliesen', sub: 'Noch kein Angebot', value: '–', none: true }
+      { name: 'Fliesen', sub: 'Noch kein Angebot', value: '–', none: true },
+      { name: 'Maler', sub: 'Material 412,80 € von geschätzt 3.500 €', value: '3.500 €', self: true }
     ];
     const expenses = [
+      { name: 'Wandfarbe weiß, 30 l', sub: 'OBI · 14.12.2026 · Maler', value: '289,90 €' },
+      { name: 'Malerband, Abdeckfolie', sub: 'Bauhaus · 10.12.2026 · Maler', value: '122,90 €' },
       { name: 'Fliesenkleber und Silikon', sub: 'Bauhaus · 12.12.2026', value: '86,40 €' },
       { name: 'Bauschaum und Absperrband', sub: 'OBI · 03.11.2026', value: '42,15 €' },
       { name: 'Bautrockner, Miete 7 Tage', sub: 'Mietpark · 18.10.2026', value: '189,00 €' }
     ];
     const line = '1px solid ' + t.border;
-    const badge = (g) => g.open ? [t.iSoft, t.iFg, 'Offen'] : g.cheapest ? [t.chip, t.muted, 'Prognose'] : g.none ? [t.wSoft, t.wFg, 'Fehlt'] : g.up ? [t.wSoft, t.wFg, g.delta] : g.down ? [t.oSoft, t.oFg, g.delta] : [t.chip, t.muted, g.delta];
+    const badge = (g) => g.self ? [t.iSoft, t.iFg, 'Eigenleistung'] : g.open ? [t.iSoft, t.iFg, 'Offen'] : g.cheapest ? [t.chip, t.muted, 'Prognose'] : g.none ? [t.wSoft, t.wFg, 'Fehlt'] : g.up ? [t.wSoft, t.wFg, g.delta] : g.down ? [t.oSoft, t.oFg, g.delta] : [t.chip, t.muted, g.delta];
     return {
       t,
       budget: '692.000 €', sources: 'Eigenkapital 250.000 € · Finanzierung 442.000 €',
       parts: [
-        { label: 'Bezahlt', value: '176.348 €', width: '25.5%', color: t.accent },
+        { label: 'Bezahlt', value: '176.760 €', width: '25.5%', color: t.accent },
         { label: 'Beauftragt, noch offen', value: '58.400 €', width: '8.4%', color: t.iFg },
-        { label: 'Günstigste Angebote', value: '48.700 €', width: '7%', color: t.off }
+        { label: 'Günstigste Angebote', value: '48.700 €', width: '7%', color: t.off },
+        { label: 'Eigenleistung, Material offen', value: '3.087 €', width: '0.5%', color: t.oFg }
       ],
-      forecast: '283.448 €', buffer: '408.552 €',
-      note: 'Noch ohne Angebot: Fliesen, Maler, Außenanlagen. Bisher 3.230 € mehr als in den Angeboten.',
-      trades: trades.map((g, i) => { const [badgeBg, badgeFg, b] = badge(g); return { ...g, badge: b, badgeBg, badgeFg, valueColor: g.open || g.cheapest || g.none ? t.muted : t.text, divider: i ? line : '0' }; }),
+      forecast: '286.948 €', buffer: '405.052 €',
+      note: 'Noch ohne Angebot: Fliesen, Außenanlagen. Bisher 3.230 € mehr als in den Angeboten.',
+      trades: trades.map((g, i) => { const [badgeBg, badgeFg, b] = badge(g); return { ...g, badge: b, badgeBg, badgeFg, valueColor: g.open || g.cheapest || g.none || g.self ? t.muted : t.text, divider: i ? line : '0' }; }),
       expenses: expenses.map((e, i) => ({ ...e, divider: i ? line : '0' }))
     };
   }
