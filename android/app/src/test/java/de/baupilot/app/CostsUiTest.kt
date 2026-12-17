@@ -122,4 +122,39 @@ class CostsUiTest {
         assertEquals(69200000L - summary.forecastCents, summary.bufferCents)
         await { shows(CostModel.sum(summary.forecastCents)) && shows(CostModel.sum(summary.bufferCents!!)) }
     }
+
+    /** docs/eigenleistung.md: Gewerk-Menü → Eigenleistung with an estimate, then „Material hinzufügen“ with the trade chosen. */
+    @Test
+    fun selfPerformedTradeCountsItsMaterial() {
+        runBlocking {
+            repository.ensureSeeded()
+            repository.createProject("pnew", NewProject("Haus", "Lindenweg 3", "01.03.2026", "Massiv"), null, null)
+        }
+        tap("login.submit")
+        await { shows("Haus · Lindenweg 3") }
+        tap("home.trade.earthworks")
+        tap("ph.Gewerk.more")
+        await { shows(de.baupilot.screens.ScreenCopy.M10Lists.MENU_SELF) }
+        tap("trade.menu.self")
+        await { exists("screen.trade.self") }
+        type("trade.self.estimate", "5.000")
+        tap("trade.self.save")
+        await { exists("trade.self.material.add") }
+        assertEquals(RootToasts.SELF_SAVED, ShadowToast.getTextOfLatestToast())
+        assertEquals(mapOf("earthworks" to 500000L), runBlocking { repository.costInputs() }.selfTrades)
+
+        tap("trade.self.material.add")
+        await { exists("costs.expense.0") && shows("Erdarbeiten") }
+        type("costs.expense.0", "Kies")
+        type("costs.expense.2", "120,00")
+        tap("costs.expense.save")
+        await { exists("trade.self.material.add") && shows("Kies") }
+        assertEquals(listOf("earthworks"), runBlocking { repository.costInputs() }.expenses.map { it.tradeId })
+        val summary = summary()
+        assertEquals(500000L - 12000L, summary.selfOpenCents)
+        assertEquals(12000L, summary.paidCents)
+
+        tap("ph.Gewerk.more")
+        await { shows(de.baupilot.screens.ScreenCopy.M10Lists.MENU_SELF_EDIT) }
+    }
 }

@@ -89,10 +89,15 @@ internal object FixtureSeeder {
         // docs/kosten-endpreis.md: the sync-only cost fields of the demo go onto the fixture's trade and offer rows.
         val costs = source.fixture.costs
         val finalPrices = costs.finalPrices.associate { it.tradeId to it.cents }
+        val selfTrades = costs.selfPerformed.associateBy { it.tradeId }
         fun withCosts(fields: JsonObject, extra: Map<String, JsonElement>) = if (extra.isEmpty()) fields else JsonObject(fields + extra)
         (root["trades"] as? JsonArray ?: JsonArray(emptyList())).forEachIndexed { index, row ->
             val id = (row.jsonObject.getValue("id") as JsonPrimitive).content
-            add(SyncTable.Trades, id, index, withCosts(row.jsonObject, finalPrices[id]?.let { mapOf("finalPriceCents" to JsonPrimitive(it)) }.orEmpty()))
+            val extra = finalPrices[id]?.let { mapOf("finalPriceCents" to JsonPrimitive(it)) }.orEmpty() +
+                selfTrades[id]?.let { self ->
+                    mapOf("selfPerformed" to JsonPrimitive(true)) + self.estimateCents?.let { mapOf("materialEstimateCents" to JsonPrimitive(it)) }.orEmpty()
+                }.orEmpty()
+            add(SyncTable.Trades, id, index, withCosts(row.jsonObject, extra))
         }
         (root["offers"] as? JsonArray ?: JsonArray(emptyList())).forEachIndexed { index, row ->
             val id = (row.jsonObject.getValue("id") as JsonPrimitive).content

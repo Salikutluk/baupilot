@@ -236,6 +236,9 @@ object RootToasts {
     const val EXPENSE_SAVED = "Ausgabe gesichert."
     const val EXPENSE_DELETED = "Ausgabe gelöscht."
     const val BUDGET_SAVED = "Budget gesichert."
+    // docs/eigenleistung.md (EL-A3)
+    const val SELF_SAVED = "Eigenleistung gesichert."
+    const val SELF_REMOVED = "Eigenleistung aufgehoben."
     const val TRADE_DELETE_PHASE = "Das Gewerk der aktuellen Bauphase kann nicht gelöscht werden."
     const val FIRM_SAVED = "Firma gesichert."
     const val CREATE_FAILED = "Das Bauvorhaben konnte nicht angelegt werden. Das Anlegen braucht Internet."
@@ -824,6 +827,19 @@ class RootActions(
         startOnMain {
             if (work.await() is CaptureResult.Ok) {
                 environment.toast(RootToasts.BUDGET_SAVED)
+                onDone()
+            }
+        }
+    }
+
+    override fun saveSelfPerformed(tradeId: String, self: Boolean, estimate: String, onDone: () -> Unit) {
+        if (!mayEditCosts()) return
+        // The estimate is optional; an entered one must be an amount.
+        val cents = if (!self || estimate.isBlank()) null else de.baupilot.data.CostModel.parseInput(estimate) ?: return environment.toast(RootToasts.AMOUNT_INVALID)
+        val work = writeAsync { services.repository.setSelfPerformed(tradeId, self, cents) }
+        startOnMain {
+            if (work.await() is CaptureResult.Ok) {
+                environment.toast(if (self) RootToasts.SELF_SAVED else RootToasts.SELF_REMOVED)
                 onDone()
             }
         }

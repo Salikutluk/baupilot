@@ -243,6 +243,9 @@ fun TradeMenu(
     /** docs/gewerk-erledigt.md: „Als erledigt markieren“, or „Wieder öffnen“ when [done]. */
     onDone: (() -> Unit)? = null,
     done: Boolean = false,
+    /** docs/eigenleistung.md: „Als Eigenleistung markieren“, or „Eigenleistung bearbeiten“ when [self]. */
+    onSelf: (() -> Unit)? = null,
+    self: Boolean = false,
 ) {
     Box(Modifier.fillMaxSize().background(Tokens.scrim.color()).clickable(onClick = onDismiss).testTag("trade.menu")) {
         Column(
@@ -252,6 +255,7 @@ fun TradeMenu(
                 .padding(vertical = 8.dp),
         ) {
             MenuItem(if (done) Copy.MENU_REOPEN else Copy.MENU_DONE, BaupilotIcon.Check, Tokens.text, "trade.menu.done", onDone)
+            MenuItem(if (self) Copy.MENU_SELF_EDIT else Copy.MENU_SELF, BaupilotIcon.Wrench, Tokens.text, "trade.menu.self", onSelf)
             MenuItem(Copy.MENU_DATES, BaupilotIcon.Calendar, Tokens.text, "trade.menu.dates", onDates)
             MenuItem(Copy.MENU_FIRM, BaupilotIcon.Building, Tokens.text, "trade.menu.firm", onFirm)
             MenuItem(Copy.MENU_DELETE, BaupilotIcon.Trash, Tokens.error, "trade.menu.delete", onDelete)

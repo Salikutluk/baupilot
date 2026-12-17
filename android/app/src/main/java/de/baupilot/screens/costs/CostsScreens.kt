@@ -122,7 +122,9 @@ fun CostsScreen(
                 if (summary.expenses.isNotEmpty()) {
                     Column {
                         SectionHeader(Copy.EXPENSES, SectionHeaderStyle.Overview(), Modifier.height(40.dp))
-                        summary.expenses.forEach { expense -> ExpenseRow(expense, onExpense) }
+                        // docs/eigenleistung.md: the material of an Eigenleistung names its trade.
+                        val selfNames = summary.trades.filter { it.kind == CostKind.Self }.associate { it.tradeId to it.name }
+                        summary.expenses.forEach { expense -> ExpenseRow(expense, expense.tradeId?.let(selfNames::get), onExpense) }
                     }
                 }
             }
@@ -163,7 +165,7 @@ private fun BudgetCard(summary: CostSummary, onBudget: (() -> Unit)?) {
                 Triple(Copy.PAID, summary.paidCents, Tokens.primary as ColorToken),
                 Triple(Copy.OPEN, summary.openCents, Tokens.track.home as ColorToken),
                 Triple(Copy.CHEAPEST, summary.cheapestCents, Tokens.outline as ColorToken),
-            )
+            ) + if (summary.hasSelf) listOf(Triple(Copy.SELF_OPEN, summary.selfOpenCents, Tokens.okFg as ColorToken)) else emptyList()
             // Shares of the budget, or of the forecast while there is none.
             val whole = (budget?.totalCents ?: summary.forecastCents).coerceAtLeast(1)
             Row(Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp)).background(Tokens.offTrack.color())) {
@@ -214,6 +216,8 @@ private fun TradeRow(trade: TradeCost, onTrade: ((String) -> Unit)?) {
         CostKind.Open -> Copy.SUB_OPEN to (Copy.BADGE_OPEN to StatusChipColors.Info)
         CostKind.Forecast -> Copy.subForecast(trade.pricedOffers) to (Copy.BADGE_FORECAST to StatusChipColors.Neutral)
         CostKind.Missing -> Copy.SUB_MISSING to (Copy.BADGE_MISSING to StatusChipColors.Warn())
+        CostKind.Self -> Copy.subSelf(CostModel.exact(trade.materialCents), trade.estimateCents?.let(::estimateText)) to
+            (Copy.BADGE_SELF to StatusChipColors.Info)
     }
     Row(
         Modifier.fillMaxWidth().heightIn(min = 64.dp).testTag("costs.trade.${trade.tradeId}")
@@ -236,7 +240,7 @@ private fun TradeRow(trade: TradeCost, onTrade: ((String) -> Unit)?) {
 }
 
 @Composable
-private fun ExpenseRow(expense: ExpenseRecord, onExpense: ((String) -> Unit)?) {
+private fun ExpenseRow(expense: ExpenseRecord, selfTrade: String?, onExpense: ((String) -> Unit)?) {
     Row(
         Modifier.fillMaxWidth().heightIn(min = 64.dp).testTag("costs.expense.${expense.id}")
             .then(if (onExpense != null) Modifier.clickable { onExpense(expense.id) } else Modifier),
@@ -245,7 +249,7 @@ private fun ExpenseRow(expense: ExpenseRecord, onExpense: ((String) -> Unit)?) {
     ) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             BaupilotText(text = expense.title, size = 16.sp, color = Tokens.text)
-            Text14(listOfNotNull(expense.vendor, CostModel.date(expense.date)).joinToString(" · "), Tokens.muted)
+            Text14(listOfNotNull(expense.vendor, CostModel.date(expense.date), selfTrade).joinToString(" · "), Tokens.muted)
         }
         BaupilotText(text = CostModel.exact(expense.amountCents), size = 16.sp, color = Tokens.text, maxLines = 1)
     }

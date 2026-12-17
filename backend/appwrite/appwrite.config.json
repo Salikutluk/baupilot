@@ -543,6 +543,18 @@
           "required": false,
           "array": false,
           "size": 10
+        },
+        {
+          "key": "selfPerformed",
+          "type": "boolean",
+          "required": false,
+          "array": false
+        },
+        {
+          "key": "materialEstimateCents",
+          "type": "integer",
+          "required": false,
+          "array": false
         }
       ],
       "indexes": [

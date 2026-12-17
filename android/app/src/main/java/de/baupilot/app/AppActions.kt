@@ -158,6 +158,9 @@ interface AppActions {
     /** „Budget → Sichern“: three German amounts, the third may be empty. */
     fun saveBudget(own: String, loan: String, other: String, onDone: () -> Unit) = Unit
 
+    /** docs/eigenleistung.md „Eigenleistung → Sichern“: the switch and the optional estimate (a German amount or empty). */
+    fun saveSelfPerformed(tradeId: String, self: Boolean, estimate: String, onDone: () -> Unit) = Unit
+
     /** M10 N9 „Firma hinzufügen“ with contact person and trade (S1-D8). */
     fun addFirmWith(name: String, email: String, phone: String, contact: String, trade: String, onDone: () -> Unit) =
         addFirm(name, email, phone, onDone)

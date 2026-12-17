@@ -2555,7 +2555,7 @@
             "route": "profile"
           }
         ],
-        "costsLabel": "176.348 € bezahlt"
+        "costsLabel": "176.760 € bezahlt"
       },
       "android": {
         "projectLabel": "Einfamilienhaus · Musterweg 12",
@@ -2626,7 +2626,7 @@
             "route": "profile"
           }
         ],
-        "costsLabel": "176.348 € bezahlt"
+        "costsLabel": "176.760 € bezahlt"
       }
     },
     "Zeitplan": {
@@ -3213,6 +3213,22 @@
   },
   "expenses": [
     {
+      "id": "expense-obi-farbe",
+      "title": "Wandfarbe weiß, 30 l",
+      "vendor": "OBI",
+      "amountCents": 28990,
+      "date": "2026-12-14",
+      "tradeId": "painting"
+    },
+    {
+      "id": "expense-bauhaus-maler",
+      "title": "Malerband, Abdeckfolie",
+      "vendor": "Bauhaus",
+      "amountCents": 12290,
+      "date": "2026-12-10",
+      "tradeId": "painting"
+    },
+    {
       "id": "expense-bauhaus",
       "title": "Fliesenkleber und Silikon",
       "vendor": "Bauhaus",
@@ -3241,6 +3257,12 @@
     "otherCents": 0
   },
   "costs": {
+    "selfPerformed": [
+      {
+        "tradeId": "painting",
+        "estimateCents": 350000
+      }
+    ],
     "awardedOfferIds": [
       "offer-schaefer",
       "offer-keller",

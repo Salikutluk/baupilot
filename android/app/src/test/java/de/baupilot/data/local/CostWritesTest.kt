@@ -58,6 +58,25 @@ class CostWritesTest {
         assertTrue(summary.trades.all { it.kind == CostKind.Missing })
     }
 
+    /** docs/eigenleistung.md: the switch and the estimate go onto the trade row; switching back clears the estimate. */
+    @Test
+    fun selfPerformedIsStoredAndCanBeUndone() = runTest {
+        assertTrue(repo.setSelfPerformed("electrical", true, 250000) is CaptureResult.Ok)
+        assertEquals(mapOf("electrical" to 250000L), repo.costInputs().selfTrades)
+        assertTrue(repo.saveExpense(ExpenseRecord("", "Kabel", "OBI", 4000, "2026-12-17", "electrical"), "user") is CaptureResult.Ok)
+        val summary = CostModel.summary(repo.costInputs())
+        val trade = summary.trades.first { it.tradeId == "electrical" }
+        assertEquals(CostKind.Self, trade.kind)
+        assertEquals(4000L, trade.materialCents)
+        assertEquals(246000L, summary.selfOpenCents)
+
+        assertTrue(repo.setSelfPerformed("electrical", true, null) is CaptureResult.Ok)
+        assertEquals(mapOf<String, Long?>("electrical" to null), repo.costInputs().selfTrades)
+        assertTrue(repo.setSelfPerformed("electrical", false, 1) is CaptureResult.Ok)
+        assertTrue(repo.costInputs().selfTrades.isEmpty())
+        assertTrue(repo.setSelfPerformed("gibt-es-nicht", true, null) is CaptureResult.Refused)
+    }
+
     @Test
     fun finalPriceIsStoredAndCanBeCleared() = runTest {
         assertTrue(repo.setFinalPrice("windows", 3745000) is CaptureResult.Ok)
