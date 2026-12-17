@@ -21,7 +21,9 @@ import de.baupilot.capture.SignOffCapture
 import de.baupilot.capture.StepCapture
 import de.baupilot.capture.StepKeys
 import de.baupilot.capture.StepStatus
+import de.baupilot.data.DocumentSuggestion
 import de.baupilot.data.Firm
+import de.baupilot.data.OfferTextReader
 import de.baupilot.data.RepositoryException
 import de.baupilot.inspection.SignatureStrokes
 import de.baupilot.screens.ScreenCopy
@@ -123,6 +125,9 @@ interface RootEnvironment {
 
     /** Throws [ActivityNotFoundException] when no document app exists. */
     fun launchDocument(types: Array<String> = arrayOf("application/pdf"))
+
+    /** docs/angebot-auslesen.md: the text of an imported PDF, read on the device; "" when none can be read. */
+    suspend fun documentText(source: ImportSource): String = ""
 
     fun source(uri: Uri): ImportSource
 
@@ -1292,6 +1297,11 @@ class RootActions(
     /** Not in [session]: after a recreation the import still runs, only the form does not follow by itself. */
     private var onImported: (String) -> Unit = {}
 
+    /** Firm and price read from documents imported in this run, by document id. */
+    private val suggestions = mutableMapOf<String, DocumentSuggestion>()
+
+    override fun documentSuggestion(documentId: String): DocumentSuggestion? = suggestions[documentId]
+
     override fun importDocument(tradeId: String?, kind: String?, onStored: (String) -> Unit) {
         if (session.pending != null || session.resolving) return
         onImported = onStored
@@ -1310,8 +1320,22 @@ class RootActions(
         if (uri == null) return
         val done = onImported
         onImported = {}
-        val work = writeAsync { services.repository.importDocument(environment.source(uri), ImportRequest(pending.tradeId, pending.kind)) }
-        startOnMain { (work.await() as? CaptureResult.Ok)?.let { done(it.id) } }
+        val source = environment.source(uri)
+        val work = writeAsync { services.repository.importDocument(source, ImportRequest(pending.tradeId, pending.kind)) }
+        startOnMain {
+            val id = (work.await() as? CaptureResult.Ok)?.id ?: return@startOnMain
+            // docs/angebot-auslesen.md: firm and price for „Zuordnen“, read on the device before the form opens.
+            val suggestion = try {
+                withContext(services.io) { OfferTextReader.suggestion(environment.documentText(source)) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.w(TAG, "Reading the document failed", e)
+                null
+            }
+            if (suggestion != null && !suggestion.isEmpty) suggestions[id] = suggestion
+            done(id)
+        }
     }
 
     override fun saveDocumentDetails(documentId: String, details: de.baupilot.data.DocumentDetails) {

@@ -21,6 +21,8 @@ protocol AppActions: Sendable {
     /// Returns the id of the new document; `nil` when nothing was imported.
     @discardableResult
     func importDocument(tradeId: String?, kind: String) async -> String?
+    /// Firm and price read from a document imported in this run (docs/angebot-auslesen.md); `nil` when none was found.
+    func documentSuggestion(_ id: String) -> DocumentSuggestion?
     /// Kind, trade, firm and price of a document.
     func saveDocumentDetails(_ id: String, _ details: DocumentDetails) async
     /// M9 F4: "In Ordnung" on an element step. `true` once the capture is stored: the shell then opens the next open
@@ -114,6 +116,7 @@ protocol AppActions: Sendable {
 }
 
 extension AppActions {
+    func documentSuggestion(_ id: String) -> DocumentSuggestion? { nil }
     var live: Bool { false }
     func setPreference(_ key: String, _ on: Bool) async {}
     func resolveDefect(_ defectId: String) async {}

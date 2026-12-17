@@ -38,11 +38,15 @@ val DOCUMENT_KIND_NAMES = listOf(
     DocumentKind.Plan to "Plan",
 )
 
+/** Under the fields when firm and/or price were read from the PDF. */
+const val READ_NOTE = "Aus dem PDF übernommen. Bitte kurz prüfen."
+
 /** „Zuordnen“: kind, trade and, for an offer, firm and price. Not in the prototype; built from the M10 form parts. */
 @Composable
 fun DocumentDetailsScreen(
     details: DocumentDetails,
     trades: List<Pair<String, String>>,
+    readFromDocument: Boolean = false,
     onClose: () -> Unit,
     onSave: (DocumentDetails) -> Unit,
 ) {
@@ -94,6 +98,16 @@ fun DocumentDetailsScreen(
             if (isOffer) Field("Firma", firm, { firm = it }, "document.details.firm")
             if (hasAmount) {
                 Field(if (isOffer) "Preis brutto" else "Betrag brutto", amount, { amount = it }, "document.details.amount")
+            }
+            // docs/angebot-auslesen.md: firm and/or price came from the PDF's text.
+            if (readFromDocument && hasAmount) {
+                BaupilotText(
+                    text = READ_NOTE,
+                    size = 14.sp,
+                    lineHeight = 20.sp,
+                    color = Tokens.muted,
+                    modifier = Modifier.fillMaxWidth().testTag("document.details.read"),
+                )
             }
             BaupilotText(
                 text = if (priceError) "Bitte einen Betrag wie 9.800 oder 9.800,50 eingeben."

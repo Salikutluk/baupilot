@@ -4,6 +4,8 @@ import SwiftUI
 struct DocumentDraft: Identifiable, Equatable {
     let id: String
     var details: DocumentDetails
+    /// Firm and/or price came from the PDF's text (docs/angebot-auslesen.md); the sheet asks to check them.
+    var readFromDocument = false
 }
 
 /// „Zuordnen“: kind, trade and, for an offer, firm and price. Not in the prototype; built from the form parts
@@ -12,6 +14,8 @@ struct DocumentDetailsSheet: View {
     static let kinds: [(DocumentKind, String)] = [
         (.offer, "Angebot"), (.contract, "Vertrag"), (.invoice, "Rechnung"), (.plan, "Plan"),
     ]
+
+    static let readNote = "Aus dem PDF übernommen. Bitte kurz prüfen."
 
     @State var draft: DocumentDraft
     let trades: [(id: String, name: String)]
@@ -52,6 +56,12 @@ struct DocumentDetailsSheet: View {
                     M10Field(
                         label: isOffer ? "Preis brutto" : "Betrag brutto", value: "", text: $draft.details.amount,
                         identifier: "document.details.amount", hint: "Zum Beispiel 9.800 €")
+                }
+                if draft.readFromDocument, hasAmount {
+                    Text(Self.readNote)
+                        .interText(13, .regular, lineHeight: .factor(1.4), lines: .greedy)
+                        .foregroundStyle(Tokens.muted.color)
+                        .accessibilityIdentifier("document.details.read")
                 }
                 if showsPriceError {
                     Text("Bitte einen Betrag wie 9.800 oder 9.800,50 eingeben.")
