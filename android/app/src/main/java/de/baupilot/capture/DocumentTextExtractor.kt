@@ -45,7 +45,7 @@ class DocumentTextExtractor(private val context: Context) {
         val indexes = listOf(0, 1, count - 1).filter { it in 0 until count }.distinct()
         val recognizer = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
         return try {
-            indexes.joinToString("\n") { index ->
+            indexes.map { index ->
                 val bitmap = renderer.openPage(index).use { page ->
                     val scale = RENDER_SIZE / maxOf(page.width, page.height, 1).toFloat()
                     Bitmap.createBitmap((page.width * scale).toInt(), (page.height * scale).toInt(), Bitmap.Config.ARGB_8888)
@@ -60,7 +60,7 @@ class DocumentTextExtractor(private val context: Context) {
                 } finally {
                     bitmap.recycle()
                 }
-            }
+            }.joinToString("\n")
         } finally {
             recognizer.close()
         }
