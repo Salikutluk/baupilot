@@ -57,6 +57,7 @@ import de.baupilot.sync.ForegroundPoll
 import de.baupilot.AppServices
 import de.baupilot.backend.Invitation
 import de.baupilot.BaupilotApplication
+import de.baupilot.capture.DocumentTextExtractor
 import de.baupilot.capture.ImportSource
 import de.baupilot.data.BackendRepository
 import de.baupilot.data.RepositoryException
@@ -307,6 +308,8 @@ private class AndroidRootEnvironment(private val context: Context, private val v
     override fun launchDocument(types: Array<String>) {
         (picker ?: throw ActivityNotFoundException("No document launcher")).launch(types)
     }
+
+    override suspend fun documentText(source: ImportSource): String = DocumentTextExtractor(context).text(source)
 
     override fun source(uri: Uri): ImportSource = object : ImportSource {
         override val displayName: String? = try {

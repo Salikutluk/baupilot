@@ -700,8 +700,11 @@ private fun TabContent(
                 // Right after an import the reload that brings the document may still run.
                 val details = data.documentDetails[route.id]
                 if (details != null) {
+                    // docs/angebot-auslesen.md: firm and price read from the PDF fill the empty fields.
+                    val suggestion = remember(route.id) { actions.documentSuggestion(route.id) }
                     DocumentDetailsScreen(
-                        details = details,
+                        details = suggestion?.filling(details) ?: details,
+                        readFromDocument = suggestion != null,
                         trades = data.tradeOrder.map { it to (data.tradeNames[it] ?: it) },
                         onClose = onBack,
                         onSave = {

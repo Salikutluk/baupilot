@@ -859,7 +859,10 @@ struct AppShell: View {
         let filing = $filing
         Task {
             guard let id = await actions.importDocument(tradeId: tradeId, kind: kind) else { return }
-            filing.wrappedValue = DocumentDraft(id: id, details: DocumentDetails(kind: kind, tradeId: tradeId))
+            let details = DocumentDetails(kind: kind, tradeId: tradeId)
+            let suggestion = actions.documentSuggestion(id)
+            filing.wrappedValue = DocumentDraft(
+                id: id, details: suggestion?.filling(details) ?? details, readFromDocument: suggestion != nil)
         }
     }
 

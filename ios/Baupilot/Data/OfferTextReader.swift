@@ -1,0 +1,135 @@
+import Foundation
+
+/// Firm and gross price read from the text of an imported offer, so „Zuordnen“ starts filled in
+/// (docs/angebot-auslesen.md). Pure text rules; `DocumentTextExtractor` supplies the text. Both values are guesses the
+/// user can still change, so a value that cannot be found stays `nil` rather than being made up.
+struct DocumentSuggestion: Equatable, Sendable {
+    var firm: String?
+    var amount: Decimal?
+
+    var isEmpty: Bool { firm == nil && amount == nil }
+
+    /// Fills the empty firm and amount of `details`; what the user or an earlier save wrote stays.
+    func filling(_ details: DocumentDetails) -> DocumentDetails {
+        var result = details
+        if result.firm.trimmingCharacters(in: .whitespaces).isEmpty, let firm { result.firm = firm }
+        if result.amount.trimmingCharacters(in: .whitespaces).isEmpty, let amount { result.amount = Money.format(amount) }
+        return result
+    }
+}
+
+enum OfferTextReader {
+    static func suggestion(from text: String) -> DocumentSuggestion {
+        let lines = text.components(separatedBy: .newlines)
+            .map { $0.trimmingCharacters(in: .whitespaces) }
+            .filter { !$0.isEmpty }
+        return DocumentSuggestion(firm: firm(lines), amount: price(lines).map { Decimal($0) / 100 })
+    }
+
+    // MARK: - price
+
+    /// Labels of the gross total.
+    private static let grossLabels = [
+        "brutto", "gesamtbetrag", "endbetrag", "endsumme", "gesamtsumme", "angebotssumme", "angebotsbetrag",
+        "rechnungsbetrag", "zu zahlen", "zahlbetrag", "gesamtpreis", "inkl. mwst", "inkl mwst", "inkl. ust",
+        "einschl. mwst",
+    ]
+    /// Labels of some total; used when no gross label has an amount.
+    private static let totalLabels = ["summe", "gesamt", "total", "betrag"]
+    private static let netLabels = ["netto", "zwischensumme"]
+    private static let taxWords = try! NSRegularExpression(pattern: #"\b(mwst|ust|mehrwertsteuer|umsatzsteuer)\b"#)
+    /// „9.793,70“, „9793,70 €“, „9.800,-“, „9.800 €“, „9.800 EUR“; thousands with a dot or a (narrow) no-break space.
+    private static let amountPattern = try! NSRegularExpression(
+        pattern: #"(?<![\d.,])(\d{1,3}(?:[.\u00A0\u202F]\d{3})+|\d+)(?:,(\d{2})|,-{1,2}|(?=\s?(?:€|EUR)))(?!\d)"#)
+    private static let lowercaseWord = try! NSRegularExpression(pattern: #"[a-zäöüß]{3}"#)
+
+    /// The gross total in cents: the largest amount on a gross line, else on a total line, else in the document.
+    static func price(_ lines: [String]) -> Int64? {
+        var gross: [Int64] = []
+        var total: [Int64] = []
+        var all: [Int64] = []
+        for (index, line) in lines.enumerated() {
+            let lower = line.lowercased()
+            var found = amounts(line)
+            all += found
+            let isGross = grossLabels.contains { lower.contains($0) }
+            if !isGross {
+                if netLabels.contains(where: { lower.contains($0) }) || matches(taxWords, lower) { continue }
+                guard totalLabels.contains(where: { lower.contains($0) }) else { continue }
+            }
+            // A label whose amount stands on the next line (table cells, OCR rows).
+            if found.isEmpty, index + 1 < lines.count, !matches(lowercaseWord, lines[index + 1].lowercased()) {
+                found = amounts(lines[index + 1])
+            }
+            if isGross { gross += found } else { total += found }
+        }
+        return gross.max() ?? total.max() ?? all.max()
+    }
+
+    static func amounts(_ line: String) -> [Int64] {
+        let range = NSRange(line.startIndex..., in: line)
+        return amountPattern.matches(in: line, range: range).compactMap { match in
+            guard let wholeRange = Range(match.range(at: 1), in: line) else { return nil }
+            let whole = line[wholeRange].filter(\.isNumber)
+            let cents = Range(match.range(at: 2), in: line).map { String(line[$0]) } ?? "00"
+            guard whole.count <= 10, let euros = Int64(whole), let c = Int64(cents) else { return nil }
+            let value = euros * 100 + c
+            return value > 0 ? value : nil
+        }
+    }
+
+    // MARK: - firm
+
+    private static let legalForm = try! NSRegularExpression(
+        pattern: #"\b(GmbH|mbH|AG|KG|OHG|UG|GbR|e\.\s?K\.|e\.\s?Kfm\.|Inh\.)(?!\w)"#)
+    /// Footer lines that name the firm next to a register, bank or tax number.
+    private static let footerWords = [
+        "amtsgericht", "registergericht", "handelsregister", "hrb", "hra", "geschäftsführ", "ust-id", "ust.-id",
+        "steuer", "iban", "bic", "bank", "sparkasse", "volksbank", "sitz der", "versicherung",
+    ]
+    private static let separators = try! NSRegularExpression(pattern: #"\s[·|•–—-]\s|[·|•]|,\s"#)
+    private static let postcode = try! NSRegularExpression(pattern: #"\b\d{5}\b"#)
+    private static let digit = try! NSRegularExpression(pattern: #"\d"#)
+    private static let prefix = try! NSRegularExpression(pattern: #"^(firma|absender|von)\s*:?\s*"#, options: .caseInsensitive)
+
+    /// The first line with a legal form (GmbH, KG, e. K., …) outside the footer; else the first part of the sender
+    /// line above the address („Firma · Straße 1 · 12345 Ort“).
+    static func firm(_ lines: [String]) -> String? {
+        for (index, line) in lines.enumerated() {
+            let lower = line.lowercased()
+            guard !footerWords.contains(where: { lower.contains($0) }), matches(legalForm, line) else { continue }
+            // „Inh. Peter Schulz“ under „Malerbetrieb Schulz“: the firm is the line above.
+            if line.hasPrefix("Inh."), index > 0, !matches(digit, lines[index - 1]) {
+                return clean(lines[index - 1])
+            }
+            for part in split(line) where matches(legalForm, part) {
+                if let name = clean(part) { return name }
+            }
+        }
+        for line in lines where matches(postcode, line) {
+            let parts = split(line)
+            if parts.count >= 3, !matches(digit, parts[0]), let name = clean(parts[0]) { return name }
+        }
+        return nil
+    }
+
+    private static func split(_ line: String) -> [String] {
+        let marked = separators.stringByReplacingMatches(
+            in: line, range: NSRange(line.startIndex..., in: line), withTemplate: "\u{1F}")
+        return marked.components(separatedBy: "\u{1F}")
+            .map { $0.trimmingCharacters(in: .whitespaces) }
+            .filter { !$0.isEmpty }
+    }
+
+    private static func clean(_ text: String) -> String? {
+        let trimmed = text.trimmingCharacters(in: .whitespaces)
+        let name = prefix.stringByReplacingMatches(
+            in: trimmed, range: NSRange(trimmed.startIndex..., in: trimmed), withTemplate: "")
+            .trimmingCharacters(in: CharacterSet(charactersIn: " :"))
+        return (3...80).contains(name.count) ? name : nil
+    }
+
+    private static func matches(_ pattern: NSRegularExpression, _ text: String) -> Bool {
+        pattern.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)) != nil
+    }
+}

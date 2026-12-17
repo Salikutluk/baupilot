@@ -70,6 +70,8 @@ final class RootActions: AppActions {
     @ObservationIgnored var share: @MainActor (URL, String) -> Void = RootActions.systemShare
 
     @ObservationIgnored private var inFlight: Set<String> = []
+    /// Firm and price read from documents imported in this run, by document id.
+    @ObservationIgnored private var suggestions: [String: DocumentSuggestion] = [:]
     @ObservationIgnored private var tracker: DefectDraftTracker
     @ObservationIgnored private var defectSaved = false
 
@@ -335,6 +337,9 @@ final class RootActions: AppActions {
             let id = try await capture.importDocument(
                 projectId: projectId, tradeId: tradeId, kind: kind, fileName: picked.name, data: picked.data)
             await sync.requestSync()
+            // docs/angebot-auslesen.md: firm and price for „Zuordnen“, read on the device.
+            let suggestion = OfferTextReader.suggestion(from: await DocumentTextExtractor.text(of: picked.data))
+            if !suggestion.isEmpty { suggestions[id] = suggestion }
             return id
         } catch let error as CaptureError {
             alert = Self.alert(for: error)
@@ -344,6 +349,8 @@ final class RootActions: AppActions {
         }
         return nil
     }
+
+    func documentSuggestion(_ id: String) -> DocumentSuggestion? { suggestions[id] }
 
     /// Only bauherr and architekt write offers (`lead` table); another known role still files the document.
     func saveDocumentDetails(_ id: String, _ details: DocumentDetails) async {
