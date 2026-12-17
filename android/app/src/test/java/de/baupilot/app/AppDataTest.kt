@@ -47,7 +47,7 @@ class AppDataTest {
         assertEquals("Fenster & Türen", home.phaseTitle)
         assertEquals(0.45f, home.progress, 0.0001f)
         // docs/kosten-endpreis.md: computed from the cost data, equal to the prototype's text in the fixture.
-        assertEquals("176.348 € bezahlt", home.costsLabel)
+        assertEquals("176.760 € bezahlt", home.costsLabel)
         assertEquals(repository.screenText("Home", de.baupilot.data.HomeScreenText.serializer()).costsLabel, home.costsLabel)
     }
 

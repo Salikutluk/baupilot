@@ -61,8 +61,14 @@ sealed interface AppRoute {
     data object Costs : AppRoute
     data object CostBudget : AppRoute
 
-    /** „Ausgabe hinzufügen“ (`costs/expense/new`, [id] `null`) or the edit of the expense [id]. */
-    data class Expense(val id: String? = null) : AppRoute
+    /**
+     * „Ausgabe hinzufügen“ (`costs/expense/new`, [id] `null`) or the edit of the expense [id]. [tradeId]: a new one with
+     * the trade chosen („Material hinzufügen“ of an Eigenleistung, docs/eigenleistung.md).
+     */
+    data class Expense(val id: String? = null, val tradeId: String? = null) : AppRoute
+
+    /** docs/eigenleistung.md „Eigenleistung“ (`trade/{id}/self`, screen 57). */
+    data class TradeSelf(val tradeId: String) : AppRoute
 
     /** „Endpreis eintragen“ (`trade/{id}/final-price`): a sheet over the route below it (Abnahme-Unterschrift or Kosten). */
     data class FinalPrice(val tradeId: String) : AppRoute
@@ -230,6 +236,8 @@ data class AppNavigationState(
         private const val EXPENSE_NEW = "costs/expense/new"
         private const val EXPENSE_PREFIX = "expense:"
         private const val FINAL_PRICE_PREFIX = "final-price:"
+        private const val EXPENSE_FOR_PREFIX = "costs/expense/new:"
+        private const val SELF_PREFIX = "self:"
         private const val INSPECTION_PREFIX = "inspection:"
         private const val STEP_PREFIX = "step:"
         private const val NEW_DEFECT = "defect:new"
@@ -271,7 +279,8 @@ data class AppNavigationState(
             is AppRoute.TradeReplan -> "$REPLAN_PREFIX${route.tradeId}/${route.days}/${route.end}"
             AppRoute.Costs -> COSTS
             AppRoute.CostBudget -> COST_BUDGET
-            is AppRoute.Expense -> route.id?.let { EXPENSE_PREFIX + it } ?: EXPENSE_NEW
+            is AppRoute.Expense -> route.id?.let { EXPENSE_PREFIX + it } ?: route.tradeId?.let { EXPENSE_FOR_PREFIX + it } ?: EXPENSE_NEW
+            is AppRoute.TradeSelf -> SELF_PREFIX + route.tradeId
             is AppRoute.FinalPrice -> FINAL_PRICE_PREFIX + route.tradeId
         }
 
@@ -289,6 +298,9 @@ data class AppNavigationState(
             text == COSTS -> AppRoute.Costs
             text == COST_BUDGET -> AppRoute.CostBudget
             text == EXPENSE_NEW -> AppRoute.Expense()
+            text.startsWith(EXPENSE_FOR_PREFIX) ->
+                AppRoute.Expense(tradeId = text.removePrefix(EXPENSE_FOR_PREFIX).also { require(ID.matches(it)) { "Unknown route: $text" } })
+            text.startsWith(SELF_PREFIX) -> AppRoute.TradeSelf(text.removePrefix(SELF_PREFIX).also { require(ID.matches(it)) { "Unknown route: $text" } })
             text.startsWith(EXPENSE_PREFIX) -> AppRoute.Expense(text.removePrefix(EXPENSE_PREFIX).also { require(ID.matches(it)) { "Unknown route: $text" } })
             text.startsWith(FINAL_PRICE_PREFIX) ->
                 AppRoute.FinalPrice(text.removePrefix(FINAL_PRICE_PREFIX).also { require(ID.matches(it)) { "Unknown route: $text" } })

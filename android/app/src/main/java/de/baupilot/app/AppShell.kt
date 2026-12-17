@@ -90,6 +90,10 @@ import de.baupilot.screens.m10.TemplatesScreen
 import de.baupilot.screens.m10.TradeDatesScreen
 import de.baupilot.screens.m10.TradeFirmScreen
 import de.baupilot.screens.m10.TradeMenu
+import de.baupilot.screens.costs.SelfPerformedScreen
+import de.baupilot.screens.costs.SelfTradeModel
+import de.baupilot.screens.costs.SelfTradeScreen
+import de.baupilot.screens.costs.estimateText
 import de.baupilot.screens.m10.PlanDialog
 import de.baupilot.screens.projects.EmptyStateScreen
 import de.baupilot.screens.projects.InviteScreen
@@ -179,7 +183,8 @@ private fun providerKey(tab: AppTab, path: List<AppRoute>, view: InspectionsView
         is AppRoute.TradeReplan -> "replan:${route.tradeId}"
         AppRoute.Costs -> "costs"
         AppRoute.CostBudget -> "costs:budget"
-        is AppRoute.Expense -> "costs:expense:${route.id ?: "new"}"
+        is AppRoute.Expense -> "costs:expense:${route.id ?: "new"}:${route.tradeId.orEmpty()}"
+        is AppRoute.TradeSelf -> "self:${route.tradeId}"
         is AppRoute.FinalPrice -> "final-price:${route.tradeId}"
     }
     return "${tab.route}/${path.size}/$top"
@@ -248,7 +253,10 @@ private fun TabContent(
         when (route) {
             is AppRoute.Trade -> {
                 val model = data.trades[route.id]
-                if (model != null) {
+                val self = data.selfTrades[route.id]
+                if (self != null) {
+                    SelfTradeView(self, data, state, onStateChange, actions, onBack) { onImport(self.tradeId, "offer") }
+                } else if (model != null) {
                     GewerkScreen(
                         model = model,
                         onBack = onBack,
@@ -450,7 +458,10 @@ private fun TabContent(
                                 is SignOffAction.Finish -> actions.finishSignOff(route.inspectionId, action.strokes) {
                                     // docs/kosten-endpreis.md (KO-A6): in a real project the final price follows the signature.
                                     latestChange(
-                                        if (actions.showsCosts && data.realProject && data.costs?.trades?.any { it.tradeId == route.inspectionId } == true) {
+                                        // docs/eigenleistung.md: an Eigenleistung has no final price.
+                                        if (actions.showsCosts && data.realProject &&
+                                            data.costs?.trades?.any { it.tradeId == route.inspectionId && it.kind != de.baupilot.data.CostKind.Self } == true
+                                        ) {
                                             latestState.open(AppRoute.FinalPrice(route.inspectionId))
                                         } else {
                                             latestState.go(action.target)
@@ -713,14 +724,17 @@ private fun TabContent(
             }
             is AppRoute.TradeMenu -> {
                 val model = data.trades[route.tradeId]
-                if (model != null) GewerkScreen(model = model, onBack = onBack)
+                val self = data.selfTrades[route.tradeId]
+                if (self != null) SelfTradeScreen(self, onBack = onBack) else if (model != null) GewerkScreen(model = model, onBack = onBack)
                 // The menu replaces the Gewerk route: choosing an action keeps "back" on the Gewerk screen.
                 TradeMenu(
                     onDates = { onStateChange(state.pop().open(AppRoute.TradeDates(route.tradeId))) },
                     onFirm = { onStateChange(state.pop().open(AppRoute.TradeFirm(route.tradeId))) },
+                    onSelf = { onStateChange(state.pop().open(AppRoute.TradeSelf(route.tradeId))) },
+                    self = self != null,
                     onDismiss = onBack,
-                    onDelete = if (actions.live && model != null) {
-                        { actions.deleteTrade(route.tradeId, model.title) { latestChange(latestState.pop().pop()) } }
+                    onDelete = if (actions.live && (model != null || self != null)) {
+                        { actions.deleteTrade(route.tradeId, model?.title ?: self!!.name) { latestChange(latestState.pop().pop()) } }
                     } else {
                         null
                     },
@@ -733,6 +747,20 @@ private fun TabContent(
                         else -> {
                             { actions.markTradeDone(route.tradeId) { replan -> latestChange(latestState.pop().let { s -> replan?.let(s::open) ?: s }) } }
                         }
+                    },
+                )
+            }
+            is AppRoute.TradeSelf -> {
+                val self = data.selfTrades[route.tradeId]
+                SelfPerformedScreen(
+                    tradeName = if (actions.live) data.tradeNames[route.tradeId] ?: route.tradeId else ScreenCopy.Costs.SELF_SAMPLE_TRADE,
+                    initialSelf = true,
+                    initialEstimate = if (actions.live) self?.estimateCents?.let(::estimateText).orEmpty() else ScreenCopy.Costs.SELF_SAMPLE_ESTIMATE,
+                    onClose = onBack,
+                    onSave = if (actions.live) {
+                        { on, estimate -> actions.saveSelfPerformed(route.tradeId, on, estimate) { latestChange(latestState.pop()) } }
+                    } else {
+                        null
                     },
                 )
             }
@@ -844,7 +872,8 @@ private fun TabContent(
                 subtitle = data.home.projectLabel,
                 onBack = onBack,
                 onBudget = { onStateChange(state.open(AppRoute.CostBudget)) },
-                onTrade = if (actions.live) ({ id -> onStateChange(state.open(AppRoute.FinalPrice(id))) }) else null,
+                // docs/eigenleistung.md: an Eigenleistung opens its trade (screen 58), the others „Endpreis eintragen“.
+                onTrade = if (actions.live) ({ id -> onStateChange(state.open(if (id in data.selfTrades) AppRoute.Trade(id) else AppRoute.FinalPrice(id))) }) else null,
                 onExpense = if (actions.live) ({ id -> onStateChange(state.open(AppRoute.Expense(id))) }) else null,
                 onAdd = { onStateChange(state.open(AppRoute.Expense())) },
             )
@@ -866,7 +895,7 @@ private fun TabContent(
                     initial = when {
                         !actions.live -> ExpenseDraft.SAMPLE
                         existing != null -> ExpenseDraft.of(existing)
-                        else -> ExpenseDraft(listOf("", "", "", CostModel.date(java.time.LocalDate.now().toString())), null)
+                        else -> ExpenseDraft(listOf("", "", "", CostModel.date(java.time.LocalDate.now().toString())), route.tradeId)
                     },
                     trades = data.tradeOrder.map { it to (data.tradeNames[it] ?: it) },
                     editing = existing != null,
@@ -1026,4 +1055,25 @@ private fun PushedPlaceholder(title: String, tag: String, onBack: () -> Unit) {
 private fun InspectionPlaceholder(data: AppData, tradeId: String, onBack: () -> Unit) {
     val title = data.inspections.rows.firstOrNull { it.tradeId == tradeId }?.name ?: tradeId
     PushedPlaceholder(title, "screen.inspection.$tradeId", onBack)
+}
+
+/** docs/eigenleistung.md: screen 58 with its routes (menu, „Material hinzufügen“, an expense). */
+@Composable
+private fun SelfTradeView(
+    model: SelfTradeModel,
+    data: AppData,
+    state: AppNavigationState,
+    onStateChange: (AppNavigationState) -> Unit,
+    actions: AppActions,
+    onBack: () -> Unit,
+    onAttach: () -> Unit,
+) {
+    SelfTradeScreen(
+        model = model,
+        onBack = onBack,
+        onMore = { onStateChange(state.open(AppRoute.TradeMenu(model.tradeId))) },
+        onAttach = onAttach,
+        onAdd = { onStateChange(state.open(AppRoute.Expense(tradeId = model.tradeId))) },
+        onExpense = if (actions.live) ({ id -> onStateChange(state.open(AppRoute.Expense(id))) }) else null,
+    )
 }

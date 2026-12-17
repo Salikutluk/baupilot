@@ -78,7 +78,7 @@ internal fun InputsPage() {
     )
 }
 
-private const val ICON_COLUMNS = 5
+private const val ICON_COLUMNS = 6
 
 @Composable
 internal fun IconsPage() {

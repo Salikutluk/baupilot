@@ -93,6 +93,9 @@ object ScreenCatalog {
         "Endpreis" to AppNavigationState().logIn().select(AppTab.Inspections).open(AppRoute.Inspection("windows"))
             .open(AppRoute.SignOff("windows")).open(AppRoute.FinalPrice("windows")),
         "Budget" to AppNavigationState().logIn().open(AppRoute.Costs).open(AppRoute.CostBudget),
+        // docs/eigenleistung.md: Maler (Eigenleistung in the demo) and its form.
+        "Eigenleistung" to AppNavigationState().logIn().open(AppRoute.Trade("painting")).open(AppRoute.TradeSelf("painting")),
+        "GewerkEigen" to AppNavigationState().logIn().open(AppRoute.Trade("painting")),
     )
 
     fun state(name: String): AppNavigationState =

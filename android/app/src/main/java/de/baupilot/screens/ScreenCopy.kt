@@ -385,6 +385,9 @@ object ScreenCopy {
         /** AndGewerkMenue.dc.html: first row; docs/gewerk-erledigt.md (GE-D2) for a done trade. */
         const val MENU_DONE = "Als erledigt markieren"
         const val MENU_REOPEN = "Wieder öffnen"
+        /** docs/eigenleistung.md: second row, „bearbeiten“ once the trade is an Eigenleistung. */
+        const val MENU_SELF = "Als Eigenleistung markieren"
+        const val MENU_SELF_EDIT = "Eigenleistung bearbeiten"
         const val MENU_DATES = "Termine bearbeiten"
         const val MENU_FIRM = "Firma hinzufügen"
         const val MENU_DELETE = "Gewerk löschen"
@@ -895,5 +898,31 @@ object ScreenCopy {
         fun prefilledFromCheapest(price: String) = "Vorbefüllt aus dem günstigsten Angebot: $price"
         fun offerWas(price: String) = "Im Angebot: $price"
         fun finalDelta(amount: String, more: Boolean) = "$amount ${if (more) "mehr" else "weniger"} als im Angebot"
+
+        // docs/eigenleistung.md: Kosten rows, screen 57 (AndEigenleistung) and 58 (AndGewerkEigen).
+        const val SELF_OPEN = "Eigenleistung, Material offen"
+        const val BADGE_SELF = "Eigenleistung"
+        fun subSelf(material: String, estimate: String?) =
+            if (estimate == null) "Material $material" else "Material $material von geschätzt $estimate"
+        fun selfTitle(trade: String) = "Eigenleistung · $trade"
+        const val SELF_SWITCH = "Mache ich selbst"
+        const val SELF_SWITCH_SUB = "Ohne Firma, ohne Angebote und Endpreis"
+        const val SELF_ESTIMATE = "Geschätzte Materialkosten (optional)"
+        const val SELF_ESTIMATE_HELP = "Fließt in die Prognose, bis das Material gekauft ist."
+        fun selfNote(trade: String) =
+            "Es zählen nur Materialkosten: Ausgaben mit Gewerk $trade. Angebote bleiben gespeichert und zählen nicht mehr."
+        const val SELF_SAMPLE_TRADE = "Maler"
+        const val SELF_SAMPLE_ESTIMATE = "3.500 €"
+        const val SELF_SAMPLE_WINDOW = "KW 30–32"
+        const val SELF_CHIP = "Eigenleistung"
+        const val FACT_WINDOW = "Zeitfenster"
+        const val FACT_MATERIAL = "Material bisher"
+        const val FACT_ESTIMATE = "Geschätzt"
+        const val MATERIAL = "Material"
+        fun materialProgress(percent: Int, estimate: String) = "$percent % von $estimate"
+        const val MATERIAL_ADD = "Material hinzufügen"
+        const val ATTACH = "Dokument hinzufügen"
+        val STEPS = listOf("Als Eigenleistung markiert", "Material kaufen und eintragen", "Fertigstellen und abnehmen")
+        const val STEPS_TITLE = "Nächste Schritte"
     }
 }

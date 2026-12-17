@@ -80,11 +80,13 @@ enum class BaupilotIcon(@DrawableRes val res: Int) {
     Share(R.drawable.ic_share),
     ShareNetwork(R.drawable.ic_share_network),
     Shield(R.drawable.ic_shield),
+    ShoppingBag(R.drawable.ic_shopping_bag),
     SmokeAlarm(R.drawable.ic_smoke_alarm),
     Tick(R.drawable.ic_tick),
     Trash(R.drawable.ic_trash),
     User(R.drawable.ic_user),
     UserProfile(R.drawable.ic_user_profile),
+    Wrench(R.drawable.ic_wrench),
     X(R.drawable.ic_x),
     XW26(R.drawable.ic_x_w26),
 }

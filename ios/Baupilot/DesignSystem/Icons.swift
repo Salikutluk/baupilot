@@ -75,11 +75,13 @@ public enum BaupilotIcon: String, CaseIterable {
     case share = "ic_share"
     case shareNetwork = "ic_share_network"
     case shield = "ic_shield"
+    case shoppingBag = "ic_shopping_bag"
     case smokeAlarm = "ic_smoke_alarm"
     case tick = "ic_tick"
     case trash = "ic_trash"
     case user = "ic_user"
     case userProfile = "ic_user_profile"
+    case wrench = "ic_wrench"
     case x = "ic_x"
     case xW26 = "ic_x_w26"
 }

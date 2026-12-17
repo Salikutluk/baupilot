@@ -712,9 +712,13 @@ class LocalRepository(
     // ---- docs/kosten-endpreis.md: final prices, own expenses, budget ----
 
     override suspend fun costInputs(): de.baupilot.data.CostInputs {
-        val finals = decodeRecords(SyncTable.Trades, Trade.serializer()).mapNotNull { record ->
-            (record.fields["finalPriceCents"] as? JsonPrimitive)?.takeIf { !it.isString }?.longOrNull?.let { record.value.id to it }
-        }.toMap()
+        val tradeRecords = decodeRecords(SyncTable.Trades, Trade.serializer())
+        fun JsonElement?.cents() = (this as? JsonPrimitive)?.takeIf { !it.isString }?.longOrNull
+        val finals = tradeRecords.mapNotNull { record -> record.fields["finalPriceCents"].cents()?.let { record.value.id to it } }.toMap()
+        // docs/eigenleistung.md: Eigenleistung trades with their optional material estimate.
+        val selfTrades = tradeRecords
+            .filter { (it.fields["selfPerformed"] as? JsonPrimitive)?.takeIf { p -> !p.isString }?.booleanOrNull == true }
+            .associate { it.value.id to it.fields["materialEstimateCents"].cents() }
         return de.baupilot.data.CostInputs(
             trades = trades(),
             offers = offers(null),
@@ -722,7 +726,33 @@ class LocalRepository(
             finalPrices = finals,
             expenses = decodeRecords(SyncTable.Expenses, ExpenseRecord.serializer()).map { it.value },
             budget = decodeRecords(SyncTable.Budget, BudgetRecord.serializer()).firstOrNull()?.value,
+            selfTrades = selfTrades,
         )
+    }
+
+    /**
+     * docs/eigenleistung.md „Eigenleistung“: marks the trade as done by the owners ([self]) with an optional material
+     * estimate, or back to a normal trade (the estimate is cleared). Offers stay untouched (EL-D2). Queued like `trades`.
+     */
+    suspend fun setSelfPerformed(tradeId: String, self: Boolean, estimateCents: Long?): CaptureResult = refusable {
+        val projectId = activeProjectId()
+        val saved = transaction {
+            requireProject(projectId)
+            val row = tradeRow(projectId, tradeId) ?: return@transaction false
+            put(
+                SyncTable.Trades, row.id, projectId,
+                mapOf(
+                    "selfPerformed" to JsonPrimitive(self),
+                    "materialEstimateCents" to (estimateCents?.takeIf { self }?.let(::JsonPrimitive) ?: JsonNull),
+                ),
+            )
+            enqueueUpsert(SyncTable.Trades, row.id, projectId)
+            bumpDataVersion()
+            true
+        }
+        if (!saved) return@refusable CaptureResult.Refused(CaptureRefusal.UnknownProject)
+        onOutboxChanged()
+        CaptureResult.Ok(tradeId)
     }
 
     /** „Endpreis eintragen“: the trade's final price in cents (`null` clears it) and today as `finalPriceAt`, queued. */

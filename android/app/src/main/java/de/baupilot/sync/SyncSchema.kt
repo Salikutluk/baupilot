@@ -113,6 +113,9 @@ object SyncSchema {
                 // docs/kosten-endpreis.md: the price actually paid, in cents, and the day it was entered (ISO).
                 "finalPriceCents" to ColumnKind.Long_,
                 "finalPriceAt" to ColumnKind.Text(10),
+                // docs/eigenleistung.md: the owners do the trade themselves; only material counts, estimated in cents.
+                "selfPerformed" to ColumnKind.Bool,
+                "materialEstimateCents" to ColumnKind.Long_,
             ),
         ),
         TableSpec(

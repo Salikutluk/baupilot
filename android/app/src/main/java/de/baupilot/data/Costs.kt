@@ -30,12 +30,20 @@ data class BudgetRecord(val ownCents: Long = 0, val loanCents: Long = 0, val oth
 @Serializable
 data class FixtureFinalPrice(val tradeId: String, val cents: Long)
 
+/** docs/eigenleistung.md: a trade of the demo project done by the owners (`trades.selfPerformed`, `materialEstimateCents`). */
+@Serializable
+data class FixtureSelfPerformed(val tradeId: String, val estimateCents: Long? = null)
+
 /**
- * The demo project's sync-only cost fields (I7: they never reach the record DTOs): the awarded offers (`offers.state`)
- * and the final prices (`trades.finalPriceCents`). The seeder writes them onto the fixture rows.
+ * The demo project's sync-only cost fields (I7: they never reach the record DTOs): the awarded offers (`offers.state`),
+ * the final prices (`trades.finalPriceCents`) and the Eigenleistung trades. The seeder writes them onto the fixture rows.
  */
 @Serializable
-data class FixtureCosts(val awardedOfferIds: List<String>, val finalPrices: List<FixtureFinalPrice>)
+data class FixtureCosts(
+    val awardedOfferIds: List<String>,
+    val finalPrices: List<FixtureFinalPrice>,
+    val selfPerformed: List<FixtureSelfPerformed> = emptyList(),
+)
 
 /** What the cost overview is computed from. [budget] `null`: none entered yet. */
 data class CostInputs(
@@ -45,14 +53,17 @@ data class CostInputs(
     val finalPrices: Map<String, Long>,
     val expenses: List<ExpenseRecord>,
     val budget: BudgetRecord?,
+    /** docs/eigenleistung.md: the Eigenleistung trades and their material estimate in cents (`null`: none). */
+    val selfTrades: Map<String, Long?> = emptyMap(),
 )
 
 /** How a trade counts in the overview (docs/kosten-endpreis.md, Rechenregeln). */
-enum class CostKind { Paid, Open, Forecast, Missing }
+enum class CostKind { Paid, Open, Forecast, Missing, Self }
 
 /**
  * One trade of the overview. [cents] is the final price, the awarded or the cheapest offer, or `null` ([CostKind.Missing]).
  * [offerCents]/[offerFirm] is the trade's offer of reference: the awarded one, else the cheapest with a price.
+ * Eigenleistung ([CostKind.Self]): [cents] is the larger of [estimateCents] and [materialCents], offers do not count.
  */
 data class TradeCost(
     val tradeId: String,
@@ -63,7 +74,13 @@ data class TradeCost(
     val offerFirm: String?,
     val offerAwarded: Boolean,
     val pricedOffers: Int,
+    /** Σ of the trade's own expenses (the material of an Eigenleistung). */
+    val materialCents: Long = 0,
+    val estimateCents: Long? = null,
 ) {
+    /** Eigenleistung: estimate still to buy, never below 0. */
+    val materialOpenCents: Long get() = if (kind == CostKind.Self) ((estimateCents ?: 0) - materialCents).coerceAtLeast(0) else 0
+
     /** Final price minus the offer, when both exist. */
     val deltaCents: Long? get() = if (kind == CostKind.Paid && cents != null && offerCents != null) cents - offerCents else null
 }
@@ -77,8 +94,11 @@ data class CostSummary(
     val budget: BudgetRecord?,
     /** Σ (final − offer) over the trades with both. */
     val extraCents: Long,
+    /** docs/eigenleistung.md „Eigenleistung, Material offen“: Σ max(0, estimate − material). */
+    val selfOpenCents: Long = 0,
 ) {
-    val forecastCents: Long get() = paidCents + openCents + cheapestCents
+    val forecastCents: Long get() = paidCents + openCents + cheapestCents + selfOpenCents
+    val hasSelf: Boolean get() = trades.any { it.kind == CostKind.Self }
     val bufferCents: Long? get() = budget?.let { it.totalCents - forecastCents }
 
     companion object {
@@ -102,6 +122,7 @@ object CostModel {
             cheapestCents = trades.filter { it.kind == CostKind.Forecast }.sumOf { it.cents ?: 0 },
             budget = inputs.budget,
             extraCents = final.sumOf { it.deltaCents ?: 0 },
+            selfOpenCents = trades.sumOf { it.materialOpenCents },
         )
     }
 
@@ -111,6 +132,14 @@ object CostModel {
             .sortedWith(compareBy({ it.second }, { it.first.id }))
         val awarded = priced.firstOrNull { it.first.id in inputs.awardedOfferIds }
         val reference = awarded ?: priced.firstOrNull()
+        if (trade.id in inputs.selfTrades) {
+            val material = inputs.expenses.filter { it.tradeId == trade.id }.sumOf { it.amountCents }
+            val estimate = inputs.selfTrades[trade.id]
+            return TradeCost(
+                trade.id, trade.name, CostKind.Self, maxOf(estimate ?: 0, material), null, null, false, priced.size,
+                materialCents = material, estimateCents = estimate,
+            )
+        }
         val final = inputs.finalPrices[trade.id]
         val (kind, cents) = when {
             final != null -> CostKind.Paid to final

@@ -16,14 +16,16 @@ class CostModelTest {
 
     @Test
     fun demoSumsMatchThePrototype() {
-        assertEquals("176.348 €", CostModel.sum(summary.paidCents))
+        // docs/eigenleistung.md: Maler is an Eigenleistung with 412,80 € material of 3.500 € estimated.
+        assertEquals("176.760 €", CostModel.sum(summary.paidCents))
         assertEquals("58.400 €", CostModel.sum(summary.openCents))
         assertEquals("48.700 €", CostModel.sum(summary.cheapestCents))
-        assertEquals("283.448 €", CostModel.sum(summary.forecastCents))
+        assertEquals("3.087 €", CostModel.sum(summary.selfOpenCents))
+        assertEquals("286.948 €", CostModel.sum(summary.forecastCents))
         assertEquals("692.000 €", CostModel.sum(summary.budget!!.totalCents))
-        assertEquals("408.552 €", CostModel.sum(summary.bufferCents!!))
+        assertEquals("405.052 €", CostModel.sum(summary.bufferCents!!))
         assertEquals("3.230 €", CostModel.sum(summary.extraCents))
-        assertEquals(listOf("Fliesen", "Maler", "Außenanlagen"), summary.missing)
+        assertEquals(listOf("Fliesen", "Außenanlagen"), summary.missing)
     }
 
     @Test
@@ -40,11 +42,40 @@ class CostModelTest {
     @Test
     fun negativeBufferAndExpensesCountAsPaid() {
         val tight = CostModel.summary(inputs.copy(budget = BudgetRecord(ownCents = 20000000)))
-        assertEquals("−83.448 €", CostModel.sum(tight.bufferCents!!))
+        assertEquals("−86.948 €", CostModel.sum(tight.bufferCents!!))
         val more = CostModel.summary(inputs.copy(expenses = inputs.expenses + ExpenseRecord("x", "Schrauben", null, 1000, "2026-12-16", null)))
         assertEquals(summary.paidCents + 1000, more.paidCents)
         assertEquals("x", more.expenses.first().id)
         assertNull(CostModel.summary(inputs.copy(budget = null)).bufferCents)
+    }
+
+    @Test
+    fun selfTradeCountsOnlyItsMaterial() {
+        val painting = trade("painting")
+        assertEquals(CostKind.Self, painting.kind)
+        assertEquals(41280L, painting.materialCents)
+        assertEquals(350000L, painting.estimateCents)
+        assertEquals(350000L, painting.cents)
+        assertEquals(308720L, painting.materialOpenCents)
+        assertNull(painting.deltaCents)
+        // An Eigenleistung ignores its offers, its final price and an award; material over the estimate leaves 0 open.
+        val electrical = CostModel.summary(
+            inputs.copy(
+                selfTrades = mapOf("electrical" to 100000L),
+                finalPrices = inputs.finalPrices + ("electrical" to 999L),
+                expenses = inputs.expenses + ExpenseRecord("e", "Kabel", null, 150000, "2026-12-16", "electrical"),
+            ),
+        )
+        val self = electrical.trades.first { it.tradeId == "electrical" }
+        assertEquals(CostKind.Self to 150000L, self.kind to self.cents)
+        assertEquals(0L, electrical.selfOpenCents)
+        // Its awarded offer (21.600 €) no longer counts as open; Maler, no longer an Eigenleistung, has no offer.
+        assertEquals(summary.openCents - 2160000, electrical.openCents)
+        assertEquals(CostKind.Missing, electrical.trades.first { it.tradeId == "painting" }.kind)
+        // Without an estimate nothing is open.
+        val noEstimate = CostModel.summary(inputs.copy(selfTrades = mapOf("painting" to null)))
+        assertEquals(0L, noEstimate.selfOpenCents)
+        assertEquals(41280L, noEstimate.trades.first { it.tradeId == "painting" }.cents)
     }
 
     @Test

@@ -359,6 +359,8 @@ data class AppData(
     val costs: de.baupilot.data.CostSummary? = null,
     /** A created or synced project (not the demo): „Endpreis eintragen“ follows its sign-offs. */
     val realProject: Boolean = false,
+    /** docs/eigenleistung.md: the Eigenleistung trades (screen 58), by trade id. */
+    val selfTrades: Map<String, de.baupilot.screens.costs.SelfTradeModel> = emptyMap(),
 ) {
     companion object {
         /** The one trade with inspection models in M4 (the other trades are M5/M6). */
@@ -709,6 +711,19 @@ data class AppData(
                 followers = trades.associate { t -> t.id to PlanShift.followers(trades, t.id).map { it.name } },
                 costs = costs,
                 realProject = real != null,
+                selfTrades = costs.trades.filter { it.kind == de.baupilot.data.CostKind.Self }.mapNotNull { cost ->
+                    val trade = trades.firstOrNull { it.id == cost.tradeId } ?: return@mapNotNull null
+                    cost.tradeId to de.baupilot.screens.costs.SelfTradeModel(
+                        tradeId = cost.tradeId,
+                        name = cost.name,
+                        phaseLabel = "Phase ${trade.phase} · ${trade.name}",
+                        // The demo's weeks are the prototype's (EL-A2); a real project counts from its Baubeginn.
+                        window = if (real == null) ScreenCopy.Costs.SELF_SAMPLE_WINDOW else real.weeks(trade) ?: ScreenCopy.Costs.NO_VALUE,
+                        materialCents = cost.materialCents,
+                        estimateCents = cost.estimateCents,
+                        material = costs.expenses.filter { it.tradeId == cost.tradeId },
+                    )
+                }.toMap(),
                 projectInspections = own?.models().orEmpty(),
                 defectForms = own?.defectForms(inspection.defectForm).orEmpty(),
                 appearance = appearance,
@@ -1867,6 +1882,20 @@ internal class RealProject(
         val index = start + months
         val day = java.time.LocalDate.of(index / 12, index % 12 + 1, 1).plusDays(((trade.window.startMonth - months) * 30).toLong())
         return "KW ${day.get(java.time.temporal.IsoFields.WEEK_OF_WEEK_BASED_YEAR)}"
+    }
+
+    /** docs/eigenleistung.md „Zeitfenster“: „KW 15–22“ from the trade's window, counted from the Baubeginn. */
+    fun weeks(trade: de.baupilot.data.Trade): String? {
+        val start = month(project.constructionStart) ?: return null
+        fun week(months: Double): Int {
+            val whole = months.toInt()
+            val index = start + whole
+            val day = java.time.LocalDate.of(index / 12, index % 12 + 1, 1).plusDays(((months - whole) * 30).toLong())
+            return day.get(java.time.temporal.IsoFields.WEEK_OF_WEEK_BASED_YEAR)
+        }
+        val from = week(trade.window.startMonth)
+        val to = week(trade.window.endMonth)
+        return if (from == to) "KW $from" else "KW $from–$to"
     }
 
     /** Übersicht → „Als Nächstes benötigt“. */
