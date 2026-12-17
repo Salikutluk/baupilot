@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Baupilot Android – Kosten</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#9C4300}a:hover{color:#753400}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; position: relative; box-sizing: border-box; background: {{t.bg}}; color: {{t.text}}; font-family: Roboto, system-ui, sans-serif; overflow: hidden">
+  <header style="height: 64px; margin-top: 32px; padding: 0 4px; display: flex; align-items: center; gap: 4px">
+    <a href="AndHome.dc.html" aria-label="Zurück" style="width: 48px; height: 48px; display: flex; align-items: center; justify-content: center; color: {{t.text}}"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"></path></svg></a>
+    <div style="flex: 1; display: flex; flex-direction: column">
+      <span style="font-size: 22px; line-height: 28px">Kosten</span>
+      <span style="font-size: 13px; color: {{t.muted}}">Einfamilienhaus · Musterweg 12</span>
+    </div>
+  </header>
+  <div style="padding: 8px 16px 0; display: flex; flex-direction: column; gap: 16px">
+    <div style="background: {{t.surfaceContainer}}; border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 12px">
+      <div style="display: flex; justify-content: space-between; align-items: center">
+        <span style="font-size: 14px; font-weight: 500; color: {{t.muted}}">Budget</span>
+        <a href="AndBudget.dc.html" style="font-size: 14px; font-weight: 500; color: {{t.primary}}; text-decoration: none; padding: 10px 12px; margin: -10px -12px">Bearbeiten</a>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 2px">
+        <span style="font-size: 32px; line-height: 40px">{{budget}}</span>
+        <span style="font-size: 14px; color: {{t.muted}}">{{sources}}</span>
+      </div>
+      <div style="height: 8px; border-radius: 4px; background: {{t.offTrack}}; overflow: hidden; display: flex">
+        <sc-for list="{{parts}}" as="p" hint-placeholder-count="3">
+          <div style="width: {{p.width}}; height: 8px; background: {{p.color}}"></div>
+        </sc-for>
+      </div>
+      <div style="display: flex; flex-direction: column">
+        <sc-for list="{{parts}}" as="p" hint-placeholder-count="3">
+          <div style="display: flex; align-items: center; gap: 12px; min-height: 28px; font-size: 14px">
+            <span style="width: 10px; height: 10px; border-radius: 5px; background: {{p.color}}; flex: none"></span>
+            <span style="flex: 1">{{p.label}}</span>
+            <span>{{p.value}}</span>
+          </div>
+        </sc-for>
+        <div style="display: flex; align-items: center; gap: 12px; min-height: 32px; margin-top: 4px; padding-top: 4px; border-top: 1px solid {{t.divider}}; font-size: 14px; font-weight: 700">
+          <span style="flex: 1">Prognose gesamt</span>
+          <span>{{forecast}}</span>
+        </div>
+        <div style="display: flex; align-items: center; gap: 12px; min-height: 28px; font-size: 14px; font-weight: 500; color: {{t.okFg}}">
+          <span style="flex: 1">Puffer</span>
+          <span>{{buffer}}</span>
+        </div>
+      </div>
+    </div>
+    <div style="display: flex; align-items: flex-start; gap: 12px; padding: 12px 16px; border-radius: 12px; background: {{t.warnBg}}; color: {{t.warnFg}}; font-size: 14px; line-height: 20px; margin-top: -4px">
+      <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M12 16v-4M12 8h0.01M12 22a10 10 0 1 0 0-20a10 10 0 0 0 0 20z"></path></svg>
+      <span>{{note}}</span>
+    </div>
+    <div style="display: flex; flex-direction: column">
+      <h2 style="margin: 0; font-size: 16px; font-weight: 500; color: {{t.primary}}; height: 40px; display: flex; align-items: center">Gewerke</h2>
+      <sc-for list="{{trades}}" as="g" hint-placeholder-count="6">
+        <a href="AndEndpreis.dc.html" style="display: flex; align-items: center; gap: 16px; min-height: 64px; text-decoration: none; color: {{t.text}}">
+          <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+            <span style="font-size: 16px">{{g.name}}</span>
+            <span style="font-size: 14px; color: {{t.muted}}">{{g.sub}}</span>
+          </div>
+          <div style="display: flex; flex-direction: column; align-items: flex-end; gap: 4px">
+            <span style="font-size: 16px; color: {{g.valueColor}}; white-space: nowrap">{{g.value}}</span>
+            <span style="font-size: 12px; font-weight: 500; padding: 2px 8px; border-radius: 8px; background: {{g.badgeBg}}; color: {{g.badgeFg}}; white-space: nowrap">{{g.badge}}</span>
+          </div>
+        </a>
+      </sc-for>
+    </div>
+    <div style="display: flex; flex-direction: column">
+      <h2 style="margin: 0; font-size: 16px; font-weight: 500; color: {{t.primary}}; height: 40px; display: flex; align-items: center">Weitere Ausgaben</h2>
+      <sc-for list="{{expenses}}" as="e" hint-placeholder-count="3">
+        <div style="display: flex; align-items: center; gap: 16px; min-height: 64px">
+          <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+            <span style="font-size: 16px">{{e.name}}</span>
+            <span style="font-size: 14px; color: {{t.muted}}">{{e.sub}}</span>
+          </div>
+          <span style="font-size: 16px; white-space: nowrap">{{e.value}}</span>
+        </div>
+      </sc-for>
+    </div>
+  </div>
+  <a href="AndAusgabe.dc.html" style="position: absolute; right: 16px; bottom: 24px; height: 56px; box-sizing: border-box; padding: 0 20px 0 16px; border-radius: 16px; background: {{t.primaryContainer}}; color: {{t.onPrimaryContainer}}; display: flex; align-items: center; gap: 10px; text-decoration: none; font-size: 15px; font-weight: 500; box-shadow: 0 3px 8px rgba(0,0,0,0.18)">
+    <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"></path></svg>
+    Ausgabe
+  </a>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":false},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const d = this.props.dark ?? false;
+    const t = d
+      ? { bg: '#16130F', text: '#ECE0D8', muted: '#D7C3B8', outline: '#A08D83', outlineVariant: '#52443C', divider: '#3A332E', primary: '#FFB68E', onPrimary: '#532200', primaryContainer: '#753400', onPrimaryContainer: '#FFDBCA', secondaryContainer: '#5C4032', onSecondaryContainer: '#FFDBCA', surfaceContainer: '#231F1B', surfaceContainerHigh: '#2E2925', surfaceContainerLow: '#1E1A17', offTrack: '#38302B', track: '#3D1A00', error: '#FFB4AB', okBg: '#1F3A22', okFg: '#A6F0A6', infoBg: '#1E3150', infoFg: '#C7DBFF', warnBg: '#3D3110', warnFg: '#F5D27A' }
+      : { bg: '#FFF8F5', text: '#221A15', muted: '#52443C', outline: '#85736A', outlineVariant: '#D7C3B8', divider: '#E4D7CF', primary: '#9C4300', onPrimary: '#FFFFFF', primaryContainer: '#FFDBCA', onPrimaryContainer: '#331200', secondaryContainer: '#FFDBCA', onSecondaryContainer: '#2B160B', surfaceContainer: '#F7ECE6', surfaceContainerHigh: '#F1E6DF', surfaceContainerLow: '#FCF1EC', offTrack: '#F2E3DA', track: '#F5B892', error: '#BA1A1A', okBg: '#D7F5D3', okFg: '#14501C', infoBg: '#DCE6FF', infoFg: '#163C7A', warnBg: '#FCEBC0', warnFg: '#5C3F00' };
+    const trades = [
+      { name: 'Erdarbeiten', sub: 'Angebot 14.200 € · abgenommen', value: '15.380 €', delta: '+1.180 €', up: true },
+      { name: 'Rohbau', sub: 'Angebot 112.500 € · abgenommen', value: '114.900 €', delta: '+2.400 €', up: true },
+      { name: 'Zimmerer', sub: 'Angebot 24.800 € · abgenommen', value: '24.800 €', delta: '±0 €', even: true },
+      { name: 'Dachdecker', sub: 'Angebot 21.300 € · abgenommen', value: '20.950 €', delta: '−350 €', down: true },
+      { name: 'Fenster & Türen', sub: 'Beauftragt · Abnahme offen', value: '36.800 €', open: true },
+      { name: 'Elektro', sub: 'Beauftragt · Abnahme offen', value: '21.600 €', open: true },
+      { name: 'Sanitär & Heizung', sub: 'Günstigstes von 2 Angeboten', value: '38.900 €', cheapest: true },
+      { name: 'Estrich', sub: 'Günstigstes von 2 Angeboten', value: '9.800 €', cheapest: true },
+      { name: 'Fliesen', sub: 'Noch kein Angebot', value: '–', none: true }
+    ];
+    const expenses = [
+      { name: 'Fliesenkleber und Silikon', sub: 'Bauhaus · 12.12.2026', value: '86,40 €' },
+      { name: 'Bauschaum und Absperrband', sub: 'OBI · 03.11.2026', value: '42,15 €' },
+      { name: 'Bautrockner, Miete 7 Tage', sub: 'Mietpark · 18.10.2026', value: '189,00 €' }
+    ];
+    const badge = (g) => g.open ? [t.infoBg, t.infoFg, 'Offen'] : g.cheapest ? [t.surfaceContainerHigh, t.muted, 'Prognose'] : g.none ? [t.warnBg, t.warnFg, 'Fehlt'] : g.up ? [t.warnBg, t.warnFg, g.delta] : g.down ? [t.okBg, t.okFg, g.delta] : [t.surfaceContainerHigh, t.muted, g.delta];
+    return {
+      t,
+      budget: '692.000 €', sources: 'Eigenkapital 250.000 € · Finanzierung 442.000 €',
+      parts: [
+        { label: 'Bezahlt', value: '176.348 €', width: '25.5%', color: t.primary },
+        { label: 'Beauftragt, noch offen', value: '58.400 €', width: '8.4%', color: t.track },
+        { label: 'Günstigste Angebote', value: '48.700 €', width: '7%', color: t.outline }
+      ],
+      forecast: '283.448 €', buffer: '408.552 €',
+      note: 'Noch ohne Angebot: Fliesen, Maler, Außenanlagen. Bisher 3.230 € mehr als in den Angeboten.',
+      trades: trades.map((g) => { const [badgeBg, badgeFg, b] = badge(g); return { ...g, badge: b, badgeBg, badgeFg, valueColor: g.open || g.cheapest || g.none ? t.muted : t.text }; }),
+      expenses
+    };
+  }
+}
+</script>
+</body>
+</html>

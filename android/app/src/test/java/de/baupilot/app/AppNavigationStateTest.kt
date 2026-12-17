@@ -304,6 +304,16 @@ class AppNavigationStateTest {
         assertEquals(loggedOut, AppNavigationState.Saver.restore(savedOut!!))
     }
 
+    /** docs/kosten-endpreis.md: the four cost routes survive process death. */
+    @Test
+    fun saverRoundTripsCostRoutes() {
+        val scope = SaverScope { true }
+        val state = loggedIn().push(AppRoute.Costs).push(AppRoute.CostBudget).push(AppRoute.Expense()).push(AppRoute.Expense("expense_1"))
+            .select(AppTab.Inspections).push(AppRoute.SignOff("windows")).push(AppRoute.FinalPrice("windows"))
+        val saved = with(AppNavigationState.Saver) { scope.save(state) }
+        assertEquals(state, AppNavigationState.Saver.restore(saved!!))
+    }
+
     private val shell = AppRoute.Inspection("shell")
     private val electrical = AppRoute.Inspection("electrical")
     private val windows = AppRoute.Inspection("windows")

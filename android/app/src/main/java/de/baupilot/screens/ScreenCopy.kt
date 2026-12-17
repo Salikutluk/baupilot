@@ -813,4 +813,87 @@ object ScreenCopy {
         /** AndMaRaum.dc.html:29: the progress bar is hard-coded at 30 percent. */
         const val PROGRESS = 0.30f
     }
+
+    /** docs/kosten-endpreis.md: Kosten, Ausgabe hinzufügen, Budget, Endpreis eintragen (And*.dc.html, screens 53–56). */
+    object Costs {
+        /** AndHome.dc.html:42: the phase card's row. */
+        const val HOME_ROW = "Kosten"
+        fun paidLabel(cents: Long) = "${de.baupilot.data.CostModel.sum(cents)} bezahlt"
+
+        // AndKosten.dc.html
+        const val TITLE = "Kosten"
+        const val BUDGET = "Budget"
+        const val EDIT = "Bearbeiten"
+        /** KO (spec): without a budget the card asks for one instead of the sum and the buffer. */
+        const val ENTER_BUDGET = "Budget eintragen"
+        const val PAID = "Bezahlt"
+        const val OPEN = "Beauftragt, noch offen"
+        const val CHEAPEST = "Günstigste Angebote"
+        const val FORECAST = "Prognose gesamt"
+        const val BUFFER = "Puffer"
+        const val TRADES = "Gewerke"
+        const val EXPENSES = "Weitere Ausgaben"
+        const val ADD = "Ausgabe"
+        const val BADGE_OPEN = "Offen"
+        const val BADGE_FORECAST = "Prognose"
+        const val BADGE_MISSING = "Fehlt"
+        const val SUB_OPEN = "Beauftragt · Abnahme offen"
+        const val SUB_MISSING = "Noch kein Angebot"
+        const val NO_VALUE = "–"
+        fun subPaid(offer: String?) = if (offer == null) "abgenommen" else "Angebot $offer · abgenommen"
+        fun subForecast(count: Int) = if (count == 1) "Einziges Angebot" else "Günstigstes von $count Angeboten"
+        fun sources(own: String, loan: String, other: String?) =
+            listOfNotNull("Eigenkapital $own", "Finanzierung $loan", other?.let { "Weitere Mittel $it" }).joinToString(" · ")
+
+        /** The hint under the card; `null` when there is nothing to say. */
+        fun note(missing: List<String>, extra: String?, more: Boolean): String? {
+            val parts = listOfNotNull(
+                missing.takeIf { it.isNotEmpty() }?.let { "Noch ohne Angebot: ${it.joinToString(", ")}." },
+                extra?.let { "Bisher $it ${if (more) "mehr" else "weniger"} als in den Angeboten." },
+            )
+            return parts.takeIf { it.isNotEmpty() }?.joinToString(" ")
+        }
+
+        // AndAusgabe.dc.html
+        const val EXPENSE_TITLE = "Ausgabe hinzufügen"
+        /** KO: the same form edits an existing expense. */
+        const val EXPENSE_EDIT_TITLE = "Ausgabe bearbeiten"
+        const val SAVE = "Sichern"
+        const val DELETE = "Löschen"
+        const val FIELD_TITLE = "Was wurde gekauft?"
+        const val FIELD_VENDOR = "Wo? (optional)"
+        const val FIELD_AMOUNT = "Betrag"
+        const val FIELD_DATE = "Datum"
+        const val TRADE = "Gewerk"
+        const val TRADE_SUB = "Optional, für die Übersicht je Gewerk"
+        const val NO_TRADE = "Kein Gewerk"
+        const val EXPENSE_NOTE = "Die Ausgabe zählt sofort zu „Bisher bezahlt“."
+        /** The prototype's sample (snapshots only). */
+        val EXPENSE_SAMPLE = listOf("Fliesenkleber und Silikon", "Bauhaus", "86,40 €", "12.12.2026")
+        const val EXPENSE_SAMPLE_TRADE = "tiles"
+
+        // AndBudget.dc.html
+        const val BUDGET_TITLE = "Budget"
+        const val FIELD_OWN = "Eigenkapital"
+        const val FIELD_LOAN = "Finanzierung (Bank)"
+        const val FIELD_OTHER = "Weitere Mittel (optional)"
+        const val OTHER_PLACEHOLDER = "z. B. KfW, Förderung"
+        const val TOTAL = "Gesamt verfügbar"
+        const val BUDGET_NOTE = "Budget und Kosten sehen nur Bauherr und Bauleitung."
+        val BUDGET_SAMPLE = listOf("250.000 €", "442.000 €", "")
+
+        // AndEndpreis.dc.html
+        const val FINAL_TITLE = "Endpreis eintragen"
+        const val FINAL_FIELD = "Endpreis (brutto)"
+        const val FINAL_SAVE = "Speichern und abschließen"
+        const val FINAL_LATER = "Später eintragen"
+        /** The prototype's typed value (snapshots only). */
+        const val FINAL_SAMPLE = "37.450,00 €"
+        fun finalQuestion(firm: String?, trade: String) =
+            if (firm == null) "Was wurde für $trade am Ende berechnet?" else "Was hat $firm für $trade am Ende berechnet?"
+        fun prefilledFromOrder(price: String) = "Vorbefüllt aus dem Auftrag: $price"
+        fun prefilledFromCheapest(price: String) = "Vorbefüllt aus dem günstigsten Angebot: $price"
+        fun offerWas(price: String) = "Im Angebot: $price"
+        fun finalDelta(amount: String, more: Boolean) = "$amount ${if (more) "mehr" else "weniger"} als im Angebot"
+    }
 }

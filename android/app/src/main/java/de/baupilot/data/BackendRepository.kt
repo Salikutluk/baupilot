@@ -50,6 +50,9 @@ interface BackendRepository {
 
     /** Created project: the firm with the order per trade id. */
     suspend fun awardedFirms(): Map<String, String> = emptyMap()
+
+    /** docs/kosten-endpreis.md: what the cost overview is computed from. */
+    suspend fun costInputs(): CostInputs
 }
 
 /** M10 N4: what „Profil bearbeiten“ stores on the device. */

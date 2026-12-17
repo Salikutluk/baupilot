@@ -1,6 +1,7 @@
 package de.baupilot.app
 
 import de.baupilot.data.MockRepository
+import de.baupilot.data.screenText
 import de.baupilot.data.RepositoryException
 import de.baupilot.designsystem.BaupilotIcon
 import de.baupilot.designsystem.components.StatusChipColors
@@ -45,6 +46,9 @@ class AppDataTest {
         assertEquals("Mitteilungen, 2 neu", home.notificationsAria)
         assertEquals("Fenster & Türen", home.phaseTitle)
         assertEquals(0.45f, home.progress, 0.0001f)
+        // docs/kosten-endpreis.md: computed from the cost data, equal to the prototype's text in the fixture.
+        assertEquals("176.348 € bezahlt", home.costsLabel)
+        assertEquals(repository.screenText("Home", de.baupilot.data.HomeScreenText.serializer()).costsLabel, home.costsLabel)
     }
 
     @Test

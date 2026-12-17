@@ -107,6 +107,7 @@ object Tokens {
     val photoSkyTop = ColorToken(Color(0xFFA9B7C0), Color(0xFFA9B7C0))
     val placeholder = ColorToken(Color(0xFF757575), Color(0xFF757575))
     val scrim = ColorToken(Color(0x52000000), Color(0x52000000))
+    val surfaceContainerLow = ColorToken(Color(0xFFFCF1EC), Color(0xFF1E1A17))
 
     object FontFamilyName {
         const val NAME = "Roboto"

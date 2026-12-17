@@ -1,0 +1,125 @@
+package de.baupilot.app
+
+import android.os.Looper
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.performTouchInput
+import de.baupilot.BaupilotApplication
+import de.baupilot.MainActivity
+import de.baupilot.data.CostModel
+import de.baupilot.data.local.NewProject
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowToast
+
+/** docs/kosten-endpreis.md: Endpreis after the sign-off, an own expense and the budget, through the real [RootActions]. */
+@RunWith(RobolectricTestRunner::class)
+@Config(qualifiers = "w411dp-h3000dp")
+class CostsUiTest {
+    @get:Rule
+    val rule = createAndroidComposeRule<MainActivity>()
+
+    private val services get() = (RuntimeEnvironment.getApplication() as BaupilotApplication).services
+    private val repository get() = services.repository
+
+    private fun exists(tag: String): Boolean = rule.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty()
+
+    private fun shows(text: String): Boolean = rule.onAllNodes(hasText(text, substring = true)).fetchSemanticsNodes().isNotEmpty()
+
+    private fun await(condition: () -> Boolean) = rule.waitUntil(10_000) {
+        shadowOf(Looper.getMainLooper()).idle()
+        condition()
+    }
+
+    private fun tap(tag: String) {
+        await { exists(tag) }
+        rule.onNodeWithTag(tag).performClick()
+        rule.waitForIdle()
+    }
+
+    private fun type(tag: String, text: String) {
+        await { exists(tag) }
+        rule.onNodeWithTag(tag).performTextReplacement(text)
+    }
+
+    private fun summary() = runBlocking { CostModel.summary(repository.costInputs()) }
+
+    @Test
+    fun finalPriceAfterSignOffThenExpenseAndBudgetMakeTheForecast() {
+        runBlocking {
+            repository.ensureSeeded()
+            repository.createProject("pnew", NewProject("Haus", "Lindenweg 3", "01.03.2026", "Massiv"), null, null)
+        }
+        tap("login.submit")
+        await { shows("Haus · Lindenweg 3") }
+
+        // Sign off Erdarbeiten; the sheet asks for the final price (no offer: empty, no hint).
+        tap("tab.inspections")
+        tap("inspections.trade.earthworks")
+        // One checked step and a defect (as in OwnProjectUiTest) make the trade ready to sign.
+        tap("project.inspection.pit")
+        await { exists("screen.inspection.earthworks.pit.step.1") }
+        tap("ph.AbnPruefung.ok")
+        await { exists("screen.inspection.earthworks.pit.step.2") }
+        tap("step.defect")
+        tap("defect.save")
+        await { exists("project.inspection.sign") }
+        tap("project.inspection.sign")
+        await { exists("sign.owner") }
+        rule.onNodeWithTag("sign.owner").performTouchInput {
+            down(Offset(width * 0.2f, height * 0.5f))
+            moveTo(Offset(width * 0.8f, height * 0.5f))
+            up()
+        }
+        tap("sign.finish")
+        await { exists("costs.finalPrice") }
+        assertFalse(exists("costs.finalPrice.delta"))
+        type("costs.finalPrice.field", "15.380,00 €")
+        tap("costs.finalPrice.save")
+        await { !exists("costs.finalPrice") }
+        assertEquals(RootToasts.FINAL_PRICE_SAVED, ShadowToast.getTextOfLatestToast())
+        assertEquals(1538000L, runBlocking { repository.costInputs() }.finalPrices["earthworks"])
+
+        // The sheet closes onto the sign-off's target; back to the tab bar, then Home → Kosten: an own expense.
+        await { exists("project.inspection.protocol") }
+        while (!exists("tab.home")) {
+            rule.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+            rule.waitForIdle()
+        }
+        tap("tab.home")
+        tap("home.costs")
+        await { exists("screen.costs") }
+        tap("costs.add")
+        type("costs.expense.0", "Bauschaum")
+        type("costs.expense.1", "OBI")
+        type("costs.expense.2", "42,15")
+        tap("costs.expense.save")
+        await { exists("screen.costs") && !exists("costs.expense.save") }
+        assertEquals(1538000L + 4215L, summary().paidCents)
+
+        // Budget: 250.000 + 442.000.
+        tap("costs.budget.edit")
+        type("costs.budget.0", "250.000")
+        type("costs.budget.1", "442.000")
+        await { shows("692.000 €") }
+        tap("costs.budget.save")
+        await { exists("screen.costs") && !exists("costs.budget.save") }
+        val summary = summary()
+        assertEquals(69200000L, summary.budget!!.totalCents)
+        assertEquals(69200000L - summary.forecastCents, summary.bufferCents)
+        await { shows(CostModel.sum(summary.forecastCents)) && shows(CostModel.sum(summary.bufferCents!!)) }
+    }
+}

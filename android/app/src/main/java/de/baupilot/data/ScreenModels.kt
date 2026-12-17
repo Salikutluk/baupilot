@@ -48,6 +48,8 @@ data class HomeScreenText(
     val trades: List<HomeTradeText>,
     val docs: List<HomeDocText>,
     val tabs: List<TabText>,
+    /** docs/kosten-endpreis.md: the demo's „Kosten“ row text; the app computes it ([de.baupilot.data.CostModel]), a test checks both agree. */
+    val costsLabel: String,
 )
 
 /** Mirror of `screens.Zeitplan.android`. */

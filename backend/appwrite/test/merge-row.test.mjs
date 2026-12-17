@@ -64,7 +64,9 @@ test('rights mirror the table permissions; row ids are Appwrite ids', () => {
   assert.equal(mayWrite('firms', ['bauherr']), true);
   assert.equal(mayWrite('outgoing', ['handwerker']), true);
   assert.equal(mayWrite('nope', ['bauherr']), false);
-  assert.equal(Object.keys(TABLES).length, 15);
+  assert.equal(Object.keys(TABLES).length, 17);
+  assert.equal(mayWrite('expenses', ['handwerker']), false);
+  assert.equal(mayWrite('expenses', ['bauherr']), true);
   assert.equal(mayWrite('templates', ['handwerker']), true);
   assert.ok(validRowId('st_' + 'a'.repeat(32)));
   assert.ok(!validRowId('../x'));
@@ -143,5 +145,8 @@ test('row permissions: the team reads, the writing roles update, bauherr deletes
   assert.ok(!validProjectId(''));
   assert.deepEqual(rowPermissions('steps', 'x'), ['read("team:p-x")', 'update("team:p-x/bauherr")', 'update("team:p-x/architekt")', 'update("team:p-x/handwerker")']);
   assert.deepEqual(rowPermissions('offers', 'x'), ['read("team:p-x")', 'update("team:p-x/bauherr")', 'update("team:p-x/architekt")']);
+  // Kosten: the handwerker neither reads nor writes own expenses.
+  assert.deepEqual(rowPermissions('budget', 'x'), rowPermissions('expenses', 'x'));
+  assert.deepEqual(rowPermissions('expenses', 'x'), ['read("team:p-x/bauherr")', 'read("team:p-x/architekt")', 'update("team:p-x/bauherr")', 'update("team:p-x/architekt")']);
   assert.deepEqual(rowPermissions('projects', 'x'), ['read("team:p-x")', 'update("team:p-x/bauherr")', 'update("team:p-x/architekt")', 'delete("team:p-x/bauherr")']);
 });

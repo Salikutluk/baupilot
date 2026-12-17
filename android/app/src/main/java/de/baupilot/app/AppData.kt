@@ -98,6 +98,8 @@ data class HomeModel(
     val trades: List<HomeTradeRow>,
     val docs: List<HomeDocTile>,
     val tabs: List<TabText>,
+    /** docs/kosten-endpreis.md: the phase card's „Kosten“ row („176.348 € bezahlt“); shown only with live actions (KO-D2). */
+    val costsLabel: String = "",
 )
 
 data class ScheduleAskRow(val name: String, val sub: String, val target: AppRoute?)
@@ -353,6 +355,10 @@ data class AppData(
     /** docs/gewerk-erledigt.md: the done trades (menu „Wieder öffnen“) and each trade's following open trades by name. */
     val doneTrades: Set<String> = emptySet(),
     val followers: Map<String, List<String>> = emptyMap(),
+    /** docs/kosten-endpreis.md: the cost overview (Kosten, Endpreis, Ausgaben, Budget). */
+    val costs: de.baupilot.data.CostSummary? = null,
+    /** A created or synced project (not the demo): „Endpreis eintragen“ follows its sign-offs. */
+    val realProject: Boolean = false,
 ) {
     companion object {
         /** The one trade with inspection models in M4 (the other trades are M5/M6). */
@@ -423,6 +429,7 @@ data class AppData(
                 create = loginText.create,
             )
             val homeDocuments = repository.documents()
+            val costs = de.baupilot.data.CostModel.summary(repository.costInputs())
             val unread = repository.notifications().sumOf { group -> group.items.count { it.unread } }
             val home = HomeModel(
                 projectLabel = real?.projectLabel ?: homeText.projectLabel,
@@ -452,6 +459,7 @@ data class AppData(
                     )
                 },
                 tabs = homeText.tabs,
+                costsLabel = ScreenCopy.Costs.paidLabel(costs.paidCents),
             )
             val scheduleModel = ScheduleModel(
                 moveInLabel = real?.moveInLabel ?: zeitplanText.moveInLabel,
@@ -699,6 +707,8 @@ data class AppData(
                 tradeOrder = trades.sortedBy { it.phase }.map { it.id },
                 doneTrades = trades.filter { it.scheduleState == PlanShift.DONE }.map { it.id }.toSet(),
                 followers = trades.associate { t -> t.id to PlanShift.followers(trades, t.id).map { it.name } },
+                costs = costs,
+                realProject = real != null,
                 projectInspections = own?.models().orEmpty(),
                 defectForms = own?.defectForms(inspection.defectForm).orEmpty(),
                 appearance = appearance,

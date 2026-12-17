@@ -223,6 +223,14 @@ object RootToasts {
     const val TRADE_EDIT_FORBIDDEN = "Gewerke ändern können Bauherr und Bauleitung."
     const val TRADE_DONE = "Als erledigt markiert"
     const val PLAN_SHIFTED = "Plan angepasst"
+    const val COSTS_FORBIDDEN = "Kosten ändern können Bauherr und Bauleitung."
+    const val AMOUNT_INVALID = "Bitte einen Betrag eingeben, z. B. 86,40 €."
+    const val EXPENSE_TITLE_MISSING = "Bitte eintragen, was gekauft wurde."
+    const val EXPENSE_DATE_INVALID = "Bitte das Datum als TT.MM.JJJJ eingeben."
+    const val FINAL_PRICE_SAVED = "Endpreis gesichert."
+    const val EXPENSE_SAVED = "Ausgabe gesichert."
+    const val EXPENSE_DELETED = "Ausgabe gelöscht."
+    const val BUDGET_SAVED = "Budget gesichert."
     const val TRADE_DELETE_PHASE = "Das Gewerk der aktuellen Bauphase kann nicht gelöscht werden."
     const val FIRM_SAVED = "Firma gesichert."
     const val CREATE_FAILED = "Das Bauvorhaben konnte nicht angelegt werden. Das Anlegen braucht Internet."
@@ -749,6 +757,71 @@ class RootActions(
             return false
         }
         return true
+    }
+
+    // ---- docs/kosten-endpreis.md ----
+
+    override val showsCosts: Boolean get() = services.auth.cachedRole.let { it == null || it in LEAD_ROLES }
+
+    /** Only bauherr and architekt write costs; an unknown role (no backend) goes ahead and the server decides. */
+    private fun mayEditCosts(): Boolean {
+        if (showsCosts) return true
+        environment.toast(RootToasts.COSTS_FORBIDDEN)
+        return false
+    }
+
+    override fun setFinalPrice(tradeId: String, text: String, onDone: () -> Unit) {
+        if (!mayEditCosts()) return
+        val cents = de.baupilot.data.CostModel.parseInput(text) ?: return environment.toast(RootToasts.AMOUNT_INVALID)
+        val work = writeAsync { services.repository.setFinalPrice(tradeId, cents) }
+        startOnMain {
+            if (work.await() is CaptureResult.Ok) {
+                environment.toast(RootToasts.FINAL_PRICE_SAVED)
+                onDone()
+            }
+        }
+    }
+
+    override fun saveExpense(id: String?, title: String, vendor: String, amount: String, date: String, tradeId: String?, onDone: () -> Unit) {
+        if (!mayEditCosts()) return
+        if (title.isBlank()) return environment.toast(RootToasts.EXPENSE_TITLE_MISSING)
+        val cents = de.baupilot.data.CostModel.parseInput(amount) ?: return environment.toast(RootToasts.AMOUNT_INVALID)
+        val iso = de.baupilot.data.CostModel.isoDate(date) ?: return environment.toast(RootToasts.EXPENSE_DATE_INVALID)
+        val expense = de.baupilot.data.ExpenseRecord(id.orEmpty(), title.trim(), vendor.trim().ifEmpty { null }, cents, iso, tradeId)
+        val work = writeAsync { services.repository.saveExpense(expense, services.auth.cachedUserId) }
+        startOnMain {
+            if (work.await() is CaptureResult.Ok) {
+                environment.toast(RootToasts.EXPENSE_SAVED)
+                onDone()
+            }
+        }
+    }
+
+    override fun deleteExpense(id: String, onDone: () -> Unit) {
+        if (!mayEditCosts()) return
+        val work = writeAsync { services.repository.deleteExpense(id) }
+        startOnMain {
+            if (work.await() is CaptureResult.Ok) {
+                environment.toast(RootToasts.EXPENSE_DELETED)
+                onDone()
+            }
+        }
+    }
+
+    override fun saveBudget(own: String, loan: String, other: String, onDone: () -> Unit) {
+        if (!mayEditCosts()) return
+        // An empty field is 0 €; anything else must be an amount.
+        fun cents(text: String): Long? = if (text.isBlank()) 0L else de.baupilot.data.CostModel.parseInput(text)
+        val values = listOf(own, loan, other).map(::cents)
+        if (values.any { it == null }) return environment.toast(RootToasts.AMOUNT_INVALID)
+        val budget = de.baupilot.data.BudgetRecord(values[0]!!, values[1]!!, values[2]!!)
+        val work = writeAsync { services.repository.saveBudget(budget) }
+        startOnMain {
+            if (work.await() is CaptureResult.Ok) {
+                environment.toast(RootToasts.BUDGET_SAVED)
+                onDone()
+            }
+        }
     }
 
     private fun de.baupilot.data.local.PlanResult.replan(tradeId: String): AppRoute.TradeReplan? =

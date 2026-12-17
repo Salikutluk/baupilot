@@ -39,6 +39,10 @@ internal class FixtureSource(val text: String) {
 /** Seeds the D3 records (project, trades, offers, firms, documents, inspection rows, defects, notifications). */
 internal object FixtureSeeder {
     const val SHA_KEY = "seededFixtureSha"
+    private const val AWARDED = "awarded"
+
+    /** The demo project's one budget row; a created project's is `<projectId>.budget` (row ids are unique per table). */
+    const val BUDGET_ROW = "budget"
 
     /**
      * Inserts all records when nothing is seeded; for a different fixture sha it replaces only records that
@@ -82,8 +86,21 @@ internal object FixtureSeeder {
         }
 
         add(SyncTable.Projects, projectId, 0, root.getValue("project").jsonObject)
-        rows(root["trades"], SyncTable.Trades, "id")
-        rows(root["offers"], SyncTable.Offers, "id")
+        // docs/kosten-endpreis.md: the sync-only cost fields of the demo go onto the fixture's trade and offer rows.
+        val costs = source.fixture.costs
+        val finalPrices = costs.finalPrices.associate { it.tradeId to it.cents }
+        fun withCosts(fields: JsonObject, extra: Map<String, JsonElement>) = if (extra.isEmpty()) fields else JsonObject(fields + extra)
+        (root["trades"] as? JsonArray ?: JsonArray(emptyList())).forEachIndexed { index, row ->
+            val id = (row.jsonObject.getValue("id") as JsonPrimitive).content
+            add(SyncTable.Trades, id, index, withCosts(row.jsonObject, finalPrices[id]?.let { mapOf("finalPriceCents" to JsonPrimitive(it)) }.orEmpty()))
+        }
+        (root["offers"] as? JsonArray ?: JsonArray(emptyList())).forEachIndexed { index, row ->
+            val id = (row.jsonObject.getValue("id") as JsonPrimitive).content
+            val awarded = if (id in costs.awardedOfferIds) mapOf("state" to JsonPrimitive(AWARDED)) else emptyMap()
+            add(SyncTable.Offers, id, index, withCosts(row.jsonObject, awarded))
+        }
+        rows(root["expenses"], SyncTable.Expenses, "id")
+        add(SyncTable.Budget, BUDGET_ROW, 0, root.getValue("budget").jsonObject)
         rows(root["firms"], SyncTable.Firms, "id")
         rows(root.getValue("documents").jsonObject["items"], SyncTable.Documents, "id")
         rows(

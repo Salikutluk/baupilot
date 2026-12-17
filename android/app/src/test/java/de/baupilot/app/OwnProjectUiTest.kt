@@ -102,6 +102,9 @@ class OwnProjectUiTest {
             up()
         }
         tap("sign.finish")
+        // docs/kosten-endpreis.md (KO-A6): the final price sheet follows; „Später eintragen“ closes it onto the inspection.
+        await { exists("costs.finalPrice") }
+        tap("costs.finalPrice.later")
         await { exists("project.inspection.protocol") }
         tap("project.inspection.protocol")
         await { exists("screen.pdf.${PdfSource.Protocol.name.lowercase()}.earthworks") }

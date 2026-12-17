@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Baupilot iOS – Endpreis eintragen</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#C2410C}a:hover{color:#9A3412}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; position: relative; overflow: hidden; font-family: Inter, -apple-system, system-ui, sans-serif">
+  <dc-import name="IosAbnSignatur" dark="{{dark}}" hint-size="390px,844px"></dc-import>
+  <div style="position: absolute; inset: 0; background: rgba(0,0,0,0.4)"></div>
+  <div role="dialog" aria-label="Endpreis eintragen" style="position: absolute; left: 0; right: 0; bottom: 0; border-radius: 14px 14px 0 0; background: {{t.bg}}; color: {{t.text}}; padding: 8px 20px 34px; display: flex; flex-direction: column; gap: 14px">
+    <div style="align-self: center; width: 36px; height: 5px; border-radius: 3px; background: {{t.off}}"></div>
+    <div style="display: flex; flex-direction: column; gap: 4px">
+      <span style="font-size: 22px; font-weight: 700; letter-spacing: -0.3px">Endpreis eintragen</span>
+      <span style="font-size: 15px; line-height: 1.4; color: {{t.muted}}">Was hat Fensterbau Weber für Fenster &amp; Türen am Ende berechnet?</span>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 6px">
+      <span style="font-size: 13px; font-weight: 600; color: {{t.muted}}">Endpreis (brutto)</span>
+      <div style="height: 52px; box-sizing: border-box; border-radius: 12px; border: 2px solid {{t.accent}}; background: {{t.surface}}; color: {{t.text}}; padding: 0 14px; font-size: 20px; font-weight: 600; display: flex; align-items: center">{{price}}</div>
+      <span style="font-size: 13px; color: {{t.muted}}">{{from}}</span>
+    </div>
+    <div style="display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 12px; background: {{t.wSoft}}; color: {{t.wFg}}; font-size: 14px">
+      <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M7 17L17 7M9 7h8v8"></path></svg>
+      <span>{{delta}}</span>
+    </div>
+    <a href="IosAbnGewerke.dc.html" style="height: 54px; border-radius: 16px; background: {{t.accent}}; color: {{t.onAccent}}; display: flex; align-items: center; justify-content: center; text-decoration: none; font-size: 17px; font-weight: 600">Speichern und abschließen</a>
+    <a href="IosAbnGewerke.dc.html" style="min-height: 44px; display: flex; align-items: center; justify-content: center; text-decoration: none; font-size: 17px; color: {{t.accent}}; margin-top: -4px">Später eintragen</a>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":false},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const d = this.props.dark ?? false;
+    const t = d
+      ? { bg: '#121417', surface: '#1C1F23', text: '#F2F2F0', muted: '#A3A8AE', border: '#2A2E33', accent: '#FB923C', onAccent: '#1A0E05', aSoft: '#3A2414', aFg: '#FDBA74', chip: '#262A2F', danger: '#F87171', ok: '#4ADE80', oSoft: '#16301F', oFg: '#86EFAC', iSoft: '#1A2740', iFg: '#93C5FD', seg: '#262A2F', on: '#4ADE80', off: '#3A3F45', wSoft: '#3A2E0E', wFg: '#FCD34D', bar: '#17191CF2', track: '#30353B' }
+      : { bg: '#F5F4F1', surface: '#FFFFFF', text: '#17191C', muted: '#5C6168', border: '#E2E0DB', accent: '#C2410C', onAccent: '#FFFFFF', aSoft: '#FDEBDD', aFg: '#9A3412', chip: '#F0EEEA', danger: '#B91C1C', ok: '#15803D', oSoft: '#E3F4E8', oFg: '#166534', iSoft: '#E3EBFC', iFg: '#1E40AF', seg: '#E6E4DF', on: '#15803D', off: '#D6D4CF', wSoft: '#FEF3C7', wFg: '#78350F', bar: '#FFFFFFF2', track: '#ECEAE5' };
+    // Unverändert: kein Hinweis „mehr/weniger“. Vorbefüllt mit dem beauftragten Angebot.
+    return { t, dark: d, price: '37.450,00 €', from: 'Vorbefüllt aus dem Auftrag: 36.800 €', delta: '650 € mehr als im Angebot' };
+  }
+}
+</script>
+</body>
+</html>

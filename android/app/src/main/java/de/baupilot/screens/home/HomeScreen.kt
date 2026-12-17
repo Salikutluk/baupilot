@@ -1,5 +1,15 @@
 package de.baupilot.screens.home
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.semantics.Role
+import de.baupilot.designsystem.BaupilotIcon
+import de.baupilot.designsystem.Icon
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -44,7 +54,12 @@ sealed interface HomeAction {
  * the notifications, the tiles switch to the documents tab.
  */
 @Composable
-fun HomeScreen(model: HomeModel, onAction: (HomeAction) -> Unit) {
+fun HomeScreen(
+    model: HomeModel,
+    onAction: (HomeAction) -> Unit,
+    /** docs/kosten-endpreis.md (KO-D2): the „Kosten“ row of the phase card, only in the running app for bauherr/architekt. */
+    onCosts: (() -> Unit)? = null,
+) {
     TabScreenScaffold(
         topBar = {
             BaupilotTopAppBar(
@@ -71,7 +86,7 @@ fun HomeScreen(model: HomeModel, onAction: (HomeAction) -> Unit) {
             )
         },
     ) {
-        PhaseCard(model)
+        PhaseCard(model, onCosts)
         Column {
             SectionHeader(ScreenCopy.Home.NEXT_NEEDED, SectionHeaderStyle.Overview(SectionLink(ScreenCopy.Home.ALL, testTag = "ph.Home.alle")))
             // M10 A-P8: a real project without asks shows one muted line.
@@ -119,35 +134,58 @@ fun HomeScreen(model: HomeModel, onAction: (HomeAction) -> Unit) {
 }
 
 @Composable
-private fun PhaseCard(model: HomeModel) {
-    BaupilotCard(container = Tokens.primaryContainer, modifier = Modifier.fillMaxWidth()) {
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                BaupilotText(
-                    text = ScreenCopy.Home.PHASE_KICKER,
-                    size = 14.sp,
-                    weight = 500,
-                    color = Tokens.onPrimaryContainer,
-                )
-                BaupilotText(
-                    text = model.phaseLabel,
-                    size = 14.sp,
-                    weight = 500,
-                    color = Tokens.onPrimaryContainer,
-                )
+private fun PhaseCard(model: HomeModel, onCosts: (() -> Unit)?) {
+    if (onCosts == null) {
+        BaupilotCard(container = Tokens.primaryContainer, modifier = Modifier.fillMaxWidth()) { PhaseContent(model) }
+        return
+    }
+    // AndHome:40: the row spans the card's width and ends it (margin 2 -16 -16), with a 1 `track` line on top.
+    BaupilotCard(container = Tokens.primaryContainer, modifier = Modifier.fillMaxWidth(), padding = PaddingValues(0.dp)) {
+        Box(Modifier.padding(start = 16.dp, top = 16.dp, end = 16.dp)) { PhaseContent(model) }
+        Column(Modifier.padding(top = 12.dp).fillMaxWidth().clickable(role = Role.Button, onClick = onCosts).testTag("home.costs")) {
+            Box(Modifier.fillMaxWidth().height(1.dp).background(Tokens.track.home.color()))
+            Row(
+                Modifier.fillMaxWidth().heightIn(min = 47.dp).padding(horizontal = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(BaupilotIcon.Euro, 20.dp, Tokens.onPrimaryContainer.color())
+                BaupilotText(text = ScreenCopy.Costs.HOME_ROW, size = 14.sp, weight = 500, color = Tokens.onPrimaryContainer, modifier = Modifier.weight(1f))
+                BaupilotText(text = model.costsLabel, size = 14.sp, color = Tokens.onPrimaryContainer)
+                Icon(BaupilotIcon.ChevronRight, 20.dp, Tokens.onPrimaryContainer.color())
             }
+        }
+    }
+}
+
+@Composable
+private fun PhaseContent(model: HomeModel) {
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             BaupilotText(
-                text = model.phaseTitle,
-                size = 28.sp,
-                lineHeight = 36.sp,
+                text = ScreenCopy.Home.PHASE_KICKER,
+                size = 14.sp,
+                weight = 500,
                 color = Tokens.onPrimaryContainer,
             )
-            BaupilotLinearProgress(model.progress, Tokens.track.home)
             BaupilotText(
-                text = model.moveInLabel,
+                text = model.phaseLabel,
                 size = 14.sp,
+                weight = 500,
                 color = Tokens.onPrimaryContainer,
             )
         }
+        BaupilotText(
+            text = model.phaseTitle,
+            size = 28.sp,
+            lineHeight = 36.sp,
+            color = Tokens.onPrimaryContainer,
+        )
+        BaupilotLinearProgress(model.progress, Tokens.track.home)
+        BaupilotText(
+            text = model.moveInLabel,
+            size = 14.sp,
+            color = Tokens.onPrimaryContainer,
+        )
     }
 }

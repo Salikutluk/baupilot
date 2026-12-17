@@ -191,7 +191,7 @@ test('renderVals coverage (AC3): every content value of all 34 screens is in the
   assert.deepEqual(missing.map(([text, where]) => `${JSON.stringify(text)} <- ${where.join(', ')}`), []);
 });
 
-const EXEMPT_KEY = /^(status|kind|scheduleState|urgency|id|route|target|measurementKey|deadline|screen|key)$|Ids?$/;
+const EXEMPT_KEY = /^(status|kind|scheduleState|urgency|id|route|target|measurementKey|deadline|date|screen|key)$|Ids?$/;
 
 // The nearest ancestor key that is not the ios/android side of a PlatformText.
 const semanticKey = (key, path) => (key === 'ios' || key === 'android'
@@ -199,7 +199,8 @@ const semanticKey = (key, path) => (key === 'ios' || key === 'android'
   : key);
 
 function findInvented(data) {
-  const corpus = prototypeCorpus(PROTO);
+  // M10 prototypes count too: the cost screens' samples (docs/kosten-endpreis.md) live in the demo fixture.
+  const corpus = prototypeCorpus(PROTO, { includeNew: true });
   const known = new Set(collectRenderValsValues(PROTO).keys());
   const vocabulary = new Set([
     ...Object.keys(fixture.inspections.overview.statusLabels),
@@ -222,7 +223,8 @@ function findInvented(data) {
     } else if (key === 'email' && path.startsWith('firms[')) {
       // M9: firm contacts are contact data, not prototype text; only example.com addresses are allowed.
       if (!/^[a-z0-9.-]+@example\.com$/.test(value)) bad.push(`${path}: ${value} is not an example.com address`);
-    } else if (key === 'deadline') {
+    } else if (key === 'deadline' || key === 'date') {
+      // `date`: docs/kosten-endpreis.md, the ISO date of an expense (the screens show it as dd.MM.yyyy).
       if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) bad.push(`${path}: ${value} is not an ISO date`);
     } else if (key === 'screen') {
       if (!screenNames.has(value)) bad.push(`${path}: ${value} is not a screen`);
@@ -250,8 +252,8 @@ test('anti-invention: display text wrapped in a PlatformText under an exempt key
 
 // UI chrome of the sampled screens that is not data: headings, button and field labels.
 const CHROME = {
-  'IosHome.dc.html': ['Aktuelle Phase', 'Als Nächstes benötigt', 'Hauptnavigation'],
-  'AndHome.dc.html': ['Aktuelle Phase', 'Als Nächstes benötigt', 'Hauptnavigation'],
+  'IosHome.dc.html': ['Aktuelle Phase', 'Als Nächstes benötigt', 'Kosten', 'Hauptnavigation'],
+  'AndHome.dc.html': ['Aktuelle Phase', 'Als Nächstes benötigt', 'Kosten', 'Hauptnavigation'],
   'IosDokViewer.dc.html': ['Teilen', 'Gesamt brutto', 'Im Vergleich ansehen'],
   'AndDokViewer.dc.html': ['Zurück', 'Teilen', 'Gesamt brutto', 'Gewerk oder Typ ändern', 'Im Vergleich ansehen'],
   'IosAbnSignatur.dc.html': ['Unterschrift Handwerker', 'Hier unterschreiben', 'Protokoll abschließen'],

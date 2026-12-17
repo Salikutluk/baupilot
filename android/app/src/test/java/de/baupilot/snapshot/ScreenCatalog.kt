@@ -87,6 +87,12 @@ object ScreenCatalog {
         // docs/gewerk-erledigt.md: Estrich done on 15.12.2026, 4 weeks early (AndPlanAnpassen.dc.html).
         "PlanAnpassen" to AppNavigationState().logIn().open(AppRoute.Trade("screed"))
             .open(AppRoute.TradeReplan("screed", -28, "2026-12-15")),
+        // docs/kosten-endpreis.md: Kosten from the Home phase card; the sheet over „Abnahme abschließen“ (Fenster & Türen).
+        "Kosten" to AppNavigationState().logIn().open(AppRoute.Costs),
+        "Ausgabe" to AppNavigationState().logIn().open(AppRoute.Costs).open(AppRoute.Expense()),
+        "Endpreis" to AppNavigationState().logIn().select(AppTab.Inspections).open(AppRoute.Inspection("windows"))
+            .open(AppRoute.SignOff("windows")).open(AppRoute.FinalPrice("windows")),
+        "Budget" to AppNavigationState().logIn().open(AppRoute.Costs).open(AppRoute.CostBudget),
     )
 
     fun state(name: String): AppNavigationState =
