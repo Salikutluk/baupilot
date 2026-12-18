@@ -16,6 +16,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import de.baupilot.designsystem.BaupilotIcon
@@ -70,7 +72,11 @@ fun TradeNewScreen(
                     readOnly = true, trailingIcon = BaupilotIcon.ArrowDropDown, trailingColor = Tokens.text,
                     modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
                 )
-                Box(Modifier.matchParentSize().testTag("trade.new.after").clickable { if (trades.isNotEmpty()) choosing = true })
+                Box(
+                    Modifier.matchParentSize().testTag("trade.new.after")
+                        .semantics { contentDescription = "${Copy.AFTER}: ${trades.getOrNull(after).orEmpty()}" }
+                        .clickable { if (trades.isNotEmpty()) choosing = true },
+                )
                 DropdownMenu(expanded = choosing, onDismissRequest = { choosing = false }) {
                     trades.forEachIndexed { index, trade ->
                         DropdownMenuItem(

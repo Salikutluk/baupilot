@@ -33,6 +33,7 @@ Keine Schemaänderung. Neues Gewerk = `trades`-Datensatz mit Id `t_<zufall>`, Na
 | GV-A7 | Screen-Nummer 63 (61/62 sind Abschläge). Zeitplan (3) wird wie die neuen Screens gegen ein Golden aus der App geprüft (M10-D5); die Referenz-PNGs wurden mit `scripts/render-prototype` neu gerendert, `scripts/design-v1.sha256` neu geschrieben. |
 | GV-A8 | Neue Icons `ic_plus` (Strich 2) und `ic_arrow_drop_down` (Füllung); der Hinweis nutzt `ic_info`, der iOS-Pfeil `ic_chevron_down` (Aliasse in `scripts/icons.json`). Die Quellzeilen der Zeitplan-Icons rücken um 3 Zeilen. |
 | GV-A9 | Design-System: `TextField` hat eine Farbe für das Trailing-Icon, `TopAppBar.Action.Icon` Größe und Farbe als Parameter (Standard unverändert). |
+| GV-A10 | Das Feld „Einordnen nach“ trägt für TalkBack „Einordnen nach: {Gewerk}“. Die Icon-Galerie hat die zwei neuen Icons; nur deren Golden ist neu aufgenommen. |
 
 ### Golden-Abweichungen Android (M10-D5, Grenze 1,5 %)
 
@@ -48,3 +49,6 @@ Bilder: App hell, Vorlage hell, App dunkel, Vorlage dunkel.
 - `TradeWritesTest` (8): einfügen nach Dachdecker, Zeitfenster aus Daten, Duplikat, Demo abgelehnt, Gewerk der Phase löschen, Estrich zurückholen, Reihenfolge der Vorschläge, Kosten ohne gelöschtes Gewerk.
 - `TradeManageUiTest` (3): „+“ fügt Trockenbau hinzu, leerer Name und Duplikat abgelehnt, Erdarbeiten löschen mit neuem Dialogtext.
 - Snapshots (Goldens) hell/dunkel für Screen 63 und Zeitplan, M10-Designprüfung.
+- Voller Lauf `:app:testDebugUnitTest`: 1295 Tests; die 4 Fehler des ersten Laufs (Label von „Einordnen nach“ in der Accessibility-Prüfung, Icon-Galerie) sind behoben und einzeln nachgeprüft.
+- `scripts/test` 151/151, `gen-icons --check`, `gen-tokens --check`, `lint-hex`, `design-freeze --check` (492 Dateien) grün.
+
