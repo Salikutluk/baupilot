@@ -74,7 +74,7 @@ final class OwnProjectUITests: XCTestCase {
         tap("ownPoint.photo.add")
         XCTAssertTrue(app.staticTexts["Fotos (1)"].waitForExistence(timeout: 10))
         tap("ownPoint.title")
-        element("ownPoint.title").typeText("Kellerfenster dicht")
+        element("ownPoint.title").typeText("Kellerfenster dicht\n")  // Return closes the keyboard over the bottom bar.
         tap("ownPoint.ok")
         expect("ownPoints.row.0")
         XCTAssertTrue(element("ownPoints.row.0").label.contains("In Ordnung · 1 Foto"), element("ownPoints.row.0").label)
@@ -82,7 +82,7 @@ final class OwnProjectUITests: XCTestCase {
 
         tap("ownPoints.add")
         tap("ownPoint.title")
-        element("ownPoint.title").typeText("Drainage verstopft")
+        element("ownPoint.title").typeText("Drainage verstopft\n")
         tap("ownPoint.defect")
         expect("screen.defect.new")
         XCTAssertTrue(app.staticTexts["Erdarbeiten · Eigener Prüfpunkt"].exists)
@@ -94,7 +94,7 @@ final class OwnProjectUITests: XCTestCase {
         tap("ownPoint.delete")
         app.buttons["ownPoint.delete.confirm"].firstMatch.tap()
         expect("ownPoints.row.0")
-        XCTAssertFalse(element("ownPoints.row.1").exists)
+        XCTAssertTrue(element("ownPoints.row.1").waitForNonExistence(timeout: 10))
         XCTAssertTrue(element("ownPoints.row.0").label.contains("Drainage verstopft"))
     }
 
