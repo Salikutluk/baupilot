@@ -70,6 +70,12 @@ sealed interface AppRoute {
     /** docs/eigenleistung.md „Eigenleistung“ (`trade/{id}/self`, screen 57). */
     data class TradeSelf(val tradeId: String) : AppRoute
 
+    /** docs/eigene-pruefpunkte.md „Eigener Prüfpunkt“ (`inspection/{tradeId}/own/{pointId}`, screen 59); a new point has a fresh id. */
+    data class OwnPoint(val tradeId: String, val pointId: String) : AppRoute
+
+    /** docs/eigene-pruefpunkte.md „Foto hinzufügen“ (screen 60): a sheet over the route whose photo is added. */
+    data object PhotoSource : AppRoute
+
     /** „Endpreis eintragen“ (`trade/{id}/final-price`): a sheet over the route below it (Abnahme-Unterschrift or Kosten). */
     data class FinalPrice(val tradeId: String) : AppRoute
 }
@@ -165,6 +171,8 @@ data class AppNavigationState(
         if (path.lastOrNull() != AppRoute.NewDefect) return this
         val inspection = AppRoute.Inspection(formTradeId)
         return when (val below = path.getOrNull(path.size - 2)) {
+            // docs/eigene-pruefpunkte.md: back over the own point to where it was opened (Abnahme abschließen).
+            is AppRoute.OwnPoint -> pop().pop()
             is AppRoute.Inspection, is AppRoute.InspectionStep -> {
                 val belongsToForm = below == inspection || (below is AppRoute.InspectionStep && below.tradeId == formTradeId)
                 when {
@@ -238,6 +246,8 @@ data class AppNavigationState(
         private const val FINAL_PRICE_PREFIX = "final-price:"
         private const val EXPENSE_FOR_PREFIX = "costs/expense/new:"
         private const val SELF_PREFIX = "self:"
+        private const val OWN_PREFIX = "own:"
+        private const val PHOTO_SOURCE = "photo:source"
         private const val INSPECTION_PREFIX = "inspection:"
         private const val STEP_PREFIX = "step:"
         private const val NEW_DEFECT = "defect:new"
@@ -282,6 +292,8 @@ data class AppNavigationState(
             is AppRoute.Expense -> route.id?.let { EXPENSE_PREFIX + it } ?: route.tradeId?.let { EXPENSE_FOR_PREFIX + it } ?: EXPENSE_NEW
             is AppRoute.TradeSelf -> SELF_PREFIX + route.tradeId
             is AppRoute.FinalPrice -> FINAL_PRICE_PREFIX + route.tradeId
+            is AppRoute.OwnPoint -> "$OWN_PREFIX${route.tradeId}/${route.pointId}"
+            AppRoute.PhotoSource -> PHOTO_SOURCE
         }
 
         /** Throws on an unknown string, so [Saver] restores nothing instead of guessing a route (I7). */
@@ -298,6 +310,8 @@ data class AppNavigationState(
             text == COSTS -> AppRoute.Costs
             text == COST_BUDGET -> AppRoute.CostBudget
             text == EXPENSE_NEW -> AppRoute.Expense()
+            text == PHOTO_SOURCE -> AppRoute.PhotoSource
+            text.startsWith(OWN_PREFIX) -> decodePair(text, OWN_PREFIX, AppRoute::OwnPoint)
             text.startsWith(EXPENSE_FOR_PREFIX) ->
                 AppRoute.Expense(tradeId = text.removePrefix(EXPENSE_FOR_PREFIX).also { require(ID.matches(it)) { "Unknown route: $text" } })
             text.startsWith(SELF_PREFIX) -> AppRoute.TradeSelf(text.removePrefix(SELF_PREFIX).also { require(ID.matches(it)) { "Unknown route: $text" } })

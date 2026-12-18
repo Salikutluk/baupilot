@@ -42,6 +42,8 @@ data class ProjectInspectionModel(
     val rows: List<Row>,
     val canSign: Boolean,
     val signed: Boolean,
+    /** docs/eigene-pruefpunkte.md: the trade's saved own points. */
+    val ownPoints: List<OwnPoint> = emptyList(),
 ) {
     data class Row(
         val id: String,
@@ -62,6 +64,8 @@ internal class ProjectInspections(
     private val firms: Map<String, String>,
     private val defects: List<Defect>,
     private val steps: List<LiveStep>,
+    /** docs/eigene-pruefpunkte.md: the project's own points (they count as checked). */
+    private val ownPoints: List<OwnPoint> = emptyList(),
     /** The rows of the signed inspections. */
     private val signed: List<InspectionTradeRow>,
     private val statusLabel: (String) -> String,
@@ -78,6 +82,8 @@ internal class ProjectInspections(
     }
 
     private fun all(trade: Trade) = checks(trade).flatMap { statuses(trade, it) }
+
+    private fun own(trade: Trade) = ownPoints.filter { it.tradeId == trade.id && it.status != null }
 
     private fun signedRow(trade: Trade) = signed.firstOrNull {
         it.tradeId == trade.id && (it.status == InspectionStatus.Accepted || it.status == InspectionStatus.Reserved)
@@ -128,13 +134,15 @@ internal class ProjectInspections(
             )
         }
         val all = all(trade)
+        val own = own(trade)
         trade.id to ProjectInspectionModel(
             tradeId = trade.id,
             title = trade.name,
-            subtitle = checked(all.count { it != null }, all.size),
+            subtitle = checked(all.count { it != null } + own.size, all.size + own.size),
             rows = rows,
-            canSign = all.any { it != null },
+            canSign = all.any { it != null } || own.isNotEmpty(),
             signed = signedRow(trade) != null,
+            ownPoints = own,
         )
     }
 
@@ -161,6 +169,7 @@ internal class ProjectInspections(
                 out[route] = model.copy(
                     current = model.current.copy(text = check.steps[route.step - 1].text),
                     photos = steps.firstOrNull { it.key == StepKeys.of(route) }?.photos ?: 0,
+                    photoFiles = steps.firstOrNull { it.key == StepKeys.of(route) }?.photoFiles.orEmpty(),
                 )
             }
         }
@@ -192,7 +201,7 @@ internal class ProjectInspections(
         for (trade in trades) {
             val all = all(trade)
             val done = all.count { it != null }
-            if (done == 0) continue
+            if (done == 0 && own(trade).isEmpty()) continue
             val open = defects.filter { it.tradeId == trade.id }
             val missing = all.size - done
             val reservation = buildString {

@@ -351,6 +351,8 @@ data class AppData(
     val tradeOrder: List<String> = emptyList(),
     /** Created project: the inspection per trade and the defect form per step; empty for the demo project. */
     val projectInspections: Map<String, ProjectInspectionModel> = emptyMap(),
+    /** docs/eigene-pruefpunkte.md: every own point of the project, saved ones and drafts. */
+    val ownPoints: List<OwnPoint> = emptyList(),
     val defectForms: Map<AppRoute, DefectFormModel> = emptyMap(),
     /** docs/gewerk-erledigt.md: the done trades (menu „Wieder öffnen“) and each trade's following open trades by name. */
     val doneTrades: Set<String> = emptySet(),
@@ -362,6 +364,26 @@ data class AppData(
     /** docs/eigenleistung.md: the Eigenleistung trades (screen 58), by trade id. */
     val selfTrades: Map<String, de.baupilot.screens.costs.SelfTradeModel> = emptyMap(),
 ) {
+    /**
+     * The „Mangel erfassen“ form over [below]. Over an own point (docs/eigene-pruefpunkte.md) it is the form of the
+     * trade with the point's title as the finding ([title] while the point is still being stored).
+     */
+    fun defectFormFor(below: AppRoute?, title: String? = null): DefectFormModel {
+        if (below !is AppRoute.OwnPoint) return defectForms[below] ?: defectForm
+        val point = ownPoints.firstOrNull { it.route == below }
+        val tradeName = tradeNames[below.tradeId] ?: below.tradeId
+        return defectForm.copy(
+            tradeId = below.tradeId,
+            context = "$tradeName · ${de.baupilot.screens.ownpoint.OwnPointCopy.TITLE}",
+            finding = title ?: point?.title.orEmpty(),
+            description = point?.text.orEmpty(),
+            photosLabel = "Fotos",
+            photoLabels = emptyList(),
+            responsible = signOffs[below.tradeId]?.craftsmanName ?: defectForm.responsible,
+            ownProject = true,
+        )
+    }
+
     companion object {
         /** The one trade with inspection models in M4 (the other trades are M5/M6). */
         private const val INSPECTED_TRADE = "windows"
@@ -676,7 +698,10 @@ data class AppData(
                 },
                 unreadCount = notificationGroups.sumOf { group -> group.items.count { it.unread } },
             )
-            val steps = repository.steps()
+            val allSteps = repository.steps()
+            // docs/eigene-pruefpunkte.md: own points are read on their own; the check screens see only their steps.
+            val ownPoints = OwnPoints.of(allSteps)
+            val steps = allSteps.filterNot { OwnPoints.isKey(it.key) }
             val inspection = loadInspections(repository, steps)
             val early = loadEarlyTrades(repository, inspection.inspections.rows, steps)
             val earlyChecks: Set<AppRoute> =
@@ -692,6 +717,7 @@ data class AppData(
                     firms = repository.awardedFirms(),
                     defects = repository.defects(),
                     steps = steps,
+                    ownPoints = ownPoints,
                     signed = inspection.inspections.rows,
                     statusLabel = { labels[it]?.value ?: throw RepositoryException.Decoding("$OVERVIEW.statusLabels") },
                     today = DeadlineMath.label(repository.now(), 0),
@@ -725,6 +751,7 @@ data class AppData(
                     )
                 }.toMap(),
                 projectInspections = own?.models().orEmpty(),
+                ownPoints = ownPoints,
                 defectForms = own?.defectForms(inspection.defectForm).orEmpty(),
                 appearance = appearance,
                 login = login,
@@ -742,7 +769,7 @@ data class AppData(
                 inspectionElements = mapOf(INSPECTED_TRADE to inspection.elements),
                 inspectionSteps = own?.stepScreens() ?: (inspection.steps + early.steps + later.steps),
                 defectForm = inspection.defectForm,
-                signOffs = own?.signOffs() ?: mapOf(INSPECTED_TRADE to inspection.signOff),
+                signOffs = (own?.signOffs() ?: mapOf(INSPECTED_TRADE to inspection.signOff)).mapValues { it.value.withOwnPoints(ownPoints) },
                 tradeProtocols = early.tradeProtocols,
                 electricalOverviews = early.electricalOverviews,
                 measureChecks = early.measureChecks,

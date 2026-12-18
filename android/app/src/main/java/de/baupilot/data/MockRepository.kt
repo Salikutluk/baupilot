@@ -31,6 +31,18 @@ class MockRepository(json: String) : BackendRepository {
 
     override suspend fun project(): Project = fixture.project
 
+    /** docs/eigene-pruefpunkte.md: the demo's own points are its only captured steps. */
+    override suspend fun steps(): List<de.baupilot.capture.LiveStep> = fixture.ownPoints.map { point ->
+        de.baupilot.capture.LiveStep(
+            key = de.baupilot.app.OwnPoints.key(point.tradeId, point.id),
+            tradeId = point.tradeId,
+            status = de.baupilot.capture.StepStatus.entries.firstOrNull { it.name.equals(point.status, ignoreCase = true) },
+            capturedOn = null,
+            photos = point.photos,
+            values = de.baupilot.app.OwnPoints.values(point.title, point.text),
+        )
+    }
+
     override suspend fun trades(): List<Trade> = fixture.trades
 
     override suspend fun schedule(): Schedule = fixture.schedule

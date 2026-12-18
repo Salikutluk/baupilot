@@ -48,6 +48,10 @@ import de.baupilot.inspection.SignatureStrokes
 /** Actions the Abnahme screen raises; the shell turns them into navigation. */
 sealed interface SignOffAction {
     data class Finish(val target: NavigationTarget, val strokes: SignatureStrokes) : SignOffAction
+
+    /** docs/eigene-pruefpunkte.md: a saved own point, or [AddOwn] for a new one. */
+    data class OpenOwn(val point: de.baupilot.app.OwnPoint) : SignOffAction
+    data object AddOwn : SignOffAction
 }
 
 /** Fill and ink of a count tile (renderVals of AndAbnSignatur.dc.html:85-88). */
@@ -153,6 +157,17 @@ fun SignOffScreen(
                 color = Tokens.muted,
                 lineHeight = 18.sp,
                 modifier = Modifier.padding(top = 4.dp),
+            )
+        }
+        de.baupilot.screens.ownpoint.OwnPointsSection(
+            points = model.ownPoints,
+            onOpen = { onAction(SignOffAction.OpenOwn(it)) },
+            onAdd = { onAction(SignOffAction.AddOwn) },
+        ) {
+            SectionHeader(
+                title = de.baupilot.screens.ownpoint.OwnPointCopy.SECTION,
+                style = SectionHeaderStyle.Compact(),
+                modifier = Modifier.padding(vertical = 4.dp),
             )
         }
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
