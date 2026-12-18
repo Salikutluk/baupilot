@@ -149,9 +149,9 @@ final class OwnPointTests: XCTestCase {
 
     // MARK: - protocol
 
-    private func jpeg(_ color: UIColor) -> Data {
+    private func jpeg(_ gray: CGFloat) -> Data {
         UIGraphicsImageRenderer(size: CGSize(width: 40, height: 30)).jpegData(withCompressionQuality: 0.9) { context in
-            color.setFill()
+            context.cgContext.setFillColor(gray: gray, alpha: 1)
             context.fill(CGRect(x: 0, y: 0, width: 40, height: 30))
         }
     }
@@ -173,7 +173,7 @@ final class OwnPointTests: XCTestCase {
         let files = FileStore(root: root)
         try files.prepareRoot()
         var urls: [URL?] = []
-        for (i, color) in [UIColor.red, .blue, .green, .gray, .black].enumerated() {
+        for (i, color) in [0.1, 0.3, 0.5, 0.7, 0.9].enumerated() {
             let url = root.appendingPathComponent("p\(i).jpg")
             try jpeg(color).write(to: url)
             urls.append(url)
