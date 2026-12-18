@@ -254,6 +254,8 @@ struct M10Field: View {
     var hint: String?
     /// docs/kosten-endpreis.md: the muted text of an empty editable field („z. B. KfW, Förderung“).
     var prompt: String?
+    /// docs/eigene-pruefpunkte.md: screen 59's field border (IosEigenerPruefpunkt:33).
+    var border = Tokens.border.core
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -281,7 +283,7 @@ struct M10Field: View {
             .padding(.horizontal, 14)
             .frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
             .background(Tokens.surface.color, in: RoundedRectangle(cornerRadius: 12))
-            .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.border.color, lineWidth: 1))
+            .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(border.color, lineWidth: 1))
             if let hint { Text(hint).interText(13, .regular).foregroundStyle(Tokens.muted.color) }
         }
         .accessibilityElement(children: text == nil ? .combine : .contain)

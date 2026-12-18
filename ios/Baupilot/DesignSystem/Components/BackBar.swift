@@ -9,6 +9,8 @@ public struct BackBar: View {
         case note(String)
         case icon(BaupilotIcon, size: CGFloat, label: String, action: (() -> Void)?)
         case text(String, action: (() -> Void)?)
+        /// A destructive text link in `err` („Löschen“, IosEigenerPruefpunkt:22).
+        case destructive(String, action: (() -> Void)?)
     }
 
     private enum Mode {
@@ -123,11 +125,12 @@ public struct BackBar: View {
             .buttonStyle(.plain)
             .accessibilityLabel(label)
             .optionalIdentifier(identifier)
-        case let .text(text, action):
+        case let .text(text, action), let .destructive(text, action):
+            let destructive = if case .destructive = trailing { true } else { false }
             Button(action: { action?() }) {
                 Text(text)
                     .interText(17, .regular)
-                    .foregroundStyle(Tokens.accent.color)
+                    .foregroundStyle((destructive ? Tokens.err.core : Tokens.accent).color)
                     .frame(minHeight: 44)
                     .contentShape(Rectangle())
             }
