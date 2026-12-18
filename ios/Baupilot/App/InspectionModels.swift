@@ -127,6 +127,8 @@ struct StepModel: Sendable, Equatable {
     var nextOpen: AppRoute? = nil
     /// Created project: the number of photos taken; `nil` shows the prototype's guide and sample photo.
     var photos: Int? = nil
+    /// The files of those photos (`nil`: none on the device); the tiles show them as thumbnails.
+    var photoFiles: [URL?] = []
 }
 
 struct DefectFormModel: Sendable, Equatable {
@@ -160,6 +162,10 @@ struct DefectFormModel: Sendable, Equatable {
     let notifyInitial: Bool
     /// Created project: the saved defect takes its title and firm from this form.
     var ownProject = false
+    /// The files of the taken photos, shown as thumbnails.
+    var photoFiles: [URL] = []
+    /// docs/eigene-pruefpunkte.md: the defect of an own point takes the point's title.
+    var fixedTitle: String? = nil
 
     /// The date text of a deadline chip ("Fr, 15.01.2027"); nil for a chip without an offset or out of range.
     func deadlineText(option: Int) -> String? {
@@ -186,7 +192,7 @@ struct SignOffModel: Sendable, Equatable {
     let inspectionId: String
     let title: String
     let subtitle: String
-    let stats: [Stat]
+    var stats: [Stat]
     let defects: [ReservedDefect]
     let reservation: String
     let craftsmanLabel: String
@@ -202,6 +208,8 @@ struct SignOffModel: Sendable, Equatable {
     /// `false` hides the craftsman's card: nobody but the owner signs in the app.
     var craftsmanSample = true
     var finishTarget: NavigationTarget = .defects
+    /// docs/eigene-pruefpunkte.md: the trade's own points („Eigene Prüfpunkte“).
+    var ownPoints: [OwnPointRow] = []
 }
 
 enum ProtocolTone: Sendable, Equatable { case ok, warn }

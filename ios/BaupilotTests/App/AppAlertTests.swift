@@ -12,7 +12,6 @@ final class AppAlertTests: XCTestCase {
             (.signOffNeedsSignature, "Bitte zuerst unterschreiben."),
             (.importNotPDF, "Nur PDF-Dateien können importiert werden."),
             (.importTooLarge, "Die Datei ist größer als 50 MB."),
-            (.noCamera, "Keine Kamera verfügbar."),
             (.saveFailed, "Speichern fehlgeschlagen."),
             (.noFirmEmail, "Für diese Firma ist keine E-Mail-Adresse hinterlegt."),
             (.reminderQueued, "Die Erinnerung an die Firma wird gesendet."),
@@ -66,6 +65,7 @@ final class AppAlertTests: XCTestCase {
             (.budgetSaved, "Budget gesichert."),
             (.selfSaved, "Eigenleistung gesichert."),
             (.selfRemoved, "Eigenleistung aufgehoben."),
+            (.ownPointTitleMissing, "Bitte eingeben, was geprüft wurde."),
         ]
         XCTAssertEqual(Set(expected.map(\.0)), Set(AppAlert.allCases))
         for (alert, text) in expected {

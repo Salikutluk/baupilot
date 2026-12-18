@@ -27,6 +27,13 @@ struct ProjectInspectionScreen: View {
                     }
                 }
             }
+            if !model.signed || !model.ownPoints.isEmpty {
+                OwnPointsSection(
+                    rows: model.ownPoints, onOpen: { onAction(.open(.push($0))) },
+                    onAdd: model.signed ? nil : {
+                        onAction(.open(.push(.ownPoint(tradeId: model.tradeId, pointId: OwnPoint.newId()))))
+                    })
+            }
             if model.signed {
                 PrimaryButton("Protokoll ansehen", action: { onAction(.pdf(tradeId: model.tradeId)) })
                     .accessibilityIdentifier("project.inspection.protocol")

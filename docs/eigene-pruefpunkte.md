@@ -51,3 +51,34 @@ Bilder: App hell, Vorlage hell, App dunkel, Vorlage dunkel (halbe Größe). Endp
 |---|---|
 | EP-A12 | Die neue Vorlage von Screen 14 ist mit dem aktuellen Renderer erzeugt: Zahlenkacheln 2 px höher, alles darunter 4 px tiefer (ohne Ausgleich 2,45 %). Screen 14 setzt unter die Kachelreihe 4/3 dp Abstand, zeichnet den Vorbehalt-Text 1 dp und die Überschrift „Eigene Prüfpunkte“ 2/3 dp tiefer; Screen 59 zeichnet „Fotos (2)“ 2/3 dp und den Hinweis 4/3 dp tiefer (ohne Ausgleich 1,53 %). Die gemeinsame Zahlenkachel bleibt unverändert. |
 | EP-A13 | Die zwei Beispielfotos von Screen 59 zeigen in der Vorlage einen Rollladen in eigenen Farbverläufen (Hex-Werte nur im Prototyp). Neue Farb-Tokens bräuchten `scripts/tokens-supplement.json`, das in dieser Umsetzung nicht geändert wird; die Kacheln zeigen den vorhandenen Foto-Platzhalter (Fenster). Das ist der größte Teil der verbleibenden 1,4 %. |
+
+## Umsetzung iOS
+
+| # | Entscheidung |
+|---|---|
+| EP-I1 | Foto-Quelle (Screen 60) ist ein eigenes Aktionsblatt über der ganzen App (`ActionSheet` im Design-System), kein `confirmationDialog`: so sieht es aus wie der Prototyp, und App und Snapshot zeigen dieselbe Ansicht. Ohne Kamera (Simulator) öffnet sofort „Aus Fotos wählen“. Die Auswahl ist `PhotosPicker` (keine Fotos-Erlaubnis nötig), das Foto wird wie Kamerafotos als JPEG ohne Metadaten gespeichert. |
+| EP-I2 | Kamera-Erlaubnis: beim ersten Mal fragt das System; abgelehnt oder gesperrt zeigt „Kein Zugriff auf die Kamera. Du kannst ihn in den Einstellungen erlauben.“ mit „Einstellungen“ (öffnet die App-Einstellungen) und „Abbrechen“. `AppAlert.noCamera` entfällt. |
+| EP-I3 | Leere Bezeichnung: die Knöpfe bleiben aktiv, das Tippen zeigt „Bitte eingeben, was geprüft wurde.“ (kein ausgegrauter Zustand, den der Prototyp nicht hat). Bezeichnung max. 120, Beschreibung max. 1.000 Zeichen (Eingabe wird abgeschnitten). |
+| EP-I4 | Fotos eines neuen Punkts sind Entwurfsfotos mit eigener Entwurfs-ID je Besuch von Screen 59; „In Ordnung“/„Mangel“ hängt sie in derselben Transaktion an den Schritt und reiht sie zum Hochladen ein. Verlassen ohne Speichern verwirft sie. |
+| EP-I5 | Ein Punkt mit „Mangel“ zeigt in der Liste denselben 22-pt-Kreis in `err` mit Ausrufezeichen (der Prototyp zeigt nur den grünen Haken). |
+| EP-I6 | „Mangel“ speichert den Punkt und öffnet „Mangel erfassen“ mit „{Gewerk} · Eigener Prüfpunkt“, Bezeichnung als Befund, Beschreibung vorbefüllt; der Mangel bekommt die Bezeichnung als Titel und den `stepKey` des Punkts. Nach „Sichern“ geht es zurück zu Screen 14 bzw. zur Prüfungsliste. |
+| EP-I7 | „Löschen“ fragt „Prüfpunkt löschen?“ (System-Dialog mit „Löschen“ / „Abbrechen“); ein gespeicherter Punkt wird mit seinen Fotos als gelöscht markiert und synchronisiert, ein neuer nur verlassen. |
+| EP-I8 | Screen 14 ist jetzt ein App-Golden (M10-D5) statt Referenz-Snapshot; die Screens 14, 59, 60 prüft `OwnPointSnapshotTests` (Toleranzen unverändert) und gegen die Vorlage (≤ 1,5 %). |
+| EP-I9 | Demo: der Fixture-Punkt „Rollladen Wohnen läuft leise“ wird als Schritt mit zwei Fotos ohne Datei angelegt; die Kacheln zeigen dafür die Platzhalter des Prototyps (Rollladen auf Verlauf). Statistik 12/11/1 + Punkt = 13/12/1. |
+| EP-I10 | Echte Projekte: „Eigene Prüfpunkte“ unter den Prüfungen des Gewerks, zählen in „x von y geprüft“ (Kopf und Liste der Gewerke); nach der Unterschrift ohne „Prüfpunkt hinzufügen“. |
+| EP-I11 | PDF: Abschnitt „Eigene Prüfpunkte“ nach den Mängeln: „Bezeichnung · Ergebnis“ fett, Beschreibung, bis zu 4 Fotos nebeneinander (114 pt breit, Seitenverhältnis bleibt, JPEG ≤ 360 px als `DCTDecode`). Im JSON steht `ownPoints` (`title`, `result`, `text`, `photos` = SHA-256 der Fotodateien) nur, wenn es Punkte gibt; der Hash älterer Protokolle bleibt gleich. Fotos ohne Datei (Demo) fehlen im PDF. |
+| EP-I12 | Neue Farb-Tokens (scripts/tokens-supplement.json, nur iOS): `actionSheet`, `actionSheetSep` (Screen 60) und die Platzhalter-Verläufe `ownPhoto1*`, `ownPhoto2*`, `ownPhotoSlat` (Screen 59). |
+| EP-I13 | Gemessene Korrekturen für die Goldens: über dem Feld „Was wurde geprüft?“ und unter „Eigene Prüfpunkte“ 5 statt 6 pt Abstand (die 13-pt-Zeile ist in SwiftUI dort 1 pt höher), Textabstand im Feld 15 pt (14 Innenabstand + 1 pt Rand). Die gemeinsamen Bausteine bleiben für die übrigen Screens unverändert (neue Parameter mit altem Standard). |
+| EP-I14 | Der M10-Screen Endpreis liegt über „Abnahme abschließen“ (Prototyp bindet AbnSignatur per dc-import ein). Seine Vorlagen waren veraltet und wurden auf `claude/eigene-pruefpunkte` (7994957) neu gerendert; danach Golden `Endpreis` hell/dunkel mit Demo-Prüfpunkt neu aufgenommen: 1,39 %/1,40 % (vorher 1,42 %/1,39 % gegen die alte Vorlage). |
+| EP-I15 | Galerie: die Icon-Seite zeigt sieben statt sechs Icons pro Zeile, damit 86 Icons (fünf neue aus dem gemeinsamen Commit) in 844 pt passen; `GalleryIcons` hell/dunkel neu aufgenommen. `GalleryStatusInput`/`GalleryTiles` driften wie in M4 bekannt und wurden nicht neu aufgenommen. Das Fixture legt den Demo-Prüfpunkt samt zwei Foto-Zeilen (ohne Datei) an; zwei `CaptureRepositoryTests` rechnen damit. |
+
+### Golden-Abweichungen iOS (iPhone 15, Grenze 1,5 %)
+
+| Screen | hell | dunkel | Bild |
+|---|---|---|---|
+| Abnahme abschließen (14) | 1,08 % | 0,97 % | [AbnSignatur_ios.png](eigene-pruefpunkte/AbnSignatur_ios.png) |
+| Eigener Prüfpunkt (59) | 0,80 % | 0,78 % | [EigenerPruefpunkt_ios.png](eigene-pruefpunkte/EigenerPruefpunkt_ios.png) |
+| Foto hinzufügen (60) | 0,70 % | 0,73 % | [FotoQuelle_ios.png](eigene-pruefpunkte/FotoQuelle_ios.png) |
+| Endpreis (M10, über 14) | 1,39 % | 1,40 % | [Endpreis_ios.png](eigene-pruefpunkte/Endpreis_ios.png) |
+
+Bilder: App hell, Vorlage hell, App dunkel, Vorlage dunkel.

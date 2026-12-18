@@ -33,6 +33,24 @@ struct SignatureBlock: Equatable, Sendable {
     }
 }
 
+/// docs/eigene-pruefpunkte.md: an own point in the protocol; `photos` are the SHA-256 of its photo files.
+struct ProtocolOwnPoint: Equatable, Sendable {
+    let title: String
+    /// „In Ordnung“ or „Mangel“.
+    let result: String
+    let text: String
+    let photos: [String]
+
+    func wire() -> WireJSON {
+        .object([
+            "title": .string(title),
+            "result": .string(result),
+            "text": .string(text),
+            "photos": .array(photos.map { .string($0) }),
+        ])
+    }
+}
+
 /// The protocol as it is hashed and rendered, ported 1:1 from Android `protocol/ProtocolDocument.kt`.
 struct ProtocolDocument: Equatable, Sendable {
     let protocolId: String
@@ -49,10 +67,12 @@ struct ProtocolDocument: Equatable, Sendable {
     let createdAt: String
     /// Europe/Berlin, `dd.MM.yyyy HH:mm`.
     let createdLocal: String
+    /// docs/eigene-pruefpunkte.md: left out of the JSON when empty, so older protocols keep their hash.
+    var ownPoints: [ProtocolOwnPoint] = []
 
-    /// Every key, nulls included (Kotlin `encodeDefaults = true`).
+    /// Every key, nulls included (Kotlin `encodeDefaults = true`); `ownPoints` only when there are any.
     func wire() -> WireJSON {
-        .object([
+        var members: [String: WireJSON] = [
             "protocolId": .string(protocolId),
             "projectId": .string(projectId),
             "address": .string(address),
@@ -65,6 +85,8 @@ struct ProtocolDocument: Equatable, Sendable {
             "signatures": .array(signatures.map { $0.wire() }),
             "createdAt": .string(createdAt),
             "createdLocal": .string(createdLocal),
-        ])
+        ]
+        if !ownPoints.isEmpty { members["ownPoints"] = .array(ownPoints.map { $0.wire() }) }
+        return .object(members)
     }
 }

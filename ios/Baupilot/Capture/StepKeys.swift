@@ -11,6 +11,7 @@ enum StepKeys {
         case let .inspectionCheck(tradeId, check): base = "\(tradeId)/check/\(check)"
         case let .inspectionRoom(tradeId, roomId): base = "\(tradeId)/room/\(roomId)"
         case let .inspectionCheckItem(tradeId, check, item): base = "\(tradeId)/check/\(check)/\(item)"
+        case let .ownPoint(tradeId, pointId): base = OwnPoint.stepKey(tradeId: tradeId, pointId: pointId)
         default: return nil
         }
         return part.map { "\(base)/\($0)" } ?? base

@@ -18,9 +18,11 @@ enum ProtocolExportError: Error, Equatable {
 /// Builds the `ProtocolDocument` of a sign-off and writes its PDF through `FileStore` (port of Android
 /// `ProtocolExporter.kt`). The input is the fixture-built `SignOffModel`, never live defects.
 enum ProtocolExporter {
+    /// `ownPoints` (docs/eigene-pruefpunkte.md) go into the document with the SHA-256 of each photo file on the device;
+    /// the PDF shows up to 4 of them per point as thumbnails.
     static func export(
         signOff: SignOffModel, project: Project, tradeName: String, strokes: SignatureStrokes,
-        clock: WallClock, files: FileStore
+        clock: WallClock, files: FileStore, ownPoints: [OwnPoint] = []
     ) throws -> ExportedProtocol {
         guard !strokes.isEmpty else { throw ProtocolExportError.missingOwnerSignature }
 
@@ -37,7 +39,19 @@ enum ProtocolExporter {
         let craftsmanBlock = SignatureBlock(
             role: "craftsman", name: signOff.craftsmanName, label: signOff.craftsmanLabel, strokes: nil,
             signedAt: nil)
-        let doc = ProtocolDocument(
+        var images: [String: ProtocolImage] = [:]
+        let points = ownPoints.map { point in
+            let photos = point.photoFiles.compactMap { $0 }.compactMap { url -> String? in
+                guard let data = try? Data(contentsOf: url) else { return nil }
+                let sha = sha256Hex(data)
+                if images[sha] == nil, let image = ProtocolImage.thumbnail(of: data) { images[sha] = image }
+                return sha
+            }
+            return ProtocolOwnPoint(
+                title: point.title, result: point.status == .defect ? "Mangel" : "In Ordnung", text: point.text,
+                photos: photos)
+        }
+        var doc = ProtocolDocument(
             protocolId: protocolId,
             projectId: project.id,
             address: project.address,
@@ -51,11 +65,12 @@ enum ProtocolExporter {
             signatures: [ownerBlock, craftsmanBlock],
             createdAt: createdAt,
             createdLocal: createdLocal)
+        doc.ownPoints = points
 
         let contentJson = CanonicalJSON.encode(doc.wire())
         let contentSha256 = sha256Hex(Data(contentJson.utf8))
         let url = try files.url(projectId: project.id, kind: .protocols, id: protocolId)
-        let written = try files.write(ProtocolPDFWriter.render(doc, contentSha256: contentSha256), to: url)
+        let written = try files.write(ProtocolPDFWriter.render(doc, contentSha256: contentSha256, images: images), to: url)
         return ExportedProtocol(
             doc: doc, contentJson: contentJson, contentSha256: contentSha256, fileURL: url,
             fileSha256: written.sha256)
