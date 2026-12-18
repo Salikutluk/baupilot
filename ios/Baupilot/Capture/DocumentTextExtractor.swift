@@ -3,9 +3,9 @@ import Foundation
 import PDFKit
 import Vision
 
-/// The text of an imported PDF, on the device (docs/angebot-auslesen.md): every page's own text layer, plus text
-/// recognition on the rendered first page (letterheads are often an image) and on scanned pages among the first two
-/// and the last three. Rows are rebuilt from the recognised lines' positions, so a label and its amount in two columns
+/// The text of an imported PDF, on the device (docs/angebot-auslesen.md): every page's own text layer (as printed
+/// rows), plus text recognition on the rendered first page (letterheads are often an image) and on scanned pages among
+/// the first two and the last three. Rows are rebuilt from the recognised lines' positions, so a label and its amount in two columns
 /// end up on one line, as `OfferTextReader` expects. Pages are separated by `OfferTextReader.pageBreak`.
 enum DocumentTextExtractor {
     static func text(of data: Data) async -> String {
@@ -19,7 +19,7 @@ enum DocumentTextExtractor {
         let indexes = Set(0..<min(count, maxPages)).union(scanned.filter { $0 >= 0 && $0 < count }).sorted()
         return indexes.compactMap { index -> String? in
             guard let page = document.page(at: index) else { return nil }
-            let own = page.string ?? ""
+            let own = layoutText(page)
             let hasText = own.trimmingCharacters(in: .whitespacesAndNewlines).count >= 20
             if index == 0 { return hasText ? own + "\n" + recognise(page) : recognise(page) }
             return hasText ? own : scanned.contains(index) ? recognise(page) : ""
@@ -28,6 +28,19 @@ enum DocumentTextExtractor {
 
     /// Text layers read from the start; the last three pages are always read.
     private static let maxPages = 40
+
+    /// The page's own text as printed rows: `page.string` follows the PDF's drawing order, which can list a table's
+    /// labels before all of its amounts („Summe Netto … Summe Brutto“ then „30.000,00 … 35.700,00“).
+    private static func layoutText(_ page: PDFPage) -> String {
+        let bounds = page.bounds(for: .mediaBox)
+        guard let selection = page.selection(for: bounds) else { return "" }
+        let lines = selection.selectionsByLine().compactMap { line -> TextLine? in
+            guard let text = line.string?.trimmingCharacters(in: .whitespacesAndNewlines), !text.isEmpty else { return nil }
+            let box = line.bounds(for: page) // PDF space, origin bottom left
+            return TextLine(text: text, top: bounds.maxY - box.maxY, bottom: bounds.maxY - box.minY, left: box.minX)
+        }
+        return TextLine.rows(lines)
+    }
 
     private static func recognise(_ page: PDFPage) -> String {
         let bounds = page.bounds(for: .mediaBox)

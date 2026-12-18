@@ -50,26 +50,38 @@ object OfferTextReader {
     private val NET_LABELS = listOf("netto", "zwischensumme")
     private val TAX_WORDS = Regex("""\b(mwst|ust|mehrwertsteuer|umsatzsteuer)\b""")
 
+    /** Tax words that are safe to find in a line without its spaces („M w s t 1 9 %“ in a letter-spaced scan). */
+    private val COMPACT_TAX_WORDS = listOf("mwst", "mehrwertsteuer", "umsatzsteuer")
+
     /** „9.793,70“, „9793,70 €“, „9.800,-“, „9.800 €“, „9.800 EUR“; thousands with a dot or a (narrow) no-break space. */
-    private val AMOUNT = Regex("""(?<![\d.,])(\d{1,3}(?:[.\u00A0\u202F]\d{3})+|\d+)(?:,(\d{2})|,-{1,2}|(?=\s?(?:€|EUR)))(?!\d)""")
+    private val AMOUNT = Regex("""(?<![\d.,])(\d{1,3}(?:[.\u00A0\u202F]\d{3})+|\d+)(?:,(\d{2})|,-{1,2}|(?=\s?(?:€|EUR)))(?!\d)(?!\s?%)""")
     private val LOWERCASE_WORD = Regex("""[a-zäöüß]{3}""")
 
-    /** The gross total in cents: the largest amount on a gross line, else on a total line, else in the document. */
+    /**
+     * The gross total in cents: the largest amount on a gross line, else on a total line, else in the document. Labels
+     * are also matched without spaces, for letter-spaced headings („G e s a m t b e t r a g“). A gross label without an
+     * amount takes the next of the following three lines that has one (a table with the labels as header).
+     */
     fun price(lines: List<String>): Long? {
         val gross = mutableListOf<Long>()
         val total = mutableListOf<Long>()
         val all = mutableListOf<Long>()
         lines.forEachIndexed { index, line ->
             val lower = line.lowercase()
+            val compact = lower.replace(" ", "")
             var found = amounts(line)
             all += found
-            val isGross = GROSS_LABELS.any { lower.contains(it) }
+            val isGross = GROSS_LABELS.any { lower.contains(it) || compact.contains(it.replace(" ", "")) }
             if (!isGross) {
-                if (NET_LABELS.any { lower.contains(it) } || TAX_WORDS.containsMatchIn(lower)) return@forEachIndexed
-                if (TOTAL_LABELS.none { lower.contains(it) }) return@forEachIndexed
+                if (NET_LABELS.any { compact.contains(it) } || TAX_WORDS.containsMatchIn(lower) ||
+                    COMPACT_TAX_WORDS.any { compact.contains(it) }
+                ) return@forEachIndexed
+                if (TOTAL_LABELS.none { compact.contains(it) }) return@forEachIndexed
             }
-            // A label whose amount stands on the next line (table cells, OCR rows).
-            if (found.isEmpty() && index + 1 < lines.size && !LOWERCASE_WORD.containsMatchIn(lines[index + 1].lowercase())) {
+            if (found.isEmpty() && isGross) {
+                found = lines.drop(index + 1).take(3).map(::amounts).firstOrNull { it.isNotEmpty() }.orEmpty()
+            } else if (found.isEmpty() && index + 1 < lines.size && !LOWERCASE_WORD.containsMatchIn(lines[index + 1].lowercase())) {
+                // A label whose amount stands on the next line (table cells, OCR rows).
                 found = amounts(lines[index + 1])
             }
             if (isGross) gross += found else total += found
@@ -97,6 +109,9 @@ object OfferTextReader {
     private val SEPARATORS = Regex("""\s[·|•–—\-Il]\s|[·|•]|,\s""")
     private val POSTCODE = Regex("""\b\d{5}\b""")
     private val DIGIT = Regex("""\d""")
+    /** „Robert-Koch-Str. 36“: where the street starts in a sender line without separators. */
+    private val STREET = Regex("""[\wäöüßÄÖÜ-]*(straße|strasse|str\.|weg|allee|platz|ring|gasse|damm|ufer)\s*\d+""", RegexOption.IGNORE_CASE)
+    private val WORD = Regex("""[A-Za-zÄÖÜäöüß]{3}""")
     private val PREFIX = Regex("""^(firma|absender|von)\s*:?\s*""", RegexOption.IGNORE_CASE)
 
     /**
@@ -111,18 +126,32 @@ object OfferTextReader {
             if (line.startsWith("Inh.") && index > 0 && !DIGIT.containsMatchIn(lines[index - 1])) {
                 return clean(lines[index - 1])
             }
-            split(line).filter { LEGAL_FORM.containsMatchIn(it) }.firstNotNullOfOrNull { clean(it) }?.let { return it }
+            split(line).filter { LEGAL_FORM.containsMatchIn(it) }.firstNotNullOfOrNull { clean(upToLegalForm(it)) }?.let { return it }
         }
         for (line in lines) {
             if (!POSTCODE.containsMatchIn(line)) continue
+            val lower = line.lowercase()
+            if (FOOTER_WORDS.any { lower.contains(it) }) continue
             val parts = split(line)
             if (parts.size >= 3 && !DIGIT.containsMatchIn(parts[0])) clean(parts[0])?.let { return it }
+            // „DB Estrichbau.Robert-Koch-Str. 36.68535 Ort“: a separator text recognition did not keep.
+            STREET.find(line)?.let { match ->
+                val head = line.substring(0, match.range.first).trim(' ', '.', '•', '·', '|', '*', ',', '-', '–', '—')
+                if (!DIGIT.containsMatchIn(head)) clean(head)?.let { return it }
+            }
         }
         return null
     }
 
+    /** „Günes Heiztechnik GmbH Sanitär-Heizung-Gas“ → „Günes Heiztechnik GmbH“ (up to the last legal form). */
+    private fun upToLegalForm(part: String): String =
+        LEGAL_FORM.findAll(part).lastOrNull()?.let { part.substring(0, it.range.last + 1) } ?: part
+
     private fun split(line: String): List<String> = line.split(SEPARATORS).map { it.trim() }.filter { it.isNotEmpty() }
 
+    /** A name has a word of its own: „2 KG“ (Kellergeschoss in a table row) is none. */
     private fun clean(text: String): String? =
-        text.trim().replace(PREFIX, "").trim(' ', ':').takeIf { it.length in 3..80 }
+        text.trim().replace(PREFIX, "").trim(' ', ':').takeIf {
+            it.length in 3..80 && !it.first().isDigit() && WORD.containsMatchIn(it.replace(LEGAL_FORM, ""))
+        }
 }

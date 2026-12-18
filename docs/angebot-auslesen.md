@@ -16,7 +16,7 @@ werden, statt sie im Formular „Zuordnen“ abzufragen.
 - iOS: PDFKit-Textebene; Seiten ohne Text (Scan) über Vision-Texterkennung (`DocumentTextExtractor`).
 - Android: Seiten mit `PdfRenderer` rendern, Text mit ML Kit Text Recognition (Latin, gebündelt, offline);
   `DocumentTextExtractor`. Neue Abhängigkeit `com.google.mlkit:text-recognition`.
-- iOS liest die Textebene aller Seiten (bis 40, die letzten drei immer) und erkennt Seite 1 zusätzlich per Vision,
+- iOS liest die Textebene aller Seiten als Druckzeilen (Zeilen nach Position, nicht in der Zeichenreihenfolge des PDFs) (bis 40, die letzten drei immer) und erkennt Seite 1 zusätzlich per Vision,
   weil Briefköpfe oft nur als Bild im PDF stehen. Android erkennt Seite 1 und die letzten drei Seiten per ML Kit.
   Erkannte Zeilen werden nach Position zu Druckzeilen zusammengesetzt.
 - Regeln (`OfferTextReader`, gleich auf beiden Plattformen):
@@ -37,3 +37,8 @@ werden, statt sie im Formular „Zuordnen“ abzufragen.
 - AA-3 (18.12.2026, Test des Nutzers mit einer echten Auftragsbestätigung, 11 Seiten): Briefkopf nur im Seitenbild,
   Bruttosumme auf Seite 10. Vorher wurden nur Seite 1, 2 und die letzte gelesen und kein OCR bei vorhandener Textebene;
   Ergebnis war keine Firma und ein Positionspreis (5.984,16 €) statt 35.700 €. Behoben wie oben beschrieben.
+- AA-4 (18.12.2026, drei weitere echte Angebote des Nutzers: lexoffice-PDF, Crystal-Reports-PDF über 12 Seiten,
+  Scan aus Notizen): Firma endet nach der Rechtsform („… GmbH Sanitär-Heizung-Gas“ → „… GmbH“); eine Rechtsform braucht
+  ein eigenes Wort davor („2 KG“ = Kellergeschoss ist keine Firma); Absenderzeile ohne erkannte Trenner wird an der
+  Straße getrennt; Labels auch ohne Leerzeichen („G e s a m t b e t r a g“); Brutto-Label als Tabellenkopf nimmt den
+  Betrag aus den nächsten drei Zeilen; Beträge vor „%“ zählen nicht. Tests mit erfundenen Namen in diesen Formen.

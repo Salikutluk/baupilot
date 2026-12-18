@@ -105,4 +105,24 @@ final class OfferTextReaderTests: XCTestCase {
         XCTAssertEqual(result.firm, "ToHa Vertrieb & Montage")
         XCTAssertEqual(result.amount, Decimal(35700))
     }
+
+    // Shapes of real offers (made-up names): docs/angebot-auslesen.md AA-4.
+
+    func testHeadingFirmIsCutAfterTheLegalForm() {
+        let result = OfferTextReader.suggestion(from: "Heizung Muster GmbH Sanitär-Heizung-Gas, Ahornring\n58, 76726 Musterheim\nZwischensumme (netto) 64.710,56\nUmsatzsteuer 19 % 12.295,01\nGesamtbetrag 77.005,57")
+        XCTAssertEqual(result.firm, "Heizung Muster GmbH")
+        XCTAssertEqual(result.amount, Decimal(string: "77005.57"))
+    }
+
+    func testLabelsAsTableHeader() {
+        let result = OfferTextReader.suggestion(from: "Beschlag Muster GmbH\nMarie-Curie-Straße 14 · 64653 Musterstadt\n34 Montage 14,000 STK 200,00 1 2.800,00\nSumme  Summe Summe  Nettobetrag  MwSt. RECHNUNGSBETRAG\nWarenwert  Versand Lf-Bezug  19,00 %  EUR\n9.202,48  69,95  15,00  9.287,43  1.764,61  11.052,04")
+        XCTAssertEqual(result.firm, "Beschlag Muster GmbH")
+        XCTAssertEqual(result.amount, Decimal(string: "11052.04"))
+    }
+
+    func testLetterSpacedScanWithoutSeparators() {
+        let result = OfferTextReader.suggestion(from: "Estrich Muster  Am Bach 36\nDB Estrich Muster.Robert-Koch-Str. 36.68535 Musterhausen\nAn\nAnna und Ben Beispiel\n2  KG  1x Zementheizestrich  31,50  65,88  2.075,22\nN e t t o  7.818,28\nM w s t 1 9 %  1.485,47\nG e s a m t b e t r a g  9.303,75")
+        XCTAssertEqual(result.firm, "DB Estrich Muster")
+        XCTAssertEqual(result.amount, Decimal(string: "9303.75"))
+    }
 }
