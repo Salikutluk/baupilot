@@ -10,6 +10,7 @@ import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.Text
 import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions
+import de.baupilot.data.OfferTextReader
 import java.io.File
 import java.io.IOException
 import kotlin.coroutines.resume
@@ -18,8 +19,9 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 /**
  * The text of an imported PDF, on the device (docs/angebot-auslesen.md). Android has no API for a PDF's text layer
  * before API 35, so every page is rendered and read by ML Kit's bundled Latin text recognition, which also covers
- * scanned offers. Only the first two pages and the last one are read: the firm stands at the top, the total at the
- * end. Rows are rebuilt from the lines' positions, so a label and its amount in two columns end up on one line.
+ * scanned offers. Only the first page and the last three are read: the firm stands at the top, the total near the
+ * end. Pages are separated by [OfferTextReader.PAGE_BREAK].
+ * Rows are rebuilt from the lines' positions, so a label and its amount in two columns end up on one line.
  */
 class DocumentTextExtractor(private val context: Context) {
     suspend fun text(source: ImportSource): String {
@@ -42,7 +44,8 @@ class DocumentTextExtractor(private val context: Context) {
 
     private suspend fun read(renderer: PdfRenderer): String {
         val count = renderer.pageCount
-        val indexes = listOf(0, 1, count - 1).filter { it in 0 until count }.distinct()
+        // The letterhead is on the first page, the totals on one of the last three (docs/angebot-auslesen.md).
+        val indexes = (listOf(0) + (count - 3 until count)).filter { it in 0 until count }.distinct()
         val recognizer = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
         return try {
             indexes.map { index ->
@@ -60,7 +63,7 @@ class DocumentTextExtractor(private val context: Context) {
                 } finally {
                     bitmap.recycle()
                 }
-            }.joinToString("\n")
+            }.joinToString(OfferTextReader.PAGE_BREAK.toString())
         } finally {
             recognizer.close()
         }

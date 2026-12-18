@@ -19,11 +19,27 @@ struct DocumentSuggestion: Equatable, Sendable {
 }
 
 enum OfferTextReader {
+    /// Separates the pages in the text of `DocumentTextExtractor`.
+    static let pageBreak: Character = "\u{0C}"
+
+    /// `text` may hold several pages, separated by `pageBreak`.
     static func suggestion(from text: String) -> DocumentSuggestion {
-        let lines = text.components(separatedBy: .newlines)
+        suggestion(pages: text.split(separator: pageBreak, omittingEmptySubsequences: false).map(String.init))
+    }
+
+    /// The firm is looked for on the first page first (letterhead, sender line), so a legal form further down (an
+    /// „AG“ in a position text) does not win; the price over all pages.
+    static func suggestion(pages: [String]) -> DocumentSuggestion {
+        let byPage = pages.map(lines)
+        let all = byPage.flatMap { $0 }
+        return DocumentSuggestion(
+            firm: byPage.first.flatMap(firm) ?? firm(all), amount: price(all).map { Decimal($0) / 100 })
+    }
+
+    private static func lines(_ text: String) -> [String] {
+        text.components(separatedBy: .newlines)
             .map { $0.trimmingCharacters(in: .whitespaces) }
             .filter { !$0.isEmpty }
-        return DocumentSuggestion(firm: firm(lines), amount: price(lines).map { Decimal($0) / 100 })
     }
 
     // MARK: - price
@@ -38,27 +54,35 @@ enum OfferTextReader {
     private static let totalLabels = ["summe", "gesamt", "total", "betrag"]
     private static let netLabels = ["netto", "zwischensumme"]
     private static let taxWords = try! NSRegularExpression(pattern: #"\b(mwst|ust|mehrwertsteuer|umsatzsteuer)\b"#)
+    /// Tax words that are safe to find in a line without its spaces („M w s t 1 9 %“ in a letter-spaced scan).
+    private static let compactTaxWords = ["mwst", "mehrwertsteuer", "umsatzsteuer"]
     /// „9.793,70“, „9793,70 €“, „9.800,-“, „9.800 €“, „9.800 EUR“; thousands with a dot or a (narrow) no-break space.
     private static let amountPattern = try! NSRegularExpression(
-        pattern: #"(?<![\d.,])(\d{1,3}(?:[.\u00A0\u202F]\d{3})+|\d+)(?:,(\d{2})|,-{1,2}|(?=\s?(?:€|EUR)))(?!\d)"#)
+        pattern: #"(?<![\d.,])(\d{1,3}(?:[.\u00A0\u202F]\d{3})+|\d+)(?:,(\d{2})|,-{1,2}|(?=\s?(?:€|EUR)))(?!\d)(?!\s?%)"#)
     private static let lowercaseWord = try! NSRegularExpression(pattern: #"[a-zäöüß]{3}"#)
 
     /// The gross total in cents: the largest amount on a gross line, else on a total line, else in the document.
+    /// Labels are also matched without spaces, for letter-spaced headings („G e s a m t b e t r a g“). A gross label
+    /// without an amount takes the next of the following three lines that has one (a table with the labels as header).
     static func price(_ lines: [String]) -> Int64? {
         var gross: [Int64] = []
         var total: [Int64] = []
         var all: [Int64] = []
         for (index, line) in lines.enumerated() {
             let lower = line.lowercased()
+            let compact = lower.replacingOccurrences(of: " ", with: "")
             var found = amounts(line)
             all += found
-            let isGross = grossLabels.contains { lower.contains($0) }
+            let isGross = grossLabels.contains { lower.contains($0) || compact.contains($0.replacingOccurrences(of: " ", with: "")) }
             if !isGross {
-                if netLabels.contains(where: { lower.contains($0) }) || matches(taxWords, lower) { continue }
-                guard totalLabels.contains(where: { lower.contains($0) }) else { continue }
+                if netLabels.contains(where: { compact.contains($0) }) || matches(taxWords, lower)
+                    || compactTaxWords.contains(where: { compact.contains($0) }) { continue }
+                guard totalLabels.contains(where: { compact.contains($0) }) else { continue }
             }
-            // A label whose amount stands on the next line (table cells, OCR rows).
-            if found.isEmpty, index + 1 < lines.count, !matches(lowercaseWord, lines[index + 1].lowercased()) {
+            if found.isEmpty, isGross {
+                found = lines.dropFirst(index + 1).prefix(3).lazy.map(amounts).first { !$0.isEmpty } ?? []
+            } else if found.isEmpty, index + 1 < lines.count, !matches(lowercaseWord, lines[index + 1].lowercased()) {
+                // A label whose amount stands on the next line (table cells, OCR rows).
                 found = amounts(lines[index + 1])
             }
             if isGross { gross += found } else { total += found }
@@ -80,16 +104,24 @@ enum OfferTextReader {
 
     // MARK: - firm
 
+    /// „AG“, „KG“, „UG“ followed by a number are floors („Aufbau KG 150 mm“), not legal forms.
     private static let legalForm = try! NSRegularExpression(
-        pattern: #"\b(GmbH|mbH|AG|KG|OHG|UG|GbR|e\.\s?K\.|e\.\s?Kfm\.|Inh\.)(?!\w)"#)
+        pattern: #"\b(GmbH|mbH|OHG|GbR|e\.\s?K\.|e\.\s?Kfm\.|Inh\.)(?!\w)|\b(AG|KG|UG)(?!\w)(?!\s*\d)"#)
     /// Footer lines that name the firm next to a register, bank or tax number.
     private static let footerWords = [
         "amtsgericht", "registergericht", "handelsregister", "hrb", "hra", "geschäftsführ", "ust-id", "ust.-id",
         "steuer", "iban", "bic", "bank", "sparkasse", "volksbank", "sitz der", "versicherung",
     ]
-    private static let separators = try! NSRegularExpression(pattern: #"\s[·|•–—-]\s|[·|•]|,\s"#)
+    /// Text recognition reads a „|“ between spaces as „I“ or „l“, sometimes glued to the next word („IAm Rosenhag“).
+    private static let separators = try! NSRegularExpression(pattern: #"\s[·|•–—\-Il]\s|\s[Il|](?=[A-ZÄÖÜ][a-zäöüß])|[·|•]|,\s"#)
+    /// A legal form followed by a lowercase word: running text.
+    private static let inProse = try! NSRegularExpression(pattern: #"\b(GmbH|mbH|AG|KG|OHG|UG|GbR)\s+[a-zäöüß]"#)
     private static let postcode = try! NSRegularExpression(pattern: #"\b\d{5}\b"#)
     private static let digit = try! NSRegularExpression(pattern: #"\d"#)
+    /// „Robert-Koch-Str. 36“: where the street starts in a sender line without separators.
+    private static let street = try! NSRegularExpression(
+        pattern: #"[\wäöüßÄÖÜ-]*(straße|strasse|str\.|weg|allee|platz|ring|gasse|damm|ufer)\s*\d+"#, options: .caseInsensitive)
+    private static let word = try! NSRegularExpression(pattern: #"[A-Za-zÄÖÜäöüß]{3}"#)
     private static let prefix = try! NSRegularExpression(pattern: #"^(firma|absender|von)\s*:?\s*"#, options: .caseInsensitive)
 
     /// The first line with a legal form (GmbH, KG, e. K., …) outside the footer; else the first part of the sender
@@ -102,15 +134,31 @@ enum OfferTextReader {
             if line.hasPrefix("Inh."), index > 0, !matches(digit, lines[index - 1]) {
                 return clean(lines[index - 1])
             }
-            for part in split(line) where matches(legalForm, part) {
-                if let name = clean(part) { return name }
+            // „… der Muster GmbH und unsere Kompetenz …“: a sentence about the firm, not its name.
+            for part in split(line) where matches(legalForm, part) && !matches(inProse, part) {
+                if let name = clean(upToLegalForm(part)) { return name }
             }
         }
         for line in lines where matches(postcode, line) {
+            let lower = line.lowercased()
+            guard !footerWords.contains(where: { lower.contains($0) }) else { continue }
             let parts = split(line)
-            if parts.count >= 3, !matches(digit, parts[0]), let name = clean(parts[0]) { return name }
+            if parts.count >= 2, !matches(digit, parts[0]), let name = clean(parts[0]) { return name }
+            // „DB Estrichbau.Robert-Koch-Str. 36.68535 Ort“: a separator text recognition did not keep.
+            if let match = street.firstMatch(in: line, range: NSRange(line.startIndex..., in: line)),
+               let start = Range(match.range, in: line)?.lowerBound {
+                let head = String(line[..<start]).trimmingCharacters(in: CharacterSet(charactersIn: " .•·|*,-–—"))
+                if !matches(digit, head), let name = clean(head) { return name }
+            }
         }
         return nil
+    }
+
+    /// „Günes Heiztechnik GmbH Sanitär-Heizung-Gas“ → „Günes Heiztechnik GmbH“ (up to the last legal form).
+    private static func upToLegalForm(_ part: String) -> String {
+        guard let last = legalForm.matches(in: part, range: NSRange(part.startIndex..., in: part)).last,
+              let range = Range(last.range, in: part) else { return part }
+        return String(part[..<range.upperBound])
     }
 
     private static func split(_ line: String) -> [String] {
@@ -126,7 +174,10 @@ enum OfferTextReader {
         let name = prefix.stringByReplacingMatches(
             in: trimmed, range: NSRange(trimmed.startIndex..., in: trimmed), withTemplate: "")
             .trimmingCharacters(in: CharacterSet(charactersIn: " :"))
-        return (3...80).contains(name.count) ? name : nil
+        // A name has a word of its own: „2 KG“ (Kellergeschoss in a table row) is none.
+        let rest = legalForm.stringByReplacingMatches(in: name, range: NSRange(name.startIndex..., in: name), withTemplate: "")
+        guard (3...80).contains(name.count), name.first?.isNumber == false, matches(word, rest) else { return nil }
+        return name
     }
 
     private static func matches(_ pattern: NSRegularExpression, _ text: String) -> Bool {
