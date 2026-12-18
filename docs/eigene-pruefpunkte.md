@@ -43,9 +43,9 @@ Entwurf zur Freigabe: https://claude.ai/artifact/NNaCRTPx4qUrGSavwAAU5X
 | Abnahme & Unterschrift (14) | 1,11 % | 1,06 % | [AbnSignatur_android.png](eigene-pruefpunkte/AbnSignatur_android.png) |
 | Eigener Prüfpunkt (59) | 1,39 % | 1,38 % | [EigenerPruefpunkt_android.png](eigene-pruefpunkte/EigenerPruefpunkt_android.png) |
 | Foto hinzufügen (60) | 0,99 % | 0,98 % | [FotoQuelle_android.png](eigene-pruefpunkte/FotoQuelle_android.png) |
-| Endpreis (55, neues Golden) | 1,27 % | 1,21 % | [Endpreis_android.png](eigene-pruefpunkte/Endpreis_android.png) |
+| Endpreis (55, neues Golden) | 0,95 % | 0,91 % | [Endpreis_android.png](eigene-pruefpunkte/Endpreis_android.png) |
 
-Bilder: App hell, Vorlage hell, App dunkel, Vorlage dunkel (halbe Größe). Endpreis bekommt ein neues Golden, weil unter dem Blatt jetzt Screen 14 mit 13 / 12 / 1 und dem eigenen Punkt liegt; seine Vorlage zeigt noch 12 / 11 / 1.
+Bilder: App hell, Vorlage hell, App dunkel, Vorlage dunkel (halbe Größe). Endpreis bekommt ein neues Golden, weil unter dem Blatt jetzt Screen 14 mit 13 / 12 / 1 und dem eigenen Punkt liegt; verglichen mit der neu gerenderten Vorlage (7994957).
 
 | # | Abweichung / Ausgleich |
 |---|---|
