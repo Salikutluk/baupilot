@@ -24,7 +24,8 @@ werden, statt sie im Formular „Zuordnen“ abzufragen.
     „inkl. MwSt“ …), sonst auf einer Summen-Zeile (ohne „netto“ und Steuerzeilen), sonst der größte Betrag im PDF.
     Steht der Betrag in der Zeile nach dem Label, zählt er auch.
   - Firma: zuerst nur auf Seite 1 gesucht, dann im ganzen PDF. Erste Zeile mit Rechtsform (GmbH, AG, KG, OHG, UG, GbR, e. K.) außerhalb der Fußzeile
-    (Amtsgericht, HRB, Bank, Steuer …); bei „Inh. …“ die Zeile darüber; sonst der erste Teil der Absenderzeile
+    (Amtsgericht, HRB, Bank, Steuer …) und nicht im Fließtext („… der Muster GmbH und unsere …“); AG/KG/UG vor einer Zahl ist
+    ein Geschoss („Aufbau KG 150 mm“); bei „Inh. …“ die Zeile darüber; sonst der erste Teil der Absenderzeile
     „Firma · Straße · PLZ Ort“ (auch „|“, das die Texterkennung als „I“ oder „l“ liest; mindestens Firma und ein Teil mit PLZ, weil die Texterkennung einen Trenner auch als „1“ lesen kann). Ein Prozentsatz („19,00 %“) ist kein Betrag. Die Textebene wird nach Position zu Zeilen gesetzt (Bezeichnung und Betrag in zwei Spalten).
 - Keine Daten verlassen das Gerät für diesen Schritt. Die KI-Auswertung im Backend (`offer-analysis`) bleibt unverändert.
 
