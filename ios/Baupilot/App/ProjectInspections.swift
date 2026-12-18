@@ -2,7 +2,7 @@ import Foundation
 
 /// The check lists of a created project (`fixtures/project-checklists.json`): per trade its checks with their steps.
 nonisolated struct ProjectChecklists: Decodable, Sendable {
-    struct Step: Decodable, Sendable {
+    struct Step: Decodable, Sendable, Equatable {
         let label: String
         let text: String
     }
@@ -20,6 +20,44 @@ nonisolated struct ProjectChecklists: Decodable, Sendable {
             throw RepositoryError.fixtureMissing("project-checklists")
         }
         return try JSONDecoder().decode(Self.self, from: Data(contentsOf: url))
+    }
+}
+
+/// Steps the user adds to a trade's inspection („Eigene Prüfschritte“): check `own`, step n is the step record
+/// `<trade>/element/own/step/<n>`, its title and free text are in the record's values; photos and the result are
+/// captured on the step screen like every other step.
+nonisolated enum OwnSteps {
+    static let checkId = "own"
+    static let name = "Eigene Prüfschritte"
+    static let titleLimit = 80
+    /// `values` is at most 2048 bytes on the server.
+    static let textLimit = 500
+
+    static func route(_ tradeId: String, _ n: Int) -> AppRoute {
+        .inspectionStep(tradeId: tradeId, elementId: checkId, step: n)
+    }
+
+    /// The trade's own steps by number; step n is index n − 1.
+    static func steps(_ tradeId: String, _ steps: [LiveStep]) -> [ProjectChecklists.Step] {
+        let prefix = "\(tradeId)/element/\(checkId)/step/"
+        let own = steps.compactMap { step -> (Int, ProjectChecklists.Step)? in
+            guard step.key.hasPrefix(prefix), let n = Int(step.key.dropFirst(prefix.count)), n > 0 else { return nil }
+            guard case let .string(title)? = step.values["title"] else { return nil }
+            var text = ""
+            if case let .string(stored)? = step.values["text"] { text = stored }
+            return (n, ProjectChecklists.Step(label: title, text: text))
+        }
+        return own.sorted { $0.0 < $1.0 }.map(\.1)
+    }
+
+    // ponytail: two devices adding offline at once both take the same number; the later write wins. A random id per
+    // step would need the routes to take strings.
+    static func next(_ tradeId: String, _ steps: [LiveStep]) -> Int { Self.steps(tradeId, steps).count + 1 }
+
+    static func values(title: String, text: String) -> [String: WireJSON]? {
+        let title = String(title.trimmingCharacters(in: .whitespacesAndNewlines).prefix(titleLimit))
+        let text = String(text.trimmingCharacters(in: .whitespacesAndNewlines).prefix(textLimit))
+        return title.isEmpty ? nil : ["title": .string(title), "text": .string(text)]
     }
 }
 
@@ -59,7 +97,11 @@ nonisolated struct ProjectInspections: Sendable {
     /// „14.12.2026“.
     let today: String
 
-    private func checks(_ trade: Trade) -> [ProjectChecklists.Check] { checklists.trades[trade.id] ?? [] }
+    private func checks(_ trade: Trade) -> [ProjectChecklists.Check] {
+        let catalog = checklists.trades[trade.id] ?? []
+        let own = OwnSteps.steps(trade.id, steps)
+        return own.isEmpty ? catalog : catalog + [ProjectChecklists.Check(id: OwnSteps.checkId, name: OwnSteps.name, steps: own)]
+    }
 
     private func statuses(_ trade: Trade, _ check: ProjectChecklists.Check) -> [StepStatus?] {
         let recorded = LiveStatus.elementSteps(trade.id, steps)[check.id] ?? [:]
@@ -69,6 +111,8 @@ nonisolated struct ProjectInspections: Sendable {
     private func signedRow(_ trade: Trade) -> InspectionOverview.Row? {
         overview.rows.first { $0.tradeId == trade.id && ["accepted", "reserved"].contains($0.status) }
     }
+
+    private static func count(_ n: Int) -> String { n == 1 ? "1 Prüfschritt" : "\(n) Prüfschritte" }
 
     private static func checked(_ done: Int, of total: Int) -> String { "\(done) von \(total) geprüft" }
 
@@ -85,7 +129,7 @@ nonisolated struct ProjectInspections: Sendable {
             let done = all.compactMap { $0 }.count
             return InspectionTradeRow(
                 tradeId: trade.id, name: trade.name,
-                subtitle: done == 0 ? "\(all.count) Prüfschritte" : Self.checked(done, of: all.count),
+                subtitle: done == 0 ? Self.count(all.count) : Self.checked(done, of: all.count),
                 status: done == 0 ? .planned : .today, statusLabel: done == 0 ? try label("planned") : LiveStatus.running,
                 target: route)
         }
@@ -108,7 +152,7 @@ nonisolated struct ProjectInspections: Sendable {
                 }
                 return ProjectInspectionModel.Row(
                     id: check.id, name: check.name,
-                    sub: done == 0 ? "\(statuses.count) Prüfschritte" : Self.checked(done, of: statuses.count),
+                    sub: done == 0 ? Self.count(statuses.count) : Self.checked(done, of: statuses.count),
                     statusLabel: label, status: status,
                     target: .inspectionStep(tradeId: trade.id, elementId: check.id, step: next))
             }

@@ -5,6 +5,8 @@ enum ProtocolAction {
     case open(NavigationTarget)
     /// M9 W10: the accepted banner's „PDF“ button.
     case pdf(tradeId: String)
+    /// „Eigener Prüfschritt“ of a created project's inspection.
+    case addStep(tradeId: String)
 }
 
 /// Shared body of the protocol screens (IosErd:17-54, IosRohbau): back bar, title block, the tone banner and one

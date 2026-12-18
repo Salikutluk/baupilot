@@ -92,6 +92,9 @@ protocol AppActions: Sendable {
     func loadTemplates() async -> [(String, String)]
     /// M10 „Vorlage anlegen“; `true` when stored.
     func addTemplate(title: String, text: String) async -> Bool
+    /// „Eigener Prüfschritt“: stores an open step with its title and text; returns its step screen, `nil` when nothing
+    /// was stored.
+    func addOwnStep(tradeId: String, title: String, text: String) async -> AppRoute?
     /// M10 „Konto löschen“ after the confirmation; `true` once the account is gone and the device signed out.
     func deleteAccount() async -> Bool
     /// M10 „Foto ändern“: JPEG or PNG bytes from the photo picker.
@@ -153,6 +156,7 @@ extension AppActions {
     func shiftFollowing(_ tradeId: String, days: Int) async -> Bool { false }
     func loadTemplates() async -> [(String, String)] { [] }
     func addTemplate(title: String, text: String) async -> Bool { false }
+    func addOwnStep(tradeId: String, title: String, text: String) async -> AppRoute? { nil }
     func deleteAccount() async -> Bool { false }
     func changePhoto(_ bytes: Data) async {}
     func exportProject() async {}

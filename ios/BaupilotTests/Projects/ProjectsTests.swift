@@ -206,6 +206,50 @@ final class ProjectsTests: XCTestCase {
         XCTAssertEqual(demo.defectForm.responsible, "Fensterbau Weber GmbH")
     }
 
+    /// „Eigener Prüfschritt“: a step the user adds with title and free text is listed, opened, photographed, passed and
+    /// counted in the sign-off like a step of the check list.
+    func testAnOwnStepIsInspectedLikeTheChecklistSteps() async throws {
+        let (store, projects, repository) = try await seeded()
+        try await projects.create(projectId: "pnew", project: draft, userId: "user", role: "bauherr")
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let now = Date(timeIntervalSince1970: 1_797_584_400)
+        let capture = LocalCaptureRepository(
+            store: store, files: FileStore(root: root),
+            stamps: StampClock(deviceId: "device", now: { now }, maxSeen: 0, last: 10), now: { now }, fixture: try fixture())
+
+        XCTAssertNil(OwnSteps.values(title: "  ", text: "egal"))
+        var steps = try await repository.steps()
+        XCTAssertEqual(OwnSteps.next("earthworks", steps), 1)
+        let first = OwnSteps.route("earthworks", 1)
+        let values = try XCTUnwrap(OwnSteps.values(title: " Zufahrt ", text: "Schotter fest, keine Spurrillen"))
+        _ = try await capture.recordStep(projectId: "pnew", route: first, part: nil, status: nil, values: values)
+        steps = try await repository.steps()
+        XCTAssertEqual(OwnSteps.next("earthworks", steps), 2)
+        XCTAssertEqual(OwnSteps.next("shell", steps), 1)
+
+        var data = try await AppData.load(from: repository)
+        var row = try XCTUnwrap(data.projectInspections["earthworks"]?.rows.last)
+        XCTAssertEqual(row.name, "Eigene Prüfschritte")
+        XCTAssertEqual(row.sub, "1 Prüfschritt")
+        XCTAssertEqual(row.target, first)
+        let screen = try XCTUnwrap(data.inspectionSteps[first])
+        XCTAssertEqual(screen.current.title, "Zufahrt")
+        XCTAssertEqual(screen.current.text, "Schotter fest, keine Spurrillen")
+        XCTAssertNotNil(data.defectForms[first])
+        XCTAssertNil(data.signOffs["earthworks"])
+
+        _ = try await capture.addStepPhoto(projectId: "pnew", route: first, part: nil, jpeg: Data([1]))
+        _ = try await capture.recordStep(projectId: "pnew", route: first, part: nil, status: .ok, values: [:])
+        data = try await AppData.load(from: repository)
+        XCTAssertEqual(data.inspectionSteps[first]?.photos, 1)
+        XCTAssertEqual(data.inspectionSteps[first]?.current.title, "Zufahrt")
+        row = try XCTUnwrap(data.projectInspections["earthworks"]?.rows.last)
+        XCTAssertEqual(row.status, .ok)
+        XCTAssertEqual(data.signOffs["earthworks"]?.stats.first?.value, "1")
+        XCTAssertTrue(try XCTUnwrap(data.signOffs["earthworks"]).reservation.hasSuffix("9 von 10 Prüfschritten wurden nicht geprüft."))
+    }
+
     /// A created project offers what the demo shows: documents filed under a trade, its offers and their comparison.
     func testOffersOfACreatedProjectAreFiledComparedAndAwarded() async throws {
         let (store, projects, repository) = try await seeded()

@@ -47,6 +47,7 @@ final class AppAlertTests: XCTestCase {
             (.datesInvalid, "Bitte Daten als TT.MM.JJJJ eingeben."),
             (.datesSaved, "Termine gesichert."),
             (.templateSaved, "Vorlage gesichert."),
+            (.stepTitleMissing, "Bitte einen Titel eingeben."),
             (.accountDeleteFailed, "Das Konto konnte nicht gelöscht werden. Das Löschen braucht Internet."),
             (.photoSaved, "Foto gesichert."),
             (.photoInvalid, "Bitte ein JPG- oder PNG-Bild bis 5 MB wählen."),

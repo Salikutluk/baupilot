@@ -332,6 +332,12 @@ private fun TabContent(
                         onBack = onBack,
                         onOpen = { onStateChange(state.open(it)) },
                         onProtocol = { onProtocol(ProtocolAction.Pdf) },
+                        onAddStep = if (actions.live) ({ title, text, done ->
+                            actions.addOwnStep(route.tradeId, title, text) { step ->
+                                done()
+                                latestChange(latestState.open(step))
+                            }
+                        }) else null,
                     )
                 } else if (elements != null) {
                     ElementsScreen(

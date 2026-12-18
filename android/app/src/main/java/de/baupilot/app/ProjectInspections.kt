@@ -11,6 +11,10 @@ import de.baupilot.screens.ScreenCopy
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonPrimitive
 
 /** The check lists of a created project (`fixtures/project-checklists.json`): per trade its checks with their steps. */
 @Serializable
@@ -31,6 +35,43 @@ data class ProjectChecklists(val trades: Map<String, List<Check>>) {
         } catch (e: SerializationException) {
             throw RepositoryException.Decoding(ASSET_PATH)
         }
+    }
+}
+
+/**
+ * Steps the user adds to a trade's inspection („Eigene Prüfschritte“): check `own`, step n is the step record
+ * `<trade>/element/own/step/<n>`, its title and free text are in the record's values; photos and the result are
+ * captured on the step screen like every other step. Port of iOS `OwnSteps`.
+ */
+object OwnSteps {
+    const val CHECK_ID = "own"
+    const val NAME = "Eigene Prüfschritte"
+    const val TITLE_LIMIT = 80
+
+    /** `values` is at most 2048 bytes on the server. */
+    const val TEXT_LIMIT = 500
+
+    fun route(tradeId: String, n: Int) = AppRoute.InspectionStep(tradeId, CHECK_ID, n)
+
+    /** The trade's own steps by number; step n is index n − 1. */
+    fun steps(tradeId: String, steps: List<LiveStep>): List<ProjectChecklists.Step> {
+        val prefix = "$tradeId/element/$CHECK_ID/step/"
+        return steps.mapNotNull { step ->
+            val n = step.key.removePrefix(prefix).takeIf { step.key.startsWith(prefix) }?.toIntOrNull()?.takeIf { it > 0 }
+            val title = step.values["title"]?.jsonPrimitive?.contentOrNull
+            if (n == null || title == null) null
+            else n to ProjectChecklists.Step(title, step.values["text"]?.jsonPrimitive?.contentOrNull.orEmpty())
+        }.sortedBy { it.first }.map { it.second }
+    }
+
+    // ponytail: two devices adding offline at once both take the same number; the later write wins. A random id per
+    // step would need the routes to take strings.
+    fun next(tradeId: String, steps: List<LiveStep>) = steps(tradeId, steps).size + 1
+
+    fun values(title: String, text: String): JsonObject? {
+        val t = title.trim().take(TITLE_LIMIT)
+        if (t.isEmpty()) return null
+        return JsonObject(mapOf("title" to JsonPrimitive(t), "text" to JsonPrimitive(text.trim().take(TEXT_LIMIT))))
     }
 }
 
@@ -70,7 +111,11 @@ internal class ProjectInspections(
 ) {
     private val recorded = trades.associate { it.id to LiveStatus.elementSteps(it.id, steps) }
 
-    private fun checks(trade: Trade) = checklists.trades[trade.id].orEmpty()
+    private fun checks(trade: Trade): List<ProjectChecklists.Check> {
+        val catalog = checklists.trades[trade.id].orEmpty()
+        val own = OwnSteps.steps(trade.id, steps)
+        return if (own.isEmpty()) catalog else catalog + ProjectChecklists.Check(OwnSteps.CHECK_ID, OwnSteps.NAME, own)
+    }
 
     private fun statuses(trade: Trade, check: ProjectChecklists.Check): List<StepStatus?> {
         val own = recorded[trade.id]?.get(check.id).orEmpty()
@@ -85,6 +130,8 @@ internal class ProjectInspections(
 
     private fun checked(done: Int, total: Int) = "$done von $total geprüft"
 
+    private fun count(n: Int) = if (n == 1) "1 Prüfschritt" else "$n Prüfschritte"
+
     fun rows(): List<InspectionTradeRow> = trades.sortedBy { it.phase }.mapNotNull { trade ->
         val all = all(trade)
         if (all.isEmpty()) return@mapNotNull null
@@ -94,7 +141,7 @@ internal class ProjectInspections(
         InspectionTradeRow(
             tradeId = trade.id,
             name = trade.name,
-            subtitle = if (done == 0) "${all.size} Prüfschritte" else checked(done, all.size),
+            subtitle = if (done == 0) count(all.size) else checked(done, all.size),
             status = if (done == 0) InspectionStatus.Planned else InspectionStatus.Today,
             statusLabel = if (done == 0) statusLabel("planned") else LiveStatus.RUNNING,
             target = route,
@@ -116,7 +163,7 @@ internal class ProjectInspections(
             ProjectInspectionModel.Row(
                 id = check.id,
                 name = check.name,
-                sub = if (done == 0) "${statuses.size} Prüfschritte" else checked(done, statuses.size),
+                sub = if (done == 0) count(statuses.size) else checked(done, statuses.size),
                 statusLabel = when (status) {
                     ElementStatus.Defect -> LiveStatus.defectLabel(bad)
                     ElementStatus.Ok -> statusLabel("ok")

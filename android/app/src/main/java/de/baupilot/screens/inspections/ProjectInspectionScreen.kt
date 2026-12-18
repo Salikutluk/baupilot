@@ -4,6 +4,13 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
@@ -20,6 +27,7 @@ import de.baupilot.designsystem.components.FilledButton
 import de.baupilot.designsystem.components.FilledContainer
 import de.baupilot.designsystem.components.ListItemHeight
 import de.baupilot.designsystem.components.Nav
+import de.baupilot.designsystem.components.OutlinedButton
 import de.baupilot.designsystem.components.SectionHeader
 import de.baupilot.designsystem.components.SectionHeaderStyle
 import de.baupilot.designsystem.components.StatusChipColors
@@ -33,7 +41,15 @@ fun ProjectInspectionScreen(
     onBack: () -> Unit,
     onOpen: (AppRoute) -> Unit,
     onProtocol: () -> Unit,
+    /** „Eigener Prüfschritt“; null (snapshots, demo) shows no button. */
+    onAddStep: ((title: String, text: String, done: () -> Unit) -> Unit)? = null,
 ) {
+    var adding by rememberSaveable { mutableStateOf(false) }
+    if (adding && onAddStep != null) {
+        Dialog(onDismissRequest = { adding = false }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+            OwnStepScreen(onClose = { adding = false }, onSave = { title, text -> onAddStep(title, text) { adding = false } })
+        }
+    }
     DetailScreenScaffold(
         topBar = {
             BaupilotTopAppBar(
@@ -72,6 +88,14 @@ fun ProjectInspectionScreen(
                     minHeight = ListItemHeight.H64,
                     onClick = { onOpen(row.target) },
                     modifier = Modifier.testTag("project.inspection.${row.id}"),
+                )
+            }
+            if (onAddStep != null && !model.signed) {
+                OutlinedButton(
+                    label = "Eigenen Prüfschritt hinzufügen",
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)
+                        .testTag("project.inspection.addStep"),
+                    onClick = { adding = true },
                 )
             }
         }

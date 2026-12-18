@@ -27,6 +27,10 @@ struct ProjectInspectionScreen: View {
                     }
                 }
             }
+            if !model.signed {
+                SecondaryButton("Eigenen Prüfschritt hinzufügen", action: { onAction(.addStep(tradeId: model.tradeId)) })
+                    .accessibilityIdentifier("project.inspection.addStep")
+            }
             if model.signed {
                 PrimaryButton("Protokoll ansehen", action: { onAction(.pdf(tradeId: model.tradeId)) })
                     .accessibilityIdentifier("project.inspection.protocol")

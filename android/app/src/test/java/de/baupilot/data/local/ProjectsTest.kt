@@ -88,6 +88,39 @@ class ProjectsTest {
         assertEquals("1", db.state().get("known:pnew"))
     }
 
+    /** „Eigener Prüfschritt“: listed, opened and counted in the sign-off like a step of the check list. */
+    @Test
+    fun anOwnStepIsInspectedLikeTheChecklistSteps() = runTest {
+        repo.createProject("pnew", draft, "user", "bauherr", de.baupilot.backend.AccountInfo("Erika Beispiel", "erika@example.com"))
+        assertEquals(null, de.baupilot.app.OwnSteps.values("  ", "egal"))
+        assertEquals(1, de.baupilot.app.OwnSteps.next("earthworks", repo.steps()))
+        val first = de.baupilot.app.OwnSteps.route("earthworks", 1)
+        val key = de.baupilot.capture.StepKeys.of(first)!!
+        val values = de.baupilot.app.OwnSteps.values(" Zufahrt ", "Schotter fest, keine Spurrillen")!!
+        repo.recordStep(de.baupilot.capture.StepCapture(key, "earthworks", null, values))
+        assertEquals(2, de.baupilot.app.OwnSteps.next("earthworks", repo.steps()))
+        assertEquals(1, de.baupilot.app.OwnSteps.next("shell", repo.steps()))
+
+        var data = AppData.load(repo)
+        var row = data.projectInspections.getValue("earthworks").rows.last()
+        assertEquals("Eigene Prüfschritte", row.name)
+        assertEquals("1 Prüfschritt", row.sub)
+        assertEquals(first, row.target)
+        val screen = data.inspectionSteps.getValue(first)
+        assertEquals("Zufahrt", screen.current.title)
+        assertEquals("Schotter fest, keine Spurrillen", screen.current.text)
+        assertTrue(first in data.defectForms)
+        assertFalse("earthworks" in data.signOffs)
+
+        repo.recordStep(de.baupilot.capture.StepCapture(key, "earthworks", de.baupilot.capture.StepStatus.OK))
+        data = AppData.load(repo)
+        assertEquals("Zufahrt", data.inspectionSteps.getValue(first).current.title)
+        row = data.projectInspections.getValue("earthworks").rows.last()
+        assertEquals(de.baupilot.app.ElementStatus.Ok, row.status)
+        assertEquals("1", data.signOffs.getValue("earthworks").stats.first().value)
+        assertTrue(data.signOffs.getValue("earthworks").reservation.endsWith("9 von 10 Prüfschritten wurden nicht geprüft."))
+    }
+
     /** M10 A-P8: a created project shows its own data only; switching back shows the demo project unchanged. */
     @Test
     fun aNewProjectShowsNoDemoData() = runTest {

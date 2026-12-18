@@ -951,6 +951,23 @@ final class RootActions: AppActions {
         return true
     }
 
+    func addOwnStep(tradeId: String, title: String, text: String) async -> AppRoute? {
+        guard let values = OwnSteps.values(title: title, text: text) else {
+            alert = .stepTitleMissing
+            return nil
+        }
+        do {
+            let route = OwnSteps.route(tradeId, OwnSteps.next(tradeId, try await repository?.steps() ?? []))
+            _ = try await capture.recordStep(
+                projectId: try await project().id, route: route, part: nil, status: nil, values: values)
+            await sync.requestSync()
+            return route
+        } catch {
+            fail("recordStep", error)
+            return nil
+        }
+    }
+
     /// The server deletes the account (and the projects the user manages alone); then the device is signed out and
     /// wiped like a sign-out. Offline nothing happens but a hint.
     func deleteAccount() async -> Bool {

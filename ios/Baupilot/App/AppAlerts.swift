@@ -47,6 +47,7 @@ enum AppAlert: String, CaseIterable, Sendable {
     case datesInvalid = "Bitte Daten als TT.MM.JJJJ eingeben."
     case datesSaved = "Termine gesichert."
     case templateSaved = "Vorlage gesichert."
+    case stepTitleMissing = "Bitte einen Titel eingeben."
     case accountDeleteFailed = "Das Konto konnte nicht gelöscht werden. Das Löschen braucht Internet."
     case photoSaved = "Foto gesichert."
     case photoInvalid = "Bitte ein JPG- oder PNG-Bild bis 5 MB wählen."

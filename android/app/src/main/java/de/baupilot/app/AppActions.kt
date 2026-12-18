@@ -177,6 +177,9 @@ interface AppActions {
     /** M10 N5 „Vorlage anlegen“: asks title and text in system dialogs; [onAdded] reloads the list. */
     fun addTemplate(onAdded: () -> Unit) = Unit
 
+    /** „Eigener Prüfschritt“: stores an open step with its title and text; [onAdded] gets its step screen. */
+    fun addOwnStep(tradeId: String, title: String, text: String, onAdded: (AppRoute.InspectionStep) -> Unit) = Unit
+
     /** M10 „Konto löschen“ after a system confirmation; [onDeleted] goes to the login. */
     fun deleteAccount(onDeleted: () -> Unit) = Unit
 

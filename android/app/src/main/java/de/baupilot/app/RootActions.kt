@@ -204,6 +204,7 @@ object RootToasts {
     const val TEMPLATE_NAME = "Titel"
     const val TEMPLATE_TEXT = "Mängeltext"
     const val TEMPLATE_SAVED = "Vorlage gesichert."
+    const val STEP_TITLE_MISSING = "Bitte einen Titel eingeben."
     const val ACCOUNT_DELETE_TITLE = "Konto löschen?"
     const val ACCOUNT_DELETE_CONFIRM = "Konto löschen"
     const val ACCOUNT_DELETE_FAILED = "Das Konto konnte nicht gelöscht werden. Das Löschen braucht Internet."
@@ -896,6 +897,17 @@ class RootActions(
                 }
             }
         }
+    }
+
+    override fun addOwnStep(tradeId: String, title: String, text: String, onAdded: (AppRoute.InspectionStep) -> Unit) {
+        val values = OwnSteps.values(title, text) ?: return environment.toast(RootToasts.STEP_TITLE_MISSING)
+        var route: AppRoute.InspectionStep? = null
+        val work = writeAsync {
+            val next = OwnSteps.route(tradeId, OwnSteps.next(tradeId, services.repository.steps()))
+            route = next
+            services.repository.recordStep(StepCapture(StepKeys.of(next)!!, tradeId, null, values))
+        }
+        startOnMain { if (work.await() is CaptureResult.Ok) route?.let(onAdded) }
     }
 
     /**

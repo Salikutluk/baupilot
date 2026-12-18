@@ -31,6 +31,8 @@ struct AppShell: View {
     @State private var deletingAccount = false
     /// The document being filed („Zuordnen“).
     @State private var filing: DocumentDraft?
+    /// „Eigener Prüfschritt“: the trade whose inspection gets a new step.
+    @State private var addingStep: String?
     /// docs/kosten-endpreis.md: Kosten is shown, the trade of „Endpreis eintragen“, the expense being edited (`nil`: a
     /// new one) and where a finished sign-off goes once the final price sheet closes (KO-A6).
     @State private var showsCosts = false
@@ -115,6 +117,19 @@ struct AppShell: View {
                 templateTitle = ""
                 templateBody = ""
             }
+        }
+        .sheet(isPresented: Binding(get: { addingStep != nil }, set: { if !$0 { addingStep = nil } })) {
+            OwnStepSheet(onCancel: { addingStep = nil }, onSave: { title, text in
+                guard let tradeId = addingStep else { return }
+                let actions = actions
+                let navigation = $navigation
+                let adding = $addingStep
+                Task {
+                    guard let route = await actions.addOwnStep(tradeId: tradeId, title: title, text: text) else { return }
+                    adding.wrappedValue = nil
+                    navigation.wrappedValue.open(route)
+                }
+            })
         }
         .sheet(item: $filing) { draft in
             DocumentDetailsSheet(
@@ -816,6 +831,7 @@ struct AppShell: View {
     private func handle(_ action: ProtocolAction) {
         switch action {
         case let .open(target): navigation.go(target)
+        case let .addStep(tradeId): addingStep = tradeId
         case let .pdf(tradeId):
             let actions = actions
             let navigation = $navigation
