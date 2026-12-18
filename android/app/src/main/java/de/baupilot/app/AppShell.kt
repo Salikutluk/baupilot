@@ -263,6 +263,7 @@ private fun TabContent(
                         onNavigate = { onStateChange(state.open(it)) },
                         onAttach = { onImport(model.tradeId, "offer") },
                         onMore = { onStateChange(state.open(AppRoute.TradeMenu(model.tradeId))) },
+                        onAward = { offerId, title -> actions.awardOffer(offerId, title) },
                     )
                 } else {
                     PushedPlaceholder(data.tradeNames[route.id] ?: route.id, "screen.trade.${route.id}", onBack)

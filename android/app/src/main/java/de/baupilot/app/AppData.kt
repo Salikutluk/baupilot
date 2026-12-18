@@ -187,6 +187,12 @@ data class GewerkModel(
     val moreLabel: String,
     /** A real project: the firm the trade is awarded to; the chip names it and its offer says „Beauftragt“. */
     val awardedFirm: String? = null,
+    /**
+     * A real project with exactly one offer and nothing awarded yet: the offer the bottom button awards instead of
+     * opening the comparison (which needs two offers), and the question its confirmation asks.
+     */
+    val awardOfferId: String? = null,
+    val awardTitle: String? = null,
 )
 
 data class CompareColumn(val offerId: String, val name: String, val best: Boolean, val target: AppRoute?)
@@ -522,6 +528,9 @@ data class AppData(
             val gewerke = trades.filter { it.detail != null }.associate { trade ->
                 val detail = trade.detail!!
                 val tradeOffers = offers.filter { it.tradeId == trade.id }
+                val single = tradeOffers.singleOrNull()?.takeIf {
+                    real != null && !it.pending && trade.id !in compareByTrade && real.awarded[trade.id] == null
+                }
                 trade.id to GewerkModel(
                     tradeId = trade.id,
                     title = trade.name,
@@ -552,6 +561,10 @@ data class AppData(
                     compareTarget = if (trade.id in compareByTrade) AppRoute.Compare(trade.id) else null,
                     addLabel = ScreenCopy.Gewerk.ADD,
                     moreLabel = ScreenCopy.Gewerk.MORE,
+                    awardOfferId = single?.id,
+                    awardTitle = single?.let { offer ->
+                        "${offer.firm}${offer.price.takeIf { de.baupilot.data.Money.parse(it) != null }?.let { " für $it" }.orEmpty()} beauftragen"
+                    },
                 )
             }
 
