@@ -1,9 +1,12 @@
 package de.baupilot.data
 
+import de.baupilot.screens.costs.paidBp
+import de.baupilot.screens.costs.wholePercent
 import java.io.File
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** docs/kosten-endpreis.md: Bezahlt, Offen, Prognose, Fehlt and the sums of the demo project (AndKosten.dc.html). */
@@ -17,8 +20,9 @@ class CostModelTest {
     @Test
     fun demoSumsMatchThePrototype() {
         // docs/eigenleistung.md: Maler is an Eigenleistung with 412,80 € material of 3.500 € estimated.
-        assertEquals("176.760 €", CostModel.sum(summary.paidCents))
-        assertEquals("58.400 €", CostModel.sum(summary.openCents))
+        // docs/abschlagszahlungen.md: 25.760 € of Fenster & Türen already paid in installments.
+        assertEquals("202.520 €", CostModel.sum(summary.paidCents))
+        assertEquals("32.640 €", CostModel.sum(summary.openCents))
         assertEquals("48.700 €", CostModel.sum(summary.cheapestCents))
         assertEquals("3.087 €", CostModel.sum(summary.selfOpenCents))
         assertEquals("286.948 €", CostModel.sum(summary.forecastCents))
@@ -47,6 +51,44 @@ class CostModelTest {
         assertEquals(summary.paidCents + 1000, more.paidCents)
         assertEquals("x", more.expenses.first().id)
         assertNull(CostModel.summary(inputs.copy(budget = null)).bufferCents)
+    }
+
+    /** docs/abschlagszahlungen.md: shares of the award, fixed amounts, and a final price that ends the plan. */
+    @Test
+    fun installmentsMovePaidMoneyOutOfOpen() {
+        val windows = trade("windows")
+        assertEquals(listOf(1104000L, 1472000L, 1104000L), windows.payments.map { it.cents(windows.awardCents) })
+        assertEquals(2576000L, windows.paidInstallmentsCents)
+        assertEquals(1104000L, windows.openRestCents)
+        assertEquals(10_000L, windows.plannedBp)
+        assertEquals("70 %", wholePercent(windows.paidBp()))
+        // Rohbau has a final price: it counts as before, the installments only show what has flowed.
+        val shell = trade("shell")
+        assertEquals(CostKind.Paid, shell.kind)
+        assertEquals(11_250_000L, shell.paidInstallmentsCents)
+        assertEquals(0L, shell.openRestCents)
+
+        // A fixed amount and overpaying: paid grows, open never goes below 0, the forecast grows with it.
+        val extra = PaymentRecord("x", "windows", "Nachtrag", amountCents = 1_500_000, paidAt = "2026-12-18")
+        val more = CostModel.summary(inputs.copy(payments = inputs.payments + extra))
+        assertEquals(summary.paidCents + 1_500_000, more.paidCents)
+        assertEquals(summary.openCents - 1_104_000, more.openCents)
+        assertEquals(14_076L, more.trades.first { it.tradeId == "windows" }.plannedBp)
+        // Unawarded and self-performed trades ignore installments.
+        val stray = CostModel.summary(inputs.copy(payments = listOf(PaymentRecord("y", "plumbing", "A", 5000, paidAt = "2026-12-01"))))
+        assertTrue(stray.trades.first { it.tradeId == "plumbing" }.payments.isEmpty())
+    }
+
+    @Test
+    fun percentTextsRoundTrip() {
+        assertEquals("40 %", CostModel.percent(4000))
+        assertEquals("12,5 %", CostModel.percent(1250))
+        assertEquals(1250L, CostModel.parsePercent("12,5 %"))
+        assertEquals(4000L, CostModel.parsePercent("40"))
+        assertNull(CostModel.parsePercent("0"))
+        assertNull(CostModel.parsePercent("viel"))
+        // 33,33 % of 100,01 € rounds half up to the cent.
+        assertEquals(3333L, PaymentRecord("p", "t", "A", percentBp = 3333).cents(10_001))
     }
 
     @Test

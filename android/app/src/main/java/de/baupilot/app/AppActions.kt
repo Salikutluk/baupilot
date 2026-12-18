@@ -164,6 +164,12 @@ interface AppActions {
     /** „Budget → Sichern“: three German amounts, the third may be empty. */
     fun saveBudget(own: String, loan: String, other: String, onDone: () -> Unit) = Unit
 
+    /** docs/abschlagszahlungen.md „Abschlag → Sichern“ ([id] `null`: new) with the form's values. */
+    fun savePayment(tradeId: String, id: String?, draft: de.baupilot.screens.costs.PaymentDraft, onDone: () -> Unit) = Unit
+
+    /** „Löschen“ on an installment. */
+    fun deletePayment(id: String, onDone: () -> Unit) = Unit
+
     /** docs/eigenleistung.md „Eigenleistung → Sichern“: the switch and the optional estimate (a German amount or empty). */
     fun saveSelfPerformed(tradeId: String, self: Boolean, estimate: String, onDone: () -> Unit) = Unit
 

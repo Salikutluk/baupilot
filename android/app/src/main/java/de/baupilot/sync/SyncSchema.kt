@@ -22,6 +22,9 @@ enum class SyncTable(val id: String) {
     /** docs/kosten-endpreis.md: own expenses and the budget; only bauherr and architekt read and write them. */
     Expenses("expenses"),
     Budget("budget"),
+
+    /** docs/abschlagszahlungen.md: installments per trade; same rights as [Expenses]. */
+    Payments("payments"),
 }
 
 enum class SyncBucket(val id: String) {
@@ -312,6 +315,18 @@ object SyncSchema {
                 "otherCents" to ColumnKind.Long_,
             ),
             extraFields = emptyMap(),
+        ),
+        TableSpec(
+            SyncTable.Payments,
+            fixtureFields = linkedMapOf(
+                "id" to ID,
+                "tradeId" to ID,
+                "title" to ColumnKind.Text(255),
+                "percentBp" to ColumnKind.Long_,
+                "amountCents" to ColumnKind.Long_,
+                "paidAt" to ColumnKind.Text(10),
+            ),
+            extraFields = linkedMapOf("createdBy" to ID),
         ),
     ).associateBy { it.table }
 }

@@ -28,6 +28,7 @@ enum class BaupilotIcon(@DrawableRes val res: Int) {
     CheckCircleW24(R.drawable.ic_check_circle_w24),
     Check(R.drawable.ic_check),
     CheckW22(R.drawable.ic_check_w22),
+    CheckW24(R.drawable.ic_check_w24),
     CheckW26(R.drawable.ic_check_w26),
     CheckW30(R.drawable.ic_check_w30),
     CheckW32(R.drawable.ic_check_w32),

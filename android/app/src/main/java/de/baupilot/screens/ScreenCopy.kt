@@ -927,5 +927,41 @@ object ScreenCopy {
         const val ATTACH = "Dokument hinzufügen"
         val STEPS = listOf("Als Eigenleistung markiert", "Material kaufen und eintragen", "Fertigstellen und abnehmen")
         const val STEPS_TITLE = "Nächste Schritte"
+
+        // docs/abschlagszahlungen.md: Kosten rows, screen 61 (AndAbschlaege), 62 (AndAbschlag), 55 (AndEndpreis).
+        fun subPayments(paid: Int, all: Int) = "$paid von $all Abschlägen bezahlt"
+        fun badgePaid(percent: String) = "$percent bezahlt"
+        fun paymentsSubtitle(firm: String?, award: String) = listOfNotNull(firm, "Auftrag $award").joinToString(" · ")
+        const val PAID_SO_FAR = "Bisher bezahlt"
+        fun paidShare(percent: String, paid: Int, all: Int) = "$percent des Auftrags · $paid von $all Abschlägen"
+        const val STILL_OPEN = "Noch offen"
+        const val PAYMENTS = "Abschläge"
+        fun planned(percent: String) = "$percent verplant"
+        fun paymentSub(share: String, paidAt: String?) = if (paidAt == null) "$share · noch offen" else "$share · bezahlt am $paidAt"
+        /** AZ-A (Claude): a fixed amount names itself instead of a share. */
+        const val FIXED_SHARE = "Fester Betrag"
+        const val FINAL_ROW = "Endpreis"
+        const val FINAL_ROW_SUB = "Nach der Abnahme eintragen"
+        /** AZ-A (Claude): with a final price the row shows the final payment. */
+        fun finalRowSub(rest: String) = "Schlusszahlung $rest"
+        const val PAYMENTS_NOTE = "Nach der Abnahme bleibt nur die Schlusszahlung: Endpreis minus Abschläge."
+        const val PAYMENT_ADD = "Abschlag"
+        const val PAYMENT_TITLE = "Abschlag"
+        const val PAYMENT_FIELD = "Wofür?"
+        val PAYMENT_CHIPS = listOf("Anzahlung", "Material geliefert", "Geschoss fertig", "Nach Abnahme")
+        const val PAYMENT_AS = "Betrag als"
+        const val MODE_PERCENT = "% vom Auftrag"
+        const val MODE_FIXED = "Fester Betrag"
+        const val FIELD_SHARE = "Anteil"
+        fun shareOf(amount: String, award: String, firm: String?) =
+            "= $amount von $award" + (firm?.let { " (Auftrag $it)" } ?: "")
+        /** AZ-A (Claude): the over-100 % hint of the form (docs/abschlagszahlungen.md, Rechenregeln). */
+        fun overPlanned(percent: String) = "Damit sind $percent des Auftrags verplant."
+        const val PAID_SWITCH = "Bezahlt"
+        const val PAID_SWITCH_SUB = "Zählt dann zu „Bezahlt“ in den Kosten"
+        const val PAID_AT = "Bezahlt am"
+        const val PAYMENT_NOTE = "Steht so im Vertrag? Beim Rohbau z. B. je Geschoss einen Abschlag anlegen."
+        fun alreadyPaid(count: Int) = "Schon bezahlt ($count ${if (count == 1) "Abschlag" else "Abschläge"})"
+        const val FINAL_PAYMENT = "Schlusszahlung"
     }
 }

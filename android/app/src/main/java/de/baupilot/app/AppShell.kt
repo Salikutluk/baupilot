@@ -91,6 +91,9 @@ import de.baupilot.screens.m10.TradeDatesScreen
 import de.baupilot.screens.m10.TradeFirmScreen
 import de.baupilot.screens.m10.TradeMenu
 import de.baupilot.screens.costs.SelfPerformedScreen
+import de.baupilot.screens.costs.PaymentDraft
+import de.baupilot.screens.costs.PaymentScreen
+import de.baupilot.screens.costs.PaymentsScreen
 import de.baupilot.screens.costs.SelfTradeModel
 import de.baupilot.screens.costs.SelfTradeScreen
 import de.baupilot.screens.costs.estimateText
@@ -185,6 +188,8 @@ private fun providerKey(tab: AppTab, path: List<AppRoute>, view: InspectionsView
         AppRoute.CostBudget -> "costs:budget"
         is AppRoute.Expense -> "costs:expense:${route.id ?: "new"}:${route.tradeId.orEmpty()}"
         is AppRoute.TradeSelf -> "self:${route.tradeId}"
+        is AppRoute.TradePayments -> "payments:${route.tradeId}"
+        is AppRoute.Payment -> "payment:${route.tradeId}:${route.id ?: "new"}"
         is AppRoute.FinalPrice -> "final-price:${route.tradeId}"
     }
     return "${tab.route}/${path.size}/$top"
@@ -876,8 +881,9 @@ private fun TabContent(
                 subtitle = data.home.projectLabel,
                 onBack = onBack,
                 onBudget = { onStateChange(state.open(AppRoute.CostBudget)) },
-                // docs/eigenleistung.md: an Eigenleistung opens its trade (screen 58), the others „Endpreis eintragen“.
-                onTrade = if (actions.live) ({ id -> onStateChange(state.open(if (id in data.selfTrades) AppRoute.Trade(id) else AppRoute.FinalPrice(id))) }) else null,
+                // docs/eigenleistung.md: an Eigenleistung opens its trade (screen 58); docs/abschlagszahlungen.md: an awarded
+                // trade its installments (screen 61); the others „Endpreis eintragen“.
+                onTrade = if (actions.live) ({ id -> onStateChange(state.open(costRoute(data, id))) }) else null,
                 onExpense = if (actions.live) ({ id -> onStateChange(state.open(AppRoute.Expense(id))) }) else null,
                 onAdd = { onStateChange(state.open(AppRoute.Expense())) },
             )
@@ -915,6 +921,34 @@ private fun TabContent(
                 )
             }
 
+            is AppRoute.TradePayments -> {
+                val trade = data.costs?.trades?.firstOrNull { it.tradeId == route.tradeId }
+                if (trade != null) {
+                    PaymentsScreen(
+                        trade = trade,
+                        onBack = onBack,
+                        onPayment = if (actions.live) ({ id -> onStateChange(state.open(AppRoute.Payment(route.tradeId, id))) }) else null,
+                        onFinalPrice = if (actions.live) ({ onStateChange(state.open(AppRoute.FinalPrice(route.tradeId))) }) else null,
+                        onAdd = { onStateChange(state.open(AppRoute.Payment(route.tradeId))) },
+                    )
+                }
+            }
+
+            is AppRoute.Payment -> {
+                val trade = data.costs?.trades?.firstOrNull { it.tradeId == route.tradeId }
+                val existing = route.id?.let { id -> trade?.payments?.firstOrNull { it.id == id } }
+                val today = CostModel.date(java.time.LocalDate.now().toString())
+                PaymentScreen(
+                    initial = existing?.let { PaymentDraft.of(it, today) } ?: PaymentDraft.new(today),
+                    awardCents = trade?.awardCents,
+                    firm = trade?.offerFirm,
+                    otherBp = trade?.payments.orEmpty().filter { it.id != existing?.id }.sumOf { it.shareBp(trade?.awardCents) },
+                    onClose = onBack,
+                    onSave = if (actions.live) ({ draft -> actions.savePayment(route.tradeId, existing?.id, draft) { latestChange(latestState.pop()) } }) else null,
+                    onDelete = if (actions.live && existing != null) ({ actions.deletePayment(existing.id) { latestChange(latestState.pop()) } }) else null,
+                )
+            }
+
             is AppRoute.FinalPrice -> {
                 val below = state.path(tab).let { it.getOrNull(it.size - 2) }
                 // After „Protokoll abschließen“ the sheet closes onto the sign-off's own target.
@@ -926,6 +960,7 @@ private fun TabContent(
                 Box(Modifier.fillMaxSize()) {
                     when (below) {
                         is AppRoute.SignOff -> data.signOffs[below.inspectionId]?.let { SignOffScreen(model = it, onBack = {}, onAction = {}) }
+                        is AppRoute.TradePayments -> trade?.let { PaymentsScreen(it) }
                         else -> CostsScreen(data.costs ?: CostSummary.EMPTY, data.home.projectLabel)
                     }
                     if (trade != null) {
@@ -1059,6 +1094,16 @@ private fun PushedPlaceholder(title: String, tag: String, onBack: () -> Unit) {
 private fun InspectionPlaceholder(data: AppData, tradeId: String, onBack: () -> Unit) {
     val title = data.inspections.rows.firstOrNull { it.tradeId == tradeId }?.name ?: tradeId
     PushedPlaceholder(title, "screen.inspection.$tradeId", onBack)
+}
+
+/** The route of a Kosten trade row: Eigenleistung → its trade, awarded → „Abschläge“, else „Endpreis eintragen“. */
+private fun costRoute(data: AppData, tradeId: String): AppRoute {
+    val trade = data.costs?.trades?.firstOrNull { it.tradeId == tradeId }
+    return when {
+        tradeId in data.selfTrades -> AppRoute.Trade(tradeId)
+        trade?.offerAwarded == true -> AppRoute.TradePayments(tradeId)
+        else -> AppRoute.FinalPrice(tradeId)
+    }
 }
 
 /** docs/eigenleistung.md: screen 58 with its routes (menu, „Material hinzufügen“, an expense). */

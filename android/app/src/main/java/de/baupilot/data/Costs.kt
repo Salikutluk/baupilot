@@ -26,6 +26,32 @@ data class BudgetRecord(val ownCents: Long = 0, val loanCents: Long = 0, val oth
     val totalCents: Long get() = ownCents + loanCents + otherCents
 }
 
+/**
+ * docs/abschlagszahlungen.md: one installment of a trade (`payments` table). Either a share of the awarded offer
+ * ([percentBp], 4000 = 40 %) or a fixed [amountCents]; [paidAt] ISO `yyyy-MM-dd` once paid.
+ */
+@Serializable
+data class PaymentRecord(
+    val id: String,
+    val tradeId: String,
+    val title: String,
+    val percentBp: Long? = null,
+    val amountCents: Long? = null,
+    val paidAt: String? = null,
+) {
+    val paid: Boolean get() = paidAt != null
+
+    /** The amount in cents: the share of [awardCents] (rounded to the cent) or the fixed amount; 0 without either. */
+    fun cents(awardCents: Long?): Long = amountCents
+        ?: percentBp?.let { bp -> awardCents?.let { BigDecimal.valueOf(it * bp).divide(BigDecimal(10_000), 0, RoundingMode.HALF_UP).toLong() } }
+        ?: 0
+
+    /** The share in basis points: [percentBp], or the fixed amount converted against [awardCents]. */
+    fun shareBp(awardCents: Long?): Long = percentBp
+        ?: amountCents?.let { a -> awardCents?.takeIf { it > 0 }?.let { BigDecimal.valueOf(a * 10_000).divide(BigDecimal(it), 0, RoundingMode.HALF_UP).toLong() } }
+        ?: 0
+}
+
 /** One final price of the demo project (fixture `costs.finalPrices`). */
 @Serializable
 data class FixtureFinalPrice(val tradeId: String, val cents: Long)
@@ -43,6 +69,8 @@ data class FixtureCosts(
     val awardedOfferIds: List<String>,
     val finalPrices: List<FixtureFinalPrice>,
     val selfPerformed: List<FixtureSelfPerformed> = emptyList(),
+    /** docs/abschlagszahlungen.md: the demo's installments (`payments` table). */
+    val payments: List<PaymentRecord> = emptyList(),
 )
 
 /** What the cost overview is computed from. [budget] `null`: none entered yet. */
@@ -55,6 +83,8 @@ data class CostInputs(
     val budget: BudgetRecord?,
     /** docs/eigenleistung.md: the Eigenleistung trades and their material estimate in cents (`null`: none). */
     val selfTrades: Map<String, Long?> = emptyMap(),
+    /** docs/abschlagszahlungen.md: the installments of all trades. */
+    val payments: List<PaymentRecord> = emptyList(),
 )
 
 /** How a trade counts in the overview (docs/kosten-endpreis.md, Rechenregeln). */
@@ -77,7 +107,21 @@ data class TradeCost(
     /** Σ of the trade's own expenses (the material of an Eigenleistung). */
     val materialCents: Long = 0,
     val estimateCents: Long? = null,
+    /** docs/abschlagszahlungen.md: the trade's installments (only awarded, non-self trades), in order. */
+    val payments: List<PaymentRecord> = emptyList(),
 ) {
+    /** The awarded offer, the base of the installments' shares. */
+    val awardCents: Long? get() = offerCents?.takeIf { offerAwarded }
+
+    /** Σ of the paid installments. */
+    val paidInstallmentsCents: Long get() = payments.filter { it.paid }.sumOf { it.cents(awardCents) }
+
+    /** „N % verplant“: Σ shares in basis points. */
+    val plannedBp: Long get() = payments.sumOf { it.shareBp(awardCents) }
+
+    /** What still counts as „Beauftragt, noch offen“: an open trade's award minus its paid installments, never below 0. */
+    val openRestCents: Long get() = if (kind == CostKind.Open) ((cents ?: 0) - paidInstallmentsCents).coerceAtLeast(0) else 0
+
     /** Eigenleistung: estimate still to buy, never below 0. */
     val materialOpenCents: Long get() = if (kind == CostKind.Self) ((estimateCents ?: 0) - materialCents).coerceAtLeast(0) else 0
 
@@ -117,8 +161,10 @@ object CostModel {
         return CostSummary(
             trades = trades,
             expenses = inputs.expenses.sortedWith(compareByDescending<ExpenseRecord> { it.date }.thenBy { it.id }),
-            paidCents = final.sumOf { it.cents ?: 0 } + inputs.expenses.sumOf { it.amountCents },
-            openCents = trades.filter { it.kind == CostKind.Open }.sumOf { it.cents ?: 0 },
+            // docs/abschlagszahlungen.md: paid installments of open trades count as paid; with a final price only the final price.
+            paidCents = final.sumOf { it.cents ?: 0 } + inputs.expenses.sumOf { it.amountCents } +
+                trades.filter { it.kind == CostKind.Open }.sumOf { it.paidInstallmentsCents },
+            openCents = trades.sumOf { it.openRestCents },
             cheapestCents = trades.filter { it.kind == CostKind.Forecast }.sumOf { it.cents ?: 0 },
             budget = inputs.budget,
             extraCents = final.sumOf { it.deltaCents ?: 0 },
@@ -149,6 +195,7 @@ object CostModel {
         }
         return TradeCost(
             trade.id, trade.name, kind, cents, reference?.second, reference?.first?.firm, awarded != null, priced.size,
+            payments = if (awarded == null) emptyList() else inputs.payments.filter { it.tradeId == trade.id },
         )
     }
 
@@ -172,6 +219,14 @@ object CostModel {
         cents < 0 -> sum(cents)
         else -> "±0 €"
     }
+
+    /** Basis points as German percent: 4000 → „40 %“, 1250 → „12,5 %“. */
+    fun percent(bp: Long): String =
+        DecimalFormat("#,##0.##", DecimalFormatSymbols(Locale.GERMANY)).format(BigDecimal.valueOf(bp, 2)) + " %"
+
+    /** A share typed by the user („40“, „40 %“, „12,5“) in basis points; `null` if unreadable or not positive. */
+    fun parsePercent(text: String): Long? = text.trim().removeSuffix("%").trim().replace(',', '.')
+        .toBigDecimalOrNull()?.takeIf { it.signum() > 0 }?.movePointRight(2)?.setScale(0, RoundingMode.HALF_UP)?.toLong()
 
     private fun sign(cents: Long) = if (cents < 0) "−" else ""
 

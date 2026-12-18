@@ -1,6 +1,7 @@
 package de.baupilot.designsystem.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -24,13 +25,16 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import de.baupilot.designsystem.BaupilotIcon
 import de.baupilot.designsystem.BaupilotText
+import de.baupilot.designsystem.Icon
 import de.baupilot.designsystem.Tokens
 
 /**
  * Segmented buttons (AndAbnMangel.dc.html:55-61): 40 high inside a 1 `outline` border (42 outer), radius 20, equal
  * cells separated by 1 `outline` lines. The selected cell is `secondaryContainer` / `onSecondaryContainer` and its
- * label is [selectedPrefix] + item (the "✓ " of the prototype, R2); all labels are 14 / 500. [identifiers] gives each
+ * label is [selectedPrefix] + item (the "✓ " of the prototype, R2), or [selectedIcon] (18, gap 8) before the item
+ * (AndAbschlag.dc.html:34); all labels are 14 / 500. [identifiers] gives each
  * cell its test tag. The cells are radio buttons: the selection is a semantic property.
  */
 @Composable
@@ -41,6 +45,7 @@ fun SegmentedButtons(
     identifiers: List<String>,
     onSelect: (Int) -> Unit,
     modifier: Modifier = Modifier,
+    selectedIcon: BaupilotIcon? = null,
 ) {
     val shape = RoundedCornerShape(20.dp)
     Row(
@@ -68,6 +73,13 @@ fun SegmentedButtons(
                 if (index > 0 && index < items.lastIndex) {
                     Separator(Modifier.align(Alignment.CenterStart))
                     Separator(Modifier.align(Alignment.CenterEnd))
+                }
+                if (selected && selectedIcon != null) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Icon(selectedIcon, 18.dp, Tokens.onSecondaryContainer.color())
+                        BaupilotText(text = item, size = 14.sp, weight = 500, color = Tokens.onSecondaryContainer)
+                    }
+                    return@Box
                 }
                 BaupilotText(
                     text = if (selected) selectedPrefix + item else item,

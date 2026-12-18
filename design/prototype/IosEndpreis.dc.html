@@ -32,6 +32,10 @@ a{color:#C2410C}a:hover{color:#9A3412}
       <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M7 17L17 7M9 7h8v8"></path></svg>
       <span>{{delta}}</span>
     </div>
+    <div style="display: flex; flex-direction: column; gap: 6px; padding: 12px 14px; border-radius: 12px; background: {{t.surface}}; font-size: 15px">
+      <div style="display: flex; justify-content: space-between"><span style="color: {{t.muted}}">Schon bezahlt (2 Abschläge)</span><span style="font-weight: 600">{{paid}}</span></div>
+      <div style="display: flex; justify-content: space-between; font-weight: 700"><span>Schlusszahlung</span><span>{{rest}}</span></div>
+    </div>
     <a href="IosAbnGewerke.dc.html" style="height: 54px; border-radius: 16px; background: {{t.accent}}; color: {{t.onAccent}}; display: flex; align-items: center; justify-content: center; text-decoration: none; font-size: 17px; font-weight: 600">Speichern und abschließen</a>
     <a href="IosAbnGewerke.dc.html" style="min-height: 44px; display: flex; align-items: center; justify-content: center; text-decoration: none; font-size: 17px; color: {{t.accent}}; margin-top: -4px">Später eintragen</a>
   </div>
@@ -45,7 +49,7 @@ class Component extends DCLogic {
       ? { bg: '#121417', surface: '#1C1F23', text: '#F2F2F0', muted: '#A3A8AE', border: '#2A2E33', accent: '#FB923C', onAccent: '#1A0E05', aSoft: '#3A2414', aFg: '#FDBA74', chip: '#262A2F', danger: '#F87171', ok: '#4ADE80', oSoft: '#16301F', oFg: '#86EFAC', iSoft: '#1A2740', iFg: '#93C5FD', seg: '#262A2F', on: '#4ADE80', off: '#3A3F45', wSoft: '#3A2E0E', wFg: '#FCD34D', bar: '#17191CF2', track: '#30353B' }
       : { bg: '#F5F4F1', surface: '#FFFFFF', text: '#17191C', muted: '#5C6168', border: '#E2E0DB', accent: '#C2410C', onAccent: '#FFFFFF', aSoft: '#FDEBDD', aFg: '#9A3412', chip: '#F0EEEA', danger: '#B91C1C', ok: '#15803D', oSoft: '#E3F4E8', oFg: '#166534', iSoft: '#E3EBFC', iFg: '#1E40AF', seg: '#E6E4DF', on: '#15803D', off: '#D6D4CF', wSoft: '#FEF3C7', wFg: '#78350F', bar: '#FFFFFFF2', track: '#ECEAE5' };
     // Unverändert: kein Hinweis „mehr/weniger“. Vorbefüllt mit dem beauftragten Angebot.
-    return { t, dark: d, price: '37.450,00 €', from: 'Vorbefüllt aus dem Auftrag: 36.800 €', delta: '650 € mehr als im Angebot' };
+    return { t, dark: d, price: '37.450,00 €', from: 'Vorbefüllt aus dem Auftrag: 36.800 €', delta: '650 € mehr als im Angebot', paid: '25.760 €', rest: '11.690 €' };
   }
 }
 </script>

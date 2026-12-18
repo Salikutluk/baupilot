@@ -70,6 +70,12 @@ sealed interface AppRoute {
     /** docs/eigenleistung.md „Eigenleistung“ (`trade/{id}/self`, screen 57). */
     data class TradeSelf(val tradeId: String) : AppRoute
 
+    /** docs/abschlagszahlungen.md „Abschläge“ (`trade/{id}/payments`, screen 61). */
+    data class TradePayments(val tradeId: String) : AppRoute
+
+    /** „Abschlag“ (`trade/{id}/payments/new`, [id] `null`) or the edit of the installment [id] (screen 62). */
+    data class Payment(val tradeId: String, val id: String? = null) : AppRoute
+
     /** „Endpreis eintragen“ (`trade/{id}/final-price`): a sheet over the route below it (Abnahme-Unterschrift or Kosten). */
     data class FinalPrice(val tradeId: String) : AppRoute
 }
@@ -238,6 +244,8 @@ data class AppNavigationState(
         private const val FINAL_PRICE_PREFIX = "final-price:"
         private const val EXPENSE_FOR_PREFIX = "costs/expense/new:"
         private const val SELF_PREFIX = "self:"
+        private const val PAYMENTS_PREFIX = "payments:"
+        private const val PAYMENT_PREFIX = "payment:"
         private const val INSPECTION_PREFIX = "inspection:"
         private const val STEP_PREFIX = "step:"
         private const val NEW_DEFECT = "defect:new"
@@ -281,6 +289,8 @@ data class AppNavigationState(
             AppRoute.CostBudget -> COST_BUDGET
             is AppRoute.Expense -> route.id?.let { EXPENSE_PREFIX + it } ?: route.tradeId?.let { EXPENSE_FOR_PREFIX + it } ?: EXPENSE_NEW
             is AppRoute.TradeSelf -> SELF_PREFIX + route.tradeId
+            is AppRoute.TradePayments -> PAYMENTS_PREFIX + route.tradeId
+            is AppRoute.Payment -> PAYMENT_PREFIX + route.tradeId + (route.id?.let { "/$it" } ?: "")
             is AppRoute.FinalPrice -> FINAL_PRICE_PREFIX + route.tradeId
         }
 
@@ -300,6 +310,12 @@ data class AppNavigationState(
             text == EXPENSE_NEW -> AppRoute.Expense()
             text.startsWith(EXPENSE_FOR_PREFIX) ->
                 AppRoute.Expense(tradeId = text.removePrefix(EXPENSE_FOR_PREFIX).also { require(ID.matches(it)) { "Unknown route: $text" } })
+            text.startsWith(PAYMENTS_PREFIX) ->
+                AppRoute.TradePayments(text.removePrefix(PAYMENTS_PREFIX).also { require(ID.matches(it)) { "Unknown route: $text" } })
+            text.startsWith(PAYMENT_PREFIX) -> text.removePrefix(PAYMENT_PREFIX).split('/').let { parts ->
+                require(parts.size <= 2 && parts.all { ID.matches(it) }) { "Unknown route: $text" }
+                AppRoute.Payment(parts[0], parts.getOrNull(1))
+            }
             text.startsWith(SELF_PREFIX) -> AppRoute.TradeSelf(text.removePrefix(SELF_PREFIX).also { require(ID.matches(it)) { "Unknown route: $text" } })
             text.startsWith(EXPENSE_PREFIX) -> AppRoute.Expense(text.removePrefix(EXPENSE_PREFIX).also { require(ID.matches(it)) { "Unknown route: $text" } })
             text.startsWith(FINAL_PRICE_PREFIX) ->
