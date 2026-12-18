@@ -2051,6 +2051,104 @@
           ]
         }
       ]
+    },
+    {
+      "$id": "payments",
+      "$permissions": [],
+      "databaseId": "baupilot",
+      "name": "Payments",
+      "enabled": true,
+      "rowSecurity": true,
+      "columns": [
+        {
+          "key": "projectId",
+          "type": "varchar",
+          "size": 64,
+          "required": true,
+          "array": false,
+          "default": null
+        },
+        {
+          "key": "sortKey",
+          "type": "integer",
+          "required": true,
+          "array": false,
+          "default": null
+        },
+        {
+          "key": "stamps",
+          "type": "longtext",
+          "required": true,
+          "array": false,
+          "default": null
+        },
+        {
+          "key": "deleted",
+          "type": "boolean",
+          "required": false,
+          "array": false,
+          "default": false
+        },
+        {
+          "key": "id",
+          "type": "varchar",
+          "required": false,
+          "array": false,
+          "size": 64
+        },
+        {
+          "key": "tradeId",
+          "type": "varchar",
+          "required": false,
+          "array": false,
+          "size": 64
+        },
+        {
+          "key": "title",
+          "type": "varchar",
+          "required": false,
+          "array": false,
+          "size": 255
+        },
+        {
+          "key": "percentBp",
+          "type": "integer",
+          "required": false,
+          "array": false
+        },
+        {
+          "key": "amountCents",
+          "type": "integer",
+          "required": false,
+          "array": false
+        },
+        {
+          "key": "paidAt",
+          "type": "varchar",
+          "required": false,
+          "array": false,
+          "size": 10
+        },
+        {
+          "key": "createdBy",
+          "type": "varchar",
+          "required": false,
+          "array": false,
+          "size": 64
+        }
+      ],
+      "indexes": [
+        {
+          "key": "idx_projectId",
+          "type": "key",
+          "columns": [
+            "projectId"
+          ],
+          "orders": [
+            "asc"
+          ]
+        }
+      ]
     }
   ],
   "teams": [
