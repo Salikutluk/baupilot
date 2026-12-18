@@ -270,6 +270,35 @@ final class ProjectsTests: XCTestCase {
         XCTAssertNil(data.documentDetails[ids[0]]?.tradeId)
     }
 
+    /// A trade with a single offer awards it from the Gewerk screen; a comparison needs two.
+    func testASingleOfferIsAwardedFromTheTrade() async throws {
+        let (store, projects, repository) = try await seeded()
+        try await projects.create(projectId: "pnew", project: draft, userId: "user", role: "bauherr")
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let now = Date(timeIntervalSince1970: 1_797_584_400)
+        let capture = LocalCaptureRepository(
+            store: store, files: FileStore(root: root),
+            stamps: StampClock(deviceId: "device", now: { now }, maxSeen: 0, last: 10), now: { now }, fixture: try fixture())
+        let id = try await capture.importDocument(
+            projectId: "pnew", tradeId: nil, kind: "offer", fileName: "Wagner.pdf", data: Data("%PDF-1.4".utf8))
+        try await capture.saveDocumentDetails(
+            projectId: "pnew", documentId: id,
+            details: DocumentDetails(kind: "offer", tradeId: "screed", firm: "Wagner", amount: "9.800"), withOffer: true)
+
+        var data = try await AppData.load(from: repository)
+        XCTAssertNil(data.comparisons["screed"])
+        let trade = try XCTUnwrap(data.trades["screed"])
+        XCTAssertNil(trade.compareTarget)
+        let offerId = try XCTUnwrap(trade.awardOfferId)
+        XCTAssertEqual(trade.awardTitle, "Wagner für 9.800 € beauftragen?")
+
+        try await capture.awardOffer(projectId: "pnew", offerId: offerId, userId: "user")
+        data = try await AppData.load(from: repository)
+        XCTAssertEqual(data.trades["screed"]?.awardedFirm, "Wagner")
+        XCTAssertNil(data.trades["screed"]?.awardOfferId)
+    }
+
     func testMoneyReadsGermanAmounts() {
         XCTAssertEqual(Money.parse("9.800 €").map(Money.format), "9.800 €")
         XCTAssertEqual(Money.parse("9800").map(Money.format), "9.800 €")
