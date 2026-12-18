@@ -162,4 +162,9 @@ final class OfferTextReaderTests: XCTestCase {
         XCTAssertEqual(result.amount, Decimal(string: "29265.14"))
         XCTAssertEqual(OfferTextReader.amounts("4 498,00"), [49800])
     }
+
+    /// Text recognition put the logo word beside the firm on one row.
+    func testLogoCellBesideTheFirm() {
+        XCTAssertEqual(OfferTextReader.suggestion(from: "MUSTA  MUSTA Fenster Support GmbH\nKleine Str. 8, D-12345 Musterstadt").firm, "MUSTA Fenster Support GmbH")
+    }
 }

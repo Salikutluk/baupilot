@@ -126,8 +126,8 @@ object OfferTextReader {
         "amtsgericht", "registergericht", "handelsregister", "hrb", "hra", "geschäftsführ", "ust-id", "ust.-id",
         "steuer", "iban", "bic", "bank", "sparkasse", "volksbank", "sitz der", "versicherung",
     )
-    /** Text recognition reads a „|“ between spaces as „I“ or „l“, sometimes glued to the next word („IAm Rosenhag“). */
-    private val SEPARATORS = Regex("""\s[·|•–—\-Il]\s|\s[Il|](?=[A-ZÄÖÜ][a-zäöüß])|[·|•]|,\s""")
+    /** Text recognition reads a „|“ between spaces as „I“ or „l“, sometimes glued to the next word („IAm Rosenhag“). Two or more spaces join the cells of one printed row. */
+    private val SEPARATORS = Regex("""\s[·|•–—\-Il]\s|\s[Il|](?=[A-ZÄÖÜ][a-zäöüß])|[·|•]|,\s|\s{2,}""")
     /** A legal form followed by a lowercase word: running text. */
     private val IN_PROSE = Regex("""\b(GmbH|mbH|AG|KG|OHG|UG|GbR)\s+[a-zäöüß]""")
     private val POSTCODE = Regex("""\b\d{5}\b""")

@@ -131,7 +131,8 @@ enum OfferTextReader {
         "steuer", "iban", "bic", "bank", "sparkasse", "volksbank", "sitz der", "versicherung",
     ]
     /// Text recognition reads a „|“ between spaces as „I“ or „l“, sometimes glued to the next word („IAm Rosenhag“).
-    private static let separators = try! NSRegularExpression(pattern: #"\s[·|•–—\-Il]\s|\s[Il|](?=[A-ZÄÖÜ][a-zäöüß])|[·|•]|,\s"#)
+    /// Two or more spaces join the cells of one printed row (a logo „ETIK“ beside „ETIK Fenster Support GmbH“).
+    private static let separators = try! NSRegularExpression(pattern: #"\s[·|•–—\-Il]\s|\s[Il|](?=[A-ZÄÖÜ][a-zäöüß])|[·|•]|,\s|\s{2,}"#)
     /// A legal form followed by a lowercase word: running text.
     private static let inProse = try! NSRegularExpression(pattern: #"\b(GmbH|mbH|AG|KG|OHG|UG|GbR)\s+[a-zäöüß]"#)
     private static let postcode = try! NSRegularExpression(pattern: #"\b\d{5}\b"#)

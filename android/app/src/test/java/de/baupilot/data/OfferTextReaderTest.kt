@@ -167,4 +167,10 @@ class OfferTextReaderTest {
         assertEquals(BigDecimal("29265.14"), result.amount)
         assertEquals(listOf(49800L), OfferTextReader.amounts("4 498,00"))
     }
+
+    /** Text recognition put the logo word beside the firm on one row. */
+    @Test
+    fun logoCellBesideTheFirm() {
+        assertEquals("MUSTA Fenster Support GmbH", OfferTextReader.suggestion("MUSTA  MUSTA Fenster Support GmbH\nKleine Str. 8, D-12345 Musterstadt").firm)
+    }
 }
