@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -121,7 +122,8 @@ fun SignOffScreen(
             }
         },
     ) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        // EP-A12 (M10-D5): the approved reference draws the count tiles taller; everything below sits 4 px lower.
+        Row(Modifier.fillMaxWidth().padding(bottom = (4f / 3f).dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             model.stats.forEach { stat ->
                 val (container, content) = stat.tone.colors()
                 CountTile(
@@ -156,7 +158,8 @@ fun SignOffScreen(
                 size = 13.sp,
                 color = Tokens.muted,
                 lineHeight = 18.sp,
-                modifier = Modifier.padding(top = 4.dp),
+                // EP-A12: the reference draws this paragraph 1 dp lower than its line box seats it.
+                modifier = Modifier.padding(top = 4.dp).offset(y = 1.dp),
             )
         }
         de.baupilot.screens.ownpoint.OwnPointsSection(
@@ -167,7 +170,8 @@ fun SignOffScreen(
             SectionHeader(
                 title = de.baupilot.screens.ownpoint.OwnPointCopy.SECTION,
                 style = SectionHeaderStyle.Compact(),
-                modifier = Modifier.padding(vertical = 4.dp),
+                // EP-A12: drawn 2 px lower, as in the reference, without moving the rows.
+                modifier = Modifier.padding(vertical = 4.dp).offset(y = (2f / 3f).dp),
             )
         }
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {

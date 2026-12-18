@@ -96,6 +96,14 @@ class CaptureFlowUiTest {
         rule.waitForIdle()
     }
 
+    /** docs/eigene-pruefpunkte.md: „Foto“ opens „Foto hinzufügen“ (screen 60); the test picks „Foto aufnehmen“. */
+    private fun takePhoto(tag: String, source: String = "photo.source.camera") {
+        shadowOf(RuntimeEnvironment.getApplication().packageManager)
+            .setSystemFeature(android.content.pm.PackageManager.FEATURE_CAMERA_ANY, true)
+        tap(tag)
+        tap(source)
+    }
+
     private fun scrollAndTap(tag: String) {
         awaitScreen(tag)
         rule.onNodeWithTag(tag).performScrollTo().performClick()
@@ -223,7 +231,7 @@ class CaptureFlowUiTest {
     @Test
     fun stepPhotoLaunchesCameraWithFileProviderUri() {
         openStep()
-        tap("step.photo.add")
+        takePhoto("step.photo.add")
         val request = awaitStarted()
         assertEquals(MediaStore.ACTION_IMAGE_CAPTURE, request.intent.action)
         val target = targetOf(request)
@@ -236,7 +244,7 @@ class CaptureFlowUiTest {
     @Test
     fun cameraResultOkRecordsPhoto() {
         openStep()
-        tap("step.photo.add")
+        takePhoto("step.photo.add")
         val request = awaitStarted()
         val file = fileOf(targetOf(request))
         writeJpeg(file)
@@ -258,10 +266,28 @@ class CaptureFlowUiTest {
     }
 
     @Test
+    fun galleryPhotoIsCopiedIntoThePhotoStore() {
+        openStep()
+        takePhoto("step.photo.add", source = "photo.source.gallery")
+        val request = awaitStarted()
+        val picked = File(RuntimeEnvironment.getApplication().cacheDir, "picked.jpg")
+        writeJpeg(picked)
+
+        shadowOf(rule.activity).receiveResult(request.intent, Activity.RESULT_OK, Intent().setData(Uri.fromFile(picked)))
+
+        awaitRows("SELECT COUNT(*) FROM records WHERE tableId = 'photos'", 1)
+        val photoId = createdId("photos", "ph")
+        val stored = services.files.newPhotoFile(kotlinx.coroutines.runBlocking { services.repository.project().id }, photoId)
+        assertTrue("the picked image is copied into the photo store", stored.isFile)
+        assertEquals(services.files.sha256(stored), fieldsOf("photos", photoId).getValue("sha256").jsonPrimitive.content)
+        assertTrue("the picked file stays where it was", picked.isFile)
+    }
+
+    @Test
     fun missingCameraAppShowsToast() {
         openStep()
         shadowOf(RuntimeEnvironment.getApplication()).checkActivities(true)
-        tap("step.photo.add")
+        takePhoto("step.photo.add")
         awaitToast(RootToasts.STORAGE_FAILED)
         assertNull("nothing was launched", shadowOf(rule.activity).peekNextStartedActivityForResult())
         assertEquals(0L, photoRows())
@@ -272,7 +298,7 @@ class CaptureFlowUiTest {
     @Test
     fun cameraCancelledDeletesFile() {
         openStep()
-        tap("step.photo.add")
+        takePhoto("step.photo.add")
         val request = awaitStarted()
         val file = fileOf(targetOf(request))
         writeJpeg(file)
@@ -374,7 +400,7 @@ class CaptureFlowUiTest {
     @Test
     fun defectSaveThenCancelDraftCleanup() {
         openDefectFormFromStep()
-        tap("defect.photo.add")
+        takePhoto("defect.photo.add")
         val saved = awaitStarted()
         val savedFile = fileOf(targetOf(saved))
         writeJpeg(savedFile)
@@ -392,7 +418,7 @@ class CaptureFlowUiTest {
         awaitScreen("screen.inspection.windows")
         scrollAndTap("inspection.element.F2")
         awaitScreen("screen.defect.new")
-        tap("defect.photo.add")
+        takePhoto("defect.photo.add")
         val discarded = awaitStarted()
         val discardedFile = fileOf(targetOf(discarded))
         writeJpeg(discardedFile)

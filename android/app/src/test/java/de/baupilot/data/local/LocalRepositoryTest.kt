@@ -142,12 +142,17 @@ class LocalRepositoryTest {
     @Test
     fun stepsReadTheStepRecords() = runTest {
         val local = seeded()
-        assertEquals(emptyList<LiveStep>(), local.steps())
+        // docs/eigene-pruefpunkte.md: the seed holds the demo's own point (sample photos without file, EP-A3).
+        val demo = local.steps().single()
+        assertEquals("windows/own/op_demo_rollladen", demo.key)
+        assertEquals(StepStatus.OK, demo.status)
+        assertEquals(2, de.baupilot.app.OwnPoints.of(listOf(demo)).single().photos)
         val key = "windows/element/F8/step/3"
         assertTrue(local.recordStep(StepCapture(key, "windows", StepStatus.OK)) is CaptureResult.Ok)
         local.recordStep(StepCapture("plumbing/check/pressure", "plumbing", null, JsonObject(mapOf("bar" to JsonPrimitive(6)))))
         assertEquals(
             setOf(
+                demo,
                 LiveStep(key, "windows", StepStatus.OK, LocalDate.of(2026, 12, 18), 0),
                 LiveStep("plumbing/check/pressure", "plumbing", null, LocalDate.of(2026, 12, 18), 0, JsonObject(mapOf("bar" to JsonPrimitive(6)))),
             ),

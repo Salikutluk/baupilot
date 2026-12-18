@@ -56,7 +56,7 @@ class M10DesignCheckTest {
 
     @Test
     fun everyGoldenIsWithinOnePointFivePercentOfItsDesign() {
-        for ((name, _) in ScreenCatalog.m10) {
+        for (name in ScreenCatalog.m10.map { it.first } + ScreenCatalog.goldenLegacy) {
             for (mode in SnapshotMode.entries) {
                 val golden = ImageIO.read(File(root, "android/app/src/test/goldens/${name}_${mode.fileSuffix}.png"))
                 val design = ImageIO.read(File(root, "design/reference/android/${name}_${mode.fileSuffix}.png"))

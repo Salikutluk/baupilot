@@ -2,7 +2,6 @@ package de.baupilot.screens.ownpoint
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.width
@@ -24,6 +24,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
@@ -150,7 +152,14 @@ fun OwnPointScreen(
             look = FieldLook.Idle,
         )
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            BaupilotText(text = OwnPointCopy.photos(point.photos), size = 14.sp, weight = 500, color = Tokens.muted)
+            // EP-A12 (M10-D5): label and hint drawn 2 px and 4 px lower, as in the approved reference, without moving the layout.
+            BaupilotText(
+                text = OwnPointCopy.photos(point.photos),
+                size = 14.sp,
+                weight = 500,
+                color = Tokens.muted,
+                modifier = Modifier.offset(y = (2f / 3f).dp),
+            )
             val tiles: List<Int?> = (0 until point.photos).toList() + null
             tiles.chunked(3).forEach { row ->
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -176,7 +185,13 @@ fun OwnPointScreen(
                 }
             }
         }
-        BaupilotText(text = OwnPointCopy.HINT, size = 13.sp, lineHeight = 18.sp, color = Tokens.muted)
+        BaupilotText(
+            text = OwnPointCopy.HINT,
+            size = 13.sp,
+            lineHeight = 18.sp,
+            color = Tokens.muted,
+            modifier = Modifier.offset(y = (4f / 3f).dp),
+        )
     }
 }
 
@@ -186,15 +201,17 @@ fun OwnPointScreen(
  */
 @Composable
 fun PhotoSourceSheet(onCamera: () -> Unit, onGallery: () -> Unit, onDismiss: () -> Unit) {
-    Box(
-        Modifier.fillMaxSize().background(Tokens.scrim.color())
-            .clickable(interactionSource = MutableInteractionSource(), indication = null, onClick = onDismiss)
-            .testTag("photo.source"),
-    ) {
+    Box(Modifier.fillMaxSize().testTag("photo.source")) {
+        // A tap on the scrim closes the sheet; screen readers close it with Back (the scrim has no label of its own).
+        Box(
+            Modifier.fillMaxSize().background(Tokens.scrim.color())
+                .pointerInput(onDismiss) { detectTapGestures { onDismiss() } },
+        )
         Column(
             Modifier.align(Alignment.BottomCenter).fillMaxWidth()
                 .background(Tokens.surfaceContainerLow.color(), RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp))
-                .clickable(interactionSource = MutableInteractionSource(), indication = null) {}
+                // Taps on the sheet's own blank area do not reach the scrim.
+                .pointerInput(Unit) { detectTapGestures { } }
                 .semantics { paneTitle = OwnPointCopy.SHEET_TITLE }
                 .padding(bottom = 32.dp),
         ) {
