@@ -62,6 +62,7 @@
 | 56 | Budget | prototype/IosBudget.dc.html | prototype/AndBudget.dc.html | reference/{ios,android}/Budget_{light,dark}.png | `costs/budget` | M10 |
 | 57 | Eigenleistung | prototype/IosEigenleistung.dc.html | prototype/AndEigenleistung.dc.html | reference/{ios,android}/Eigenleistung_{light,dark}.png | `trade/{id}/self` | M10 |
 | 58 | Gewerk in Eigenleistung | prototype/IosGewerkEigen.dc.html | prototype/AndGewerkEigen.dc.html | reference/{ios,android}/GewerkEigen_{light,dark}.png | `trade/{id}` (Eigenleistung) | M10 |
+| 61 | Gewerk hinzufügen | prototype/IosGewerkHinzufuegen.dc.html | prototype/AndGewerkHinzufuegen.dc.html | reference/{ios,android}/GewerkHinzufuegen_{light,dark}.png | `trade/new` | M10 |
 
 Dunkel-Varianten (`*Dark.dc.html`) sind Hüllen: derselbe Screen mit `dark = true`.
 
