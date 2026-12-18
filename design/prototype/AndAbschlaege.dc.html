@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Baupilot Android – Abschläge</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#9C4300}a:hover{color:#753400}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; position: relative; box-sizing: border-box; background: {{t.bg}}; color: {{t.text}}; font-family: Roboto, system-ui, sans-serif; overflow: hidden">
+  <header style="height: 64px; margin-top: 32px; padding: 0 4px; display: flex; align-items: center; gap: 4px">
+    <a href="AndKosten.dc.html" aria-label="Zurück" style="width: 48px; height: 48px; display: flex; align-items: center; justify-content: center; color: {{t.text}}"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"></path></svg></a>
+    <div style="flex: 1; display: flex; flex-direction: column">
+      <span style="font-size: 22px; line-height: 28px">Fenster &amp; Türen</span>
+      <span style="font-size: 13px; color: {{t.muted}}">Fensterbau Weber · Auftrag 36.800 €</span>
+    </div>
+  </header>
+  <div style="padding: 8px 16px 0; display: flex; flex-direction: column; gap: 16px">
+    <div style="background: {{t.surfaceContainer}}; border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 12px">
+      <div style="display: flex; flex-direction: column; gap: 2px">
+        <span style="font-size: 14px; font-weight: 500; color: {{t.muted}}">Bisher bezahlt</span>
+        <span style="font-size: 32px; line-height: 40px">25.760 €</span>
+        <span style="font-size: 14px; color: {{t.muted}}">70 % des Auftrags · 2 von 3 Abschlägen</span>
+      </div>
+      <div style="height: 8px; border-radius: 4px; background: {{t.offTrack}}; overflow: hidden">
+        <div style="width: 70%; height: 8px; background: {{t.primary}}"></div>
+      </div>
+      <div style="display: flex; align-items: center; gap: 12px; min-height: 28px; font-size: 14px">
+        <span style="flex: 1">Noch offen</span>
+        <span>11.040 €</span>
+      </div>
+    </div>
+    <div style="display: flex; flex-direction: column">
+      <div style="display: flex; justify-content: space-between; align-items: center; height: 40px">
+        <h2 style="margin: 0; font-size: 16px; font-weight: 500; color: {{t.primary}}">Abschläge</h2>
+        <span style="font-size: 14px; color: {{t.muted}}">100 % verplant</span>
+      </div>
+      <sc-for list="{{rates}}" as="r" hint-placeholder-count="3">
+        <a href="AndAbschlag.dc.html" style="display: flex; align-items: center; gap: 16px; min-height: 64px; text-decoration: none; color: {{t.text}}">
+          <span style="width: 24px; height: 24px; border-radius: 12px; box-sizing: border-box; border: 2px solid {{r.ring}}; background: {{r.fill}}; display: flex; align-items: center; justify-content: center; flex: none">
+            <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="{{r.tick}}" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"></path></svg>
+          </span>
+          <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+            <span style="font-size: 16px">{{r.name}}</span>
+            <span style="font-size: 14px; color: {{t.muted}}">{{r.sub}}</span>
+          </div>
+          <span style="font-size: 16px; white-space: nowrap; color: {{r.valueColor}}">{{r.value}}</span>
+        </a>
+      </sc-for>
+    </div>
+    <a href="AndEndpreis.dc.html" style="display: flex; align-items: center; gap: 16px; min-height: 64px; text-decoration: none; color: {{t.text}}; border-top: 1px solid {{t.divider}}; margin-top: -8px">
+      <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+        <span style="font-size: 16px">Endpreis</span>
+        <span style="font-size: 14px; color: {{t.muted}}">Nach der Abnahme eintragen</span>
+      </div>
+      <span style="font-size: 12px; font-weight: 500; padding: 2px 8px; border-radius: 8px; background: {{t.infoBg}}; color: {{t.infoFg}}">Offen</span>
+    </a>
+    <div style="display: flex; align-items: flex-start; gap: 12px; padding: 16px; border-radius: 12px; background: {{t.infoBg}}; color: {{t.infoFg}}">
+      <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M12 16v-4M12 8h0.01M12 22a10 10 0 1 0 0-20a10 10 0 0 0 0 20z"></path></svg>
+      <span style="font-size: 14px; line-height: 1.43">Nach der Abnahme bleibt nur die Schlusszahlung: Endpreis minus Abschläge.</span>
+    </div>
+  </div>
+  <a href="AndAbschlag.dc.html" style="position: absolute; right: 16px; bottom: 24px; height: 56px; box-sizing: border-box; padding: 0 20px 0 16px; border-radius: 16px; background: {{t.primaryContainer}}; color: {{t.onPrimaryContainer}}; display: flex; align-items: center; gap: 10px; text-decoration: none; font-size: 15px; font-weight: 500; box-shadow: 0 3px 8px rgba(0,0,0,0.18)">
+    <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"></path></svg>
+    Abschlag
+  </a>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":false},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const d = this.props.dark ?? false;
+    const t = d
+      ? { bg: '#16130F', text: '#ECE0D8', muted: '#D7C3B8', outline: '#A08D83', outlineVariant: '#52443C', divider: '#3A332E', primary: '#FFB68E', onPrimary: '#532200', primaryContainer: '#753400', onPrimaryContainer: '#FFDBCA', secondaryContainer: '#5C4032', onSecondaryContainer: '#FFDBCA', surfaceContainer: '#231F1B', surfaceContainerHigh: '#2E2925', surfaceContainerLow: '#1E1A17', offTrack: '#38302B', track: '#3D1A00', error: '#FFB4AB', okBg: '#1F3A22', okFg: '#A6F0A6', infoBg: '#1E3150', infoFg: '#C7DBFF', warnBg: '#3D3110', warnFg: '#F5D27A' }
+      : { bg: '#FFF8F5', text: '#221A15', muted: '#52443C', outline: '#85736A', outlineVariant: '#D7C3B8', divider: '#E4D7CF', primary: '#9C4300', onPrimary: '#FFFFFF', primaryContainer: '#FFDBCA', onPrimaryContainer: '#331200', secondaryContainer: '#FFDBCA', onSecondaryContainer: '#2B160B', surfaceContainer: '#F7ECE6', surfaceContainerHigh: '#F1E6DF', surfaceContainerLow: '#FCF1EC', offTrack: '#F2E3DA', track: '#F5B892', error: '#BA1A1A', okBg: '#D7F5D3', okFg: '#14501C', infoBg: '#DCE6FF', infoFg: '#163C7A', warnBg: '#FCEBC0', warnFg: '#5C3F00' };
+    const rates = [
+      { name: 'Anzahlung', sub: '30 % · bezahlt am 02.10.2026', value: '11.040 €', paid: true },
+      { name: 'Material geliefert', sub: '40 % · bezahlt am 28.11.2026', value: '14.720 €', paid: true },
+      { name: 'Nach Abnahme', sub: '30 % · noch offen', value: '11.040 €', paid: false }
+    ];
+    return {
+      t,
+      rates: rates.map((r) => ({ ...r, ring: r.paid ? t.primary : t.outline, fill: r.paid ? t.primary : 'transparent', tick: r.paid ? t.onPrimary : 'transparent', valueColor: r.paid ? t.text : t.muted }))
+    };
+  }
+}
+</script>
+</body>
+</html>

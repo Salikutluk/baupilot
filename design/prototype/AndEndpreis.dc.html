@@ -32,6 +32,10 @@ a{color:#9C4300}a:hover{color:#753400}
       <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M7 17L17 7M9 7h8v8"></path></svg>
       <span>{{delta}}</span>
     </div>
+    <div style="display: flex; flex-direction: column; gap: 4px; padding: 12px 16px; border-radius: 12px; background: {{t.surfaceContainerHigh}}; font-size: 14px; line-height: 20px">
+      <div style="display: flex; justify-content: space-between"><span style="color: {{t.muted}}">Schon bezahlt (2 Abschläge)</span><span>{{paid}}</span></div>
+      <div style="display: flex; justify-content: space-between; font-weight: 500"><span>Schlusszahlung</span><span>{{rest}}</span></div>
+    </div>
     <a href="AndAbnGewerke.dc.html" style="margin-top: 8px; height: 48px; border-radius: 24px; background: {{t.primary}}; color: {{t.onPrimary}}; display: flex; align-items: center; justify-content: center; text-decoration: none; font-size: 14px; font-weight: 500">Speichern und abschließen</a>
     <a href="AndAbnGewerke.dc.html" style="margin-top: -8px; height: 48px; display: flex; align-items: center; justify-content: center; text-decoration: none; font-size: 14px; font-weight: 500; color: {{t.primary}}">Später eintragen</a>
   </div>
@@ -45,7 +49,7 @@ class Component extends DCLogic {
       ? { bg: '#16130F', text: '#ECE0D8', muted: '#D7C3B8', outline: '#A08D83', outlineVariant: '#52443C', divider: '#3A332E', primary: '#FFB68E', onPrimary: '#532200', primaryContainer: '#753400', onPrimaryContainer: '#FFDBCA', secondaryContainer: '#5C4032', onSecondaryContainer: '#FFDBCA', surfaceContainer: '#231F1B', surfaceContainerHigh: '#2E2925', surfaceContainerLow: '#1E1A17', offTrack: '#38302B', track: '#3D1A00', error: '#FFB4AB', okBg: '#1F3A22', okFg: '#A6F0A6', infoBg: '#1E3150', infoFg: '#C7DBFF', warnBg: '#3D3110', warnFg: '#F5D27A' }
       : { bg: '#FFF8F5', text: '#221A15', muted: '#52443C', outline: '#85736A', outlineVariant: '#D7C3B8', divider: '#E4D7CF', primary: '#9C4300', onPrimary: '#FFFFFF', primaryContainer: '#FFDBCA', onPrimaryContainer: '#331200', secondaryContainer: '#FFDBCA', onSecondaryContainer: '#2B160B', surfaceContainer: '#F7ECE6', surfaceContainerHigh: '#F1E6DF', surfaceContainerLow: '#FCF1EC', offTrack: '#F2E3DA', track: '#F5B892', error: '#BA1A1A', okBg: '#D7F5D3', okFg: '#14501C', infoBg: '#DCE6FF', infoFg: '#163C7A', warnBg: '#FCEBC0', warnFg: '#5C3F00' };
     // Unverändert: kein Hinweis „mehr/weniger“. Vorbefüllt mit dem beauftragten Angebot.
-    return { t, dark: d, price: '37.450,00 €', from: 'Vorbefüllt aus dem Auftrag: 36.800 €', delta: '650 € mehr als im Angebot' };
+    return { t, dark: d, price: '37.450,00 €', from: 'Vorbefüllt aus dem Auftrag: 36.800 €', delta: '650 € mehr als im Angebot', paid: '25.760 €', rest: '11.690 €' };
   }
 }
 </script>
