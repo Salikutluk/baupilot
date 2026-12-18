@@ -32,7 +32,7 @@ final class OfferPdfExtractionTests: XCTestCase {
         let page = CGRect(x: 0, y: 0, width: 595, height: 842)
         let font = [NSAttributedString.Key.font: UIFont.systemFont(ofSize: 11)]
         let letterhead = UIGraphicsImageRenderer(size: CGSize(width: 495, height: 40)).image { _ in
-            UIColor.white.setFill()
+            UIColor.white.setFill() // lint-hex: allow paper behind the letterhead image of a test PDF, not a UI colour
             UIRectFill(CGRect(x: 0, y: 0, width: 495, height: 40))
             ("ToHa Vertrieb & Montage | Am Rosenhag 6 | 68794 Oberhausen-Rheinhausen" as NSString)
                 .draw(at: CGPoint(x: 0, y: 12), withAttributes: font)
