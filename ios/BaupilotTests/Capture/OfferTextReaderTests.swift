@@ -142,4 +142,16 @@ final class OfferTextReaderTests: XCTestCase {
         XCTAssertEqual(result.firm, "DB Estrich Muster")
         XCTAssertEqual(result.amount, Decimal(string: "9303.75"))
     }
+
+    /// „Aufbau KG 150 mm“ is the basement floor, not a firm.
+    func testFloorIsNoLegalForm() {
+        let text = "Muster Estrichbau•Am Bach 3• 12345 Musterort\nAufbau DG,OG und EG  150 mm mit Belag\nAufbau KG  150 mm mit Belag\nGesamtbetrag  9.303,75"
+        XCTAssertEqual(OfferTextReader.suggestion(from: text).firm, "Muster Estrichbau")
+    }
+
+    /// Text recognition misread the letterhead's „GmbH“; a sentence naming the firm must not win.
+    func testSentenceAboutTheFirmIsNoName() {
+        let text = "Beschlag Muster Gmbt\nQualitätsprodukte der Beschlag Muster GmbH und unsere Kompetenz in Sachen Bauelemente\nBeschlag Muster GmbH Marie-Curie-Straße 14- D-64653 Musterstadt"
+        XCTAssertEqual(OfferTextReader.suggestion(from: text).firm, "Beschlag Muster GmbH")
+    }
 }

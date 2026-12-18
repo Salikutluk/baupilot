@@ -144,4 +144,18 @@ class OfferTextReaderTest {
         assertEquals("DB Estrich Muster", result.firm)
         assertEquals(BigDecimal("9303.75"), result.amount)
     }
+
+    /** „Aufbau KG 150 mm“ is the basement floor, not a firm. */
+    @Test
+    fun floorIsNoLegalForm() {
+        val text = "Muster Estrichbau•Am Bach 3• 12345 Musterort\nAufbau DG,OG und EG  150 mm mit Belag\nAufbau KG  150 mm mit Belag\nGesamtbetrag  9.303,75"
+        assertEquals("Muster Estrichbau", OfferTextReader.suggestion(text).firm)
+    }
+
+    /** Text recognition misread the letterhead's „GmbH“; a sentence naming the firm must not win. */
+    @Test
+    fun sentenceAboutTheFirmIsNoName() {
+        val text = "Beschlag Muster Gmbt\nQualitätsprodukte der Beschlag Muster GmbH und unsere Kompetenz in Sachen Bauelemente\nBeschlag Muster GmbH Marie-Curie-Straße 14- D-64653 Musterstadt"
+        assertEquals("Beschlag Muster GmbH", OfferTextReader.suggestion(text).firm)
+    }
 }

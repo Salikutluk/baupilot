@@ -104,8 +104,9 @@ enum OfferTextReader {
 
     // MARK: - firm
 
+    /// „AG“, „KG“, „UG“ followed by a number are floors („Aufbau KG 150 mm“), not legal forms.
     private static let legalForm = try! NSRegularExpression(
-        pattern: #"\b(GmbH|mbH|AG|KG|OHG|UG|GbR|e\.\s?K\.|e\.\s?Kfm\.|Inh\.)(?!\w)"#)
+        pattern: #"\b(GmbH|mbH|OHG|GbR|e\.\s?K\.|e\.\s?Kfm\.|Inh\.)(?!\w)|\b(AG|KG|UG)(?!\w)(?!\s*\d)"#)
     /// Footer lines that name the firm next to a register, bank or tax number.
     private static let footerWords = [
         "amtsgericht", "registergericht", "handelsregister", "hrb", "hra", "geschäftsführ", "ust-id", "ust.-id",
@@ -113,6 +114,8 @@ enum OfferTextReader {
     ]
     /// Text recognition reads a „|“ between spaces as „I“ or „l“, sometimes glued to the next word („IAm Rosenhag“).
     private static let separators = try! NSRegularExpression(pattern: #"\s[·|•–—\-Il]\s|\s[Il|](?=[A-ZÄÖÜ][a-zäöüß])|[·|•]|,\s"#)
+    /// A legal form followed by a lowercase word: running text.
+    private static let inProse = try! NSRegularExpression(pattern: #"\b(GmbH|mbH|AG|KG|OHG|UG|GbR)\s+[a-zäöüß]"#)
     private static let postcode = try! NSRegularExpression(pattern: #"\b\d{5}\b"#)
     private static let digit = try! NSRegularExpression(pattern: #"\d"#)
     /// „Robert-Koch-Str. 36“: where the street starts in a sender line without separators.
@@ -131,7 +134,8 @@ enum OfferTextReader {
             if line.hasPrefix("Inh."), index > 0, !matches(digit, lines[index - 1]) {
                 return clean(lines[index - 1])
             }
-            for part in split(line) where matches(legalForm, part) {
+            // „… der Muster GmbH und unsere Kompetenz …“: a sentence about the firm, not its name.
+            for part in split(line) where matches(legalForm, part) && !matches(inProse, part) {
                 if let name = clean(upToLegalForm(part)) { return name }
             }
         }

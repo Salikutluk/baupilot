@@ -98,7 +98,8 @@ object OfferTextReader {
 
     // firm
 
-    private val LEGAL_FORM = Regex("""\b(GmbH|mbH|AG|KG|OHG|UG|GbR|e\.\s?K\.|e\.\s?Kfm\.|Inh\.)(?!\w)""")
+    /** „AG“, „KG“, „UG“ followed by a number are floors („Aufbau KG 150 mm“), not legal forms. */
+    private val LEGAL_FORM = Regex("""\b(GmbH|mbH|OHG|GbR|e\.\s?K\.|e\.\s?Kfm\.|Inh\.)(?!\w)|\b(AG|KG|UG)(?!\w)(?!\s*\d)""")
 
     /** Footer lines that name the firm next to a register, bank or tax number. */
     private val FOOTER_WORDS = listOf(
@@ -107,6 +108,8 @@ object OfferTextReader {
     )
     /** Text recognition reads a „|“ between spaces as „I“ or „l“, sometimes glued to the next word („IAm Rosenhag“). */
     private val SEPARATORS = Regex("""\s[·|•–—\-Il]\s|\s[Il|](?=[A-ZÄÖÜ][a-zäöüß])|[·|•]|,\s""")
+    /** A legal form followed by a lowercase word: running text. */
+    private val IN_PROSE = Regex("""\b(GmbH|mbH|AG|KG|OHG|UG|GbR)\s+[a-zäöüß]""")
     private val POSTCODE = Regex("""\b\d{5}\b""")
     private val DIGIT = Regex("""\d""")
     /** „Robert-Koch-Str. 36“: where the street starts in a sender line without separators. */
@@ -126,7 +129,8 @@ object OfferTextReader {
             if (line.startsWith("Inh.") && index > 0 && !DIGIT.containsMatchIn(lines[index - 1])) {
                 return clean(lines[index - 1])
             }
-            split(line).filter { LEGAL_FORM.containsMatchIn(it) }.firstNotNullOfOrNull { clean(upToLegalForm(it)) }?.let { return it }
+            // „… der Muster GmbH und unsere Kompetenz …“: a sentence about the firm, not its name.
+            split(line).filter { LEGAL_FORM.containsMatchIn(it) && !IN_PROSE.containsMatchIn(it) }.firstNotNullOfOrNull { clean(upToLegalForm(it)) }?.let { return it }
         }
         for (line in lines) {
             if (!POSTCODE.containsMatchIn(line)) continue
