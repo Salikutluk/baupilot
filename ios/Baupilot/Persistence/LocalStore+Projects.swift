@@ -42,6 +42,13 @@ protocol ProjectStoring: Sendable {
     func saveProfile(name: String, phone: String) async throws
     func deleteTrade(projectId: String, tradeId: String) async throws -> Bool
     func addFirm(projectId: String, name: String, email: String, phone: String, contact: String, tradeId: String) async throws
+    /// docs/gewerke-verwalten.md: a real project's delete moves the following trades up (`renumber`); the deleted trades
+    /// and „Gewerk hinzufügen“ (dates ISO or nil).
+    func deleteTrade(projectId: String, tradeId: String, renumber: Bool) async throws -> Bool
+    func deletedTrades(projectId: String) async throws -> [(id: String, name: String)]
+    /// The suggestions: deleted trades first, then the fixture's standard trades the project lacks, then the extra ones.
+    func tradeSuggestions(projectId: String) async throws -> [String]
+    func addTrade(projectId: String, name: String, after: String?, start: String?, end: String?) async throws -> LocalStore.AddTradeResult
     /// M10 data (decision 2): trade dates, own templates (newest last) and the ZIP rows of every table.
     func tradeDates(projectId: String, tradeId: String) async throws -> TradeDates?
     func saveTradeDates(projectId: String, tradeId: String, dates: TradeDates) async throws -> PlanResult
@@ -126,7 +133,38 @@ struct LocalProjects: ProjectStoring {
     }
 
     func deleteTrade(projectId: String, tradeId: String) async throws -> Bool {
-        try await store.deleteTrade(projectId: projectId, tradeId: tradeId, stamp: await stamps.next())
+        try await deleteTrade(projectId: projectId, tradeId: tradeId, renumber: false)
+    }
+
+    func deleteTrade(projectId: String, tradeId: String, renumber: Bool) async throws -> Bool {
+        try await store.deleteTrade(projectId: projectId, tradeId: tradeId, renumber: renumber, stamp: await stamps.next())
+    }
+
+    func deletedTrades(projectId: String) async throws -> [(id: String, name: String)] {
+        try await store.deletedTrades(projectId: projectId)
+    }
+
+    func tradeSuggestions(projectId: String) async throws -> [String] {
+        let live = Set(try await store.records(projectId: projectId, table: .trades).filter { !$0.deleted }.compactMap { record in
+            if case let .string(name)? = record.fields["name"] { name.lowercased() } else { nil }
+        })
+        var standard: [String] = []
+        if case let .object(root)? = try? WireJSON(data: fixture), case let .array(trades)? = root["trades"] {
+            standard = trades.compactMap { trade -> (Int64, String)? in
+                guard case let .object(f) = trade, case let .string(name)? = f["name"] else { return nil }
+                return (Self.int(f["phase"]), name)
+            }.sorted { $0.0 < $1.0 }.map(\.1)
+        }
+        var seen: Set<String> = []
+        return (try await store.deletedTrades(projectId: projectId).map(\.name) + standard + TradeNewCopy.extra).filter { name in
+            !live.contains(name.lowercased()) && seen.insert(name.lowercased()).inserted
+        }
+    }
+
+    func addTrade(projectId: String, name: String, after: String?, start: String?, end: String?) async throws -> LocalStore.AddTradeResult {
+        let id = "t_" + UUID().uuidString.lowercased().replacingOccurrences(of: "-", with: "")
+        return try await store.addTrade(
+            projectId: projectId, newId: id, name: name, after: after, start: start, end: end, stamp: await stamps.next())
     }
 
     func addFirm(projectId: String, name: String, email: String, phone: String, contact: String, tradeId: String) async throws {
