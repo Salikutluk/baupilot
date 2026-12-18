@@ -75,6 +75,8 @@ final class RootActions: AppActions {
     /// The bytes of documents imported in this run that `readDocument` has not read yet.
     @ObservationIgnored private var unread: [String: Data] = [:]
     @ObservationIgnored private var tracker: DefectDraftTracker
+    /// docs/eigene-pruefpunkte.md: the photos of the open own point (screen 59) until it is saved.
+    @ObservationIgnored private var ownTracker = DefectDraftTracker.ownPoint()
     @ObservationIgnored private var defectSaved = false
 
     /// - Parameters:
@@ -240,16 +242,57 @@ final class RootActions: AppActions {
 
     @discardableResult
     func captureDraftPhoto() async -> Bool {
-        guard let draftId = tracker.draftId, begin("draftPhoto") else { return false }
+        await takeDraftPhoto(ownPoint: false) != nil
+    }
+
+    /// A photo of the open defect form or (docs/eigene-pruefpunkte.md) the open own point; returns its file.
+    func takeDraftPhoto(ownPoint: Bool) async -> URL? {
+        guard let draftId = ownPoint ? ownTracker.draftId : tracker.draftId, begin("draftPhoto") else { return nil }
         defer { finish("draftPhoto") }
-        guard let jpeg = await takePhoto() else { return false }
+        guard let jpeg = await takePhoto() else { return nil }
         do {
             let projectId = try await project().id
-            _ = try await capture.addDraftPhoto(projectId: projectId, draftId: draftId, jpeg: jpeg)
+            let photoId = try await capture.addDraftPhoto(projectId: projectId, draftId: draftId, jpeg: jpeg)
             haptics.success()
-            return true
+            return try files.url(projectId: projectId, kind: .photos, id: photoId)
         } catch {
             fail("captureDraftPhoto", error)
+            return nil
+        }
+    }
+
+    /// docs/eigene-pruefpunkte.md: „In Ordnung“ / „Mangel“ on screen 59 save the point with the photos taken there.
+    func saveOwnPoint(tradeId: String, pointId: String, title: String, text: String, status: StepStatus) async -> Bool {
+        let title = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !title.isEmpty else {
+            alert = .ownPointTitleMissing
+            return false
+        }
+        guard begin("ownPoint") else { return false }
+        defer { finish("ownPoint") }
+        do {
+            let projectId = try await project().id
+            try await capture.saveOwnPoint(
+                projectId: projectId, tradeId: tradeId, pointId: pointId, draftId: ownTracker.draftId, title: title,
+                text: text.trimmingCharacters(in: .whitespacesAndNewlines), status: status)
+            await sync.requestSync()
+            return true
+        } catch {
+            fail("saveOwnPoint", error)
+            return false
+        }
+    }
+
+    func deleteOwnPoint(tradeId: String, pointId: String) async -> Bool {
+        guard begin("ownPoint") else { return false }
+        defer { finish("ownPoint") }
+        do {
+            let projectId = try await project().id
+            try await capture.deleteOwnPoint(projectId: projectId, tradeId: tradeId, pointId: pointId)
+            await sync.requestSync()
+            return true
+        } catch {
+            fail("deleteOwnPoint", error)
             return false
         }
     }
@@ -275,6 +318,15 @@ final class RootActions: AppActions {
             }
         case .started, .none:
             break
+        }
+        // An own point left without „In Ordnung“ / „Mangel“ drops the photos taken there (a saved one owns them already).
+        if case let .discarded(draftId) = ownTracker.update(paths: navigation.paths, saved: false) {
+            let capture = capture
+            draftDiscard = Task {
+                do { try await capture.discardDraft(draftId: draftId) } catch {
+                    Self.log.warning("discardDraft failed: \(String(describing: error), privacy: .public)")
+                }
+            }
         }
     }
 
@@ -313,7 +365,7 @@ final class RootActions: AppActions {
             let project = try await project()
             let exported = try ProtocolExporter.export(
                 signOff: model, project: project, tradeName: data.tradeNames[inspectionId] ?? inspectionId,
-                strokes: strokes, clock: clock, files: files)
+                strokes: strokes, clock: clock, files: files, ownPoints: data.ownPoints[inspectionId] ?? [])
             _ = try await capture.saveSignOff(
                 projectId: project.id, inspectionId: inspectionId, strokes: strokes, protocol: exported)
             await sync.requestSync()

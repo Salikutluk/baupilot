@@ -86,9 +86,10 @@ struct DefectFormScreen: View {
                 .interText(13, .semibold)
                 .foregroundStyle(Tokens.muted.color)
             HStack(spacing: 8) {
-                ForEach(model.photoLabels, id: \.self) { label in
+                ForEach(Array(model.photoLabels.enumerated()), id: \.element) { index, label in
+                    let file = model.photoFiles.indices.contains(index) ? model.photoFiles[index] : nil
                     PhotoTile(
-                        kind: .icon(.image), height: .h76, chip: Tokens.chip.abnMangel,
+                        kind: file.map { .file($0) } ?? .icon(.image), height: .h76, chip: Tokens.chip.abnMangel,
                         accessibilityLabel: label)
                 }
                 PhotoTile(
@@ -104,7 +105,7 @@ struct DefectFormScreen: View {
     private var formValues: DefectFormValues {
         DefectFormValues(
             severity: severity, deadlineIndex: deadline, deadlineText: deadlineText, notify: notify,
-            description: description, title: model.ownProject ? ownTitle : nil,
+            description: description, title: model.fixedTitle ?? (model.ownProject ? ownTitle : nil),
             responsible: model.ownProject ? model.responsible : nil)
     }
 

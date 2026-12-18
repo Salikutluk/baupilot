@@ -2,6 +2,8 @@ import SwiftUI
 
 enum SignOffAction {
     case finish(NavigationTarget, strokes: SignatureStrokes)
+    /// docs/eigene-pruefpunkte.md: an own point, or a new one.
+    case ownPoint(AppRoute)
 }
 
 /// Abnahme & Unterschrift (IosAbnSignatur.dc.html:18-74). The owner's strokes live in the screen (D10) and write
@@ -37,6 +39,9 @@ struct SignOffScreen: View {
                 .foregroundStyle(Tokens.muted.color)
                 .padding(.top, -4)
                 .padding(.horizontal, 4)
+            OwnPointsSection(
+                rows: model.ownPoints, onOpen: { onAction(.ownPoint($0)) },
+                onAdd: { onAction(.ownPoint(.ownPoint(tradeId: model.inspectionId, pointId: OwnPoint.newId()))) })
             HStack(alignment: .top, spacing: 10) {
                 if model.craftsmanSample {
                     SignatureCard(

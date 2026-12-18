@@ -36,6 +36,7 @@ struct RouteTitles: Sendable, Equatable {
         case let .inspectionCheck(_, check): return checkTitles[route] ?? check
         case let .inspectionRoom(_, roomId): return checkTitles[route] ?? roomId
         case let .inspectionCheckItem(_, check, _): return checkTitles[route] ?? check
+        case .ownPoint: return OwnPointCopy.title
         case let .pdf(.document, id): return documentTitles[id] ?? id
         case let .pdf(.signedProtocol, id): return tradeNames[id] ?? id
         case let .m10(screen): return M10Screen.titles[screen] ?? screen.name

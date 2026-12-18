@@ -77,6 +77,23 @@ enum FixtureSeeder {
         }
         try rows(overview["rows"], .inspections, idKey: "tradeId", path: "inspections.overview.rows")
         try rows(root["defects"], .defects, idKey: "id", path: "defects")
+        // docs/eigene-pruefpunkte.md: the demo's own points, each a step with its photos (no files on the device).
+        var photoIndex = 0
+        for (index, point) in OwnPoint.fixtureEntries(fixture).enumerated() {
+            let stepKey = OwnPoint.stepKey(tradeId: point.tradeId, pointId: point.id)
+            let stepId = StepKeys.recordId(projectId: projectId, stepKey: stepKey)
+            add(.steps, stepId, index, [
+                "stepKey": .string(stepKey), "tradeId": .string(point.tradeId), "status": .string(point.status.rawValue),
+                "values": .object(["title": .string(point.title), "text": .string(point.text)]),
+            ])
+            for n in 0..<point.photos {
+                let photoId = "\(point.id)_\(n + 1)"
+                add(.photos, photoId, photoIndex, [
+                    "ownerTable": .string(SyncSchema.Table.steps.rawValue), "ownerId": .string(stepId), "fileId": .string(photoId),
+                ])
+                photoIndex += 1
+            }
+        }
 
         guard case let .array(groups)? = root["notifications"] else { throw RepositoryError.decoding("notifications") }
         var position = 0

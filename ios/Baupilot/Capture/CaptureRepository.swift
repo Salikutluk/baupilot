@@ -93,6 +93,15 @@ protocol CaptureRepository: Sendable {
     /// Kind, trade and amount of a document. An offer with a trade also gets its `offers` row (`withOffer`: the caller
     /// may write that table), which the trade screen and the comparison read.
     func saveDocumentDetails(projectId: String, documentId: String, details: DocumentDetails, withOffer: Bool) async throws
+
+    /// docs/eigene-pruefpunkte.md: writes the own point (its `steps` record) and makes the photos of draft `draftId` its
+    /// step photos (queued for upload), in one transaction.
+    func saveOwnPoint(
+        projectId: String, tradeId: String, pointId: String, draftId: String?, title: String, text: String, status: StepStatus
+    ) async throws
+
+    /// The own point and its photos become tombstones (queued).
+    func deleteOwnPoint(projectId: String, tradeId: String, pointId: String) async throws
 }
 
 /// M9 actions are optional for test doubles: a repository that does not implement them refuses.
@@ -109,4 +118,10 @@ extension CaptureRepository {
     func saveDocumentDetails(projectId: String, documentId: String, details: DocumentDetails, withOffer: Bool) async throws {
         throw CaptureError.io("unsupported")
     }
+    func saveOwnPoint(
+        projectId: String, tradeId: String, pointId: String, draftId: String?, title: String, text: String, status: StepStatus
+    ) async throws {
+        throw CaptureError.io("unsupported")
+    }
+    func deleteOwnPoint(projectId: String, tradeId: String, pointId: String) async throws { throw CaptureError.io("unsupported") }
 }
