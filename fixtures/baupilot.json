@@ -3288,6 +3288,63 @@
         "tradeId": "roofing",
         "cents": 2095000
       }
+    ],
+    "payments": [
+      {
+        "id": "pay-windows-1",
+        "tradeId": "windows",
+        "title": "Anzahlung",
+        "percentBp": 3000,
+        "paidAt": "2026-10-02"
+      },
+      {
+        "id": "pay-windows-2",
+        "tradeId": "windows",
+        "title": "Material geliefert",
+        "percentBp": 4000,
+        "paidAt": "2026-11-28"
+      },
+      {
+        "id": "pay-windows-3",
+        "tradeId": "windows",
+        "title": "Nach Abnahme",
+        "percentBp": 3000
+      },
+      {
+        "id": "pay-shell-1",
+        "tradeId": "shell",
+        "title": "Bodenplatte",
+        "percentBp": 2000,
+        "paidAt": "2026-05-15"
+      },
+      {
+        "id": "pay-shell-2",
+        "tradeId": "shell",
+        "title": "Keller",
+        "percentBp": 2000,
+        "paidAt": "2026-06-19"
+      },
+      {
+        "id": "pay-shell-3",
+        "tradeId": "shell",
+        "title": "Erdgeschoss",
+        "percentBp": 2500,
+        "paidAt": "2026-08-07"
+      },
+      {
+        "id": "pay-shell-4",
+        "tradeId": "shell",
+        "title": "Obergeschoss",
+        "percentBp": 2500,
+        "paidAt": "2026-09-25"
+      },
+      {
+        "id": "pay-shell-5",
+        "tradeId": "shell",
+        "title": "Schlusszahlung",
+        "percentBp": 1000,
+        "paidAt": "2026-10-30"
+      }
     ]
   }
 }
