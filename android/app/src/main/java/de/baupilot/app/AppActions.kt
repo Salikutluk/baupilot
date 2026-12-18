@@ -19,8 +19,14 @@ interface AppActions {
     /** [onStored] gets the id of the stored document. */
     fun importDocument(tradeId: String?, kind: String?, onStored: (String) -> Unit = {})
 
-    /** Firm and price read from a document imported in this run (docs/angebot-auslesen.md); null when none was found. */
-    fun documentSuggestion(documentId: String): de.baupilot.data.DocumentSuggestion? = null
+    /** True for a document imported in this run, whose firm and price [readDocument] reads (docs/angebot-auslesen.md). */
+    fun canReadDocument(documentId: String): Boolean = false
+
+    /**
+     * Reads firm and price from a document imported in this run; takes a few seconds for a scan, so „Zuordnen“ shows
+     * that it is reading meanwhile. Null when nothing was found.
+     */
+    suspend fun readDocument(documentId: String): de.baupilot.data.DocumentSuggestion? = null
 
     /** „Zuordnen → Sichern“: kind, trade, firm and price of a document. */
     fun saveDocumentDetails(documentId: String, details: de.baupilot.data.DocumentDetails) = Unit

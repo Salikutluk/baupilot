@@ -72,6 +72,8 @@ final class RootActions: AppActions {
     @ObservationIgnored private var inFlight: Set<String> = []
     /// Firm and price read from documents imported in this run, by document id.
     @ObservationIgnored private var suggestions: [String: DocumentSuggestion] = [:]
+    /// The bytes of documents imported in this run that `readDocument` has not read yet.
+    @ObservationIgnored private var unread: [String: Data] = [:]
     @ObservationIgnored private var tracker: DefectDraftTracker
     @ObservationIgnored private var defectSaved = false
 
@@ -337,9 +339,8 @@ final class RootActions: AppActions {
             let id = try await capture.importDocument(
                 projectId: projectId, tradeId: tradeId, kind: kind, fileName: picked.name, data: picked.data)
             await sync.requestSync()
-            // docs/angebot-auslesen.md: firm and price for „Zuordnen“, read on the device.
-            let suggestion = OfferTextReader.suggestion(from: await DocumentTextExtractor.text(of: picked.data))
-            if !suggestion.isEmpty { suggestions[id] = suggestion }
+            // docs/angebot-auslesen.md: read by `readDocument` while „Zuordnen“ is open.
+            unread[id] = picked.data
             return id
         } catch let error as CaptureError {
             alert = Self.alert(for: error)
@@ -350,7 +351,14 @@ final class RootActions: AppActions {
         return nil
     }
 
-    func documentSuggestion(_ id: String) -> DocumentSuggestion? { suggestions[id] }
+    func readDocument(_ id: String) async -> DocumentSuggestion? {
+        if let known = suggestions[id] { return known }
+        guard let data = unread.removeValue(forKey: id) else { return nil }
+        let suggestion = OfferTextReader.suggestion(from: await DocumentTextExtractor.text(of: data))
+        guard !suggestion.isEmpty else { return nil }
+        suggestions[id] = suggestion
+        return suggestion
+    }
 
     /// Only bauherr and architekt write offers (`lead` table); another known role still files the document.
     func saveDocumentDetails(_ id: String, _ details: DocumentDetails) async {
