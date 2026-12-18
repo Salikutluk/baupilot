@@ -158,4 +158,19 @@ class OfferTextReaderTest {
         val text = "Beschlag Muster Gmbt\nQualitätsprodukte der Beschlag Muster GmbH und unsere Kompetenz in Sachen Bauelemente\nBeschlag Muster GmbH Marie-Curie-Straße 14- D-64653 Musterstadt"
         assertEquals("Beschlag Muster GmbH", OfferTextReader.suggestion(text).firm)
     }
+
+    /** A configurator offer (AA-5): „€29 265,14“, and a „Gesamtsumme“ of discounts above the „Brutto“ line. */
+    @Test
+    fun explicitBruttoWinsAndSpacedThousands() {
+        val result = OfferTextReader.suggestion("Fenster Muster GmbH\nKleine Ziegelstr. 8, D-72793 Musterstadt\n5 Stck. €1 339,00\nPositionssumme: €28 510,00\ndie Gesamtsumme der zusätzlichen €14 969,19\nAngebotsnettowert: €47 293,38\nAngebotspreis Netto €24 592,56\nMwSt.: 19,0% €4 672,59\nAngebotspreis Brutto: €29 265,14")
+        assertEquals("Fenster Muster GmbH", result.firm)
+        assertEquals(BigDecimal("29265.14"), result.amount)
+        assertEquals(listOf(49800L), OfferTextReader.amounts("4 498,00"))
+    }
+
+    /** Text recognition put the logo word beside the firm on one row. */
+    @Test
+    fun logoCellBesideTheFirm() {
+        assertEquals("MUSTA Fenster Support GmbH", OfferTextReader.suggestion("MUSTA  MUSTA Fenster Support GmbH\nKleine Str. 8, D-12345 Musterstadt").firm)
+    }
 }
