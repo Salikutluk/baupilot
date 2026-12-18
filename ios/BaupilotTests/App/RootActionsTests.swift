@@ -1,3 +1,4 @@
+import UIKit
 import XCTest
 @testable import Baupilot
 
@@ -534,6 +535,26 @@ final class RootActionsTests: XCTestCase {
 
         await h.actions.importDocument(tradeId: nil, kind: "plan")
         XCTAssertEqual(h.capture.log.last, "importDocument \(projectId) - plan Angebot.pdf 6")
+    }
+
+    /// docs/angebot-auslesen.md AA-6: the import only stores; „Zuordnen“ reads firm and price afterwards.
+    func testReadDocumentReadsTheImportedPdfOnce() async throws {
+        let pdf = UIGraphicsPDFRenderer(bounds: CGRect(x: 0, y: 0, width: 595, height: 842)).pdfData { context in
+            context.beginPage()
+            let font = [NSAttributedString.Key.font: UIFont.systemFont(ofSize: 11)]
+            ("Muster Fenster GmbH · Musterweg 4 · 12345 Musterstadt" as NSString).draw(at: CGPoint(x: 50, y: 50), withAttributes: font)
+            ("Gesamtbetrag brutto 9.793,70 €" as NSString).draw(at: CGPoint(x: 50, y: 300), withAttributes: font)
+        }
+        let h = try await harness(document: PickedDocument(name: "Angebot.pdf", data: pdf))
+        let imported = await h.actions.importDocument(tradeId: "windows", kind: "offer")
+        let id = try XCTUnwrap(imported)
+        let read = await h.actions.readDocument(id)
+        XCTAssertEqual(read?.firm, "Muster Fenster GmbH")
+        XCTAssertEqual(read?.amount, Decimal(string: "9793.70"))
+        let again = await h.actions.readDocument(id)
+        XCTAssertEqual(again, read)
+        let unknown = await h.actions.readDocument("dc_unknown")
+        XCTAssertNil(unknown)
     }
 
     func testCancelledPickerDoesNothing() async throws {

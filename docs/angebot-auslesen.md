@@ -47,3 +47,8 @@ werden, statt sie im Formular „Zuordnen“ abzufragen.
   direkt nach „€“) und eine „Gesamtsumme der zusätzlichen …“ (Rabatte) über der Zeile „Angebotspreis Brutto“. Ergebnis
   war 969,19 €. Jetzt gewinnen ausdrückliche Brutto-Labels („Brutto“, „Rechnungsbetrag“, „zu zahlen“, „Endbetrag“,
   „inkl. MwSt“) vor „Gesamtsumme“/„Gesamtbetrag“.
+- AA-6 (18.12.2026, Wunsch des Nutzers: beim Auslesen soll man sehen, dass etwas passiert): „Zuordnen“ öffnet sofort
+  nach dem Speichern des PDFs und zeigt während des Lesens einen Ladekreis (Primärfarbe) mit „PDF wird gelesen …“ und
+  „Firma und Preis werden aus dem Dokument übernommen. Das dauert nur einen Moment.“ Danach erscheint das Formular mit
+  den gefundenen Werten. „Abbrechen“ geht jederzeit (das PDF bleibt gespeichert), „Sichern“ wirkt erst nach dem Lesen.
+  Kein Prototyp-Screen betroffen; der Zustand ist aus Design-System-Teilen gebaut (kleine Entscheidung, später änderbar).

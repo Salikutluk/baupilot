@@ -119,6 +119,7 @@ struct AppShell: View {
         .sheet(item: $filing) { draft in
             DocumentDetailsSheet(
                 draft: draft, trades: data.tradeOrder.map { (id: $0, name: data.tradeNames[$0] ?? $0) },
+                read: { [actions] in await actions.readDocument(draft.id) },
                 onCancel: { filing = nil },
                 onSave: { saved in
                     filing = nil
@@ -899,10 +900,7 @@ struct AppShell: View {
         let filing = $filing
         Task {
             guard let id = await actions.importDocument(tradeId: tradeId, kind: kind) else { return }
-            let details = DocumentDetails(kind: kind, tradeId: tradeId)
-            let suggestion = actions.documentSuggestion(id)
-            filing.wrappedValue = DocumentDraft(
-                id: id, details: suggestion?.filling(details) ?? details, readFromDocument: suggestion != nil)
+            filing.wrappedValue = DocumentDraft(id: id, details: DocumentDetails(kind: kind, tradeId: tradeId), reading: true)
         }
     }
 

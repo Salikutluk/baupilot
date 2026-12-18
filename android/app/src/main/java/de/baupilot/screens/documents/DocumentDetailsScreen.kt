@@ -29,6 +29,16 @@ import de.baupilot.screens.projects.Body
 import de.baupilot.screens.projects.Chips
 import de.baupilot.screens.projects.Field
 import de.baupilot.screens.projects.Frame
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
+import de.baupilot.data.DocumentSuggestion
 
 /** The document kinds with their singular names. */
 val DOCUMENT_KIND_NAMES = listOf(
@@ -41,12 +51,17 @@ val DOCUMENT_KIND_NAMES = listOf(
 /** Under the fields when firm and/or price were read from the PDF. */
 const val READ_NOTE = "Aus dem PDF übernommen. Bitte kurz prüfen."
 
+/** docs/angebot-auslesen.md AA-6: while the PDF is read. */
+const val READING_TITLE = "PDF wird gelesen …"
+const val READING_TEXT = "Firma und Preis werden aus dem Dokument übernommen. Das dauert nur einen Moment."
+
 /** „Zuordnen“: kind, trade and, for an offer, firm and price. Not in the prototype; built from the M10 form parts. */
 @Composable
 fun DocumentDetailsScreen(
     details: DocumentDetails,
     trades: List<Pair<String, String>>,
-    readFromDocument: Boolean = false,
+    /** Reads firm and price right after an import; null (snapshots, opened later) never reads. */
+    read: (suspend () -> DocumentSuggestion?)? = null,
     onClose: () -> Unit,
     onSave: (DocumentDetails) -> Unit,
 ) {
@@ -56,6 +71,18 @@ fun DocumentDetailsScreen(
     var amount by rememberSaveable { mutableStateOf(details.amount) }
     var priceError by rememberSaveable { mutableStateOf(false) }
     var choosing by rememberSaveable { mutableStateOf(false) }
+    var reading by rememberSaveable { mutableStateOf(read != null) }
+    var readFromDocument by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        if (!reading) return@LaunchedEffect
+        read?.invoke()?.let { suggestion ->
+            val filled = suggestion.filling(DocumentDetails(kind, tradeId, firm, amount))
+            firm = filled.firm
+            amount = filled.amount
+            readFromDocument = true
+        }
+        reading = false
+    }
     val isOffer = kind == DocumentKind.Offer.key
     val hasAmount = kind != DocumentKind.Plan.key
     Frame("screen.document.details") {
@@ -63,11 +90,17 @@ fun DocumentDetailsScreen(
             title = "Zuordnen", padding = BarPadding.Modal, navigation = Nav.Close(onClick = onClose),
             actions = listOf(
                 Action.Text("Sichern", testTag = "document.details.save", onClick = {
-                    priceError = hasAmount && amount.isNotBlank() && Money.parse(amount) == null
-                    if (!priceError) onSave(DocumentDetails(kind, tradeId, if (isOffer) firm else "", if (hasAmount) amount else ""))
+                    if (!reading) {
+                        priceError = hasAmount && amount.isNotBlank() && Money.parse(amount) == null
+                        if (!priceError) onSave(DocumentDetails(kind, tradeId, if (isOffer) firm else "", if (hasAmount) amount else ""))
+                    }
                 }),
             ),
         )
+        if (reading) {
+            Reading(Modifier.weight(1f))
+            return@Frame
+        }
         Body(Modifier.weight(1f)) {
             Chips("Typ", DOCUMENT_KIND_NAMES.map { it.second }, DOCUMENT_KIND_NAMES.indexOfFirst { it.first.key == kind }) {
                 kind = DOCUMENT_KIND_NAMES[it].first.key
@@ -118,5 +151,22 @@ fun DocumentDetailsScreen(
                 modifier = Modifier.fillMaxWidth().testTag("document.details.note"),
             )
         }
+    }
+}
+
+/** docs/angebot-auslesen.md AA-6: what the user sees while the PDF is read (a scan can take a few seconds). */
+@Composable
+private fun Reading(modifier: Modifier) {
+    Column(
+        modifier.fillMaxWidth().padding(start = 32.dp, end = 32.dp, top = 96.dp).testTag("document.details.reading")
+            .semantics(mergeDescendants = true) {},
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        CircularProgressIndicator(color = Tokens.primary.color(), modifier = Modifier.size(40.dp))
+        BaupilotText(text = READING_TITLE, size = 17.sp, weight = 600, color = Tokens.text)
+        BaupilotText(
+            text = READING_TEXT, size = 14.sp, lineHeight = 20.sp, color = Tokens.muted, textAlign = TextAlign.Center,
+        )
     }
 }

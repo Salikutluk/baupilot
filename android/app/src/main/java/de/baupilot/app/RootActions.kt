@@ -1316,7 +1316,24 @@ class RootActions(
     /** Firm and price read from documents imported in this run, by document id. */
     private val suggestions = mutableMapOf<String, DocumentSuggestion>()
 
-    override fun documentSuggestion(documentId: String): DocumentSuggestion? = suggestions[documentId]
+    /** Sources of documents imported in this run that [readDocument] has not read yet. */
+    private val unread = mutableMapOf<String, ImportSource>()
+
+    override fun canReadDocument(documentId: String): Boolean = documentId in unread || documentId in suggestions
+
+    override suspend fun readDocument(documentId: String): DocumentSuggestion? {
+        suggestions[documentId]?.let { return it }
+        val source = unread.remove(documentId) ?: return null
+        val suggestion = try {
+            withContext(services.io) { OfferTextReader.suggestion(environment.documentText(source)) }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w(TAG, "Reading the document failed", e)
+            null
+        }
+        return suggestion?.takeUnless { it.isEmpty }?.also { suggestions[documentId] = it }
+    }
 
     override fun importDocument(tradeId: String?, kind: String?, onStored: (String) -> Unit) {
         if (session.pending != null || session.resolving) return
@@ -1340,16 +1357,8 @@ class RootActions(
         val work = writeAsync { services.repository.importDocument(source, ImportRequest(pending.tradeId, pending.kind)) }
         startOnMain {
             val id = (work.await() as? CaptureResult.Ok)?.id ?: return@startOnMain
-            // docs/angebot-auslesen.md: firm and price for „Zuordnen“, read on the device before the form opens.
-            val suggestion = try {
-                withContext(services.io) { OfferTextReader.suggestion(environment.documentText(source)) }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                Log.w(TAG, "Reading the document failed", e)
-                null
-            }
-            if (suggestion != null && !suggestion.isEmpty) suggestions[id] = suggestion
+            // docs/angebot-auslesen.md: „Zuordnen“ opens at once and reads firm and price through [readDocument].
+            unread[id] = source
             done(id)
         }
     }
