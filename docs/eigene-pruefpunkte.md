@@ -43,9 +43,9 @@ Entwurf zur Freigabe: https://claude.ai/artifact/NNaCRTPx4qUrGSavwAAU5X
 | Abnahme & Unterschrift (14) | 1,11 % | 1,06 % | [AbnSignatur_android.png](eigene-pruefpunkte/AbnSignatur_android.png) |
 | Eigener Prüfpunkt (59) | 1,39 % | 1,38 % | [EigenerPruefpunkt_android.png](eigene-pruefpunkte/EigenerPruefpunkt_android.png) |
 | Foto hinzufügen (60) | 0,99 % | 0,98 % | [FotoQuelle_android.png](eigene-pruefpunkte/FotoQuelle_android.png) |
-| Endpreis (55, neues Golden) | 0,95 % | 0,91 % | [Endpreis_android.png](eigene-pruefpunkte/Endpreis_android.png) |
+| Endpreis (55, neues Golden) | 1,01 % | 0,96 % | [Endpreis_android.png](eigene-pruefpunkte/Endpreis_android.png) |
 
-Bilder: App hell, Vorlage hell, App dunkel, Vorlage dunkel (halbe Größe). Endpreis bekommt ein neues Golden, weil unter dem Blatt jetzt Screen 14 mit 13 / 12 / 1 und dem eigenen Punkt liegt; verglichen mit der neu gerenderten Vorlage (7994957).
+Bilder: App hell, Vorlage hell, App dunkel, Vorlage dunkel (halbe Größe). Endpreis bekommt ein neues Golden (nach dem Merge von main mit Abschlägen erneut aufgenommen, GalleryIcons mit den Icons beider Zweige), weil unter dem Blatt jetzt Screen 14 mit 13 / 12 / 1 und dem eigenen Punkt liegt; verglichen mit der neu gerenderten Vorlage (7994957).
 
 | # | Abweichung / Ausgleich |
 |---|---|
@@ -69,7 +69,7 @@ Bilder: App hell, Vorlage hell, App dunkel, Vorlage dunkel (halbe Größe). Endp
 | EP-I11 | PDF: Abschnitt „Eigene Prüfpunkte“ nach den Mängeln: „Bezeichnung · Ergebnis“ fett, Beschreibung, bis zu 4 Fotos nebeneinander (114 pt breit, Seitenverhältnis bleibt, JPEG ≤ 360 px als `DCTDecode`). Im JSON steht `ownPoints` (`title`, `result`, `text`, `photos` = SHA-256 der Fotodateien) nur, wenn es Punkte gibt; der Hash älterer Protokolle bleibt gleich. Fotos ohne Datei (Demo) fehlen im PDF. |
 | EP-I12 | Neue Farb-Tokens (scripts/tokens-supplement.json, nur iOS): `actionSheet`, `actionSheetSep` (Screen 60) und die Platzhalter-Verläufe `ownPhoto1*`, `ownPhoto2*`, `ownPhotoSlat` (Screen 59). |
 | EP-I13 | Gemessene Korrekturen für die Goldens: über dem Feld „Was wurde geprüft?“ und unter „Eigene Prüfpunkte“ 5 statt 6 pt Abstand (die 13-pt-Zeile ist in SwiftUI dort 1 pt höher), Textabstand im Feld 15 pt (14 Innenabstand + 1 pt Rand). Die gemeinsamen Bausteine bleiben für die übrigen Screens unverändert (neue Parameter mit altem Standard). |
-| EP-I14 | Der M10-Screen Endpreis liegt über „Abnahme abschließen“ (Prototyp bindet AbnSignatur per dc-import ein). Seine Vorlagen waren veraltet und wurden auf `claude/eigene-pruefpunkte` (7994957) neu gerendert; danach Golden `Endpreis` hell/dunkel mit Demo-Prüfpunkt neu aufgenommen: 1,39 %/1,40 % (vorher 1,42 %/1,39 % gegen die alte Vorlage). |
+| EP-I14 | Der M10-Screen Endpreis liegt über „Abnahme abschließen“ (Prototyp bindet AbnSignatur per dc-import ein). Seine Vorlagen waren veraltet und wurden auf `claude/eigene-pruefpunkte` (7994957) neu gerendert; danach Golden `Endpreis` hell/dunkel mit Demo-Prüfpunkt neu aufgenommen: 1,39 %/1,40 % (vorher 1,42 %/1,39 % gegen die alte Vorlage). Nach dem Merge von main (Abschläge, Screens 61/62) zeigt die Endpreis-Vorlage auch die Abschläge; das iOS-Golden dazu, die Galerie-Icons (ic_check_w24), `payments` im Sync-Schema und die Zeilen 61/62 kommen mit dem iOS-PR der Abschläge (#90), bis dahin schlagen diese iOS-Tests wie auf main fehl. |
 | EP-I15 | Galerie: die Icon-Seite zeigt sieben statt sechs Icons pro Zeile, damit 86 Icons (fünf neue aus dem gemeinsamen Commit) in 844 pt passen; `GalleryIcons` hell/dunkel neu aufgenommen. `GalleryStatusInput`/`GalleryTiles` driften wie in M4 bekannt und wurden nicht neu aufgenommen. Das Fixture legt den Demo-Prüfpunkt samt zwei Foto-Zeilen (ohne Datei) an; zwei `CaptureRepositoryTests` rechnen damit. |
 
 ### Golden-Abweichungen iOS (iPhone 15, Grenze 1,5 %)
