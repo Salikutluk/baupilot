@@ -8,6 +8,15 @@ struct DocumentDraft: Identifiable, Equatable {
     var readFromDocument = false
     /// Right after an import: the PDF is still being read; the sheet shows that and fills the fields when done.
     var reading = false
+
+    /// The end of reading: the found firm and price fill the empty fields, and the form replaces the reading state.
+    mutating func finishReading(with suggestion: DocumentSuggestion?) {
+        if let suggestion, !suggestion.isEmpty {
+            details = suggestion.filling(details)
+            readFromDocument = true
+        }
+        reading = false
+    }
 }
 
 /// „Zuordnen“: kind, trade and, for an offer, firm and price. Not in the prototype; built from the form parts
@@ -65,11 +74,7 @@ struct DocumentDetailsSheet: View {
         .accessibilityIdentifier("screen.document.details")
         .task {
             guard draft.reading else { return }
-            if let suggestion = await read?() {
-                draft.details = suggestion.filling(draft.details)
-                draft.readFromDocument = true
-            }
-            draft.reading = false
+            draft.finishReading(with: await read?())
         }
     }
 
@@ -78,7 +83,7 @@ struct DocumentDetailsSheet: View {
         VStack(spacing: 12) {
             ProgressView()
                 .controlSize(.large)
-                .tint(Tokens.primary.color)
+                .tint(Tokens.accent.color)
             Text(Self.readingTitle)
                 .interText(17, .semibold)
                 .foregroundStyle(Tokens.text.color)
