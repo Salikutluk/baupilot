@@ -19,6 +19,33 @@ struct BudgetRecord: Codable, Equatable, Sendable {
     var totalCents: Int64 { ownCents + loanCents + otherCents }
 }
 
+/// docs/abschlagszahlungen.md: one installment of a trade (`payments` table). Either a share of the awarded offer
+/// (`percentBp`, 4000 = 40 %) or a fixed `amountCents`; `paidAt` ISO `yyyy-MM-dd` once paid.
+struct PaymentRecord: Codable, Equatable, Sendable {
+    var id: String
+    var tradeId: String
+    var title: String
+    var percentBp: Int64?
+    var amountCents: Int64?
+    var paidAt: String?
+
+    var paid: Bool { paidAt != nil }
+
+    /// The amount in cents: the share of `awardCents` (rounded to the cent) or the fixed amount; 0 without either.
+    func cents(_ awardCents: Int64?) -> Int64 {
+        if let amountCents { return amountCents }
+        guard let percentBp, let awardCents else { return 0 }
+        return CostModel.divide(awardCents * percentBp, 10_000)
+    }
+
+    /// The share in basis points: `percentBp`, or the fixed amount converted against `awardCents`.
+    func shareBp(_ awardCents: Int64?) -> Int64 {
+        if let percentBp { return percentBp }
+        guard let amountCents, let awardCents, awardCents > 0 else { return 0 }
+        return CostModel.divide(amountCents * 10_000, awardCents)
+    }
+}
+
 /// The demo project's sync-only cost fields (KO-A1: never part of the record types): the awarded offers
 /// (`offers.state`) and the final prices (`trades.finalPriceCents`). The seeder writes them onto the fixture rows.
 struct FixtureCosts: Decodable, Sendable {
@@ -36,6 +63,8 @@ struct FixtureCosts: Decodable, Sendable {
     let awardedOfferIds: [String]
     let finalPrices: [FinalPrice]
     let selfPerformed: [SelfPerformed]?
+    /// docs/abschlagszahlungen.md: the demo's installments (`payments` table).
+    let payments: [PaymentRecord]?
 }
 
 /// What the cost overview is computed from. `budget` `nil`: none entered yet.
@@ -48,6 +77,8 @@ struct CostInputs: Sendable {
     var budget: BudgetRecord?
     /// docs/eigenleistung.md: the Eigenleistung trades and their material estimate in cents (`nil`: none).
     var selfTrades: [String: Int64?] = [:]
+    /// docs/abschlagszahlungen.md: the installments of all trades.
+    var payments: [PaymentRecord] = []
 }
 
 /// How a trade counts in the overview (docs/kosten-endpreis.md, Rechenregeln).
@@ -68,6 +99,20 @@ struct TradeCost: Equatable, Sendable {
     /// Σ of the trade's own expenses (the material of an Eigenleistung).
     var materialCents: Int64 = 0
     var estimateCents: Int64?
+    /// docs/abschlagszahlungen.md: the trade's installments (only awarded, non-self trades), in order.
+    var payments: [PaymentRecord] = []
+
+    /// The awarded offer, the base of the installments' shares.
+    var awardCents: Int64? { offerAwarded ? offerCents : nil }
+
+    /// Σ of the paid installments.
+    var paidInstallmentsCents: Int64 { payments.filter(\.paid).reduce(0) { $0 + $1.cents(awardCents) } }
+
+    /// „N % verplant“: Σ shares in basis points.
+    var plannedBp: Int64 { payments.reduce(0) { $0 + $1.shareBp(awardCents) } }
+
+    /// What still counts as „Beauftragt, noch offen“: an open trade's award minus its paid installments, never below 0.
+    var openRestCents: Int64 { kind == .open ? max(0, (cents ?? 0) - paidInstallmentsCents) : 0 }
 
     /// Eigenleistung: estimate still to buy, never below 0.
     var materialOpenCents: Int64 { kind == .selfPerformed ? max(0, (estimateCents ?? 0) - materialCents) : 0 }
@@ -108,8 +153,10 @@ enum CostModel {
         return CostSummary(
             trades: trades,
             expenses: inputs.expenses.sorted { ($0.date, $1.id) > ($1.date, $0.id) },
-            paidCents: final.reduce(0) { $0 + ($1.cents ?? 0) } + inputs.expenses.reduce(0) { $0 + $1.amountCents },
-            openCents: trades.filter { $0.kind == .open }.reduce(0) { $0 + ($1.cents ?? 0) },
+            // docs/abschlagszahlungen.md: paid installments of open trades count as paid; with a final price only the final price.
+            paidCents: final.reduce(0) { $0 + ($1.cents ?? 0) } + inputs.expenses.reduce(0) { $0 + $1.amountCents }
+                + trades.filter { $0.kind == .open }.reduce(0) { $0 + $1.paidInstallmentsCents },
+            openCents: trades.reduce(0) { $0 + $1.openRestCents },
             cheapestCents: trades.filter { $0.kind == .forecast }.reduce(0) { $0 + ($1.cents ?? 0) },
             budget: inputs.budget,
             extraCents: final.reduce(0) { $0 + ($1.deltaCents ?? 0) },
@@ -141,7 +188,32 @@ enum CostModel {
         }
         return TradeCost(
             tradeId: trade.id, name: trade.name, kind: kind, cents: value, offerCents: reference?.1, offerFirm: reference?.0.firm,
-            offerAwarded: awarded != nil, pricedOffers: priced.count)
+            offerAwarded: awarded != nil, pricedOffers: priced.count,
+            payments: awarded == nil ? [] : inputs.payments.filter { $0.tradeId == trade.id })
+    }
+
+    /// `a / b` rounded half up (b > 0, a ≥ 0).
+    static func divide(_ a: Int64, _ b: Int64) -> Int64 { (a * 2 + b) / (b * 2) }
+
+    /// Basis points as German percent: 4000 → „40 %“, 1250 → „12,5 %“.
+    static func percent(_ bp: Int64) -> String {
+        let format = NumberFormatter()
+        format.locale = Locale(identifier: "de_DE")
+        format.numberStyle = .decimal
+        format.maximumFractionDigits = 2
+        return (format.string(from: NSDecimalNumber(mantissa: UInt64(abs(bp)), exponent: -2, isNegative: bp < 0)) ?? "\(bp)") + " %"
+    }
+
+    /// A share typed by the user („40“, „40 %“, „12,5“) in basis points; `nil` if unreadable or not positive.
+    static func parsePercent(_ text: String) -> Int64? {
+        var t = text.trimmingCharacters(in: .whitespaces)
+        if t.hasSuffix("%") { t.removeLast() }
+        t = t.trimmingCharacters(in: .whitespaces).replacingOccurrences(of: ",", with: ".")
+        guard !t.isEmpty, t.allSatisfy({ $0.isNumber || $0 == "." }), var value = Decimal(string: t, locale: Locale(identifier: "en_US_POSIX")),
+              value > 0 else { return nil }
+        var input = value * 100
+        NSDecimalRound(&value, &input, 0, .plain)
+        return (value as NSDecimalNumber).int64Value
     }
 
     /// An offer price („9.800 €“, „9.800,50 €“, „9800“) in cents; anything else `nil`.

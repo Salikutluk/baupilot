@@ -24,11 +24,11 @@ final class CostsTests: XCTestCase {
         return (store, projects, repository)
     }
 
-    /// IosKosten.dc.html (docs/eigenleistung.md): 176.760 / 58.400 / 48.700 / 3.087 €, forecast 286.948 €, buffer 405.052 €,
+    /// IosKosten.dc.html (docs/abschlagszahlungen.md): 202.520 / 32.640 / 48.700 / 3.087 €, forecast 286.948 €, buffer 405.052 €,
     /// 3.230 € more.
     private func assertDemo(_ summary: CostSummary, file: StaticString = #filePath, line: UInt = #line) {
-        XCTAssertEqual(CostModel.sum(summary.paidCents), "176.760 €", file: file, line: line)
-        XCTAssertEqual(CostModel.sum(summary.openCents), "58.400 €", file: file, line: line)
+        XCTAssertEqual(CostModel.sum(summary.paidCents), "202.520 €", file: file, line: line)
+        XCTAssertEqual(CostModel.sum(summary.openCents), "32.640 €", file: file, line: line)
         XCTAssertEqual(CostModel.sum(summary.cheapestCents), "48.700 €", file: file, line: line)
         XCTAssertEqual(CostModel.sum(summary.selfOpenCents), "3.087 €", file: file, line: line)
         XCTAssertEqual(CostModel.sum(summary.forecastCents), "286.948 €", file: file, line: line)
@@ -45,7 +45,7 @@ final class CostsTests: XCTestCase {
         assertDemo(CostModel.summary(try await repository.costInputs()))
         let data = try await AppData.load(from: MockRepository.bundled())
         // KO-A4: the Übersicht label is computed and equals the fixture's text.
-        XCTAssertEqual(CostCopy.paidLabel(data.costs.paidCents), "176.760 € bezahlt")
+        XCTAssertEqual(CostCopy.paidLabel(data.costs.paidCents), "202.520 € bezahlt")
         XCTAssertFalse(data.realProject)
     }
 
@@ -56,6 +56,14 @@ final class CostsTests: XCTestCase {
         XCTAssertEqual(byId["earthworks"]?.deltaCents.map(CostModel.delta), "+1.180 €")
         XCTAssertEqual(byId["windows"]?.kind, .open)
         XCTAssertEqual(byId["windows"].map(FinalPriceModel.of)?.from, "Vorbefüllt aus dem Auftrag: 36.800 €")
+        // docs/abschlagszahlungen.md: 2 of 3 installments paid (70 %), Rohbau's five with its final price.
+        XCTAssertEqual(byId["windows"]?.paidInstallmentsCents, 2_576_000)
+        XCTAssertEqual(byId["windows"]?.openRestCents, 1_104_000)
+        XCTAssertEqual(byId["windows"].map { wholePercent($0.paidBp) }, "70 %")
+        XCTAssertEqual(byId["windows"].map { wholePercent($0.plannedBp) }, "100 %")
+        XCTAssertEqual(byId["windows"].map(FinalPriceModel.of)?.paidInstallments, 2)
+        XCTAssertEqual(byId["shell"]?.payments.count, 5)
+        XCTAssertEqual(byId["shell"]?.openRestCents, 0)
         XCTAssertEqual(byId["plumbing"]?.kind, .forecast)
         XCTAssertEqual(byId["plumbing"]?.pricedOffers, 2)
         XCTAssertEqual(byId["tiles"]?.kind, .missing)
@@ -178,6 +186,72 @@ final class CostsTests: XCTestCase {
         let tombstone = try await store.records(projectId: pid, table: .expenses)
         XCTAssertEqual(tombstone.map(\.deleted), [true])
         let gone = try await projects.deleteExpense(projectId: pid, expenseId: id)
+        XCTAssertFalse(gone)
+    }
+
+    func testInstallmentsMovePaidMoneyOutOfOpen() async throws {
+        // The demo's Fenster & Türen alone: awarded 36.800 €.
+        var inputs = try await MockRepository.bundled().costInputs()
+        inputs.trades = inputs.trades.filter { $0.id == "windows" }
+        inputs.payments = []
+        let before = CostModel.summary(inputs)
+        XCTAssertEqual(before.openCents, 3_680_000)
+        inputs.payments = [
+            PaymentRecord(id: "a", tradeId: "windows", title: "A", percentBp: 3000, paidAt: "2026-10-02"),
+            PaymentRecord(id: "b", tradeId: "windows", title: "B", amountCents: 368_000, paidAt: "2026-11-02"),
+            PaymentRecord(id: "c", tradeId: "windows", title: "C", percentBp: 6000),
+        ]
+        let after = CostModel.summary(inputs)
+        XCTAssertEqual(after.paidCents - before.paidCents, 1_472_000)
+        XCTAssertEqual(after.openCents, 2_208_000)
+        XCTAssertEqual(after.forecastCents, before.forecastCents)
+        XCTAssertEqual(after.trades.first?.plannedBp, 10_000)
+        // With a final price only the final price counts.
+        inputs.finalPrices = ["windows": 3_745_000]
+        XCTAssertEqual(CostModel.summary(inputs).paidCents - before.paidCents, 3_745_000)
+        XCTAssertEqual(CostModel.summary(inputs).openCents, 0)
+        // Without an award the installments do not count (AZ-A10).
+        inputs.finalPrices = [:]
+        inputs.awardedOfferIds = []
+        XCTAssertEqual(CostModel.summary(inputs).paidCents, before.paidCents)
+        XCTAssertEqual(CostModel.summary(inputs).trades.first?.payments.isEmpty, true)
+    }
+
+    func testPercentTextsRoundTrip() {
+        XCTAssertEqual(CostModel.percent(4000), "40 %")
+        XCTAssertEqual(CostModel.percent(1250), "12,5 %")
+        XCTAssertEqual(CostModel.parsePercent("40 %"), 4000)
+        XCTAssertEqual(CostModel.parsePercent(" 12,5"), 1250)
+        XCTAssertNil(CostModel.parsePercent("0"))
+        XCTAssertNil(CostModel.parsePercent("viel"))
+        XCTAssertEqual(wholePercent(6950), "70 %")
+        XCTAssertEqual(PaymentRecord(id: "", tradeId: "", title: "", percentBp: 3333).cents(1_000_001), 333_300)
+    }
+
+    func testPaymentsAreAddedEditedAndDeleted() async throws {
+        let (store, projects, repository) = try await created()
+        let new = PaymentRecord(id: "", tradeId: "windows", title: "Anzahlung", percentBp: 3000)
+        let added = try await projects.savePayment(projectId: pid, payment: new, userId: "user")
+        let id = try XCTUnwrap(added)
+        XCTAssertTrue(id.hasPrefix("payment_"))
+        var payments = try await repository.costInputs().payments
+        XCTAssertEqual(payments.map(\.id), [id])
+        let rows = try await store.records(projectId: pid, table: .payments)
+        XCTAssertEqual(rows.first?.fields["createdBy"], .string("user"))
+
+        let edited = PaymentRecord(id: id, tradeId: "windows", title: "Anzahlung", amountCents: 500_000, paidAt: "2026-12-18")
+        let saved = try await projects.savePayment(projectId: pid, payment: edited, userId: "user")
+        XCTAssertEqual(saved, id)
+        payments = try await repository.costInputs().payments
+        XCTAssertEqual(payments, [edited])
+        let ops = try await store.outbox()
+        XCTAssertTrue(ops.contains { $0.table == "payments" && $0.rowId == id })
+
+        let deleted = try await projects.deletePayment(projectId: pid, paymentId: id)
+        XCTAssertTrue(deleted)
+        let left = try await repository.costInputs().payments
+        XCTAssertTrue(left.isEmpty)
+        let gone = try await projects.deletePayment(projectId: pid, paymentId: id)
         XCTAssertFalse(gone)
     }
 

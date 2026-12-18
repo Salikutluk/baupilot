@@ -12,6 +12,8 @@ enum SyncSchema {
         case templates
         /// docs/kosten-endpreis.md (KO-D4): own expenses and the project's budget, lead roles only.
         case expenses, budget
+        /// docs/abschlagszahlungen.md: the installments of a trade, lead roles only.
+        case payments
     }
 
     enum Bucket: String, Sendable {
@@ -199,6 +201,11 @@ enum SyncSchema {
             ]
         case .budget:
             [Column("ownCents", .long), Column("loanCents", .long), Column("otherCents", .long)]
+        case .payments:
+            [
+                Column("id", id), Column("tradeId", id), Column("title", .text(255)), Column("percentBp", .long),
+                Column("amountCents", .long), Column("paidAt", .text(10)),
+            ]
         }
     }
 
@@ -249,7 +256,7 @@ enum SyncSchema {
         case .firms:
             // M10 (approved 06.12.2026): contact person and trade of „Firma hinzufügen“.
             [Column("contact", .text(128)), Column("tradeId", id)]
-        case .expenses:
+        case .expenses, .payments:
             [Column("createdBy", id)]
         case .members, .steps, .signatures, .photos, .protocols, .outgoing, .templates, .budget:
             []
