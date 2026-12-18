@@ -164,6 +164,39 @@ class OwnProjectUiTest {
         assertTrue(data.schedule.awarded.single().sub.startsWith("✓ Hahn"))
     }
 
+    /** A trade with a single offer awards it from the Gewerk screen; a comparison needs two. */
+    @Test
+    fun aSingleOfferIsAwardedFromTheTrade() {
+        openOwnProject()
+        tap("tab.documents")
+        val id = importPdf("Wagner.pdf")
+        tap("documents.row.$id")
+        tap("pdf.filing")
+        await { exists("screen.document.details") }
+        rule.onNode(hasText("Angebot")).performClick()
+        tap("document.details.trade")
+        tap("document.details.trade.screed")
+        rule.onNodeWithTag("document.details.firm").performTextReplacement("Wagner")
+        rule.onNodeWithTag("document.details.amount").performTextReplacement("9.800")
+        tap("document.details.save")
+        await { shows("Angebot · Estrich") }
+        rule.activity.runOnUiThread { rule.activity.onBackPressedDispatcher.onBackPressed() }
+        await { exists("screen.documents") }
+        tap("ph.Dokumente.bytrade")
+        await { shows("1 Dokumente in 11 Gewerken") || shows("1 Dokument in 11 Gewerken") }
+        rule.onNode(hasText("Estrich")).performClick()
+        await { exists("screen.trade.screed") }
+        rule.onNode(hasText("Angebot beauftragen")).assertIsDisplayed()
+        tap("trade.compare")
+        assertTrue(ShadowAlertDialog.getLatestAlertDialog().isShowing)
+        rule.runOnUiThread { ShadowAlertDialog.getLatestAlertDialog().getButton(android.app.AlertDialog.BUTTON_POSITIVE).performClick() }
+        await { shows("Beauftragt: Wagner") }
+        assertEquals(mapOf("screed" to "Wagner"), runBlocking { repository.awardedFirms() })
+        val trade = runBlocking { AppData.load(repository) }.trades.getValue("screed")
+        assertNull(trade.awardOfferId)
+        assertNull(trade.compareTarget)
+    }
+
     /** A document that is no offer any more leaves the trade's offers. */
     @Test
     fun refilingRemovesTheOffer(): Unit = runBlocking {

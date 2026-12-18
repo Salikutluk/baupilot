@@ -101,6 +101,9 @@ object ScreenCopy {
         /** AndGewerk.dc.html:75 */
         const val COMPARE = "Angebote vergleichen"
 
+        /** A real project with a single offer: the compare button awards it instead (no prototype copy). */
+        const val AWARD = "Angebot beauftragen"
+
         /** AndGewerk.dc.html:72 (aria-label of the attach button) */
         const val ADD = "Dokument hinzufügen"
 
