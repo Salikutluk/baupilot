@@ -127,7 +127,7 @@ final class OwnPointTests: XCTestCase {
         XCTAssertEqual(owned?.fields["ownerId"], .string(stepId))
         let ops = try await store.outbox().map { "\($0.kind.rawValue) \($0.table)/\($0.rowId)" }
         XCTAssertEqual(ops.count, 3)
-        XCTAssertTrue(ops[0].hasPrefix("upload "))
+        XCTAssertTrue(ops[0].hasPrefix("uploadFile "), ops[0])
         XCTAssertEqual(Array(ops.dropFirst()), ["upsert photos/\(photo)", "upsert steps/\(stepId)"])
         // Leaving the screen afterwards discards nothing of the saved point.
         try await repo.discardDraft(draftId: "dp_1")

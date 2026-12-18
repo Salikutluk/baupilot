@@ -219,7 +219,8 @@ final class CaptureRepositoryTests: XCTestCase {
         ])
         let first = try await record(h, .photos, "ph_1")
         let second = try await record(h, .photos, "ph_2")
-        XCTAssertEqual([first.sortKey, second.sortKey], [0, 1])
+        // The fixture seeds the demo's own-point photos first (docs/eigene-pruefpunkte.md).
+        XCTAssertEqual(second.sortKey, first.sortKey + 1)
     }
 
     // MARK: - draft photos and defects
@@ -925,6 +926,7 @@ final class CaptureRepositoryTests: XCTestCase {
     func testWipeRemovesEveryCaptureAndSeedsTheFixtureAgain() async throws {
         let h = try await harness()
         let seeded = try await h.store.records(projectId: projectId, table: .steps).count
+        let seededPhotos = try await h.store.records(projectId: projectId, table: .photos).map(\.id)
         _ = try await h.repo.recordStep(projectId: projectId, route: step, part: nil, status: .ok, values: [:])
         _ = try await h.repo.addStepPhoto(projectId: projectId, route: step, part: nil, jpeg: jpeg)
         try await h.store.setState("pref:weeklyDigest", "false")
@@ -938,7 +940,7 @@ final class CaptureRepositoryTests: XCTestCase {
         let steps = try await h.store.records(projectId: projectId, table: .steps).count
         XCTAssertEqual(steps, seeded)
         let photos = try await h.store.records(projectId: projectId, table: .photos)
-        XCTAssertTrue(photos.isEmpty)
+        XCTAssertEqual(photos.map(\.id), seededPhotos, "only the fixture's own-point photos are seeded again")
         let pref = await h.store.state("pref:weeklyDigest")
         XCTAssertNil(pref)
         let device = await h.store.state(StateKey.deviceId)
