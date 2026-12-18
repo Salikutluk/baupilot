@@ -121,4 +121,27 @@ class OfferTextReaderTest {
         val result = OfferTextReader.suggestion("Muster Bau & Montage IAm Weiher 6 I 12345 Musterstadt")
         assertEquals("Muster Bau & Montage", result.firm)
     }
+
+    // Shapes of real offers (made-up names): docs/angebot-auslesen.md AA-4.
+
+    @Test
+    fun headingFirmIsCutAfterTheLegalForm() {
+        val result = OfferTextReader.suggestion("Heizung Muster GmbH Sanitär-Heizung-Gas, Ahornring\n58, 76726 Musterheim\nZwischensumme (netto) 64.710,56\nUmsatzsteuer 19 % 12.295,01\nGesamtbetrag 77.005,57")
+        assertEquals("Heizung Muster GmbH", result.firm)
+        assertEquals(BigDecimal("77005.57"), result.amount)
+    }
+
+    @Test
+    fun labelsAsTableHeader() {
+        val result = OfferTextReader.suggestion("Beschlag Muster GmbH\nMarie-Curie-Straße 14 · 64653 Musterstadt\n34 Montage 14,000 STK 200,00 1 2.800,00\nSumme  Summe Summe  Nettobetrag  MwSt. RECHNUNGSBETRAG\nWarenwert  Versand Lf-Bezug  19,00 %  EUR\n9.202,48  69,95  15,00  9.287,43  1.764,61  11.052,04")
+        assertEquals("Beschlag Muster GmbH", result.firm)
+        assertEquals(BigDecimal("11052.04"), result.amount)
+    }
+
+    @Test
+    fun letterSpacedScanWithoutSeparators() {
+        val result = OfferTextReader.suggestion("Estrich Muster  Am Bach 36\nDB Estrich Muster.Robert-Koch-Str. 36.68535 Musterhausen\nAn\nAnna und Ben Beispiel\n2  KG  1x Zementheizestrich  31,50  65,88  2.075,22\nN e t t o  7.818,28\nM w s t 1 9 %  1.485,47\nG e s a m t b e t r a g  9.303,75")
+        assertEquals("DB Estrich Muster", result.firm)
+        assertEquals(BigDecimal("9303.75"), result.amount)
+    }
 }
