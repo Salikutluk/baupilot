@@ -57,7 +57,7 @@ struct OwnPointScreen: View {
             M10Field(
                 label: OwnPointCopy.what, value: "",
                 text: Binding(get: { title }, set: { title = String($0.prefix(OwnPoint.maxTitle)) }),
-                identifier: "ownPoint.title", border: Tokens.border.abnSignatur)
+                identifier: "ownPoint.title", border: Tokens.border.abnSignatur, labelSpacing: 5, inset: 15)
             TextAreaField(
                 label: OwnPointCopy.description,
                 text: Binding(get: { text }, set: { text = String($0.prefix(OwnPoint.maxText)) }),

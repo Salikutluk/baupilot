@@ -9,7 +9,8 @@ struct OwnPointsSection: View {
     var onAdd: (() -> Void)?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        // CSS gap 6 under a 13 pt label: SwiftUI's label line is 1 pt taller than Chrome's, so 5 (EP-I13).
+        VStack(alignment: .leading, spacing: 5) {
             Text(OwnPointCopy.section)
                 .interText(13, .semibold)
                 .foregroundStyle(Tokens.muted.color)
