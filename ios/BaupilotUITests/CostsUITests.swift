@@ -100,4 +100,42 @@ final class CostsUITests: XCTestCase {
         tap("ph.Gewerk.more")
         XCTAssertTrue(app.buttons["Eigenleistung bearbeiten"].waitForExistence(timeout: 10))
     }
+
+    /// docs/abschlagszahlungen.md: a paid installment moves money from „Noch offen“ to „Bezahlt“ (Android: CostsUiTest).
+    func testPaidInstallmentMovesMoneyFromOpenToPaid() {
+        app.launchArguments = ["-BaupilotProbe", "-BaupilotScreen", "Home"]
+        app.launch()
+
+        tap("home.costs")
+        // Fenster & Türen sits below the fold.
+        XCTAssertTrue(element("costs.trade.earthworks").waitForExistence(timeout: 10))
+        app.swipeUp()
+        tap("costs.trade.windows")
+        XCTAssertTrue(element("payments.paid").waitForExistence(timeout: 10))
+        XCTAssertEqual(element("payments.paid").label, "25.760 €")
+        tap("payments.add")
+        tap("payment.chip.2")
+        type("payment.value", "10")
+        XCTAssertTrue(element("payment.converted").label.contains("3.680 €"))
+        XCTAssertTrue(element("payment.over").label.contains("110 %"))
+        tap("payment.paid")
+        tap("payment.save")
+        XCTAssertTrue(app.staticTexts["Abschlag gesichert."].waitForExistence(timeout: 10))
+        app.buttons["OK"].firstMatch.tap()
+        XCTAssertTrue(element("payments.paid").waitForExistence(timeout: 10))
+        XCTAssertEqual(element("payments.paid").label, "29.440 €")
+        XCTAssertEqual(element("payments.open").label, "7.360 €")
+        XCTAssertTrue(element("payments.planned").label.contains("110 %"))
+
+        // Edit it again and delete it.
+        let row = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "identifier BEGINSWITH %@", "payments.row.payment_")).firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 10))
+        row.tap()
+        tap("payment.delete")
+        XCTAssertTrue(app.staticTexts["Abschlag gelöscht."].waitForExistence(timeout: 10))
+        app.buttons["OK"].firstMatch.tap()
+        XCTAssertTrue(element("payments.paid").waitForExistence(timeout: 10))
+        XCTAssertEqual(element("payments.paid").label, "25.760 €")
+    }
 }
