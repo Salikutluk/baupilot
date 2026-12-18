@@ -3289,5 +3289,16 @@
         "cents": 2095000
       }
     ]
-  }
+  },
+  "ownPoints": [
+    {
+      "tradeId": "windows",
+      "id": "op_demo_rollladen",
+      "title": "Rollladen Wohnen läuft leise",
+      "status": "ok",
+      "text": "Rollladen ganz hoch und runter gefahren: läuft leise, ohne Schleifen. Gurt ohne Abrieb, unten liegt er sauber auf.",
+      "photos": 2,
+      "meta": "In Ordnung · 2 Fotos"
+    }
+  ]
 }
