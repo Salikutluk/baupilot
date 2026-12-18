@@ -81,7 +81,7 @@ private val LINE_14 = (49f / 3f).sp
 private val SHIFT_14 = (38f / 3f - 12f).dp
 
 @Composable
-private fun Text14(text: String, color: ColorToken, modifier: Modifier = Modifier, weight: Int = 400) =
+internal fun Text14(text: String, color: ColorToken, modifier: Modifier = Modifier, weight: Int = 400) =
     BaupilotText(text = text, size = 14.sp, weight = weight, lineHeight = LINE_14, color = color, modifier = modifier.offset(y = SHIFT_14))
 
 /** „Kosten“ (AndKosten.dc.html, screen 53): budget card, hint, the trades and the own expenses. */
@@ -213,7 +213,12 @@ private fun TradeRow(trade: TradeCost, onTrade: ((String) -> Unit)?) {
                 else -> StatusChipColors.Neutral
             }
         }
-        CostKind.Open -> Copy.SUB_OPEN to (Copy.BADGE_OPEN to StatusChipColors.Info)
+        // docs/abschlagszahlungen.md: an open trade with installments shows how many are paid.
+        CostKind.Open -> if (trade.payments.isEmpty()) {
+            Copy.SUB_OPEN to (Copy.BADGE_OPEN to StatusChipColors.Info)
+        } else {
+            Copy.subPayments(trade.payments.count { it.paid }, trade.payments.size) to (Copy.badgePaid(wholePercent(trade.paidBp())) to StatusChipColors.Info)
+        }
         CostKind.Forecast -> Copy.subForecast(trade.pricedOffers) to (Copy.BADGE_FORECAST to StatusChipColors.Neutral)
         CostKind.Missing -> Copy.SUB_MISSING to (Copy.BADGE_MISSING to StatusChipColors.Warn())
         CostKind.Self -> Copy.subSelf(CostModel.exact(trade.materialCents), trade.estimateCents?.let(::estimateText)) to
@@ -378,6 +383,9 @@ data class FinalPriceModel(
     val offerCents: Long?,
     val awarded: Boolean,
     val finalCents: Long?,
+    /** docs/abschlagszahlungen.md: the paid installments (count and sum). */
+    val paidInstallments: Int = 0,
+    val paidInstallmentsCents: Long = 0,
 ) {
     /** The field's first text: the final price, else the offer (awarded, else cheapest), else empty. */
     val prefill: String get() = (finalCents ?: offerCents)?.let(CostModel::exact).orEmpty()
@@ -393,6 +401,7 @@ data class FinalPriceModel(
     companion object {
         fun of(trade: TradeCost) = FinalPriceModel(
             trade.name, trade.offerFirm, trade.offerCents, trade.offerAwarded, trade.cents.takeIf { trade.kind == CostKind.Paid },
+            trade.payments.count { it.paid }, trade.paidInstallmentsCents,
         )
     }
 }
@@ -449,6 +458,27 @@ fun FinalPriceSheet(
                         text = Copy.finalDelta(CostModel.sum(Math.abs(delta)), more), size = 14.sp, color = color,
                         maxLines = 2, overflow = TextOverflow.Ellipsis,
                     )
+                }
+            }
+            // docs/abschlagszahlungen.md: what was paid in installments and the final payment of the entered price.
+            val entered = CostModel.parseInput(text)
+            if (model.paidInstallments > 0 && entered != null) {
+                Column(
+                    Modifier.fillMaxWidth().background(Tokens.surfaceContainerHigh.color(), RoundedCornerShape(12.dp))
+                        .padding(horizontal = 16.dp, vertical = 12.dp).testTag("costs.finalPrice.payments"),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        BaupilotText(text = Copy.alreadyPaid(model.paidInstallments), size = 14.sp, lineHeight = 20.sp, color = Tokens.muted)
+                        BaupilotText(text = CostModel.sum(model.paidInstallmentsCents), size = 14.sp, lineHeight = 20.sp, color = Tokens.text)
+                    }
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        BaupilotText(text = Copy.FINAL_PAYMENT, size = 14.sp, lineHeight = 20.sp, weight = 500, color = Tokens.text)
+                        BaupilotText(
+                            text = CostModel.sum(entered - model.paidInstallmentsCents), size = 14.sp, lineHeight = 20.sp, weight = 500,
+                            color = Tokens.text, modifier = Modifier.testTag("costs.finalPrice.rest"),
+                        )
+                    }
                 }
             }
             // „Später eintragen“ sits 8 under the button (AndEndpreis:36, margin-top -8 in a 16 gap).

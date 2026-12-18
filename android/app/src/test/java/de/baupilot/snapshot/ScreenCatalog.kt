@@ -96,6 +96,10 @@ object ScreenCatalog {
         // docs/eigenleistung.md: Maler (Eigenleistung in the demo) and its form.
         "Eigenleistung" to AppNavigationState().logIn().open(AppRoute.Trade("painting")).open(AppRoute.TradeSelf("painting")),
         "GewerkEigen" to AppNavigationState().logIn().open(AppRoute.Trade("painting")),
+        // docs/abschlagszahlungen.md: Fenster & Türen from Kosten, and its installment „Material geliefert“.
+        "Abschlaege" to AppNavigationState().logIn().open(AppRoute.Costs).open(AppRoute.TradePayments("windows")),
+        "Abschlag" to AppNavigationState().logIn().open(AppRoute.Costs).open(AppRoute.TradePayments("windows"))
+            .open(AppRoute.Payment("windows", "pay-windows-2")),
     )
 
     fun state(name: String): AppNavigationState =

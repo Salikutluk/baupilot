@@ -7,6 +7,7 @@ import de.baupilot.data.BudgetRecord
 import de.baupilot.data.CostKind
 import de.baupilot.data.CostModel
 import de.baupilot.data.ExpenseRecord
+import de.baupilot.data.PaymentRecord
 import de.baupilot.sync.StampClock
 import de.baupilot.sync.SyncTable
 import java.io.File
@@ -105,6 +106,23 @@ class CostWritesTest {
         repo.deleteExpense(id)
         assertTrue(repo.costInputs().expenses.isEmpty())
         assertEquals(listOf(true), db.records().list(SyncTable.Expenses.id, "pnew").map { it.deleted })
+    }
+
+    /** docs/abschlagszahlungen.md: installments are added, edited (percent ↔ fixed, paid ↔ open) and deleted. */
+    @Test
+    fun paymentsAreAddedEditedAndDeleted() = runTest {
+        val added = repo.savePayment(PaymentRecord("", "windows", "Anzahlung", percentBp = 3000, paidAt = "2026-10-02"), "user")
+        val id = (added as CaptureResult.Ok).id
+        assertTrue(id.startsWith("payment_"))
+        assertEquals(listOf(PaymentRecord(id, "windows", "Anzahlung", 3000, null, "2026-10-02")), repo.costInputs().payments)
+
+        repo.savePayment(PaymentRecord(id, "windows", "Anzahlung", amountCents = 500000), "user")
+        assertEquals(PaymentRecord(id, "windows", "Anzahlung", null, 500000, null), repo.costInputs().payments.single())
+
+        repo.deletePayment(id)
+        assertTrue(repo.costInputs().payments.isEmpty())
+        assertEquals(listOf(true), db.records().list(SyncTable.Payments.id, "pnew").map { it.deleted })
+        assertTrue(repo.deletePayment("gibt-es-nicht") is CaptureResult.Refused)
     }
 
     @Test

@@ -1,0 +1,289 @@
+package de.baupilot.screens.costs
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import de.baupilot.data.CostKind
+import de.baupilot.data.CostModel
+import de.baupilot.data.PaymentRecord
+import de.baupilot.data.TradeCost
+import de.baupilot.designsystem.BaupilotIcon
+import de.baupilot.designsystem.BaupilotText
+import de.baupilot.designsystem.Icon
+import de.baupilot.designsystem.Tokens
+import de.baupilot.designsystem.components.Action
+import de.baupilot.designsystem.components.BarPadding
+import de.baupilot.designsystem.components.BaupilotCard
+import de.baupilot.designsystem.components.BaupilotSwitch
+import de.baupilot.designsystem.components.BaupilotTopAppBar
+import de.baupilot.designsystem.components.ExtendedFab
+import de.baupilot.designsystem.components.FabIcon
+import de.baupilot.designsystem.components.FilterChip
+import de.baupilot.designsystem.components.Nav
+import de.baupilot.designsystem.components.SectionHeader
+import de.baupilot.designsystem.components.SectionHeaderStyle
+import de.baupilot.designsystem.components.SegmentedButtons
+import de.baupilot.designsystem.components.StatusChip
+import de.baupilot.designsystem.components.StatusChipColors
+import de.baupilot.designsystem.components.StatusChipSize
+import de.baupilot.designsystem.components.TextButton
+import de.baupilot.designsystem.components.TitleStyle
+import de.baupilot.screens.projects.Field
+import de.baupilot.screens.projects.Frame
+import de.baupilot.screens.projects.Note
+import de.baupilot.screens.ScreenCopy.Costs as Copy
+
+/** Whole percent of basis points for sums („70 %“, „100 % verplant“). */
+fun wholePercent(bp: Long): String = CostModel.percent((bp + 50) / 100 * 100)
+
+/** The paid share of the award in basis points (0 without an award). */
+fun TradeCost.paidBp(): Long = awardCents?.takeIf { it > 0 }?.let { paidInstallmentsCents * 10_000 / it } ?: 0
+
+/** „Abschläge“ (AndAbschlaege.dc.html, screen 61): paid so far, the installments, the final price row. */
+@Composable
+fun PaymentsScreen(
+    trade: TradeCost,
+    onBack: () -> Unit = {},
+    onPayment: ((String) -> Unit)? = null,
+    onFinalPrice: (() -> Unit)? = null,
+    onAdd: (() -> Unit)? = null,
+) {
+    val award = trade.awardCents
+    val paid = trade.paidInstallmentsCents
+    val paidCount = trade.payments.count { it.paid }
+    val final = trade.cents.takeIf { trade.kind == CostKind.Paid }
+    Box(Modifier.fillMaxSize().background(Tokens.bg.color()).testTag("screen.payments")) {
+        Column(Modifier.fillMaxSize()) {
+            BaupilotTopAppBar(
+                title = trade.name, padding = BarPadding.Nav, navigation = Nav.Back(onClick = onBack),
+                subtitle = Copy.paymentsSubtitle(trade.offerFirm, CostModel.sum(award ?: 0)), titleStyle = TitleStyle.LargeTall,
+            )
+            Column(
+                Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())
+                    .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 96.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                BaupilotCard(container = Tokens.surfaceContainer, modifier = Modifier.fillMaxWidth().testTag("payments.summary")) {
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text14(Copy.PAID_SO_FAR, Tokens.muted, weight = 500)
+                            BaupilotText(text = CostModel.sum(paid), size = 32.sp, lineHeight = 40.sp, color = Tokens.text, modifier = Modifier.testTag("payments.paid"))
+                            Text14(Copy.paidShare(wholePercent(trade.paidBp()), paidCount, trade.payments.size), Tokens.muted)
+                        }
+                        val share = (trade.paidBp() / 10_000f).coerceIn(0f, 1f)
+                        Box(Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp)).background(Tokens.offTrack.color())) {
+                            if (share > 0f) Box(Modifier.fillMaxWidth(share).height(8.dp).background(Tokens.primary.color()))
+                        }
+                        // AZ-A2: with a final price the rest is the final payment (final − paid), else award − paid.
+                        Row(Modifier.fillMaxWidth().heightIn(min = 28.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Text14(Copy.STILL_OPEN, Tokens.text, Modifier.weight(1f))
+                            Text14(CostModel.sum(((final ?: award ?: 0) - paid).coerceAtLeast(0)), Tokens.text, Modifier.testTag("payments.open"))
+                        }
+                    }
+                }
+                Column {
+                    Row(Modifier.fillMaxWidth().height(40.dp), verticalAlignment = Alignment.CenterVertically) {
+                        SectionHeader(Copy.PAYMENTS, SectionHeaderStyle.Overview(), Modifier.weight(1f))
+                        Text14(Copy.planned(wholePercent(trade.plannedBp)), Tokens.muted, Modifier.testTag("payments.planned"))
+                    }
+                    trade.payments.forEach { payment -> PaymentRow(payment, award, onPayment) }
+                }
+                // The final price row sits 8 under the list (AndAbschlaege:57, margin-top -8 in a 16 gap).
+                Column(
+                    Modifier.layoutUp(8).fillMaxWidth().heightIn(min = 64.dp).testTag("payments.final")
+                        .then(if (onFinalPrice != null) Modifier.clickable(onClick = onFinalPrice) else Modifier),
+                ) {
+                    Box(Modifier.fillMaxWidth().height(1.dp).background(Tokens.divider.color()))
+                    Row(
+                        Modifier.fillMaxWidth().heightIn(min = 63.dp),
+                        horizontalArrangement = Arrangement.spacedBy(16.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            BaupilotText(text = Copy.FINAL_ROW, size = 16.sp, color = Tokens.text)
+                            Text14(final?.let { Copy.finalRowSub(CostModel.sum(it - paid)) } ?: Copy.FINAL_ROW_SUB, Tokens.muted)
+                        }
+                        if (final == null) {
+                            StatusChip(Copy.BADGE_OPEN, StatusChipColors.Info, StatusChipSize.Badge)
+                        } else {
+                            BaupilotText(text = CostModel.sum(final), size = 16.sp, color = Tokens.text, maxLines = 1)
+                        }
+                    }
+                }
+                Note(Copy.PAYMENTS_NOTE, BaupilotIcon.Info)
+            }
+        }
+        ExtendedFab(
+            label = Copy.PAYMENT_ADD, icon = FabIcon.Plus, onClick = onAdd,
+            modifier = Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = 24.dp).testTag("payments.add"),
+        )
+    }
+}
+
+/** CSS `margin-top: -[dp]px`: drawn [dp] higher and [dp] shorter in its column. */
+private fun Modifier.layoutUp(dp: Int): Modifier = this.then(
+    Modifier.layout { measurable, constraints ->
+        val placeable = measurable.measure(constraints)
+        val up = dp.dp.roundToPx()
+        layout(placeable.width, (placeable.height - up).coerceAtLeast(0)) { placeable.place(0, -up) }
+    },
+)
+
+@Composable
+private fun PaymentRow(payment: PaymentRecord, award: Long?, onPayment: ((String) -> Unit)?) {
+    val share = payment.percentBp?.let(CostModel::percent) ?: Copy.FIXED_SHARE
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 64.dp).testTag("payments.row.${payment.id}")
+            .then(if (onPayment != null) Modifier.clickable { onPayment(payment.id) } else Modifier),
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        val ring = if (payment.paid) Tokens.primary else Tokens.outline
+        Box(
+            Modifier.size(24.dp).clip(CircleShape).then(if (payment.paid) Modifier.background(Tokens.primary.color()) else Modifier)
+                .border(2.dp, ring.color(), CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (payment.paid) Icon(BaupilotIcon.CheckW32, 14.dp, Tokens.onPrimary.color())
+        }
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            BaupilotText(text = payment.title, size = 16.sp, color = Tokens.text)
+            Text14(Copy.paymentSub(share, payment.paidAt?.let(CostModel::date)), Tokens.muted)
+        }
+        BaupilotText(
+            text = CostModel.sum(payment.cents(award)), size = 16.sp, maxLines = 1,
+            color = if (payment.paid) Tokens.text else Tokens.muted,
+        )
+    }
+}
+
+/** What „Abschlag“ starts with. [value] is „40 %“ or „14.720,00 €“, [paidAt] „28.11.2026“. */
+data class PaymentDraft(val title: String, val fixed: Boolean, val value: String, val paid: Boolean, val paidAt: String) {
+    companion object {
+        /** A new installment: not paid yet, „Bezahlt am“ prefilled with [today] (AZ-A3). */
+        fun new(today: String) = PaymentDraft("", false, "", false, today)
+
+        fun of(payment: PaymentRecord, today: String) = PaymentDraft(
+            payment.title,
+            payment.percentBp == null && payment.amountCents != null,
+            payment.percentBp?.let(CostModel::percent) ?: payment.amountCents?.let(CostModel::exact).orEmpty(),
+            payment.paid,
+            payment.paidAt?.let(CostModel::date) ?: today,
+        )
+    }
+}
+
+/**
+ * „Abschlag“ (AndAbschlag.dc.html, screen 62); with [onDelete] the edit of an existing installment. [otherBp] is the
+ * share the trade's other installments already plan, for the over-100 % hint.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun PaymentScreen(
+    initial: PaymentDraft,
+    awardCents: Long?,
+    firm: String?,
+    otherBp: Long = 0,
+    onClose: () -> Unit = {},
+    onSave: ((PaymentDraft) -> Unit)? = null,
+    onDelete: (() -> Unit)? = null,
+) {
+    var title by rememberSaveable(initial) { mutableStateOf(initial.title) }
+    var fixed by rememberSaveable(initial) { mutableStateOf(initial.fixed) }
+    var value by rememberSaveable(initial) { mutableStateOf(initial.value) }
+    var paid by rememberSaveable(initial) { mutableStateOf(initial.paid) }
+    var paidAt by rememberSaveable(initial) { mutableStateOf(initial.paidAt) }
+    val record = PaymentRecord(
+        "", "", title,
+        percentBp = if (fixed) null else CostModel.parsePercent(value),
+        amountCents = if (fixed) CostModel.parseInput(value) else null,
+    )
+    Frame("screen.payment") {
+        BaupilotTopAppBar(
+            title = Copy.PAYMENT_TITLE, padding = BarPadding.Modal, navigation = Nav.Close(onClick = onClose),
+            actions = listOf(
+                Action.Text(Copy.SAVE, testTag = "payment.save", onClick = onSave?.let { save -> { save(PaymentDraft(title, fixed, value, paid, paidAt)) } }),
+            ),
+        )
+        Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())) {
+            Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                Field(Copy.PAYMENT_FIELD, title, { title = it }, "payment.title")
+                // The chips sit 12 under the field (AndAbschlag:29, margin-top -4 in a 16 gap).
+                FlowRow(Modifier.layoutUp(4), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Copy.PAYMENT_CHIPS.forEachIndexed { index, chip ->
+                        FilterChip(chip, selected = title == chip, onClick = { title = chip }, modifier = Modifier.testTag("payment.chip.$index"))
+                    }
+                }
+                SegmentedButtons(
+                    items = listOf(Copy.MODE_PERCENT, Copy.MODE_FIXED), selectedIndex = if (fixed) 1 else 0, selectedPrefix = "",
+                    identifiers = listOf("payment.mode.percent", "payment.mode.fixed"), onSelect = { fixed = it == 1 },
+                    selectedIcon = BaupilotIcon.CheckW24,
+                )
+                Column {
+                    Field(if (fixed) Copy.FIELD_AMOUNT else Copy.FIELD_SHARE, value, { value = it }, "payment.value")
+                    if (awardCents != null) {
+                        val converted = if (fixed) record.amountCents?.let { wholePercent(record.shareBp(awardCents)) } else record.percentBp?.let { CostModel.sum(record.cents(awardCents)) }
+                        converted?.let {
+                            BaupilotText(
+                                text = Copy.shareOf(it, CostModel.sum(awardCents), firm), size = 12.sp, color = Tokens.muted,
+                                modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp).testTag("payment.converted"),
+                            )
+                        }
+                        val total = otherBp + record.shareBp(awardCents)
+                        if (total > 10_000) {
+                            Note(Copy.overPlanned(wholePercent(total)), BaupilotIcon.Info, warn = true, modifier = Modifier.padding(top = 12.dp).testTag("payment.over"))
+                        }
+                    }
+                }
+            }
+            Column(Modifier.padding(top = 8.dp)) {
+                Row(
+                    Modifier.fillMaxWidth().heightIn(min = 72.dp).padding(horizontal = 16.dp, vertical = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        BaupilotText(text = Copy.PAID_SWITCH, size = 16.sp, color = Tokens.text)
+                        BaupilotText(text = Copy.PAID_SWITCH_SUB, size = 14.sp, lineHeight = 18.9.sp, color = Tokens.muted)
+                    }
+                    BaupilotSwitch(checked = paid, contentDescription = Copy.PAID_SWITCH, onCheckedChange = { paid = it }, modifier = Modifier.testTag("payment.paid"))
+                }
+                if (paid) {
+                    Box(Modifier.padding(horizontal = 16.dp)) { Field(Copy.PAID_AT, paidAt, { paidAt = it }, "payment.paidAt") }
+                }
+            }
+            Note(Copy.PAYMENT_NOTE, BaupilotIcon.Info, modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 24.dp))
+            if (onDelete != null) {
+                TextButton(Copy.DELETE, Modifier.padding(start = 4.dp, top = 8.dp).testTag("payment.delete"), color = Tokens.error, onClick = onDelete)
+            }
+        }
+    }
+}
