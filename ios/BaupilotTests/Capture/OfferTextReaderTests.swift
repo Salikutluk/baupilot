@@ -105,4 +105,21 @@ final class OfferTextReaderTests: XCTestCase {
         XCTAssertEqual(result.firm, "ToHa Vertrieb & Montage")
         XCTAssertEqual(result.amount, Decimal(35700))
     }
+
+    /// „Mehrwertsteuer 19,00 %“: a rate, not an amount.
+    func testPercentIsNoAmount() {
+        XCTAssertEqual(OfferTextReader.amounts("Mehrwertsteuer  19,00 %  5.700,00"), [570_000])
+    }
+
+    /// Text recognition read the second „|“ of the sender line as „1“.
+    func testSenderLineWithTwoParts() {
+        let result = OfferTextReader.suggestion(from: "ToHa Vertrieb & Montage | Am Rosenhag 6 1 68794 Oberhausen-Rheinhausen")
+        XCTAssertEqual(result.firm, "ToHa Vertrieb & Montage")
+    }
+
+    /// Text recognition glued the „|“ to the street: „IAm Rosenhag“.
+    func testSeparatorGluedToTheStreet() {
+        let result = OfferTextReader.suggestion(from: "Muster Bau & Montage IAm Weiher 6 I 12345 Musterstadt")
+        XCTAssertEqual(result.firm, "Muster Bau & Montage")
+    }
 }

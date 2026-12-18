@@ -56,7 +56,7 @@ enum OfferTextReader {
     private static let taxWords = try! NSRegularExpression(pattern: #"\b(mwst|ust|mehrwertsteuer|umsatzsteuer)\b"#)
     /// „9.793,70“, „9793,70 €“, „9.800,-“, „9.800 €“, „9.800 EUR“; thousands with a dot or a (narrow) no-break space.
     private static let amountPattern = try! NSRegularExpression(
-        pattern: #"(?<![\d.,])(\d{1,3}(?:[.\u00A0\u202F]\d{3})+|\d+)(?:,(\d{2})|,-{1,2}|(?=\s?(?:€|EUR)))(?!\d)"#)
+        pattern: #"(?<![\d.,])(\d{1,3}(?:[.\u00A0\u202F]\d{3})+|\d+)(?:,(\d{2})|,-{1,2}|(?=\s?(?:€|EUR)))(?!\d)(?!\s?%)"#)
     private static let lowercaseWord = try! NSRegularExpression(pattern: #"[a-zäöüß]{3}"#)
 
     /// The gross total in cents: the largest amount on a gross line, else on a total line, else in the document.
@@ -103,8 +103,8 @@ enum OfferTextReader {
         "amtsgericht", "registergericht", "handelsregister", "hrb", "hra", "geschäftsführ", "ust-id", "ust.-id",
         "steuer", "iban", "bic", "bank", "sparkasse", "volksbank", "sitz der", "versicherung",
     ]
-    /// Text recognition reads a „|“ between spaces as „I“ or „l“.
-    private static let separators = try! NSRegularExpression(pattern: #"\s[·|•–—\-Il]\s|[·|•]|,\s"#)
+    /// Text recognition reads a „|“ between spaces as „I“ or „l“, sometimes glued to the next word („IAm Rosenhag“).
+    private static let separators = try! NSRegularExpression(pattern: #"\s[·|•–—\-Il]\s|\s[Il|](?=[A-ZÄÖÜ][a-zäöüß])|[·|•]|,\s"#)
     private static let postcode = try! NSRegularExpression(pattern: #"\b\d{5}\b"#)
     private static let digit = try! NSRegularExpression(pattern: #"\d"#)
     private static let prefix = try! NSRegularExpression(pattern: #"^(firma|absender|von)\s*:?\s*"#, options: .caseInsensitive)
@@ -125,7 +125,7 @@ enum OfferTextReader {
         }
         for line in lines where matches(postcode, line) {
             let parts = split(line)
-            if parts.count >= 3, !matches(digit, parts[0]), let name = clean(parts[0]) { return name }
+            if parts.count >= 2, !matches(digit, parts[0]), let name = clean(parts[0]) { return name }
         }
         return nil
     }

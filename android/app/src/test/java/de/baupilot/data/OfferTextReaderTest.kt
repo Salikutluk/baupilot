@@ -101,4 +101,24 @@ class OfferTextReaderTest {
         assertEquals("ToHa Vertrieb & Montage", result.firm)
         assertEquals(0, BigDecimal("35700").compareTo(result.amount))
     }
+
+    /** „Mehrwertsteuer 19,00 %“: a rate, not an amount. */
+    @Test
+    fun percentIsNoAmount() {
+        assertEquals(listOf(570_000L), OfferTextReader.amounts("Mehrwertsteuer  19,00 %  5.700,00"))
+    }
+
+    /** Text recognition read the second „|“ of the sender line as „1“. */
+    @Test
+    fun senderLineWithTwoParts() {
+        val result = OfferTextReader.suggestion("ToHa Vertrieb & Montage | Am Rosenhag 6 1 68794 Oberhausen-Rheinhausen")
+        assertEquals("ToHa Vertrieb & Montage", result.firm)
+    }
+
+    /** Text recognition glued the „|“ to the street: „IAm Rosenhag“. */
+    @Test
+    fun separatorGluedToTheStreet() {
+        val result = OfferTextReader.suggestion("Muster Bau & Montage IAm Weiher 6 I 12345 Musterstadt")
+        assertEquals("Muster Bau & Montage", result.firm)
+    }
 }

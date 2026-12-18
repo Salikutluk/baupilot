@@ -19,7 +19,7 @@ enum DocumentTextExtractor {
         let indexes = Set(0..<min(count, maxPages)).union(scanned.filter { $0 >= 0 && $0 < count }).sorted()
         return indexes.compactMap { index -> String? in
             guard let page = document.page(at: index) else { return nil }
-            let own = page.string ?? ""
+            let own = ownRows(page)
             let hasText = own.trimmingCharacters(in: .whitespacesAndNewlines).count >= 20
             if index == 0 { return hasText ? own + "\n" + recognise(page) : recognise(page) }
             return hasText ? own : scanned.contains(index) ? recognise(page) : ""
@@ -28,6 +28,17 @@ enum DocumentTextExtractor {
 
     /// Text layers read from the start; the last three pages are always read.
     private static let maxPages = 40
+
+    /// The text layer as printed rows: PDFKit's own string order can list a column of labels before their amounts.
+    private static func ownRows(_ page: PDFPage) -> String {
+        let bounds = page.bounds(for: .mediaBox)
+        let lines = (page.selection(for: bounds)?.selectionsByLine() ?? []).compactMap { line -> TextLine? in
+            guard let text = line.string?.trimmingCharacters(in: .whitespaces), !text.isEmpty else { return nil }
+            let box = line.bounds(for: page) // origin bottom left
+            return TextLine(text: text, top: bounds.maxY - box.maxY, bottom: bounds.maxY - box.minY, left: box.minX)
+        }
+        return TextLine.rows(lines)
+    }
 
     private static func recognise(_ page: PDFPage) -> String {
         let bounds = page.bounds(for: .mediaBox)

@@ -51,7 +51,7 @@ object OfferTextReader {
     private val TAX_WORDS = Regex("""\b(mwst|ust|mehrwertsteuer|umsatzsteuer)\b""")
 
     /** „9.793,70“, „9793,70 €“, „9.800,-“, „9.800 €“, „9.800 EUR“; thousands with a dot or a (narrow) no-break space. */
-    private val AMOUNT = Regex("""(?<![\d.,])(\d{1,3}(?:[.\u00A0\u202F]\d{3})+|\d+)(?:,(\d{2})|,-{1,2}|(?=\s?(?:€|EUR)))(?!\d)""")
+    private val AMOUNT = Regex("""(?<![\d.,])(\d{1,3}(?:[.\u00A0\u202F]\d{3})+|\d+)(?:,(\d{2})|,-{1,2}|(?=\s?(?:€|EUR)))(?!\d)(?!\s?%)""")
     private val LOWERCASE_WORD = Regex("""[a-zäöüß]{3}""")
 
     /** The gross total in cents: the largest amount on a gross line, else on a total line, else in the document. */
@@ -93,8 +93,8 @@ object OfferTextReader {
         "amtsgericht", "registergericht", "handelsregister", "hrb", "hra", "geschäftsführ", "ust-id", "ust.-id",
         "steuer", "iban", "bic", "bank", "sparkasse", "volksbank", "sitz der", "versicherung",
     )
-    /** Text recognition reads a „|“ between spaces as „I“ or „l“. */
-    private val SEPARATORS = Regex("""\s[·|•–—\-Il]\s|[·|•]|,\s""")
+    /** Text recognition reads a „|“ between spaces as „I“ or „l“, sometimes glued to the next word („IAm Rosenhag“). */
+    private val SEPARATORS = Regex("""\s[·|•–—\-Il]\s|\s[Il|](?=[A-ZÄÖÜ][a-zäöüß])|[·|•]|,\s""")
     private val POSTCODE = Regex("""\b\d{5}\b""")
     private val DIGIT = Regex("""\d""")
     private val PREFIX = Regex("""^(firma|absender|von)\s*:?\s*""", RegexOption.IGNORE_CASE)
@@ -116,7 +116,7 @@ object OfferTextReader {
         for (line in lines) {
             if (!POSTCODE.containsMatchIn(line)) continue
             val parts = split(line)
-            if (parts.size >= 3 && !DIGIT.containsMatchIn(parts[0])) clean(parts[0])?.let { return it }
+            if (parts.size >= 2 && !DIGIT.containsMatchIn(parts[0])) clean(parts[0])?.let { return it }
         }
         return null
     }
