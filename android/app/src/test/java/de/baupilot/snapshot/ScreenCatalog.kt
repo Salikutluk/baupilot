@@ -100,7 +100,12 @@ object ScreenCatalog {
         "Abschlaege" to AppNavigationState().logIn().open(AppRoute.Costs).open(AppRoute.TradePayments("windows")),
         "Abschlag" to AppNavigationState().logIn().open(AppRoute.Costs).open(AppRoute.TradePayments("windows"))
             .open(AppRoute.Payment("windows", "pay-windows-2")),
+        // docs/gewerke-verwalten.md: „Gewerk hinzufügen“ from the Zeitplan „+“ (the prototype's sample).
+        "GewerkHinzufuegen" to AppNavigationState().logIn().select(AppTab.Schedule).open(AppRoute.TradeNew),
     )
+
+    /** Rows of [all] whose design changed after M10 and that now follow M10-D5 too (docs/gewerke-verwalten.md: Zeitplan „+“). */
+    val changed: List<String> = listOf("Zeitplan")
 
     fun state(name: String): AppNavigationState =
         (all + m10).firstOrNull { it.first == name }?.second ?: throw IllegalArgumentException("unknown screen $name")

@@ -57,6 +57,8 @@ fun BaupilotOutlinedTextField(
     textColor: ColorToken = Tokens.text,
     /** The empty field's hint; AndBudget:38 draws it in `muted`. */
     placeholderColor: ColorToken = Tokens.placeholder,
+    /** The trailing icon's tint; AndGewerkHinzufuegen:37 draws its menu arrow in `text`. */
+    trailingColor: ColorToken = Tokens.muted,
 ) {
     val focused = look == FieldLook.Focused
     val shape = RoundedCornerShape(4.dp)
@@ -96,7 +98,7 @@ fun BaupilotOutlinedTextField(
         }
         if (trailingIcon != null) {
             Box(Modifier.align(Alignment.TopEnd).padding(top = 16.dp, end = 14.dp)) {
-                Icon(trailingIcon, 24.dp, Tokens.muted.color())
+                Icon(trailingIcon, 24.dp, trailingColor.color())
             }
         }
         Box(

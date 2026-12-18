@@ -13,6 +13,8 @@ import de.baupilot.app.AppRoute
 import de.baupilot.app.ScheduleModel
 import de.baupilot.designsystem.BaupilotText
 import de.baupilot.designsystem.Tokens
+import de.baupilot.designsystem.BaupilotIcon
+import de.baupilot.designsystem.components.Action
 import de.baupilot.designsystem.components.AskRow
 import de.baupilot.designsystem.components.BarPadding
 import de.baupilot.designsystem.components.BaupilotCard
@@ -27,6 +29,7 @@ import de.baupilot.screens.ScreenCopy
 
 sealed interface ScheduleAction {
     data class OpenTrade(val id: String) : ScheduleAction
+    data object AddTrade : ScheduleAction
 }
 
 private val LEGEND = listOf(
@@ -41,14 +44,22 @@ private val LEGEND = listOf(
  * An ask row with a trade target opens that trade ("Estrich"); one without ("Fliesen & Maler") does nothing.
  */
 @Composable
-fun ScheduleScreen(model: ScheduleModel, onAction: (ScheduleAction) -> Unit) {
+fun ScheduleScreen(model: ScheduleModel, onAction: (ScheduleAction) -> Unit, canAdd: Boolean = false) {
     TabScreenScaffold(
         topBar = {
             BaupilotTopAppBar(
                 title = ScreenCopy.Zeitplan.TITLE,
                 subtitle = model.moveInLabel,
-                padding = BarPadding.TitleOnly,
+                // docs/gewerke-verwalten.md: „+“ (aria-label „Gewerk hinzufügen“), 24 `text`, stroke 2 (AndZeitplan:23).
+                padding = BarPadding.TopLevelAction,
                 titleStyle = TitleStyle.LargeTall,
+                actions = listOf(
+                    Action.Icon(
+                        BaupilotIcon.Plus, ScreenCopy.TradeNew.ADD_LABEL, testTag = "schedule.add",
+                        onClick = if (canAdd) ({ onAction(ScheduleAction.AddTrade) }) else null,
+                        size = 24.dp, tint = Tokens.text,
+                    ),
+                ),
             )
         },
         spacing = 12.dp,

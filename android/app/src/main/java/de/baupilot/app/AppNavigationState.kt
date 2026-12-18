@@ -54,6 +54,9 @@ sealed interface AppRoute {
     data class TradeDates(val tradeId: String) : AppRoute
     data class TradeFirm(val tradeId: String) : AppRoute
 
+    /** docs/gewerke-verwalten.md „Gewerk hinzufügen“ (`trade/new`, screen 63). */
+    data object TradeNew : AppRoute
+
     /** docs/gewerk-erledigt.md „Plan anpassen“ (`trade/{id}/replan`): the trade's end moved by [days] to [end] (ISO). */
     data class TradeReplan(val tradeId: String, val days: Int, val end: String) : AppRoute
 
@@ -236,6 +239,7 @@ data class AppNavigationState(
         private const val MENU_PREFIX = "menu:"
         private const val DATES_PREFIX = "dates:"
         private const val FIRM_PREFIX = "firm:"
+        private const val TRADE_NEW = "trade/new"
         private const val REPLAN_PREFIX = "replan:"
         private const val COSTS = "costs"
         private const val COST_BUDGET = "costs/budget"
@@ -284,6 +288,7 @@ data class AppNavigationState(
             is AppRoute.TradeMenu -> MENU_PREFIX + route.tradeId
             is AppRoute.TradeDates -> DATES_PREFIX + route.tradeId
             is AppRoute.TradeFirm -> FIRM_PREFIX + route.tradeId
+            AppRoute.TradeNew -> TRADE_NEW
             is AppRoute.TradeReplan -> "$REPLAN_PREFIX${route.tradeId}/${route.days}/${route.end}"
             AppRoute.Costs -> COSTS
             AppRoute.CostBudget -> COST_BUDGET
@@ -300,6 +305,7 @@ data class AppNavigationState(
             text == PROFILE_EDIT -> AppRoute.ProfileEdit
             text == PROJECTS -> AppRoute.Projects
             text == PROJECT_NEW -> AppRoute.ProjectNew
+            text == TRADE_NEW -> AppRoute.TradeNew
             text == INVITE -> AppRoute.Invite
             text == NO_PROJECT -> AppRoute.NoProject
             text == TEMPLATES -> AppRoute.Templates

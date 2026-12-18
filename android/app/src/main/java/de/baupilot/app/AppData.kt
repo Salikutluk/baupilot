@@ -421,8 +421,9 @@ data class AppData(
 
             // M10 A-P8: a real project shows its own record and counts instead of the prototype's texts.
             val real = if (repository.isDemoProject()) null else RealProject(project, trades, repository.offers(null), repository.awardedFirms())
+            // docs/gewerke-verwalten.md: a real project without trades has no phase title.
             val phaseTitle = trades.firstOrNull { it.id == project.phase.tradeId }?.name
-                ?: throw RepositoryException.Decoding("project.phase.tradeId")
+                ?: if (real != null) "" else throw RepositoryException.Decoding("project.phase.tradeId")
 
             val login = LoginModel(
                 chips = loginText.chips,
