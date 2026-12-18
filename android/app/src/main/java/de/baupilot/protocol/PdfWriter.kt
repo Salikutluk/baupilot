@@ -55,6 +55,11 @@ class PageScope internal constructor(private val content: ByteArrayOutputStream)
         put(") Tj ET\n")
     }
 
+    /** Draws the image [name] (from [PdfWriter.image]) into the box at ([x], [y]) bottom left, [w] x [h]. */
+    fun image(name: String, x: Double, y: Double, w: Double, h: Double) {
+        put("q ${PdfWriter.num(w)} 0 0 ${PdfWriter.num(h)} ${PdfWriter.num(x)} ${PdfWriter.num(y)} cm /$name Do Q\n")
+    }
+
     fun rect(x: Double, y: Double, w: Double, h: Double, lineWidth: Double = 0.5) {
         put("${PdfWriter.num(lineWidth)} w ${PdfWriter.num(x)} ${PdfWriter.num(y)} ${PdfWriter.num(w)} ${PdfWriter.num(h)} re S\n")
     }
@@ -82,6 +87,20 @@ class PageScope internal constructor(private val content: ByteArrayOutputStream)
 /** Minimal deterministic PDF 1.4 writer: A4, Helvetica (`F1`) and Helvetica-Bold (`F2`), uncompressed streams. */
 class PdfWriter(private val title: String = "", private val createdAt: String? = null) {
     private val pages = mutableListOf<ByteArray>()
+    private val images = mutableListOf<JpegImage>()
+
+    /** A baseline or progressive JPEG with its size in pixels and its colour components. */
+    class JpegImage internal constructor(val bytes: ByteArray, val width: Int, val height: Int, val components: Int)
+
+    /**
+     * Adds a JPEG as an image XObject (DCTDecode) for [PageScope.image]; returns its name and size in pixels, or
+     * null when [jpeg] is no JPEG this writer can read.
+     */
+    fun image(jpeg: ByteArray): Triple<String, Int, Int>? {
+        val image = parseJpeg(jpeg) ?: return null
+        images += image
+        return Triple("Im${images.size}", image.width, image.height)
+    }
 
     fun page(build: PageScope.() -> Unit) {
         val content = ByteArrayOutputStream()
@@ -117,18 +136,36 @@ class PdfWriter(private val title: String = "", private val createdAt: String? =
             if (date != null) ascii(" /CreationDate ($date)")
             ascii(" /Producer (Baupilot) >>\n")
         }
+        val firstImage = firstPage + pages.size * 2
+        val xObjects = if (images.isEmpty()) "" else
+            " /XObject << " + images.indices.joinToString(" ") { "/Im${it + 1} ${firstImage + it} 0 R" } + " >>"
         pages.forEachIndexed { i, content ->
             val pageNo = firstPage + i * 2
             obj(pageNo) {
                 ascii(
                     "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] " +
-                        "/Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents ${pageNo + 1} 0 R >>\n",
+                        "/Resources << /Font << /F1 3 0 R /F2 4 0 R >>$xObjects >> /Contents ${pageNo + 1} 0 R >>\n",
                 )
             }
             obj(pageNo + 1) {
                 ascii("<< /Length ${content.size} >>\nstream\n")
                 out.write(content)
                 ascii("endstream\n")
+            }
+        }
+        images.forEachIndexed { i, image ->
+            obj(firstImage + i) {
+                val space = when (image.components) {
+                    1 -> "/DeviceGray"
+                    4 -> "/DeviceCMYK /Decode [1 0 1 0 1 0 1 0]"
+                    else -> "/DeviceRGB"
+                }
+                ascii(
+                    "<< /Type /XObject /Subtype /Image /Width ${image.width} /Height ${image.height} /ColorSpace $space " +
+                        "/BitsPerComponent 8 /Filter /DCTDecode /Length ${image.bytes.size} >>\nstream\n",
+                )
+                out.write(image.bytes)
+                ascii("\nendstream\n")
             }
         }
 
@@ -154,6 +191,27 @@ class PdfWriter(private val title: String = "", private val createdAt: String? =
         "<FEFF" + s.toByteArray(Charsets.UTF_16BE).joinToString("") { String.format(Locale.ROOT, "%02X", it) } + ">"
 
     companion object {
+        /** Width, height and components from the first SOF marker of a JPEG; null for anything else. */
+        internal fun parseJpeg(bytes: ByteArray): JpegImage? {
+            fun u8(i: Int) = bytes[i].toInt() and 0xFF
+            if (bytes.size < 4 || u8(0) != 0xFF || u8(1) != 0xD8) return null
+            var i = 2
+            while (i + 9 < bytes.size) {
+                if (u8(i) != 0xFF) return null
+                val marker = u8(i + 1)
+                if (marker == 0xFF) { i++; continue }
+                val length = (u8(i + 2) shl 8) or u8(i + 3)
+                if (marker in 0xC0..0xCF && marker != 0xC4 && marker != 0xC8 && marker != 0xCC) {
+                    val height = (u8(i + 5) shl 8) or u8(i + 6)
+                    val width = (u8(i + 7) shl 8) or u8(i + 8)
+                    if (width == 0 || height == 0) return null
+                    return JpegImage(bytes, width, height, u8(i + 9))
+                }
+                i += 2 + length
+            }
+            return null
+        }
+
         /** At most 2 decimals, no trailing zeros, always `.` as separator. */
         fun num(d: Double): String {
             var s = String.format(Locale.ROOT, "%.2f", d)

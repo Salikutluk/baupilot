@@ -1,5 +1,7 @@
 package de.baupilot.protocol
 
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
 
 /** Signature strokes in a `w` x `h` space. Each stroke is a flat list `x0, y0, x1, y1, ...`; the origin is top left. */
@@ -15,6 +17,11 @@ data class SignatureBlock(
     val signedAt: String?,
 )
 
+/** docs/eigene-pruefpunkte.md: an own Prüfpunkt; [photos] are the SHA-256 of its photo files. */
+@Serializable
+data class OwnPointBlock(val title: String, val result: String, val text: String, val photos: List<String>)
+
+@OptIn(ExperimentalSerializationApi::class)
 @Serializable
 data class ProtocolDocument(
     val protocolId: String,
@@ -31,4 +38,7 @@ data class ProtocolDocument(
     val createdAt: String,
     /** Europe/Berlin, `dd.MM.yyyy HH:mm`. */
     val createdLocal: String,
+    /** Left out of the JSON when empty, so the content hash of a protocol without own points stays as it was. */
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val ownPoints: List<OwnPointBlock> = emptyList(),
 )

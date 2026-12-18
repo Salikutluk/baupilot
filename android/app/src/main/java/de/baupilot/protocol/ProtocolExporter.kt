@@ -1,6 +1,8 @@
 package de.baupilot.protocol
 
+import de.baupilot.app.OwnPoints
 import de.baupilot.app.SignOffModel
+import de.baupilot.capture.StepStatus
 import de.baupilot.capture.FileStore
 import de.baupilot.capture.SignOffCapture
 import de.baupilot.data.Project
@@ -24,6 +26,8 @@ class ProtocolExporter(
     private val files: FileStore,
     private val clock: Clock,
     private val zone: ZoneId = ZoneId.of("Europe/Berlin"),
+    /** docs/eigene-pruefpunkte.md: a small JPEG of a photo for the PDF; null leaves the photo out of the PDF. */
+    private val thumbnail: (File) -> ByteArray? = { null },
 ) {
     fun export(signOff: SignOffModel, project: Project, tradeName: String, owner: SignOffCapture): ExportedProtocol {
         val now = clock.instant().truncatedTo(ChronoUnit.SECONDS)
@@ -45,6 +49,15 @@ class ProtocolExporter(
             strokes = null,
             signedAt = null,
         )
+        val photos = signOff.ownPoints.flatMap { it.photoFiles }.associateWith { files.sha256(it) }
+        val ownPoints = signOff.ownPoints.map { point ->
+            OwnPointBlock(
+                title = point.title,
+                result = if (point.status == StepStatus.DEFECT) OwnPoints.DEFECT else OwnPoints.OK,
+                text = point.text,
+                photos = point.photoFiles.mapNotNull { photos[it] },
+            )
+        }
         val doc = ProtocolDocument(
             protocolId = protocolId,
             projectId = project.id,
@@ -58,11 +71,14 @@ class ProtocolExporter(
             signatures = listOf(ownerBlock, craftsmanBlock),
             createdAt = createdAt,
             createdLocal = createdLocal,
+            ownPoints = ownPoints,
         )
         val contentJson = ProtocolHash.canonicalJson(doc)
         val contentSha256 = ProtocolHash.contentSha256(doc)
         val file = files.protocolFile(project.id, protocolId)
-        file.writeBytes(ProtocolPdf.render(doc, contentSha256))
+        val images = signOff.ownPoints.flatMap { it.photoFiles.take(4) }
+            .mapNotNull { file -> thumbnail(file)?.let { photos.getValue(file) to it } }.toMap()
+        file.writeBytes(ProtocolPdf.render(doc, contentSha256, images))
         return ExportedProtocol(doc, file, contentSha256, files.sha256(file), contentJson)
     }
 
