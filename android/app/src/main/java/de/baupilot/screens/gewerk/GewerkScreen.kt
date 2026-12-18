@@ -47,7 +47,10 @@ fun GewerkScreen(
     onAttach: () -> Unit = {},
     /** M10 N9: „…“ opens the trade menu. */
     onMore: (() -> Unit)? = null,
+    /** A real project's single offer: the bottom button awards it (offer id, confirmation question). */
+    onAward: ((String, String) -> Unit)? = null,
 ) {
+    val award = model.awardOfferId?.takeIf { model.compareTarget == null }
     DetailScreenScaffold(
         topBar = {
             BaupilotTopAppBar(
@@ -64,11 +67,15 @@ fun GewerkScreen(
             BottomActionBar {
                 TonalIconButton(BaupilotIcon.Paperclip, model.addLabel, Modifier.testTag("ph.Gewerk.add"), onClick = onAttach)
                 FilledButton(
-                    label = model.compareLabel,
+                    label = if (award != null) ScreenCopy.Gewerk.AWARD else model.compareLabel,
                     size = ButtonSize.Regular,
                     container = FilledContainer.Primary,
                     modifier = Modifier.weight(1f).testTag("trade.compare"),
-                    onClick = model.compareTarget?.let { target -> { onNavigate(target) } },
+                    onClick = if (award != null) {
+                        onAward?.let { act -> { act(award, model.awardTitle ?: ScreenCopy.Gewerk.AWARD) } }
+                    } else {
+                        model.compareTarget?.let { target -> { onNavigate(target) } }
+                    },
                 )
             }
         },

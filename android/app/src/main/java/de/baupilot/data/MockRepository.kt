@@ -64,6 +64,7 @@ class MockRepository(json: String) : BackendRepository {
         expenses = fixture.expenses,
         budget = fixture.budget,
         selfTrades = fixture.costs.selfPerformed.associate { it.tradeId to it.estimateCents },
+        payments = fixture.costs.payments,
     )
 
     companion object {

@@ -123,6 +123,40 @@ class CostsUiTest {
         await { shows(CostModel.sum(summary.forecastCents)) && shows(CostModel.sum(summary.bufferCents!!)) }
     }
 
+    /** docs/abschlagszahlungen.md: Kosten → Fenster & Türen → a paid installment of 10 %, then deleted again. */
+    @Test
+    fun paidInstallmentMovesMoneyFromOpenToPaid() {
+        runBlocking { repository.ensureSeeded() }
+        tap("login.submit")
+        tap("home.costs")
+        await { exists("screen.costs") }
+        val before = summary()
+        tap("costs.trade.windows")
+        await { exists("screen.payments") && shows("25.760 €") }
+        tap("payments.add")
+        await { exists("screen.payment") }
+        tap("payment.chip.2")
+        type("payment.value", "10")
+        await { shows("= 3.680 € von 36.800 € (Auftrag Fensterbau Weber)") }
+        tap("payment.paid")
+        type("payment.paidAt", "18.12.2026")
+        tap("payment.save")
+        await { exists("screen.payments") && !exists("screen.payment") }
+        assertEquals(RootToasts.PAYMENT_SAVED, ShadowToast.getTextOfLatestToast())
+        val after = summary()
+        assertEquals(before.paidCents + 368000L, after.paidCents)
+        assertEquals(before.openCents - 368000L, after.openCents)
+        assertEquals(before.forecastCents, after.forecastCents)
+        await { shows("110 % verplant") }
+
+        val added = runBlocking { repository.costInputs() }.payments.single { it.title == "Geschoss fertig" }
+        assertEquals("2026-12-18", added.paidAt)
+        tap("payments.row.${added.id}")
+        tap("payment.delete")
+        await { exists("screen.payments") && !exists("screen.payment") }
+        assertEquals(before.paidCents, summary().paidCents)
+    }
+
     /** docs/eigenleistung.md: Gewerk-Menü → Eigenleistung with an estimate, then „Material hinzufügen“ with the trade chosen. */
     @Test
     fun selfPerformedTradeCountsItsMaterial() {

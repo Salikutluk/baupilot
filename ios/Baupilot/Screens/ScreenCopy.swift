@@ -98,6 +98,8 @@ enum ScreenCopy {
         static let stepsHeading = "Nächste Schritte"
         // IosGewerk.dc.html:94
         static let compareLabel = "Angebote vergleichen"
+        /// A real project with a single offer: the compare button awards it instead (no prototype copy).
+        static let awardLabel = "Angebot beauftragen"
         // IosGewerk.dc.html:95
         static let addLabel = "Dokument hinzufügen"
         // IosGewerk.dc.html:24

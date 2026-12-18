@@ -12,10 +12,12 @@ export const TABLES = {
   signatures: 'all', photos: 'all', protocols: 'all', outgoing: 'all', templates: 'all',
   // Kosten (docs/kosten-endpreis.md): own expenses and the budget, written and read by bauherr and architekt only.
   expenses: 'lead', budget: 'lead',
+  // Abschlagszahlungen (docs/abschlagszahlungen.md): installment plan per trade, same rights as expenses.
+  payments: 'lead',
 };
 const LEADS = ['bauherr', 'architekt'];
 /** Kosten (docs/kosten-endpreis.md): tables only bauherr and architekt read. */
-const PRIVATE = new Set(['expenses', 'budget']);
+const PRIVATE = new Set(['expenses', 'budget', 'payments']);
 const ALL = ['bauherr', 'architekt', 'handwerker'];
 const PROJECT_ID = /^[A-Za-z0-9][A-Za-z0-9._-]{0,33}$/;
 

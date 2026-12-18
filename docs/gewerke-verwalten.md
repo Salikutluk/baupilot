@@ -7,7 +7,7 @@ Wunsch des Nutzers (18.12.2026): „We need a possibility to add and delete Gewe
 | Nr. | Screen | Route | Inhalt |
 |---|---|---|---|
 | 3 | Zeitplan (geändert) | `schedule` | „+“ (aria-label „Gewerk hinzufügen“) rechts neben dem Titel. |
-| 61 | Gewerk hinzufügen | `trade/new` | Name, Vorschläge (gelöschte Gewerke zuerst, dann fehlende Standard-Gewerke, dann Photovoltaik, Trockenbau, Bodenleger, Gerüstbau, Küche, Treppe), „Einordnen nach“, Beginn/Ende optional, Hinweis. iOS-Titel „Neues Gewerk“. |
+| 63 | Gewerk hinzufügen | `trade/new` | Name, Vorschläge (gelöschte Gewerke zuerst, dann fehlende Standard-Gewerke, dann Photovoltaik, Trockenbau, Bodenleger, Gerüstbau, Küche, Treppe), „Einordnen nach“, Beginn/Ende optional, Hinweis. iOS-Titel „Neues Gewerk“. |
 
 ## Löschen
 

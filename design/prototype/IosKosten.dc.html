@@ -68,7 +68,7 @@ a{color:#C2410C}a:hover{color:#9A3412}
       <h2 style="margin: 0; font-size: 20px; font-weight: 700">Gewerke</h2>
       <div style="background: {{t.surface}}; border-radius: 18px; overflow: hidden">
         <sc-for list="{{trades}}" as="g" hint-placeholder-count="6">
-          <a href="IosEndpreis.dc.html" style="display: flex; align-items: center; gap: 10px; min-height: 58px; padding: 8px 14px; box-sizing: border-box; text-decoration: none; color: {{t.text}}; border-top: {{g.divider}}">
+          <a href="{{g.href}}" style="display: flex; align-items: center; gap: 10px; min-height: 58px; padding: 8px 14px; box-sizing: border-box; text-decoration: none; color: {{t.text}}; border-top: {{g.divider}}">
             <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px">
               <span style="font-size: 16px; font-weight: 600">{{g.name}}</span>
               <span style="font-size: 13px; color: {{t.muted}}">{{g.sub}}</span>
@@ -119,7 +119,7 @@ class Component extends DCLogic {
       { name: 'Rohbau', sub: 'Angebot 112.500 € · abgenommen', value: '114.900 €', delta: '+2.400 €', up: true },
       { name: 'Zimmerer', sub: 'Angebot 24.800 € · abgenommen', value: '24.800 €', delta: '±0 €', even: true },
       { name: 'Dachdecker', sub: 'Angebot 21.300 € · abgenommen', value: '20.950 €', delta: '−350 €', down: true },
-      { name: 'Fenster & Türen', sub: 'Beauftragt · Abnahme offen', value: '36.800 €', open: true },
+      { name: 'Fenster & Türen', sub: '2 von 3 Abschlägen bezahlt', value: '36.800 €', open: true, rates: '70 % bezahlt' },
       { name: 'Elektro', sub: 'Beauftragt · Abnahme offen', value: '21.600 €', open: true },
       { name: 'Sanitär & Heizung', sub: 'Günstigstes von 2 Angeboten', value: '38.900 €', cheapest: true },
       { name: 'Estrich', sub: 'Günstigstes von 2 Angeboten', value: '9.800 €', cheapest: true },
@@ -134,19 +134,19 @@ class Component extends DCLogic {
       { name: 'Bautrockner, Miete 7 Tage', sub: 'Mietpark · 18.10.2026', value: '189,00 €' }
     ];
     const line = '1px solid ' + t.border;
-    const badge = (g) => g.self ? [t.iSoft, t.iFg, 'Eigenleistung'] : g.open ? [t.iSoft, t.iFg, 'Offen'] : g.cheapest ? [t.chip, t.muted, 'Prognose'] : g.none ? [t.wSoft, t.wFg, 'Fehlt'] : g.up ? [t.wSoft, t.wFg, g.delta] : g.down ? [t.oSoft, t.oFg, g.delta] : [t.chip, t.muted, g.delta];
+    const badge = (g) => g.self ? [t.iSoft, t.iFg, 'Eigenleistung'] : g.open ? [t.iSoft, t.iFg, g.rates || 'Offen'] : g.cheapest ? [t.chip, t.muted, 'Prognose'] : g.none ? [t.wSoft, t.wFg, 'Fehlt'] : g.up ? [t.wSoft, t.wFg, g.delta] : g.down ? [t.oSoft, t.oFg, g.delta] : [t.chip, t.muted, g.delta];
     return {
       t,
       budget: '692.000 €', sources: 'Eigenkapital 250.000 € · Finanzierung 442.000 €',
       parts: [
-        { label: 'Bezahlt', value: '176.760 €', width: '25.5%', color: t.accent },
-        { label: 'Beauftragt, noch offen', value: '58.400 €', width: '8.4%', color: t.iFg },
+        { label: 'Bezahlt', value: '202.520 €', width: '29.3%', color: t.accent },
+        { label: 'Beauftragt, noch offen', value: '32.640 €', width: '4.7%', color: t.iFg },
         { label: 'Günstigste Angebote', value: '48.700 €', width: '7%', color: t.off },
         { label: 'Eigenleistung, Material offen', value: '3.087 €', width: '0.5%', color: t.oFg }
       ],
       forecast: '286.948 €', buffer: '405.052 €',
       note: 'Noch ohne Angebot: Fliesen, Außenanlagen. Bisher 3.230 € mehr als in den Angeboten.',
-      trades: trades.map((g, i) => { const [badgeBg, badgeFg, b] = badge(g); return { ...g, badge: b, badgeBg, badgeFg, valueColor: g.open || g.cheapest || g.none || g.self ? t.muted : t.text, divider: i ? line : '0' }; }),
+      trades: trades.map((g, i) => { const [badgeBg, badgeFg, b] = badge(g); return { ...g, href: g.cheapest || g.none ? 'IosEndpreis.dc.html' : g.self ? 'IosGewerkEigen.dc.html' : 'IosAbschlaege.dc.html', badge: b, badgeBg, badgeFg, valueColor: g.open || g.cheapest || g.none || g.self ? t.muted : t.text, divider: i ? line : '0' }; }),
       expenses: expenses.map((e, i) => ({ ...e, divider: i ? line : '0' }))
     };
   }

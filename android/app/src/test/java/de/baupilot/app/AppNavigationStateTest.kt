@@ -309,6 +309,7 @@ class AppNavigationStateTest {
     fun saverRoundTripsCostRoutes() {
         val scope = SaverScope { true }
         val state = loggedIn().push(AppRoute.Costs).push(AppRoute.CostBudget).push(AppRoute.Expense()).push(AppRoute.Expense("expense_1"))
+            .push(AppRoute.TradePayments("windows")).push(AppRoute.Payment("windows")).push(AppRoute.Payment("windows", "pay-windows-2"))
             .select(AppTab.Inspections).push(AppRoute.SignOff("windows")).push(AppRoute.FinalPrice("windows"))
         val saved = with(AppNavigationState.Saver) { scope.save(state) }
         assertEquals(state, AppNavigationState.Saver.restore(saved!!))
