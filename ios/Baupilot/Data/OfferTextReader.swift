@@ -19,11 +19,27 @@ struct DocumentSuggestion: Equatable, Sendable {
 }
 
 enum OfferTextReader {
+    /// Separates the pages in the text of `DocumentTextExtractor`.
+    static let pageBreak: Character = "\u{0C}"
+
+    /// `text` may hold several pages, separated by `pageBreak`.
     static func suggestion(from text: String) -> DocumentSuggestion {
-        let lines = text.components(separatedBy: .newlines)
+        suggestion(pages: text.split(separator: pageBreak, omittingEmptySubsequences: false).map(String.init))
+    }
+
+    /// The firm is looked for on the first page first (letterhead, sender line), so a legal form further down (an
+    /// „AG“ in a position text) does not win; the price over all pages.
+    static func suggestion(pages: [String]) -> DocumentSuggestion {
+        let byPage = pages.map(lines)
+        let all = byPage.flatMap { $0 }
+        return DocumentSuggestion(
+            firm: byPage.first.flatMap(firm) ?? firm(all), amount: price(all).map { Decimal($0) / 100 })
+    }
+
+    private static func lines(_ text: String) -> [String] {
+        text.components(separatedBy: .newlines)
             .map { $0.trimmingCharacters(in: .whitespaces) }
             .filter { !$0.isEmpty }
-        return DocumentSuggestion(firm: firm(lines), amount: price(lines).map { Decimal($0) / 100 })
     }
 
     // MARK: - price
@@ -87,7 +103,8 @@ enum OfferTextReader {
         "amtsgericht", "registergericht", "handelsregister", "hrb", "hra", "geschäftsführ", "ust-id", "ust.-id",
         "steuer", "iban", "bic", "bank", "sparkasse", "volksbank", "sitz der", "versicherung",
     ]
-    private static let separators = try! NSRegularExpression(pattern: #"\s[·|•–—-]\s|[·|•]|,\s"#)
+    /// Text recognition reads a „|“ between spaces as „I“ or „l“.
+    private static let separators = try! NSRegularExpression(pattern: #"\s[·|•–—\-Il]\s|[·|•]|,\s"#)
     private static let postcode = try! NSRegularExpression(pattern: #"\b\d{5}\b"#)
     private static let digit = try! NSRegularExpression(pattern: #"\d"#)
     private static let prefix = try! NSRegularExpression(pattern: #"^(firma|absender|von)\s*:?\s*"#, options: .caseInsensitive)

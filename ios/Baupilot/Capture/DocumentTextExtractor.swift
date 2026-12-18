@@ -3,10 +3,10 @@ import Foundation
 import PDFKit
 import Vision
 
-/// The text of an imported PDF, on the device: the PDF's own text layer, and for a scanned page (no text layer) text
-/// recognition on the rendered page. Only the first two pages and the last one are read: the firm stands at the top,
-/// the total at the end. Rows are rebuilt from the recognised lines' positions, so a label and its amount in two
-/// columns end up on one line, as `OfferTextReader` expects.
+/// The text of an imported PDF, on the device (docs/angebot-auslesen.md): every page's own text layer, plus text
+/// recognition on the rendered first page (letterheads are often an image) and on scanned pages among the first two
+/// and the last three. Rows are rebuilt from the recognised lines' positions, so a label and its amount in two columns
+/// end up on one line, as `OfferTextReader` expects. Pages are separated by `OfferTextReader.pageBreak`.
 enum DocumentTextExtractor {
     static func text(of data: Data) async -> String {
         await Task.detached(priority: .userInitiated) { extract(data) }.value
@@ -15,12 +15,19 @@ enum DocumentTextExtractor {
     private static func extract(_ data: Data) -> String {
         guard let document = PDFDocument(data: data), document.pageCount > 0 else { return "" }
         let count = document.pageCount
-        let indexes = Array(Set([0, 1, count - 1].filter { $0 >= 0 && $0 < count })).sorted()
-        return indexes.compactMap { document.page(at: $0) }.map { page in
+        let scanned: Set<Int> = [1, count - 3, count - 2, count - 1]
+        let indexes = Set(0..<min(count, maxPages)).union(scanned.filter { $0 >= 0 && $0 < count }).sorted()
+        return indexes.compactMap { index -> String? in
+            guard let page = document.page(at: index) else { return nil }
             let own = page.string ?? ""
-            return own.trimmingCharacters(in: .whitespacesAndNewlines).count >= 20 ? own : recognise(page)
-        }.joined(separator: "\n")
+            let hasText = own.trimmingCharacters(in: .whitespacesAndNewlines).count >= 20
+            if index == 0 { return hasText ? own + "\n" + recognise(page) : recognise(page) }
+            return hasText ? own : scanned.contains(index) ? recognise(page) : ""
+        }.joined(separator: String(OfferTextReader.pageBreak))
     }
+
+    /// Text layers read from the start; the last three pages are always read.
+    private static let maxPages = 40
 
     private static func recognise(_ page: PDFPage) -> String {
         let bounds = page.bounds(for: .mediaBox)

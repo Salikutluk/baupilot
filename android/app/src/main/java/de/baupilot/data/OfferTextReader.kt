@@ -18,9 +18,22 @@ data class DocumentSuggestion(val firm: String? = null, val amount: BigDecimal? 
 
 /** Pure text rules; `DocumentTextExtractor` supplies the text. Same rules as iOS `OfferTextReader`. */
 object OfferTextReader {
-    fun suggestion(text: String): DocumentSuggestion {
-        val lines = text.lines().map { it.trim() }.filter { it.isNotEmpty() }
-        return DocumentSuggestion(firm(lines), price(lines)?.let { BigDecimal.valueOf(it, 2) })
+    /** [text] may hold several pages, separated by [PAGE_BREAK]. */
+    fun suggestion(text: String): DocumentSuggestion = suggestion(text.split(PAGE_BREAK))
+
+    const val PAGE_BREAK = '\u000C'
+
+    /**
+     * The firm is looked for on the first page first (letterhead, sender line), so a legal form further down (an „AG“
+     * in a position text) does not win; the price over all pages.
+     */
+    fun suggestion(pages: List<String>): DocumentSuggestion {
+        val byPage = pages.map { page -> page.lines().map { it.trim() }.filter { it.isNotEmpty() } }
+        val all = byPage.flatten()
+        return DocumentSuggestion(
+            byPage.firstOrNull()?.let(::firm) ?: firm(all),
+            price(all)?.let { BigDecimal.valueOf(it, 2) },
+        )
     }
 
     // price
@@ -80,7 +93,8 @@ object OfferTextReader {
         "amtsgericht", "registergericht", "handelsregister", "hrb", "hra", "geschäftsführ", "ust-id", "ust.-id",
         "steuer", "iban", "bic", "bank", "sparkasse", "volksbank", "sitz der", "versicherung",
     )
-    private val SEPARATORS = Regex("""\s[·|•–—-]\s|[·|•]|,\s""")
+    /** Text recognition reads a „|“ between spaces as „I“ or „l“. */
+    private val SEPARATORS = Regex("""\s[·|•–—\-Il]\s|[·|•]|,\s""")
     private val POSTCODE = Regex("""\b\d{5}\b""")
     private val DIGIT = Regex("""\d""")
     private val PREFIX = Regex("""^(firma|absender|von)\s*:?\s*""", RegexOption.IGNORE_CASE)

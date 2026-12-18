@@ -76,4 +76,33 @@ final class OfferTextReaderTests: XCTestCase {
         ]
         XCTAssertEqual(TextLine.rows(lines), "Toha GmbH\nGesamtbetrag brutto  9.793,70 €")
     }
+
+    /// A real order confirmation's shape: letterhead only in the page image (read by text recognition, „|“ read as
+    /// „I“), item prices on the first pages, the gross total on the second-to-last page.
+    func testLetterheadByRecognitionAndTotalOnALaterPage() {
+        let first = """
+        Eheleute
+        Anna & Ben Beispiel
+        Auftrag : AB25010311 vom 14.01.2025
+        Ihre Objekt-Grundausstattung Kunststoff
+        Glas: Isolierglas, 3-fach, 4/18/4/18/4 Ug: 0,5
+        ToHa Vertrieb & Montage
+        ToHa Vertrieb & Montage I Am Rosenhag 6 I 68794 Oberhausen-Rheinhausen
+        ToHa Vertrieb & Montage  Bankverbindung  Geschäftsführer
+        68794 Oberhausen-Rheinhausen  IBAN: DE04 6707 0010 0508 1385 00
+        """
+        let items = "Position Bezeichnung Menge E-Preis G-Preis\n1 EG - Wohnen 1 Stk. 5.984,16 5.984,16"
+        let totals = """
+        Summe der Positionen 31.058,04
+        Sonderrabatt -1.058,04
+        Summe Netto 30.000,00
+        Mehrwertsteuer 19,00 % 5.700,00
+        Summe Brutto 35.700,00
+        """
+        let text = [first, items, totals, "Zahlungsbedingung: Zahlbar ohne Abzug"]
+            .joined(separator: String(OfferTextReader.pageBreak))
+        let result = OfferTextReader.suggestion(from: text)
+        XCTAssertEqual(result.firm, "ToHa Vertrieb & Montage")
+        XCTAssertEqual(result.amount, Decimal(35700))
+    }
 }
