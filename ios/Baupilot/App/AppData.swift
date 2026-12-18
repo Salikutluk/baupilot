@@ -164,6 +164,10 @@ struct GewerkModel: Sendable {
     let moreLabel: String
     /// A real project: the firm the trade is awarded to; the chip names it and its offer row says „Beauftragt“.
     var awardedFirm: String? = nil
+    /// A real project with exactly one offer and nothing awarded yet: the offer the bottom button awards instead of
+    /// opening the comparison (which needs two offers), and the question its confirmation asks.
+    var awardOfferId: String? = nil
+    var awardTitle: String? = nil
 }
 
 struct PendingOffer: Sendable, Equatable {
@@ -1674,6 +1678,9 @@ struct AppData: Sendable {
             guard steps.count == ScreenCopy.Gewerk.stepsDone.count else {
                 throw RepositoryError.decoding("screens.Gewerk.ios.steps")
             }
+            let tradeOffers = offers.filter { $0.tradeId == trade.id }
+            let single = tradeOffers.count == 1 && real != nil && !tradeOffers[0].pending
+                && !comparisonTradeIds.contains(trade.id) && real?.awarded[trade.id] == nil ? tradeOffers[0] : nil
             models[trade.id] = GewerkModel(
                 tradeId: trade.id,
                 title: trade.name,
@@ -1696,7 +1703,11 @@ struct AppData: Sendable {
                 compareTarget: comparisonTradeIds.contains(trade.id) ? .compare(tradeId: trade.id) : nil,
                 addLabel: ScreenCopy.Gewerk.addLabel,
                 moreLabel: ScreenCopy.Gewerk.moreLabel,
-                awardedFirm: real?.awarded[trade.id])
+                awardedFirm: real?.awarded[trade.id],
+                awardOfferId: single?.id,
+                awardTitle: single.map { offer in
+                    "\(offer.firm)\(Money.parse(offer.price) != nil ? " für \(offer.price)" : "") beauftragen?"
+                })
         }
         return models
     }

@@ -245,6 +245,11 @@ object RootToasts {
     const val EXPENSE_SAVED = "Ausgabe gesichert."
     const val EXPENSE_DELETED = "Ausgabe gelöscht."
     const val BUDGET_SAVED = "Budget gesichert."
+    // docs/abschlagszahlungen.md (AZ-A4)
+    const val PAYMENT_TITLE_MISSING = "Bitte eintragen, wofür der Abschlag ist."
+    const val PERCENT_INVALID = "Bitte einen Anteil eingeben, z. B. 30 %."
+    const val PAYMENT_SAVED = "Abschlag gesichert."
+    const val PAYMENT_DELETED = "Abschlag gelöscht."
     // docs/eigenleistung.md (EL-A3)
     const val SELF_SAVED = "Eigenleistung gesichert."
     const val SELF_REMOVED = "Eigenleistung aufgehoben."
@@ -841,6 +846,33 @@ class RootActions(
         startOnMain {
             if (work.await() is CaptureResult.Ok) {
                 environment.toast(RootToasts.BUDGET_SAVED)
+                onDone()
+            }
+        }
+    }
+
+    override fun savePayment(tradeId: String, id: String?, draft: de.baupilot.screens.costs.PaymentDraft, onDone: () -> Unit) {
+        if (!mayEditCosts()) return
+        if (draft.title.isBlank()) return environment.toast(RootToasts.PAYMENT_TITLE_MISSING)
+        val percent = if (draft.fixed) null else de.baupilot.data.CostModel.parsePercent(draft.value) ?: return environment.toast(RootToasts.PERCENT_INVALID)
+        val amount = if (!draft.fixed) null else de.baupilot.data.CostModel.parseInput(draft.value) ?: return environment.toast(RootToasts.AMOUNT_INVALID)
+        val paidAt = if (!draft.paid) null else de.baupilot.data.CostModel.isoDate(draft.paidAt) ?: return environment.toast(RootToasts.EXPENSE_DATE_INVALID)
+        val payment = de.baupilot.data.PaymentRecord(id.orEmpty(), tradeId, draft.title.trim(), percent, amount, paidAt)
+        val work = writeAsync { services.repository.savePayment(payment, services.auth.cachedUserId) }
+        startOnMain {
+            if (work.await() is CaptureResult.Ok) {
+                environment.toast(RootToasts.PAYMENT_SAVED)
+                onDone()
+            }
+        }
+    }
+
+    override fun deletePayment(id: String, onDone: () -> Unit) {
+        if (!mayEditCosts()) return
+        val work = writeAsync { services.repository.deletePayment(id) }
+        startOnMain {
+            if (work.await() is CaptureResult.Ok) {
+                environment.toast(RootToasts.PAYMENT_DELETED)
                 onDone()
             }
         }

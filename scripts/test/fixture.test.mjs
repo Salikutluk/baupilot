@@ -223,8 +223,9 @@ function findInvented(data) {
     } else if (key === 'email' && path.startsWith('firms[')) {
       // M9: firm contacts are contact data, not prototype text; only example.com addresses are allowed.
       if (!/^[a-z0-9.-]+@example\.com$/.test(value)) bad.push(`${path}: ${value} is not an example.com address`);
-    } else if (key === 'deadline' || key === 'date') {
+    } else if (key === 'deadline' || key === 'date' || key === 'paidAt') {
       // `date`: docs/kosten-endpreis.md, the ISO date of an expense (the screens show it as dd.MM.yyyy).
+      // `paidAt`: docs/abschlagszahlungen.md, the ISO date an installment was paid.
       if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) bad.push(`${path}: ${value} is not an ISO date`);
     } else if (key === 'screen') {
       if (!screenNames.has(value)) bad.push(`${path}: ${value} is not a screen`);

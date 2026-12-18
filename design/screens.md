@@ -64,6 +64,8 @@
 | 58 | Gewerk in Eigenleistung | prototype/IosGewerkEigen.dc.html | prototype/AndGewerkEigen.dc.html | reference/{ios,android}/GewerkEigen_{light,dark}.png | `trade/{id}` (Eigenleistung) | M10 |
 | 59 | Eigener Prüfpunkt | prototype/IosEigenerPruefpunkt.dc.html | prototype/AndEigenerPruefpunkt.dc.html | reference/{ios,android}/EigenerPruefpunkt_{light,dark}.png | `inspection/{id}/own/{pointId}` | M10 |
 | 60 | Foto hinzufügen | prototype/IosFotoQuelle.dc.html | prototype/AndFotoQuelle.dc.html | reference/{ios,android}/FotoQuelle_{light,dark}.png | `photo/source` (Blatt) | M10 |
+| 61 | Abschläge | prototype/IosAbschlaege.dc.html | prototype/AndAbschlaege.dc.html | reference/{ios,android}/Abschlaege_{light,dark}.png | `trade/{id}/payments` | M10 |
+| 62 | Abschlag | prototype/IosAbschlag.dc.html | prototype/AndAbschlag.dc.html | reference/{ios,android}/Abschlag_{light,dark}.png | `trade/{id}/payments/new` | M10 |
 
 Dunkel-Varianten (`*Dark.dc.html`) sind Hüllen: derselbe Screen mit `dark = true`.
 

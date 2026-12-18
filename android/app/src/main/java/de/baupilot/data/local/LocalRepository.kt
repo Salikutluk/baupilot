@@ -731,7 +731,48 @@ class LocalRepository(
             expenses = decodeRecords(SyncTable.Expenses, ExpenseRecord.serializer()).map { it.value },
             budget = decodeRecords(SyncTable.Budget, BudgetRecord.serializer()).firstOrNull()?.value,
             selfTrades = selfTrades,
+            payments = decodeRecords(SyncTable.Payments, de.baupilot.data.PaymentRecord.serializer()).map { it.value },
         )
+    }
+
+    /** docs/abschlagszahlungen.md „Abschlag → Sichern“ ([payment] id empty: a new one) or its edit, queued like expenses. */
+    suspend fun savePayment(payment: de.baupilot.data.PaymentRecord, userId: String?): CaptureResult = refusable {
+        val projectId = activeProjectId()
+        val id = payment.id.ifEmpty { newId("payment_") }
+        val saved = transaction {
+            requireProject(projectId)
+            val row = if (payment.id.isEmpty()) null else idRow(SyncTable.Payments, projectId, payment.id) ?: return@transaction false
+            val changes = LinkedHashMap<String, JsonElement>(
+                FixtureJson.encodeToJsonElement(de.baupilot.data.PaymentRecord.serializer(), payment.copy(id = id)).jsonObject,
+            )
+            // Percent and fixed amount exclude each other; a cleared field is written as null so the merge clears it.
+            for (key in listOf("percentBp", "amountCents", "paidAt")) if (changes[key] == null) changes[key] = JsonNull
+            if (row == null && userId != null) changes["createdBy"] = JsonPrimitive(userId)
+            val rowId = row?.id ?: id
+            put(SyncTable.Payments, rowId, projectId, changes, nextSortKey(SyncTable.Payments, projectId))
+            enqueueUpsert(SyncTable.Payments, rowId, projectId)
+            bumpDataVersion()
+            true
+        }
+        if (!saved) return@refusable CaptureResult.Refused(CaptureRefusal.UnknownProject)
+        onOutboxChanged()
+        CaptureResult.Ok(id)
+    }
+
+    /** „Löschen“ on an installment: its record becomes a tombstone and is queued. */
+    suspend fun deletePayment(paymentId: String): CaptureResult = refusable {
+        val projectId = activeProjectId()
+        val deleted = transaction {
+            requireProject(projectId)
+            val row = idRow(SyncTable.Payments, projectId, paymentId) ?: return@transaction false
+            db.records().upsert(Converters.toEntity(FieldMerge.touch(Converters.toRecord(row), emptyMap(), stamps.next(), deleted = true)))
+            enqueueUpsert(SyncTable.Payments, row.id, projectId)
+            bumpDataVersion()
+            true
+        }
+        if (!deleted) return@refusable CaptureResult.Refused(CaptureRefusal.UnknownProject)
+        onOutboxChanged()
+        CaptureResult.Ok(paymentId)
     }
 
     /**
@@ -836,9 +877,11 @@ class LocalRepository(
         CaptureResult.Ok(projectId)
     }
 
-    private suspend fun expenseRow(projectId: String, expenseId: String) =
-        db.records().list(SyncTable.Expenses.id, projectId).firstOrNull { entity ->
-            !entity.deleted && Converters.stringToFields(entity.fields)["id"].asContent() == expenseId
+    private suspend fun expenseRow(projectId: String, expenseId: String) = idRow(SyncTable.Expenses, projectId, expenseId)
+
+    private suspend fun idRow(table: SyncTable, projectId: String, id: String) =
+        db.records().list(table.id, projectId).firstOrNull { entity ->
+            !entity.deleted && Converters.stringToFields(entity.fields)["id"].asContent() == id
         }
 
     /** M10 „Daten exportieren“: id and the live rows of every table of the active project. */

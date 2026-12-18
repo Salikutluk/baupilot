@@ -5,6 +5,8 @@ enum GewerkAction {
     case openDocument(AppRoute)
     case openCompare(String)
     case importOffer(tradeId: String)
+    /// A real project's single offer, after the confirmation.
+    case award(String)
 }
 
 /// Gewerk-Detail (IosGewerk.dc.html): back bar, title block, fact strip, offers, next steps, action bar.
@@ -15,6 +17,10 @@ struct GewerkScreen: View {
     let onAction: (GewerkAction) -> Void
     /// M10 N9: „…“ opens the trade menu.
     var onM10: ((M10Screen) -> Void)?
+    @State private var confirmingAward = false
+
+    /// The single offer the bottom button awards; a comparison wins once there are two.
+    private var awardOfferId: String? { model.compareTarget == nil ? model.awardOfferId : nil }
 
     var body: some View {
         ScreenScaffold(kind: .detail, sectionSpacing: .medium) {
@@ -29,7 +35,9 @@ struct GewerkScreen: View {
         } bottomBar: {
             BottomActionBar {
                 HStack(spacing: 10) {
-                    PrimaryButton(model.compareLabel, action: compareAction)
+                    PrimaryButton(
+                        awardOfferId == nil ? model.compareLabel : ScreenCopy.Gewerk.awardLabel,
+                        action: awardOfferId == nil ? compareAction : { confirmingAward = true })
                         .accessibilityIdentifier("trade.compare")
                     SecondaryIconButton(
                         icon: .plusW22, label: model.addLabel,
@@ -40,6 +48,15 @@ struct GewerkScreen: View {
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("screen.trade.\(model.tradeId)")
+        .confirmationDialog(
+            model.awardTitle ?? ScreenCopy.Gewerk.awardLabel + "?", isPresented: $confirmingAward, titleVisibility: .visible
+        ) {
+            Button("Beauftragen") { if let id = awardOfferId { onAction(.award(id)) } }
+                .accessibilityIdentifier("trade.award.confirm")
+            Button("Abbrechen", role: .cancel) {}
+        } message: {
+            Text("Die Firma erhält eine Auftragsmitteilung.")
+        }
     }
 
     private var compareAction: (() -> Void)? {

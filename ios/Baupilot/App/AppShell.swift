@@ -734,6 +734,7 @@ struct AppShell: View {
         case let .openDocument(route): navigation.open(route)
         case let .openCompare(tradeId): navigation.open(.compare(tradeId: tradeId))
         case let .importOffer(tradeId): importDocument(tradeId: tradeId, kind: DocumentKind.offer.rawValue)
+        case let .award(id): run { await $0.awardOffer(id) }
         }
     }
 

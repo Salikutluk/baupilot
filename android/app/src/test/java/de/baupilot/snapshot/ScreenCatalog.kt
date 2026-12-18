@@ -102,6 +102,10 @@ object ScreenCatalog {
         // docs/eigene-pruefpunkte.md: the demo point on „Abnahme abschließen“ (Fenster & Türen) and the photo sheet over it.
         "EigenerPruefpunkt" to OWN_POINT,
         "FotoQuelle" to OWN_POINT.open(AppRoute.PhotoSource),
+        // docs/abschlagszahlungen.md: Fenster & Türen from Kosten, and its installment „Material geliefert“.
+        "Abschlaege" to AppNavigationState().logIn().open(AppRoute.Costs).open(AppRoute.TradePayments("windows")),
+        "Abschlag" to AppNavigationState().logIn().open(AppRoute.Costs).open(AppRoute.TradePayments("windows"))
+            .open(AppRoute.Payment("windows", "pay-windows-2")),
     )
 
     /** Screens of rows 1–34 whose snapshot follows M10-D5 since docs/eigene-pruefpunkte.md changed them (EP-A1). */
