@@ -154,4 +154,12 @@ final class OfferTextReaderTests: XCTestCase {
         let text = "Beschlag Muster Gmbt\nQualitätsprodukte der Beschlag Muster GmbH und unsere Kompetenz in Sachen Bauelemente\nBeschlag Muster GmbH Marie-Curie-Straße 14- D-64653 Musterstadt"
         XCTAssertEqual(OfferTextReader.suggestion(from: text).firm, "Beschlag Muster GmbH")
     }
+
+    /// A configurator offer (AA-5): „€29 265,14“, and a „Gesamtsumme“ of discounts above the „Brutto“ line.
+    func testExplicitBruttoWinsAndSpacedThousands() {
+        let result = OfferTextReader.suggestion(from: "Fenster Muster GmbH\nKleine Ziegelstr. 8, D-72793 Musterstadt\n5 Stck. €1 339,00\nPositionssumme: €28 510,00\ndie Gesamtsumme der zusätzlichen €14 969,19\nAngebotsnettowert: €47 293,38\nAngebotspreis Netto €24 592,56\nMwSt.: 19,0% €4 672,59\nAngebotspreis Brutto: €29 265,14")
+        XCTAssertEqual(result.firm, "Fenster Muster GmbH")
+        XCTAssertEqual(result.amount, Decimal(string: "29265.14"))
+        XCTAssertEqual(OfferTextReader.amounts("4 498,00"), [49800])
+    }
 }

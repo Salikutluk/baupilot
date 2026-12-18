@@ -39,9 +39,16 @@ object OfferTextReader {
     // price
 
     /** Labels of the gross total. */
-    private val GROSS_LABELS = listOf(
-        "brutto", "gesamtbetrag", "endbetrag", "endsumme", "gesamtsumme", "angebotssumme", "angebotsbetrag",
-        "rechnungsbetrag", "zu zahlen", "zahlbetrag", "gesamtpreis", "inkl. mwst", "inkl mwst", "inkl. ust",
+    private val GROSS_LABELS by lazy {
+        EXPLICIT_GROSS_LABELS + listOf("gesamtbetrag", "endsumme", "gesamtsumme", "angebotssumme", "angebotsbetrag", "gesamtpreis")
+    }
+
+    /**
+     * Labels that name the gross total outright; they win over the other gross labels, which some offers also use for
+     * a discount or a list price („die Gesamtsumme der zusätzlichen Rabatte“).
+     */
+    private val EXPLICIT_GROSS_LABELS = listOf(
+        "brutto", "rechnungsbetrag", "zu zahlen", "zahlbetrag", "endbetrag", "inkl. mwst", "inkl mwst", "inkl. ust",
         "einschl. mwst",
     )
 
@@ -58,11 +65,18 @@ object OfferTextReader {
     private val LOWERCASE_WORD = Regex("""[a-zäöüß]{3}""")
 
     /**
-     * The gross total in cents: the largest amount on a gross line, else on a total line, else in the document. Labels
-     * are also matched without spaces, for letter-spaced headings („G e s a m t b e t r a g“). A gross label without an
-     * amount takes the next of the following three lines that has one (a table with the labels as header).
+     * „€29 265,14“: thousands with a plain space, only right after the euro sign (elsewhere a space can separate a
+     * quantity from a price).
+     */
+    private val SPACED_AFTER_EURO = Regex("""(?<=€)\s?\d{1,3}(?: \d{3})+(?=,\d{2})""")
+
+    /**
+     * The gross total in cents: the largest amount on an explicit gross line („Brutto“), else on another gross line,
+     * else on a total line, else in the document. Labels are also matched without spaces, for letter-spaced headings
+     * („G e s a m t b e t r a g“). A gross label without an amount takes the next of the following three lines that has one (a table with the labels as header).
      */
     fun price(lines: List<String>): Long? {
+        val explicit = mutableListOf<Long>()
         val gross = mutableListOf<Long>()
         val total = mutableListOf<Long>()
         val all = mutableListOf<Long>()
@@ -85,11 +99,17 @@ object OfferTextReader {
                 found = amounts(lines[index + 1])
             }
             if (isGross) gross += found else total += found
+            if (EXPLICIT_GROSS_LABELS.any { lower.contains(it) || compact.contains(it.replace(" ", "")) }) explicit += found
         }
-        return gross.maxOrNull() ?: total.maxOrNull() ?: all.maxOrNull()
+        return explicit.maxOrNull() ?: gross.maxOrNull() ?: total.maxOrNull() ?: all.maxOrNull()
     }
 
-    fun amounts(line: String): List<Long> = AMOUNT.findAll(line).mapNotNull { match ->
+    fun amounts(text: String): List<Long> {
+        val line = SPACED_AFTER_EURO.replace(text) { it.value.trim().replace(' ', '.') }
+        return amountsIn(line)
+    }
+
+    private fun amountsIn(line: String): List<Long> = AMOUNT.findAll(line).mapNotNull { match ->
         val whole = match.groupValues[1].filter { it.isDigit() }
         val cents = match.groupValues[2].ifEmpty { "00" }
         if (whole.length > 10) return@mapNotNull null

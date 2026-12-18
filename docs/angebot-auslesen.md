@@ -43,3 +43,7 @@ werden, statt sie im Formular „Zuordnen“ abzufragen.
   ein eigenes Wort davor („2 KG“ = Kellergeschoss ist keine Firma); Absenderzeile ohne erkannte Trenner wird an der
   Straße getrennt; Labels auch ohne Leerzeichen („G e s a m t b e t r a g“); Brutto-Label als Tabellenkopf nimmt den
   Betrag aus den nächsten drei Zeilen; Beträge vor „%“ zählen nicht. Tests mit erfundenen Namen in diesen Formen.
+- AA-5 (18.12.2026, Konfigurator-Angebot über 13 Seiten): Beträge wie „€29 265,14“ (Leerzeichen als Tausender, nur
+  direkt nach „€“) und eine „Gesamtsumme der zusätzlichen …“ (Rabatte) über der Zeile „Angebotspreis Brutto“. Ergebnis
+  war 969,19 €. Jetzt gewinnen ausdrückliche Brutto-Labels („Brutto“, „Rechnungsbetrag“, „zu zahlen“, „Endbetrag“,
+  „inkl. MwSt“) vor „Gesamtsumme“/„Gesamtbetrag“.

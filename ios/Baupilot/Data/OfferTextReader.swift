@@ -44,11 +44,15 @@ enum OfferTextReader {
 
     // MARK: - price
 
-    /// Labels of the gross total.
-    private static let grossLabels = [
-        "brutto", "gesamtbetrag", "endbetrag", "endsumme", "gesamtsumme", "angebotssumme", "angebotsbetrag",
-        "rechnungsbetrag", "zu zahlen", "zahlbetrag", "gesamtpreis", "inkl. mwst", "inkl mwst", "inkl. ust",
+    /// Labels that name the gross total outright; they win over the other gross labels, which some offers also use
+    /// for a discount or a list price („die Gesamtsumme der zusätzlichen Rabatte“).
+    private static let explicitGrossLabels = [
+        "brutto", "rechnungsbetrag", "zu zahlen", "zahlbetrag", "endbetrag", "inkl. mwst", "inkl mwst", "inkl. ust",
         "einschl. mwst",
+    ]
+    /// Labels of the gross total.
+    private static let grossLabels = explicitGrossLabels + [
+        "gesamtbetrag", "endsumme", "gesamtsumme", "angebotssumme", "angebotsbetrag", "gesamtpreis",
     ]
     /// Labels of some total; used when no gross label has an amount.
     private static let totalLabels = ["summe", "gesamt", "total", "betrag"]
@@ -59,12 +63,17 @@ enum OfferTextReader {
     /// „9.793,70“, „9793,70 €“, „9.800,-“, „9.800 €“, „9.800 EUR“; thousands with a dot or a (narrow) no-break space.
     private static let amountPattern = try! NSRegularExpression(
         pattern: #"(?<![\d.,])(\d{1,3}(?:[.\u00A0\u202F]\d{3})+|\d+)(?:,(\d{2})|,-{1,2}|(?=\s?(?:€|EUR)))(?!\d)(?!\s?%)"#)
+    /// „€29 265,14“: thousands with a plain space, only right after the euro sign (elsewhere a space can separate a
+    /// quantity from a price).
+    private static let spacedAfterEuro = try! NSRegularExpression(pattern: #"(?<=€)\s?\d{1,3}(?: \d{3})+(?=,\d{2})"#)
     private static let lowercaseWord = try! NSRegularExpression(pattern: #"[a-zäöüß]{3}"#)
 
-    /// The gross total in cents: the largest amount on a gross line, else on a total line, else in the document.
+    /// The gross total in cents: the largest amount on an explicit gross line („Brutto“), else on another gross line,
+    /// else on a total line, else in the document.
     /// Labels are also matched without spaces, for letter-spaced headings („G e s a m t b e t r a g“). A gross label
     /// without an amount takes the next of the following three lines that has one (a table with the labels as header).
     static func price(_ lines: [String]) -> Int64? {
+        var explicit: [Int64] = []
         var gross: [Int64] = []
         var total: [Int64] = []
         var all: [Int64] = []
@@ -86,11 +95,20 @@ enum OfferTextReader {
                 found = amounts(lines[index + 1])
             }
             if isGross { gross += found } else { total += found }
+            if explicitGrossLabels.contains(where: { lower.contains($0) || compact.contains($0.replacingOccurrences(of: " ", with: "")) }) {
+                explicit += found
+            }
         }
-        return gross.max() ?? total.max() ?? all.max()
+        return explicit.max() ?? gross.max() ?? total.max() ?? all.max()
     }
 
-    static func amounts(_ line: String) -> [Int64] {
+    static func amounts(_ text: String) -> [Int64] {
+        var line = text
+        for match in spacedAfterEuro.matches(in: text, range: NSRange(text.startIndex..., in: text)).reversed() {
+            guard let range = Range(match.range, in: line) else { continue }
+            let digits = line[range].trimmingCharacters(in: .whitespaces).replacingOccurrences(of: " ", with: ".")
+            line.replaceSubrange(range, with: digits)
+        }
         let range = NSRange(line.startIndex..., in: line)
         return amountPattern.matches(in: line, range: range).compactMap { match in
             guard let wholeRange = Range(match.range(at: 1), in: line) else { return nil }
