@@ -58,6 +58,46 @@ final class OwnProjectUITests: XCTestCase {
         expect("pdf.page")
     }
 
+    /// docs/eigene-pruefpunkte.md: an own point with a photo, its count, the defect of a second one, then deleting.
+    func testOwnPointsAreAddedCountedAndDeleted() {
+        launch(screen: "AbnGewerke")
+        tap("inspections.trade.earthworks")
+        let subtitle = app.staticTexts.matching(NSPredicate(format: "label ENDSWITH 'geprüft'")).firstMatch
+        XCTAssertTrue(subtitle.waitForExistence(timeout: 10))
+        XCTAssertEqual(subtitle.label, "0 von 9 geprüft")
+        tap("ownPoints.add")
+        expect("screen.ownPoint")
+        // Without a title neither button saves.
+        tap("ownPoint.ok")
+        XCTAssertTrue(app.alerts.staticTexts["Bitte eingeben, was geprüft wurde."].waitForExistence(timeout: 10))
+        app.alerts.buttons["OK"].tap()
+        tap("ownPoint.photo.add")
+        XCTAssertTrue(app.staticTexts["Fotos (1)"].waitForExistence(timeout: 10))
+        tap("ownPoint.title")
+        element("ownPoint.title").typeText("Kellerfenster dicht")
+        tap("ownPoint.ok")
+        expect("ownPoints.row.0")
+        XCTAssertTrue(element("ownPoints.row.0").label.contains("In Ordnung · 1 Foto"), element("ownPoints.row.0").label)
+        XCTAssertEqual(subtitle.label, "1 von 10 geprüft")
+
+        tap("ownPoints.add")
+        tap("ownPoint.title")
+        element("ownPoint.title").typeText("Drainage verstopft")
+        tap("ownPoint.defect")
+        expect("screen.defect.new")
+        XCTAssertTrue(app.staticTexts["Erdarbeiten · Eigener Prüfpunkt"].exists)
+        tap("defect.save")
+        expect("ownPoints.row.1")
+        XCTAssertTrue(element("ownPoints.row.1").label.contains("Mangel"))
+
+        tap("ownPoints.row.0")
+        tap("ownPoint.delete")
+        app.buttons["ownPoint.delete.confirm"].firstMatch.tap()
+        expect("ownPoints.row.0")
+        XCTAssertFalse(element("ownPoints.row.1").exists)
+        XCTAssertTrue(element("ownPoints.row.0").label.contains("Drainage verstopft"))
+    }
+
     /// Import → trade, firm and price → comparison → order.
     func testTwoOffersAreFiledAndCompared() {
         launch(screen: "Dokumente")
