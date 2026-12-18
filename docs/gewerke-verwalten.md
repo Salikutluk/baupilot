@@ -52,3 +52,28 @@ Bilder: App hell, Vorlage hell, App dunkel, Vorlage dunkel.
 - Voller Lauf `:app:testDebugUnitTest`: 1295 Tests; die 4 Fehler des ersten Laufs (Label von „Einordnen nach“ in der Accessibility-Prüfung, Icon-Galerie) sind behoben und einzeln nachgeprüft.
 - `scripts/test` 151/151, `gen-icons --check`, `gen-tokens --check`, `lint-hex`, `design-freeze --check` (492 Dateien) grün.
 
+## Umsetzung iOS
+
+Gleiche Regeln wie Android (GV-A1 bis GV-A6), dazu:
+
+| # | Entscheidung |
+|---|---|
+| GV-I1 | Screen 63 ist ein M10-Screen (`gewerkHinzufuegen`, Titel „Neues Gewerk“, „Abbrechen“ links, „Hinzufügen“ rechts). |
+| GV-I2 | iOS löschte ein Gewerk bisher ohne Rückfrage; jetzt erscheint derselbe Dialog wie auf Android („Gewerk löschen?“ mit dem neuen Text, „Löschen“ destruktiv). |
+| GV-I3 | „Einordnen nach“ ist ein `Menu` mit `ic_chevron_down`; Beginn/Ende sind Textfelder mit Platzhalter „offen“ (TT.MM.JJJJ wie die übrigen Datumsfelder). |
+| GV-I4 | Der Zeitplan-Kopf ist rund 1 pt höher als im neuen Prototyp (gemeinsamer Titel-Baustein unverändert, damit die übrigen Screens gleich bleiben); deshalb liegt Zeitplan knapp unter der Grenze. |
+| GV-I5 | Die M10-Designprüfung schlägt für Endpreis (7,49 % / 4,63 %) schon auf `main` fehl: die Referenz wurde mit den Abschlägen geändert, das iOS-Golden kommt erst mit dem iOS-PR der Abschläge. Nicht Teil dieser Änderung. |
+| GV-I6 | Die Icon-Galerie zeigt 7 statt 6 Icons je Zeile, weil die zwei neuen Icons die Seite sonst über 844 pt verlängern. Nur deren Golden ist neu aufgenommen. |
+
+### Golden-Abweichungen iOS (iPhone 15, Grenze 1,5 %)
+
+| Screen | hell | dunkel | Bild |
+|---|---|---|---|
+| Gewerk hinzufügen (63) | 1,33 % | 1,32 % | [GewerkHinzufuegen_ios.png](gewerke-verwalten/GewerkHinzufuegen_ios.png) |
+| Zeitplan (3) | 1,49 % | 1,48 % | [Zeitplan_ios.png](gewerke-verwalten/Zeitplan_ios.png) |
+
+### Tests iOS
+
+- `TradeWritesTests` (5): einfügen nach Dachdecker, Duplikat, Gewerk der Phase löschen, Estrich zurückholen (Vorschläge), Kosten ohne gelöschtes Gewerk.
+- Snapshots (Goldens) hell/dunkel für Screen 63 und Zeitplan, M10-Designprüfung.
+- Voller Lauf `BaupilotTests` (iPhone 15, iOS 26.2): 1000 Tests; rot nur die bekannten `ScreenSnapshotTests` (66, Zeitplan ist jetzt ein Golden), die Endpreis-Designprüfung (GV-I5) sowie `SyncSchemaTests` und `DebugScreensTests`, die auf `main` ohne die iOS-Abschläge (Tabelle `payments`, Screens 61/62) schon rot sind.
