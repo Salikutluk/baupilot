@@ -277,7 +277,7 @@ struct CostsScreen: View {
                     }
                 }
                 .padding(EdgeInsets(top: 50, leading: 20, bottom: 120, trailing: 20))
-                .frame(maxWidth: .infinity, alignment: .leading)
+                .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
             }
             .scrollIndicators(.hidden)
             CostButtonBar(label: CostCopy.add, icon: .plusW24, identifier: "costs.add") { onAction(.add) }

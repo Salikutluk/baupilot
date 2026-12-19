@@ -92,12 +92,12 @@ struct SelfTradeScreen: View {
             VStack(alignment: .leading, spacing: 10) {
                 Text(model.name).interText(32, .bold, tracking: -0.6).foregroundStyle(Tokens.text.color)
                     .accessibilityAddTraits(.isHeader)
-                HStack(spacing: 8) {
-                    Chip(CostCopy.selfChip, tone: .info)
-                    Chip(model.phaseLabel, tone: .neutral())
+                // Wraps like the prototype's `flex-wrap: wrap`. CSS box of the 13 px chips: 6 + 15.73 (Chrome's normal
+                // line) + 6 (EL-I2).
+                FlowLayout(spacing: 8, lineSpacing: 8) {
+                    Chip(CostCopy.selfChip, tone: .info).frame(height: 27.73)
+                    Chip(model.phaseLabel, tone: .neutral()).frame(height: 27.73)
                 }
-                // CSS box of the 13 px chips: 6 + 15.73 (Chrome's normal line) + 6 (EL-I2).
-                .frame(height: 27.73)
             }
             FactStrip(items: [
                 (label: CostCopy.factWindow, value: model.window),

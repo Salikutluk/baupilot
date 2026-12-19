@@ -70,7 +70,7 @@ struct GewerkScreen: View {
                 .interText(32, .bold, tracking: -0.6)
                 .foregroundStyle(Tokens.text.color)
                 .accessibilityAddTraits(.isHeader)
-            HStack(spacing: 8) {
+            FlowLayout(spacing: 8, lineSpacing: 8) {
                 if let firm = model.awardedFirm {
                     Chip("\(DocumentDetails.awarded): \(firm)", tone: .ok)
                 } else {
