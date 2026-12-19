@@ -376,6 +376,9 @@ struct AppData: Sendable {
     var selfTrades: [String: SelfTradeModel] = [:]
     /// M10 A-P8: a created or synced project (KO-A6: only there the sign-off asks for the final price).
     var realProject = false
+    /// docs/eigene-pruefpunkte.md: the saved own points by trade, and the street for screen 59's subtitle.
+    var ownPoints: [String: [OwnPoint]] = [:]
+    var projectStreet = ""
 
     /// Fixed iOS content width of the schedule chart (not measured).
     private static let chartWidth: CGFloat = 350
@@ -486,6 +489,8 @@ struct AppData: Sendable {
         let form = try defectFormModel(formCheck, now: now, designNow: designNow)
         let signOff = try signOffModel(signatureCheck)
         // Created project: its inspections come from the check lists and its own records.
+        // docs/eigene-pruefpunkte.md: the own points by trade (screen 14, the Prüfungen of a created project, screen 59).
+        let ownPoints = OwnPoint.byTrade(steps)
         let own = real == nil ? nil : ProjectInspections(
             checklists: try ProjectChecklists.bundled(), project: project, trades: trades, firms: await repo.awardedFirms(), defects: defects,
             steps: steps, overview: overview, okLabel: okLabel, defectLabel: try statusLabel("defect", in: overview.statusLabels),
@@ -609,7 +614,9 @@ struct AppData: Sendable {
                 openLabel: openLabel, stepRoutes: windowStepRoutes)],
             inspectionSteps: stepScreens,
             defectForm: form,
-            signOffs: own?.signOffs() ?? [signOff.inspectionId: signOff],
+            signOffs: (own?.signOffs() ?? [signOff.inspectionId: signOff]).reduce(into: [:]) { out, entry in
+                out[entry.key] = entry.value.adding(ownPoints[entry.key] ?? [])
+            },
             tradeProtocols: early.protocols,
             electricalOverviews: early.electrical.mapValues {
                 LiveStatus.electrical($0, steps: steps, tone: ScreenCopy.ElUebersicht.tone(statusLabel:))
@@ -643,6 +650,8 @@ struct AppData: Sendable {
         data.followers = Dictionary(trades.map { trade in (trade.id, PlanShift.followers(trades, of: trade.id).map(\.name)) }) { first, _ in first }
         data.costs = CostModel.summary(try await repo.costInputs())
         data.realProject = real != nil
+        data.ownPoints = ownPoints
+        data.projectStreet = project.address.split(separator: ",").first.map { $0.trimmingCharacters(in: .whitespaces) } ?? ""
         data.selfTrades = Dictionary(data.costs.trades.filter { $0.kind == .selfPerformed }.compactMap { cost in
             trades.first { $0.id == cost.tradeId }.map { trade in
                 (cost.tradeId, SelfTradeModel(

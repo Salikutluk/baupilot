@@ -14,6 +14,8 @@ enum AppRoute: Hashable, Sendable {
     case inspectionCheck(tradeId: String, check: String)
     case inspectionRoom(tradeId: String, roomId: String)
     case inspectionCheckItem(tradeId: String, check: String, item: String)
+    /// docs/eigene-pruefpunkte.md screen 59: `inspection/{tradeId}/own/{pointId}`.
+    case ownPoint(tradeId: String, pointId: String)
     /// M9 W9/W10: a PDF on the device or in the `pdfs` bucket; `id` is the document id or, for a protocol, the trade.
     case pdf(source: PdfSource, id: String)
     /// M10: one of the 16 new screens (design/screens.md rows 35–50).
@@ -130,6 +132,10 @@ struct AppNavigation: Equatable, Sendable {
             } else {
                 open(list)
             }
+        case .ownPoint:
+            // docs/eigene-pruefpunkte.md: the defect of an own point goes back to the sign-off (screen 14).
+            pop()
+            pop()
         default:
             pop()
         }

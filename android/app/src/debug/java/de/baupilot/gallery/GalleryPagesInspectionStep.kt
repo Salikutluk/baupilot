@@ -51,6 +51,20 @@ internal fun InspectionStepPage() {
             contentDescription = "Foto aufnehmen",
         )
     }
+    Caption("PhotoTile · Sample (Beispielfoto ohne Datei), Add „Foto“ · Höhe 80 (AndEigenerPruefpunkt:42-44)")
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        PhotoTile(
+            kind = PhotoTileKind.Sample,
+            height = 80.dp,
+            modifier = Modifier.width(100.667.dp),
+            contentDescription = "Foto 1",
+        )
+        PhotoTile(
+            kind = PhotoTileKind.Add("Foto"),
+            height = 80.dp,
+            modifier = Modifier.width(100.667.dp),
+        )
+    }
     Caption("WindowLevelSketch · 56 × 44")
     WindowLevelSketch()
 }

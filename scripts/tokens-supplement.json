@@ -26,7 +26,16 @@
       "paintSand": { "light": "#E6DCC8", "dark": "#E6DCC8", "source": "IosMaUebersicht.dc.html:68" },
       "paintSage": { "light": "#B9C4B0", "dark": "#B9C4B0", "source": "IosMaUebersicht.dc.html:68" },
       "lampGlow": { "light": "#FDE68A", "dark": "#FDE68A", "source": "IosMaRaum.dc.html:46" },
-      "onDangerFill": { "light": "#FFFFFF", "dark": "#FFFFFF", "source": "IosFlBad.dc.html:56" }
+      "onDangerFill": { "light": "#FFFFFF", "dark": "#FFFFFF", "source": "IosFlBad.dc.html:56" },
+      "actionSheet": { "light": "#F9F9F9F2", "dark": "#2C2C2EF2", "source": "IosFotoQuelle.dc.html:21" },
+      "actionSheetSep": { "light": "#D1D1D6", "dark": "#3A3A3C", "source": "IosFotoQuelle.dc.html:22" },
+      "ownPhoto1Top": { "light": "#B8C2C9", "dark": "#B8C2C9", "source": "IosEigenerPruefpunkt.dc.html:41" },
+      "ownPhoto1Mid": { "light": "#7D8B96", "dark": "#7D8B96", "source": "IosEigenerPruefpunkt.dc.html:41" },
+      "ownPhoto1Bottom": { "light": "#5E6A73", "dark": "#5E6A73", "source": "IosEigenerPruefpunkt.dc.html:41" },
+      "ownPhoto2Top": { "light": "#C9C1B4", "dark": "#C9C1B4", "source": "IosEigenerPruefpunkt.dc.html:42" },
+      "ownPhoto2Mid": { "light": "#938A7C", "dark": "#938A7C", "source": "IosEigenerPruefpunkt.dc.html:42" },
+      "ownPhoto2Bottom": { "light": "#6E665B", "dark": "#6E665B", "source": "IosEigenerPruefpunkt.dc.html:42" },
+      "ownPhotoSlat": { "light": "#D9DEE2", "dark": "#D9DEE2", "source": "IosEigenerPruefpunkt.dc.html:41" }
     }
   },
   "android": {

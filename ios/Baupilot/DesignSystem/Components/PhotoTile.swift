@@ -1,3 +1,4 @@
+import ImageIO
 import SwiftUI
 
 /// Photo, scene, guide, icon or add tile of the inspection flows (IosAbnPruefung:50-52, IosAbnMangel:40-41).
@@ -12,6 +13,8 @@ public struct PhotoTile: View {
         case icon(BaupilotIcon, fill: ColorToken? = nil)
         /// Dashed camera tile; `nil` draws the camera only.
         case add(label: String?)
+        /// docs/eigene-pruefpunkte.md: a taken photo, downsampled from its file (the `chip` fill while it loads).
+        case file(URL)
     }
 
     /// The tick badge of a checked photo or scene tile (IosAbnPruefung:51): 20 pt, 6 pt from the top-right corner.
@@ -78,6 +81,8 @@ public struct PhotoTile: View {
             iconTile(icon, fill: fill ?? chip)
         case .add(let label):
             add(label: label)
+        case .file(let url):
+            photo(AnyView(FileThumbnail(url: url, fill: chip)), caption: nil, checked: false)
         }
     }
 
@@ -170,5 +175,37 @@ private extension View {
     @ViewBuilder
     func optionalTap(_ action: (() -> Void)?) -> some View {
         if let action { onTapGesture(perform: action) } else { self }
+    }
+}
+
+/// A photo file drawn small: ImageIO decodes a thumbnail of at most 300 px (a 120 pt tile at 2–3×), off the main thread.
+struct FileThumbnail: View {
+    let url: URL
+    var fill: ColorToken = Tokens.chip.core
+    @State private var image: UIImage?
+
+    var body: some View {
+        Group {
+            if let image {
+                Image(uiImage: image).resizable().scaledToFill()
+            } else {
+                fill.color
+            }
+        }
+        .task(id: url) {
+            let url = url
+            image = await Task.detached(priority: .utility) { Self.thumbnail(url) }.value
+        }
+    }
+
+    nonisolated static func thumbnail(_ url: URL, maxPixels: Int = 300) -> UIImage? {
+        guard let source = CGImageSourceCreateWithURL(url as CFURL, nil),
+              let cgImage = CGImageSourceCreateThumbnailAtIndex(source, 0, [
+                  kCGImageSourceCreateThumbnailFromImageAlways: true,
+                  kCGImageSourceCreateThumbnailWithTransform: true,
+                  kCGImageSourceThumbnailMaxPixelSize: maxPixels,
+              ] as CFDictionary)
+        else { return nil }
+        return UIImage(cgImage: cgImage)
     }
 }

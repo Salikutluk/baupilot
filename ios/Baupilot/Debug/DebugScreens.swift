@@ -43,8 +43,19 @@ enum DebugScreens {
         (name: "MaRaum", navigation: maRaum),
     ]
 
+    /// Screens beyond the 34 (docs/eigene-pruefpunkte.md): screen 59 with the demo's own point, above screen 14.
+    static let extra: [(name: String, navigation: AppNavigation)] = [
+        (name: "EigenerPruefpunkt", navigation: eigenerPruefpunkt),
+    ]
+
     static func navigation(named name: String) -> AppNavigation? {
-        all.first { $0.name == name }?.navigation
+        (all + extra).first { $0.name == name }?.navigation
+    }
+
+    private static var eigenerPruefpunkt: AppNavigation {
+        var navigation = abnSignatur
+        navigation.push(.ownPoint(tradeId: "windows", pointId: "op_demo_rollladen"))
+        return navigation
     }
 
     /// Reads the user default "BaupilotScreen" (set by the launch argument `-BaupilotScreen <Name>`).

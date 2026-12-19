@@ -124,7 +124,7 @@ open class BaupilotApplication : Application(), Configuration.Provider {
             sync = scheduler,
             engine = engine,
             files = files,
-            protocols = ProtocolExporter(files, clock),
+            protocols = ProtocolExporter(files, clock, thumbnail = ::protocolThumbnail),
             push = push,
             io = io,
             appScope = appScope,
@@ -186,4 +186,10 @@ open class BaupilotApplication : Application(), Configuration.Provider {
         /** The sync state key of the highest stamp seen from the server (the engine writes it). */
         const val MAX_SEEN_KEY = "maxSeenAt"
     }
+}
+
+/** docs/eigene-pruefpunkte.md: a photo as a JPEG of at most 480 px edge for the protocol PDF (about 114 pt wide). */
+private fun protocolThumbnail(file: java.io.File): ByteArray? {
+    val bitmap = de.baupilot.designsystem.components.PhotoDecoder.decode(file, 480) ?: return null
+    return java.io.ByteArrayOutputStream().also { bitmap.compress(android.graphics.Bitmap.CompressFormat.JPEG, 80, it) }.toByteArray()
 }

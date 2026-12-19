@@ -3,6 +3,7 @@ package de.baupilot.designsystem.components
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
@@ -40,21 +41,25 @@ fun BaupilotOutlinedTextArea(
     modifier: Modifier = Modifier,
     rows: Int = 3,
     notch: ColorToken = Tokens.bg,
+    /** [FieldLook.Idle]: 1 `outline` border, `muted` label, min-height 120, padding 14 15, growing (AndEigenerPruefpunkt:47). */
+    look: FieldLook = FieldLook.Focused,
 ) {
     val shape = RoundedCornerShape(4.dp)
-    Box(modifier.fillMaxWidth().heightIn(min = (rows * 22 + 32).dp)) {
+    val idle = look == FieldLook.Idle
+    val minHeight = if (idle) 120.dp else (rows * 22 + 32).dp
+    Box(modifier.fillMaxWidth().heightIn(min = minHeight)) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(min = (rows * 22 + 32).dp)
-                .border(2.dp, Tokens.primary.color(), shape)
-                .padding(16.dp),
+                .heightIn(min = minHeight)
+                .border(if (idle) 1.dp else 2.dp, (if (idle) Tokens.outline else Tokens.primary).color(), shape)
+                .padding(if (idle) PaddingValues(horizontal = 16.dp, vertical = 15.dp) else PaddingValues(16.dp)),
         ) {
             BasicTextField(
                 value = value,
                 onValueChange = onValueChange,
-                minLines = rows,
-                maxLines = rows,
+                minLines = if (idle) 1 else rows,
+                maxLines = if (idle) Int.MAX_VALUE else rows,
                 textStyle = TextStyle(
                     color = Tokens.text.color(),
                     fontSize = 16.sp,
@@ -77,7 +82,7 @@ fun BaupilotOutlinedTextArea(
                 .background(notch.color())
                 .padding(horizontal = 4.dp),
         ) {
-            BaupilotText(modifier = Modifier.clearAndSetSemantics {}, text = label, size = 12.sp, color = Tokens.primary)
+            BaupilotText(modifier = Modifier.clearAndSetSemantics {}, text = label, size = 12.sp, color = if (idle) Tokens.muted else Tokens.primary)
         }
     }
 }

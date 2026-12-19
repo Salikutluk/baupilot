@@ -84,10 +84,10 @@ actor LocalStore {
     /// M9 F2: the live step records of the active project, with the number of photos each owns.
     func liveSteps() throws -> [LiveStep] {
         guard let projectId = try activeProjectId() else { return [] }
-        var photos: [String: Int] = [:]
+        var photos: [String: [String]] = [:]
         for photo in try records(projectId: projectId, table: .photos) where !photo.deleted {
             if case .string("steps")? = photo.fields["ownerTable"], case let .string(owner)? = photo.fields["ownerId"] {
-                photos[owner, default: 0] += 1
+                photos[owner, default: []].append(Self.string(photo.fields["fileId"]) ?? photo.id)
             }
         }
         var berlin = Calendar(identifier: .gregorian)
@@ -103,7 +103,9 @@ actor LocalStore {
             }
             var values: [String: WireJSON] = [:]
             if case let .object(stored)? = record.fields["values"] { values = stored }
-            return LiveStep(key: key, tradeId: tradeId, status: status, capturedOn: day, photos: photos[record.id] ?? 0, values: values)
+            let ids = photos[record.id] ?? []
+            return LiveStep(
+                key: key, tradeId: tradeId, status: status, capturedOn: day, photos: ids.count, values: values, photoIds: ids)
         }
     }
 

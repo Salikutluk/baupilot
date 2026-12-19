@@ -97,8 +97,9 @@ fun DefectFormScreen(
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             FieldLabel(model.photosLabel)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                model.photoLabels.forEach { label ->
+                model.photoLabels.forEachIndexed { index, label ->
                     PhotoTile(
+                        file = model.photoFiles.getOrNull(index),
                         kind = PhotoTileKind.Icon(BaupilotIcon.Image),
                         height = 76.dp,
                         modifier = Modifier.width(76.dp),

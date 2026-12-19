@@ -15,8 +15,10 @@ struct AppShell: View {
     @State private var replan: PlanStep.Replan?
     /// M10 N5: the template text chosen in „Vorlagen“ for the next new defect.
     @State private var templateText: String?
-    /// The photos taken for the open defect form of a created project.
-    @State private var draftPhotos = 0
+    /// The photos taken for the open defect form (their files, for the thumbnails).
+    @State private var draftFiles: [URL] = []
+    /// docs/eigene-pruefpunkte.md: the own point whose „Mangel“ opened the defect form (title and text).
+    @State private var ownPointDefect: (title: String, text: String)?
     /// M10 A-P3: the Darstellung choice is showing.
     @State private var choosingAppearance = false
     /// M10 A-P2: the password alert is showing, with its two fields.
@@ -70,7 +72,7 @@ struct AppShell: View {
         .task(id: data.realProject) { showsCosts = await actions.showsCosts() }
         .onChange(of: navigation) { _, new in
             actions.navigationChanged(new)
-            if !new.path(for: new.selectedTab).contains(.newDefect) { draftPhotos = 0 }
+            if !new.path(for: new.selectedTab).contains(.newDefect) { draftFiles = [] }
         }
         .alert(
             AppShellRouting.unsentTitle,
@@ -249,6 +251,13 @@ struct AppShell: View {
             }
         case .newDefect:
             DefectFormScreen(model: templatedDefectForm, onAction: handle)
+        case let .ownPoint(tradeId, pointId):
+            let model = ownPointModel(tradeId: tradeId, pointId: pointId)
+            OwnPointScreen(
+                model: model, onBack: onBack, onAction: { handle($0, model: model) },
+                takePhoto: { [actions] in await actions.takeDraftPhoto(ownPoint: true) })
+            // Saved (after „Mangel“), the point's photos come from the store: the screen starts over without its drafts.
+            .id("\(pointId).\(model.saved).\(model.photoFiles.count)")
         case let .signOff(inspectionId):
             if let model = data.signOffs[inspectionId] {
                 SignOffScreen(
@@ -701,10 +710,20 @@ struct AppShell: View {
     /// M10 N5: the defect form, with the chosen template's text as its description.
     private var templatedDefectForm: DefectFormModel {
         let path = navigation.path(for: navigation.selectedTab)
-        var model = AppShellRouting.stepRoute(below: path).flatMap { data.defectForms[$0] } ?? data.defectForm
-        if model.ownProject, draftPhotos > 0 {
-            model.photosLabel = "Fotos (\(draftPhotos))"
-            model.photoLabels = (1...min(draftPhotos, 3)).map { "Foto \($0)" }
+        let below = AppShellRouting.stepRoute(below: path)
+        var model = below.flatMap { data.defectForms[$0] } ?? data.defectForm
+        if case let .ownPoint(tradeId, _)? = below {
+            model = data.defectForm.forOwnPoint(
+                tradeId: tradeId, tradeName: data.tradeNames[tradeId] ?? tradeId, title: ownPointDefect?.title ?? "",
+                text: ownPointDefect?.text ?? "",
+                responsible: data.defectForms.values.first { $0.tradeId == tradeId }?.responsible ?? data.defectForm.responsible,
+                ownProject: data.realProject)
+        }
+        // A created project and an own point show the photos taken here; the demo's form keeps the prototype's.
+        if model.ownProject || model.fixedTitle != nil, !draftFiles.isEmpty {
+            model.photosLabel = "Fotos (\(draftFiles.count))"
+            model.photoLabels = (1...min(draftFiles.count, 3)).map { "Foto \($0)" }
+            model.photoFiles = draftFiles
         }
         if let templateText { model.description = templateText }
         return model
@@ -842,8 +861,8 @@ struct AppShell: View {
             }
         case .photo:
             let actions = actions
-            let taken = $draftPhotos
-            Task { if await actions.captureDraftPhoto() { taken.wrappedValue += 1 } }
+            let taken = $draftFiles
+            Task { if let url = await actions.takeDraftPhoto(ownPoint: false) { taken.wrappedValue.append(url) } }
         }
     }
 
@@ -872,8 +891,46 @@ struct AppShell: View {
         }
     }
 
+    /// Screen 59 for a saved point, or an empty new one.
+    private func ownPointModel(tradeId: String, pointId: String) -> OwnPointModel {
+        let point = data.ownPoints[tradeId]?.first { $0.id == pointId }
+        return OwnPointModel(
+            tradeId: tradeId, pointId: pointId,
+            subtitle: [data.tradeNames[tradeId] ?? tradeId, data.projectStreet].filter { !$0.isEmpty }.joined(separator: " · "),
+            title: point?.title ?? "", text: point?.text ?? "", photoFiles: point?.photoFiles ?? [], saved: point != nil)
+    }
+
+    private func handle(_ action: OwnPointAction, model: OwnPointModel) {
+        let actions = actions
+        let navigation = $navigation
+        switch action {
+        case let .save(status, title, text):
+            let defect = $ownPointDefect
+            Task {
+                guard await actions.saveOwnPoint(
+                    tradeId: model.tradeId, pointId: model.pointId, title: title, text: text, status: status) else { return }
+                if status == .defect {
+                    defect.wrappedValue = (title.trimmingCharacters(in: .whitespacesAndNewlines),
+                                           text.trimmingCharacters(in: .whitespacesAndNewlines))
+                    navigation.wrappedValue.push(.newDefect)
+                } else {
+                    navigation.wrappedValue.pop()
+                }
+            }
+        case .delete:
+            Task {
+                if model.saved {
+                    guard await actions.deleteOwnPoint(tradeId: model.tradeId, pointId: model.pointId) else { return }
+                }
+                navigation.wrappedValue.pop()
+            }
+        }
+    }
+
     private func handle(_ action: SignOffAction, inspectionId: String) {
         switch action {
+        case let .ownPoint(route):
+            navigation.push(route)
         case let .finish(target, strokes):
             let actions = actions
             let navigation = $navigation

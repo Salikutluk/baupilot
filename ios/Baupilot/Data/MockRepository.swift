@@ -8,8 +8,11 @@ enum RepositoryError: Error, Equatable {
 struct MockRepository: BackendRepository {
     private static let fixtureName = "baupilot"
     private let fixture: Fixture
+    /// docs/eigene-pruefpunkte.md: the demo's own points (fixture `ownPoints`) as step records.
+    private let ownSteps: [LiveStep]
 
     init(data: Data) throws {
+        ownSteps = OwnPoint.fixtureSteps(data)
         do {
             fixture = try JSONDecoder().decode(Fixture.self, from: data)
         } catch let error as DecodingError {
@@ -38,6 +41,7 @@ struct MockRepository: BackendRepository {
     }
 
     func project() async throws -> Project { fixture.project }
+    func steps() async throws -> [LiveStep] { ownSteps }
     func trades() async throws -> [Trade] { fixture.trades }
     func schedule() async throws -> Schedule { fixture.schedule }
 

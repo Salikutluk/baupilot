@@ -9,6 +9,10 @@ struct LiveStep: Sendable, Equatable {
     let capturedOn: CalendarDay?
     var photos: Int = 0
     var values: [String: WireJSON] = [:]
+    /// The photo ids in record order (docs/eigene-pruefpunkte.md); `LocalRepository` resolves them to `photoFiles`.
+    var photoIds: [String] = []
+    /// One entry per photo: the local file, or `nil` when there is none.
+    var photoFiles: [URL?] = []
 }
 
 /// M9 F2 (R22): the read models that follow the captured `steps` records. Every function is pure and returns its

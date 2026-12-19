@@ -10,7 +10,6 @@ enum AppAlert: String, CaseIterable, Sendable {
     case signOffNeedsSignature = "Bitte zuerst unterschreiben."
     case importNotPDF = "Nur PDF-Dateien können importiert werden."
     case importTooLarge = "Die Datei ist größer als 50 MB."
-    case noCamera = "Keine Kamera verfügbar."
     /// Storage error, unknown project, discarded draft, purged project and picker failure.
     case saveFailed = "Speichern fehlgeschlagen."
     /// M9 W5/W7/W8 (not in the prototype, like the M8 texts).
@@ -78,6 +77,8 @@ enum AppAlert: String, CaseIterable, Sendable {
     case percentInvalid = "Bitte einen Anteil eingeben, z. B. 30 %."
     case paymentSaved = "Abschlag gesichert."
     case paymentDeleted = "Abschlag gelöscht."
+    /// docs/eigene-pruefpunkte.md (EP-I3).
+    case ownPointTitleMissing = "Bitte eingeben, was geprüft wurde."
 
     var text: String { rawValue }
 

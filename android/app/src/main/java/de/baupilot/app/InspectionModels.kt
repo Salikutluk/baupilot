@@ -140,6 +140,8 @@ data class StepModel(
     val nextOpen: AppRoute.InspectionStep? = null,
     /** Created project: the number of photos of the step; `null` draws the prototype's guide and sample photo. */
     val photos: Int? = null,
+    /** docs/eigene-pruefpunkte.md: the step's photo files on this device, shown as thumbnails. */
+    val photoFiles: List<java.io.File> = emptyList(),
 )
 
 data class DeadlineOption(val label: String, val offsetDays: Int?)
@@ -169,6 +171,8 @@ data class DefectFormModel(
     val notifyInitial: Boolean,
     /** Created project: the photos shown are the ones taken for this defect. */
     val ownProject: Boolean = false,
+    /** docs/eigene-pruefpunkte.md: the files of the photos taken for this defect (null: none on this device). */
+    val photoFiles: List<java.io.File?> = emptyList(),
 ) {
     /** The date field text for deadline chip [option]; null when the option has no offset or does not exist. */
     fun deadlineText(option: Int): String? {
@@ -202,6 +206,8 @@ data class SignOffModel(
     val finishTarget: NavigationTarget,
     /** The prototype's signed craftsman tile; a created project shows no signature nobody gave. */
     val craftsmanSample: Boolean = true,
+    /** docs/eigene-pruefpunkte.md: the trade's saved own points, listed under „Eigene Prüfpunkte“. */
+    val ownPoints: List<OwnPoint> = emptyList(),
 )
 
 // --- M5: early trades and electrical ---

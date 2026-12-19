@@ -23,6 +23,20 @@ data class Fixture(
     val expenses: List<ExpenseRecord>,
     val budget: BudgetRecord,
     val costs: FixtureCosts,
+    /** docs/eigene-pruefpunkte.md: the demo's own Prüfpunkte, seeded as `steps` rows `{tradeId}/own/{id}`. */
+    val ownPoints: List<FixtureOwnPoint> = emptyList(),
+)
+
+/** One own Prüfpunkt of the demo; [photos] counts sample photos without a file, [meta] is the prototype's sub line. */
+@Serializable
+data class FixtureOwnPoint(
+    val tradeId: String,
+    val id: String,
+    val title: String,
+    val status: String,
+    val text: String,
+    val photos: Int,
+    val meta: String,
 )
 
 @Serializable

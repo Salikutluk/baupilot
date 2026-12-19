@@ -1,9 +1,9 @@
 #if DEBUG
 import SwiftUI
 
-/// Every generated icon at 24 pt in `text`, with its asset name, six per row.
+/// Every generated icon at 24 pt in `text`, with its asset name, seven per row (86 icons fit 844 pt).
 struct GalleryIconsPage: View {
-    private static let columns = 6
+    private static let columns = 7
 
     private var rows: [[BaupilotIcon]] {
         let all = BaupilotIcon.allCases

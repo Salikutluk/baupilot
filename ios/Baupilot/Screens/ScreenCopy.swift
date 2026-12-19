@@ -473,3 +473,32 @@ enum ScreenCopy {
         static let photoLabel = "Foto aufnehmen"
     }
 }
+
+/// docs/eigene-pruefpunkte.md screen 60 (IosFotoQuelle.dc.html:22-25) and the hint of a refused camera access.
+enum PhotoSourceCopy {
+    static let title = "Foto hinzufügen"
+    static let camera = "Foto aufnehmen"
+    static let library = "Aus Fotos wählen"
+    static let cancel = "Abbrechen"
+    static let denied = "Kein Zugriff auf die Kamera. Du kannst ihn in den Einstellungen erlauben."
+    static let settings = "Einstellungen"
+}
+
+/// docs/eigene-pruefpunkte.md screen 59 (IosEigenerPruefpunkt.dc.html) and the section of screen 14.
+enum OwnPointCopy {
+    static let section = "Eigene Prüfpunkte"
+    static let add = "Prüfpunkt hinzufügen"
+    static let title = "Eigener Prüfpunkt"
+    static let back = "Abnahme"
+    static let delete = "Löschen"
+    static let what = "Was wurde geprüft?"
+    static let description = "Beschreibung"
+    static let photo = "Foto"
+    static let note = "Kommt mit Text und Fotos ins Abnahmeprotokoll."
+    static let defect = "Mangel"
+    static let ok = "In Ordnung"
+    static let deleteQuestion = "Prüfpunkt löschen?"
+    static let cancel = "Abbrechen"
+
+    static func photos(_ count: Int) -> String { "Fotos (\(count))" }
+}

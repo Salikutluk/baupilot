@@ -58,7 +58,7 @@ class RecordingActions : AppActions {
         steps += Step(route, part, status, values)
     }
 
-    override fun capturePhoto(route: AppRoute, part: String?) {
+    override fun capturePhoto(route: AppRoute, part: String?, fromGallery: Boolean) {
         photos += Photo(route, part)
     }
 

@@ -173,10 +173,13 @@ class LocalRepository(
 
     /** F2: the decodable step records with the number of photos each owns; an unknown status reads as none. */
     override suspend fun steps(): List<LiveStep> {
-        val photos = decodeRecords(SyncTable.Photos, PhotoRecord.serializer())
+        val stepPhotos = decodeRecords(SyncTable.Photos, PhotoRecord.serializer())
             .filter { it.value.ownerTable == SyncTable.Steps.id }
-            .groupingBy { it.value.ownerId }
-            .eachCount()
+        val photos = stepPhotos.groupingBy { it.value.ownerId }.eachCount()
+        // docs/eigene-pruefpunkte.md: the files on this device, for the thumbnails (a pulled photo may have none).
+        val projectId = activeProjectId()
+        val photoFiles = stepPhotos.groupBy({ it.value.ownerId }) { photoFileOrNull(projectId, it.value.fileId) }
+            .mapValues { (_, files) -> files.filterNotNull() }
         return decodeRecords(SyncTable.Steps, StepRecord.serializer()).map { record ->
             val step = record.value
             LiveStep(
@@ -190,6 +193,7 @@ class LocalRepository(
                 },
                 photos = photos[record.key.substringAfter('/')] ?: 0,
                 values = step.values,
+                photoFiles = photoFiles[record.key.substringAfter('/')].orEmpty(),
             )
         }
     }
@@ -1476,6 +1480,50 @@ class LocalRepository(
 
     /** The photos taken so far for the defect [draftId]. */
     suspend fun draftPhotoCount(draftId: String): Int = storage { draftPhotos(activeProjectId(), draftId).size }
+
+    /** docs/eigene-pruefpunkte.md: the photo files taken so far for the defect [draftId] (null: no file on this device). */
+    suspend fun draftPhotoFiles(draftId: String): List<File?> = storage {
+        val projectId = activeProjectId()
+        draftPhotos(projectId, draftId).map { (row, fields) -> photoFileOrNull(projectId, fields["fileId"].asContent() ?: row.id) }
+    }
+
+    /**
+     * docs/eigene-pruefpunkte.md „Löschen“, and leaving a new point unsaved ([onlyDraft]): the step row of [stepKey] and
+     * its photos become tombstones (queued, so a synced point disappears elsewhere too). [onlyDraft] keeps a point
+     * that has a status. False when nothing was removed.
+     */
+    suspend fun deleteOwnPoint(stepKey: String, onlyDraft: Boolean): Boolean {
+        val projectId = try {
+            activeProjectId()
+        } catch (e: RepositoryException.NoProject) {
+            return false
+        }
+        val stepId = StepKeys.recordId(projectId, stepKey)
+        val removed = transaction {
+            val step = db.records().get(SyncTable.Steps.id, stepId)?.takeIf { !it.deleted } ?: return@transaction null
+            if (onlyDraft && Converters.stringToFields(step.fields)["status"].asContent() != null) return@transaction null
+            val photos = db.records().list(SyncTable.Photos.id, projectId).filter { row ->
+                !row.deleted && Converters.stringToFields(row.fields).let {
+                    it["ownerTable"].asContent() == SyncTable.Steps.id && it["ownerId"].asContent() == stepId
+                }
+            }
+            for (row in photos + step) {
+                db.records().upsert(Converters.toEntity(FieldMerge.touch(Converters.toRecord(row), emptyMap(), stamps.next(), deleted = true)))
+                enqueueUpsert(SyncTable.entries.first { it.id == row.tableId }, row.id, projectId)
+            }
+            bumpDataVersion()
+            photos.map { it.id }
+        } ?: return false
+        removed.forEach { photoFileOrNull(projectId, it)?.delete() }
+        onOutboxChanged()
+        return true
+    }
+
+    private fun photoFileOrNull(projectId: String, fileId: String): File? = try {
+        files.resolve("projects/$projectId/photos/$fileId.jpg").takeIf { it.isFile }
+    } catch (e: IllegalArgumentException) {
+        null
+    }
 
     override suspend fun documentFiles(): Set<String> =
         storage { db.records().list(SyncTable.Documents.id, activeProjectId()) }

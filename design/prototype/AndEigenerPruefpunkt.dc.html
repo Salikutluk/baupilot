@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Baupilot Android – Eigener Prüfpunkt</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#C2410C}a:hover{color:#9A3412}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; position: relative; box-sizing: border-box; background: {{t.bg}}; color: {{t.text}}; font-family: Roboto, system-ui, sans-serif; overflow: hidden">
+  <header style="height: 64px; margin-top: 32px; padding: 0 8px 0 4px; display: flex; align-items: center; gap: 4px">
+    <a href="AndAbnSignatur.dc.html" aria-label="Zurück" style="width: 48px; height: 48px; border-radius: 24px; color: {{t.text}}; display: flex; align-items: center; justify-content: center">
+      <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"></path></svg>
+    </a>
+    <div style="flex: 1; display: flex; flex-direction: column">
+      <span style="font-size: 20px">Eigener Prüfpunkt</span>
+      <span style="font-size: 13px; color: {{t.muted}}">Fenster &amp; Türen</span>
+    </div>
+    <a href="AndAbnSignatur.dc.html" aria-label="Löschen" style="width: 48px; height: 48px; border-radius: 24px; color: {{t.muted}}; display: flex; align-items: center; justify-content: center">
+      <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"></path></svg>
+    </a>
+  </header>
+  <div style="padding: 16px 16px 0; display: flex; flex-direction: column; gap: 22px">
+    <div style="position: relative">
+      <span style="position: absolute; top: -8px; left: 12px; padding: 0 4px; background: {{t.bg}}; font-size: 12px; color: {{t.muted}}">Was wurde geprüft?</span>
+      <div style="box-sizing: border-box; border-radius: 4px; border: 1px solid {{t.outline}}; height: 56px; padding: 0 15px; display: flex; align-items: center; font-size: 16px">Rollladen Wohnen läuft leise</div>
+    </div>
+    <div style="position: relative">
+      <span style="position: absolute; top: -8px; left: 12px; padding: 0 4px; background: {{t.bg}}; font-size: 12px; color: {{t.muted}}">Beschreibung</span>
+      <div style="box-sizing: border-box; border-radius: 4px; border: 1px solid {{t.outline}}; min-height: 120px; padding: 14px 15px; line-height: 22px; font-size: 16px">Rollladen ganz hoch und runter gefahren: läuft leise, ohne Schleifen. Gurt ohne Abrieb, unten liegt er sauber auf.</div>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 8px">
+      <span style="font-size: 14px; font-weight: 500; color: {{t.muted}}">Fotos (2)</span>
+      <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+        <div role="img" aria-label="Foto 1" style="height: 80px; border-radius: 12px; position: relative; overflow: hidden; background: linear-gradient(160deg, #B8C2C9 0%, #7D8B96 60%, #5E6A73 100%)"><svg aria-hidden="true" width="100%" height="100%" viewBox="0 0 100 80" preserveAspectRatio="xMidYMid slice" style="position: absolute; inset: 0"><rect x="18" y="8" width="64" height="66" fill="none" stroke="#F4F6F7" stroke-width="4"></rect><g stroke="#D9DEE2" stroke-width="3"><line x1="20" y1="18" x2="80" y2="18"></line><line x1="20" y1="26" x2="80" y2="26"></line><line x1="20" y1="34" x2="80" y2="34"></line><line x1="20" y1="42" x2="80" y2="42"></line></g></svg></div>
+        <div role="img" aria-label="Foto 2" style="height: 80px; border-radius: 12px; position: relative; overflow: hidden; background: linear-gradient(160deg, #C9C1B4 0%, #938A7C 60%, #6E665B 100%)"><svg aria-hidden="true" width="100%" height="100%" viewBox="0 0 100 80" preserveAspectRatio="xMidYMid slice" style="position: absolute; inset: 0"><rect x="18" y="8" width="64" height="66" fill="none" stroke="#F4F6F7" stroke-width="4"></rect><g stroke="#D9DEE2" stroke-width="3"><line x1="20" y1="18" x2="80" y2="18"></line><line x1="20" y1="26" x2="80" y2="26"></line><line x1="20" y1="34" x2="80" y2="34"></line><line x1="20" y1="42" x2="80" y2="42"></line></g></svg></div>
+        <a href="AndFotoQuelle.dc.html" style="height: 80px; box-sizing: border-box; border-radius: 12px; border: 1px solid {{t.outline}}; color: {{t.primary}}; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 12px; font-weight: 500; text-decoration: none"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"></path><circle cx="12" cy="13" r="3.5"></circle></svg>Foto</a>
+      </div>
+    </div>
+    <span style="font-size: 13px; line-height: 18px; color: {{t.muted}}">Kommt mit Text und Fotos ins Abnahmeprotokoll.</span>
+  </div>
+  <div style="position: absolute; left: 0; right: 0; bottom: 0; box-sizing: border-box; padding: 12px 16px 24px; background: {{t.surfaceContainer}}; display: flex; gap: 8px">
+    <a href="AndAbnMangel.dc.html" style="flex: 1; height: 48px; box-sizing: border-box; border-radius: 24px; border: 1px solid {{t.outline}}; color: {{t.err}}; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 15px; font-weight: 500; text-decoration: none">
+      <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4M12 17h.01M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"></path></svg>
+      Mangel
+    </a>
+    <a href="AndAbnSignatur.dc.html" style="flex: 1; height: 48px; border-radius: 24px; background: {{t.primary}}; color: {{t.onPrimary}}; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 15px; font-weight: 500; text-decoration: none">
+      <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"></path></svg>
+      In Ordnung
+    </a>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":false},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const d = this.props.dark ?? false;
+    const t = d
+      ? { bg: '#16130F', text: '#ECE0D8', muted: '#D7C3B8', outline: '#A08D83', outlineVariant: '#52443C', primary: '#FFB68E', onPrimary: '#532200', surfaceContainer: '#231F1B', surfaceContainerHigh: '#2E2925', surfaceContainerLow: '#1E1B17', err: '#FFB4AB', okBtn: '#A6F0A6', onOk: '#0A3911' }
+      : { bg: '#FFF8F5', text: '#221A15', muted: '#52443C', outline: '#85736A', outlineVariant: '#D7C3B8', primary: '#9C4300', onPrimary: '#FFFFFF', surfaceContainer: '#F7ECE6', surfaceContainerHigh: '#F1E6DF', surfaceContainerLow: '#FCF1EB', err: '#BA1A1A', okBtn: '#2E6B30', onOk: '#FFFFFF' };
+    return { t, dark: d };
+  }
+}
+</script>
+</body>
+</html>

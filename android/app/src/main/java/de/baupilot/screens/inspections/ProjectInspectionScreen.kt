@@ -33,6 +33,8 @@ fun ProjectInspectionScreen(
     onBack: () -> Unit,
     onOpen: (AppRoute) -> Unit,
     onProtocol: () -> Unit,
+    /** docs/eigene-pruefpunkte.md „Prüfpunkt hinzufügen“. */
+    onAddOwn: () -> Unit = {},
 ) {
     DetailScreenScaffold(
         topBar = {
@@ -73,6 +75,17 @@ fun ProjectInspectionScreen(
                     onClick = { onOpen(row.target) },
                     modifier = Modifier.testTag("project.inspection.${row.id}"),
                 )
+            }
+        }
+        if (!model.signed || model.ownPoints.isNotEmpty()) {
+            de.baupilot.screens.ownpoint.OwnPointsSection(
+                points = model.ownPoints,
+                onOpen = { onOpen(it.route) },
+                onAdd = onAddOwn,
+                rowPadding = 16.dp,
+                canAdd = !model.signed,
+            ) {
+                SectionHeader(de.baupilot.screens.ownpoint.OwnPointCopy.SECTION, SectionHeaderStyle.Settings)
             }
         }
     }

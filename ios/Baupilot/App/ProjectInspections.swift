@@ -40,6 +40,8 @@ struct ProjectInspectionModel: Sendable, Equatable {
     let rows: [Row]
     let canSign: Bool
     let signed: Bool
+    /// docs/eigene-pruefpunkte.md: „Eigene Prüfpunkte“ below the checks.
+    var ownPoints: [OwnPointRow] = []
 }
 
 /// The inspections of a created project, built from its own step, defect and inspection records.
@@ -82,14 +84,18 @@ nonisolated struct ProjectInspections: Sendable {
                     tradeId: trade.id, name: trade.name, subtitle: try text(row.sub), status: status,
                     statusLabel: try label(row.status), target: route)
             }
-            let done = all.compactMap { $0 }.count
+            let own = ownPoints(trade).count
+            let done = all.compactMap { $0 }.count + own
             return InspectionTradeRow(
                 tradeId: trade.id, name: trade.name,
-                subtitle: done == 0 ? "\(all.count) Prüfschritte" : Self.checked(done, of: all.count),
+                subtitle: done == 0 ? "\(all.count) Prüfschritte" : Self.checked(done, of: all.count + own),
                 status: done == 0 ? .planned : .today, statusLabel: done == 0 ? try label("planned") : LiveStatus.running,
                 target: route)
         }
     }
+
+    /// docs/eigene-pruefpunkte.md: a trade's own points count as checked steps of its inspection.
+    private func ownPoints(_ trade: Trade) -> [OwnPoint] { OwnPoint.byTrade(steps)[trade.id] ?? [] }
 
     func models() -> [String: ProjectInspectionModel] {
         var out: [String: ProjectInspectionModel] = [:]
@@ -113,9 +119,12 @@ nonisolated struct ProjectInspections: Sendable {
                     target: .inspectionStep(tradeId: trade.id, elementId: check.id, step: next))
             }
             let all = checks(trade).flatMap { statuses(trade, $0) }
+            let points = ownPoints(trade)
             out[trade.id] = ProjectInspectionModel(
-                tradeId: trade.id, title: trade.name, subtitle: Self.checked(all.compactMap { $0 }.count, of: all.count),
-                rows: rows, canSign: all.contains { $0 != nil }, signed: signedRow(trade) != nil)
+                tradeId: trade.id, title: trade.name,
+                subtitle: Self.checked(all.compactMap { $0 }.count + points.count, of: all.count + points.count),
+                rows: rows, canSign: all.contains { $0 != nil } || !points.isEmpty, signed: signedRow(trade) != nil,
+                ownPoints: points.map(OwnPointRow.init))
         }
         return out
     }
@@ -141,7 +150,9 @@ nonisolated struct ProjectInspections: Sendable {
                     var model = model
                     model.current = StepModel.Current(
                         n: n, title: check.steps[n - 1].label, text: check.steps[n - 1].text, photoCaption: "", addPhotoLabel: "Foto")
-                    model.photos = steps.first { $0.key == StepKeys.of(route) }?.photos ?? 0
+                    let step = steps.first { $0.key == StepKeys.of(route) }
+                    model.photos = step?.photos ?? 0
+                    model.photoFiles = step?.photoFiles ?? []
                     out[route] = model
                 }
             }
@@ -175,7 +186,7 @@ nonisolated struct ProjectInspections: Sendable {
         for trade in trades {
             let all = checks(trade).flatMap { statuses(trade, $0) }
             let done = all.compactMap { $0 }.count
-            guard done > 0 else { continue }
+            guard done > 0 || !ownPoints(trade).isEmpty else { continue }
             let open = defects.filter { $0.tradeId == trade.id }
             let bad = all.filter { $0 == .defect }.count
             var reservation = open.isEmpty

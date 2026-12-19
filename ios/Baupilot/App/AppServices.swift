@@ -212,7 +212,7 @@ final class AppServices {
         }
         // M10 N1 (I-D32): the live app lays the provisional inspection content over the fixture; demo and snapshots do not.
         let repository = LocalRepository(
-            store: store, fixture: fixture, clock: clock, avatarURL: files.avatarURL, n1: n1)
+            store: store, fixture: fixture, clock: clock, avatarURL: files.avatarURL, n1: n1, files: files)
         let stamps = await stampClock(store)
         let configured = config.projectId != nil && !isProbe
         let urlSession = AppwriteHTTP.makeSession()

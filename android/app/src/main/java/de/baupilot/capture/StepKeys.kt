@@ -12,6 +12,7 @@ object StepKeys {
             is AppRoute.InspectionCheck -> "${route.tradeId}/check/${route.check}"
             is AppRoute.InspectionRoom -> "${route.tradeId}/room/${route.roomId}"
             is AppRoute.InspectionCheckItem -> "${route.tradeId}/check/${route.check}/${route.item}"
+            is AppRoute.OwnPoint -> de.baupilot.app.OwnPoints.key(route.tradeId, route.pointId)
             else -> return null
         }
         return if (part == null) base else "$base/$part"
