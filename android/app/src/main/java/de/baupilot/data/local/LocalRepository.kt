@@ -226,7 +226,7 @@ class LocalRepository(
                 else -> null
             }
         }.map { it.value }
-        if (!isDemoProject()) return realTrades(live)
+        if (!isDemoProject()) return realTrades(live.sortedBy { it.phase })
         val phaseTrade = source().fixture.project.phase.tradeId
         if (live.any { it.id == phaseTrade }) return live
         val standIn = source().fixture.trades.firstOrNull { it.id == phaseTrade } ?: return live
@@ -302,9 +302,10 @@ class LocalRepository(
     private suspend fun realPhase(project: Project): Project {
         val signed = signedTrades()
         val trades = decodeRecords(SyncTable.Trades, Trade.serializer()).map { it.value }.sortedBy { it.phase }
+        // docs/gewerke-verwalten.md: always from the live trades, so a deleted or added trade moves phase and total.
+        if (trades.isEmpty()) return project.copy(phase = Phase(0, 0, "", 0))
         fun finished(trade: Trade) = trade.id in signed || trade.scheduleState == PlanShift.DONE
         val done = trades.count(::finished)
-        if (done == 0) return project
         val current = trades.firstOrNull { !finished(it) } ?: trades.last()
         return project.copy(
             phase = Phase(trades.indexOf(current) + 1, trades.size, current.id, done * 100 / trades.size),
@@ -422,6 +423,8 @@ class LocalRepository(
     /** F1: due text and urgency count from today; a defect whose deadline does not parse keeps its stored texts. */
     override suspend fun defects(): List<Defect> {
         val today = now()
+        // docs/gewerke-verwalten.md: the defects of a deleted trade stay stored but are hidden until it comes back.
+        val gone = deletedTrades().map { it.first }.toSet()
         return decodeRecords(SyncTable.Defects, Defect.serializer()) { record ->
             when {
                 record.fields["status"].asContent() == STATUS_RESOLVED -> null
@@ -429,7 +432,7 @@ class LocalRepository(
                 !decodes { DefectUrgency.of(record.value.urgency, "defects.urgency") } -> "defect with an unknown urgency"
                 else -> null
             }
-        }.filter { it.fields["status"].asContent() != STATUS_RESOLVED }.map { record ->
+        }.filter { it.fields["status"].asContent() != STATUS_RESOLVED && it.value.tradeId !in gone }.map { record ->
             val defect = record.value
             val deadline = try {
                 LocalDate.parse(defect.deadline)
@@ -511,20 +514,22 @@ class LocalRepository(
 
     /**
      * M10 N9 „Gewerk löschen“: the trade's record of the active project becomes a tombstone and is queued. Its row id is
-     * the trade id (fixture) or `<projectId>.<tradeId>` (a created project, M10A-D17). Unknown trade: refused. The trade
-     * of the current phase is never deleted (it would come back as the stand-in of I17); the caller checks [isPhaseTrade].
+     * the trade id (fixture) or `<projectId>.<tradeId>` (a created project, M10A-D17). Unknown trade: refused.
+     * docs/gewerke-verwalten.md: in a real project the trade of the current phase may go too (the phase is recalculated,
+     * [realPhase]) and the following trades move up one phase. The demo keeps its phase trade (the I17 stand-in).
+     * Linked records (offers, documents, expenses, inspections, defects) stay stored; „Gewerk hinzufügen“ brings it back.
      */
     suspend fun deleteTrade(tradeId: String): CaptureResult = refusable {
         if (isPhaseTrade(tradeId)) return@refusable CaptureResult.Refused(CaptureRefusal.UnknownProject)
         val projectId = activeProjectId()
+        val real = !isDemoProject()
         val deleted = transaction {
             requireProject(projectId)
-            val row = db.records().list(SyncTable.Trades.id, projectId).firstOrNull { entity ->
-                !entity.deleted && Converters.stringToFields(entity.fields)["id"].asContent() == tradeId
-            } ?: return@transaction false
+            val row = tradeRow(projectId, tradeId) ?: return@transaction false
             val record = Converters.toRecord(row)
             db.records().upsert(Converters.toEntity(FieldMerge.touch(record, emptyMap(), stamps.next(), deleted = true)))
             enqueueUpsert(SyncTable.Trades, row.id, projectId)
+            if (real) renumber(projectId, liveTradeRows(projectId).map { it.first })
             bumpDataVersion()
             true
         }
@@ -533,9 +538,129 @@ class LocalRepository(
         CaptureResult.Ok(tradeId)
     }
 
-    /** M10 N9: the trade of the project's current phase (and the fixture's, which stands in for a missing one, I17). */
-    suspend fun isPhaseTrade(tradeId: String): Boolean =
-        tradeId == project().phase.tradeId || tradeId == source().fixture.project.phase.tradeId
+    /**
+     * M10 N9: the trade of the project's current phase (and the fixture's, which stands in for a missing one, I17) in the
+     * demo project. docs/gewerke-verwalten.md: a real project recalculates its phase, so no trade is held back there.
+     */
+    suspend fun isPhaseTrade(tradeId: String): Boolean = isDemoProject() &&
+        (tradeId == project().phase.tradeId || tradeId == source().fixture.project.phase.tradeId)
+
+    /**
+     * docs/gewerke-verwalten.md: the suggestions of „Gewerk hinzufügen“: the deleted trades first, then the fixture's
+     * standard trades the project lacks, then [ScreenCopy.TradeNew.EXTRA]; none a live trade already has.
+     */
+    suspend fun tradeSuggestions(): List<String> {
+        val live = trades().map { it.name.lowercase(Locale.GERMAN) }.toSet()
+        return (deletedTrades().map { it.second } + source().fixture.trades.sortedBy { it.phase }.map { it.name } + ScreenCopy.TradeNew.EXTRA)
+            .distinctBy { it.lowercase(Locale.GERMAN) }.filter { it.lowercase(Locale.GERMAN) !in live }
+    }
+
+    /** docs/gewerke-verwalten.md: the deleted trades of the active project (id, name), latest phase first, no duplicates. */
+    suspend fun deletedTrades(): List<Pair<String, String>> = storage {
+        val rows = db.records().list(SyncTable.Trades.id, activeProjectId()).map { it.deleted to Converters.stringToFields(it.fields) }
+        val live = rows.filter { !it.first }.mapNotNull { it.second["id"].asContent() }.toSet()
+        rows.filter { it.first }.mapNotNull { (_, f) ->
+            val id = f["id"].asContent() ?: return@mapNotNull null
+            val name = f["name"].asContent()?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
+            if (id in live) null else id to name
+        }.distinctBy { it.second.lowercase(Locale.GERMAN) }
+    }
+
+    /**
+     * docs/gewerke-verwalten.md „Gewerk hinzufügen“ (real projects only): a new `trades` record `t_<random>` (row
+     * `<projectId>.<id>`), planned, in the phase after [afterTradeId] (`null`: first); the following trades move one
+     * phase on. Its window comes from Beginn/Ende ([start], [end], ISO) or follows the predecessor for one month (GV-A4).
+     * A [name] of a deleted trade brings that record back with all its data (same id) instead (GV-A2). A name that a
+     * live trade already has is refused with [CaptureRefusal.Duplicate].
+     */
+    suspend fun addTrade(name: String, afterTradeId: String?, start: String?, end: String?): CaptureResult = refusable {
+        if (isDemoProject()) return@refusable CaptureResult.Refused(CaptureRefusal.UnknownProject)
+        val projectId = activeProjectId()
+        val title = name.trim()
+        val key = title.lowercase(Locale.GERMAN)
+        val month = de.baupilot.app.RealProject.month(project().constructionStart)
+        val id = transaction {
+            requireProject(projectId)
+            val live = liveTradeRows(projectId)
+            if (live.any { it.second["name"].asContent()?.trim()?.lowercase(Locale.GERMAN) == key }) {
+                return@transaction null
+            }
+            val tombstone = db.records().list(SyncTable.Trades.id, projectId).lastOrNull { row ->
+                row.deleted && Converters.stringToFields(row.fields)["name"].asContent()?.trim()?.lowercase(Locale.GERMAN) == key
+            }
+            val order = live.map { it.first }.toMutableList()
+            val index = afterTradeId?.let { after -> live.indexOfFirst { it.second["id"].asContent() == after } + 1 } ?: 0
+            val predecessor = order.getOrNull(index - 1)?.let { window(Converters.stringToFields(it.fields)) }
+            val changes = linkedMapOf<String, JsonElement>()
+            if (start != null) changes["startDate"] = JsonPrimitive(start)
+            if (end != null) changes["endDate"] = JsonPrimitive(end)
+            val rowId: String
+            val tradeId: String
+            if (tombstone != null) {
+                rowId = tombstone.id
+                tradeId = Converters.stringToFields(tombstone.fields)["id"].asContent() ?: return@transaction null
+                // Its dates only move when new ones were given; the window then follows them like „Termine bearbeiten“.
+                if (start != null || end != null) {
+                    val old = window(Converters.stringToFields(tombstone.fields))
+                    changes["window"] = windowJson(newWindow(month, start, end, old ?: predecessor))
+                }
+            } else {
+                tradeId = newId("t_")
+                rowId = "$projectId.$tradeId"
+                changes += mapOf(
+                    "id" to JsonPrimitive(tradeId),
+                    "name" to JsonPrimitive(title),
+                    "scheduleState" to JsonPrimitive("planned"),
+                    "askNow" to JsonPrimitive(false),
+                    "window" to windowJson(newWindow(month, start, end, predecessor, follow = true)),
+                )
+            }
+            changes["phase"] = JsonPrimitive(index + 1)
+            put(SyncTable.Trades, rowId, projectId, changes, nextSortKey(SyncTable.Trades, projectId))
+            enqueueUpsert(SyncTable.Trades, rowId, projectId)
+            val placed = db.records().get(SyncTable.Trades.id, rowId) ?: return@transaction null
+            order.add(index, placed)
+            renumber(projectId, order)
+            bumpDataVersion()
+            tradeId
+        } ?: return@refusable CaptureResult.Refused(CaptureRefusal.Duplicate)
+        onOutboxChanged()
+        CaptureResult.Ok(id)
+    }
+
+    /**
+     * GV-A4: Beginn/Ende as months from the Baubeginn; one alone spans a month. Without dates the trade follows [base]
+     * ([follow], a new trade) or keeps [base] (a restored one); without either it is the project's first month.
+     */
+    private fun newWindow(month: Int?, start: String?, end: String?, base: TradeWindow?, follow: Boolean = false): TradeWindow {
+        fun at(iso: String?) = iso?.let(PlanShift::parse)?.let { day -> month?.let { max(0.0, PlanShift.month(it, day)) } }
+        val a = at(start)
+        val b = at(end)
+        return when {
+            a != null && b != null -> TradeWindow(min(a, b), max(a, b))
+            a != null -> TradeWindow(a, a + 1.0)
+            b != null -> TradeWindow(max(0.0, b - 1.0), b)
+            base == null -> TradeWindow(0.0, 1.0)
+            follow -> TradeWindow(base.endMonth, base.endMonth + 1.0)
+            else -> base
+        }
+    }
+
+    /** The live trade rows of [projectId] with their fields, by phase (then sort key). */
+    private suspend fun liveTradeRows(projectId: String) =
+        db.records().list(SyncTable.Trades.id, projectId).filter { !it.deleted }
+            .map { it to Converters.stringToFields(it.fields) }
+            .sortedWith(compareBy({ (it.second["phase"] as? JsonPrimitive)?.contentOrNull?.toIntOrNull() ?: Int.MAX_VALUE }, { it.first.sortKey }))
+
+    /** Phases 1…n in [order]; only the rows whose phase changes are written and queued. */
+    private suspend fun renumber(projectId: String, order: List<RecordEntity>) {
+        order.forEachIndexed { index, row ->
+            val f = Converters.stringToFields(row.fields)
+            if ((f["phase"] as? JsonPrimitive)?.contentOrNull?.toIntOrNull() == index + 1) return@forEachIndexed
+            put(SyncTable.Trades, row.id, projectId, mapOf("phase" to JsonPrimitive(index + 1)))
+            enqueueUpsert(SyncTable.Trades, row.id, projectId)
+        }
+    }
 
     /** M10 N9 „Firma hinzufügen“: a new `firms` record of the active project (name, e-mail, phone), queued. */
     suspend fun addFirm(

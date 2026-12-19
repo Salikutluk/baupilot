@@ -335,6 +335,27 @@ object ScreenCopy {
         const val SIGN_OUT = "Abmelden"
     }
 
+    /** docs/gewerke-verwalten.md „Gewerk hinzufügen“ (AndGewerkHinzufuegen.dc.html, screen 63) and the Zeitplan „+“. */
+    object TradeNew {
+        const val ADD_LABEL = "Gewerk hinzufügen"
+        const val TITLE = "Gewerk hinzufügen"
+        const val ADD = "Hinzufügen"
+        const val NAME = "Name"
+        const val SUGGESTIONS = "Vorschläge"
+        const val AFTER = "Einordnen nach"
+        const val START = "Beginn (optional)"
+        const val END = "Ende (optional)"
+        const val OPEN = "offen"
+        const val NOTE = "Das Gewerk startet als „geplant“. Angebote, Firma und Termine tragen Sie danach im Gewerk ein, " +
+            "Prüfpunkte für die Abnahme legen Sie selbst an."
+        /** The suggestions after the deleted and the missing standard trades. */
+        val EXTRA = listOf("Photovoltaik", "Trockenbau", "Bodenleger", "Gerüstbau", "Küche", "Treppe")
+        /** The prototype's sample (snapshots, gallery). */
+        const val SAMPLE_NAME = "Photovoltaik"
+        const val SAMPLE_AFTER = "Dachdecker"
+        const val SAMPLE_START = "01.12.2026"
+    }
+
     /** M10 N5–N9 (AndVorlagen, AndBehobeneMaengel, AndAnleitung, AndDokumenteNachGewerk, AndGewerkMenue, AndTermineBearbeiten, AndFirmaHinzufuegen). */
     object M10Lists {
         const val TEMPLATES = "Vorlagen"

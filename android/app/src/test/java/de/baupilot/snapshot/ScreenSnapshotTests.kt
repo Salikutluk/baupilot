@@ -52,29 +52,32 @@ class HomeDarkSnapshotTest {
     }
 }
 
-/** Zeitplan tab, logged in, compared with `design/reference/android/Zeitplan_light.png`. */
+/**
+ * Zeitplan tab, logged in. docs/gewerke-verwalten.md: the „+“ changed the approved design, so like M10 (M10-D5) it is
+ * compared with its app golden; [M10DesignCheckTest] keeps that within 1.5 % of `design/reference/android/Zeitplan_light.png`.
+ */
 class ZeitplanLightSnapshotTest {
     @get:Rule
-    val paparazzi = baupilotPaparazzi(ReferenceSnapshotHandler("Zeitplan", SnapshotMode.LIGHT), SnapshotMode.LIGHT)
+    val paparazzi = baupilotPaparazzi(GoldenSnapshotHandler(SnapshotMode.LIGHT), SnapshotMode.LIGHT)
 
     @Test
     fun zeitplan() {
         val data = TestAppData.load()
         val state = ScreenCatalog.state("Zeitplan")
-        paparazzi.snapshot { BaupilotAppContent(state = state, onStateChange = {}, data = data) }
+        paparazzi.snapshot(name = "Zeitplan") { BaupilotAppContent(state = state, onStateChange = {}, data = data) }
     }
 }
 
-/** Zeitplan tab, logged in, compared with `design/reference/android/Zeitplan_dark.png`. */
+/** Zeitplan tab, logged in, dark: app golden as in [ZeitplanLightSnapshotTest]. */
 class ZeitplanDarkSnapshotTest {
     @get:Rule
-    val paparazzi = baupilotPaparazzi(ReferenceSnapshotHandler("Zeitplan", SnapshotMode.DARK), SnapshotMode.DARK)
+    val paparazzi = baupilotPaparazzi(GoldenSnapshotHandler(SnapshotMode.DARK), SnapshotMode.DARK)
 
     @Test
     fun zeitplan() {
         val data = TestAppData.load()
         val state = ScreenCatalog.state("Zeitplan")
-        paparazzi.snapshot { BaupilotAppContent(state = state, onStateChange = {}, data = data) }
+        paparazzi.snapshot(name = "Zeitplan") { BaupilotAppContent(state = state, onStateChange = {}, data = data) }
     }
 }
 

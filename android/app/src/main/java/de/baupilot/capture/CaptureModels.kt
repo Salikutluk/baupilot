@@ -55,7 +55,8 @@ interface ImportSource {
     fun open(): InputStream
 }
 
-enum class CaptureRefusal { EmptySignature, NotPdf, TooLarge, UnknownProject, StorageFailed }
+/** [Duplicate]: docs/gewerke-verwalten.md, a trade of that name exists in the project. */
+enum class CaptureRefusal { EmptySignature, NotPdf, TooLarge, UnknownProject, StorageFailed, Duplicate }
 
 sealed interface CaptureResult {
     data class Ok(val id: String) : CaptureResult
