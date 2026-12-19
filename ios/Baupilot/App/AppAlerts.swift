@@ -74,6 +74,11 @@ enum AppAlert: String, CaseIterable, Sendable {
     case selfRemoved = "Eigenleistung aufgehoben."
     /// docs/eigene-pruefpunkte.md (EP-I3).
     case ownPointTitleMissing = "Bitte eingeben, was geprüft wurde."
+    /// docs/abschlagszahlungen.md (AZ-A4).
+    case paymentTitleMissing = "Bitte eintragen, wofür der Abschlag ist."
+    case percentInvalid = "Bitte einen Anteil eingeben, z. B. 30 %."
+    case paymentSaved = "Abschlag gesichert."
+    case paymentDeleted = "Abschlag gelöscht."
 
     var text: String { rawValue }
 

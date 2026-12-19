@@ -33,7 +33,7 @@ final class DebugScreensTests: XCTestCase {
     func testM10ScreensAreScreensMdRows() throws {
         // Rows 59/60 (docs/eigene-pruefpunkte.md) are DebugScreens.extra, snapshotted by OwnPointSnapshotTests.
         let rows = try screensMdNames(m10: true).filter { !["EigenerPruefpunkt", "FotoQuelle"].contains($0) }
-        XCTAssertEqual(rows.count, 24)
+        XCTAssertEqual(rows.count, 26)
         XCTAssertEqual(M10Screen.allCases.map(\.name), rows)
     }
 

@@ -59,3 +59,26 @@ Wunsch des Nutzers (18.12.2026): Abschlagszahlungen erfassen können, z. B. 30 %
 | Endpreis eintragen (55) | 1,26 % | 1,22 % | [Endpreis_android.png](abschlagszahlungen/Endpreis_android.png) |
 
 Bilder: App hell, Vorlage hell, App dunkel, Vorlage dunkel.
+
+## Umsetzung iOS (Branch `claude/abschlagszahlungen-ios`, auf dem Android-Branch)
+
+Rechenregeln, Tabelle `payments`, Demo-Daten und Texte wie Android (AZ-A1 bis AZ-A8, AZ-A10). Abweichend bzw. nur iOS:
+
+| # | Entscheidung | Quelle |
+|---|---|---|
+| AZ-I1 | Screens 61/62 als `M10Screen.abschlaege`/`.abschlag` (Golden-Namen `Abschlaege`, `Abschlag`); das Gewerk merkt sich die Shell wie beim Endpreis (`costTrade`). Snapshot von 61 mit dem Muster aus `IosAbschlaege` (= Demo-Daten Fenster & Türen), 62 mit dem Muster aus `IosAbschlag`. | Claudes Entscheidung |
+| AZ-I2 | Knopf „Abschlag hinzufügen“ (iOS-Prototyp) statt „Abschlag“ (Android-FAB). Der bisher bezahlte Anteil als Balken in `accent`, Haken 13 pt auf `ok`, offene Abschläge als Ring in `off`. | IosAbschlaege.dc.html |
+| AZ-I3 | „Bezahlt am“ ist eine Zeile mit Textfeld rechts (TT.MM.JJJJ, heute vorbefüllt); das Muster zeigt „Sa, 28.11.2026“ wie die Vorlage. Beim Bearbeiten steht „Löschen“ (rot) unter dem Hinweis. Die Vorschläge („Anzahlung“ …) brechen um wie im Prototyp (`FlowLayout`). | Claudes Entscheidung |
+| AZ-I4 | Kasten „Schon bezahlt … / Schlusszahlung“ im Endpreis-Blatt: zwei 15-pt-Zeilen auf je 55/3 pt (Chromes Zeilenbox bei 3x), damit das Blatt nicht höher wird als die Vorlage. Das Snapshot-Muster hat 2 bezahlte Abschläge (25.760 €). | M10-D5 |
+| AZ-I5 | Unter dem Endpreis-Blatt liegt Screen 61, wenn es von dort geöffnet wurde, sonst wie bisher die Abnahme oder Kosten. | Claudes Entscheidung |
+
+### Golden-Abweichungen iOS (iPhone 15, Grenze 1,5 %)
+
+| Screen | hell | dunkel | Bild |
+|---|---|---|---|
+| Abschläge (61) | 1,49 % | 1,38 % | [Abschlaege_ios.png](abschlagszahlungen/Abschlaege_ios.png) |
+| Abschlag (62) | 1,45 % | 1,40 % | [Abschlag_ios.png](abschlagszahlungen/Abschlag_ios.png) |
+| Kosten (53) | 1,38 % | 1,25 % | [Kosten_ios.png](abschlagszahlungen/Kosten_ios.png) |
+| Endpreis eintragen (55) | 1,43 % | 1,42 % | [Endpreis_ios.png](abschlagszahlungen/Endpreis_ios.png) |
+
+Bilder: App hell, Vorlage hell, App dunkel, Vorlage dunkel.

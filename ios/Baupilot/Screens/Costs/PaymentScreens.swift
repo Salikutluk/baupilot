@@ -1,0 +1,320 @@
+import SwiftUI
+
+// docs/abschlagszahlungen.md: screen 61 „Abschläge“ (IosAbschlaege.dc.html) and 62 „Abschlag“ (IosAbschlag.dc.html).
+
+extension TradeCost {
+    /// The paid share of the award in basis points (0 without an award).
+    var paidBp: Int64 { awardCents.map { $0 > 0 ? paidInstallmentsCents * 10_000 / $0 : 0 } ?? 0 }
+
+    /// IosAbschlaege.dc.html: Fenster & Türen of Fensterbau Weber, 36.800 €, 30 % and 40 % paid, 30 % open.
+    static let paymentsSample = TradeCost(
+        tradeId: "windows", name: "Fenster & Türen", kind: .open, cents: 3_680_000, offerCents: 3_680_000,
+        offerFirm: "Fensterbau Weber", offerAwarded: true, pricedOffers: 2,
+        payments: [
+            PaymentRecord(id: "pay-windows-1", tradeId: "windows", title: "Anzahlung", percentBp: 3000, paidAt: "2026-10-02"),
+            PaymentRecord(id: "pay-windows-2", tradeId: "windows", title: "Material geliefert", percentBp: 4000, paidAt: "2026-11-28"),
+            PaymentRecord(id: "pay-windows-3", tradeId: "windows", title: "Nach Abnahme", percentBp: 3000),
+        ])
+}
+
+/// Whole percent of basis points for sums („70 %“, „100 % verplant“, AZ-A6).
+func wholePercent(_ bp: Int64) -> String { CostModel.percent((bp + 50) / 100 * 100) }
+
+/// What „Abschlag“ starts with. `value` is „40 %“ or „14.720,00 €“, `paidAt` „28.11.2026“.
+struct PaymentDraft: Equatable {
+    var title = ""
+    var fixed = false
+    var value = ""
+    var paid = false
+    var paidAt = ""
+
+    /// A new installment: not paid yet, „Bezahlt am“ prefilled with today (AZ-A3).
+    static func new(today: Date) -> PaymentDraft { PaymentDraft(paidAt: ExpenseDraft.new(today: today).fields[3]) }
+
+    static func of(_ payment: PaymentRecord, today: Date) -> PaymentDraft {
+        PaymentDraft(
+            title: payment.title, fixed: payment.percentBp == nil && payment.amountCents != nil,
+            value: payment.percentBp.map(CostModel.percent) ?? payment.amountCents.map(CostModel.exact) ?? "",
+            paid: payment.paid, paidAt: payment.paidAt.map(CostModel.date) ?? new(today: today).paidAt)
+    }
+
+    /// IosAbschlag.dc.html.
+    static let sample = PaymentDraft(title: "Material geliefert", fixed: false, value: "40 %", paid: true, paidAt: "Sa, 28.11.2026")
+}
+
+/// „Abschlag“ in the app: the draft, the trade's award and firm, and the share the other installments plan.
+struct PaymentLive {
+    var draft: PaymentDraft
+    var editing: Bool
+    var awardCents: Int64?
+    var firm: String?
+    var otherBp: Int64 = 0
+}
+
+// MARK: - Abschläge (screen 61)
+
+struct PaymentsScreen: View {
+    let trade: TradeCost
+    var onAction: (CostAction) -> Void = { _ in }
+
+    var body: some View {
+        let award = trade.awardCents ?? 0
+        let paid = trade.paidInstallmentsCents
+        let final = trade.kind == .paid ? trade.cents : nil
+        ZStack(alignment: .bottom) {
+            Tokens.bg.color
+            ScrollView(.vertical) {
+                VStack(alignment: .leading, spacing: 14) {
+                    BackBar(label: CostCopy.title, action: { onAction(.back) })
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(trade.name).interText(32, .bold, tracking: -0.6).accessibilityAddTraits(.isHeader)
+                        Text(CostCopy.paymentsSubtitle(trade.offerFirm, CostModel.sum(award)))
+                            .interText(13, .semibold).foregroundStyle(Tokens.muted.color)
+                    }
+                    VStack(alignment: .leading, spacing: 12) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(CostCopy.paidSoFar).interText(13, .semibold).foregroundStyle(Tokens.muted.color)
+                            Text(CostModel.sum(paid)).interText(30, .bold, tracking: -0.6).accessibilityIdentifier("payments.paid")
+                            Text(CostCopy.paidShare(wholePercent(trade.paidBp), trade.payments.filter(\.paid).count, trade.payments.count))
+                                .interText(13, .regular).foregroundStyle(Tokens.muted.color)
+                        }
+                        GeometryReader { proxy in
+                            Tokens.accent.color.frame(width: proxy.size.width * min(max(Double(trade.paidBp) / 10_000, 0), 1))
+                        }
+                        .frame(height: 10)
+                        .background(Tokens.track.home.color)
+                        .clipShape(RoundedRectangle(cornerRadius: 5))
+                        .accessibilityHidden(true)
+                        // AZ-A2: with a final price the rest is the final payment (final − paid), else award − paid.
+                        HStack(spacing: 8) {
+                            Text(CostCopy.stillOpen).interText(15, .regular).frame(maxWidth: .infinity, alignment: .leading)
+                            Text(CostModel.sum(max(0, (final ?? award) - paid))).interText(15, .semibold)
+                                .accessibilityIdentifier("payments.open")
+                        }
+                        .frame(minHeight: 26)
+                    }
+                    .padding(18)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(Tokens.surface.color, in: RoundedRectangle(cornerRadius: 18))
+                    VStack(alignment: .leading, spacing: 10) {
+                        HStack(alignment: .firstTextBaseline) {
+                            Text(CostCopy.payments).interText(20, .bold).accessibilityAddTraits(.isHeader)
+                            Spacer(minLength: 0)
+                            Text(CostCopy.planned(wholePercent(trade.plannedBp))).interText(14, .regular)
+                                .foregroundStyle(Tokens.muted.color).accessibilityIdentifier("payments.planned")
+                        }
+                        if !trade.payments.isEmpty {
+                            VStack(spacing: 0) {
+                                ForEach(Array(trade.payments.enumerated()), id: \.offset) { index, payment in
+                                    row(payment, award: trade.awardCents, divider: index > 0)
+                                }
+                            }
+                            .background(Tokens.surface.color, in: RoundedRectangle(cornerRadius: 18))
+                            .clipShape(RoundedRectangle(cornerRadius: 18))
+                        }
+                    }
+                    Button { onAction(.finalPrice) } label: {
+                        HStack(spacing: 12) {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(CostCopy.finalRow).interText(16, .semibold)
+                                Text(final.map { CostCopy.finalRowSub(CostModel.sum($0 - paid)) } ?? CostCopy.finalRowSub)
+                                    .interText(13, .regular).foregroundStyle(Tokens.muted.color)
+                            }
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            Text(final.map(CostModel.sum) ?? CostCopy.badgeOpen).interText(15, final == nil ? .regular : .semibold)
+                                .foregroundStyle((final == nil ? Tokens.muted : Tokens.text).color)
+                            Icon(.chevronRightW22, size: 16, color: Tokens.muted.color)
+                        }
+                        .padding(EdgeInsets(top: 8, leading: 14, bottom: 8, trailing: 14))
+                        .frame(minHeight: 58)
+                        .background(Tokens.surface.color, in: RoundedRectangle(cornerRadius: 18))
+                        .contentShape(Rectangle())
+                        .accessibilityElement(children: .combine)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("payments.final")
+                    M10Note(text: CostCopy.paymentsNote)
+                }
+                .padding(EdgeInsets(top: 50, leading: 20, bottom: 120, trailing: 20))
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .scrollIndicators(.hidden)
+            CostButtonBar(label: CostCopy.paymentAdd, icon: .plusW24, identifier: "payments.add") { onAction(.addPayment) }
+        }
+        .foregroundStyle(Tokens.text.color)
+        .ignoresSafeArea()
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("screen.payments")
+    }
+
+    private func row(_ payment: PaymentRecord, award: Int64?, divider: Bool) -> some View {
+        Button { onAction(.payment(payment.id)) } label: {
+            HStack(spacing: 12) {
+                ZStack {
+                    Circle().fill((payment.paid ? Tokens.ok.core : Tokens.surface).color)
+                    Circle().strokeBorder((payment.paid ? Tokens.ok.core : Tokens.off).color, lineWidth: 2)
+                    if payment.paid { Icon(.checkW35, size: 13, color: Tokens.surface.color) }
+                }
+                .frame(width: 26, height: 26)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(payment.title).interText(16, .semibold)
+                    Text(CostCopy.paymentSub(payment.percentBp.map(CostModel.percent) ?? CostCopy.fixedShare, payment.paidAt.map(CostModel.date)))
+                        .interText(13, .regular).foregroundStyle(Tokens.muted.color)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                Text(CostModel.sum(payment.cents(award))).interText(15, .semibold)
+                    .foregroundStyle((payment.paid ? Tokens.text : Tokens.muted).color).fixedSize()
+                Icon(.chevronRightW22, size: 16, color: Tokens.muted.color)
+            }
+            .padding(EdgeInsets(top: 10, leading: 14, bottom: 10, trailing: 14))
+            .frame(minHeight: 62)
+            .overlay(alignment: .top) { if divider { Rectangle().fill(Tokens.border.color).frame(height: 1) } }
+            .contentShape(Rectangle())
+            .accessibilityElement(children: .combine)
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("payments.row.\(payment.id)")
+    }
+}
+
+// MARK: - Abschlag (screen 62)
+
+struct PaymentScreen: View {
+    /// `nil`: the prototype's sample (snapshots).
+    var live: PaymentLive?
+    var onAction: (CostAction) -> Void = { _ in }
+
+    @State private var draft: PaymentDraft
+
+    init(live: PaymentLive?, onAction: @escaping (CostAction) -> Void = { _ in }) {
+        self.live = live
+        self.onAction = onAction
+        _draft = State(initialValue: live?.draft ?? .sample)
+    }
+
+    var body: some View {
+        let award = live == nil ? FinalPriceModel.sample.offerCents : live?.awardCents
+        let firm = live == nil ? FinalPriceModel.sample.firm : live?.firm
+        let record = PaymentRecord(
+            id: "", tradeId: "", title: draft.title,
+            percentBp: draft.fixed ? nil : CostModel.parsePercent(draft.value),
+            amountCents: draft.fixed ? CostModel.parseInput(draft.value) : nil)
+        M10Frame(screen: .abschlag) {
+            BackBar.modal(
+                cancel: CostCopy.cancel, title: CostCopy.paymentTitle, confirm: CostCopy.save, onCancel: { onAction(.back) },
+                onConfirm: live == nil ? nil : { onAction(.savePayment(draft)) },
+                cancelIdentifier: "m10.cancel", confirmIdentifier: "payment.save")
+            VStack(alignment: .leading, spacing: 8) {
+                label(CostCopy.paymentField)
+                field($draft.title, label: CostCopy.paymentField, identifier: "payment.title", keyboard: .default)
+                FlowLayout(spacing: 8, lineSpacing: 8) {
+                    ForEach(Array(CostCopy.paymentChips.enumerated()), id: \.offset) { index, chip in
+                        let selected = draft.title == chip
+                        Button { if live != nil { draft.title = chip } } label: {
+                            Text(chip).interText(14, selected ? .semibold : .regular)
+                                .foregroundStyle((selected ? Tokens.aFg : Tokens.text).color)
+                                .padding(.horizontal, 12)
+                                .frame(height: 34)
+                                .background((selected ? Tokens.aSoft : Tokens.bg).color, in: Capsule())
+                                .overlay { if !selected { Capsule().strokeBorder(Tokens.border.color, lineWidth: 1) } }
+                                .fixedSize()
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityIdentifier("payment.chip.\(index)")
+                    }
+                }
+            }
+            VStack(alignment: .leading, spacing: 8) {
+                label(CostCopy.fieldAmount)
+                SegmentedControl(
+                    segments: [CostCopy.modePercent, CostCopy.modeFixed], selection: draft.fixed ? 1 : 0, height: .medium,
+                    background: .seg, accessibilityLabel: CostCopy.paymentAs,
+                    identifiers: ["payment.mode.percent", "payment.mode.fixed"],
+                    onSelect: { if live != nil { draft.fixed = $0 == 1 } })
+                field($draft.value, label: draft.fixed ? CostCopy.fieldAmount : CostCopy.fieldShare, identifier: "payment.value", keyboard: .decimalPad)
+                if let award {
+                    let converted = draft.fixed
+                        ? record.amountCents.map { _ in wholePercent(record.shareBp(award)) }
+                        : record.percentBp.map { _ in CostModel.sum(record.cents(award)) }
+                    if let converted {
+                        Text(CostCopy.shareOf(converted, CostModel.sum(award), firm)).interText(13, .regular)
+                            .foregroundStyle(Tokens.muted.color).accessibilityIdentifier("payment.converted")
+                    }
+                    let total = (live?.otherBp ?? 0) + record.shareBp(award)
+                    if live != nil, total > 10_000 {
+                        M10Note(text: CostCopy.overPlanned(wholePercent(total)), tone: .warn).accessibilityIdentifier("payment.over")
+                    }
+                }
+            }
+            VStack(spacing: 0) {
+                HStack(spacing: 12) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(CostCopy.paidSwitch).interText(16, .regular)
+                        Text(CostCopy.paidSwitchSub).interText(13, .regular, lineHeight: .factor(1.35), lines: .greedy)
+                            .foregroundStyle(Tokens.muted.color)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    IosToggle(isOn: draft.paid, accessibilityLabel: CostCopy.paidSwitch) { if live != nil { draft.paid.toggle() } }
+                        .accessibilityIdentifier("payment.paid")
+                }
+                .padding(EdgeInsets(top: 8, leading: 14, bottom: 8, trailing: 14))
+                .frame(minHeight: 58)
+                if draft.paid {
+                    HStack(spacing: 12) {
+                        Text(CostCopy.paidAt).interText(16, .regular).frame(maxWidth: .infinity, alignment: .leading)
+                        if live != nil {
+                            TextField("", text: $draft.paidAt)
+                                .font(.inter(15, .regular))
+                                .foregroundStyle(Tokens.muted.color)
+                                .multilineTextAlignment(.trailing)
+                                .keyboardType(.numbersAndPunctuation)
+                                .accessibilityLabel(CostCopy.paidAt)
+                                .accessibilityIdentifier("payment.paidAt")
+                        } else {
+                            Text(draft.paidAt).interText(15, .regular).foregroundStyle(Tokens.muted.color)
+                        }
+                    }
+                    .padding(EdgeInsets(top: 8, leading: 14, bottom: 8, trailing: 14))
+                    .frame(minHeight: 46)
+                    .overlay(alignment: .top) { Rectangle().fill(Tokens.border.color).frame(height: 1) }
+                }
+            }
+            .background(Tokens.surface.color, in: RoundedRectangle(cornerRadius: 16))
+            .clipShape(RoundedRectangle(cornerRadius: 16))
+            M10Note(text: CostCopy.paymentNote)
+            if live?.editing == true {
+                Button { onAction(.deletePayment) } label: {
+                    Text(CostCopy.delete).interText(17, .regular).foregroundStyle(Tokens.danger.color)
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("payment.delete")
+            }
+        }
+    }
+
+    private func label(_ text: String) -> some View {
+        Text(text).interText(13, .semibold).foregroundStyle(Tokens.muted.color)
+    }
+
+    @ViewBuilder
+    private func field(_ text: Binding<String>, label: String, identifier: String, keyboard: UIKeyboardType) -> some View {
+        Group {
+            if live != nil {
+                TextField("", text: text)
+                    .font(.inter(16, .regular))
+                    .keyboardType(keyboard)
+                    .autocorrectionDisabled()
+                    .accessibilityLabel(label)
+                    .accessibilityIdentifier(identifier)
+            } else {
+                Text(text.wrappedValue).interText(16, .regular)
+            }
+        }
+        .foregroundStyle(Tokens.text.color)
+        .padding(.horizontal, 14)
+        .frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
+        .background(Tokens.surface.color, in: RoundedRectangle(cornerRadius: 12))
+        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.border.color, lineWidth: 1))
+    }
+}

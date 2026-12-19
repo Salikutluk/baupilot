@@ -66,6 +66,7 @@
 | 60 | Foto hinzufügen | prototype/IosFotoQuelle.dc.html | prototype/AndFotoQuelle.dc.html | reference/{ios,android}/FotoQuelle_{light,dark}.png | `photo/source` (Blatt) | M10 |
 | 61 | Abschläge | prototype/IosAbschlaege.dc.html | prototype/AndAbschlaege.dc.html | reference/{ios,android}/Abschlaege_{light,dark}.png | `trade/{id}/payments` | M10 |
 | 62 | Abschlag | prototype/IosAbschlag.dc.html | prototype/AndAbschlag.dc.html | reference/{ios,android}/Abschlag_{light,dark}.png | `trade/{id}/payments/new` | M10 |
+| 63 | Gewerk hinzufügen | prototype/IosGewerkHinzufuegen.dc.html | prototype/AndGewerkHinzufuegen.dc.html | reference/{ios,android}/GewerkHinzufuegen_{light,dark}.png | `trade/new` | M10 |
 
 Dunkel-Varianten (`*Dark.dc.html`) sind Hüllen: derselbe Screen mit `dark = true`.
 

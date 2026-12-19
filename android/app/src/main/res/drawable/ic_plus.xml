@@ -10,5 +10,5 @@
         android:strokeColor="@android:color/black"
         android:strokeWidth="2"
         android:strokeLineCap="round"
-        android:strokeLineJoin="round" />
+        android:strokeLineJoin="miter" />
 </vector>

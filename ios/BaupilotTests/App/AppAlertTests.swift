@@ -66,6 +66,10 @@ final class AppAlertTests: XCTestCase {
             (.selfSaved, "Eigenleistung gesichert."),
             (.selfRemoved, "Eigenleistung aufgehoben."),
             (.ownPointTitleMissing, "Bitte eingeben, was geprüft wurde."),
+            (.paymentTitleMissing, "Bitte eintragen, wofür der Abschlag ist."),
+            (.percentInvalid, "Bitte einen Anteil eingeben, z. B. 30 %."),
+            (.paymentSaved, "Abschlag gesichert."),
+            (.paymentDeleted, "Abschlag gelöscht."),
         ]
         XCTAssertEqual(Set(expected.map(\.0)), Set(AppAlert.allCases))
         for (alert, text) in expected {

@@ -69,6 +69,40 @@ extension LocalStore {
         }
     }
 
+    /// docs/abschlagszahlungen.md „Abschlag“: a new installment or its edit; cleared fields are written as null,
+    /// `createdBy` only on a new one. `false` when an edited installment is gone.
+    func savePayment(projectId: String, payment: PaymentRecord, isNew: Bool, userId: String?, stamp: FieldStamp) throws -> Bool {
+        try write {
+            try requireProjectInTransaction(projectId)
+            let existing = try paymentRecord(projectId: projectId, paymentId: payment.id)
+            if !isNew, existing == nil { return false }
+            var changes: [String: WireJSON] = [
+                "id": .string(payment.id), "tradeId": .string(payment.tradeId), "title": .string(payment.title),
+                "percentBp": payment.percentBp.map(WireJSON.int) ?? .null, "amountCents": payment.amountCents.map(WireJSON.int) ?? .null,
+                "paidAt": payment.paidAt.map(WireJSON.string) ?? .null,
+            ]
+            if isNew, let userId { changes["createdBy"] = .string(userId) }
+            let rowId = existing?.id ?? payment.id
+            let next = (try records(projectId: projectId, table: .payments).map(\.sortKey).max() ?? -1) + 1
+            try putInTransaction(table: .payments, id: rowId, projectId: projectId, changes: changes, stamp: stamp, sortKey: existing?.sortKey ?? next)
+            try enqueueUpsertInTransaction(table: .payments, rowId: rowId, projectId: projectId)
+            try bumpDataVersionInTransaction()
+            return true
+        }
+    }
+
+    /// „Abschlag löschen“: the installment becomes a tombstone and is queued.
+    func deletePayment(projectId: String, paymentId: String, stamp: FieldStamp) throws -> Bool {
+        try write {
+            try requireProjectInTransaction(projectId)
+            guard let record = try paymentRecord(projectId: projectId, paymentId: paymentId) else { return false }
+            try recordEntity(table: .payments, id: record.id)?.replace(with: FieldMerge.touch(record, changes: [:], stamp: stamp, deleted: true))
+            try enqueueUpsertInTransaction(table: .payments, rowId: record.id, projectId: projectId)
+            try bumpDataVersionInTransaction()
+            return true
+        }
+    }
+
     /// „Budget → Sichern“: the project's one budget row (`<projectId>.budget` when there is none yet), queued.
     func saveBudget(projectId: String, budget: BudgetRecord, stamp: FieldStamp) throws {
         try write {
@@ -85,7 +119,8 @@ extension LocalStore {
 
     /// The cost fields of `projectId`: final prices by trade id, awarded offer ids, expenses and budget.
     func costRecords(projectId: String) throws -> (
-        finals: [String: Int64], awarded: Set<String>, expenses: [ExpenseRecord], budget: BudgetRecord?, selfTrades: [String: Int64?]
+        finals: [String: Int64], awarded: Set<String>, expenses: [ExpenseRecord], budget: BudgetRecord?, selfTrades: [String: Int64?],
+        payments: [PaymentRecord]
     ) {
         var finals: [String: Int64] = [:]
         var selfTrades: [String: Int64?] = [:]
@@ -111,7 +146,19 @@ extension LocalStore {
             func cents(_ key: String) -> Int64 { if case let .int(v)? = record.fields[key] { v } else { 0 } }
             return BudgetRecord(ownCents: cents("ownCents"), loanCents: cents("loanCents"), otherCents: cents("otherCents"))
         }
-        return (finals, awarded, expenses, budget, selfTrades)
+        let payments = try records(projectId: projectId, table: .payments).filter { !$0.deleted }.compactMap { record -> PaymentRecord? in
+            guard case let .string(id)? = record.fields["id"], case let .string(tradeId)? = record.fields["tradeId"],
+                  case let .string(title)? = record.fields["title"] else { return nil }
+            func long(_ key: String) -> Int64? { if case let .int(v)? = record.fields[key] { v } else { nil } }
+            return PaymentRecord(
+                id: id, tradeId: tradeId, title: title, percentBp: long("percentBp"), amountCents: long("amountCents"),
+                paidAt: Self.string(record.fields["paidAt"]))
+        }
+        return (finals, awarded, expenses, budget, selfTrades, payments)
+    }
+
+    private func paymentRecord(projectId: String, paymentId: String) throws -> SyncRecord? {
+        try records(projectId: projectId, table: .payments).first { !$0.deleted && Self.string($0.fields["id"]) == paymentId }
     }
 
     private func expenseRecord(projectId: String, expenseId: String) throws -> SyncRecord? {

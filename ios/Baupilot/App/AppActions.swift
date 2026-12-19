@@ -123,6 +123,9 @@ protocol AppActions: Sendable {
     func saveOwnPoint(tradeId: String, pointId: String, title: String, text: String, status: StepStatus) async -> Bool
     /// Screen 59 „Löschen“ after the confirmation; `true` once deleted.
     func deleteOwnPoint(tradeId: String, pointId: String) async -> Bool
+    /// docs/abschlagszahlungen.md „Abschlag → Sichern“ (`id` nil: a new one) and „Löschen“. `true` once stored.
+    func savePayment(tradeId: String, id: String?, draft: PaymentDraft) async -> Bool
+    func deletePayment(_ id: String) async -> Bool
 }
 
 extension AppActions {
@@ -176,6 +179,8 @@ extension AppActions {
     func takeDraftPhoto(ownPoint: Bool) async -> URL? { nil }
     func saveOwnPoint(tradeId: String, pointId: String, title: String, text: String, status: StepStatus) async -> Bool { false }
     func deleteOwnPoint(tradeId: String, pointId: String) async -> Bool { false }
+    func savePayment(tradeId: String, id: String?, draft: PaymentDraft) async -> Bool { false }
+    func deletePayment(_ id: String) async -> Bool { false }
 
     func passStep(route: AppRoute) async -> Bool {
         await recordStep(route: route, part: nil, status: .ok, values: [:])

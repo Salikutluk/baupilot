@@ -120,6 +120,15 @@ interface AppActions {
     /** M10 N9 „Gewerk löschen“ after a system confirmation; [onDeleted] leaves the trade. */
     fun deleteTrade(tradeId: String, tradeName: String, onDeleted: () -> Unit) = Unit
 
+    /** docs/gewerke-verwalten.md: the suggestions of „Gewerk hinzufügen“ (deleted trades first). */
+    fun loadTradeSuggestions(onReady: (List<String>) -> Unit) = Unit
+
+    /**
+     * docs/gewerke-verwalten.md „Hinzufügen“: [after] is the trade id it follows (`null`: first), the dates are
+     * „dd.MM.yyyy“ or empty; [onDone] closes the form.
+     */
+    fun addTrade(name: String, after: String?, start: String, end: String, onDone: () -> Unit) = Unit
+
     /** M10 N9 „Sichern“ in „Firma hinzufügen“; [onDone] closes the form. */
     fun addFirm(name: String, email: String, phone: String, onDone: () -> Unit) = Unit
 

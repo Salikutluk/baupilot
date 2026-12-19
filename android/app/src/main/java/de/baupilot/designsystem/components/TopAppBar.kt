@@ -91,6 +91,9 @@ sealed interface Action {
         val label: String,
         override val onClick: (() -> Unit)? = null,
         val testTag: String? = null,
+        /** AndZeitplan:23 draws its „+“ at 24 in `text`. */
+        val size: Dp = 22.dp,
+        val tint: ColorToken? = null,
     ) : Action
 
     /** 48 round bell, icon 24 `muted`, optional badge; [label] is the aria-label (AndHome:23). */
@@ -209,7 +212,7 @@ internal fun baupilotTopAppBarMeasured(
             actions.forEach { action ->
                 when (action) {
                     is Action.Icon -> RoundButton(action.label, action.onClick, Modifier.optionalTestTag(action.testTag)) {
-                        Icon(action.icon, 22.dp, mutedColor.color())
+                        Icon(action.icon, action.size, (action.tint ?: mutedColor).color())
                     }
 
                     is Action.Bell -> RoundButton(action.label, action.onClick) {

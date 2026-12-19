@@ -57,6 +57,7 @@ enum FixtureSeeder {
         try rows(root["offers"], .offers, idKey: "id", path: "offers")
         try rows(root["expenses"], .expenses, idKey: "id", path: "expenses")
         if case let .object(budget)? = root["budget"] { add(.budget, budgetRow, 0, budget) }
+        if case let .object(costs)? = root["costs"] { try rows(costs["payments"], .payments, idKey: "id", path: "costs.payments") }
         out = out.map { record in
             var fields = record.fields
             if record.table == .trades, case let .string(id)? = fields["id"], let cents = finals[id] { fields["finalPriceCents"] = .int(cents) }
