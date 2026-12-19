@@ -35,12 +35,22 @@ final class ScreenSnapshotTests: XCTestCase {
         try await verify("Home", mode: .dark, navigation: DebugScreens.navigation(named: "Home")!)
     }
 
+    /// docs/gewerke-verwalten.md: the „+“ changed the approved design, so like M10 (M10-D5) Zeitplan is compared with its
+    /// app golden; `M10SnapshotTests.testEveryGoldenIsWithinOnePointFivePercentOfItsDesign` keeps that within 1.5 %.
+    private func verifyGolden(_ name: String, mode: SnapshotMode) async throws {
+        BaupilotFonts.registerIfNeeded()
+        let data = try await AppData.load(from: MockRepository.bundled())
+        var state = try XCTUnwrap(DebugScreens.navigation(named: name))
+        let view = AppContent(navigation: Binding(get: { state }, set: { state = $0 }), data: data).background(Tokens.bg.color)
+        try GoldenSnapshot.verify(view, name: name, mode: mode)
+    }
+
     func testZeitplanLight() async throws {
-        try await verify("Zeitplan", mode: .light, navigation: DebugScreens.navigation(named: "Zeitplan")!)
+        try await verifyGolden("Zeitplan", mode: .light)
     }
 
     func testZeitplanDark() async throws {
-        try await verify("Zeitplan", mode: .dark, navigation: DebugScreens.navigation(named: "Zeitplan")!)
+        try await verifyGolden("Zeitplan", mode: .dark)
     }
 
     func testProfilLight() async throws {

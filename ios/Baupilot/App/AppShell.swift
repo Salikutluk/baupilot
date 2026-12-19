@@ -31,6 +31,9 @@ struct AppShell: View {
     @State private var templateBody = ""
     /// M10 „Konto löschen“: the system confirmation is showing.
     @State private var deletingAccount = false
+    /// docs/gewerke-verwalten.md: the trade „Gewerk löschen“ asks about (GV-I2), and the suggestions of screen 63.
+    @State private var deletingTrade: String?
+    @State private var tradeSuggestions: [String]?
     /// The document being filed („Zuordnen“).
     @State private var filing: DocumentDraft?
     /// docs/kosten-endpreis.md: Kosten is shown, the trade of „Endpreis eintragen“, the expense being edited (`nil`: a
@@ -141,6 +144,27 @@ struct AppShell: View {
         } message: {
             Text("Beim Löschen gehen Ihr Konto und alle Bauvorhaben, die nur Sie verwalten, verloren.")
         }
+        .alert(
+            TradeNewCopy.deleteTitle,
+            isPresented: Binding(get: { deletingTrade != nil }, set: { if !$0 { deletingTrade = nil } })
+        ) {
+            Button(TradeNewCopy.deleteConfirm, role: .destructive) {
+                guard let tradeId = deletingTrade else { return }
+                let navigation = $navigation
+                let actions = actions
+                Task {
+                    // The menu sits above the Gewerk; both leave once the trade is gone.
+                    if await actions.deleteTrade(tradeId) {
+                        navigation.wrappedValue.pop()
+                        navigation.wrappedValue.pop()
+                    }
+                }
+            }
+            .accessibilityIdentifier("trade.delete.confirm")
+            Button(TradeNewCopy.cancel, role: .cancel) {}
+        } message: {
+            Text(TradeNewCopy.deleteMessage(deletingTrade.flatMap { data.tradeNames[$0] ?? data.selfTrades[$0]?.name } ?? ""))
+        }
     }
 
     /// The open-defects view draws the tab bar's top border in its own token (IosAbnMaengel.dc.html:56).
@@ -174,7 +198,7 @@ struct AppShell: View {
                 model: data.home, onAction: handle,
                 costsLabel: showsCosts ? CostCopy.paidLabel(data.costs.paidCents) : nil)
         case .schedule:
-            ScheduleScreen(model: data.schedule, onAction: handle)
+            ScheduleScreen(model: data.schedule, onAction: handle, canAdd: actions.live && data.realProject)
         case .profile:
             ProfileScreen(model: data.profile, toggles: $profileToggles, onAction: handle, onM10: openM10)
         case .documents:
@@ -485,14 +509,8 @@ struct AppShell: View {
             case .register:
                 break
             case .deleteTrade:
-                // The menu sits above the Gewerk; both leave once the trade is gone.
-                let tradeId = currentTradeId ?? "screed"
-                Task {
-                    if await actions.deleteTrade(tradeId) {
-                        navigation.pop()
-                        navigation.pop()
-                    }
-                }
+                // docs/gewerke-verwalten.md (GV-I2): the system alert asks first.
+                deletingTrade = currentTradeId ?? "screed"
             case .changePassword:
                 changingPassword = true
             case let .useTemplate(text):
@@ -520,6 +538,18 @@ struct AppShell: View {
                 GewerkScreen(model: model, backLabel: backLabel, onBack: { navigation.pop() }, onAction: handle)
                 view
             }
+        } else if screen == .gewerkHinzufuegen, actions.live, data.realProject {
+            // docs/gewerke-verwalten.md screen 63: the live form; „Hinzufügen“ returns to the Zeitplan.
+            let order = data.tradeOrder
+            TradeNewScreen(
+                suggestions: tradeSuggestions ?? [], trades: order.map { data.tradeNames[$0] ?? $0 },
+                onAdd: { name, after, start, end in
+                    Task {
+                        if await actions.addTrade(name: name, after: order[safe: after], start: start, end: end) { navigation.pop() }
+                    }
+                },
+                onCancel: { navigation.pop() })
+            .task { tradeSuggestions = await actions.loadTradeSuggestions() }
         } else if screen == .eigenleistung, actions.live, let tradeId = currentTradeId {
             // docs/eigenleistung.md screen 57: the trade's switch and estimate; „Sichern“ returns to the Gewerk.
             let current = data.selfTrades[tradeId]
@@ -759,6 +789,7 @@ struct AppShell: View {
     private func handle(_ action: ScheduleAction) {
         switch action {
         case let .openTrade(id): navigation.open(.trade(id: id))
+        case .addTrade: openM10(.gewerkHinzufuegen)
         }
     }
 

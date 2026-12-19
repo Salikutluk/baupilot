@@ -37,6 +37,11 @@ enum AppAlert: String, CaseIterable, Sendable {
     case profileSaved = "Profil gesichert."
     case tradeDeletePhase = "Das Gewerk der aktuellen Bauphase kann nicht gelöscht werden."
     case tradeDeleteForbidden = "Gewerke löschen können Bauherr und Bauleitung."
+    /// docs/gewerke-verwalten.md (Android `RootToasts`, GV-A3).
+    case tradeAddForbidden = "Gewerke hinzufügen können Bauherr und Bauleitung."
+    case tradeDuplicate = "Ein Gewerk mit diesem Namen gibt es in diesem Bauvorhaben schon."
+    case tradeAdded = "Gewerk hinzugefügt."
+    case tradeRestored = "Gewerk mit allen Daten zurückgeholt."
     case tradeEditForbidden = "Gewerke ändern können Bauherr und Bauleitung."
     case tradeDone = "Als erledigt markiert"
     case planShifted = "Plan angepasst"
