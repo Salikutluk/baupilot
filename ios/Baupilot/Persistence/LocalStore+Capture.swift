@@ -383,6 +383,54 @@ extension LocalStore {
         }
     }
 
+    /// docs/eigene-pruefpunkte.md: the own point's step record, and the draft's photos moved onto it and queued.
+    func captureOwnPoint(_ step: StepWrite, draftId: String?, photoPath: @Sendable (String) throws -> String, hook: CommitHook?) throws {
+        try write {
+            let projectId = step.projectId
+            try requireProjectInTransaction(projectId)
+            var changes: [String: WireJSON] = [
+                "stepKey": .string(step.stepKey), "tradeId": .string(step.tradeId), "capturedAt": .string(step.capturedAt),
+                "values": .object(step.values),
+            ]
+            if let status = step.status { changes["status"] = .string(status.rawValue) }
+            try putInTransaction(
+                table: .steps, id: step.id, projectId: projectId, changes: changes, stamp: step.stamp,
+                sortKey: try nextSortKeyInTransaction(table: .steps, projectId: projectId))
+            for photo in try draftId.map({ try draftPhotosInTransaction(projectId: projectId, draftId: $0) }) ?? [] {
+                let fileId = Self.string(photo.fields["fileId"]) ?? photo.id
+                try putInTransaction(
+                    table: .photos, id: photo.id, projectId: projectId,
+                    changes: ["ownerTable": .string(stepOwnerTable), "ownerId": .string(step.id)], stamp: step.stamp)
+                try appendUploadInTransaction(
+                    bucket: .photos, fileId: fileId, projectId: projectId, path: try photoPath(fileId),
+                    name: Self.remoteName(projectId, "photos", fileId, "jpg"), mime: "image/jpeg",
+                    sha256: Self.string(photo.fields["sha256"]) ?? "")
+                try enqueueUpsertInTransaction(table: .photos, rowId: photo.id, projectId: projectId)
+            }
+            try enqueueUpsertInTransaction(table: .steps, rowId: step.id, projectId: projectId)
+            try bumpDataVersionInTransaction()
+            try hook?()
+        }
+    }
+
+    /// The own point's step and its photos become tombstones and are queued.
+    func captureDeleteOwnPoint(projectId: String, stepId: String, stamp: FieldStamp, hook: CommitHook?) throws {
+        try write {
+            try requireProjectInTransaction(projectId)
+            guard let step = try recordEntity(table: .steps, id: stepId)?.syncRecord(), !step.deleted else { return }
+            let photos = try records(projectId: projectId, table: .photos).filter {
+                !$0.deleted && Self.string($0.fields["ownerTable"]) == stepOwnerTable && Self.string($0.fields["ownerId"]) == stepId
+            }
+            for record in [step] + photos {
+                try recordEntity(table: record.table, id: record.id)?
+                    .replace(with: FieldMerge.touch(record, changes: [:], stamp: stamp, deleted: true))
+                try enqueueUpsertInTransaction(table: record.table, rowId: record.id, projectId: projectId)
+            }
+            try bumpDataVersionInTransaction()
+            try hook?()
+        }
+    }
+
     /// Deletes the project's records and all its ops, then queues the remote deletion, in one transaction.
     func captureDeleteProject(projectId: String, hook: CommitHook?) throws {
         try write {
@@ -857,6 +905,31 @@ final class LocalCaptureRepository: CaptureRepository {
         try await mapped { try await store.captureChanges(projectId: projectId, writes, stamp: stamp, hook: beforeCommit) }
     }
 
+    func saveOwnPoint(
+        projectId: String, tradeId: String, pointId: String, draftId: String?, title: String, text: String, status: StepStatus
+    ) async throws {
+        let stepKey = OwnPoint.stepKey(tradeId: tradeId, pointId: pointId)
+        let write = StepWrite(
+            projectId: projectId, id: StepKeys.recordId(projectId: projectId, stepKey: stepKey), stepKey: stepKey,
+            tradeId: tradeId, status: status,
+            values: ["title": .string(String(title.prefix(OwnPoint.maxTitle))), "text": .string(String(text.prefix(OwnPoint.maxText)))],
+            capturedAt: Self.iso(now()), stamp: await stamps.next())
+        try await mapped {
+            try await store.captureOwnPoint(
+                write, draftId: draftId,
+                photoPath: { [files] fileId in
+                    try Self.relative(try files.url(projectId: projectId, kind: .photos, id: fileId), to: files.root)
+                },
+                hook: beforeCommit)
+        }
+    }
+
+    func deleteOwnPoint(projectId: String, tradeId: String, pointId: String) async throws {
+        let stepId = StepKeys.recordId(projectId: projectId, stepKey: OwnPoint.stepKey(tradeId: tradeId, pointId: pointId))
+        let stamp = await stamps.next()
+        try await mapped { try await store.captureDeleteOwnPoint(projectId: projectId, stepId: stepId, stamp: stamp, hook: beforeCommit) }
+    }
+
     // MARK: - helpers
 
     /// The project's firm with this name, ignoring case.
@@ -897,7 +970,7 @@ final class LocalCaptureRepository: CaptureRepository {
         guard let stepKey = StepKeys.of(route, part: part) else { throw CaptureError.io("route captures nothing") }
         switch route {
         case let .inspectionStep(tradeId, _, _), let .inspectionCheck(tradeId, _), let .inspectionRoom(tradeId, _),
-             let .inspectionCheckItem(tradeId, _, _):
+             let .inspectionCheckItem(tradeId, _, _), let .ownPoint(tradeId, _):
             return (stepKey, tradeId)
         default:
             throw CaptureError.io("route captures nothing")

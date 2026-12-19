@@ -579,7 +579,8 @@ final class AppDataTests: XCTestCase {
         XCTAssertEqual(sign.inspectionId, "windows")
         XCTAssertEqual(sign.title, "Abnahme abschließen")
         XCTAssertEqual(sign.subtitle, "Fr, 18.12.2026 · Musterweg 12")
-        XCTAssertEqual(sign.stats.map(\.value), ["12", "11", "1"])
+        // docs/eigene-pruefpunkte.md: 12/11/1 of the fixture plus the demo's own point (ok).
+        XCTAssertEqual(sign.stats.map(\.value), ["13", "12", "1"])
         XCTAssertEqual(sign.stats.map(\.label), ["geprüft", "in Ordnung", "Mangel"])
         XCTAssertEqual(sign.stats.map(\.tone), [.surface, .ok, .error])
         XCTAssertEqual(sign.defects.map(\.title), ["F2 · Flügel fällt zu"])
@@ -682,7 +683,7 @@ final class AppDataTests: XCTestCase {
         let form = data.defectForm
         let progressDefects = elements.progress.filter { $0 == .defect }.count
         let stats = try sign.stats.map { try XCTUnwrap(Int($0.value)) }
-        XCTAssertEqual(stats[0], elements.progress.count)
+        XCTAssertEqual(stats[0], elements.progress.count + sign.ownPoints.count)
         XCTAssertEqual(stats[2], progressDefects)
         XCTAssertEqual(stats[1], stats[0] - stats[2])
         let defectItems = elements.floors.flatMap(\.items).filter { $0.status == .defect }

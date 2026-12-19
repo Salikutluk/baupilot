@@ -149,4 +149,40 @@ class ProtocolPdfTest {
         lines.forEach { assertTrue(PdfWriter.textWidth(it, 11.0, false) <= 100.0) }
         assertEquals("Dies ist ein längerer Satz der umbrochen werden muss", lines.joinToString(" "))
     }
+
+    /** A 2 x 1 px baseline JPEG header up to its SOF0 (enough for the writer, which copies the bytes as they are). */
+    private val jpeg = intArrayOf(
+        0xFF, 0xD8, 0xFF, 0xE0, 0x00, 0x04, 0x00, 0x00, 0xFF, 0xC0, 0x00, 0x0B, 0x08, 0x00, 0x01, 0x00, 0x02, 0x03,
+        0x01, 0x11, 0x00, 0xFF, 0xD9,
+    ).map { it.toByte() }.toByteArray()
+
+    @Test
+    fun ownPointsSectionWithPhotos() {
+        val d = doc().copy(
+            ownPoints = listOf(OwnPointBlock("Rollladen läuft leise", "In Ordnung", "Gurt ohne Abrieb", listOf("sha1", "sha2"))),
+        )
+        val text = latin1(ProtocolPdf.render(d, ProtocolHash.contentSha256(d), mapOf("sha1" to jpeg)))
+        assertTrue(text.contains("(Eigene Prüfpunkte)"))
+        assertTrue(text.contains("(Rollladen läuft leise · In Ordnung)"))
+        assertTrue(text.contains("/Subtype /Image /Width 2 /Height 1 /ColorSpace /DeviceRGB"))
+        assertTrue(text.contains("/Filter /DCTDecode"))
+        assertTrue(text.contains("/XObject << /Im1 "))
+        assertTrue(text.contains("/Im1 Do"))
+        assertFalse(text.contains("/Im2"))
+    }
+
+    @Test
+    fun hashWithoutOwnPointsIsUnchanged() {
+        val json = ProtocolHash.canonicalJson(doc())
+        assertFalse(json.contains("ownPoints"))
+        assertFalse(latin1(render()).contains("/XObject"))
+        val with = doc().copy(ownPoints = listOf(OwnPointBlock("T", "Mangel", "", emptyList())))
+        assertTrue(ProtocolHash.canonicalJson(with).contains("\"ownPoints\":[{\"photos\":[],\"result\":\"Mangel\""))
+    }
+
+    @Test
+    fun parseJpegRejectsOtherBytes() {
+        assertEquals(null, PdfWriter.parseJpeg(byteArrayOf(0x89.toByte(), 'P'.code.toByte(), 'N'.code.toByte(), 'G'.code.toByte())))
+        assertEquals(2, PdfWriter.parseJpeg(jpeg)?.width)
+    }
 }

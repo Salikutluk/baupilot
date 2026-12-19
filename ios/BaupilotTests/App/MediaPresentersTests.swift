@@ -1,3 +1,4 @@
+import AVFoundation
 import XCTest
 @testable import Baupilot
 
@@ -65,5 +66,83 @@ final class MediaPresentersTests: XCTestCase {
         XCTAssertEqual(pickedDocument?.name, "a.pdf")
         XCTAssertEqual(photo.captureCount, 1)
         XCTAssertEqual(document.pickCount, 1)
+    }
+
+    // MARK: - photo source (docs/eigene-pruefpunkte.md screen 60)
+
+    private func camera(hasCamera: Bool, access: AVAuthorizationStatus, grants: Bool = true) -> CameraPresenter {
+        let presenter = CameraPresenter()
+        presenter.hasCamera = { hasCamera }
+        presenter.cameraAccess = { access }
+        presenter.requestCameraAccess = { grants }
+        return presenter
+    }
+
+    func testWithoutCameraTheLibraryOpensAtOnce() async {
+        let presenter = camera(hasCamera: false, access: .authorized)
+        let task = Task { await presenter.capture() }
+        while presenter.step == nil { await Task.yield() }
+        XCTAssertEqual(presenter.step, .library)
+        presenter.finish(Data([1]))
+        let photo = await task.value
+        XCTAssertEqual(photo, Data([1]))
+        XCTAssertNil(presenter.step)
+    }
+
+    func testSheetChoosesCameraOrLibraryOrCancels() async {
+        let presenter = camera(hasCamera: true, access: .authorized)
+        var task = Task { await presenter.capture() }
+        while presenter.step == nil { await Task.yield() }
+        XCTAssertEqual(presenter.step, .choose)
+        await presenter.chooseCamera()
+        XCTAssertEqual(presenter.step, .camera)
+        presenter.finish(Data([2]))
+        var photo = await task.value
+        XCTAssertEqual(photo, Data([2]))
+
+        task = Task { await presenter.capture() }
+        while presenter.step == nil { await Task.yield() }
+        presenter.chooseLibrary()
+        XCTAssertEqual(presenter.step, .library)
+        presenter.finish(nil)
+        photo = await task.value
+        XCTAssertNil(photo)
+
+        task = Task { await presenter.capture() }
+        while presenter.step == nil { await Task.yield() }
+        presenter.finish(nil)
+        photo = await task.value
+        XCTAssertNil(photo)
+    }
+
+    func testRefusedCameraShowsTheSettingsHint() async {
+        for status in [AVAuthorizationStatus.denied, .restricted] {
+            let presenter = camera(hasCamera: true, access: status)
+            let task = Task { await presenter.capture() }
+            while presenter.step == nil { await Task.yield() }
+            await presenter.chooseCamera()
+            let photo = await task.value
+            XCTAssertNil(photo)
+            XCTAssertTrue(presenter.cameraDenied)
+            XCTAssertNil(presenter.step)
+        }
+    }
+
+    func testFirstCameraUseAsksForAccess() async {
+        let granted = camera(hasCamera: true, access: .notDetermined, grants: true)
+        let first = Task { await granted.capture() }
+        while granted.step == nil { await Task.yield() }
+        await granted.chooseCamera()
+        XCTAssertEqual(granted.step, .camera)
+        granted.finish(nil)
+        _ = await first.value
+
+        let refused = camera(hasCamera: true, access: .notDetermined, grants: false)
+        let second = Task { await refused.capture() }
+        while refused.step == nil { await Task.yield() }
+        await refused.chooseCamera()
+        let photo = await second.value
+        XCTAssertNil(photo)
+        XCTAssertFalse(refused.cameraDenied)
     }
 }

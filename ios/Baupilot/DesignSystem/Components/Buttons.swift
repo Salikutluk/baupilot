@@ -56,6 +56,8 @@ private struct TextButtonFace: View {
     let outline: ColorToken?
     var height: CGFloat = ButtonMetrics.height
     var iconSpacing: CGFloat = 6
+    /// The outline inside the box (border-box `<a>`, IosEigenerPruefpunkt:50) instead of around it.
+    var outlineInside = false
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: ButtonMetrics.radius)
@@ -75,7 +77,7 @@ private struct TextButtonFace: View {
             }
         }
         // The outline lies outside the 50 pt content box (content-box `<a>`), so it adds 2 x width.
-        .padding(outline == nil ? 0 : ButtonMetrics.outlineWidth)
+        .padding(outline == nil || outlineInside ? 0 : ButtonMetrics.outlineWidth)
         .overlay {
             if let outline {
                 shape.strokeBorder(outline.color, lineWidth: ButtonMetrics.outlineWidth)
@@ -232,16 +234,23 @@ public struct DefectButton: View {
     private let showsIcon: Bool
     private let errColor: ColorToken
     private let style: Style
+    private let iconSize: CGFloat
+    private let outlineInside: Bool
     private let action: (() -> Void)?
 
+    /// `iconSize` 20 and `outlineInside` are the bottom bar of IosEigenerPruefpunkt:50-53.
     public init(
         _ title: String,
         size: ButtonSize = .small,
         showsIcon: Bool = false,
         errColor: ColorToken = Tokens.err.core,
         style: Style = .outlined,
+        iconSize: CGFloat = 18,
+        outlineInside: Bool = false,
         action: (() -> Void)?
     ) {
+        self.iconSize = iconSize
+        self.outlineInside = outlineInside
         self.title = title
         self.size = size
         self.showsIcon = showsIcon
@@ -255,8 +264,8 @@ public struct DefectButton: View {
             switch style {
             case .outlined:
                 TextButtonFace(
-                    title: title, size: size, icon: showsIcon ? .alertTriangleW22 : nil, iconSize: 18,
-                    foreground: errColor, background: nil, outline: errColor)
+                    title: title, size: size, icon: showsIcon ? .alertTriangleW22 : nil, iconSize: iconSize,
+                    foreground: errColor, background: nil, outline: errColor, outlineInside: outlineInside)
             case .filled(let fill, let ink):
                 TextButtonFace(
                     title: title, size: size, icon: showsIcon ? .alertTriangleW22 : nil, iconSize: 18,
@@ -307,6 +316,7 @@ public struct OkButton: View {
     private let showsIcon: Bool
     private let ok: ColorToken
     private let okInk: ColorToken
+    private let iconSize: CGFloat
     private let action: (() -> Void)?
 
     public init(
@@ -315,8 +325,10 @@ public struct OkButton: View {
         showsIcon: Bool = false,
         ok: ColorToken = Tokens.ok.core,
         okInk: ColorToken = Tokens.okInk.core,
+        iconSize: CGFloat = 18,
         action: (() -> Void)?
     ) {
+        self.iconSize = iconSize
         self.title = title
         self.size = size
         self.showsIcon = showsIcon
@@ -328,7 +340,7 @@ public struct OkButton: View {
     public var body: some View {
         FlatButton(action: action) {
             TextButtonFace(
-                title: title, size: size, icon: showsIcon ? .checkW30 : nil, iconSize: 18,
+                title: title, size: size, icon: showsIcon ? .checkW30 : nil, iconSize: iconSize,
                 foreground: okInk, background: ok, outline: nil)
         }
     }

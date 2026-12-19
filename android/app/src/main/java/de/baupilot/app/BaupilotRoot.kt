@@ -105,8 +105,10 @@ fun BaupilotRoot(
     }
     val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { actions.onPhotoResult(it) }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { actions.onDocumentResult(it) }
+    val gallery = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { actions.onGalleryResult(it) }
     environment.camera = camera
     environment.picker = picker
+    environment.gallery = gallery
     val notificationPermission =
         rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
     val change: (AppNavigationState) -> Unit = { next ->
@@ -288,10 +290,14 @@ private const val SMOKE_REQUEST = 3
 /** FileProvider authority of the manifest; the camera writes into the app-private photo store through it. */
 private const val FILE_AUTHORITY = "de.baupilot.files"
 
+/** docs/eigene-pruefpunkte.md: a picked non-JPEG image is stored with at most this edge (a camera shot is about as large). */
+private const val GALLERY_MAX_EDGE = 3000
+
 /** The Android side of [RootActions]; the launchers are set by [BaupilotRoot] on every composition. */
 private class AndroidRootEnvironment(private val context: Context, private val view: View) : RootEnvironment {
     var camera: ActivityResultLauncher<Uri>? = null
     var picker: ActivityResultLauncher<Array<String>>? = null
+    var gallery: ActivityResultLauncher<androidx.activity.result.PickVisualMediaRequest>? = null
     private val main = Handler(Looper.getMainLooper())
 
     override fun toast(text: String) {
@@ -303,6 +309,30 @@ private class AndroidRootEnvironment(private val context: Context, private val v
 
     override fun launchCamera(target: Uri) {
         (camera ?: throw ActivityNotFoundException("No camera launcher")).launch(target)
+    }
+
+    override val hasCamera: Boolean
+        get() = context.packageManager.hasSystemFeature(PackageManager.FEATURE_CAMERA_ANY)
+
+    override fun launchGallery() {
+        (gallery ?: throw ActivityNotFoundException("No gallery launcher")).launch(
+            androidx.activity.result.PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly),
+        )
+    }
+
+    /** A JPEG is copied as it is (EXIF is scrubbed when it is stored); any other image is re-encoded as JPEG. */
+    override fun copyImage(uri: Uri, target: File): Boolean = try {
+        target.parentFile?.mkdirs()
+        context.contentResolver.openInputStream(uri)?.use { input -> target.outputStream().use { input.copyTo(it) } }
+        val jpeg = target.inputStream().use { it.read() == 0xFF && it.read() == 0xD8 }
+        jpeg || run {
+            val bitmap = de.baupilot.designsystem.components.PhotoDecoder.decode(target, GALLERY_MAX_EDGE) ?: return@run false
+            target.outputStream().use { bitmap.compress(android.graphics.Bitmap.CompressFormat.JPEG, 90, it) }
+        }
+    } catch (e: java.io.IOException) {
+        false
+    } catch (e: SecurityException) {
+        false
     }
 
     override fun launchDocument(types: Array<String>) {
@@ -327,7 +357,7 @@ private class AndroidRootEnvironment(private val context: Context, private val v
     override fun ask(title: String, message: String, confirmLabel: String, onConfirm: () -> Unit) {
         AlertDialog.Builder(context)
             .setTitle(title)
-            .setMessage(message)
+            .setMessage(message.ifEmpty { null })
             .setPositiveButton(confirmLabel) { _, _ -> onConfirm() }
             .setNegativeButton(CANCEL, null)
             .show()

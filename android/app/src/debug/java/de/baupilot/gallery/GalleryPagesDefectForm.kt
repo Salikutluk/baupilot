@@ -24,6 +24,8 @@ internal fun DefectFormPage() {
     )
     Caption("BaupilotOutlinedTextArea · 3 Zeilen, 98 hoch, Rand 2 primary (AndAbnMangel:35-38)")
     BaupilotOutlinedTextArea(label = "Beschreibung", value = description, onValueChange = { description = it })
+    Caption("BaupilotOutlinedTextArea · Idle: Rand 1 outline, min. 120 hoch, wächst (AndEigenerPruefpunkt:47)")
+    BaupilotOutlinedTextArea(label = "Beschreibung", value = description, onValueChange = { description = it }, look = FieldLook.Idle)
     Caption("SegmentedButtons · 42 außen, Radius 20, drei Zellen, mittlere gewählt (AndAbnMangel:55-61)")
     SegmentedButtons(
         items = listOf("Gering", "Mittel", "Erheblich"),

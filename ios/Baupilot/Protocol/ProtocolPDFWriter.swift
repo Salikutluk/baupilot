@@ -1,5 +1,36 @@
 import CryptoKit
 import Foundation
+import ImageIO
+import UniformTypeIdentifiers
+
+/// docs/eigene-pruefpunkte.md: a photo of an own point as a PDF image (`DCTDecode`): an RGB JPEG of at most 360 px.
+struct ProtocolImage: Equatable, Sendable {
+    let jpeg: Data
+    let width: Int
+    let height: Int
+
+    static func thumbnail(of data: Data, maxPixels: Int = 360) -> ProtocolImage? {
+        guard let source = CGImageSourceCreateWithData(data as CFData, nil),
+              let image = CGImageSourceCreateThumbnailAtIndex(source, 0, [
+                  kCGImageSourceCreateThumbnailFromImageAlways: true,
+                  kCGImageSourceCreateThumbnailWithTransform: true,
+                  kCGImageSourceThumbnailMaxPixelSize: maxPixels,
+              ] as CFDictionary),
+              let space = CGColorSpace(name: CGColorSpace.sRGB),
+              let context = CGContext(
+                  data: nil, width: image.width, height: image.height, bitsPerComponent: 8, bytesPerRow: 0, space: space,
+                  bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)
+        else { return nil }
+        // Drawn into an sRGB bitmap: the PDF declares `/DeviceRGB`, whatever the source's colour model.
+        context.draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height))
+        guard let rgb = context.makeImage() else { return nil }
+        let out = NSMutableData()
+        guard let destination = CGImageDestinationCreateWithData(out, UTType.jpeg.identifier as CFString, 1, nil) else { return nil }
+        CGImageDestinationAddImage(destination, rgb, [kCGImageDestinationLossyCompressionQuality: 0.7] as CFDictionary)
+        guard CGImageDestinationFinalize(destination) else { return nil }
+        return ProtocolImage(jpeg: out as Data, width: rgb.width, height: rgb.height)
+    }
+}
 
 /// Encodes text as Windows-1252 (PDF `WinAnsiEncoding`). Characters outside it use a documented fallback.
 /// Port of Android `protocol/WinAnsi.kt`.
@@ -97,6 +128,11 @@ private struct PageContent {
         put(") Tj ET\n")
     }
 
+    /// Draws image XObject `name` into the box (`x`, `y`) – (`x + w`, `y + h`).
+    mutating func image(_ name: String, x: Double, y: Double, w: Double, h: Double) {
+        put("q \(Self.num(w)) 0 0 \(Self.num(h)) \(Self.num(x)) \(Self.num(y)) cm /\(name) Do Q\n")
+    }
+
     mutating func rect(x: Double, y: Double, w: Double, h: Double, lineWidth: Double = 0.5) {
         put("\(Self.num(lineWidth)) w \(Self.num(x)) \(Self.num(y)) \(Self.num(w)) \(Self.num(h)) re S\n")
     }
@@ -125,10 +161,16 @@ enum ProtocolPDFWriter {
     private static let signatureH = 80.0
     private static let noSignatureNote = "(keine Unterschrift auf diesem Ger\u{E4}t erfasst)"
 
+    private static let photoW = 114.0
+    private static let photoGap = 9.0
+    private static let photosPerPoint = 4
+
     private struct Layout {
         let header: String
         var pages: [PageContent]
         var y = pageH - 84
+        /// The SHA-256 of each drawn image, in the order of their names `Im1`, `Im2`, …
+        var imageOrder: [String] = []
 
         init(header: String) {
             self.header = header
@@ -155,6 +197,31 @@ enum ProtocolPDFWriter {
                 pages[pages.count - 1].text(x: x, y: y, size: size, line, bold: bold)
             }
             y -= gapAfter
+        }
+
+        /// docs/eigene-pruefpunkte.md: bold title and result, the wrapped text, then up to 4 photos in a row (114 pt
+        /// wide, aspect kept); photos without an image are left out.
+        mutating func ownPoint(_ point: ProtocolOwnPoint, images: [String: ProtocolImage]) {
+            text("\(point.title) \u{B7} \(point.result)", size: 11, bold: true)
+            if !point.text.isEmpty { text(point.text, size: 11) }
+            let shown = point.photos.filter { images[$0] != nil }.prefix(photosPerPoint)
+            if !shown.isEmpty {
+                let sizes = shown.map { sha -> (String, Double) in
+                    let image = images[sha]!
+                    return (sha, photoW * Double(image.height) / Double(max(image.width, 1)))
+                }
+                let rowH = sizes.map(\.1).max() ?? 0
+                y -= 4
+                ensure(rowH)
+                for (index, (sha, h)) in sizes.enumerated() {
+                    if !imageOrder.contains(sha) { imageOrder.append(sha) }
+                    let name = "Im\((imageOrder.firstIndex(of: sha) ?? 0) + 1)"
+                    pages[pages.count - 1].image(
+                        name, x: margin + Double(index) * (photoW + photoGap), y: y - h, w: photoW, h: h)
+                }
+                y -= rowH
+            }
+            y -= 10
         }
 
         mutating func signature(_ block: SignatureBlock) {
@@ -191,7 +258,7 @@ enum ProtocolPDFWriter {
 
     /// The whole PDF. `contentSha256` seeds the trailer `/ID` and is printed in every page footer, so equal
     /// input gives equal bytes. A document without an owner signature still renders; the exporter refuses it.
-    static func render(_ doc: ProtocolDocument, contentSha256: String) -> Data {
+    static func render(_ doc: ProtocolDocument, contentSha256: String, images: [String: ProtocolImage] = [:]) -> Data {
         var layout = Layout(header: "\(doc.title) \u{B7} \(doc.createdLocal)")
         layout.text(doc.title, size: 18, bold: true, gapAfter: 6)
         layout.text("Projekt: \(doc.address)", size: 11)
@@ -207,6 +274,11 @@ enum ProtocolPDFWriter {
             for defect in doc.defects { layout.text("\u{2013} \(defect)", size: 11, x: margin + 8) }
             layout.y -= 12
         }
+        if !doc.ownPoints.isEmpty {
+            layout.text("Eigene Pr\u{FC}fpunkte", size: 13, bold: true, gapAfter: 2)
+            for point in doc.ownPoints { layout.ownPoint(point, images: images) }
+            layout.y -= 2
+        }
         if let reservation = doc.reservation,
            !reservation.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             layout.text("Vorbehalt", size: 13, bold: true, gapAfter: 2)
@@ -220,10 +292,14 @@ enum ProtocolPDFWriter {
             pages[index].text(
                 x: margin, y: 32, size: 8, "Seite \(index + 1)/\(total) \u{B7} SHA-256 Inhalt: \(contentSha256)")
         }
-        return file(pages: pages.map(\.bytes), title: doc.title, createdAt: doc.createdAt, id: contentSha256)
+        return file(
+            pages: pages.map(\.bytes), images: layout.imageOrder.compactMap { images[$0] }, title: doc.title,
+            createdAt: doc.createdAt, id: contentSha256)
     }
 
-    private static func file(pages: [[UInt8]], title: String, createdAt: String, id: String) -> Data {
+    private static func file(
+        pages: [[UInt8]], images: [ProtocolImage] = [], title: String, createdAt: String, id: String
+    ) -> Data {
         var out: [UInt8] = []
         var offsets: [Int] = []
         func ascii(_ s: String) { out.append(contentsOf: Array(s.utf8)) }
@@ -249,17 +325,32 @@ enum ProtocolPDFWriter {
             if let date = pdfDate(createdAt) { ascii(" /CreationDate (\(date))") }
             ascii(" /Producer (Baupilot) >>\n")
         }
+        // Images follow the pages; every page lists all of them (only the protocol's few own-point photos).
+        let firstImage = firstPage + pages.count * 2
+        let xObjects = images.isEmpty ? "" : " /XObject << " + images.indices.map {
+            "/Im\($0 + 1) \(firstImage + $0) 0 R"
+        }.joined(separator: " ") + " >>"
         for (i, content) in pages.enumerated() {
             let pageNo = firstPage + i * 2
             obj(pageNo) {
                 ascii(
                     "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] " +
-                    "/Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents \(pageNo + 1) 0 R >>\n")
+                    "/Resources << /Font << /F1 3 0 R /F2 4 0 R >>\(xObjects) >> /Contents \(pageNo + 1) 0 R >>\n")
             }
             obj(pageNo + 1) {
                 ascii("<< /Length \(content.count) >>\nstream\n")
                 out.append(contentsOf: content)
                 ascii("endstream\n")
+            }
+        }
+
+        for (i, image) in images.enumerated() {
+            obj(firstImage + i) {
+                ascii(
+                    "<< /Type /XObject /Subtype /Image /Width \(image.width) /Height \(image.height) " +
+                    "/ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length \(image.jpeg.count) >>\nstream\n")
+                out.append(contentsOf: [UInt8](image.jpeg))
+                ascii("\nendstream\n")
             }
         }
 

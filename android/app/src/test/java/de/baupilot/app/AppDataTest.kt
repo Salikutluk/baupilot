@@ -621,7 +621,9 @@ class AppDataTest {
         assertEquals("windows", sign.inspectionId)
         assertEquals("Abnahme abschließen", sign.title)
         assertEquals("Fenster & Türen · 18.12.2026", sign.subtitle)
-        assertEquals(listOf("12", "11", "1"), sign.stats.map { it.value })
+        // docs/eigene-pruefpunkte.md: the fixture's 12 / 11 / 1 plus the demo's own point (ok).
+        assertEquals(listOf("13", "12", "1"), sign.stats.map { it.value })
+        assertEquals(listOf("Rollladen Wohnen läuft leise"), sign.ownPoints.map { it.title })
         assertEquals(listOf("geprüft", "in Ordnung", "Mangel"), sign.stats.map { it.label })
         assertEquals(listOf(CountTone.Surface, CountTone.Ok, CountTone.Error), sign.stats.map { it.tone })
         assertEquals("Vorbehaltene Mängel", sign.reservedHeading)
@@ -702,9 +704,11 @@ class AppDataTest {
         val defect = repository.defects().single { it.tradeId == "windows" }
         val total = elements.progress.size
         val defects = elements.progress.count { it == ElementStatus.Defect }
-        assertEquals(total.toString(), sign.stats[0].value)
+        // The windows plus the demo's own point (ok), docs/eigene-pruefpunkte.md.
+        val own = sign.ownPoints.size
+        assertEquals((total + own).toString(), sign.stats[0].value)
         assertEquals(defects.toString(), sign.stats[2].value)
-        assertEquals((total - defects).toString(), sign.stats[1].value)
+        assertEquals((total - defects + own).toString(), sign.stats[1].value)
         val defectItems = elements.floors.flatMap { it.items }.filter { it.status == ElementStatus.Defect }
         assertEquals(listOf("F2"), defectItems.map { it.id })
         assertTrue(data.defectForm.context.startsWith("F2"))

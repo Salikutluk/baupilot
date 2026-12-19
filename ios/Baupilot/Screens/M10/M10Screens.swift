@@ -259,9 +259,14 @@ struct M10Field: View {
     var hint: String?
     /// docs/kosten-endpreis.md: the muted text of an empty editable field („z. B. KfW, Förderung“).
     var prompt: String?
+    /// docs/eigene-pruefpunkte.md: screen 59's field border (IosEigenerPruefpunkt:33).
+    var border = Tokens.border.core
+    /// Label-to-field gap and text inset; screen 59 uses 5 (EP-I13) and 15 (14 padding inside the 1 pt border).
+    var labelSpacing: CGFloat = 6
+    var inset: CGFloat = 14
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: labelSpacing) {
             Text(label).interText(13, .semibold).foregroundStyle(Tokens.muted.color)
             Group {
                 if let text, secure {
@@ -283,10 +288,10 @@ struct M10Field: View {
                     Text(value).interText(16, .regular).foregroundStyle((muted ? Tokens.muted : Tokens.text).color)
                 }
             }
-            .padding(.horizontal, 14)
+            .padding(.horizontal, inset)
             .frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
             .background(Tokens.surface.color, in: RoundedRectangle(cornerRadius: 12))
-            .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.border.color, lineWidth: 1))
+            .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(border.color, lineWidth: 1))
             if let hint { Text(hint).interText(13, .regular).foregroundStyle(Tokens.muted.color) }
         }
         .accessibilityElement(children: text == nil ? .combine : .contain)

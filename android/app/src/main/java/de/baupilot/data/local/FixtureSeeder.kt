@@ -116,6 +116,25 @@ internal object FixtureSeeder {
             "tradeId",
         )
         rows(root["defects"], SyncTable.Defects, "id")
+        // docs/eigene-pruefpunkte.md: the demo's own points; their sample photos have no file, only a count (EP-A3).
+        source.fixture.ownPoints.forEachIndexed { index, point ->
+            val key = de.baupilot.app.OwnPoints.key(point.tradeId, point.id)
+            add(
+                SyncTable.Steps, de.baupilot.capture.StepKeys.recordId(projectId, key), index,
+                JsonObject(
+                    mapOf(
+                        "stepKey" to JsonPrimitive(key),
+                        "tradeId" to JsonPrimitive(point.tradeId),
+                        "status" to JsonPrimitive(point.status),
+                        "values" to JsonObject(
+                            de.baupilot.app.OwnPoints.values(point.title, point.text) +
+                                (de.baupilot.app.OwnPoints.SAMPLE_PHOTOS to JsonPrimitive(point.photos)),
+                        ),
+                        "capturedAt" to JsonPrimitive("${source.fixture.meta.now}T09:00:00Z"),
+                    ),
+                ),
+            )
+        }
 
         var position = 0
         for (group in root.getValue("notifications").jsonArray) {

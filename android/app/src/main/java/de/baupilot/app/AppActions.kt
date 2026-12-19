@@ -12,7 +12,8 @@ interface AppActions {
     fun logIn(email: String, password: String, onSuccess: () -> Unit)
     fun signOut(onDone: () -> Unit)
     fun recordStep(route: AppRoute, part: String?, status: StepStatus?, values: JsonObject)
-    fun capturePhoto(route: AppRoute, part: String?)
+    /** A photo for [route]: the camera, or with [fromGallery] the system photo picker (docs/eigene-pruefpunkte.md). */
+    fun capturePhoto(route: AppRoute, part: String?, fromGallery: Boolean = false)
     fun saveDefect(draft: DefectFormValues, below: AppRoute?)
     fun finishSignOff(inspectionId: String, strokes: SignatureStrokes, onSuccess: () -> Unit)
 
@@ -31,8 +32,8 @@ interface AppActions {
     /** „Zuordnen → Sichern“: kind, trade, firm and price of a document. */
     fun saveDocumentDetails(documentId: String, details: de.baupilot.data.DocumentDetails) = Unit
 
-    /** Created project: the number of photos taken for the open defect form. */
-    fun loadDraftPhotos(onReady: (Int) -> Unit) = Unit
+    /** Created project: the photos taken for the open defect form (null: no file on this device). */
+    fun loadDraftPhotos(onReady: (List<java.io.File?>) -> Unit) = Unit
 
     /**
      * M9: true when the screens may act on their own (search, filters, selections). [None] and the snapshot paths keep
@@ -204,11 +205,20 @@ interface AppActions {
     /** M10 „ZIP erstellen und teilen“. */
     fun exportProject() = Unit
 
+    /** docs/eigene-pruefpunkte.md: false on a device without camera; „Foto“ then opens the photo picker at once. */
+    val hasCamera: Boolean get() = true
+
+    /** docs/eigene-pruefpunkte.md „In Ordnung“ / „Mangel“ on an own point; [onSaved] once stored (an empty title is refused). */
+    fun saveOwnPoint(route: AppRoute.OwnPoint, title: String, text: String, status: StepStatus, onSaved: () -> Unit) = Unit
+
+    /** docs/eigene-pruefpunkte.md „Löschen“ after a system confirmation; [onDeleted] leaves the point. */
+    fun deleteOwnPoint(route: AppRoute.OwnPoint, onDeleted: () -> Unit) = Unit
+
     object None : AppActions {
         override fun logIn(email: String, password: String, onSuccess: () -> Unit) = onSuccess()
         override fun signOut(onDone: () -> Unit) = Unit
         override fun recordStep(route: AppRoute, part: String?, status: StepStatus?, values: JsonObject) = Unit
-        override fun capturePhoto(route: AppRoute, part: String?) = Unit
+        override fun capturePhoto(route: AppRoute, part: String?, fromGallery: Boolean) = Unit
         override fun saveDefect(draft: DefectFormValues, below: AppRoute?) = Unit
         override fun finishSignOff(inspectionId: String, strokes: SignatureStrokes, onSuccess: () -> Unit) = onSuccess()
         override fun importDocument(tradeId: String?, kind: String?, onStored: (String) -> Unit) = Unit

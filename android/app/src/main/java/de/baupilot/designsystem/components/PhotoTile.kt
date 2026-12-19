@@ -43,6 +43,9 @@ sealed interface PhotoTileKind {
 
     /** The camera button with a 1 `outline` border; [label] null draws the icon only (:59, AndAbnMangel:49). */
     data class Add(val label: String?) : PhotoTileKind
+
+    /** A sample photo without a file: the placeholder picture alone (AndEigenerPruefpunkt.dc.html:42). */
+    data object Sample : PhotoTileKind
 }
 
 /**
@@ -59,21 +62,33 @@ fun PhotoTile(
     fill: ColorToken = Tokens.surfaceContainerHigh,
     contentDescription: String? = null,
     onClick: (() -> Unit)? = null,
+    /** docs/eigene-pruefpunkte.md: a stored photo; once decoded it fills the tile instead of [kind]'s picture. */
+    file: java.io.File? = null,
 ) {
+    val thumbnail = rememberPhotoThumbnail(file)
     val shape = RoundedCornerShape(radius)
     var frame = when (kind) {
         // A scene is a picture filling the tile, so it keeps its fixed height; tiles that carry text may grow.
-        is PhotoTileKind.Scene -> modifier.height(height)
+        is PhotoTileKind.Scene, PhotoTileKind.Sample -> modifier.height(height)
         else -> modifier.heightIn(min = height)
     }.clip(shape)
     frame = when (kind) {
         is PhotoTileKind.Guide, is PhotoTileKind.Icon -> frame.background(fill.color(), shape)
         is PhotoTileKind.Add -> frame.border(1.dp, Tokens.outline.color(), shape)
-        is PhotoTileKind.Scene -> frame
+        is PhotoTileKind.Scene, PhotoTileKind.Sample -> frame
     }
     if (contentDescription != null) frame = frame.semantics { this.contentDescription = contentDescription }
     if (onClick != null) frame = frame.clickable(role = Role.Button, onClick = onClick)
     Box(modifier = frame, contentAlignment = Alignment.Center) {
+        if (thumbnail != null) {
+            androidx.compose.foundation.Image(
+                bitmap = thumbnail,
+                contentDescription = null,
+                contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                modifier = Modifier.fillMaxSize(),
+            )
+            return@Box
+        }
         when (kind) {
             is PhotoTileKind.Guide -> Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -84,6 +99,7 @@ fun PhotoTile(
             }
 
             is PhotoTileKind.Scene -> SceneContent(kind)
+            PhotoTileKind.Sample -> PhotoPlaceholder()
             is PhotoTileKind.Icon -> Icon(kind.icon, 22.dp, Tokens.muted.color())
             is PhotoTileKind.Add -> Column(
                 horizontalAlignment = Alignment.CenterHorizontally,

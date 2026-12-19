@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Baupilot iOS – Foto hinzufügen</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#C2410C}a:hover{color:#9A3412}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; position: relative; overflow: hidden; font-family: Inter, -apple-system, system-ui, sans-serif">
+  <dc-import name="IosEigenerPruefpunkt" dark="{{dark}}" hint-size="390px,844px"></dc-import>
+  <div style="position: absolute; inset: 0; background: rgba(0,0,0,0.4)"></div>
+  <div role="dialog" aria-label="Foto hinzufügen" style="position: absolute; left: 8px; right: 8px; bottom: 34px; display: flex; flex-direction: column; gap: 8px; text-align: center">
+    <div style="border-radius: 14px; overflow: hidden; background: {{t.sheet}}">
+      <div style="padding: 14px 16px; font-size: 13px; color: {{t.muted}}; border-bottom: 1px solid {{t.sep}}">Foto hinzufügen</div>
+      <a href="IosEigenerPruefpunkt.dc.html" style="min-height: 57px; display: flex; align-items: center; justify-content: center; font-size: 20px; color: {{t.accent}}; text-decoration: none; border-bottom: 1px solid {{t.sep}}">Foto aufnehmen</a>
+      <a href="IosEigenerPruefpunkt.dc.html" style="min-height: 57px; display: flex; align-items: center; justify-content: center; font-size: 20px; color: {{t.accent}}; text-decoration: none">Aus Fotos wählen</a>
+    </div>
+    <a href="IosEigenerPruefpunkt.dc.html" style="min-height: 57px; border-radius: 14px; background: {{t.surface}}; display: flex; align-items: center; justify-content: center; font-size: 20px; font-weight: 600; color: {{t.accent}}; text-decoration: none">Abbrechen</a>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":false},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const d = this.props.dark ?? false;
+    const t = d
+      ? { bg: '#121417', surface: '#1C1F23', text: '#F2F2F0', muted: '#A3A8AE', border: '#30353B', accent: '#FB923C', onAccent: '#1A0E05', chip: '#262A2F', bar: '#17191CF2', ok: '#4ADE80', okInk: '#0B1F12', err: '#F87171', sheet: '#2C2C2EF2', sep: '#3A3A3C' }
+      : { bg: '#F5F4F1', surface: '#FFFFFF', text: '#17191C', muted: '#5C6168', border: '#E2E0DB', accent: '#C2410C', onAccent: '#FFFFFF', chip: '#F0EEEA', bar: '#FFFFFFF2', ok: '#15803D', okInk: '#FFFFFF', err: '#B91C1C', sheet: '#F9F9F9F2', sep: '#D1D1D6' };
+    return { t, dark: d };
+  }
+}
+</script>
+</body>
+</html>

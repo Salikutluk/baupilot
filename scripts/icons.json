@@ -19,8 +19,8 @@
     {"name":"ic_calendar_w22","svg":"<path d=\"M8 2v4M16 2v4M3 9h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z\"/>","stroke":2.2,"fill":false,"lineJoin":"round","lineCap":"round","sources":["AndAbnGewerke.dc.html:62","IosMitteilungen.dc.html:65"]},
     {"name":"ic_camera","svg":"<path d=\"M4 8h3l2-3h6l2 3h3v11H4z\"/><circle cx=\"12\" cy=\"13\" r=\"3.5\"/>","stroke":2,"fill":false,"lineJoin":"round","lineCap":"round","sources":["AndAbnMangel.dc.html:50","AndAbnPruefung.dc.html:59","AndEsEbenheit.dc.html:43","AndMaRaum.dc.html:59","AndRohbauMasse.dc.html:48","AndSanDruck.dc.html:70","AndSanGefaelle.dc.html:71","IosAbnMangel.dc.html:48","IosAbnPruefung.dc.html:52","IosEsEbenheit.dc.html:50","IosMaRaum.dc.html:57","IosRohbauMasse.dc.html:49","IosSanDruck.dc.html:68","IosSanGefaelle.dc.html:72"]},
     {"name":"ic_chart_line","svg":"<path d=\"M4 19h16M6 15l4-4l3 3l5-6\"/>","stroke":2,"fill":false,"lineJoin":"round","lineCap":"round","sources":["Main.dc.html:73"]},
-    {"name":"ic_check_circle_w24","svg":"<path d=\"M22 11.1V12a10 10 0 1 1-5.9-9.1M22 4L12 14l-3-3\"/>","stroke":2.4,"fill":false,"lineJoin":"round","lineCap":"round","sources":["AndErd.dc.html:29","AndErd.dc.html:42","AndRohbau.dc.html:58","AndRohbauMasse.dc.html:65","AndZimmerer.dc.html:29","AndZimmerer.dc.html:42","IosErd.dc.html:31","IosZimmerer.dc.html:31"]},
     {"name":"ic_check","svg":"<path d=\"M5 12l5 5l9-10\"/>","stroke":2,"fill":false,"lineJoin":"round","lineCap":"round","sources":["AndGewerkMenue.dc.html:36"]},
+    {"name":"ic_check_circle_w24","svg":"<path d=\"M22 11.1V12a10 10 0 1 1-5.9-9.1M22 4L12 14l-3-3\"/>","stroke":2.4,"fill":false,"lineJoin":"round","lineCap":"round","sources":["AndErd.dc.html:29","AndErd.dc.html:42","AndRohbau.dc.html:58","AndRohbauMasse.dc.html:65","AndZimmerer.dc.html:29","AndZimmerer.dc.html:42","IosErd.dc.html:31","IosZimmerer.dc.html:31"]},
     {"name":"ic_check_w22","svg":"<path d=\"M5 12l5 5l9-10\"/>","stroke":2.2,"fill":false,"lineJoin":"round","lineCap":"round","sources":["AndAbnGewerke.dc.html:62","AndLogin.dc.html:28"]},
     {"name":"ic_check_w24","svg":"<path d=\"M5 12l5 5l9-10\"/>","stroke":2.4,"fill":false,"lineJoin":"round","lineCap":"round","sources":["AndAbschlag.dc.html:35"]},
     {"name":"ic_check_w26","svg":"<path d=\"M5 12l5 5l9-10\"/>","stroke":2.6,"fill":false,"lineJoin":"round","lineCap":"round","sources":["AndAbnElemente.dc.html:46","AndAbnMaengel.dc.html:46","IosAbnMaengel.dc.html:49"]},
@@ -32,6 +32,7 @@
     {"name":"ic_chevron_right","svg":"<path d=\"M9 6l6 6l-6 6\"/>","stroke":2,"fill":false,"lineJoin":"round","lineCap":"round","sources":["AndHome.dc.html:44"]},
     {"name":"ic_chevron_right_w22","svg":"<path d=\"M9 6l6 6l-6 6\"/>","stroke":2.2,"fill":false,"lineJoin":"round","lineCap":"round","sources":["AndRohbau.dc.html:34","AndZeitplan.dc.html:36","IosHome.dc.html:59","IosProfil.dc.html:30","IosProfil.dc.html:47"]},
     {"name":"ic_chevron_right_w24","svg":"<path d=\"M9 6l6 6l-6 6\"/>","stroke":2.4,"fill":false,"lineJoin":"round","lineCap":"round","sources":["IosAbnGewerke.dc.html:37","IosAbnMaengel.dc.html:52","IosDokViewer.dc.html:69","IosRohbau.dc.html:36","IosZeitplan.dc.html:36"]},
+    {"name":"ic_circle_check_w22","svg":"<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M8 12l3 3l5-6\"/>","stroke":2.2,"fill":false,"lineJoin":"round","lineCap":"round","sources":["AndAbnSignatur.dc.html:56"]},
     {"name":"ic_clipboard_check","svg":"<path d=\"M9 3h6v4H9zM9 5H6a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-3M9 14l2 2l4-4\"/>","stroke":2,"fill":false,"lineJoin":"round","lineCap":"round","sources":["AndAbnGewerke.dc.html:83","AndAbnMaengel.dc.html:85","AndDokumente.dc.html:107","AndHome.dc.html:120","AndProfil.dc.html:98","AndZeitplan.dc.html:128","IosAbnGewerke.dc.html:87","IosAbnMaengel.dc.html:87","IosDokumente.dc.html:113","IosHome.dc.html:123","IosProfil.dc.html:88","IosZeitplan.dc.html:127"]},
     {"name":"ic_clipboard_w22","svg":"<path d=\"M9 3h6v4H9zM9 5H6a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-3\"/>","stroke":2.2,"fill":false,"lineJoin":"round","lineCap":"round","sources":["AndAbnGewerke.dc.html:62"]},
     {"name":"ic_clock","svg":"<path d=\"M12 6v6l4 2M12 22a10 10 0 1 0 0-20a10 10 0 0 0 0 20z\"/>","stroke":2,"fill":false,"lineJoin":"round","lineCap":"round","sources":["AndDokumente.dc.html:32","AndGewerk.dc.html:97"]},
@@ -45,6 +46,7 @@
     {"name":"ic_euro","svg":"<path d=\"M17 6.5A7 7 0 1 0 17 17.5M4 10h9M4 14h9\"/>","stroke":2,"fill":false,"lineJoin":"round","lineCap":"round","sources":["AndHome.dc.html:41", "IosHome.dc.html:79"]},
     {"name":"ic_exclamation_w35","svg":"<path d=\"M12 5v9M12 19h0.01\"/>","stroke":3.5,"fill":false,"lineJoin":"round","lineCap":"round","sources":["IosRohbau.dc.html:67"]},
     {"name":"ic_folder","svg":"<path d=\"M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z\"/>","stroke":2,"fill":false,"lineJoin":"round","lineCap":"round","sources":["AndAbnGewerke.dc.html:84","AndAbnMaengel.dc.html:86","AndDokumente.dc.html:108","AndHome.dc.html:121","AndProfil.dc.html:99","AndZeitplan.dc.html:129","IosAbnGewerke.dc.html:88","IosAbnMaengel.dc.html:88","IosDokumente.dc.html:114","IosHome.dc.html:124","IosProfil.dc.html:89","IosZeitplan.dc.html:128"]},
+    {"name":"ic_gallery","svg":"<rect x=\"3\" y=\"5\" width=\"18\" height=\"14\" rx=\"2\"/><circle cx=\"8.5\" cy=\"10\" r=\"1.5\"/><path d=\"M21 16l-5-5l-9 8\"/>","stroke":2,"fill":false,"lineJoin":"round","lineCap":"round","sources":["AndFotoQuelle.dc.html:24"]},
     {"name":"ic_heat","svg":"<path d=\"M8 3c-2 3 2 5 0 8s2 5 0 8M16 3c-2 3 2 5 0 8s2 5 0 8\"/>","stroke":2,"fill":false,"lineJoin":"round","lineCap":"round","sources":["AndSanUebersicht.dc.html:70","IosSanUebersicht.dc.html:76"]},
     {"name":"ic_help_circle","svg":"<path d=\"M12 22a10 10 0 1 0 0-20a10 10 0 0 0 0 20zM9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h0.01\"/>","stroke":2,"fill":false,"lineJoin":"round","lineCap":"round","sources":["AndAbnElemente.dc.html:27"]},
     {"name":"ic_home","svg":"<path d=\"M3 11l9-7l9 7M5 10v10h14V10\"/>","stroke":2,"fill":false,"lineJoin":"round","lineCap":"round","sources":["AndAbnGewerke.dc.html:81","AndAbnMaengel.dc.html:83","AndDokumente.dc.html:105","AndElUebersicht.dc.html:68","AndHome.dc.html:118","AndProfil.dc.html:81","AndProfil.dc.html:96","AndSanUebersicht.dc.html:71","AndZeitplan.dc.html:126","IosAbnGewerke.dc.html:85","IosAbnMaengel.dc.html:85","IosDokumente.dc.html:111","IosElUebersicht.dc.html:78","IosHome.dc.html:121","IosProfil.dc.html:86","IosSanUebersicht.dc.html:77","IosZeitplan.dc.html:125"]},
@@ -66,6 +68,7 @@
     {"name":"ic_pipe","svg":"<path d=\"M3 6h8v6h10M3 6v4M21 12v6\"/>","stroke":2,"fill":false,"lineJoin":"round","lineCap":"round","sources":["AndSanUebersicht.dc.html:68","IosSanUebersicht.dc.html:74"]},
     {"name":"ic_play_w22","svg":"<path d=\"M6 4l14 8l-14 8z\"/>","stroke":2.2,"fill":false,"lineJoin":"round","lineCap":"round","sources":["AndAbnElemente.dc.html:69"]},
     {"name":"ic_plus","svg":"<path d=\"M12 5v14M5 12h14\"/>","stroke":2,"fill":false,"lineJoin":"miter","lineCap":"round","sources":["AndZeitplan.dc.html:23"]},
+    {"name":"ic_plus_round_w22","svg":"<path d=\"M12 5v14M5 12h14\"/>","stroke":2.2,"fill":false,"lineJoin":"round","lineCap":"round","sources":["IosAbnSignatur.dc.html:69"]},
     {"name":"ic_plus_w22","svg":"<path d=\"M12 5v14M5 12h14\"/>","stroke":2.2,"fill":false,"lineJoin":"miter","lineCap":"round","sources":["AndDokumente.dc.html:62","AndHome.dc.html:80","IosGewerk.dc.html:96"]},
     {"name":"ic_plus_w24","svg":"<path d=\"M12 5v14M5 12h14\"/>","stroke":2.4,"fill":false,"lineJoin":"miter","lineCap":"round","sources":["IosDokumente.dc.html:25"]},
     {"name":"ic_receipt","svg":"<path d=\"M4 2v20l3-2l3 2l3-2l3 2l3-2l1 1V2zM8 8h8M8 12h8M8 16h5\"/>","stroke":2,"fill":false,"lineJoin":"round","lineCap":"round","sources":["AndDokumente.dc.html:88","AndHome.dc.html:114","AndMitteilungen.dc.html:56","IosDokumente.dc.html:94","IosHome.dc.html:117"]},
@@ -89,16 +92,21 @@
   "aliases": [
     {"svg":"<path d=\"M12 16v-4M12 8h0.01M12 22a10 10 0 1 0 0-20a10 10 0 0 0 0 20z\"/>","stroke":2,"lineJoin":"round","lineCap":"round","asset":"ic_info","sources":["AndVergleich.dc.html:50"]},
     {"svg":"<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 11v5M12 8h0.01\"/>","stroke":2,"lineJoin":"round","lineCap":"round","asset":"ic_info","sources":["AndGewerkHinzufuegen.dc.html:51","IosGewerkHinzufuegen.dc.html:51"]},
-    {"svg":"<path d=\"M7 10l5 5l5-5\"/>","stroke":2.4,"lineJoin":"round","lineCap":"round","asset":"ic_chevron_down","sources":["IosGewerkHinzufuegen.dc.html:38"]}
+    {"svg":"<path d=\"M7 10l5 5l5-5\"/>","stroke":2.4,"lineJoin":"round","lineCap":"round","asset":"ic_chevron_down","sources":["IosGewerkHinzufuegen.dc.html:38"]},
+    {"svg":"<path d=\"M12 5v14M5 12h14\"/>","stroke":2,"lineJoin":"round","lineCap":"round","asset":"ic_plus","sources":["AndAbnSignatur.dc.html:65"]}
   ],
   "nonIcons": [
     {"source":"AndAbnPruefung.dc.html:57","reason":"Tür-Illustration, viewBox 0 0 56 44"},
     {"source":"AndAbnPruefung.dc.html:58","reason":"Fenster-Illustration, viewBox 0 0 100 80"},
-    {"source":"AndAbnSignatur.dc.html:60","reason":"Unterschrift-Beispiel, viewBox 0 0 120 48"},
+    {"source":"AndAbnSignatur.dc.html:77","reason":"Unterschrift-Beispiel, viewBox 0 0 120 48"},
     {"source":"AndSanGefaelle.dc.html:62","reason":"Gefälle-Diagramm mit dynamischer Geometrie, viewBox 0 0 92 44"},
     {"source":"IosAbnPruefung.dc.html:50","reason":"Tür-Illustration, viewBox 0 0 56 44"},
     {"source":"IosAbnPruefung.dc.html:51","reason":"Fenster-Illustration, viewBox 0 0 100 80"},
-    {"source":"IosAbnSignatur.dc.html:57","reason":"Unterschrift-Beispiel, viewBox 0 0 120 48"},
+    {"source":"IosAbnSignatur.dc.html:79","reason":"Unterschrift-Beispiel, viewBox 0 0 120 48"},
+    {"source":"AndEigenerPruefpunkt.dc.html:42","reason":"Rollladen-Foto (Platzhalter), viewBox 0 0 100 80"},
+    {"source":"AndEigenerPruefpunkt.dc.html:43","reason":"Rollladen-Foto (Platzhalter), viewBox 0 0 100 80"},
+    {"source":"IosEigenerPruefpunkt.dc.html:41","reason":"Rollladen-Foto (Platzhalter), viewBox 0 0 100 80"},
+    {"source":"IosEigenerPruefpunkt.dc.html:42","reason":"Rollladen-Foto (Platzhalter), viewBox 0 0 100 80"},
     {"source":"IosSanGefaelle.dc.html:63","reason":"Gefälle-Diagramm mit dynamischer Geometrie, viewBox 0 0 92 44"}
   ]
 }

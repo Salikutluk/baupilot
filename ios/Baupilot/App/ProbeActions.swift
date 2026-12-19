@@ -113,6 +113,17 @@ final class ProbeCaptureTap: CaptureRepository, @unchecked Sendable {
     func saveDocumentDetails(projectId: String, documentId: String, details: DocumentDetails, withOffer: Bool) async throws {
         try await inner.saveDocumentDetails(projectId: projectId, documentId: documentId, details: details, withOffer: withOffer)
     }
+
+    func saveOwnPoint(
+        projectId: String, tradeId: String, pointId: String, draftId: String?, title: String, text: String, status: StepStatus
+    ) async throws {
+        try await inner.saveOwnPoint(
+            projectId: projectId, tradeId: tradeId, pointId: pointId, draftId: draftId, title: title, text: text, status: status)
+    }
+
+    func deleteOwnPoint(projectId: String, tradeId: String, pointId: String) async throws {
+        try await inner.deleteOwnPoint(projectId: projectId, tradeId: tradeId, pointId: pointId)
+    }
 }
 
 /// The camera of the probe mode: a tiny JPEG at once, nothing is presented.
@@ -204,9 +215,26 @@ final class ProbeActions: AppActions {
     }
 
     func captureDraftPhoto() async -> Bool {
+        await takeDraftPhoto(ownPoint: false) != nil
+    }
+
+    func takeDraftPhoto(ownPoint: Bool) async -> URL? {
         let mark = tap.eventCount
-        return await inner.captureDraftPhoto()
+        let url = await inner.takeDraftPhoto(ownPoint: ownPoint)
         append("draftPhoto \(Self.id(of: "draftPhoto", in: tap.events(since: mark)) ?? "none")")
+        return url
+    }
+
+    func saveOwnPoint(tradeId: String, pointId: String, title: String, text: String, status: StepStatus) async -> Bool {
+        let ok = await inner.saveOwnPoint(tradeId: tradeId, pointId: pointId, title: title, text: text, status: status)
+        append("ownPoint \(tradeId) \(status.rawValue) \(ok ? "ok" : "refused")")
+        return ok
+    }
+
+    func deleteOwnPoint(tradeId: String, pointId: String) async -> Bool {
+        let ok = await inner.deleteOwnPoint(tradeId: tradeId, pointId: pointId)
+        append("ownPointDeleted \(tradeId) \(ok ? "ok" : "refused")")
+        return ok
     }
 
     func saveDefect(tradeId: String, stepRoute: AppRoute?, values: DefectFormValues) async -> Bool {

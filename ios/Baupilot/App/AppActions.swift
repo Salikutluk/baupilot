@@ -121,6 +121,13 @@ protocol AppActions: Sendable {
     func saveBudget(own: String, loan: String, other: String) async -> Bool
     /// docs/eigenleistung.md „Eigenleistung → Sichern“: the switch and the optional estimate (a German amount or empty).
     func saveSelfPerformed(tradeId: String, selfPerformed: Bool, estimate: String) async -> Bool
+    /// docs/eigene-pruefpunkte.md: a photo of the open defect form (`ownPoint` false) or own point; its file, `nil`
+    /// when none was stored.
+    func takeDraftPhoto(ownPoint: Bool) async -> URL?
+    /// Screen 59: „In Ordnung“ / „Mangel“ save the point; `true` once stored.
+    func saveOwnPoint(tradeId: String, pointId: String, title: String, text: String, status: StepStatus) async -> Bool
+    /// Screen 59 „Löschen“ after the confirmation; `true` once deleted.
+    func deleteOwnPoint(tradeId: String, pointId: String) async -> Bool
     /// docs/abschlagszahlungen.md „Abschlag → Sichern“ (`id` nil: a new one) and „Löschen“. `true` once stored.
     func savePayment(tradeId: String, id: String?, draft: PaymentDraft) async -> Bool
     func deletePayment(_ id: String) async -> Bool
@@ -176,6 +183,9 @@ extension AppActions {
     func deleteExpense(_ id: String) async -> Bool { false }
     func saveBudget(own: String, loan: String, other: String) async -> Bool { false }
     func saveSelfPerformed(tradeId: String, selfPerformed: Bool, estimate: String) async -> Bool { false }
+    func takeDraftPhoto(ownPoint: Bool) async -> URL? { nil }
+    func saveOwnPoint(tradeId: String, pointId: String, title: String, text: String, status: StepStatus) async -> Bool { false }
+    func deleteOwnPoint(tradeId: String, pointId: String) async -> Bool { false }
     func savePayment(tradeId: String, id: String?, draft: PaymentDraft) async -> Bool { false }
     func deletePayment(_ id: String) async -> Bool { false }
 

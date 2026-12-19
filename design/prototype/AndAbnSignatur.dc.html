@@ -49,6 +49,23 @@ a{color:#9C4300}a:hover{color:#753400}
       </sc-for>
       <p style="margin: 4px 0 0; font-size: 13px; line-height: 18px; color: {{t.muted}}">Die Abnahme erfolgt unter Vorbehalt der aufgeführten Mängel und Fristen.</p>
     </div>
+    <div style="display: flex; flex-direction: column">
+      <h2 style="margin: 0; padding: 4px 0; font-size: 14px; font-weight: 500; color: {{t.primary}}">Eigene Prüfpunkte</h2>
+      <sc-for list="{{own}}" as="o" hint-placeholder-count="1">
+        <a href="AndEigenerPruefpunkt.dc.html" style="display: flex; align-items: center; gap: 16px; min-height: 56px; color: {{t.text}}; text-decoration: none">
+          <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="{{t.okFg}}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="M8 12l3 3 5-6"></path></svg>
+          <div style="flex: 1; display: flex; flex-direction: column; gap: 2px">
+            <span style="font-size: 16px">{{o.title}}</span>
+            <span style="font-size: 14px; color: {{t.muted}}">{{o.meta}}</span>
+          </div>
+          <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="{{t.muted}}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"></path></svg>
+        </a>
+      </sc-for>
+      <a href="AndEigenerPruefpunkt.dc.html" style="display: flex; align-items: center; gap: 16px; min-height: 48px; color: {{t.primary}}; text-decoration: none; font-size: 15px; font-weight: 500">
+        <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"></path></svg>
+        Prüfpunkt hinzufügen
+      </a>
+    </div>
 
     <div style="display: flex; flex-direction: column; gap: 10px">
       <div style="border-radius: 12px; border: 1px solid {{t.outlineVariant}}; padding: 12px 16px; display: flex; align-items: center; gap: 12px">
@@ -83,12 +100,15 @@ class Component extends DCLogic {
     return {
       t,
       stats: [
-        { n: '12', label: 'geprüft', bg: t.surfaceContainerHigh, fg: t.text },
-        { n: '11', label: 'in Ordnung', bg: t.okBg, fg: t.okFg },
+        { n: '13', label: 'geprüft', bg: t.surfaceContainerHigh, fg: t.text },
+        { n: '12', label: 'in Ordnung', bg: t.okBg, fg: t.okFg },
         { n: '1', label: 'Mangel', bg: t.errBg, fg: t.errFg }
       ],
       defects: [
         { title: 'F2 · Flügel fällt zu', meta: 'Mittel · 2 Fotos', due: '15.01.' }
+      ],
+      own: [
+        { title: 'Rollladen Wohnen läuft leise', meta: 'In Ordnung · 2 Fotos' }
       ]
     };
   }

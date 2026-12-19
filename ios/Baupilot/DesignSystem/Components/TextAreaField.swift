@@ -27,11 +27,14 @@ public struct TextAreaField: View {
     private let rows: Int
     private let border: ColorToken
     private let accessibilityLabel: String
+    private let minHeight: CGFloat?
 
+    /// `minHeight` (IosEigenerPruefpunkt:37: `min-height: 120px`) lets the box grow with its text instead of `rows`.
     public init(
         label: String, text: Binding<String>, rows: Int = 3, border: ColorToken,
-        accessibilityLabel: String
+        accessibilityLabel: String, minHeight: CGFloat? = nil
     ) {
+        self.minHeight = minHeight
         self.label = label
         self._text = text
         self.rows = rows
@@ -47,14 +50,16 @@ public struct TextAreaField: View {
             TextField("", text: $text, axis: .vertical)
                 .font(.inter(Metrics.fontSize, .regular))
                 .lineSpacing(Self.leading)
-                .lineLimit(rows, reservesSpace: true)
+                .lineLimit(minHeight == nil ? rows : 12, reservesSpace: minHeight == nil)
                 .foregroundStyle(Tokens.text.color)
                 .padding(.horizontal, Metrics.horizontalInset - Metrics.borderWidth)
                 // CSS puts half of the line's leading above the first line; SwiftUI adds it below.
                 .padding(.top, Metrics.verticalPadding + halfLeading)
                 .padding(.bottom, Metrics.verticalPadding - halfLeading)
                 .padding(Metrics.borderWidth)
-                .frame(height: Self.boxHeight(rows: rows), alignment: .top)
+                .frame(
+                    minHeight: minHeight ?? Self.boxHeight(rows: rows),
+                    maxHeight: minHeight == nil ? Self.boxHeight(rows: rows) : nil, alignment: .top)
                 .background(RoundedRectangle(cornerRadius: Tokens.Radius.field).fill(Tokens.surface.color))
                 .overlay(
                     RoundedRectangle(cornerRadius: Tokens.Radius.field)

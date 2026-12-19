@@ -36,7 +36,14 @@ object ProtocolPdf {
         }
     }
 
-    fun render(doc: ProtocolDocument, contentSha256: String): ByteArray {
+    /** docs/eigene-pruefpunkte.md: thumbnails 114 pt wide, 4 to a row, 9 apart; at most 4 per point. */
+    private const val PHOTO_W = 114.0
+    private const val PHOTO_GAP = 9.0
+    private const val PHOTOS_PER_POINT = 4
+
+    /** [images] are the JPEG thumbnails of the own points' photos by SHA-256 (a photo without one is left out). */
+    fun render(doc: ProtocolDocument, contentSha256: String, images: Map<String, ByteArray> = emptyMap()): ByteArray {
+        val writer = PdfWriter(title = doc.title, createdAt = doc.createdAt)
         val layout = Layout()
         with(layout) {
             text(doc.title, 18.0, bold = true, gapAfter = 6.0)
@@ -57,11 +64,15 @@ object ProtocolPdf {
                 text("Vorbehalt", 13.0, bold = true, gapAfter = 2.0)
                 text(doc.reservation, 11.0, gapAfter = 12.0)
             }
+            if (doc.ownPoints.isNotEmpty()) {
+                text("Eigene Prüfpunkte", 13.0, bold = true, gapAfter = 2.0)
+                doc.ownPoints.forEach { ownPoint(it, writer, images) }
+                y -= 12.0
+            }
             doc.signatures.forEach { signature(it) }
         }
 
         val total = layout.pages.size
-        val writer = PdfWriter(title = doc.title, createdAt = doc.createdAt)
         layout.pages.forEachIndexed { i, ops ->
             writer.page {
                 text(MARGIN, PAGE_H - 40.0, 8.0, "${doc.title} · ${doc.createdLocal}")
@@ -70,6 +81,25 @@ object ProtocolPdf {
             }
         }
         return writer.bytes(contentSha256)
+    }
+
+    private fun Layout.ownPoint(point: OwnPointBlock, writer: PdfWriter, images: Map<String, ByteArray>) {
+        text("${point.title} · ${point.result}", 11.0, bold = true)
+        if (point.text.isNotBlank()) text(point.text, 11.0)
+        val placed = point.photos.take(PHOTOS_PER_POINT).mapNotNull { sha -> images[sha]?.let { writer.image(it) } }
+        if (placed.isNotEmpty()) {
+            val height = placed.maxOf { (_, w, h) -> PHOTO_W * h / w }
+            y -= 4.0
+            ensure(height)
+            val top = y
+            placed.forEachIndexed { i, (name, w, h) ->
+                val boxH = PHOTO_W * h / w
+                val x = MARGIN + i * (PHOTO_W + PHOTO_GAP)
+                draw { image(name, x, top - boxH, PHOTO_W, boxH) }
+            }
+            y = top - height
+        }
+        y -= 8.0
     }
 
     private fun Layout.signature(block: SignatureBlock) {

@@ -1,5 +1,9 @@
 package de.baupilot.app
 
+import de.baupilot.screens.ownpoint.OwnPointAction
+import de.baupilot.screens.ownpoint.OwnPointModel
+import de.baupilot.screens.ownpoint.OwnPointScreen
+import de.baupilot.screens.ownpoint.PhotoSourceSheet
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -193,6 +197,8 @@ private fun providerKey(tab: AppTab, path: List<AppRoute>, view: InspectionsView
         is AppRoute.TradePayments -> "payments:${route.tradeId}"
         is AppRoute.Payment -> "payment:${route.tradeId}:${route.id ?: "new"}"
         is AppRoute.FinalPrice -> "final-price:${route.tradeId}"
+        is AppRoute.OwnPoint -> "own:${route.tradeId}/${route.pointId}"
+        AppRoute.PhotoSource -> "photo:source"
     }
     return "${tab.route}/${path.size}/$top"
 }
@@ -212,6 +218,7 @@ fun AppShell(
     val holder = rememberSaveableStateHolder()
     // M10 N5: the template text chosen in „Vorlagen“ for the next new defect; kept across the route change.
     val template = rememberSaveable { mutableStateOf<String?>(null) }
+    val ownFinding = rememberSaveable { mutableStateOf<String?>(null) }
     val tab = state.selectedTab
     Box(Modifier.fillMaxSize().background(Tokens.bg.color())) {
         val path = state.path(tab)
@@ -224,6 +231,7 @@ fun AppShell(
                 data = data,
                 actions = actions,
                 template = template,
+                ownFinding = ownFinding,
             )
         }
         if (state.showsTabBar) {
@@ -246,6 +254,8 @@ private fun TabContent(
     data: AppData,
     actions: AppActions,
     template: MutableState<String?>,
+    /** docs/eigene-pruefpunkte.md: the own point's title for the defect form that „Mangel“ opens. */
+    ownFinding: MutableState<String?>,
 ) {
     var templateText by template
     val onBack = { onStateChange(state.pop()) }
@@ -253,6 +263,15 @@ private fun TabContent(
     val latestState by rememberUpdatedState(state)
     val latestChange by rememberUpdatedState(onStateChange)
     // The document is stored first; the form that files it follows and can be closed without losing it.
+    // docs/eigene-pruefpunkte.md: „Foto“ asks camera or gallery (screen 60); without a camera the picker opens at once.
+    val addPhoto = { target: AppRoute ->
+        when {
+            !actions.live -> actions.capturePhoto(target, null)
+            !actions.hasCamera -> actions.capturePhoto(target, null, fromGallery = true)
+            else -> onStateChange(state.open(AppRoute.PhotoSource))
+        }
+    }
+    val newOwnPoint = { tradeId: String -> onStateChange(state.open(AppRoute.OwnPoint(tradeId, OwnPointIds.next()))) }
     val onImport = { tradeId: String?, kind: String ->
         actions.importDocument(tradeId, kind) { id -> latestChange(latestState.open(AppRoute.DocumentDetails(id))) }
     }
@@ -340,6 +359,7 @@ private fun TabContent(
                         onBack = onBack,
                         onOpen = { onStateChange(state.open(it)) },
                         onProtocol = { onProtocol(ProtocolAction.Pdf) },
+                        onAddOwn = { newOwnPoint(route.tradeId) },
                     )
                 } else if (elements != null) {
                     ElementsScreen(
@@ -407,7 +427,7 @@ private fun TabContent(
                                         latestChange(model.nextOpen?.let { back.open(it) } ?: back)
                                     }
                                 }
-                                StepAction.AddPhoto -> actions.capturePhoto(route, null)
+                                StepAction.AddPhoto -> addPhoto(route)
                             }
                         },
                     )
@@ -422,12 +442,14 @@ private fun TabContent(
 
             AppRoute.NewDefect -> {
               val below = state.path(tab).let { it.getOrNull(it.size - 2) }
-              val base = data.defectForms[below] ?: data.defectForm
-              var photos by remember { mutableIntStateOf(0) }
-              if (base.ownProject) LaunchedEffect(data) { actions.loadDraftPhotos { photos = it } }
+              val base = data.defectFormFor(below, ownFinding.value)
+              var photoFiles by remember { mutableStateOf<List<java.io.File?>>(emptyList()) }
+              if (base.ownProject) LaunchedEffect(data) { actions.loadDraftPhotos { photoFiles = it } }
+              val photos = photoFiles.size
               val form = if (photos == 0) base else base.copy(
                   photosLabel = "Fotos ($photos)",
                   photoLabels = (1..photos.coerceAtMost(3)).map { "Foto $it" },
+                  photoFiles = photoFiles,
               )
               DefectFormScreen(
                 model = templateText?.let { form.copy(description = it) } ?: form,
@@ -437,7 +459,7 @@ private fun TabContent(
                             templateText = null
                             onStateChange(state.pop())
                         }
-                        DefectFormAction.AddPhoto -> actions.capturePhoto(AppRoute.NewDefect, null)
+                        DefectFormAction.AddPhoto -> addPhoto(AppRoute.NewDefect)
                         is DefectFormAction.Save -> {
                             templateText = null
                             val path = state.path(tab)
@@ -463,6 +485,8 @@ private fun TabContent(
                         onBack = onBack,
                         onAction = { action ->
                             when (action) {
+                                is SignOffAction.OpenOwn -> onStateChange(state.open(action.point.route))
+                                SignOffAction.AddOwn -> newOwnPoint(route.inspectionId)
                                 is SignOffAction.Finish -> actions.finishSignOff(route.inspectionId, action.strokes) {
                                     // docs/kosten-endpreis.md (KO-A6): in a real project the final price follows the signature.
                                     latestChange(
@@ -510,7 +534,7 @@ private fun TabContent(
                                 is MeasureAction.Open -> onStateChange(state.open(action.route))
                                 is MeasureAction.Save ->
                                     actions.record(route, valuesOf("actualW" to action.actualW, "actualH" to action.actualH))
-                                MeasureAction.Photo -> actions.capturePhoto(route, null)
+                                MeasureAction.Photo -> addPhoto(route)
                             }
                         },
                     )
@@ -529,7 +553,7 @@ private fun TabContent(
                         onClose = onBack,
                         onAction = { action ->
                             when (action) {
-                                SanDruckAction.Photo -> actions.capturePhoto(route, null)
+                                SanDruckAction.Photo -> addPhoto(route)
                                 // W12: start and end reading live together in the step's values.
                                 SanDruckAction.Start ->
                                     actions.record(route, JsonObject(mapOf("startedAt" to JsonPrimitive(java.time.Instant.now().toString()))))
@@ -549,7 +573,7 @@ private fun TabContent(
                                     route,
                                     JsonObject(mapOf("points" to JsonArray(action.points.map { JsonPrimitive(it) }))),
                                 )
-                                FlatnessAction.Photo -> actions.capturePhoto(route, null)
+                                FlatnessAction.Photo -> addPhoto(route)
                             }
                         },
                     )
@@ -614,7 +638,7 @@ private fun TabContent(
                         model = paint,
                         onClose = onBack,
                         onAction = onStep,
-                        onPhoto = { actions.capturePhoto(route, null) },
+                        onPhoto = { addPhoto(route) },
                         onWall = if (actions.live) ({ wall -> actions.record(route, JsonObject(mapOf("wall" to JsonPrimitive(wall)))) }) else null,
                     )
                 } else {
@@ -633,7 +657,7 @@ private fun TabContent(
                                 is SlopeAction.Open -> onStateChange(state.open(action.route))
                                 is SlopeAction.Save ->
                                     actions.record(route, valuesOf("lenDm" to action.lenDm, "dropMm" to action.dropMm))
-                                SlopeAction.Photo -> actions.capturePhoto(route, null)
+                                SlopeAction.Photo -> addPhoto(route)
                             }
                         },
                     )
@@ -941,6 +965,43 @@ private fun TabContent(
                     },
                     onDelete = if (actions.live && existing != null) ({ actions.deleteExpense(existing.id) { latestChange(latestState.pop()) } }) else null,
                 )
+            }
+
+            is AppRoute.OwnPoint -> {
+                val point = data.ownPoints.firstOrNull { it.route == route } ?: OwnPoint(route.tradeId, route.pointId, "", "", null, 0)
+                OwnPointScreen(
+                    model = OwnPointModel(point, data.tradeNames[route.tradeId] ?: route.tradeId, existing = point.status != null),
+                    onBack = onBack,
+                    onAction = { action ->
+                        when (action) {
+                            OwnPointAction.AddPhoto -> addPhoto(route)
+                            OwnPointAction.Delete -> actions.deleteOwnPoint(route) { latestChange(latestState.pop()) }
+                            is OwnPointAction.Save -> actions.saveOwnPoint(route, action.title, action.text, action.status) {
+                                if (action.status == StepStatus.DEFECT) {
+                                    // „Mangel“: the defect form follows, prefilled with the point's title and text.
+                                    ownFinding.value = action.title.trim()
+                                    templateText = action.text.trim()
+                                    latestChange(latestState.open(AppRoute.NewDefect))
+                                } else {
+                                    latestChange(latestState.pop())
+                                }
+                            }
+                        }
+                    },
+                )
+            }
+
+            AppRoute.PhotoSource -> {
+                val below = state.path(tab).let { it.getOrNull(it.size - 2) }
+                val close = { onStateChange(state.pop()) }
+                Box(Modifier.fillMaxSize()) {
+                    TabContent(tab, below, state.pop(), {}, data, AppActions.None, template, ownFinding)
+                    PhotoSourceSheet(
+                        onCamera = { close(); if (below != null) actions.capturePhoto(below, null) },
+                        onGallery = { close(); if (below != null) actions.capturePhoto(below, null, fromGallery = true) },
+                        onDismiss = close,
+                    )
+                }
             }
 
             is AppRoute.TradePayments -> {

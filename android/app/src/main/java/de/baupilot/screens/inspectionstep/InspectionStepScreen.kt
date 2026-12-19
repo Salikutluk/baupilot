@@ -136,6 +136,7 @@ private fun CurrentBody(model: StepModel, onAction: (StepAction) -> Unit) {
                         height = 80.dp,
                         modifier = Modifier.weight(1f),
                         contentDescription = "Foto ${index + 1} von $photos",
+                        file = model.photoFiles.getOrNull(index),
                     )
                 }
             }

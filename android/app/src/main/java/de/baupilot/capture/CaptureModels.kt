@@ -18,6 +18,8 @@ data class LiveStep(
     val photos: Int = 0,
     /** M9: the values stored with the step (W3, W12–W15). */
     val values: JsonObject = JsonObject(emptyMap()),
+    /** docs/eigene-pruefpunkte.md: the step's photo files that exist on this device, for the thumbnails. */
+    val photoFiles: List<java.io.File> = emptyList(),
 )
 
 /** One captured Prüfschritt: [status] and [values] are written only when set. */

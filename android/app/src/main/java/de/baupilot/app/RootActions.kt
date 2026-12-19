@@ -123,6 +123,15 @@ interface RootEnvironment {
     /** Throws [ActivityNotFoundException] when no camera app exists. */
     fun launchCamera(target: Uri)
 
+    /** docs/eigene-pruefpunkte.md: the system photo picker (images only). Throws [ActivityNotFoundException] without one. */
+    fun launchGallery() = Unit
+
+    /** docs/eigene-pruefpunkte.md: false on a device without a camera. */
+    val hasCamera: Boolean get() = true
+
+    /** docs/eigene-pruefpunkte.md: copies the picked image into [target] as a JPEG; false when it is no readable image. */
+    fun copyImage(uri: Uri, target: File): Boolean = false
+
     /** Throws [ActivityNotFoundException] when no document app exists. */
     fun launchDocument(types: Array<String> = arrayOf("application/pdf"))
 
@@ -245,6 +254,11 @@ object RootToasts {
     // docs/eigenleistung.md (EL-A3)
     const val SELF_SAVED = "Eigenleistung gesichert."
     const val SELF_REMOVED = "Eigenleistung aufgehoben."
+    // docs/eigene-pruefpunkte.md (EP-A2, EP-A5)
+    const val OWN_TITLE_MISSING = "Bitte eingeben, was geprüft wurde."
+    const val OWN_DELETE_TITLE = "Prüfpunkt löschen?"
+    const val OWN_DELETE_CONFIRM = "Löschen"
+    const val PHOTO_UNREADABLE = "Das Bild konnte nicht gelesen werden."
     const val TRADE_DELETE_PHASE = "Das Gewerk der aktuellen Bauphase kann nicht gelöscht werden."
     // docs/gewerke-verwalten.md (GV-A3)
     const val TRADE_ADD_FORBIDDEN = "Gewerke hinzufügen können Bauherr und Bauleitung."
@@ -1278,7 +1292,9 @@ class RootActions(
         startOnMain { if (work.await() is CaptureResult.Ok) onPassed() }
     }
 
-    override fun capturePhoto(route: AppRoute, part: String?) {
+    override val hasCamera: Boolean get() = environment.hasCamera
+
+    override fun capturePhoto(route: AppRoute, part: String?, fromGallery: Boolean) {
         val owner = ownerOf(route, part) ?: return
         // Taps while a camera is open or its target is being looked up would overwrite the pending capture (M8).
         if (session.pending != null || session.resolving) return
@@ -1294,7 +1310,9 @@ class RootActions(
                 }
                 val photoId = newId("ph_")
                 val target = services.files.newPhotoFile(projectId, photoId)
-                launchPending(PendingCapture.Photo(photoId, projectId, owner)) { environment.launchCamera(environment.uriFor(target)) }
+                launchPending(PendingCapture.Photo(photoId, projectId, owner)) {
+                    if (fromGallery) environment.launchGallery() else environment.launchCamera(environment.uriFor(target))
+                }
             } finally {
                 session.resolving = false
             }
@@ -1314,8 +1332,50 @@ class RootActions(
         write { services.repository.addPhoto(pending.owner, pending.photoId, file) }
     }
 
+    /** docs/eigene-pruefpunkte.md: the picked image is copied into the photo store, then stored like a camera shot. */
+    fun onGalleryResult(uri: Uri?) {
+        val pending = session.pending as? PendingCapture.Photo ?: return
+        session.pending = null
+        if (uri == null) return
+        val file = services.files.newPhotoFile(pending.projectId, pending.photoId)
+        services.appScope.launch {
+            val copied = withContext(services.io) { environment.copyImage(uri, file) }
+            if (!copied) {
+                file.delete()
+                environment.toast(RootToasts.PHOTO_UNREADABLE)
+                return@launch
+            }
+            withContext(Dispatchers.Main) { environment.confirm() }
+            store { services.repository.addPhoto(pending.owner, pending.photoId, file) }
+        }
+    }
+
+    override fun saveOwnPoint(route: AppRoute.OwnPoint, title: String, text: String, status: StepStatus, onSaved: () -> Unit) {
+        if (title.isBlank()) return environment.toast(RootToasts.OWN_TITLE_MISSING)
+        val stepKey = StepKeys.of(route) ?: return
+        val work = writeAsync {
+            services.repository.recordStep(StepCapture(stepKey, route.tradeId, status, de.baupilot.app.OwnPoints.values(title, text)))
+        }
+        startOnMain { if (work.await() is CaptureResult.Ok) onSaved() }
+    }
+
+    override fun deleteOwnPoint(route: AppRoute.OwnPoint, onDeleted: () -> Unit) {
+        val stepKey = StepKeys.of(route) ?: return
+        environment.ask(RootToasts.OWN_DELETE_TITLE, "", RootToasts.OWN_DELETE_CONFIRM) {
+            val work = services.appScope.async {
+                try {
+                    services.repository.deleteOwnPoint(stepKey, onlyDraft = false)
+                } catch (e: RepositoryException) {
+                    Log.w(TAG, "Deleting the own point failed", e)
+                    false
+                }
+            }
+            startOnMain { if (work.await()) onDeleted() else environment.toast(RootToasts.STORAGE_FAILED) }
+        }
+    }
+
     override fun saveDefect(draft: DefectFormValues, below: AppRoute?) {
-        val model = data()?.let { it.defectForms[below] ?: it.defectForm } ?: return
+        val model = data()?.defectFormFor(below) ?: return
         val severity = model.severities.getOrNull(draft.severityIndex) ?: return
         val offset = model.deadlineOptions.getOrNull(draft.deadlineIndex)?.offsetDays
             ?: model.deadlineOptions.getOrNull(model.initialDeadline)?.offsetDays
@@ -1342,6 +1402,13 @@ class RootActions(
      * are discarded when the form closes without a save, and kept when it closes after one.
      */
     fun onNavigation(before: AppNavigationState, after: AppNavigationState) {
+        // docs/eigene-pruefpunkte.md: a new own point left without „In Ordnung“ or „Mangel“ takes its photos with it.
+        val left = before.paths.values.flatten().filterIsInstance<AppRoute.OwnPoint>().toSet() -
+            after.paths.values.flatten().filterIsInstance<AppRoute.OwnPoint>().toSet()
+        for (route in left) {
+            val key = StepKeys.of(route) ?: continue
+            services.appScope.launch { guarded("discardOwnPoint") { services.repository.deleteOwnPoint(key, onlyDraft = true) } }
+        }
         val saved = session.draftSaved
         session.draftSaved = false
         when (DefectDraftTracker.onTransition(before, after, saved)) {
@@ -1459,12 +1526,12 @@ class RootActions(
         }
     }
 
-    override fun loadDraftPhotos(onReady: (Int) -> Unit) {
-        val id = session.draftId ?: return onReady(0)
+    override fun loadDraftPhotos(onReady: (List<File?>) -> Unit) {
+        val id = session.draftId ?: return onReady(emptyList())
         services.appScope.launch {
             guarded("draftPhotos") {
-                val count = services.repository.draftPhotoCount(id)
-                withContext(Dispatchers.Main) { onReady(count) }
+                val files = services.repository.draftPhotoFiles(id)
+                withContext(Dispatchers.Main) { onReady(files) }
             }
         }
     }
@@ -1498,6 +1565,7 @@ class RootActions(
         is AppRoute.InspectionCheck -> route.tradeId
         is AppRoute.InspectionRoom -> route.tradeId
         is AppRoute.InspectionCheckItem -> route.tradeId
+        is AppRoute.OwnPoint -> route.tradeId
         else -> null
     }
 

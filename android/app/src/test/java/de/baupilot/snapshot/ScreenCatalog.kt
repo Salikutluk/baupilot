@@ -64,6 +64,9 @@ object ScreenCatalog {
     )
 
     /** M10 screens (design/screens.md rows 35 ff.), snapshotted against app goldens (CLAUDE.md, M10-D5). */
+    private val OWN_POINT = AppNavigationState().logIn().select(AppTab.Inspections).open(AppRoute.Inspection("windows"))
+        .open(AppRoute.SignOff("windows")).open(AppRoute.OwnPoint("windows", "op_demo_rollladen"))
+
     val m10: List<Pair<String, AppNavigationState>> = listOf(
         "ProjektAnlegen" to AppNavigationState().logIn().select(AppTab.Profile).open(AppRoute.Projects).open(AppRoute.ProjectNew),
         "ProjektWechseln" to AppNavigationState().logIn().select(AppTab.Profile).open(AppRoute.Projects),
@@ -96,6 +99,9 @@ object ScreenCatalog {
         // docs/eigenleistung.md: Maler (Eigenleistung in the demo) and its form.
         "Eigenleistung" to AppNavigationState().logIn().open(AppRoute.Trade("painting")).open(AppRoute.TradeSelf("painting")),
         "GewerkEigen" to AppNavigationState().logIn().open(AppRoute.Trade("painting")),
+        // docs/eigene-pruefpunkte.md: the demo point on „Abnahme abschließen“ (Fenster & Türen) and the photo sheet over it.
+        "EigenerPruefpunkt" to OWN_POINT,
+        "FotoQuelle" to OWN_POINT.open(AppRoute.PhotoSource),
         // docs/abschlagszahlungen.md: Fenster & Türen from Kosten, and its installment „Material geliefert“.
         "Abschlaege" to AppNavigationState().logIn().open(AppRoute.Costs).open(AppRoute.TradePayments("windows")),
         "Abschlag" to AppNavigationState().logIn().open(AppRoute.Costs).open(AppRoute.TradePayments("windows"))
@@ -103,6 +109,9 @@ object ScreenCatalog {
         // docs/gewerke-verwalten.md: „Gewerk hinzufügen“ from the Zeitplan „+“ (the prototype's sample).
         "GewerkHinzufuegen" to AppNavigationState().logIn().select(AppTab.Schedule).open(AppRoute.TradeNew),
     )
+
+    /** Screens of rows 1–34 whose snapshot follows M10-D5 since docs/eigene-pruefpunkte.md changed them (EP-A1). */
+    val goldenLegacy: List<String> = listOf("AbnSignatur")
 
     /** Rows of [all] whose design changed after M10 and that now follow M10-D5 too (docs/gewerke-verwalten.md: Zeitplan „+“). */
     val changed: List<String> = listOf("Zeitplan")

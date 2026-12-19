@@ -101,13 +101,7 @@ final class ScreenSnapshotTests: XCTestCase {
         try await verify("AbnMangel", mode: .dark, navigation: DebugScreens.navigation(named: "AbnMangel")!)
     }
 
-    func testAbnSignaturLight() async throws {
-        try await verify("AbnSignatur", mode: .light, navigation: DebugScreens.navigation(named: "AbnSignatur")!)
-    }
-
-    func testAbnSignaturDark() async throws {
-        try await verify("AbnSignatur", mode: .dark, navigation: DebugScreens.navigation(named: "AbnSignatur")!)
-    }
+    // AbnSignatur (screen 14) is an app golden since docs/eigene-pruefpunkte.md: `OwnPointSnapshotTests`.
 
     func testAbnMaengelLight() async throws {
         try await verify("AbnMaengel", mode: .light, navigation: DebugScreens.navigation(named: "AbnMaengel")!)

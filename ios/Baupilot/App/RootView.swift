@@ -1,3 +1,4 @@
+import PhotosUI
 import SwiftUI
 
 struct RootView: View {
@@ -35,6 +36,10 @@ struct RootView: View {
         .background {
             if let camera = services?.cameraPresenter { CameraCover(presenter: camera) }
             if let documents = services?.documentPresenter { DocumentSheet(presenter: documents) }
+        }
+        // docs/eigene-pruefpunkte.md screen 60: the photo source over every screen.
+        .overlay {
+            if let camera = services?.cameraPresenter { PhotoSourceLayer(presenter: camera) }
         }
         .alert(
             services?.rootActions?.alert?.text ?? "",
@@ -102,15 +107,75 @@ struct RootView: View {
     }
 }
 
-/// The camera as a full-screen cover, shown while `CameraPresenter.isPresented` is true.
+/// docs/eigene-pruefpunkte.md screen 60: the source dialog, the camera as a full-screen cover, the photo library
+/// (`PhotosPicker`, no library permission needed) and the hint when the camera access is refused.
 private struct CameraCover: View {
     @ObservedObject var presenter: CameraPresenter
+    @State private var picked: PhotosPickerItem?
+    @State private var loading = false
 
     var body: some View {
         Color.clear
-            .fullScreenCover(isPresented: $presenter.isPresented) {
+            .fullScreenCover(isPresented: $presenter.isCameraPresented) {
                 CameraPicker(presenter: presenter).ignoresSafeArea()
             }
+            .photosPicker(
+                isPresented: Binding(
+                    get: { presenter.step == .library },
+                    set: { if !$0 { presenter.libraryDismissed { loading || picked != nil } } }),
+                selection: $picked, matching: .images, preferredItemEncoding: .compatible)
+            .onChange(of: picked) { _, item in
+                guard let item else { return }
+                loading = true
+                Task {
+                    let data = try? await item.loadTransferable(type: Data.self)
+                    // Re-encoded as JPEG: no EXIF or GPS metadata (D19).
+                    let jpeg = data.flatMap(UIImage.init(data:)).flatMap { try? ImageSanitizer.jpeg(from: $0) }
+                    picked = nil
+                    loading = false
+                    presenter.finish(jpeg)
+                }
+            }
+            .alert(PhotoSourceCopy.denied, isPresented: $presenter.cameraDenied) {
+                Button(PhotoSourceCopy.settings) {
+                    if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
+                }
+                Button(PhotoSourceCopy.cancel, role: .cancel) {}
+            }
+    }
+}
+
+private struct PhotoSourceLayer: View {
+    @ObservedObject var presenter: CameraPresenter
+
+    var body: some View {
+        ZStack {
+            if presenter.step == .choose {
+                PhotoSourceSheet(
+                    onCamera: { Task { await presenter.chooseCamera() } },
+                    onLibrary: { presenter.chooseLibrary() },
+                    onCancel: { presenter.finish(nil) })
+                .transition(.opacity)
+            }
+        }
+        .animation(.easeOut(duration: 0.2), value: presenter.step == .choose)
+    }
+}
+
+/// Screen 60 „Foto hinzufügen“ (IosFotoQuelle.dc.html) for `CameraPresenter.step == .choose`.
+struct PhotoSourceSheet: View {
+    let onCamera: () -> Void
+    let onLibrary: () -> Void
+    let onCancel: () -> Void
+
+    var body: some View {
+        ActionSheet(
+            title: PhotoSourceCopy.title,
+            items: [
+                .init(PhotoSourceCopy.camera, identifier: "photoSource.camera", action: onCamera),
+                .init(PhotoSourceCopy.library, identifier: "photoSource.library", action: onLibrary),
+            ],
+            cancel: PhotoSourceCopy.cancel, onCancel: onCancel)
     }
 }
 

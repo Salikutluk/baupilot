@@ -14,9 +14,23 @@ enum DraftEvent: Equatable, Sendable {
 struct DefectDraftTracker {
     private(set) var draftId: String?
     private let makeId: () -> String
+    /// The route whose presence holds the draft: the defect form, or (docs/eigene-pruefpunkte.md) an own point.
+    private let isDraftRoute: (AppRoute) -> Bool
 
-    init(makeId: @escaping () -> String = { DefectDraftTracker.randomId() }) {
+    init(
+        makeId: @escaping () -> String = { DefectDraftTracker.randomId() },
+        isDraftRoute: @escaping (AppRoute) -> Bool = { $0 == .newDefect }
+    ) {
         self.makeId = makeId
+        self.isDraftRoute = isDraftRoute
+    }
+
+    /// docs/eigene-pruefpunkte.md: the photos taken on screen 59 before „In Ordnung“ / „Mangel“; leaving discards them.
+    static func ownPoint() -> DefectDraftTracker {
+        DefectDraftTracker(makeId: { "dp_" + UUID().uuidString.lowercased().replacingOccurrences(of: "-", with: "") }) {
+            if case .ownPoint = $0 { return true }
+            return false
+        }
     }
 
     /// `df_` + a random UUID without dashes, lowercase (D10).
@@ -25,7 +39,7 @@ struct DefectDraftTracker {
     }
 
     mutating func update(paths: [AppTab: [AppRoute]], saved: Bool) -> DraftEvent {
-        let present = paths.values.contains { $0.contains(.newDefect) }
+        let present = paths.values.contains { $0.contains(where: isDraftRoute) }
         switch (draftId, present) {
         case (nil, true):
             let id = makeId()

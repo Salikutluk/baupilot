@@ -64,8 +64,9 @@ struct InspectionStepScreen: View {
             HStack(spacing: 8) {
                 if let photos = model.photos {
                     ForEach(0..<min(photos, 2), id: \.self) { index in
+                        let file = model.photoFiles.indices.contains(index) ? model.photoFiles[index] : nil
                         PhotoTile(
-                            kind: .icon(.image), height: .h84, chip: Tokens.chip.abnMangel,
+                            kind: file.map { .file($0) } ?? .icon(.image), height: .h84, chip: Tokens.chip.abnMangel,
                             accessibilityLabel: "Foto \(index + 1) von \(photos)")
                     }
                 } else {

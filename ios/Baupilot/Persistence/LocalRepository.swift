@@ -10,11 +10,14 @@ final class LocalRepository: BackendRepository {
     /// M10 N1 (I-D32): the provisional `fixtures/n1-content.json`, laid over the inspections by `N1Content`; `nil` (no
     /// file) keeps the fixture alone.
     let n1: JSONValue?
+    /// Where the photos lie; `nil` (tests) gives no thumbnails.
+    let files: FileStore?
 
     init(
         store: LocalStore, fixture: Data, clock: @escaping @Sendable () -> Date = { Date() }, avatarURL: URL? = nil,
-        n1: Data? = nil
+        n1: Data? = nil, files: FileStore? = nil
     ) {
+        self.files = files
         self.store = store
         self.fixture = fixture
         self.clock = clock
@@ -107,8 +110,19 @@ final class LocalRepository: BackendRepository {
     }
 
     /// M9 F2: the step records of the active project with the photos each owns.
+    /// docs/eigene-pruefpunkte.md: a photo with its file on the device carries that file (thumbnails).
     func steps() async throws -> [LiveStep] {
-        try await store.liveSteps()
+        let steps = try await store.liveSteps()
+        guard let files, let projectId = try await store.activeProjectId() else { return steps }
+        return steps.map { step in
+            var step = step
+            step.photoFiles = step.photoIds.map { id in
+                (try? files.url(projectId: projectId, kind: .photos, id: id)).flatMap {
+                    FileManager.default.fileExists(atPath: $0.path) ? $0 : nil
+                }
+            }
+            return step
+        }
     }
     func project() async throws -> Project { try await snapshot().project() }
     func trades() async throws -> [Trade] { try await snapshot().trades() }

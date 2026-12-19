@@ -1,3 +1,4 @@
+import AVFoundation
 import SwiftUI
 import UIKit
 import UniformTypeIdentifiers
@@ -59,25 +60,68 @@ private final class PendingResult<Value: Sendable> {
     }
 }
 
-/// Drives the camera cover: `capture()` raises `isPresented` and returns when the picker finishes.
-/// `RootView` shows `CameraPicker` while `isPresented` is true.
+/// docs/eigene-pruefpunkte.md screen 60: `capture()` first asks for the source („Foto aufnehmen“ / „Aus Fotos wählen“),
+/// straight to the photo library when the device has no camera (simulator). The camera asks for access the first time;
+/// a refused access shows the hint with „Einstellungen“ and ends without a photo. `RootView` shows the dialog, the
+/// camera cover and the photo picker by `step`.
 @MainActor
 final class CameraPresenter: ObservableObject, PhotoSource {
-    @Published var isPresented = false
+    enum Step: Equatable { case choose, camera, library }
+
+    @Published var step: Step?
+    /// The camera access is refused (or restricted): `RootView` shows the hint.
+    @Published var cameraDenied = false
     private let pending = PendingResult<Data>()
+    /// Tests replace the system's camera access.
+    var cameraAccess: () -> AVAuthorizationStatus = { AVCaptureDevice.authorizationStatus(for: .video) }
+    var requestCameraAccess: () async -> Bool = { await AVCaptureDevice.requestAccess(for: .video) }
+    var hasCamera: () -> Bool = { CameraPresenter.isCameraAvailable }
 
     static var isCameraAvailable: Bool {
         UIImagePickerController.isSourceTypeAvailable(.camera)
     }
 
+    /// The camera or the library stays visible only while `step` names it.
+    var isCameraPresented: Bool {
+        get { step == .camera }
+        set { if !newValue, step == .camera { finish(nil) } }
+    }
+
     func capture() async -> Data? {
-        guard Self.isCameraAvailable, !pending.isPending else { return nil }
-        return await pending.wait { isPresented = true }
+        guard !pending.isPending else { return nil }
+        return await pending.wait { step = hasCamera() ? .choose : .library }
+    }
+
+    /// „Foto aufnehmen“.
+    func chooseCamera() async {
+        switch cameraAccess() {
+        case .authorized:
+            step = .camera
+        case .notDetermined:
+            step = nil  // the sheet closes while the system asks
+            if await requestCameraAccess() { step = .camera } else { finish(nil) }
+        default:
+            finish(nil)
+            cameraDenied = true
+        }
+    }
+
+    /// „Aus Fotos wählen“.
+    func chooseLibrary() {
+        step = .library
+    }
+
+    /// The library closed: unless a picked photo is loading (`loading`, asked after `grace`), no photo.
+    func libraryDismissed(grace: Duration = .milliseconds(600), loading: @escaping @MainActor () -> Bool) {
+        Task {
+            try? await Task.sleep(for: grace)
+            if step == .library, !loading() { finish(nil) }
+        }
     }
 
     /// Ends the pending capture; calling it again, or after the cover is gone, does nothing.
     func finish(_ data: Data?) {
-        isPresented = false
+        step = nil
         pending.finish(data)
     }
 }
