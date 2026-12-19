@@ -79,6 +79,11 @@ protocol AppActions: Sendable {
     func deleteTrade(_ tradeId: String) async -> Bool
     /// M10 N9 „Sichern“ in „Firma hinzufügen“; `true` when stored.
     func addFirm(name: String, email: String, phone: String, contact: String, tradeId: String) async -> Bool
+    /// docs/gewerke-verwalten.md: the suggestions of „Gewerk hinzufügen“ (deleted trades first).
+    func loadTradeSuggestions() async -> [String]
+    /// docs/gewerke-verwalten.md „Hinzufügen“: `after` is the trade id it follows (nil: first), the dates TT.MM.JJJJ or
+    /// empty; `true` when stored (the form then closes).
+    func addTrade(name: String, after: String?, start: String, end: String) async -> Bool
     /// M10 „Termine“ (decision 2): the trade's dates as TT.MM.JJJJ texts and its two switches; `nil` without the trade.
     func loadTradeDates(_ tradeId: String) async -> (dates: [String], schedule: Bool, remind: Bool)?
     /// M10 „Termine“ → „Sichern“: TT.MM.JJJJ (empty clears a date); `true` when stored (the form then closes).
@@ -149,6 +154,8 @@ extension AppActions {
     func saveProfile(firstName: String, lastName: String, phone: String) async -> Bool { false }
     func deleteTrade(_ tradeId: String) async -> Bool { false }
     func addFirm(name: String, email: String, phone: String, contact: String, tradeId: String) async -> Bool { false }
+    func loadTradeSuggestions() async -> [String] { [] }
+    func addTrade(name: String, after: String?, start: String, end: String) async -> Bool { false }
     func loadTradeDates(_ tradeId: String) async -> (dates: [String], schedule: Bool, remind: Bool)? { nil }
     func saveTradeDates(_ tradeId: String, dates: [String], schedule: Bool, remind: Bool) async -> PlanStep { PlanStep() }
     func markTradeDone(_ tradeId: String) async -> PlanStep { PlanStep() }

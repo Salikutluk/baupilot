@@ -22,7 +22,8 @@ extension LocalStore {
     /// „Gewerk löschen“: the trade's record of `projectId` becomes a tombstone and is queued. Its row id is the trade id
     /// (fixture) or `<projectId>.<tradeId>` (a created project). Returns `false` for an unknown trade.
     @discardableResult
-    func deleteTrade(projectId: String, tradeId: String, stamp: FieldStamp) throws -> Bool {
+    /// docs/gewerke-verwalten.md: with `renumber` (a real project) the following trades move up one phase.
+    func deleteTrade(projectId: String, tradeId: String, renumber: Bool = false, stamp: FieldStamp) throws -> Bool {
         try write {
             try requireProjectInTransaction(projectId)
             guard let record = try records(projectId: projectId, table: .trades).first(where: { record in
@@ -32,8 +33,112 @@ extension LocalStore {
             let entity = try recordEntity(table: .trades, id: record.id)
             entity?.replace(with: FieldMerge.touch(record, changes: [:], stamp: stamp, deleted: true))
             try enqueueUpsertInTransaction(table: .trades, rowId: record.id, projectId: projectId)
+            if renumber { try renumberInTransaction(projectId: projectId, order: liveTrades(projectId: projectId), stamp: stamp) }
             try bumpDataVersionInTransaction()
             return true
+        }
+    }
+
+    /// docs/gewerke-verwalten.md: the deleted trades of `projectId` (id, name), one per name.
+    func deletedTrades(projectId: String) throws -> [(id: String, name: String)] {
+        let all = try records(projectId: projectId, table: .trades)
+        let live = Set(all.filter { !$0.deleted }.compactMap { Self.text($0.fields["id"]) })
+        var seen: Set<String> = []
+        return all.filter(\.deleted).compactMap { record in
+            guard let id = Self.text(record.fields["id"]), !live.contains(id),
+                  let name = Self.text(record.fields["name"]), !name.isEmpty,
+                  seen.insert(name.lowercased()).inserted else { return nil }
+            return (id, name)
+        }
+    }
+
+    /// The outcome of „Gewerk hinzufügen“.
+    enum AddTradeResult: Equatable { case added(String), restored(String), duplicate, unknownProject }
+
+    /// docs/gewerke-verwalten.md „Gewerk hinzufügen“: a new planned trade `newId` (row `<projectId>.<newId>`) in the phase
+    /// after `after` (nil: first); the following trades move one phase on. Its window comes from Beginn/Ende (ISO) or
+    /// follows the predecessor for a month (GV-A4). The name of a deleted trade brings that record back (same id, GV-A2);
+    /// the name of a live one is refused.
+    func addTrade(
+        projectId: String, newId: String, name: String, after: String?, start: String?, end: String?, stamp: FieldStamp
+    ) throws -> AddTradeResult {
+        try write {
+            try requireProjectInTransaction(projectId)
+            let title = name.trimmingCharacters(in: .whitespacesAndNewlines)
+            let key = title.lowercased()
+            let live = try liveTrades(projectId: projectId)
+            if live.contains(where: { Self.text($0.fields["name"])?.trimmingCharacters(in: .whitespaces).lowercased() == key }) {
+                return .duplicate
+            }
+            let tombstone = try records(projectId: projectId, table: .trades).last { record in
+                record.deleted && Self.text(record.fields["name"])?.trimmingCharacters(in: .whitespaces).lowercased() == key
+            }
+            let index = after.map { id in (live.firstIndex { Self.text($0.fields["id"]) == id } ?? -1) + 1 } ?? 0
+            let predecessor = index > 0 ? Self.window(live[index - 1].fields) : nil
+            let month = try constructionStartInTransaction(projectId)
+            var changes: [String: WireJSON] = ["phase": .int(Int64(index + 1))]
+            if let start { changes["startDate"] = .string(start) }
+            if let end { changes["endDate"] = .string(end) }
+            let rowId: String
+            let result: AddTradeResult
+            if let tombstone, let id = Self.text(tombstone.fields["id"]) {
+                rowId = tombstone.id
+                result = .restored(id)
+                if start != nil || end != nil {
+                    changes["window"] = Self.windowJSON(
+                        Self.newWindow(month, start, end, base: Self.window(tombstone.fields) ?? predecessor, follow: false))
+                }
+            } else {
+                rowId = "\(projectId).\(newId)"
+                result = .added(newId)
+                changes["id"] = .string(newId)
+                changes["name"] = .string(title)
+                changes["scheduleState"] = .string("planned")
+                changes["askNow"] = .bool(false)
+                changes["window"] = Self.windowJSON(Self.newWindow(month, start, end, base: predecessor, follow: true))
+            }
+            let next = (try records(projectId: projectId, table: .trades).map(\.sortKey).max() ?? -1) + 1
+            try putInTransaction(table: .trades, id: rowId, projectId: projectId, changes: changes, stamp: stamp, sortKey: next)
+            try enqueueUpsertInTransaction(table: .trades, rowId: rowId, projectId: projectId)
+            guard let placed = try record(table: .trades, id: rowId) else { return .unknownProject }
+            var order = live
+            order.insert(placed, at: index)
+            try renumberInTransaction(projectId: projectId, order: order, stamp: stamp)
+            try bumpDataVersionInTransaction()
+            return result
+        }
+    }
+
+    /// GV-A4: Beginn/Ende as months from the Baubeginn; one alone spans a month. Without dates the trade follows `base`
+    /// (`follow`, a new trade) or keeps it (a restored one); without either it is the project's first month.
+    private static func newWindow(_ month: Int?, _ start: String?, _ end: String?, base: Trade.Window?, follow: Bool) -> Trade.Window {
+        func at(_ iso: String?) -> Double? {
+            guard let month, let day = iso.flatMap(PlanShift.parse) else { return nil }
+            return max(0, PlanShift.month(month, day))
+        }
+        switch (at(start), at(end)) {
+        case let (a?, b?): return Trade.Window(startMonth: min(a, b), endMonth: max(a, b))
+        case let (a?, nil): return Trade.Window(startMonth: a, endMonth: a + 1)
+        case let (nil, b?): return Trade.Window(startMonth: max(0, b - 1), endMonth: b)
+        default:
+            guard let base else { return Trade.Window(startMonth: 0, endMonth: 1) }
+            return follow ? Trade.Window(startMonth: base.endMonth, endMonth: base.endMonth + 1) : base
+        }
+    }
+
+    /// The live trade records of `projectId` by phase, then sort key.
+    private func liveTrades(projectId: String) throws -> [SyncRecord] {
+        func phase(_ record: SyncRecord) -> Int64 { if case let .int(p)? = record.fields["phase"] { p } else { .max } }
+        return try records(projectId: projectId, table: .trades).filter { !$0.deleted }
+            .sorted { (phase($0), $0.sortKey) < (phase($1), $1.sortKey) }
+    }
+
+    /// Phases 1…n in `order`; only the records whose phase changes are written and queued.
+    private func renumberInTransaction(projectId: String, order: [SyncRecord], stamp: FieldStamp) throws {
+        for (index, record) in order.enumerated() where record.fields["phase"] != .int(Int64(index + 1)) {
+            try putInTransaction(
+                table: .trades, id: record.id, projectId: projectId, changes: ["phase": .int(Int64(index + 1))], stamp: stamp)
+            try enqueueUpsertInTransaction(table: .trades, rowId: record.id, projectId: projectId)
         }
     }
 

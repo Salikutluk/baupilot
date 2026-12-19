@@ -441,7 +441,8 @@ struct AppData: Sendable {
         let unread = notificationGroups.reduce(0) { $0 + $1.items.filter(\.unread).count }
 
         let tradeNames = Dictionary(trades.map { ($0.id, $0.name) }, uniquingKeysWith: { first, _ in first })
-        guard let phaseTitle = tradeNames[project.phase.tradeId] else {
+        // docs/gewerke-verwalten.md: a real project without trades has no phase title.
+        guard let phaseTitle = tradeNames[project.phase.tradeId] ?? (real != nil ? "" : nil) else {
             throw RepositoryError.decoding("project.phase.tradeId")
         }
 

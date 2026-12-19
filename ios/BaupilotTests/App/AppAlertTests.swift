@@ -70,6 +70,10 @@ final class AppAlertTests: XCTestCase {
             (.percentInvalid, "Bitte einen Anteil eingeben, z. B. 30 %."),
             (.paymentSaved, "Abschlag gesichert."),
             (.paymentDeleted, "Abschlag gelöscht."),
+            (.tradeAddForbidden, "Gewerke hinzufügen können Bauherr und Bauleitung."),
+            (.tradeDuplicate, "Ein Gewerk mit diesem Namen gibt es in diesem Bauvorhaben schon."),
+            (.tradeAdded, "Gewerk hinzugefügt."),
+            (.tradeRestored, "Gewerk mit allen Daten zurückgeholt."),
         ]
         XCTAssertEqual(Set(expected.map(\.0)), Set(AppAlert.allCases))
         for (alert, text) in expected {

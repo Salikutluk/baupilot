@@ -7,6 +7,8 @@ import XCTest
 @MainActor
 final class M10SnapshotTests: XCTestCase {
     static let designTolerance = 1.5
+    /// Screens of rows 1–34 whose design changed later and that now follow M10-D5 too (docs/gewerke-verwalten.md).
+    static let changed = ["Zeitplan"]
 
     /// Accepted by the user on 06.12.2026 („those small ui differences are fine“, docs/m10-ios-offene-punkte.md I-D1):
     /// these screens may differ from the design up to the recorded value (rounded up to 0.1 %). The snapshot tolerance
@@ -60,13 +62,14 @@ final class M10SnapshotTests: XCTestCase {
     /// The documented check of M10-D5: mean channel difference of the golden against the design PNG.
     func testEveryGoldenIsWithinOnePointFivePercentOfItsDesign() throws {
         try XCTSkipIf(GoldenSnapshot.isRecording, "record mode writes goldens")
-        for screen in M10Screen.allCases {
+        let screens = M10Screen.allCases.map { ($0.name, Self.acceptedAbove[$0] ?? Self.designTolerance) }
+            + Self.changed.map { ($0, Self.designTolerance) }
+        for (name, limit) in screens {
             for mode in [SnapshotMode.light, .dark] {
-                let golden = try ReferenceSnapshot.loadImage(at: GoldenSnapshot.goldenURL(name: screen.name, mode: mode))
-                let design = try ReferenceSnapshot.loadReference(name: screen.name, mode: mode)
+                let golden = try ReferenceSnapshot.loadImage(at: GoldenSnapshot.goldenURL(name: name, mode: mode))
+                let design = try ReferenceSnapshot.loadReference(name: name, mode: mode)
                 let percent = try Self.meanDeltaPercent(golden, design)
-                let limit = Self.acceptedAbove[screen] ?? Self.designTolerance
-                XCTAssertLessThanOrEqual(percent, limit, "\(screen.name) \(mode.rawValue): \(percent) %")
+                XCTAssertLessThanOrEqual(percent, limit, "\(name) \(mode.rawValue): \(percent) %")
             }
         }
     }
