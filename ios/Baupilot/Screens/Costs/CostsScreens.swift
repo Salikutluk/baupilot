@@ -14,6 +14,9 @@ struct CostsLive {
     var budget = ["", "", ""]
     /// „Endpreis eintragen“: the trade and the field's first text.
     var finalPrice: FinalPriceModel?
+    /// docs/abschlagszahlungen.md: the trade of „Abschläge“ and the „Abschlag“ being edited or added.
+    var paymentsTrade: TradeCost?
+    var payment: PaymentLive?
     /// The Übersicht row is shown (lead roles, real data; KO-D2).
     var shown = false
 }
@@ -48,6 +51,9 @@ struct FinalPriceModel: Equatable {
     let offerCents: Int64?
     let awarded: Bool
     let finalCents: Int64?
+    /// docs/abschlagszahlungen.md: the paid installments (count, Σ) for „Schon bezahlt … / Schlusszahlung“.
+    var paidInstallments = 0
+    var paidInstallmentsCents: Int64 = 0
 
     /// The final price, else the offer (awarded, else cheapest), else empty.
     var prefill: String { (finalCents ?? offerCents).map(CostModel.exact) ?? "" }
@@ -61,13 +67,14 @@ struct FinalPriceModel: Equatable {
     static func of(_ trade: TradeCost) -> FinalPriceModel {
         FinalPriceModel(
             tradeId: trade.tradeId, tradeName: trade.name, firm: trade.offerFirm, offerCents: trade.offerCents,
-            awarded: trade.offerAwarded, finalCents: trade.kind == .paid ? trade.cents : nil)
+            awarded: trade.offerAwarded, finalCents: trade.kind == .paid ? trade.cents : nil,
+            paidInstallments: trade.payments.filter(\.paid).count, paidInstallmentsCents: trade.paidInstallmentsCents)
     }
 
     /// IosEndpreis.dc.html: Fensterbau Weber, 36.800 € ordered, 37.450,00 € typed.
     static let sample = FinalPriceModel(
         tradeId: "windows", tradeName: "Fenster & Türen", firm: "Fensterbau Weber", offerCents: 3_680_000, awarded: true,
-        finalCents: nil)
+        finalCents: nil, paidInstallments: 2, paidInstallmentsCents: 2_576_000)
 }
 
 /// The texts (Ios{Kosten,Ausgabe,Budget,Endpreis}.dc.html; those without a prototype: KO-A5, Android `ScreenCopy.Costs`).
@@ -173,6 +180,47 @@ enum CostCopy {
     static let attach = "Dokument hinzufügen"
     static let stepsTitle = "Nächste Schritte"
     static let steps = ["Als Eigenleistung markiert", "Material kaufen und eintragen", "Fertigstellen und abnehmen"]
+
+    // docs/abschlagszahlungen.md: Kosten rows, screen 61 (IosAbschlaege), 62 (IosAbschlag), 55 (IosEndpreis).
+    static func subPayments(_ paid: Int, _ all: Int) -> String { "\(paid) von \(all) Abschlägen bezahlt" }
+    static func badgePaid(_ percent: String) -> String { "\(percent) bezahlt" }
+    static func paymentsSubtitle(_ firm: String?, _ award: String) -> String {
+        ([firm].compactMap { $0 } + ["Auftrag \(award)"]).joined(separator: " · ")
+    }
+    static let paidSoFar = "Bisher bezahlt"
+    static func paidShare(_ percent: String, _ paid: Int, _ all: Int) -> String { "\(percent) des Auftrags · \(paid) von \(all) Abschlägen" }
+    static let stillOpen = "Noch offen"
+    static let payments = "Abschläge"
+    static func planned(_ percent: String) -> String { "\(percent) verplant" }
+    static func paymentSub(_ share: String, _ paidAt: String?) -> String {
+        paidAt.map { "\(share) · bezahlt am \($0)" } ?? "\(share) · noch offen"
+    }
+    /// AZ-A3: a fixed amount names itself instead of a share.
+    static let fixedShare = "Fester Betrag"
+    static let finalRow = "Endpreis"
+    static let finalRowSub = "Nach der Abnahme eintragen"
+    /// AZ-A2: with a final price the row shows the final payment.
+    static func finalRowSub(_ rest: String) -> String { "Schlusszahlung \(rest)" }
+    static let paymentsNote = "Nach der Abnahme bleibt nur die Schlusszahlung: Endpreis minus Abschläge."
+    static let paymentAdd = "Abschlag hinzufügen"
+    static let paymentTitle = "Abschlag"
+    static let paymentField = "Wofür?"
+    static let paymentChips = ["Anzahlung", "Material geliefert", "Geschoss fertig", "Nach Abnahme"]
+    static let paymentAs = "Betrag als"
+    static let modePercent = "% vom Auftrag"
+    static let modeFixed = "Fester Betrag"
+    static let fieldShare = "Anteil"
+    static func shareOf(_ amount: String, _ award: String, _ firm: String?) -> String {
+        "= \(amount) von \(award)" + (firm.map { " (Auftrag \($0))" } ?? "")
+    }
+    /// AZ-A5: the over-100 % hint of the form.
+    static func overPlanned(_ percent: String) -> String { "Damit sind \(percent) des Auftrags verplant." }
+    static let paidSwitch = "Bezahlt"
+    static let paidSwitchSub = "Zählt dann zu „Bezahlt“ in den Kosten"
+    static let paidAt = "Bezahlt am"
+    static let paymentNote = "Steht so im Vertrag? Beim Rohbau z. B. je Geschoss einen Abschlag anlegen."
+    static func alreadyPaid(_ count: Int) -> String { "Schon bezahlt (\(count) \(count == 1 ? "Abschlag" : "Abschläge"))" }
+    static let finalPayment = "Schlusszahlung"
 }
 
 enum CostAction: Equatable {
@@ -186,6 +234,12 @@ enum CostAction: Equatable {
     case saveBudget([String])
     case saveFinalPrice(String)
     case later
+    /// docs/abschlagszahlungen.md: screen 61's rows, „Endpreis“ and „Abschlag hinzufügen“; screen 62's „Sichern“, „Löschen“.
+    case payment(String)
+    case finalPrice
+    case addPayment
+    case savePayment(PaymentDraft)
+    case deletePayment
 }
 
 // MARK: - Kosten (IosKosten.dc.html, screen 53)
@@ -346,6 +400,10 @@ struct CostsScreen: View {
                 (CostModel.delta(delta), delta > 0 ? Tokens.wSoft : delta < 0 ? Tokens.oSoft : Tokens.chip.core,
                  delta > 0 ? Tokens.wFg.core : delta < 0 ? Tokens.oFg : Tokens.muted)
             }
+        case .open where !trade.payments.isEmpty:
+            // docs/abschlagszahlungen.md: „2 von 3 Abschlägen bezahlt“, „70 % bezahlt“.
+            sub = CostCopy.subPayments(trade.payments.filter(\.paid).count, trade.payments.count)
+            badge = (CostCopy.badgePaid(wholePercent(trade.paidBp)), Tokens.iSoft, Tokens.iFg)
         case .open: (sub, badge) = (CostCopy.subOpen, (CostCopy.badgeOpen, Tokens.iSoft, Tokens.iFg))
         case .forecast: (sub, badge) = (CostCopy.subForecast(trade.pricedOffers), (CostCopy.badgeForecast, Tokens.chip.core, Tokens.muted))
         case .missing: (sub, badge) = (CostCopy.subMissing, (CostCopy.badgeMissing, Tokens.wSoft, Tokens.wFg.core))
@@ -403,7 +461,7 @@ struct CostsScreen: View {
 }
 
 /// The 54 pt accent button in the bottom bar (IosKosten.dc.html:96).
-private struct CostButtonBar: View {
+struct CostButtonBar: View {
     let label: String
     let icon: BaupilotIcon
     let identifier: String
@@ -599,6 +657,29 @@ struct FinalPriceSheet: View {
                     .foregroundStyle((more ? Tokens.wFg.core : Tokens.oFg).color)
                     .padding(EdgeInsets(top: 10, leading: 12, bottom: 10, trailing: 12))
                     .background((more ? Tokens.wSoft : Tokens.oSoft).color, in: RoundedRectangle(cornerRadius: 12))
+                    .accessibilityElement(children: .combine)
+                }
+                // docs/abschlagszahlungen.md (AZ-A7): with paid installments, what is left to pay.
+                if model.paidInstallments > 0, let entered = CostModel.parseInput(text) {
+                    // Two 15 line boxes (Chrome: 18.15, drawn on whole device pixels) and the 6 gap: 200 px at 3x.
+                    VStack(spacing: 6) {
+                        HStack {
+                            Text(CostCopy.alreadyPaid(model.paidInstallments)).interText(15, .regular).foregroundStyle(Tokens.muted.color)
+                            Spacer(minLength: 8)
+                            Text(CostModel.sum(model.paidInstallmentsCents)).interText(15, .semibold)
+                                .accessibilityIdentifier("costs.finalPrice.payments")
+                        }
+                        .frame(height: 55.0 / 3)
+                        HStack {
+                            Text(CostCopy.finalPayment).interText(15, .bold)
+                            Spacer(minLength: 8)
+                            Text(CostModel.sum(entered - model.paidInstallmentsCents)).interText(15, .bold)
+                                .accessibilityIdentifier("costs.finalPrice.rest")
+                        }
+                        .frame(height: 55.0 / 3)
+                    }
+                    .padding(EdgeInsets(top: 12, leading: 14, bottom: 12, trailing: 14))
+                    .background(Tokens.surface.color, in: RoundedRectangle(cornerRadius: 12))
                     .accessibilityElement(children: .combine)
                 }
                 VStack(spacing: -4 + 14) {

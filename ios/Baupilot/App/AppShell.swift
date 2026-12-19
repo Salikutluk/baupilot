@@ -38,6 +38,8 @@ struct AppShell: View {
     @State private var costExpense: String?
     /// docs/eigenleistung.md: the trade a new expense starts with („Material hinzufügen“).
     @State private var costExpenseTrade: String?
+    /// docs/abschlagszahlungen.md: the installment „Abschlag“ edits (`nil`: a new one).
+    @State private var costPayment: String?
     @State private var finishTarget: NavigationTarget?
 
     init(navigation: Binding<AppNavigation>, data: AppData) {
@@ -418,7 +420,7 @@ struct AppShell: View {
             .projektAnlegen, .projektWechseln, .mitgliedEinladen, .profilBearbeiten, .firmaHinzufuegen, .gewerkMenue, .vorlagen,
             .behobeneMaengel, .konto, .termineBearbeiten, .datenexport, .dokumenteNachGewerk, .planAnpassen,
         ].contains(screen)
-        let costScreen = [M10Screen.kosten, .ausgabe, .endpreis, .budget].contains(screen)
+        let costScreen = [M10Screen.kosten, .ausgabe, .endpreis, .budget, .abschlaege, .abschlag].contains(screen)
         let live = costScreen ? M10ProjectsLive(costs: costsLive) : actions.live && projectScreen ? liveContent : nil
         let view = M10ScreenView(screen: screen, live: live) { action in
             switch action {
@@ -551,7 +553,16 @@ struct AppShell: View {
         live.budget = data.costs.budget.map { budget in
             [budget.ownCents, budget.loanCents, budget.otherCents].map { $0 > 0 ? CostModel.sum($0) : "" }
         } ?? ["", "", ""]
-        live.finalPrice = costTrade.flatMap { id in data.costs.trades.first { $0.tradeId == id } }.map(FinalPriceModel.of)
+        let trade = costTrade.flatMap { id in data.costs.trades.first { $0.tradeId == id } }
+        live.finalPrice = trade.map(FinalPriceModel.of)
+        live.paymentsTrade = trade
+        if let trade {
+            let existing = costPayment.flatMap { id in trade.payments.first { $0.id == id } }
+            live.payment = PaymentLive(
+                draft: existing.map { .of($0, today: Date()) } ?? .new(today: Date()), editing: existing != nil,
+                awardCents: trade.awardCents, firm: trade.offerFirm,
+                otherBp: trade.payments.filter { $0.id != existing?.id }.reduce(0) { $0 + $1.shareBp(trade.awardCents) })
+        }
         return live
     }
 
@@ -559,7 +570,10 @@ struct AppShell: View {
     @ViewBuilder
     private func finalPriceBase() -> some View {
         let path = navigation.path(for: navigation.selectedTab)
-        if path.count > 1, case let .signOff(id) = path[path.count - 2], let model = data.signOffs[id] {
+        if path.count > 1, path[path.count - 2] == .m10(.abschlaege),
+           let trade = costTrade.flatMap({ id in data.costs.trades.first { $0.tradeId == id } }) {
+            PaymentsScreen(trade: trade)
+        } else if path.count > 1, case let .signOff(id) = path[path.count - 2], let model = data.signOffs[id] {
             SignOffScreen(
                 model: model, backLabel: self.backLabel(for: .signOff(inspectionId: id), from: navigation.selectedTab),
                 onBack: {}, onAction: { _ in })
@@ -578,9 +592,28 @@ struct AppShell: View {
         case let .trade(id) where data.selfTrades[id] != nil:
             // An Eigenleistung has no final price: its row opens the trade (screen 58).
             navigation.open(.trade(id: id))
+        case let .trade(id) where data.costs.trades.contains(where: { $0.tradeId == id && $0.offerAwarded }):
+            // docs/abschlagszahlungen.md (AZ-A10): an awarded trade opens its Abschläge.
+            costTrade = id
+            navigation.open(.m10(.abschlaege))
         case let .trade(id):
             costTrade = id
             navigation.open(.m10(.endpreis))
+        case let .payment(id):
+            costPayment = id
+            navigation.open(.m10(.abschlag))
+        case .addPayment:
+            costPayment = nil
+            navigation.open(.m10(.abschlag))
+        case .finalPrice:
+            navigation.open(.m10(.endpreis))
+        case let .savePayment(draft):
+            guard let tradeId = costTrade else { return }
+            let id = costPayment
+            Task { if await actions.savePayment(tradeId: tradeId, id: id, draft: draft) { navigation.pop() } }
+        case .deletePayment:
+            guard let id = costPayment else { return }
+            Task { if await actions.deletePayment(id) { navigation.pop() } }
         case let .expense(id):
             costExpense = id
             costExpenseTrade = nil

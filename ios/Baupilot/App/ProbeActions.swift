@@ -370,6 +370,18 @@ final class ProbeActions: AppActions {
         return ok
     }
 
+    func savePayment(tradeId: String, id: String?, draft: PaymentDraft) async -> Bool {
+        let ok = await inner.savePayment(tradeId: tradeId, id: id, draft: draft)
+        append("payment \(tradeId) \(ok ? "ok" : "refused")")
+        return ok
+    }
+
+    func deletePayment(_ id: String) async -> Bool {
+        let ok = await inner.deletePayment(id)
+        append("paymentDelete \(ok ? "ok" : "refused")")
+        return ok
+    }
+
     nonisolated static func berlinDay(_ date: Date) -> String {
         let format = DateFormatter()
         format.timeZone = TimeZone(identifier: "Europe/Berlin")

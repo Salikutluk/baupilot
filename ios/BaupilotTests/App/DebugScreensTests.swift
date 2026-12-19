@@ -32,7 +32,7 @@ final class DebugScreensTests: XCTestCase {
     /// the M10 screens, in order.
     func testM10ScreensAreScreensMdRows() throws {
         let rows = try screensMdNames(m10: true)
-        XCTAssertEqual(rows.count, 24)
+        XCTAssertEqual(rows.count, 26)
         XCTAssertEqual(M10Screen.allCases.map(\.name), rows)
     }
 
