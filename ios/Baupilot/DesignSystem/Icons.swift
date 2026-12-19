@@ -8,6 +8,7 @@ public enum BaupilotIcon: String, CaseIterable {
     case alertTriangleW22 = "ic_alert_triangle_w22"
     case apple = "ic_apple"
     case archive = "ic_archive"
+    case arrowDropDown = "ic_arrow_drop_down"
     case arrowLeft = "ic_arrow_left"
     case arrowUpRight = "ic_arrow_up_right"
     case arrowUpRightW22 = "ic_arrow_up_right_w22"

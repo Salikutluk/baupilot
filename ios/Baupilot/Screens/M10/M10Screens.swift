@@ -17,6 +17,8 @@ enum M10Screen: String, CaseIterable, Sendable {
     case eigenleistung, gewerkEigen
     /// Screens 61–62 (docs/abschlagszahlungen.md): Abschläge of a trade and one Abschlag.
     case abschlaege, abschlag
+    /// Screen 63 (docs/gewerke-verwalten.md): „Gewerk hinzufügen“ from the Zeitplan „+“.
+    case gewerkHinzufuegen
 
     /// The reference name (design/screens.md).
     var name: String { rawValue.prefix(1).uppercased() + rawValue.dropFirst() }
@@ -32,7 +34,7 @@ enum M10Screen: String, CaseIterable, Sendable {
         .termineBearbeiten: "Termine", .firmaHinzufuegen: "Firma hinzufügen", .leerzustand: "Bauvorhaben",
         .registrieren: "Konto erstellen", .planAnpassen: "Estrich",
         .kosten: "Kosten", .ausgabe: "Ausgabe", .endpreis: "Endpreis", .budget: "Budget",
-        .eigenleistung: "Eigenleistung", .gewerkEigen: "Maler",
+        .eigenleistung: "Eigenleistung", .gewerkEigen: "Maler", .gewerkHinzufuegen: "Neues Gewerk",
         .abschlaege: "Fenster & Türen", .abschlag: "Abschlag",
     ]
 }
@@ -843,6 +845,9 @@ struct M10ScreenView: View {
                 trade: CostCopy.selfSampleTrade, selfPerformed: true, estimate: CostCopy.selfSampleEstimate, onSave: nil, onCancel: back)
         case .gewerkEigen:
             SelfTradeScreen(model: .sample, backLabel: "Übersicht", onBack: back)
+        case .gewerkHinzufuegen:
+            // The app shows the live form in a real project (AppShell); this is the prototype's sample.
+            TradeNewScreen(onCancel: back)
         case .budget:
             BudgetScreen(live: live?.costs, onAction: { onAction(.cost($0)) })
         case .abschlaege:

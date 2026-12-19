@@ -170,8 +170,12 @@ enum SnapshotAssembler {
                 return (phase, id, signed.contains(id) || Self.string(.object(trade.fields), "scheduleState") == PlanShift.done)
             }.sorted { $0.phase < $1.phase }
             let done = trades.filter(\.done).count
-            guard done > 0, let current = trades.first(where: { !$0.done }) ?? trades.last else { return project }
             var project = project
+            // docs/gewerke-verwalten.md: always from the live trades, so a deleted or added trade moves phase and total.
+            guard let current = trades.first(where: { !$0.done }) ?? trades.last else {
+                project["phase"] = .object(["current": .int(0), "total": .int(0), "tradeId": .string(""), "progressPercent": .int(0)])
+                return project
+            }
             project["phase"] = .object([
                 "current": .int(Int64((trades.firstIndex { $0.id == current.id } ?? 0) + 1)), "total": .int(Int64(trades.count)),
                 "tradeId": .string(current.id), "progressPercent": .int(Int64(done * 100 / trades.count)),
@@ -182,7 +186,8 @@ enum SnapshotAssembler {
         private mutating func realTrades(_ trades: [Accepted]) -> [WireJSON] {
             let offers = realOffers()
             let signed = signedTrades()
-            return trades.map { trade in
+            func phase(_ trade: Accepted) -> Int64 { if case let .int(p)? = trade.fields["phase"] { p } else { .max } }
+            return trades.enumerated().sorted { (phase($0.element), $0.offset) < (phase($1.element), $1.offset) }.map(\.element).map { trade in
                 var fields = trade.fields
                 let id = Self.string(.object(fields), "id") ?? ""
                 let own = offers.filter { Self.string(.object($0.fields), "tradeId") == id }
@@ -344,9 +349,23 @@ enum SnapshotAssembler {
 
         /// The open defects; a resolved one (M9 W4) is left out without counting as skipped.
         private mutating func defectObjects() -> [WireJSON] {
-            accepted(.defects, as: Defect.self) { defect, _ in
+            let gone = deletedTradeIds()
+            return accepted(.defects, as: Defect.self) { defect, _ in
                 DefectUrgency(rawValue: defect.urgency) == nil ? "defect with an unknown urgency" : nil
-            }.filter { Self.string(.object($0.full), "status") != "resolved" }.map { .object($0.fields) }
+            }.filter { Self.string(.object($0.full), "status") != "resolved" }
+                // docs/gewerke-verwalten.md: the defects of a deleted trade stay stored but are hidden until it comes back.
+                .filter { !gone.contains(Self.string(.object($0.fields), "tradeId") ?? "") }
+                .map { .object($0.fields) }
+        }
+
+        /// docs/gewerke-verwalten.md: the ids of the active project's deleted trades (a tombstone and no live record).
+        private func deletedTradeIds() -> Set<String> {
+            var live: Set<String> = [], gone: Set<String> = []
+            for row in rows where row.table == .trades && row.projectId == active {
+                guard case let .object(fields)? = try? WireJSON(data: row.fields), let id = Self.string(.object(fields), "id") else { continue }
+                if row.deleted { gone.insert(id) } else { live.insert(id) }
+            }
+            return gone.subtracting(live)
         }
 
         /// M9 W4: the fixture's count plus the defects resolved in the app.

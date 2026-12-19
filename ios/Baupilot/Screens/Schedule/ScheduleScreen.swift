@@ -2,12 +2,16 @@ import SwiftUI
 
 enum ScheduleAction {
     case openTrade(String)
+    /// docs/gewerke-verwalten.md: the „+“ („Gewerk hinzufügen“).
+    case addTrade
 }
 
 /// Zeitplan (IosZeitplan.dc.html): header, ask card, legend and the time chart.
 struct ScheduleScreen: View {
     let model: ScheduleModel
     let onAction: (ScheduleAction) -> Void
+    /// docs/gewerke-verwalten.md (GV-I1): the „+“ adds only in a real project; elsewhere it is drawn without action.
+    var canAdd = false
 
     private func action(for ask: ScheduleModel.AskRow) -> (() -> Void)? {
         guard case let .trade(id)? = ask.target else { return nil }
@@ -43,16 +47,27 @@ struct ScheduleScreen: View {
         }
     }
 
-    /// Kicker and title (IosZeitplan:21-22).
+    /// Kicker and title, and the „+“: 44 round `surface`, 22 `accent` plus (IosZeitplan:19-24).
     private var header: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(model.moveInLabel)
-                .interText(13, .semibold)
-                .foregroundStyle(Tokens.muted.color)
-            Text(ScreenCopy.Zeitplan.title)
-                .interText(32, .bold, tracking: -0.6)
-                .foregroundStyle(Tokens.text.color)
-                .accessibilityAddTraits(.isHeader)
+        HStack(alignment: .bottom, spacing: 12) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(model.moveInLabel)
+                    .interText(13, .semibold)
+                    .foregroundStyle(Tokens.muted.color)
+                Text(ScreenCopy.Zeitplan.title)
+                    .interText(32, .bold, tracking: -0.6)
+                    .foregroundStyle(Tokens.text.color)
+                    .accessibilityAddTraits(.isHeader)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            Button { if canAdd { onAction(.addTrade) } } label: {
+                Icon(.plusW24, size: 22, color: Tokens.accent.color)
+                    .frame(width: 44, height: 44)
+                    .background(Tokens.surface.color, in: Circle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(TradeNewCopy.addLabel)
+            .accessibilityIdentifier("schedule.add")
         }
     }
 

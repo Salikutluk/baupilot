@@ -675,20 +675,64 @@ final class RootActions: AppActions {
     }
 
     /// Only bauherr and architekt write trades (`lead` table); a known other role is told so, no role (no backend)
-    /// goes ahead and the server decides. The trade of the current phase is never deleted (it would come back, I17).
+    /// goes ahead and the server decides. In the demo the trade of the current phase is never deleted (it would come
+    /// back, I17); a real project recalculates its phase and moves the following trades up (docs/gewerke-verwalten.md).
     func deleteTrade(_ tradeId: String) async -> Bool {
-        guard let projectStore else { return false }
+        guard let projectStore, let repository else { return false }
         if let role = await auth.cachedUser()?.role, ![Role.bauherr, .architekt].contains(role) {
             alert = .tradeDeleteForbidden
             return false
         }
         do {
             let current = try await project()
-            if tradeId == current.phase.tradeId || tradeId == projectStore.fixturePhaseTradeId {
+            let demo = await repository.isDemoProject()
+            if demo, tradeId == current.phase.tradeId || tradeId == projectStore.fixturePhaseTradeId {
                 alert = .tradeDeletePhase
                 return false
             }
-            guard try await projectStore.deleteTrade(projectId: current.id, tradeId: tradeId) else {
+            guard try await projectStore.deleteTrade(projectId: current.id, tradeId: tradeId, renumber: !demo) else {
+                alert = .saveFailed
+                return false
+            }
+        } catch {
+            alert = .saveFailed
+            return false
+        }
+        await sync.requestSync()
+        return true
+    }
+
+    func loadTradeSuggestions() async -> [String] {
+        guard let projectStore, let id = try? await project().id else { return TradeNewCopy.extra }
+        return (try? await projectStore.tradeSuggestions(projectId: id)) ?? TradeNewCopy.extra
+    }
+
+    /// docs/gewerke-verwalten.md (GV-A3): lead roles only, like „Gewerk löschen“; real projects only; an empty name, a
+    /// bad date or a name the project has is told.
+    func addTrade(name: String, after: String?, start: String, end: String) async -> Bool {
+        guard let projectStore, let repository, !(await repository.isDemoProject()) else { return false }
+        if let role = await auth.cachedUser()?.role, ![Role.bauherr, .architekt].contains(role) {
+            alert = .tradeAddForbidden
+            return false
+        }
+        guard !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            alert = .projectNameMissing
+            return false
+        }
+        let dates = [start, end].map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+        let iso = dates.map { $0.isEmpty ? nil : Self.isoDate($0) }
+        guard zip(dates, iso).allSatisfy({ $0.isEmpty || $1 != nil }) else {
+            alert = .datesInvalid
+            return false
+        }
+        do {
+            switch try await projectStore.addTrade(projectId: project().id, name: name, after: after, start: iso[0], end: iso[1]) {
+            case .added: alert = .tradeAdded
+            case .restored: alert = .tradeRestored
+            case .duplicate:
+                alert = .tradeDuplicate
+                return false
+            case .unknownProject:
                 alert = .saveFailed
                 return false
             }

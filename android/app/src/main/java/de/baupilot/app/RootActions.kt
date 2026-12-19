@@ -231,7 +231,8 @@ object RootToasts {
     const val PASSWORD_CHANGED = "Passwort geändert."
     const val PASSWORD_FAILED = "Das Passwort konnte nicht geändert werden. Aktuelles Passwort und Verbindung prüfen."
     const val TRADE_DELETE_TITLE = "Gewerk löschen?"
-    fun tradeDeleteMessage(name: String) = "„$name“ wird mit Terminen und Status aus diesem Bauvorhaben entfernt."
+    fun tradeDeleteMessage(name: String) = "„$name“ verschwindet aus Zeitplan, Kosten und Abnahmen. Angebote und Dokumente " +
+        "bleiben unter Dokumente, Ausgaben unter Kosten. Über „Gewerk hinzufügen“ holen Sie es mit allen Daten zurück."
     const val TRADE_DELETE_CONFIRM = "Löschen"
     const val TRADE_DELETE_FORBIDDEN = "Gewerke löschen können Bauherr und Bauleitung."
     const val TRADE_EDIT_FORBIDDEN = "Gewerke ändern können Bauherr und Bauleitung."
@@ -259,6 +260,11 @@ object RootToasts {
     const val OWN_DELETE_CONFIRM = "Löschen"
     const val PHOTO_UNREADABLE = "Das Bild konnte nicht gelesen werden."
     const val TRADE_DELETE_PHASE = "Das Gewerk der aktuellen Bauphase kann nicht gelöscht werden."
+    // docs/gewerke-verwalten.md (GV-A3)
+    const val TRADE_ADD_FORBIDDEN = "Gewerke hinzufügen können Bauherr und Bauleitung."
+    const val TRADE_DUPLICATE = "Ein Gewerk mit diesem Namen gibt es in diesem Bauvorhaben schon."
+    const val TRADE_ADDED = "Gewerk hinzugefügt."
+    const val TRADE_RESTORED = "Gewerk mit allen Daten zurückgeholt."
     const val FIRM_SAVED = "Firma gesichert."
     const val CREATE_FAILED = "Das Bauvorhaben konnte nicht angelegt werden. Das Anlegen braucht Internet."
     const val CREATE_FORBIDDEN = "Nur ein Bauherr kann ein Bauvorhaben anlegen."
@@ -286,6 +292,7 @@ object RootToasts {
         CaptureRefusal.NotPdf -> NOT_PDF
         CaptureRefusal.TooLarge -> TOO_LARGE
         CaptureRefusal.UnknownProject, CaptureRefusal.StorageFailed -> STORAGE_FAILED
+        CaptureRefusal.Duplicate -> TRADE_DUPLICATE
     }
 }
 
@@ -676,6 +683,53 @@ class RootActions(
                     val work = writeAsync { services.repository.deleteTrade(tradeId) }
                     startOnMain { if (work.await() is CaptureResult.Ok) onDeleted() }
                 }
+            }
+        }
+    }
+
+    override fun loadTradeSuggestions(onReady: (List<String>) -> Unit) {
+        services.appScope.launch {
+            val list = try {
+                services.repository.tradeSuggestions()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: RepositoryException) {
+                Log.w(TAG, "Suggestions could not be read", e)
+                de.baupilot.screens.ScreenCopy.TradeNew.EXTRA
+            }
+            withContext(Dispatchers.Main) { onReady(list) }
+        }
+    }
+
+    /** docs/gewerke-verwalten.md (GV-A3): lead roles only, like „Gewerk löschen“; an empty name or a bad date is told. */
+    override fun addTrade(name: String, after: String?, start: String, end: String, onDone: () -> Unit) {
+        val role = services.auth.cachedRole
+        if (role != null && role !in LEAD_ROLES) {
+            environment.toast(RootToasts.TRADE_ADD_FORBIDDEN)
+            return
+        }
+        if (name.isBlank()) {
+            environment.toast(RootToasts.NAME_MISSING)
+            return
+        }
+        val (from, to) = listOf(start, end).map { text -> if (text.isBlank()) "" else isoDate(text.trim()) }
+        if (from == null || to == null) {
+            environment.toast(RootToasts.DATES_INVALID)
+            return
+        }
+        val work = services.appScope.async {
+            val restoring = try {
+                services.repository.deletedTrades().any { it.second.trim().equals(name.trim(), ignoreCase = true) }
+            } catch (e: RepositoryException) {
+                false
+            }
+            store { services.repository.addTrade(name, after, from.ifEmpty { null }, to.ifEmpty { null }) } to restoring
+        }
+        startOnMain {
+            val (result, restoring) = work.await()
+            if (result is CaptureResult.Ok) {
+                environment.toast(if (restoring) RootToasts.TRADE_RESTORED else RootToasts.TRADE_ADDED)
+                onDone()
             }
         }
     }

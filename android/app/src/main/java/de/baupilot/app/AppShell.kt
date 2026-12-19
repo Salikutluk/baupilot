@@ -93,6 +93,7 @@ import de.baupilot.screens.m10.ResolvedDefectsScreen
 import de.baupilot.screens.m10.TemplatesScreen
 import de.baupilot.screens.m10.TradeDatesScreen
 import de.baupilot.screens.m10.TradeFirmScreen
+import de.baupilot.screens.m10.TradeNewScreen
 import de.baupilot.screens.m10.TradeMenu
 import de.baupilot.screens.costs.SelfPerformedScreen
 import de.baupilot.screens.costs.PaymentDraft
@@ -187,6 +188,7 @@ private fun providerKey(tab: AppTab, path: List<AppRoute>, view: InspectionsView
         is AppRoute.TradeMenu -> "menu:${route.tradeId}"
         is AppRoute.TradeDates -> "dates:${route.tradeId}"
         is AppRoute.TradeFirm -> "firm:${route.tradeId}"
+        AppRoute.TradeNew -> "trade:new"
         is AppRoute.TradeReplan -> "replan:${route.tradeId}"
         AppRoute.Costs -> "costs"
         AppRoute.CostBudget -> "costs:budget"
@@ -834,6 +836,26 @@ private fun TabContent(
                     )
                 }
             }
+            AppRoute.TradeNew -> {
+                // docs/gewerke-verwalten.md: live in a real project; otherwise the prototype's sample without action.
+                val live = actions.live && data.realProject
+                var suggestions by remember { mutableStateOf<List<String>?>(null) }
+                if (live) LaunchedEffect(data) { actions.loadTradeSuggestions { suggestions = it } }
+                if (!live) {
+                    TradeNewScreen(onClose = onBack)
+                } else if (suggestions != null) {
+                    val order = data.tradeOrder
+                    TradeNewScreen(
+                        onClose = onBack,
+                        onAdd = { name, after, start, end ->
+                            actions.addTrade(name, order.getOrNull(after), start, end) { latestChange(latestState.pop()) }
+                        },
+                        suggestions = suggestions.orEmpty(),
+                        trades = order.map { data.tradeNames[it] ?: it },
+                        sample = false,
+                    )
+                }
+            }
             is AppRoute.TradeFirm -> TradeFirmScreen(
                 onClose = onBack,
                 onSave = if (actions.live) {
@@ -1075,8 +1097,11 @@ private fun TabContent(
             onAction = { action ->
                 when (action) {
                     is ScheduleAction.OpenTrade -> onStateChange(state.open(AppRoute.Trade(action.id)))
+                    ScheduleAction.AddTrade -> onStateChange(state.open(AppRoute.TradeNew))
                 }
             },
+            // docs/gewerke-verwalten.md (GV-A1): the „+“ adds only in a real project; the demo stays as it is.
+            canAdd = actions.live && data.realProject,
         )
 
         AppTab.Inspections -> when (state.inspectionsView) {

@@ -13,6 +13,7 @@ enum class BaupilotIcon(@DrawableRes val res: Int) {
     AlertTriangleW22(R.drawable.ic_alert_triangle_w22),
     Apple(R.drawable.ic_apple),
     Archive(R.drawable.ic_archive),
+    ArrowDropDown(R.drawable.ic_arrow_drop_down),
     ArrowLeft(R.drawable.ic_arrow_left),
     ArrowUpRight(R.drawable.ic_arrow_up_right),
     ArrowUpRightW22(R.drawable.ic_arrow_up_right_w22),
