@@ -62,7 +62,7 @@ Gleiche Regeln wie Android (GV-A1 bis GV-A6), dazu:
 | GV-I2 | iOS löschte ein Gewerk bisher ohne Rückfrage; jetzt erscheint derselbe Dialog wie auf Android („Gewerk löschen?“ mit dem neuen Text, „Löschen“ destruktiv). |
 | GV-I3 | „Einordnen nach“ ist ein `Menu` mit `ic_chevron_down`; Beginn/Ende sind Textfelder mit Platzhalter „offen“ (TT.MM.JJJJ wie die übrigen Datumsfelder). |
 | GV-I4 | Der Zeitplan-Kopf ist rund 1 pt höher als im neuen Prototyp (gemeinsamer Titel-Baustein unverändert, damit die übrigen Screens gleich bleiben); deshalb liegt Zeitplan knapp unter der Grenze. |
-| GV-I5 | Die M10-Designprüfung schlägt für Endpreis (7,49 % / 4,63 %) schon auf `main` fehl: die Referenz wurde mit den Abschlägen geändert, das iOS-Golden kommt erst mit dem iOS-PR der Abschläge. Nicht Teil dieser Änderung. |
+| GV-I5 | Nach dem Merge mit `main` (iOS-Abschläge, #91) sind Endpreis-Designprüfung, `SyncSchemaTests` und `DebugScreensTests` wieder grün. |
 | GV-I6 | Die Icon-Galerie zeigt 7 statt 6 Icons je Zeile, weil die zwei neuen Icons die Seite sonst über 844 pt verlängern. Nur deren Golden ist neu aufgenommen. |
 
 ### Golden-Abweichungen iOS (iPhone 15, Grenze 1,5 %)
@@ -76,4 +76,4 @@ Gleiche Regeln wie Android (GV-A1 bis GV-A6), dazu:
 
 - `TradeWritesTests` (5): einfügen nach Dachdecker, Duplikat, Gewerk der Phase löschen, Estrich zurückholen (Vorschläge), Kosten ohne gelöschtes Gewerk.
 - Snapshots (Goldens) hell/dunkel für Screen 63 und Zeitplan, M10-Designprüfung.
-- Voller Lauf `BaupilotTests` (iPhone 15, iOS 26.2): 1000 Tests; rot nur die bekannten `ScreenSnapshotTests` (66, Zeitplan ist jetzt ein Golden), die Endpreis-Designprüfung (GV-I5) sowie `SyncSchemaTests` und `DebugScreensTests`, die auf `main` ohne die iOS-Abschläge (Tabelle `payments`, Screens 61/62) schon rot sind.
+- Voller Lauf `BaupilotTests` (iPhone 15, iOS 26.2, nach Merge mit `main`): 1003 Tests, 66 Fehler – genau die bekannten `ScreenSnapshotTests` (Zeitplan ist jetzt ein Golden), sonst keine.
