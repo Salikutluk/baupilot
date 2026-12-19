@@ -67,7 +67,7 @@
     {"name":"ic_paperclip","svg":"<path d=\"M21.4 11.1l-9.2 9.2a6 6 0 0 1-8.5-8.5l9.2-9.2a4 4 0 0 1 5.7 5.7l-9.2 9.2a2 2 0 0 1-2.8-2.8l8.5-8.5\"/>","stroke":2,"fill":false,"lineJoin":"round","lineCap":"round","sources":["AndGewerk.dc.html:73"]},
     {"name":"ic_pipe","svg":"<path d=\"M3 6h8v6h10M3 6v4M21 12v6\"/>","stroke":2,"fill":false,"lineJoin":"round","lineCap":"round","sources":["AndSanUebersicht.dc.html:68","IosSanUebersicht.dc.html:74"]},
     {"name":"ic_play_w22","svg":"<path d=\"M6 4l14 8l-14 8z\"/>","stroke":2.2,"fill":false,"lineJoin":"round","lineCap":"round","sources":["AndAbnElemente.dc.html:69"]},
-    {"name":"ic_plus","svg":"<path d=\"M12 5v14M5 12h14\"/>","stroke":2,"fill":false,"lineJoin":"round","lineCap":"round","sources":["AndAbnSignatur.dc.html:65","AndZeitplan.dc.html:23"]},
+    {"name":"ic_plus","svg":"<path d=\"M12 5v14M5 12h14\"/>","stroke":2,"fill":false,"lineJoin":"round","lineCap":"round","sources":["AndAbnSignatur.dc.html:65"]},
     {"name":"ic_plus_round_w22","svg":"<path d=\"M12 5v14M5 12h14\"/>","stroke":2.2,"fill":false,"lineJoin":"round","lineCap":"round","sources":["IosAbnSignatur.dc.html:69"]},
     {"name":"ic_plus_w22","svg":"<path d=\"M12 5v14M5 12h14\"/>","stroke":2.2,"fill":false,"lineJoin":"miter","lineCap":"round","sources":["AndDokumente.dc.html:62","AndHome.dc.html:80","IosGewerk.dc.html:96"]},
     {"name":"ic_plus_w24","svg":"<path d=\"M12 5v14M5 12h14\"/>","stroke":2.4,"fill":false,"lineJoin":"miter","lineCap":"round","sources":["IosDokumente.dc.html:25"]},
@@ -92,7 +92,8 @@
   "aliases": [
     {"svg":"<path d=\"M12 16v-4M12 8h0.01M12 22a10 10 0 1 0 0-20a10 10 0 0 0 0 20z\"/>","stroke":2,"lineJoin":"round","lineCap":"round","asset":"ic_info","sources":["AndVergleich.dc.html:50"]},
     {"svg":"<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 11v5M12 8h0.01\"/>","stroke":2,"lineJoin":"round","lineCap":"round","asset":"ic_info","sources":["AndGewerkHinzufuegen.dc.html:51","IosGewerkHinzufuegen.dc.html:51"]},
-    {"svg":"<path d=\"M7 10l5 5l5-5\"/>","stroke":2.4,"lineJoin":"round","lineCap":"round","asset":"ic_chevron_down","sources":["IosGewerkHinzufuegen.dc.html:38"]}
+    {"svg":"<path d=\"M7 10l5 5l5-5\"/>","stroke":2.4,"lineJoin":"round","lineCap":"round","asset":"ic_chevron_down","sources":["IosGewerkHinzufuegen.dc.html:38"]},
+    {"svg":"<path d=\"M12 5v14M5 12h14\"/>","stroke":2,"lineJoin":"miter","lineCap":"round","asset":"ic_plus","sources":["AndZeitplan.dc.html:23"]}
   ],
   "nonIcons": [
     {"source":"AndAbnPruefung.dc.html:57","reason":"Tür-Illustration, viewBox 0 0 56 44"},
