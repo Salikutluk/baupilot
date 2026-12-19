@@ -939,6 +939,47 @@ final class RootActions: AppActions {
         }
     }
 
+    func savePayment(tradeId: String, id: String?, draft: PaymentDraft) async -> Bool {
+        guard await mayEditCosts() else { return false }
+        let title = draft.title.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !title.isEmpty else {
+            alert = .paymentTitleMissing
+            return false
+        }
+        var payment = PaymentRecord(id: id ?? "", tradeId: tradeId, title: title)
+        if draft.fixed {
+            guard let cents = CostModel.parseInput(draft.value) else {
+                alert = .amountInvalid
+                return false
+            }
+            payment.amountCents = cents
+        } else {
+            guard let bp = CostModel.parsePercent(draft.value) else {
+                alert = .percentInvalid
+                return false
+            }
+            payment.percentBp = bp
+        }
+        if draft.paid {
+            guard let iso = CostModel.isoDate(draft.paidAt) else {
+                alert = .expenseDateInvalid
+                return false
+            }
+            payment.paidAt = iso
+        }
+        let userId = await auth.cachedUser()?.id
+        return await writeCosts(.paymentSaved) { store, projectId in
+            try await store.savePayment(projectId: projectId, payment: payment, userId: userId) != nil
+        }
+    }
+
+    func deletePayment(_ id: String) async -> Bool {
+        guard await mayEditCosts() else { return false }
+        return await writeCosts(.paymentDeleted) { store, projectId in
+            try await store.deletePayment(projectId: projectId, paymentId: id)
+        }
+    }
+
     /// Today in Europe/Berlin as ISO `yyyy-MM-dd`.
     nonisolated static func isoDay(_ date: Date) -> String {
         var berlin = Calendar(identifier: .gregorian)

@@ -121,6 +121,9 @@ protocol AppActions: Sendable {
     func saveBudget(own: String, loan: String, other: String) async -> Bool
     /// docs/eigenleistung.md „Eigenleistung → Sichern“: the switch and the optional estimate (a German amount or empty).
     func saveSelfPerformed(tradeId: String, selfPerformed: Bool, estimate: String) async -> Bool
+    /// docs/abschlagszahlungen.md „Abschlag → Sichern“ (`id` nil: a new one) and „Löschen“. `true` once stored.
+    func savePayment(tradeId: String, id: String?, draft: PaymentDraft) async -> Bool
+    func deletePayment(_ id: String) async -> Bool
 }
 
 extension AppActions {
@@ -173,6 +176,8 @@ extension AppActions {
     func deleteExpense(_ id: String) async -> Bool { false }
     func saveBudget(own: String, loan: String, other: String) async -> Bool { false }
     func saveSelfPerformed(tradeId: String, selfPerformed: Bool, estimate: String) async -> Bool { false }
+    func savePayment(tradeId: String, id: String?, draft: PaymentDraft) async -> Bool { false }
+    func deletePayment(_ id: String) async -> Bool { false }
 
     func passStep(route: AppRoute) async -> Bool {
         await recordStep(route: route, part: nil, status: .ok, values: [:])

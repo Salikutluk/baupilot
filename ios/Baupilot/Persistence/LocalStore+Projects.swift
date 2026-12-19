@@ -64,6 +64,9 @@ protocol ProjectStoring: Sendable {
     func saveExpense(projectId: String, expense: ExpenseRecord, userId: String?) async throws -> String?
     func deleteExpense(projectId: String, expenseId: String) async throws -> Bool
     func saveBudget(projectId: String, budget: BudgetRecord) async throws
+    /// docs/abschlagszahlungen.md: an installment (empty id: a new one; returns its id) and its deletion.
+    func savePayment(projectId: String, payment: PaymentRecord, userId: String?) async throws -> String?
+    func deletePayment(projectId: String, paymentId: String) async throws -> Bool
     /// docs/eigenleistung.md: the trade as Eigenleistung with its optional material estimate, or back to normal.
     func setSelfPerformed(projectId: String, tradeId: String, selfPerformed: Bool, estimateCents: Int64?) async throws -> Bool
     /// The screens reload (a new profile photo).
@@ -230,6 +233,18 @@ struct LocalProjects: ProjectStoring {
 
     func deleteExpense(projectId: String, expenseId: String) async throws -> Bool {
         try await store.deleteExpense(projectId: projectId, expenseId: expenseId, stamp: await stamps.next())
+    }
+
+    func savePayment(projectId: String, payment: PaymentRecord, userId: String?) async throws -> String? {
+        let isNew = payment.id.isEmpty
+        var record = payment
+        if isNew { record.id = "payment_" + UUID().uuidString.lowercased().replacingOccurrences(of: "-", with: "") }
+        let stored = try await store.savePayment(projectId: projectId, payment: record, isNew: isNew, userId: userId, stamp: await stamps.next())
+        return stored ? record.id : nil
+    }
+
+    func deletePayment(projectId: String, paymentId: String) async throws -> Bool {
+        try await store.deletePayment(projectId: projectId, paymentId: paymentId, stamp: await stamps.next())
     }
 
     func saveBudget(projectId: String, budget: BudgetRecord) async throws {

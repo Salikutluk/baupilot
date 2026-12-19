@@ -15,6 +15,8 @@ enum M10Screen: String, CaseIterable, Sendable {
     case kosten, ausgabe, endpreis, budget
     /// Screens 57–58 (docs/eigenleistung.md): the Eigenleistung form and the Gewerk as Eigenleistung.
     case eigenleistung, gewerkEigen
+    /// Screens 61–62 (docs/abschlagszahlungen.md): Abschläge of a trade and one Abschlag.
+    case abschlaege, abschlag
     /// Screen 63 (docs/gewerke-verwalten.md): „Gewerk hinzufügen“ from the Zeitplan „+“.
     case gewerkHinzufuegen
 
@@ -32,7 +34,8 @@ enum M10Screen: String, CaseIterable, Sendable {
         .termineBearbeiten: "Termine", .firmaHinzufuegen: "Firma hinzufügen", .leerzustand: "Bauvorhaben",
         .registrieren: "Konto erstellen", .planAnpassen: "Estrich",
         .kosten: "Kosten", .ausgabe: "Ausgabe", .endpreis: "Endpreis", .budget: "Budget",
-        .eigenleistung: "Eigenleistung", .gewerkEigen: "Maler", .gewerkHinzufuegen: "Neues Gewerk",
+        .eigenleistung: "Eigenleistung", .gewerkEigen: "Maler",
+        .abschlaege: "Fenster & Türen", .abschlag: "Abschlag", .gewerkHinzufuegen: "Neues Gewerk",
     ]
 }
 
@@ -842,6 +845,14 @@ struct M10ScreenView: View {
             TradeNewScreen(onCancel: back)
         case .budget:
             BudgetScreen(live: live?.costs, onAction: { onAction(.cost($0)) })
+        case .abschlaege:
+            if let costs = live?.costs {
+                if let trade = costs.paymentsTrade { PaymentsScreen(trade: trade, onAction: { onAction(.cost($0)) }) }
+            } else {
+                PaymentsScreen(trade: .paymentsSample)
+            }
+        case .abschlag:
+            PaymentScreen(live: live?.costs?.payment, onAction: { onAction(.cost($0)) })
         case .endpreis:
             if let model = live?.costs?.finalPrice {
                 FinalPriceSheet(model: model, initial: model.prefill, editable: true, onAction: { onAction(.cost($0)) })
