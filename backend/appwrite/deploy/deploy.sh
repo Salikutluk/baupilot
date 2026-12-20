@@ -4,7 +4,8 @@
 # Idempotent: creates the project on the first run, updates it on every later run.
 #   1. sign in to the console with the operator account (self-hosted only: email + password)
 #   2. create the project `projectId` from appwrite.config.json if it does not exist yet
-#   3. register the Android (de.baupilot) and Apple (de.baupilot.app) platforms
+#   3. register the Android (de.baupilot), Apple (de.baupilot.app) and web (links.mybaupilot.app) platforms;
+#      the web platform lets Appwrite accept the invite/reset page URLs (backend/appwrite/sites, Cloudflare Pages)
 #   4. push settings (services, auth methods), tables, buckets, teams and functions
 #   5. optionally create/update the messaging providers `fcm` and `apns` when their secrets are set
 #
@@ -13,6 +14,7 @@
 #   APPWRITE_ENDPOINT                   default: endpoint from appwrite.config.json
 #   APPWRITE_ORGANIZATION_ID            console organization for a new project (default: the only/first one)
 #   APPWRITE_CLI                        CLI command (default: appwrite)
+#   BAUPILOT_LINKS_HOSTNAME             host of the invite/reset pages (default: links.mybaupilot.app)
 #   FCM_SERVICE_ACCOUNT_JSON            optional: creates/updates provider `fcm`
 #   APNS_AUTH_KEY, APNS_AUTH_KEY_ID, APNS_TEAM_ID, APNS_SANDBOX (true|false)
 #                                       optional: creates/updates provider `apns` (bundle de.baupilot.app)
@@ -27,6 +29,8 @@ CLI="${APPWRITE_CLI:-appwrite}"
 
 ANDROID_PACKAGE="de.baupilot"
 APPLE_BUNDLE_ID="de.baupilot.app"
+# Host of the static pages in backend/appwrite/sites (invite/, reset/), served by Cloudflare Pages.
+LINKS_HOSTNAME="${BAUPILOT_LINKS_HOSTNAME:-links.mybaupilot.app}"
 
 json_get() { node -e 'const c=require(process.argv[1]);process.stdout.write(String(c[process.argv[2]]??""))' "$CONFIG" "$1"; }
 
@@ -96,6 +100,11 @@ if exists project get-platform --project-id "$PROJECT_ID" --platform-id ios; the
   aw project update-apple-platform --project-id "$PROJECT_ID" --platform-id ios --name "Baupilot iOS" --bundle-identifier "$APPLE_BUNDLE_ID"
 else
   aw project create-apple-platform --project-id "$PROJECT_ID" --platform-id ios --name "Baupilot iOS" --bundle-identifier "$APPLE_BUNDLE_ID"
+fi
+if exists project get-platform --project-id "$PROJECT_ID" --platform-id links; then
+  aw project update-web-platform --project-id "$PROJECT_ID" --platform-id links --name "Baupilot Links" --hostname "$LINKS_HOSTNAME"
+else
+  aw project create-web-platform --project-id "$PROJECT_ID" --platform-id links --name "Baupilot Links" --hostname "$LINKS_HOSTNAME"
 fi
 
 log "Settings (services, auth methods)"

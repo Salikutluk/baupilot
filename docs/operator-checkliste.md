@@ -57,7 +57,7 @@ D24 (Android) und D6 (iOS) sind **kein** Operator-Schritt mehr (übernommen, `do
 |---|---|---|---|
 | 21 | Backend neu pushen: erledigt der Workflow **Backend deploy** bei jedem Push auf `main` (neue Spalten in `defects`, `offers`, `notifications`; neue Tabellen `firms`, `outgoing`; Functions `firm-mail`, `merge-row`; `deadline-reminders` liest die Nutzer-Prefs). | `docs/m9-android-offene-punkte.md` (PR 2) | M9 Backend |
 | 22 | E-Mail-Versand: in der Konsole einen Messaging-SMTP-Anbieter (oder Mailgun/Sendgrid) anlegen. `firm-mail` legt je Firma einen reinen Mail-Nutzer `firm-…` an und schreibt an ihn. Die Firmen-Adressen in `firms` pflegen (Fixture: `…@example.com`, nicht zustellbar). | `backend/appwrite/README.md` | W5, W7 |
-| 23 | Reset-Seite: `backend/appwrite/sites/reset/` als statische Appwrite Site deployen; `PROJECT_ID` in `reset.js` ist `baupilot`; die Site-Domain als Web-Plattform des Projekts zulassen und die URL (`https://<site>/`) den Apps als Recovery-URL eintragen. | `backend/appwrite/README.md` | W18 |
+| 23 | Reset-Seite: `backend/appwrite/sites/` als Cloudflare-Pages-Projekt (Git, Root `backend/appwrite/sites`, Build `exit 0`, Ausgabe `.`) mit Domain `links.mybaupilot.app` veröffentlichen; die Web-Plattform `links` legt `deploy/deploy.sh` an. Recovery-URL der Apps: `https://links.mybaupilot.app/reset/` (iOS `Local.xcconfig` `BAUPILOT_APPWRITE_RESET_URL`, Android `local.properties` `baupilot.appwrite.resetUrl`). Für den Mailversand braucht der Server SMTP (`_APP_SMTP_*` in `.env`). | `backend/appwrite/README.md` | W18 |
 | 24 | **Test „Erinnern“:** im Testprojekt eine Firma mit echter Adresse anlegen, in der App „Erinnern“ tippen; die E-Mail kommt an, die `outgoing`-Zeile trägt `sentAt`. | `docs/milestones/M9-android.md` (Abnahme) | M9 AC5 |
 
 ## M10 (S1 Isolation je Projekt)
@@ -66,7 +66,7 @@ D24 (Android) und D6 (iOS) sind **kein** Operator-Schritt mehr (übernommen, `do
 |---|---|---|---|
 | 25 | API-Schlüssel (`rows.read`, `rows.write`, `teams.read`, `teams.write`, `files.read`, `files.write`) anlegen; `backend/appwrite/deploy/migrate-s1` mit `DRY_RUN=1`, dann ohne ausführen – **vor** dem Merge des S1-PRs. | `docs/m10-s1.md` „Reihenfolge“ | S1 |
 | 26 | Nach dem Merge (Deploy schaltet die Zeilensicherheit ein) die Migration noch einmal ausführen. | `docs/m10-s1.md` | S1 |
-| 27 | Einladungsseite `backend/appwrite/sites/invite/` als statische Appwrite Site deployen, die Domain als Web-Plattform zulassen, die URL den Apps als Einladungs-URL eintragen. | `docs/m10-s1.md` | S1, N3 |
+| 27 | Einladungsseite: dasselbe Pages-Projekt wie Schritt 23; Einladungs-URL der Apps `https://links.mybaupilot.app/invite/` (iOS `BAUPILOT_APPWRITE_INVITE_URL`, Android `baupilot.appwrite.inviteUrl`). Die Einladungs-Mail verschickt Appwrite über SMTP (`_APP_SMTP_*`). | `docs/m10-s1.md` | S1, N3 |
 
 ## Erledigt-Protokoll
 

@@ -15,9 +15,9 @@ Gemeinsames Backend für die Apps (Android zuerst, iOS kann es mitnutzen). Alles
 | `functions/offer-analysis/` | bei neuen/geänderten `offers`- und `documents`-Zeilen: liest das Angebots-PDF mit Claude (`offers.analysis`) und vergleicht ab zwei Angeboten die eines Gewerks (`trades.offerComparison`); braucht das Secret `ANTHROPIC_API_KEY` |
 | `functions/projects/` | von den Apps ausgeführt (S1): `create` legt Team `p-<projectId>` und Projektzeile an (jeder angemeldete Nutzer, der dadurch `bauherr` wird; S1-D13), `joined` trägt einen eingeladenen Nutzer nach der Annahme in sein Rollen-Team ein |
 | `deploy/migrate-s1/` | einmalige, idempotente Migration auf S1 (Teams, Mitglieder, Zeilen- und Dateirechte); Ablauf in `docs/m10-s1.md` |
-| `sites/invite/` | statische Seite für den Einladungslink: gibt die Parameter an die App weiter (`baupilot://invite?…`) |
+| `sites/invite/` | statische Seite für den Einladungslink: gibt die Parameter an die App weiter (`baupilot://invite?…`); online als `https://links.mybaupilot.app/invite/` (Cloudflare Pages, Root `backend/appwrite/sites`) |
 | `deploy/deploy.sh` | legt das Projekt beim ersten Lauf an und gleicht es bei jedem Lauf ab (siehe „Deployment“) |
-| `sites/reset/` | statische Seite „Neues Passwort“ für den Recovery-Link (`updateRecovery`) |
+| `sites/reset/` | statische Seite „Neues Passwort“ für den Recovery-Link (`updateRecovery`); online als `https://links.mybaupilot.app/reset/` |
 | `test/` | `node --test`-Tests für Konfiguration und die reine Logik der Functions |
 
 Tests (ohne Netzwerk, ohne Abhängigkeiten): `cd backend/appwrite && npm test` (`node --test`; ein Verzeichnis als Argument scheitert ab Node 22).
