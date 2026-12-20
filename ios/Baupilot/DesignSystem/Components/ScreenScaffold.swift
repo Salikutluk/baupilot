@@ -61,7 +61,7 @@ public struct ScreenScaffold<Content: View, BottomBar: View>: View {
                 VStack(alignment: .leading, spacing: sectionSpacing.value) {
                     content
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
+                .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
                 .padding(.top, kind.top)
                 .padding(.bottom, kind.bottom)
                 .padding(.horizontal, Tokens.Layout.gutter)

@@ -136,7 +136,7 @@ struct PaymentsScreen: View {
                     M10Note(text: CostCopy.paymentsNote)
                 }
                 .padding(EdgeInsets(top: 50, leading: 20, bottom: 120, trailing: 20))
-                .frame(maxWidth: .infinity, alignment: .leading)
+                .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
             }
             .scrollIndicators(.hidden)
             CostButtonBar(label: CostCopy.paymentAdd, icon: .plusW24, identifier: "payments.add") { onAction(.addPayment) }

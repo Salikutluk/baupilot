@@ -136,7 +136,7 @@ struct M10Frame<Content: View, Bottom: View>: View {
             ScrollView(.vertical) {
                 VStack(alignment: .leading, spacing: 16) { content() }
                     .padding(EdgeInsets(top: top, leading: 20, bottom: 120, trailing: 20))
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
             }
             .scrollIndicators(.hidden)
             bottom()

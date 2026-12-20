@@ -34,7 +34,7 @@ struct DocViewerScreen: View {
                     footer
                     facts
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
+                .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
                 .padding(.bottom, 110)
             }
             .scrollIndicators(.hidden)
