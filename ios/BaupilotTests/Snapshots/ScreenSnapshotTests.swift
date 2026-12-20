@@ -2,21 +2,30 @@ import SwiftUI
 import XCTest
 @testable import Baupilot
 
-/// One light and one dark test per screen: `AppContent` with fixture data against design/reference.
+/// One light and one dark test per screen: `AppContent` with fixture data against its app golden (M10-D5 for all
+/// screens, docs/snapshot-goldens.md). `M10SnapshotTests.testEveryGoldenIsWithinOnePointFivePercentOfItsDesign`
+/// keeps every golden within 1.5 % of its design PNG under design/reference.
 @MainActor
 final class ScreenSnapshotTests: XCTestCase {
+    /// The screens of design/screens.md rows 1–34 that have a snapshot test here.
+    static let names = [
+        "Login", "Home", "Zeitplan", "Profil", "Gewerk", "Dokumente", "DokViewer", "Vergleich", "Mitteilungen",
+        "AbnGewerke", "AbnElemente", "AbnPruefung", "AbnMangel", "AbnMaengel", "Erd", "Rohbau", "RohbauMasse",
+        "Zimmerer", "ElUebersicht", "ElRaum", "ElVerteiler", "ElRauchmelder", "SanUebersicht", "SanGefaelle",
+        "SanDruck", "SanBad", "EsUebersicht", "EsEbenheit", "EsBelegreife", "FlUebersicht", "FlBad", "MaUebersicht",
+        "MaRaum",
+    ]
+
     private func verify(
         _ name: String, mode: SnapshotMode, navigation: AppNavigation,
         file: StaticString = #filePath, line: UInt = #line
     ) async throws {
         BaupilotFonts.registerIfNeeded()
         let data = try await AppData.load(from: MockRepository.bundled())
-        let reference = try ReferenceSnapshot.loadReference(name: name, mode: mode)
         var state = navigation
         let view = AppContent(navigation: Binding(get: { state }, set: { state = $0 }), data: data)
             .background(Tokens.bg.color)
-        try ReferenceSnapshot.assertMatches(
-            view, reference: reference, name: name, mode: mode, file: file, line: line)
+        try GoldenSnapshot.verify(view, name: name, mode: mode, file: file, line: line)
     }
 
     func testLoginLight() async throws {
@@ -35,22 +44,12 @@ final class ScreenSnapshotTests: XCTestCase {
         try await verify("Home", mode: .dark, navigation: DebugScreens.navigation(named: "Home")!)
     }
 
-    /// docs/gewerke-verwalten.md: the „+“ changed the approved design, so like M10 (M10-D5) Zeitplan is compared with its
-    /// app golden; `M10SnapshotTests.testEveryGoldenIsWithinOnePointFivePercentOfItsDesign` keeps that within 1.5 %.
-    private func verifyGolden(_ name: String, mode: SnapshotMode) async throws {
-        BaupilotFonts.registerIfNeeded()
-        let data = try await AppData.load(from: MockRepository.bundled())
-        var state = try XCTUnwrap(DebugScreens.navigation(named: name))
-        let view = AppContent(navigation: Binding(get: { state }, set: { state = $0 }), data: data).background(Tokens.bg.color)
-        try GoldenSnapshot.verify(view, name: name, mode: mode)
-    }
-
     func testZeitplanLight() async throws {
-        try await verifyGolden("Zeitplan", mode: .light)
+        try await verify("Zeitplan", mode: .light, navigation: DebugScreens.navigation(named: "Zeitplan")!)
     }
 
     func testZeitplanDark() async throws {
-        try await verifyGolden("Zeitplan", mode: .dark)
+        try await verify("Zeitplan", mode: .dark, navigation: DebugScreens.navigation(named: "Zeitplan")!)
     }
 
     func testProfilLight() async throws {
