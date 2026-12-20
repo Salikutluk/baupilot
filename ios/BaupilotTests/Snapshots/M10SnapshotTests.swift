@@ -7,8 +7,8 @@ import XCTest
 @MainActor
 final class M10SnapshotTests: XCTestCase {
     static let designTolerance = 1.5
-    /// Screens of rows 1–34 whose design changed later and that now follow M10-D5 too (docs/gewerke-verwalten.md).
-    static let changed = ["Zeitplan"]
+    /// Screens of rows 1–34: since 20.12.2026 compared with app goldens too (docs/snapshot-goldens.md).
+    static let changed = ScreenSnapshotTests.names
 
     /// Accepted by the user on 06.12.2026 („those small ui differences are fine“, docs/m10-ios-offene-punkte.md I-D1):
     /// these screens may differ from the design up to the recorded value (rounded up to 0.1 %). The snapshot tolerance
