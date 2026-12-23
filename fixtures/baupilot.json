@@ -3345,6 +3345,41 @@
         "percentBp": 1000,
         "paidAt": "2026-10-30"
       }
+    ],
+    "funding": [
+      {
+        "id": "fund-own",
+        "kind": "own",
+        "title": "Eigenkapital",
+        "amountCents": 25000000,
+        "committed": true
+      },
+      {
+        "id": "fund-sparkasse",
+        "kind": "loan",
+        "title": "Sparkasse Baudarlehen",
+        "amountCents": 38000000,
+        "committed": true,
+        "interestBp": 345,
+        "drawnCents": 0,
+        "freeUntil": "2027-02-15"
+      },
+      {
+        "id": "fund-kfw",
+        "kind": "kfw",
+        "title": "KfW 297",
+        "amountCents": 6200000,
+        "committed": true,
+        "interestBp": 110,
+        "drawnCents": 0
+      },
+      {
+        "id": "fund-parents",
+        "kind": "private",
+        "title": "Eltern",
+        "amountCents": 2000000,
+        "committed": false
+      }
     ]
   },
   "ownPoints": [

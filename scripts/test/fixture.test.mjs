@@ -20,6 +20,8 @@ const URGENCIES = ['late', 'soon', 'later'];
 const DOC_KINDS = ['offer', 'contract', 'invoice', 'plan'];
 const NOTIFICATION_KINDS = ['frist', 'geld', 'angebot', 'termin'];
 const CHECK_KINDS = ['step', 'grid', 'form', 'signature', 'measurement'];
+// docs/finanzierung.md: the kinds of a Geldquelle (`funding.kind`).
+const FUNDING_KINDS = ['own', 'loan', 'kfw', 'grant', 'private', 'other'];
 const CHECKS = {
   windows: { elements: ['AbnElemente', 'grid'], stepF8: ['AbnPruefung', 'step'], defectF2: ['AbnMangel', 'form'], signature: ['AbnSignatur', 'signature'] },
   electrical: { kitchen: ['ElRaum', 'step'], panel: ['ElVerteiler', 'step'], smoke: ['ElRauchmelder', 'step'] },
@@ -204,7 +206,7 @@ function findInvented(data) {
   const known = new Set(collectRenderValsValues(PROTO).keys());
   const vocabulary = new Set([
     ...Object.keys(fixture.inspections.overview.statusLabels),
-    ...SCHEDULE_STATES, ...URGENCIES, ...DOC_KINDS, ...NOTIFICATION_KINDS, ...CHECK_KINDS,
+    ...SCHEDULE_STATES, ...URGENCIES, ...DOC_KINDS, ...NOTIFICATION_KINDS, ...CHECK_KINDS, ...FUNDING_KINDS,
   ]);
   const interactiveKeys = new Set(parseInteractiveParams(SCREENS_MD).map((p) => p.key));
   const screenNames = new Set(SCREENS.map((s) => s.name));
@@ -223,9 +225,10 @@ function findInvented(data) {
     } else if (key === 'email' && path.startsWith('firms[')) {
       // M9: firm contacts are contact data, not prototype text; only example.com addresses are allowed.
       if (!/^[a-z0-9.-]+@example\.com$/.test(value)) bad.push(`${path}: ${value} is not an example.com address`);
-    } else if (key === 'deadline' || key === 'date' || key === 'paidAt') {
+    } else if (key === 'deadline' || key === 'date' || key === 'paidAt' || key === 'freeUntil') {
       // `date`: docs/kosten-endpreis.md, the ISO date of an expense (the screens show it as dd.MM.yyyy).
       // `paidAt`: docs/abschlagszahlungen.md, the ISO date an installment was paid.
+      // `freeUntil`: docs/finanzierung.md, the last day of a loan without Bereitstellungszinsen.
       if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) bad.push(`${path}: ${value} is not an ISO date`);
     } else if (key === 'screen') {
       if (!screenNames.has(value)) bad.push(`${path}: ${value} is not a screen`);
