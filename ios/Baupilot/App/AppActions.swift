@@ -118,7 +118,9 @@ protocol AppActions: Sendable {
     func setFinalPrice(tradeId: String, text: String) async -> Bool
     func saveExpense(id: String?, title: String, vendor: String, amount: String, date: String, tradeId: String?) async -> Bool
     func deleteExpense(_ id: String) async -> Bool
-    func saveBudget(own: String, loan: String, other: String) async -> Bool
+    /// docs/finanzierung.md „Geldquelle → Sichern“ (`id` nil: a new one) and „Löschen“; `true` once stored.
+    func saveFunding(id: String?, draft: FundingDraft) async -> Bool
+    func deleteFunding(_ id: String) async -> Bool
     /// docs/eigenleistung.md „Eigenleistung → Sichern“: the switch and the optional estimate (a German amount or empty).
     func saveSelfPerformed(tradeId: String, selfPerformed: Bool, estimate: String) async -> Bool
     /// docs/eigene-pruefpunkte.md: a photo of the open defect form (`ownPoint` false) or own point; its file, `nil`
@@ -181,7 +183,8 @@ extension AppActions {
     func setFinalPrice(tradeId: String, text: String) async -> Bool { false }
     func saveExpense(id: String?, title: String, vendor: String, amount: String, date: String, tradeId: String?) async -> Bool { false }
     func deleteExpense(_ id: String) async -> Bool { false }
-    func saveBudget(own: String, loan: String, other: String) async -> Bool { false }
+    func saveFunding(id: String?, draft: FundingDraft) async -> Bool { false }
+    func deleteFunding(_ id: String) async -> Bool { false }
     func saveSelfPerformed(tradeId: String, selfPerformed: Bool, estimate: String) async -> Bool { false }
     func takeDraftPhoto(ownPoint: Bool) async -> URL? { nil }
     func saveOwnPoint(tradeId: String, pointId: String, title: String, text: String, status: StepStatus) async -> Bool { false }

@@ -163,7 +163,7 @@ final class LocalRepository: BackendRepository {
         let costs = try await store.costRecords(projectId: projectId)
         return CostInputs(
             trades: trades, offers: offers, awardedOfferIds: costs.awarded, finalPrices: costs.finals, expenses: costs.expenses,
-            budget: costs.budget, selfTrades: costs.selfTrades, payments: costs.payments)
+            budget: costs.budget, selfTrades: costs.selfTrades, payments: costs.payments, funding: costs.funding, projectId: projectId)
     }
 
     /// M10 A-P8: the active project is the fixture's „Musterweg 12“ (demo store, tests); a created or synced project is not.

@@ -68,7 +68,7 @@ struct MockRepository: BackendRepository {
             finalPrices: Dictionary((fixture.costs?.finalPrices ?? []).map { ($0.tradeId, $0.cents) }) { first, _ in first },
             expenses: fixture.expenses ?? [], budget: fixture.budget,
             selfTrades: Dictionary((fixture.costs?.selfPerformed ?? []).map { ($0.tradeId, $0.estimateCents) }) { first, _ in first },
-            payments: fixture.costs?.payments ?? [])
+            payments: fixture.costs?.payments ?? [], funding: fixture.costs?.funding ?? [])
     }
 
     func screen(_ name: String) async throws -> JSONValue? {

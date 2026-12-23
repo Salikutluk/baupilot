@@ -153,7 +153,7 @@ class CostWritesTest {
         assertEquals(listOf(second), repo.costInputs().funding.map { it.id })
     }
 
-    /** FI-D3: the first write turns the old budget row into Geldquellen and zeroes it, so nothing counts twice. */
+    /** FI-D3: the first write turns the old budget row into Geldquellen; the row itself stays (old app versions still read it). */
     @Test
     fun firstWriteMaterializesTheLegacyBudget() = runTest {
         repo.saveBudget(BudgetRecord(25000000, 44200000))
@@ -166,7 +166,19 @@ class CostWritesTest {
         assertEquals(listOf("Eigenkapital", "Bankdarlehen", "Nachfinanzierung"), after.sources.map { it.title })
         assertEquals(false, after.legacy)
         assertEquals(74200000L, after.funding().committedCents)
-        assertEquals(0L, repo.costInputs().budget!!.totalCents)
+        assertEquals(null, repo.costInputs().budget)
+        val budgetRow = db.records().list(SyncTable.Budget.id, "pnew").single()
+        assertTrue(budgetRow.fields.contains("25000000"))
+    }
+
+    @Test
+    fun deletingEverySourceDoesNotBringTheBudgetBack() = runTest {
+        repo.saveBudget(BudgetRecord(25000000, 44200000))
+        repo.saveFunding(null, delete = "pnew.funding-own", userId = "user")
+        repo.saveFunding(null, delete = "pnew.funding-loan", userId = "user")
+        val summary = CostModel.summary(repo.costInputs())
+        assertEquals(emptyList<String>(), summary.sources.map { it.id })
+        assertEquals(false, summary.legacy)
     }
 
     @Test

@@ -45,6 +45,8 @@ struct AppShell: View {
     @State private var costExpenseTrade: String?
     /// docs/abschlagszahlungen.md: the installment „Abschlag“ edits (`nil`: a new one).
     @State private var costPayment: String?
+    /// docs/finanzierung.md: the Geldquelle open in screen 64 (`nil`: a new one).
+    @State private var costFunding: String?
     @State private var finishTarget: NavigationTarget?
 
     init(navigation: Binding<AppNavigation>, data: AppData) {
@@ -453,7 +455,7 @@ struct AppShell: View {
             .projektAnlegen, .projektWechseln, .mitgliedEinladen, .profilBearbeiten, .firmaHinzufuegen, .gewerkMenue, .vorlagen,
             .behobeneMaengel, .konto, .termineBearbeiten, .datenexport, .dokumenteNachGewerk, .planAnpassen,
         ].contains(screen)
-        let costScreen = [M10Screen.kosten, .ausgabe, .endpreis, .budget, .abschlaege, .abschlag].contains(screen)
+        let costScreen = [M10Screen.kosten, .ausgabe, .endpreis, .budget, .abschlaege, .abschlag, .geldquelle].contains(screen)
         let live = costScreen ? M10ProjectsLive(costs: costsLive) : actions.live && projectScreen ? liveContent : nil
         let view = M10ScreenView(screen: screen, live: live) { action in
             switch action {
@@ -589,9 +591,8 @@ struct AppShell: View {
             live.expense = .new(today: Date())
             live.expense.tradeId = costExpenseTrade
         }
-        live.budget = data.costs.budget.map { budget in
-            [budget.ownCents, budget.loanCents, budget.otherCents].map { $0 > 0 ? CostModel.sum($0) : "" }
-        } ?? ["", "", ""]
+        let source = costFunding.flatMap { id in data.costs.sources.first { $0.id == id } }
+        live.funding = FundingLive(draft: source.map(FundingDraft.of) ?? FundingDraft(), editing: source != nil)
         let trade = costTrade.flatMap { id in data.costs.trades.first { $0.tradeId == id } }
         live.finalPrice = trade.map(FinalPriceModel.of)
         live.paymentsTrade = trade
@@ -672,8 +673,18 @@ struct AppShell: View {
         case .deleteExpense:
             guard let id = costExpense else { return }
             Task { if await actions.deleteExpense(id) { navigation.pop() } }
-        case let .saveBudget(fields):
-            Task { if await actions.saveBudget(own: fields[0], loan: fields[1], other: fields[2]) { navigation.pop() } }
+        case let .funding(id):
+            costFunding = id
+            navigation.open(.m10(.geldquelle))
+        case .addFunding:
+            costFunding = nil
+            navigation.open(.m10(.geldquelle))
+        case let .saveFunding(draft):
+            let id = costFunding
+            Task { if await actions.saveFunding(id: id, draft: draft) { navigation.pop() } }
+        case .deleteFunding:
+            guard let id = costFunding else { return }
+            Task { if await actions.deleteFunding(id) { navigation.pop() } }
         case let .saveFinalPrice(text):
             guard let tradeId = costTrade else { return }
             Task { if await actions.setFinalPrice(tradeId: tradeId, text: text) { closeFinalPrice() } }

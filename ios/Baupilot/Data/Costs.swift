@@ -46,6 +46,52 @@ struct PaymentRecord: Codable, Equatable, Sendable {
     }
 }
 
+/// docs/finanzierung.md: one Geldquelle of the project (`funding` table), integer cents. `kind` is a `FundingKind` raw
+/// value; the loan fields (`interestBp` 345 = 3,45 %, `drawnCents`, `freeUntil` ISO) only for Bankdarlehen and Förderkredit.
+struct FundingRecord: Codable, Equatable, Sendable {
+    var id: String
+    var kind: String
+    var title: String
+    var amountCents: Int64
+    var committed: Bool
+    var interestBp: Int64?
+    var drawnCents: Int64?
+    var freeUntil: String?
+
+    var isLoan: Bool { kind == FundingKind.loan.rawValue || kind == FundingKind.kfw.rawValue }
+    /// „Noch nicht abgerufen“ of this source, never below 0.
+    var notDrawnCents: Int64 { max(0, amountCents - (drawnCents ?? 0)) }
+}
+
+/// docs/finanzierung.md: the kinds of a Geldquelle, their chip labels and title suggestions.
+enum FundingKind: String, CaseIterable, Sendable {
+    case own, loan, kfw, grant, `private`, other
+
+    var label: String {
+        switch self {
+        case .own: "Eigenkapital"
+        case .loan: "Bankdarlehen"
+        case .kfw: "Förderkredit (KfW)"
+        case .grant: "Zuschuss / Förderung"
+        case .private: "Familie / Privat"
+        case .other: "Sonstiges"
+        }
+    }
+
+    var suggestions: [String] {
+        switch self {
+        case .own: ["Ersparnisse", "Bausparguthaben", "Tagesgeld"]
+        case .loan: ["Sparkasse Baudarlehen", "Nachfinanzierung", "Bauspardarlehen"]
+        case .kfw: ["KfW 297", "KfW 300", "KfW 124"]
+        case .grant: ["BAFA-Zuschuss", "Landesförderung"]
+        case .private: ["Eltern", "Familiendarlehen"]
+        case .other: ["Arbeitgeberdarlehen", "Grundstücksverkauf"]
+        }
+    }
+
+    var isLoan: Bool { self == .loan || self == .kfw }
+}
+
 /// The demo project's sync-only cost fields (KO-A1: never part of the record types): the awarded offers
 /// (`offers.state`) and the final prices (`trades.finalPriceCents`). The seeder writes them onto the fixture rows.
 struct FixtureCosts: Decodable, Sendable {
@@ -65,6 +111,8 @@ struct FixtureCosts: Decodable, Sendable {
     let selfPerformed: [SelfPerformed]?
     /// docs/abschlagszahlungen.md: the demo's installments (`payments` table).
     let payments: [PaymentRecord]?
+    /// docs/finanzierung.md: the demo's Geldquellen (`funding` table).
+    let funding: [FundingRecord]?
 }
 
 /// What the cost overview is computed from. `budget` `nil`: none entered yet.
@@ -79,6 +127,9 @@ struct CostInputs: Sendable {
     var selfTrades: [String: Int64?] = [:]
     /// docs/abschlagszahlungen.md: the installments of all trades.
     var payments: [PaymentRecord] = []
+    /// docs/finanzierung.md: the Geldquellen; without any, the `budget` row stands in (legacy ids use `projectId`).
+    var funding: [FundingRecord] = []
+    var projectId = ""
 }
 
 /// How a trade counts in the overview (docs/kosten-endpreis.md, Rechenregeln).
@@ -136,10 +187,53 @@ struct CostSummary: Equatable, Sendable {
     let extraCents: Int64
     /// docs/eigenleistung.md „Eigenleistung, Material offen“: Σ max(0, estimate − material).
     var selfOpenCents: Int64 = 0
+    /// docs/finanzierung.md: the Geldquellen (the `budget` row's values while there are none).
+    var sources: [FundingRecord] = []
+    /// ISO day the Bereitstellungszinsen warnings count from (snapshots and tests set it).
+    var today = DueLabels.isoDay(Date())
 
     var forecastCents: Int64 { paidCents + openCents + cheapestCents + selfOpenCents }
     var hasSelf: Bool { trades.contains { $0.kind == .selfPerformed } }
-    var bufferCents: Int64? { budget.map { $0.totalCents - forecastCents } }
+    /// Zugesagt − Prognose; `nil` without any Geldquelle. Negative: „Finanzierungslücke“.
+    var bufferCents: Int64? { sources.isEmpty ? nil : committedCents - forecastCents }
+
+    // MARK: docs/finanzierung.md, Rechenregeln
+
+    /// „Zugesagt“: the budget.
+    var committedCents: Int64 { sources.filter(\.committed).reduce(0) { $0 + $1.amountCents } }
+    /// „Geplant“: never part of the buffer.
+    var plannedCents: Int64 { sources.filter { !$0.committed }.reduce(0) { $0 + $1.amountCents } }
+    /// „Noch nicht abgerufen“ of the committed loans.
+    var notDrawnCents: Int64 { sources.filter { $0.committed && $0.isLoan }.reduce(0) { $0 + $1.notDrawnCents } }
+    /// „Eigenkapital übrig (geschätzt)“: committed non-loan money minus what is paid, never below 0.
+    var ownLeftCents: Int64 {
+        max(0, sources.filter { $0.committed && !$0.isLoan }.reduce(0) { $0 + $1.amountCents } - paidCents)
+    }
+    /// „Mit geplanten Mitteln“: buffer + planned, only with planned money.
+    var withPlannedCents: Int64? { plannedCents > 0 ? bufferCents.map { $0 + plannedCents } : nil }
+    /// 0 ≤ buffer < 10 % of the forecast.
+    var reserveLow: Bool { bufferCents.map { $0 >= 0 && $0 * 10 < forecastCents } ?? false }
+    /// The own money is used up and a loan is not drawn yet.
+    var loanNext: Bool { !sources.isEmpty && ownLeftCents == 0 && notDrawnCents > 0 }
+    /// „Ab/Seit {Datum} Bereitstellungszinsen für {Bezeichnung}“: committed loans with an undrawn rest whose free period
+    /// ended or ends within 60 days.
+    var interestWarnings: [String] {
+        let limit = DueLabels.deadline(daysFrom: today, offset: 60) ?? today
+        return sources.compactMap { source in
+            guard source.committed, source.isLoan, source.notDrawnCents > 0, let free = source.freeUntil, free <= limit else { return nil }
+            return CostCopy.interestWarning(date: CostModel.date(free), title: source.title, past: free < today)
+        }
+    }
+    /// „Eigenkapital 250.000 € · Darlehen 442.000 €“ of the committed sources; groups with 0 € are left out.
+    var groups: String {
+        let committed = sources.filter(\.committed)
+        func total(_ match: (FundingRecord) -> Bool) -> Int64 { committed.filter(match).reduce(0) { $0 + $1.amountCents } }
+        return [
+            (CostCopy.groupOwn, total { $0.kind == FundingKind.own.rawValue }),
+            (CostCopy.groupLoan, total(\.isLoan)),
+            (CostCopy.groupOther, total { !$0.isLoan && $0.kind != FundingKind.own.rawValue }),
+        ].filter { $0.1 > 0 }.map { "\($0.0) \(CostModel.sum($0.1))" }.joined(separator: " · ")
+    }
     var missing: [String] { trades.filter { $0.kind == .missing }.map(\.name) }
 
     static let empty = CostSummary(trades: [], expenses: [], paidCents: 0, openCents: 0, cheapestCents: 0, budget: nil, extraCents: 0)
@@ -160,7 +254,28 @@ enum CostModel {
             cheapestCents: trades.filter { $0.kind == .forecast }.reduce(0) { $0 + ($1.cents ?? 0) },
             budget: inputs.budget,
             extraCents: final.reduce(0) { $0 + ($1.deltaCents ?? 0) },
-            selfOpenCents: trades.reduce(0) { $0 + $1.materialOpenCents })
+            selfOpenCents: trades.reduce(0) { $0 + $1.materialOpenCents },
+            sources: sources(funding: inputs.funding, budget: inputs.budget, projectId: inputs.projectId))
+    }
+
+    /// docs/finanzierung.md: the Geldquellen, or while there are none the `budget` row's non-zero values (all committed).
+    static func sources(funding: [FundingRecord], budget: BudgetRecord?, projectId: String) -> [FundingRecord] {
+        guard funding.isEmpty, let budget else { return funding }
+        return [
+            (FundingKind.own, CostCopy.legacyOwn, budget.ownCents), (.loan, CostCopy.legacyLoan, budget.loanCents),
+            (.other, CostCopy.legacyOther, budget.otherCents),
+        ].filter { $0.2 > 0 }.map { kind, title, cents in
+            FundingRecord(id: "\(projectId).funding-\(kind.rawValue)", kind: kind.rawValue, title: title, amountCents: cents, committed: true)
+        }
+    }
+
+    /// An optional amount („0 €“, „120.000 €“, empty): `.some(nil)` when empty, `nil` when unreadable.
+    static func optionalAmount(_ text: String) -> Int64?? {
+        let t = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        if t.isEmpty { return .some(nil) }
+        if let cents = parseInput(t) { return .some(cents) }
+        let digits = t.filter { !" €.,".contains($0) }
+        return !digits.isEmpty && digits.allSatisfy { $0 == "0" } ? .some(0) : nil
     }
 
     static func trade(_ trade: Trade, _ inputs: CostInputs) -> TradeCost {

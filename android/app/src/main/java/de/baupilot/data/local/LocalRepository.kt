@@ -856,7 +856,9 @@ class LocalRepository(
             awardedOfferIds = offerStates().filterValues { it == STATE_AWARDED }.keys,
             finalPrices = finals,
             expenses = decodeRecords(SyncTable.Expenses, ExpenseRecord.serializer()).map { it.value },
-            budget = decodeRecords(SyncTable.Budget, BudgetRecord.serializer()).firstOrNull()?.value,
+            // FI-D3: once the project has funding rows (deleted ones too), the old budget row no longer counts.
+            budget = decodeRecords(SyncTable.Budget, BudgetRecord.serializer()).firstOrNull()?.value
+                .takeIf { storage { db.records().list(SyncTable.Funding.id, activeProjectId()) }.isEmpty() },
             selfTrades = selfTrades,
             payments = decodeRecords(SyncTable.Payments, de.baupilot.data.PaymentRecord.serializer()).map { it.value },
             funding = decodeRecords(SyncTable.Funding, FundingRecord.serializer()).map { it.value },
@@ -866,16 +868,15 @@ class LocalRepository(
 
     /**
      * docs/finanzierung.md „Geldquelle → Sichern“ ([source] id empty: a new one) or „Löschen“ ([delete] the source with
-     * [FundingRecord.id]). While the project has no funding rows the legacy budget sources are written first (FI-D3) and
-     * the budget row is zeroed. Every write queues all funding rows again (FI-D6: until the server has the table they fail).
+     * [FundingRecord.id]). While the project has no funding rows the legacy budget sources are written first (FI-D3); the
+     * budget row stays as it is (it no longer counts once funding rows exist). Every write queues all funding rows again (FI-D6: until the server has the table they fail).
      */
     suspend fun saveFunding(source: FundingRecord?, delete: String? = null, userId: String?): CaptureResult = refusable {
         val projectId = activeProjectId()
         val id = source?.id?.ifEmpty { newId("funding_") }
         val saved = transaction {
             requireProject(projectId)
-            val live = db.records().list(SyncTable.Funding.id, projectId).filterNot { it.deleted }
-            if (live.isEmpty()) {
+            if (db.records().list(SyncTable.Funding.id, projectId).isEmpty()) {
                 val budgetRow = db.records().list(SyncTable.Budget.id, projectId).firstOrNull { !it.deleted }
                 val budget = budgetRow?.let { row ->
                     val fields = Converters.stringToFields(row.fields).filterKeys { it in SyncSchema.tables.getValue(SyncTable.Budget).fixtureFields.keys }
@@ -883,12 +884,8 @@ class LocalRepository(
                 }
                 val legacy = CostModel.legacyFunding(budget, projectId)
                 for (old in legacy) {
-                    if (old.id == delete || old.id == id) continue
+                    if (old.id == id) continue // a delete below tombstones its row, so the old value never comes back
                     put(SyncTable.Funding, old.id, projectId, fundingFields(old, userId), nextSortKey(SyncTable.Funding, projectId))
-                }
-                if (budgetRow != null && legacy.isNotEmpty()) {
-                    put(SyncTable.Budget, budgetRow.id, projectId, listOf("ownCents", "loanCents", "otherCents").associateWith { JsonPrimitive(0) })
-                    enqueueUpsert(SyncTable.Budget, budgetRow.id, projectId)
                 }
             }
             if (delete != null) {

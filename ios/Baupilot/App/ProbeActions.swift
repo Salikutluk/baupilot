@@ -386,9 +386,15 @@ final class ProbeActions: AppActions {
         return ok
     }
 
-    func saveBudget(own: String, loan: String, other: String) async -> Bool {
-        let ok = await inner.saveBudget(own: own, loan: loan, other: other)
-        append("budget \(ok ? "ok" : "refused")")
+    func saveFunding(id: String?, draft: FundingDraft) async -> Bool {
+        let ok = await inner.saveFunding(id: id, draft: draft)
+        append("funding \(ok ? "ok" : "refused")")
+        return ok
+    }
+
+    func deleteFunding(_ id: String) async -> Bool {
+        let ok = await inner.deleteFunding(id)
+        append("fundingDelete \(ok ? "ok" : "refused")")
         return ok
     }
 
