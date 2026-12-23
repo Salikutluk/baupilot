@@ -63,7 +63,8 @@ protocol ProjectStoring: Sendable {
     func setFinalPrice(projectId: String, tradeId: String, cents: Int64?, today: String) async throws -> Bool
     func saveExpense(projectId: String, expense: ExpenseRecord, userId: String?) async throws -> String?
     func deleteExpense(projectId: String, expenseId: String) async throws -> Bool
-    func saveBudget(projectId: String, budget: BudgetRecord) async throws
+    func saveFunding(projectId: String, funding: FundingRecord, userId: String?) async throws -> String?
+    func deleteFunding(projectId: String, fundingId: String, userId: String?) async throws -> Bool
     /// docs/abschlagszahlungen.md: an installment (empty id: a new one; returns its id) and its deletion.
     func savePayment(projectId: String, payment: PaymentRecord, userId: String?) async throws -> String?
     func deletePayment(projectId: String, paymentId: String) async throws -> Bool
@@ -247,8 +248,17 @@ struct LocalProjects: ProjectStoring {
         try await store.deletePayment(projectId: projectId, paymentId: paymentId, stamp: await stamps.next())
     }
 
-    func saveBudget(projectId: String, budget: BudgetRecord) async throws {
-        try await store.saveBudget(projectId: projectId, budget: budget, stamp: await stamps.next())
+    /// docs/finanzierung.md: a new source gets `funding_<uuid>`; returns the id, `nil` when an edited one is gone.
+    func saveFunding(projectId: String, funding: FundingRecord, userId: String?) async throws -> String? {
+        let isNew = funding.id.isEmpty
+        var record = funding
+        if isNew { record.id = "funding_" + UUID().uuidString.lowercased().replacingOccurrences(of: "-", with: "") }
+        let stored = try await store.saveFunding(projectId: projectId, funding: record, isNew: isNew, userId: userId, stamp: await stamps.next())
+        return stored ? record.id : nil
+    }
+
+    func deleteFunding(projectId: String, fundingId: String, userId: String?) async throws -> Bool {
+        try await store.deleteFunding(projectId: projectId, fundingId: fundingId, userId: userId, stamp: await stamps.next())
     }
 
     func setSelfPerformed(projectId: String, tradeId: String, selfPerformed: Bool, estimateCents: Int64?) async throws -> Bool {

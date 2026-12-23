@@ -115,7 +115,9 @@ import de.baupilot.screens.schedule.ScheduleAction
 import de.baupilot.screens.schedule.ScheduleScreen
 import de.baupilot.data.CostModel
 import de.baupilot.data.CostSummary
-import de.baupilot.screens.costs.BudgetScreen
+import de.baupilot.screens.costs.FundingDraft
+import de.baupilot.screens.costs.FundingScreen
+import de.baupilot.screens.costs.FundingSourceScreen
 import de.baupilot.screens.costs.CostsScreen
 import de.baupilot.screens.costs.ExpenseDraft
 import de.baupilot.screens.costs.ExpenseScreen
@@ -192,6 +194,7 @@ private fun providerKey(tab: AppTab, path: List<AppRoute>, view: InspectionsView
         is AppRoute.TradeReplan -> "replan:${route.tradeId}"
         AppRoute.Costs -> "costs"
         AppRoute.CostBudget -> "costs:budget"
+        is AppRoute.FundingSource -> "funding:${route.id ?: "new"}"
         is AppRoute.Expense -> "costs:expense:${route.id ?: "new"}:${route.tradeId.orEmpty()}"
         is AppRoute.TradeSelf -> "self:${route.tradeId}"
         is AppRoute.TradePayments -> "payments:${route.tradeId}"
@@ -932,18 +935,34 @@ private fun TabContent(
                 onTrade = if (actions.live) ({ id -> onStateChange(state.open(costRoute(data, id))) }) else null,
                 onExpense = if (actions.live) ({ id -> onStateChange(state.open(AppRoute.Expense(id))) }) else null,
                 onAdd = { onStateChange(state.open(AppRoute.Expense())) },
+                today = costsToday(actions),
             )
 
-            AppRoute.CostBudget -> BudgetScreen(
-                initial = if (actions.live) {
-                    val budget = data.costs?.budget
-                    listOf(budget?.ownCents, budget?.loanCents, budget?.otherCents).map { cents -> cents?.takeIf { it > 0 }?.let(CostModel::sum).orEmpty() }
-                } else {
-                    ScreenCopy.Costs.BUDGET_SAMPLE
-                },
-                onClose = onBack,
-                onSave = if (actions.live) ({ own, loan, other -> actions.saveBudget(own, loan, other) { latestChange(latestState.pop()) } }) else null,
-            )
+            AppRoute.CostBudget -> {
+                val costs = data.costs ?: CostSummary.EMPTY
+                FundingScreen(
+                    sources = costs.sources,
+                    funding = costs.funding(costsToday(actions)),
+                    subtitle = data.home.projectLabel,
+                    onBack = onBack,
+                    onSource = if (actions.live) ({ id -> onStateChange(state.open(AppRoute.FundingSource(id))) }) else null,
+                    onAdd = { onStateChange(state.open(AppRoute.FundingSource())) },
+                )
+            }
+
+            is AppRoute.FundingSource -> {
+                val existing = route.id?.let { id -> data.costs?.sources?.firstOrNull { it.id == id } }
+                FundingSourceScreen(
+                    initial = when {
+                        !actions.live -> FundingDraft.SAMPLE
+                        existing != null -> FundingDraft.of(existing)
+                        else -> FundingDraft.NEW
+                    },
+                    onClose = onBack,
+                    onSave = if (actions.live) ({ draft -> actions.saveFunding(existing?.id, draft) { latestChange(latestState.pop()) } }) else null,
+                    onDelete = if (actions.live && existing != null) ({ actions.deleteFunding(existing.id) { latestChange(latestState.pop()) } }) else null,
+                )
+            }
 
             is AppRoute.Expense -> {
                 val existing = route.id?.let { id -> data.costs?.expenses?.firstOrNull { it.id == id } }
@@ -1044,7 +1063,7 @@ private fun TabContent(
                     when (below) {
                         is AppRoute.SignOff -> data.signOffs[below.inspectionId]?.let { SignOffScreen(model = it, onBack = {}, onAction = {}) }
                         is AppRoute.TradePayments -> trade?.let { PaymentsScreen(it) }
-                        else -> CostsScreen(data.costs ?: CostSummary.EMPTY, data.home.projectLabel)
+                        else -> CostsScreen(data.costs ?: CostSummary.EMPTY, data.home.projectLabel, today = costsToday(actions))
                     }
                     if (trade != null) {
                         FinalPriceSheet(
@@ -1183,6 +1202,10 @@ private fun InspectionPlaceholder(data: AppData, tradeId: String, onBack: () -> 
 }
 
 /** The route of a Kosten trade row: Eigenleistung → its trade, awarded → „Abschläge“, else „Endpreis eintragen“. */
+/** docs/finanzierung.md (FI-D5): the running app counts from today, snapshots from the prototype's day. */
+private fun costsToday(actions: AppActions): java.time.LocalDate =
+    if (actions.live) java.time.LocalDate.now() else ScreenCopy.Costs.SAMPLE_TODAY
+
 private fun costRoute(data: AppData, tradeId: String): AppRoute {
     val trade = data.costs?.trades?.firstOrNull { it.tradeId == tradeId }
     return when {

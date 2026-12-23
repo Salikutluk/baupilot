@@ -14,6 +14,8 @@ enum SyncSchema {
         case expenses, budget
         /// docs/abschlagszahlungen.md: the installments of a trade, lead roles only.
         case payments
+        /// docs/finanzierung.md: the Geldquellen of the project, lead roles only.
+        case funding
     }
 
     enum Bucket: String, Sendable {
@@ -206,6 +208,11 @@ enum SyncSchema {
                 Column("id", id), Column("tradeId", id), Column("title", .text(255)), Column("percentBp", .long),
                 Column("amountCents", .long), Column("paidAt", .text(10)),
             ]
+        case .funding:
+            [
+                Column("id", id), Column("kind", .text(16)), Column("title", .text(255)), Column("amountCents", .long),
+                Column("committed", .bool), Column("interestBp", .long), Column("drawnCents", .long), Column("freeUntil", .text(10)),
+            ]
         }
     }
 
@@ -256,7 +263,7 @@ enum SyncSchema {
         case .firms:
             // M10 (approved 06.12.2026): contact person and trade of „Firma hinzufügen“.
             [Column("contact", .text(128)), Column("tradeId", id)]
-        case .expenses, .payments:
+        case .expenses, .payments, .funding:
             [Column("createdBy", id)]
         case .members, .steps, .signatures, .photos, .protocols, .outgoing, .templates, .budget:
             []

@@ -10,8 +10,8 @@ struct CostsLive {
     var editing = false
     /// The trades for „Gewerk“ (id, name) in phase order.
     var trades: [(id: String, name: String)] = []
-    /// „Budget“: the three field texts.
-    var budget = ["", "", ""]
+    /// docs/finanzierung.md: the „Geldquelle“ being edited or added.
+    var funding: FundingLive?
     /// „Endpreis eintragen“: the trade and the field's first text.
     var finalPrice: FinalPriceModel?
     /// docs/abschlagszahlungen.md: the trade of „Abschläge“ and the „Abschlag“ being edited or added.
@@ -84,9 +84,7 @@ enum CostCopy {
 
     static let title = "Kosten"
     static let back = "Übersicht"
-    static let budget = "Budget"
     static let edit = "Bearbeiten"
-    static let enterBudget = "Budget eintragen"
     static let paid = "Bezahlt"
     static let open = "Beauftragt, noch offen"
     static let cheapest = "Günstigste Angebote"
@@ -103,9 +101,6 @@ enum CostCopy {
     static let noValue = "–"
     static func subPaid(_ offer: String?) -> String { offer.map { "Angebot \($0) · abgenommen" } ?? "abgenommen" }
     static func subForecast(_ count: Int) -> String { count == 1 ? "Einziges Angebot" : "Günstigstes von \(count) Angeboten" }
-    static func sources(own: String, loan: String, other: String?) -> String {
-        (["Eigenkapital \(own)", "Finanzierung \(loan)"] + (other.map { ["Weitere Mittel \($0)"] } ?? [])).joined(separator: " · ")
-    }
 
     static func note(missing: [String], extra: String?, more: Bool) -> String? {
         let parts = [
@@ -130,13 +125,7 @@ enum CostCopy {
     static let expenseSample = ["Fliesenkleber und Silikon", "Bauhaus", "86,40 €", "Sa, 12.12.2026"]
     static let expenseSampleTrade = "Fliesen"
 
-    static let fieldOwn = "Eigenkapital"
-    static let fieldLoan = "Finanzierung (Bank)"
-    static let fieldOther = "Weitere Mittel (optional)"
-    static let otherPrompt = "z. B. KfW, Förderung"
-    static let total = "Gesamt verfügbar"
     static let budgetNote = "Budget und Kosten sehen nur Bauherr und Bauleitung."
-    static let budgetSample = ["250.000 €", "442.000 €", ""]
 
     static let finalTitle = "Endpreis eintragen"
     static let finalField = "Endpreis (brutto)"
@@ -221,6 +210,47 @@ enum CostCopy {
     static let paymentNote = "Steht so im Vertrag? Beim Rohbau z. B. je Geschoss einen Abschlag anlegen."
     static func alreadyPaid(_ count: Int) -> String { "Schon bezahlt (\(count) \(count == 1 ? "Abschlag" : "Abschläge"))" }
     static let finalPayment = "Schlusszahlung"
+
+    // docs/finanzierung.md: Kosten (53), Finanzierung (56, IosBudget), Geldquelle (64, IosGeldquelle).
+    static let funding = "Finanzierung"
+    static let enterFunding = "Finanzierung eintragen"
+    static let gap = "Finanzierungslücke"
+    static let withPlanned = "Mit geplanten Mitteln"
+    static let reserveHint = "Puffer unter 10 % der Prognose. Banken empfehlen 10–15 % Reserve."
+    static let loanNextHint = "Nächste Zahlungen kommen aus dem Darlehen. Auszahlung rechtzeitig bei der Bank anfordern."
+    static func interestWarning(date: String, title: String, past: Bool) -> String {
+        "\(past ? "Seit" : "Ab") \(date) Bereitstellungszinsen für \(title)"
+    }
+    static let groupOwn = "Eigenkapital"
+    static let groupLoan = "Darlehen"
+    static let groupOther = "Weitere"
+    static let legacyOwn = "Eigenkapital"
+    static let legacyLoan = "Bankdarlehen"
+    static let legacyOther = "Weitere Mittel"
+    static let committed = "Zugesagt"
+    static let planned = "Geplant"
+    static let notDrawn = "Noch nicht abgerufen"
+    static let ownLeft = "Eigenkapital übrig (geschätzt)"
+    static let sources = "Geldquellen"
+    static let fundingHint = "Zweites Darlehen oder Geld von der Familie? Einfach als weitere Geldquelle eintragen."
+    static let fundingAdd = "Geldquelle hinzufügen"
+    static let sourceTitle = "Geldquelle"
+    static let kind = "Art"
+    static let fieldName = "Bezeichnung"
+    static let commitAs = "Zusage"
+    static let fieldDrawn = "Bereits ausgezahlt"
+    static let fieldInterest = "Zinssatz"
+    static let fieldFree = "Bereitstellungszinsfrei bis"
+    static let sourceNote = "Geplantes Geld zählt nicht zum Puffer. Banken zahlen Darlehen meist erst aus, wenn das Eigenkapital verbaut ist."
+    /// „Zugesagt · 3,45 % · 120.000 € ausgezahlt“, „Geplant“.
+    static func sourceSub(_ source: FundingRecord) -> String {
+        var parts = [source.committed ? committed : planned]
+        if source.isLoan {
+            if let bp = source.interestBp { parts.append(CostModel.percent(bp)) }
+            if let drawn = source.drawnCents, drawn > 0 { parts.append("\(CostModel.sum(drawn)) ausgezahlt") }
+        }
+        return parts.joined(separator: " · ")
+    }
 }
 
 enum CostAction: Equatable {
@@ -231,7 +261,6 @@ enum CostAction: Equatable {
     case add
     case saveExpense([String], tradeId: String?)
     case deleteExpense
-    case saveBudget([String])
     case saveFinalPrice(String)
     case later
     /// docs/abschlagszahlungen.md: screen 61's rows, „Endpreis“ and „Abschlag hinzufügen“; screen 62's „Sichern“, „Löschen“.
@@ -240,6 +269,11 @@ enum CostAction: Equatable {
     case addPayment
     case savePayment(PaymentDraft)
     case deletePayment
+    /// docs/finanzierung.md: screen 56's rows and „Geldquelle hinzufügen“; screen 64's „Sichern“, „Löschen“.
+    case funding(String)
+    case addFunding
+    case saveFunding(FundingDraft)
+    case deleteFunding
 }
 
 // MARK: - Kosten (IosKosten.dc.html, screen 53)
@@ -256,8 +290,8 @@ struct CostsScreen: View {
                 VStack(alignment: .leading, spacing: 14) {
                     BackBar(label: CostCopy.back, action: { onAction(.back) })
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(CostCopy.title).interText(32, .bold, tracking: -0.6).accessibilityAddTraits(.isHeader)
-                        Text(projectLabel).interText(13, .semibold).foregroundStyle(Tokens.muted.color)
+                        Text(CostCopy.title).interText(32, .bold, tracking: -0.6).browserLineBox(32).accessibilityAddTraits(.isHeader)
+                        Text(projectLabel).interText(13, .semibold).browserLineBox(13).foregroundStyle(Tokens.muted.color)
                     }
                     budgetCard
                     section(CostCopy.trades) {
@@ -289,21 +323,21 @@ struct CostsScreen: View {
     }
 
     private var budgetCard: some View {
-        let budget = summary.budget.flatMap { $0.totalCents > 0 ? $0 : nil }
+        let funded = !summary.sources.isEmpty
         let parts: [(String, Int64, ColorToken)] = [
             (CostCopy.paid, summary.paidCents, Tokens.accent),
             (CostCopy.open, summary.openCents, Tokens.iFg),
             (CostCopy.cheapest, summary.cheapestCents, Tokens.off),
         ] + (summary.hasSelf ? [(CostCopy.selfOpen, summary.selfOpenCents, Tokens.oFg)] : [])
         // Shares of the budget, or of the forecast while there is none.
-        let whole = Double(max(budget?.totalCents ?? summary.forecastCents, 1))
+        let whole = Double(max(summary.committedCents > 0 ? summary.committedCents : summary.forecastCents, 1))
         let extra = summary.extraCents == 0 ? nil : summary.extraCents
         return VStack(alignment: .leading, spacing: 12) {
             HStack {
-                Text(CostCopy.budget).interText(13, .semibold).foregroundStyle(Tokens.muted.color)
+                Text(CostCopy.funding).interText(13, .semibold).foregroundStyle(Tokens.muted.color)
                 Spacer(minLength: 0)
                 Button { onAction(.budget) } label: {
-                    Text(budget == nil ? CostCopy.enterBudget : CostCopy.edit).interText(15, .semibold)
+                    Text(funded ? CostCopy.edit : CostCopy.enterFunding).interText(15, .semibold)
                         .foregroundStyle(Tokens.accent.color)
                         .frame(minHeight: 44)
                         .contentShape(Rectangle())
@@ -312,14 +346,12 @@ struct CostsScreen: View {
                 .padding(.vertical, -12)
                 .accessibilityIdentifier("costs.budget")
             }
-            if let budget {
+            if funded {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(CostModel.sum(budget.totalCents)).interText(30, .bold, tracking: -0.6)
-                    Text(CostCopy.sources(
-                        own: CostModel.sum(budget.ownCents), loan: CostModel.sum(budget.loanCents),
-                        other: budget.otherCents > 0 ? CostModel.sum(budget.otherCents) : nil))
-                    .interText(13, .regular, lines: .greedy)
-                    .foregroundStyle(Tokens.muted.color)
+                    Text(CostModel.sum(summary.committedCents)).interText(30, .bold, tracking: -0.6)
+                    Text(summary.groups)
+                        .interText(13, .regular, lines: .greedy)
+                        .foregroundStyle(Tokens.muted.color)
                 }
             }
             GeometryReader { proxy in
@@ -354,21 +386,33 @@ struct CostsScreen: View {
                 .overlay(alignment: .top) { Rectangle().fill(Tokens.border.color).frame(height: 1) }
                 .padding(.top, 4)
                 .accessibilityElement(children: .combine)
-                if let buffer = summary.bufferCents, budget != nil {
+                if let buffer = summary.bufferCents {
+                    // docs/finanzierung.md: below 0 the buffer is a „Finanzierungslücke“.
                     HStack(spacing: 8) {
-                        Text(CostCopy.buffer).frame(maxWidth: .infinity, alignment: .leading)
-                        Text(CostModel.sum(buffer))
+                        Text(buffer < 0 ? CostCopy.gap : CostCopy.buffer).frame(maxWidth: .infinity, alignment: .leading)
+                        Text(CostModel.sum(abs(buffer))).accessibilityIdentifier("costs.buffer")
                     }
                     .interText(15, .semibold)
                     .foregroundStyle((buffer < 0 ? Tokens.danger : Tokens.ok.core).color)
                     .frame(minHeight: 26)
                     .accessibilityElement(children: .combine)
                 }
+                if let withPlanned = summary.withPlannedCents {
+                    HStack(spacing: 8) {
+                        Text(CostCopy.withPlanned).interText(15, .regular).frame(maxWidth: .infinity, alignment: .leading)
+                        Text(CostModel.sum(withPlanned)).interText(15, .semibold).accessibilityIdentifier("costs.withPlanned")
+                    }
+                    .foregroundStyle(Tokens.muted.color)
+                    .frame(minHeight: 26)
+                    .accessibilityElement(children: .combine)
+                }
             }
-            if let note = CostCopy.note(missing: summary.missing, extra: extra.map { CostModel.sum(abs($0)) }, more: (extra ?? 0) > 0) {
+            let note = CostCopy.note(missing: summary.missing, extra: extra.map { CostModel.sum(abs($0)) }, more: (extra ?? 0) > 0)
+            let hints = [note].compactMap { $0 } + summary.interestWarnings + (summary.reserveLow ? [CostCopy.reserveHint] : [])
+            ForEach(Array(hints.enumerated()), id: \.offset) { _, hint in
                 HStack(alignment: .top, spacing: 8) {
                     Icon(.info, size: 18, color: Tokens.wFg.core.color).padding(.top, 1)
-                    Text(note).interText(14, .regular, lineHeight: .factor(1.4), lines: .greedy)
+                    Text(hint).interText(14, .regular, lineHeight: .factor(1.4), lines: .greedy)
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 .foregroundStyle(Tokens.wFg.core.color)
@@ -544,53 +588,6 @@ struct ExpenseScreen: View {
             .accessibilityIdentifier("costs.expense.trade")
         } else {
             M10Section(rows: [M10Row(label: CostCopy.trade, sub: CostCopy.tradeSub, value: CostCopy.expenseSampleTrade)])
-        }
-    }
-}
-
-// MARK: - Budget (IosBudget.dc.html, screen 56)
-
-struct BudgetScreen: View {
-    var live: CostsLive?
-    var onAction: (CostAction) -> Void = { _ in }
-
-    @State private var fields: [String]
-
-    init(live: CostsLive?, onAction: @escaping (CostAction) -> Void = { _ in }) {
-        self.live = live
-        self.onAction = onAction
-        _fields = State(initialValue: live?.budget ?? CostCopy.budgetSample)
-    }
-
-    private static let labels = [CostCopy.fieldOwn, CostCopy.fieldLoan, CostCopy.fieldOther]
-
-    var body: some View {
-        let total = fields.reduce(Int64(0)) { sum, text in
-            sum + (text.trimmingCharacters(in: .whitespaces).isEmpty ? 0 : CostModel.parseInput(text) ?? 0)
-        }
-        M10Frame(screen: .budget) {
-            BackBar.modal(
-                cancel: CostCopy.cancel, title: CostCopy.budget, confirm: CostCopy.save, onCancel: { onAction(.back) },
-                onConfirm: live == nil ? nil : { onAction(.saveBudget(fields)) },
-                cancelIdentifier: "m10.cancel", confirmIdentifier: "costs.budget.save")
-            ForEach(0..<3, id: \.self) { index in
-                let prompt = index == 2 ? CostCopy.otherPrompt : nil
-                if live != nil {
-                    M10Field(label: Self.labels[index], value: "", text: $fields[index], identifier: "costs.budget.field.\(index)", prompt: prompt)
-                } else {
-                    M10Field(label: Self.labels[index], value: fields[index].isEmpty ? prompt ?? "" : fields[index], muted: fields[index].isEmpty)
-                }
-            }
-            HStack {
-                Text(CostCopy.total).frame(maxWidth: .infinity, alignment: .leading)
-                Text(CostModel.sum(total)).accessibilityIdentifier("costs.budget.total")
-            }
-            .interText(17, .bold)
-            .padding(.horizontal, 14)
-            .frame(minHeight: 52)
-            .background(Tokens.surface.color, in: RoundedRectangle(cornerRadius: 16))
-            .accessibilityElement(children: .combine)
-            M10Note(text: CostCopy.budgetNote)
         }
     }
 }

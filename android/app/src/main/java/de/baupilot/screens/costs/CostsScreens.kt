@@ -41,6 +41,7 @@ import de.baupilot.data.CostKind
 import de.baupilot.data.CostModel
 import de.baupilot.data.CostSummary
 import de.baupilot.data.ExpenseRecord
+import de.baupilot.data.FundingSummary
 import de.baupilot.data.TradeCost
 import de.baupilot.designsystem.BaupilotIcon
 import de.baupilot.designsystem.BaupilotText
@@ -94,7 +95,10 @@ fun CostsScreen(
     onTrade: ((String) -> Unit)? = null,
     onExpense: ((String) -> Unit)? = null,
     onAdd: (() -> Unit)? = null,
+    /** docs/finanzierung.md: decides the Bereitstellungszinsen warnings (snapshots: [Copy.SAMPLE_TODAY]). */
+    today: java.time.LocalDate = java.time.LocalDate.now(),
 ) {
+    val funding = summary.funding(today).takeIf { summary.sources.isNotEmpty() }
     Box(Modifier.fillMaxSize().background(Tokens.bg.color()).testTag("screen.costs")) {
         Column(Modifier.fillMaxSize()) {
             BaupilotTopAppBar(
@@ -109,10 +113,17 @@ fun CostsScreen(
             ) {
                 // The hint sits 12 under the card (AndKosten:56, margin-top -4 in a 16 gap).
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    BudgetCard(summary, onBudget)
+                    BudgetCard(summary, funding, onBudget)
                     val extra = summary.extraCents.takeIf { it != 0L }
                     Copy.note(summary.missing, extra?.let { CostModel.sum(Math.abs(it)) }, (extra ?: 0) > 0)?.let { note ->
                         InfoCallout(note, Modifier.testTag("costs.note"), BaupilotIcon.Info, Tokens.warnBg, Tokens.warnFg)
+                    }
+                    // docs/finanzierung.md: Bereitstellungszinsen per loan, then the reserve hint.
+                    funding?.warnings?.forEachIndexed { index, w ->
+                        InfoCallout(Copy.interest(CostModel.date(w.freeUntil), w.title, w.started), Modifier.testTag("costs.interest.$index"), BaupilotIcon.Info, Tokens.warnBg, Tokens.warnFg)
+                    }
+                    if (funding?.reserveHint == true) {
+                        InfoCallout(Copy.RESERVE, Modifier.testTag("costs.reserve"), BaupilotIcon.Info, Tokens.warnBg, Tokens.warnFg)
                     }
                 }
                 Column {
@@ -137,8 +148,7 @@ fun CostsScreen(
 }
 
 @Composable
-private fun BudgetCard(summary: CostSummary, onBudget: (() -> Unit)?) {
-    val budget = summary.budget?.takeIf { it.totalCents > 0 }
+private fun BudgetCard(summary: CostSummary, budget: FundingSummary?, onBudget: (() -> Unit)?) {
     BaupilotCard(container = Tokens.surfaceContainer, modifier = Modifier.fillMaxWidth().testTag("costs.budget")) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
@@ -151,14 +161,8 @@ private fun BudgetCard(summary: CostSummary, onBudget: (() -> Unit)?) {
             }
             if (budget != null) {
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    BaupilotText(text = CostModel.sum(budget.totalCents), size = 32.sp, lineHeight = 40.sp, color = Tokens.text)
-                    Text14(
-                        Copy.sources(
-                            CostModel.sum(budget.ownCents), CostModel.sum(budget.loanCents),
-                            budget.otherCents.takeIf { it > 0 }?.let(CostModel::sum),
-                        ),
-                        Tokens.muted,
-                    )
+                    BaupilotText(text = CostModel.sum(budget.committedCents), size = 32.sp, lineHeight = 40.sp, color = Tokens.text, modifier = Modifier.testTag("costs.committed"))
+                    Text14(Copy.groups(budget.ownCents, budget.loanCents, budget.otherCents), Tokens.muted)
                 }
             }
             val parts = listOf(
@@ -167,7 +171,7 @@ private fun BudgetCard(summary: CostSummary, onBudget: (() -> Unit)?) {
                 Triple(Copy.CHEAPEST, summary.cheapestCents, Tokens.outline as ColorToken),
             ) + if (summary.hasSelf) listOf(Triple(Copy.SELF_OPEN, summary.selfOpenCents, Tokens.okFg as ColorToken)) else emptyList()
             // Shares of the budget, or of the forecast while there is none.
-            val whole = (budget?.totalCents ?: summary.forecastCents).coerceAtLeast(1)
+            val whole = (budget?.committedCents?.takeIf { it > 0 } ?: summary.forecastCents).coerceAtLeast(1)
             Row(Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp)).background(Tokens.offTrack.color())) {
                 var used = 0f
                 parts.forEach { (_, cents, color) ->
@@ -191,11 +195,18 @@ private fun BudgetCard(summary: CostSummary, onBudget: (() -> Unit)?) {
                         Text14(CostModel.sum(summary.forecastCents), Tokens.text, Modifier.testTag("costs.forecast"), weight = 700)
                     }
                 }
-                summary.bufferCents?.takeIf { budget != null }?.let { buffer ->
-                    val color = if (buffer < 0) Tokens.error else Tokens.okFg
+                budget?.let { funding ->
+                    // docs/finanzierung.md: a negative buffer is a Finanzierungslücke, shown without its sign.
+                    val color = if (funding.gap) Tokens.error else Tokens.okFg
                     Row(Modifier.fillMaxWidth().heightIn(min = 28.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text14(Copy.BUFFER, color, Modifier.weight(1f), weight = 500)
-                        Text14(CostModel.sum(buffer), color, Modifier.testTag("costs.buffer"), weight = 500)
+                        Text14(if (funding.gap) Copy.GAP else Copy.BUFFER, color, Modifier.weight(1f), weight = 500)
+                        Text14(CostModel.sum(Math.abs(funding.bufferCents)), color, Modifier.testTag("costs.buffer"), weight = 500)
+                    }
+                    funding.withPlannedCents?.let { cents ->
+                        Row(Modifier.fillMaxWidth().heightIn(min = 28.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Text14(Copy.WITH_PLANNED, Tokens.muted, Modifier.weight(1f))
+                            Text14(CostModel.sum(cents), Tokens.muted, Modifier.testTag("costs.withPlanned"))
+                        }
                     }
                 }
             }
@@ -333,45 +344,6 @@ fun ExpenseScreen(
                     color = Tokens.error, onClick = onDelete,
                 )
             }
-        }
-    }
-}
-
-/** „Budget“ (AndBudget.dc.html, screen 56): three amounts and their sum. */
-@Composable
-fun BudgetScreen(
-    initial: List<String>,
-    onClose: () -> Unit = {},
-    onSave: ((own: String, loan: String, other: String) -> Unit)? = null,
-) {
-    val values = remember(initial) { androidx.compose.runtime.mutableStateListOf(*initial.toTypedArray()) }
-    val total = values.sumOf { text -> if (text.isBlank()) 0L else CostModel.parseInput(text) ?: 0L }
-    Frame("screen.costs.budget") {
-        BaupilotTopAppBar(
-            title = Copy.BUDGET_TITLE, padding = BarPadding.Modal, navigation = Nav.Close(onClick = onClose),
-            actions = listOf(
-                Action.Text(Copy.SAVE, testTag = "costs.budget.save", onClick = onSave?.let { save -> { save(values[0], values[1], values[2]) } }),
-            ),
-        )
-        Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())) {
-            Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                listOf(Copy.FIELD_OWN, Copy.FIELD_LOAN, Copy.FIELD_OTHER).forEachIndexed { index, label ->
-                    BaupilotOutlinedTextField(
-                        label = label, value = values[index], onValueChange = { values[index] = it },
-                        placeholder = if (index == 2) Copy.OTHER_PLACEHOLDER else "", placeholderColor = Tokens.muted,
-                        modifier = Modifier.fillMaxWidth().padding(top = 8.dp), fieldModifier = Modifier.testTag("costs.budget.$index"),
-                    )
-                }
-                Row(
-                    Modifier.fillMaxWidth().heightIn(min = 56.dp).background(Tokens.surfaceContainer.color(), RoundedCornerShape(12.dp))
-                        .padding(horizontal = 16.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    BaupilotText(text = Copy.TOTAL, size = 16.sp, weight = 500, color = Tokens.text, modifier = Modifier.weight(1f))
-                    BaupilotText(text = CostModel.sum(total), size = 16.sp, weight = 500, color = Tokens.text, modifier = Modifier.testTag("costs.budget.total"))
-                }
-            }
-            Note(Copy.BUDGET_NOTE, BaupilotIcon.Info, modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp))
         }
     }
 }

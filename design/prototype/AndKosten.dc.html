@@ -25,7 +25,7 @@ a{color:#9C4300}a:hover{color:#753400}
   <div style="padding: 8px 16px 0; display: flex; flex-direction: column; gap: 16px">
     <div style="background: {{t.surfaceContainer}}; border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 12px">
       <div style="display: flex; justify-content: space-between; align-items: center">
-        <span style="font-size: 14px; font-weight: 500; color: {{t.muted}}">Budget</span>
+        <span style="font-size: 14px; font-weight: 500; color: {{t.muted}}">Finanzierung</span>
         <a href="AndBudget.dc.html" style="font-size: 14px; font-weight: 500; color: {{t.primary}}; text-decoration: none; padding: 10px 12px; margin: -10px -12px">Bearbeiten</a>
       </div>
       <div style="display: flex; flex-direction: column; gap: 2px">
@@ -53,11 +53,19 @@ a{color:#9C4300}a:hover{color:#753400}
           <span style="flex: 1">Puffer</span>
           <span>{{buffer}}</span>
         </div>
+        <div style="display: flex; align-items: center; gap: 12px; min-height: 28px; font-size: 14px; color: {{t.muted}}">
+          <span style="flex: 1">Mit geplanten Mitteln</span>
+          <span>{{withPlanned}}</span>
+        </div>
       </div>
     </div>
     <div style="display: flex; align-items: flex-start; gap: 12px; padding: 12px 16px; border-radius: 12px; background: {{t.warnBg}}; color: {{t.warnFg}}; font-size: 14px; line-height: 20px; margin-top: -4px">
       <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M12 16v-4M12 8h0.01M12 22a10 10 0 1 0 0-20a10 10 0 0 0 0 20z"></path></svg>
       <span>{{note}}</span>
+    </div>
+    <div style="display: flex; align-items: flex-start; gap: 12px; padding: 12px 16px; border-radius: 12px; background: {{t.warnBg}}; color: {{t.warnFg}}; font-size: 14px; line-height: 20px; margin-top: -4px">
+      <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M12 16v-4M12 8h0.01M12 22a10 10 0 1 0 0-20a10 10 0 0 0 0 20z"></path></svg>
+      <span>{{interest}}</span>
     </div>
     <div style="display: flex; flex-direction: column">
       <h2 style="margin: 0; font-size: 16px; font-weight: 500; color: {{t.primary}}; height: 40px; display: flex; align-items: center">Gewerke</h2>
@@ -122,14 +130,15 @@ class Component extends DCLogic {
     const badge = (g) => g.self ? [t.infoBg, t.infoFg, 'Eigenleistung'] : g.open ? [t.infoBg, t.infoFg, g.rates || 'Offen'] : g.cheapest ? [t.surfaceContainerHigh, t.muted, 'Prognose'] : g.none ? [t.warnBg, t.warnFg, 'Fehlt'] : g.up ? [t.warnBg, t.warnFg, g.delta] : g.down ? [t.okBg, t.okFg, g.delta] : [t.surfaceContainerHigh, t.muted, g.delta];
     return {
       t,
-      budget: '692.000 €', sources: 'Eigenkapital 250.000 € · Finanzierung 442.000 €',
+      budget: '692.000 €', sources: 'Eigenkapital 250.000 € · Darlehen 442.000 €',
       parts: [
         { label: 'Bezahlt', value: '202.520 €', width: '29.3%', color: t.primary },
         { label: 'Beauftragt, noch offen', value: '32.640 €', width: '4.7%', color: t.track },
         { label: 'Günstigste Angebote', value: '48.700 €', width: '7%', color: t.outline },
         { label: 'Eigenleistung, Material offen', value: '3.087 €', width: '0.5%', color: t.okFg }
       ],
-      forecast: '286.948 €', buffer: '405.052 €',
+      forecast: '286.948 €', buffer: '405.052 €', withPlanned: '425.052 €',
+      interest: 'Ab 15.02.2027 Bereitstellungszinsen für Sparkasse Baudarlehen',
       note: 'Noch ohne Angebot: Fliesen, Außenanlagen. Bisher 3.230 € mehr als in den Angeboten.',
       trades: trades.map((g) => { const [badgeBg, badgeFg, b] = badge(g); return { ...g, href: g.cheapest || g.none ? 'AndEndpreis.dc.html' : g.self ? 'AndGewerkEigen.dc.html' : 'AndAbschlaege.dc.html', badge: b, badgeBg, badgeFg, valueColor: g.open || g.cheapest || g.none || g.self ? t.muted : t.text }; }),
       expenses

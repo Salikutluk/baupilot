@@ -849,10 +849,10 @@ object ScreenCopy {
 
         // AndKosten.dc.html
         const val TITLE = "Kosten"
-        const val BUDGET = "Budget"
+        const val BUDGET = "Finanzierung"
         const val EDIT = "Bearbeiten"
-        /** KO (spec): without a budget the card asks for one instead of the sum and the buffer. */
-        const val ENTER_BUDGET = "Budget eintragen"
+        /** FI (spec): without any Geldquelle the card asks for one instead of the sum and the buffer. */
+        const val ENTER_BUDGET = "Finanzierung eintragen"
         const val PAID = "Bezahlt"
         const val OPEN = "Beauftragt, noch offen"
         const val CHEAPEST = "Günstigste Angebote"
@@ -869,8 +869,6 @@ object ScreenCopy {
         const val NO_VALUE = "–"
         fun subPaid(offer: String?) = if (offer == null) "abgenommen" else "Angebot $offer · abgenommen"
         fun subForecast(count: Int) = if (count == 1) "Einziges Angebot" else "Günstigstes von $count Angeboten"
-        fun sources(own: String, loan: String, other: String?) =
-            listOfNotNull("Eigenkapital $own", "Finanzierung $loan", other?.let { "Weitere Mittel $it" }).joinToString(" · ")
 
         /** The hint under the card; `null` when there is nothing to say. */
         fun note(missing: List<String>, extra: String?, more: Boolean): String? {
@@ -899,15 +897,59 @@ object ScreenCopy {
         val EXPENSE_SAMPLE = listOf("Fliesenkleber und Silikon", "Bauhaus", "86,40 €", "12.12.2026")
         const val EXPENSE_SAMPLE_TRADE = "tiles"
 
-        // AndBudget.dc.html
-        const val BUDGET_TITLE = "Budget"
-        const val FIELD_OWN = "Eigenkapital"
-        const val FIELD_LOAN = "Finanzierung (Bank)"
-        const val FIELD_OTHER = "Weitere Mittel (optional)"
-        const val OTHER_PLACEHOLDER = "z. B. KfW, Förderung"
-        const val TOTAL = "Gesamt verfügbar"
+        // AndBudget.dc.html (docs/finanzierung.md, screen 56 „Finanzierung“)
+        const val FUNDING_TITLE = "Finanzierung"
+        const val COMMITTED = "Zugesagt"
+        const val PLANNED = "Geplant"
+        const val NOT_DRAWN = "Noch nicht abgerufen"
+        const val OWN_LEFT = "Eigenkapital übrig (geschätzt)"
+        const val SOURCES = "Geldquellen"
+        const val FUNDING_HINT = "Zweites Darlehen oder Geld von der Familie? Einfach als weitere Geldquelle eintragen."
         const val BUDGET_NOTE = "Budget und Kosten sehen nur Bauherr und Bauleitung."
-        val BUDGET_SAMPLE = listOf("250.000 €", "442.000 €", "")
+        const val SOURCE_ADD = "Geldquelle"
+        /** FI (spec): own money used up while a loan is not drawn yet. */
+        const val LOAN_NEXT = "Nächste Zahlungen kommen aus dem Darlehen. Auszahlung rechtzeitig bei der Bank anfordern."
+        /** Committed groups: „Eigenkapital 250.000 € · Darlehen 442.000 €“ (zero groups left out). */
+        fun groups(own: Long, loan: Long, other: Long) = listOf("Eigenkapital" to own, "Darlehen" to loan, "Weitere" to other)
+            .filter { it.second > 0 }.joinToString(" · ") { (label, cents) -> "$label ${de.baupilot.data.CostModel.sum(cents)}" }
+        /** „Zugesagt · 3,45 % · 120.000 € ausgezahlt“. */
+        fun sourceSub(source: de.baupilot.data.FundingRecord) = listOfNotNull(
+            if (source.committed) COMMITTED else PLANNED,
+            source.interestBp?.takeIf { source.isLoan }?.let(de.baupilot.data.CostModel::percent),
+            source.drawnCents?.takeIf { source.isLoan && it > 0 }?.let { "${de.baupilot.data.CostModel.sum(it)} ausgezahlt" },
+        ).joinToString(" · ")
+
+        // AndKosten.dc.html (docs/finanzierung.md)
+        const val WITH_PLANNED = "Mit geplanten Mitteln"
+        /** FI (spec): a negative buffer. */
+        const val GAP = "Finanzierungslücke"
+        const val RESERVE = "Puffer unter 10 % der Prognose. Banken empfehlen 10–15 % Reserve."
+        fun interest(date: String, title: String, started: Boolean) = "${if (started) "Seit" else "Ab"} $date Bereitstellungszinsen für $title"
+
+        // AndGeldquelle.dc.html (screen 64)
+        const val SOURCE_TITLE = "Geldquelle"
+        val KIND_LABELS = linkedMapOf(
+            "own" to "Eigenkapital", "loan" to "Bankdarlehen", "kfw" to "Förderkredit (KfW)",
+            "grant" to "Zuschuss / Förderung", "private" to "Familie / Privat", "other" to "Sonstiges",
+        )
+        val SUGGESTIONS = mapOf(
+            "own" to listOf("Ersparnisse", "Bausparguthaben", "Tagesgeld"),
+            "loan" to listOf("Sparkasse Baudarlehen", "Nachfinanzierung", "Bauspardarlehen"),
+            "kfw" to listOf("KfW 297", "KfW 300", "KfW 124"),
+            "grant" to listOf("BAFA-Zuschuss", "Landesförderung"),
+            "private" to listOf("Eltern", "Familiendarlehen"),
+            "other" to listOf("Arbeitgeberdarlehen", "Grundstücksverkauf"),
+        )
+        const val FIELD_SOURCE = "Bezeichnung"
+        const val COMMITMENT = "Zusage"
+        const val FIELD_DRAWN = "Bereits ausgezahlt"
+        const val FIELD_INTEREST = "Zinssatz"
+        const val FIELD_FREE_UNTIL = "Bereitstellungszinsfrei bis"
+        const val SOURCE_NOTE = "Geplantes Geld zählt nicht zum Puffer. Banken zahlen Darlehen meist erst aus, wenn das Eigenkapital verbaut ist."
+        /** The 64 snapshot: the prototype's sample (Bankdarlehen, Sparkasse). */
+        val SOURCE_SAMPLE = listOf("Sparkasse Baudarlehen", "380.000 €", "0 €", "3,45 %", "15.02.2027")
+        /** What the snapshots count as today (FI-D5). */
+        val SAMPLE_TODAY: java.time.LocalDate = java.time.LocalDate.of(2026, 12, 23)
 
         // AndEndpreis.dc.html
         const val FINAL_TITLE = "Endpreis eintragen"

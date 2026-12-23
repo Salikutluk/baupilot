@@ -171,8 +171,11 @@ interface AppActions {
     /** „Löschen“ on an expense. */
     fun deleteExpense(id: String, onDone: () -> Unit) = Unit
 
-    /** „Budget → Sichern“: three German amounts, the third may be empty. */
-    fun saveBudget(own: String, loan: String, other: String, onDone: () -> Unit) = Unit
+    /** docs/finanzierung.md „Geldquelle → Sichern“ ([id] `null`: new) with the form's values. */
+    fun saveFunding(id: String?, draft: de.baupilot.screens.costs.FundingDraft, onDone: () -> Unit) = Unit
+
+    /** „Löschen“ on a Geldquelle. */
+    fun deleteFunding(id: String, onDone: () -> Unit) = Unit
 
     /** docs/abschlagszahlungen.md „Abschlag → Sichern“ ([id] `null`: new) with the form's values. */
     fun savePayment(tradeId: String, id: String?, draft: de.baupilot.screens.costs.PaymentDraft, onDone: () -> Unit) = Unit

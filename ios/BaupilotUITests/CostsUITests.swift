@@ -63,15 +63,58 @@ final class CostsUITests: XCTestCase {
         app.buttons["OK"].firstMatch.tap()
         XCTAssertTrue(label("15.422 €").waitForExistence(timeout: 10))
 
-        // Budget: 250.000 + 442.000 = 692.000 €.
+        // docs/finanzierung.md: „Finanzierung eintragen“, two Geldquellen: 250.000 + 442.000 = 692.000 €.
         tap("costs.budget")
-        type("costs.budget.field.0", "250.000")
-        type("costs.budget.field.1", "442.000")
-        XCTAssertTrue(element("costs.budget.total").label.contains("692.000 €"))
-        tap("costs.budget.save")
-        XCTAssertTrue(app.staticTexts["Budget gesichert."].waitForExistence(timeout: 10))
-        app.buttons["OK"].firstMatch.tap()
+        addFunding(kind: 0, amount: "250.000")
+        addFunding(kind: nil, amount: "442.000")
+        XCTAssertTrue(element("funding.committed").label.contains("692.000 €"))
+        XCTAssertTrue(label("Eigenkapital 250.000 € · Darlehen 442.000 €").exists)
+        app.buttons["Kosten"].firstMatch.tap()
         XCTAssertTrue(label("676.578 €").waitForExistence(timeout: 10))
+    }
+
+    /// Screen 64: `kind` the index of an „Art“ chip (`nil`: the default Bankdarlehen), the first suggestion as title.
+    private func addFunding(kind: Int?, amount: String, line: UInt = #line) {
+        tap("funding.add", line: line)
+        if let kind { tap("funding.kind.\(kind)", line: line) }
+        tap("funding.chip.0", line: line)
+        type("funding.amount", amount, line: line)
+        tap("funding.save", line: line)
+        XCTAssertTrue(app.staticTexts["Geldquelle gesichert."].waitForExistence(timeout: 10), line: line)
+        app.buttons["OK"].firstMatch.tap()
+    }
+
+    /// docs/finanzierung.md: in the demo a second loan raises „Zugesagt“ and „Noch nicht abgerufen“; deleting it
+    /// restores both.
+    func testFundingSourceIsAddedAndDeleted() {
+        app.launchArguments = ["-BaupilotProbe", "-BaupilotScreen", "Home"]
+        app.launch()
+
+        tap("home.costs")
+        XCTAssertTrue(element("costs.buffer").waitForExistence(timeout: 10))
+        XCTAssertTrue(element("costs.buffer").label.contains("405.052 €"))
+        XCTAssertTrue(element("costs.withPlanned").label.contains("425.052 €"))
+        tap("costs.budget")
+        XCTAssertTrue(element("funding.notDrawn").label.contains("442.000 €"))
+        tap("funding.add")
+        tap("funding.chip.1")
+        type("funding.amount", "50.000")
+        tap("funding.save")
+        XCTAssertTrue(app.staticTexts["Geldquelle gesichert."].waitForExistence(timeout: 10))
+        app.buttons["OK"].firstMatch.tap()
+        XCTAssertTrue(element("funding.committed").waitForExistence(timeout: 10))
+        XCTAssertTrue(element("funding.committed").label.contains("742.000 €"))
+        XCTAssertTrue(element("funding.notDrawn").label.contains("492.000 €"))
+
+        let row = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "identifier BEGINSWITH %@", "funding.row.funding_")).firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 10))
+        row.tap()
+        tap("funding.delete")
+        XCTAssertTrue(app.staticTexts["Geldquelle gelöscht."].waitForExistence(timeout: 10))
+        app.buttons["OK"].firstMatch.tap()
+        XCTAssertTrue(element("funding.committed").waitForExistence(timeout: 10))
+        XCTAssertTrue(element("funding.committed").label.contains("692.000 €"))
     }
 
     /// docs/eigenleistung.md: the menu marks the trade as Eigenleistung; its material counts in Kosten.

@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Baupilot Android – Geldquelle</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#9C4300}a:hover{color:#753400}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; position: relative; box-sizing: border-box; background: {{t.bg}}; color: {{t.text}}; font-family: Roboto, system-ui, sans-serif; overflow: hidden">
+  <header style="height: 64px; margin-top: 32px; padding: 0 4px; display: flex; align-items: center; gap: 4px">
+    <a href="AndBudget.dc.html" aria-label="Schließen" style="width: 48px; height: 48px; display: flex; align-items: center; justify-content: center; color: {{t.text}}"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"></path></svg></a>
+    <span style="flex: 1; font-size: 22px">Geldquelle</span>
+    <a href="AndBudget.dc.html" style="height: 40px; box-sizing: border-box; padding: 0 16px; border-radius: 20px; color: {{t.primary}}; display: flex; align-items: center; font-size: 14px; font-weight: 500; text-decoration: none">Sichern</a>
+  </header>
+  <div style="padding: 8px 16px 0; display: flex; flex-direction: column; gap: 16px">
+    <div role="radiogroup" aria-label="Art" style="display: flex; gap: 8px; flex-wrap: wrap">
+      <sc-for list="{{kinds}}" as="c" hint-placeholder-count="6">
+        <span style="height: 32px; box-sizing: border-box; padding: 0 12px; border-radius: 8px; border: {{c.border}}; background: {{c.bg}}; color: {{c.fg}}; font-size: 14px; font-weight: 500; display: flex; align-items: center">{{c.label}}</span>
+      </sc-for>
+    </div>
+    <div style="position: relative; margin-top: 8px">
+      <span style="position: absolute; left: 12px; top: -8px; padding: 0 4px; background: {{t.bg}}; font-size: 12px; color: {{t.muted}}">Bezeichnung</span>
+      <div style="height: 56px; padding: 0 16px; display: flex; align-items: center; box-sizing: border-box; border-radius: 4px; border: 1px solid {{t.outline}}; color: {{t.text}}; font-size: 16px">Sparkasse Baudarlehen</div>
+    </div>
+    <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-top: -4px">
+      <sc-for list="{{chips}}" as="c" hint-placeholder-count="3">
+        <span style="height: 32px; box-sizing: border-box; padding: 0 12px; border-radius: 8px; border: {{c.border}}; background: {{c.bg}}; color: {{c.fg}}; font-size: 14px; font-weight: 500; display: flex; align-items: center">{{c.label}}</span>
+      </sc-for>
+    </div>
+    <div style="position: relative; margin-top: 8px">
+      <span style="position: absolute; left: 12px; top: -8px; padding: 0 4px; background: {{t.bg}}; font-size: 12px; color: {{t.muted}}">Betrag</span>
+      <div style="height: 56px; padding: 0 16px; display: flex; align-items: center; box-sizing: border-box; border-radius: 4px; border: 1px solid {{t.outline}}; color: {{t.text}}; font-size: 16px">380.000 €</div>
+    </div>
+    <div role="radiogroup" aria-label="Zusage" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); height: 40px; border-radius: 20px; border: 1px solid {{t.outline}}; overflow: hidden">
+      <button type="button" role="radio" aria-checked="true" style="border: 0; background: {{t.secondaryContainer}}; color: {{t.onSecondaryContainer}}; font: inherit; font-size: 14px; font-weight: 500; display: flex; align-items: center; justify-content: center; gap: 8px">
+        <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"></path></svg>
+        Zugesagt
+      </button>
+      <button type="button" role="radio" aria-checked="false" style="border: 0; border-left: 1px solid {{t.outline}}; background: transparent; color: {{t.text}}; font: inherit; font-size: 14px; font-weight: 500">Geplant</button>
+    </div>
+    <div style="display: flex; gap: 16px">
+      <div style="position: relative; margin-top: 8px; flex: 1; min-width: 0">
+        <span style="position: absolute; left: 12px; top: -8px; padding: 0 4px; background: {{t.bg}}; font-size: 12px; color: {{t.muted}}">Bereits ausgezahlt</span>
+        <div style="height: 56px; padding: 0 16px; display: flex; align-items: center; box-sizing: border-box; border-radius: 4px; border: 1px solid {{t.outline}}; color: {{t.text}}; font-size: 16px">0 €</div>
+      </div>
+      <div style="position: relative; margin-top: 8px; flex: 1; min-width: 0">
+        <span style="position: absolute; left: 12px; top: -8px; padding: 0 4px; background: {{t.bg}}; font-size: 12px; color: {{t.muted}}">Zinssatz</span>
+        <div style="height: 56px; padding: 0 16px; display: flex; align-items: center; box-sizing: border-box; border-radius: 4px; border: 1px solid {{t.outline}}; color: {{t.text}}; font-size: 16px">3,45 %</div>
+      </div>
+    </div>
+    <div style="position: relative; margin-top: 8px">
+      <span style="position: absolute; left: 12px; top: -8px; padding: 0 4px; background: {{t.bg}}; font-size: 12px; color: {{t.muted}}">Bereitstellungszinsfrei bis</span>
+      <div style="height: 56px; padding: 0 16px; display: flex; align-items: center; box-sizing: border-box; border-radius: 4px; border: 1px solid {{t.outline}}; color: {{t.text}}; font-size: 16px">15.02.2027</div>
+    </div>
+  </div>
+  <div style="padding: 24px 16px 0">
+    <div style="display: flex; align-items: flex-start; gap: 12px; padding: 16px; border-radius: 12px; background: {{t.infoBg}}; color: {{t.infoFg}}">
+      <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M12 16v-4M12 8h0.01M12 22a10 10 0 1 0 0-20a10 10 0 0 0 0 20z"></path></svg>
+      <span style="font-size: 14px; line-height: 1.43">Geplantes Geld zählt nicht zum Puffer. Banken zahlen Darlehen meist erst aus, wenn das Eigenkapital verbaut ist.</span>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":false},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const d = this.props.dark ?? false;
+    const t = d
+      ? { bg: '#16130F', text: '#ECE0D8', muted: '#D7C3B8', outline: '#A08D83', outlineVariant: '#52443C', divider: '#3A332E', primary: '#FFB68E', onPrimary: '#532200', primaryContainer: '#753400', onPrimaryContainer: '#FFDBCA', secondaryContainer: '#5C4032', onSecondaryContainer: '#FFDBCA', surfaceContainer: '#231F1B', surfaceContainerHigh: '#2E2925', surfaceContainerLow: '#1E1A17', offTrack: '#38302B', track: '#3D1A00', error: '#FFB4AB', okBg: '#1F3A22', okFg: '#A6F0A6', infoBg: '#1E3150', infoFg: '#C7DBFF', warnBg: '#3D3110', warnFg: '#F5D27A' }
+      : { bg: '#FFF8F5', text: '#221A15', muted: '#52443C', outline: '#85736A', outlineVariant: '#D7C3B8', divider: '#E4D7CF', primary: '#9C4300', onPrimary: '#FFFFFF', primaryContainer: '#FFDBCA', onPrimaryContainer: '#331200', secondaryContainer: '#FFDBCA', onSecondaryContainer: '#2B160B', surfaceContainer: '#F7ECE6', surfaceContainerHigh: '#F1E6DF', surfaceContainerLow: '#FCF1EC', offTrack: '#F2E3DA', track: '#F5B892', error: '#BA1A1A', okBg: '#D7F5D3', okFg: '#14501C', infoBg: '#DCE6FF', infoFg: '#163C7A', warnBg: '#FCEBC0', warnFg: '#5C3F00' };
+    const kinds = ['Eigenkapital', 'Bankdarlehen', 'Förderkredit (KfW)', 'Zuschuss / Förderung', 'Familie / Privat', 'Sonstiges'];
+    const suggestions = {
+      own: ['Ersparnisse', 'Bausparguthaben', 'Tagesgeld'],
+      loan: ['Sparkasse Baudarlehen', 'Nachfinanzierung', 'Bauspardarlehen'],
+      kfw: ['KfW 297', 'KfW 300', 'KfW 124'],
+      grant: ['BAFA-Zuschuss', 'Landesförderung'],
+      private: ['Eltern', 'Familiendarlehen'],
+      other: ['Arbeitgeberdarlehen', 'Grundstücksverkauf']
+    };
+    const chip = (label, on) => on
+      ? { label, bg: t.secondaryContainer, fg: t.onSecondaryContainer, border: '0' }
+      : { label, bg: 'transparent', fg: t.muted, border: '1px solid ' + t.outline };
+    return {
+      t,
+      kinds: kinds.map((label, i) => chip(label, i === 1)),
+      chips: suggestions.loan.map((label, i) => chip(label, i === 0))
+    };
+  }
+}
+</script>
+</body>
+</html>

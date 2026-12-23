@@ -73,7 +73,6 @@ enum AppAlert: String, CaseIterable, Sendable {
     case finalPriceSaved = "Endpreis gesichert."
     case expenseSaved = "Ausgabe gesichert."
     case expenseDeleted = "Ausgabe gelöscht."
-    case budgetSaved = "Budget gesichert."
     /// docs/eigenleistung.md (EL-A3).
     case selfSaved = "Eigenleistung gesichert."
     case selfRemoved = "Eigenleistung aufgehoben."
@@ -84,6 +83,11 @@ enum AppAlert: String, CaseIterable, Sendable {
     case percentInvalid = "Bitte einen Anteil eingeben, z. B. 30 %."
     case paymentSaved = "Abschlag gesichert."
     case paymentDeleted = "Abschlag gelöscht."
+    /// docs/finanzierung.md.
+    case fundingTitleMissing = "Bitte eine Bezeichnung eingeben, z. B. Sparkasse Baudarlehen."
+    case interestInvalid = "Bitte einen Zinssatz eingeben, z. B. 3,45 %."
+    case fundingSaved = "Geldquelle gesichert."
+    case fundingDeleted = "Geldquelle gelöscht."
 
     var text: String { rawValue }
 

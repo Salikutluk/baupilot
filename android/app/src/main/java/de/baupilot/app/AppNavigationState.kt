@@ -64,6 +64,9 @@ sealed interface AppRoute {
     data object Costs : AppRoute
     data object CostBudget : AppRoute
 
+    /** docs/finanzierung.md „Geldquelle“ (`costs/budget/new`, [id] `null`) or the edit of the source [id] (screen 64). */
+    data class FundingSource(val id: String? = null) : AppRoute
+
     /**
      * „Ausgabe hinzufügen“ (`costs/expense/new`, [id] `null`) or the edit of the expense [id]. [tradeId]: a new one with
      * the trade chosen („Material hinzufügen“ of an Eigenleistung, docs/eigenleistung.md).
@@ -251,6 +254,10 @@ data class AppNavigationState(
         private const val REPLAN_PREFIX = "replan:"
         private const val COSTS = "costs"
         private const val COST_BUDGET = "costs/budget"
+        private const val FUNDING_NEW = "costs/budget/new"
+        private const val FUNDING_PREFIX = "funding:"
+        /** Funding ids may carry the project id with dots (legacy sources, `<projectId>.funding-own`). */
+        private val FUNDING_ID = Regex("^[A-Za-z0-9][A-Za-z0-9._-]*$")
         private const val EXPENSE_NEW = "costs/expense/new"
         private const val EXPENSE_PREFIX = "expense:"
         private const val FINAL_PRICE_PREFIX = "final-price:"
@@ -303,6 +310,7 @@ data class AppNavigationState(
             is AppRoute.TradeReplan -> "$REPLAN_PREFIX${route.tradeId}/${route.days}/${route.end}"
             AppRoute.Costs -> COSTS
             AppRoute.CostBudget -> COST_BUDGET
+            is AppRoute.FundingSource -> route.id?.let { FUNDING_PREFIX + it } ?: FUNDING_NEW
             is AppRoute.Expense -> route.id?.let { EXPENSE_PREFIX + it } ?: route.tradeId?.let { EXPENSE_FOR_PREFIX + it } ?: EXPENSE_NEW
             is AppRoute.TradeSelf -> SELF_PREFIX + route.tradeId
             is AppRoute.TradePayments -> PAYMENTS_PREFIX + route.tradeId
@@ -326,6 +334,9 @@ data class AppNavigationState(
             text == BY_TRADE -> AppRoute.DocumentsByTrade
             text == COSTS -> AppRoute.Costs
             text == COST_BUDGET -> AppRoute.CostBudget
+            text == FUNDING_NEW -> AppRoute.FundingSource()
+            text.startsWith(FUNDING_PREFIX) ->
+                AppRoute.FundingSource(text.removePrefix(FUNDING_PREFIX).also { require(FUNDING_ID.matches(it)) { "Unknown route: $text" } })
             text == EXPENSE_NEW -> AppRoute.Expense()
             text == PHOTO_SOURCE -> AppRoute.PhotoSource
             text.startsWith(OWN_PREFIX) -> decodePair(text, OWN_PREFIX, AppRoute::OwnPoint)

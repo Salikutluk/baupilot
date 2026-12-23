@@ -959,19 +959,53 @@ final class RootActions: AppActions {
         }
     }
 
-    func saveBudget(own: String, loan: String, other: String) async -> Bool {
+    func saveFunding(id: String?, draft: FundingDraft) async -> Bool {
         guard await mayEditCosts() else { return false }
-        // An empty field is 0 €; anything else must be an amount.
-        let values = [own, loan, other].map { text -> Int64? in
-            text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? 0 : CostModel.parseInput(text)
+        let title = draft.title.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !title.isEmpty else {
+            alert = .fundingTitleMissing
+            return false
         }
-        guard let own = values[0], let loan = values[1], let other = values[2] else {
+        guard let cents = CostModel.parseInput(draft.amount) else {
             alert = .amountInvalid
             return false
         }
-        return await writeCosts(.budgetSaved) { store, projectId in
-            try await store.saveBudget(projectId: projectId, budget: BudgetRecord(ownCents: own, loanCents: loan, otherCents: other))
-            return true
+        var funding = FundingRecord(id: id ?? "", kind: draft.kind.rawValue, title: title, amountCents: cents, committed: draft.committed)
+        // The loan fields are optional; entered ones must be readable. Other kinds drop them.
+        if draft.kind.isLoan {
+            guard let drawn = CostModel.optionalAmount(draft.drawn) else {
+                alert = .amountInvalid
+                return false
+            }
+            funding.drawnCents = drawn
+            let interest = draft.interest.trimmingCharacters(in: .whitespacesAndNewlines)
+            if !interest.isEmpty {
+                guard let bp = CostModel.parsePercent(interest) else {
+                    alert = .interestInvalid
+                    return false
+                }
+                funding.interestBp = bp
+            }
+            let free = draft.freeUntil.trimmingCharacters(in: .whitespacesAndNewlines)
+            if !free.isEmpty {
+                guard let iso = CostModel.isoDate(free) else {
+                    alert = .expenseDateInvalid
+                    return false
+                }
+                funding.freeUntil = iso
+            }
+        }
+        let userId = await auth.cachedUser()?.id
+        return await writeCosts(.fundingSaved) { store, projectId in
+            try await store.saveFunding(projectId: projectId, funding: funding, userId: userId) != nil
+        }
+    }
+
+    func deleteFunding(_ id: String) async -> Bool {
+        guard await mayEditCosts() else { return false }
+        let userId = await auth.cachedUser()?.id
+        return await writeCosts(.fundingDeleted) { store, projectId in
+            try await store.deleteFunding(projectId: projectId, fundingId: id, userId: userId)
         }
     }
 
