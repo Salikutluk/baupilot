@@ -96,8 +96,11 @@ struct RootView: View {
         .onOpenURL { url in if let invitation = Invitation.parse(url) { pendingInvitation = invitation } }
         .task(id: "\(pendingInvitation?.membershipId ?? "")|\(services != nil)") {
             guard let invitation = pendingInvitation, let actions = services?.actions else { return }
+            // Cleared only after the call: clearing first changes this task's id, SwiftUI cancels it mid-request and
+            // accepting fails with CancellationError.
+            let accepted = await actions.acceptInvitation(invitation)
             pendingInvitation = nil
-            if await actions.acceptInvitation(invitation) { navigation.logIn() }
+            if accepted { navigation.logIn() }
         }
     }
 
