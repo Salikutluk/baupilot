@@ -26,7 +26,7 @@ class CostModelTest {
         assertEquals("48.700 €", CostModel.sum(summary.cheapestCents))
         assertEquals("3.087 €", CostModel.sum(summary.selfOpenCents))
         assertEquals("286.948 €", CostModel.sum(summary.forecastCents))
-        assertEquals("692.000 €", CostModel.sum(summary.budget!!.totalCents))
+        assertEquals("692.000 €", CostModel.sum(summary.funding().committedCents))
         assertEquals("405.052 €", CostModel.sum(summary.bufferCents!!))
         assertEquals("3.230 €", CostModel.sum(summary.extraCents))
         assertEquals(listOf("Fliesen", "Außenanlagen"), summary.missing)
@@ -45,12 +45,12 @@ class CostModelTest {
 
     @Test
     fun negativeBufferAndExpensesCountAsPaid() {
-        val tight = CostModel.summary(inputs.copy(budget = BudgetRecord(ownCents = 20000000)))
+        val tight = CostModel.summary(inputs.copy(funding = emptyList(), budget = BudgetRecord(ownCents = 20000000)))
         assertEquals("−86.948 €", CostModel.sum(tight.bufferCents!!))
         val more = CostModel.summary(inputs.copy(expenses = inputs.expenses + ExpenseRecord("x", "Schrauben", null, 1000, "2026-12-16", null)))
         assertEquals(summary.paidCents + 1000, more.paidCents)
         assertEquals("x", more.expenses.first().id)
-        assertNull(CostModel.summary(inputs.copy(budget = null)).bufferCents)
+        assertNull(CostModel.summary(inputs.copy(funding = emptyList(), budget = null)).bufferCents)
     }
 
     /** docs/abschlagszahlungen.md: shares of the award, fixed amounts, and a final price that ends the plan. */
@@ -135,5 +135,102 @@ class CostModelTest {
         assertEquals("12.12.2026", CostModel.date("2026-12-12"))
         assertEquals("2026-02-01", CostModel.isoDate("1.2.2026"))
         assertNull(CostModel.isoDate("31.02.2026"))
+    }
+
+    // ---- docs/finanzierung.md ----
+
+    private val today = java.time.LocalDate.of(2026, 12, 23)
+    private fun source(kind: String, cents: Long, committed: Boolean = true, drawn: Long? = null, freeUntil: String? = null, title: String = kind) =
+        FundingRecord(title, kind, title, cents, committed, drawnCents = drawn, freeUntil = freeUntil)
+
+    @Test
+    fun demoFundingMatchesThePrototype() {
+        val f = summary.funding(today)
+        assertEquals(listOf("Eigenkapital", "Sparkasse Baudarlehen", "KfW 297", "Eltern"), summary.sources.map { it.title })
+        assertEquals("692.000 €", CostModel.sum(f.committedCents))
+        assertEquals("20.000 €", CostModel.sum(f.plannedCents))
+        assertEquals("442.000 €", CostModel.sum(f.notDrawnCents))
+        assertEquals("47.480 €", CostModel.sum(f.ownLeftCents))
+        assertEquals("405.052 €", CostModel.sum(f.bufferCents))
+        assertEquals("425.052 €", CostModel.sum(f.withPlannedCents!!))
+        assertEquals(listOf(InterestWarning("Sparkasse Baudarlehen", "2027-02-15", started = false)), f.warnings)
+        assertEquals(false, f.reserveHint)
+        assertEquals(false, f.loanNext)
+        assertEquals("Eigenkapital 250.000 € · Darlehen 442.000 €", de.baupilot.screens.ScreenCopy.Costs.groups(f.ownCents, f.loanCents, f.otherCents))
+        assertEquals("Zugesagt · 3,45 %", de.baupilot.screens.ScreenCopy.Costs.sourceSub(summary.sources[1]))
+        assertEquals("Geplant", de.baupilot.screens.ScreenCopy.Costs.sourceSub(summary.sources[3]))
+    }
+
+    @Test
+    fun plannedMoneyNeverCountsAndAGapIsNegative() {
+        val f = CostModel.funding(listOf(source("own", 100), source("private", 900, committed = false)), paidCents = 0, forecastCents = 500, today = today)
+        assertEquals(100L, f.committedCents)
+        assertEquals(-400L, f.bufferCents)
+        assertTrue(f.gap)
+        assertEquals(500L, f.withPlannedCents)
+        assertEquals(false, f.reserveHint)
+        assertNull(CostModel.funding(listOf(source("own", 100)), 0, 50, today).withPlannedCents)
+    }
+
+    @Test
+    fun reserveHintBelowTenPercentOfTheForecast() {
+        assertTrue(CostModel.funding(listOf(source("own", 1090)), 0, 1000, today).reserveHint)
+        assertEquals(false, CostModel.funding(listOf(source("own", 1100)), 0, 1000, today).reserveHint)
+        assertTrue(CostModel.funding(listOf(source("own", 1000)), 0, 1000, today).reserveHint)
+    }
+
+    @Test
+    fun notDrawnOwnLeftAndLoanNext() {
+        val sources = listOf(
+            source("own", 1000), source("grant", 200), source("loan", 5000, drawn = 1500), source("kfw", 800),
+            source("loan", 9000, committed = false),
+        )
+        val f = CostModel.funding(sources, paidCents = 700, forecastCents = 0, today = today)
+        assertEquals(3500L + 800L, f.notDrawnCents)
+        assertEquals(500L, f.ownLeftCents)
+        assertEquals(false, f.loanNext)
+        val spent = CostModel.funding(sources, paidCents = 2000, forecastCents = 0, today = today)
+        assertEquals(0L, spent.ownLeftCents)
+        assertTrue(spent.loanNext)
+        assertEquals(1000L to 5800L, f.ownCents to f.loanCents)
+        assertEquals(200L, f.otherCents)
+    }
+
+    @Test
+    fun interestWarningsWithinSixtyDaysOrPast() {
+        val f = CostModel.funding(
+            listOf(
+                source("loan", 100, freeUntil = "2027-02-21", title = "A"), // 60 days ahead: warn
+                source("loan", 100, freeUntil = "2027-02-22", title = "B"), // 61 days: not yet
+                source("kfw", 100, freeUntil = "2026-12-01", title = "C"), // past: „Seit“
+                source("loan", 100, drawn = 100, freeUntil = "2026-12-01", title = "D"), // fully drawn
+                source("loan", 100, committed = false, freeUntil = "2026-12-01", title = "E"), // only planned
+                source("own", 100, freeUntil = "2026-12-01", title = "F"), // no loan
+            ),
+            0, 0, today,
+        )
+        assertEquals(listOf(InterestWarning("A", "2027-02-21", false), InterestWarning("C", "2026-12-01", true)), f.warnings)
+        assertEquals("Seit 01.12.2026 Bereitstellungszinsen für C", de.baupilot.screens.ScreenCopy.Costs.interest("01.12.2026", "C", true))
+    }
+
+    @Test
+    fun legacyBudgetStandsInUntilTheFirstSource() {
+        val legacy = CostModel.summary(inputs.copy(funding = emptyList(), budget = BudgetRecord(25000000, 44200000, 500000), projectId = "p1"))
+        assertEquals(listOf("p1.funding-own", "p1.funding-loan", "p1.funding-other"), legacy.sources.map { it.id })
+        assertEquals(listOf("Eigenkapital", "Bankdarlehen", "Weitere Mittel"), legacy.sources.map { it.title })
+        assertTrue(legacy.legacy && legacy.sources.all { it.committed })
+        assertEquals(69700000L, legacy.funding(today).committedCents)
+        assertEquals(listOf("own"), CostModel.legacyFunding(BudgetRecord(ownCents = 1), "p").map { it.kind })
+        assertTrue(CostModel.summary(inputs.copy(funding = emptyList(), budget = null)).sources.isEmpty())
+        assertEquals(false, summary.legacy)
+    }
+
+    @Test
+    fun nonNegativeAmounts() {
+        assertEquals(0L, CostModel.parseNonNegative("0 €"))
+        assertEquals(0L, CostModel.parseNonNegative("0,00"))
+        assertEquals(12000000L, CostModel.parseNonNegative("120.000 €"))
+        assertNull(CostModel.parseNonNegative("abc"))
+        assertNull(CostModel.parseNonNegative(""))
     }
 }

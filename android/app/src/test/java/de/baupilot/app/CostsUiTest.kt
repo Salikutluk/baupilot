@@ -110,17 +110,36 @@ class CostsUiTest {
         await { exists("screen.costs") && !exists("costs.expense.save") }
         assertEquals(1538000L + 4215L, summary().paidCents)
 
-        // Budget: 250.000 + 442.000.
+        // docs/finanzierung.md: Finanzierung → Eigenkapital 250.000 + Sparkasse 442.000, then a planned 20.000 from the parents.
         tap("costs.budget.edit")
-        type("costs.budget.0", "250.000")
-        type("costs.budget.1", "442.000")
-        await { shows("692.000 €") }
-        tap("costs.budget.save")
-        await { exists("screen.costs") && !exists("costs.budget.save") }
+        await { exists("screen.funding") }
+        tap("funding.add")
+        tap("funding.kind.own")
+        type("funding.title", "Eigenkapital")
+        type("funding.amount", "250.000")
+        tap("funding.save")
+        await { exists("screen.funding") && !exists("funding.save") }
+        tap("funding.add")
+        tap("funding.chip.0")
+        type("funding.amount", "442.000")
+        type("funding.interest", "3,45")
+        tap("funding.save")
+        await { exists("screen.funding") && !exists("funding.save") && shows("692.000 €") }
+        tap("funding.add")
+        tap("funding.kind.private")
+        tap("funding.chip.0")
+        type("funding.amount", "20.000")
+        tap("funding.planned")
+        tap("funding.save")
+        await { exists("screen.funding") && !exists("funding.save") && shows("Geplant") }
         val summary = summary()
-        assertEquals(69200000L, summary.budget!!.totalCents)
+        assertEquals(listOf("Eigenkapital", "Sparkasse Baudarlehen", "Eltern"), summary.sources.map { it.title })
+        assertEquals(69200000L, summary.funding().committedCents)
         assertEquals(69200000L - summary.forecastCents, summary.bufferCents)
+        rule.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+        await { exists("screen.costs") }
         await { shows(CostModel.sum(summary.forecastCents)) && shows(CostModel.sum(summary.bufferCents!!)) }
+        await { shows(CostModel.sum(summary.bufferCents!! + 2000000)) }
     }
 
     /** docs/abschlagszahlungen.md: Kosten → Fenster & Türen → a paid installment of 10 %, then deleted again. */

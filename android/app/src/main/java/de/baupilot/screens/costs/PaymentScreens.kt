@@ -149,7 +149,7 @@ fun PaymentsScreen(
 }
 
 /** CSS `margin-top: -[dp]px`: drawn [dp] higher and [dp] shorter in its column. */
-private fun Modifier.layoutUp(dp: Int): Modifier = this.then(
+internal fun Modifier.layoutUp(dp: Int): Modifier = this.then(
     Modifier.layout { measurable, constraints ->
         val placeable = measurable.measure(constraints)
         val up = dp.dp.roundToPx()

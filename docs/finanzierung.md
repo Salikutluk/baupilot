@@ -42,3 +42,22 @@ Vorschläge je Art: Eigenkapital „Ersparnisse“, „Bausparguthaben“, „Ta
 | FI-D4 | Kein Zins- oder Ratenrechner: der Zinssatz steht nur in der Zeile; gerechnet werden Puffer, Lücke, Abruf und Bereitstellungszinsen-Termin. | Claudes Entscheidung |
 | FI-D5 | Screens 53, 56 und 64 nach M10-D5: Golden aus der App, ≤ 1,5 % gegen die Vorlage, Seite-an-Seite-Bild unter docs/finanzierung/. Die Snapshots rechnen mit „heute“ = 23.12.2026, daher zeigt Kosten den Bereitstellungszinsen-Hinweis für die Sparkasse. | wie M10 |
 | FI-D6 | Bis die Tabelle `funding` auf dem Server ist, lehnt `merge-row` das Schreiben ab (400). Die Geldquellen bleiben dann auf dem Gerät, die übrigen Tabellen synchronisieren weiter. Jedes Sichern stellt alle Geldquellen des Projekts erneut in die Warteschlange, sodass nach dem Merge das nächste Sichern alles hochlädt. | Claudes Entscheidung |
+
+## Android (FI-A)
+
+| # | Entscheidung |
+|---|---|
+| FI-A1 | `FundingRecord` in `data/Costs.kt`; `CostModel.funding(...)` rechnet zugesagt/geplant, Puffer, Lücke, Abruf und Zins-Hinweise (Frist ≤ 60 Tage). Ohne Geldquellen kommen drei Quellen aus der alten `budget`-Zeile (`CostModel.legacyFunding`, Ids `<projekt>.funding-own|loan|other`). |
+| FI-A2 | `LocalRepository.saveFunding` schreibt beim ersten Sichern die alten Quellen als Zeilen, setzt `budget` auf 0 und stellt alle Geldquellen in die Warteschlange (FI-D3, FI-D6). |
+| FI-A3 | Formular 64 hält seinen Zustand mit `remember(initial)`, nicht `rememberSaveable`: sonst zeigt „Geldquelle“ (neu) nach dem Sichern die Werte der vorigen Quelle. |
+| FI-A4 | Route `costs/budget/new` (neu) und `funding:<id>` (bearbeiten). |
+
+Goldens gegen die Vorlage (mittlere Kanalabweichung):
+
+| Screen | hell | dunkel |
+|---|---|---|
+| Kosten (53) | 0,966 % | 0,895 % |
+| Budget/Finanzierung (56) | 0,751 % | 0,737 % |
+| Geldquelle (64) | 1,347 % | 1,298 % |
+
+Seite-an-Seite: docs/finanzierung/Kosten_android.png, Budget_android.png, Geldquelle_android.png.

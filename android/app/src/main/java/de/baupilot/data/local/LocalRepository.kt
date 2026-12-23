@@ -27,7 +27,9 @@ import de.baupilot.data.OfferAnalysis
 import de.baupilot.data.Money
 import de.baupilot.data.DocumentDetails
 import de.baupilot.data.BudgetRecord
+import de.baupilot.data.CostModel
 import de.baupilot.data.ExpenseRecord
+import de.baupilot.data.FundingRecord
 import de.baupilot.data.Phase
 import de.baupilot.data.TradeDetail
 import de.baupilot.data.Fact
@@ -857,7 +859,65 @@ class LocalRepository(
             budget = decodeRecords(SyncTable.Budget, BudgetRecord.serializer()).firstOrNull()?.value,
             selfTrades = selfTrades,
             payments = decodeRecords(SyncTable.Payments, de.baupilot.data.PaymentRecord.serializer()).map { it.value },
+            funding = decodeRecords(SyncTable.Funding, FundingRecord.serializer()).map { it.value },
+            projectId = activeProjectId(),
         )
+    }
+
+    /**
+     * docs/finanzierung.md „Geldquelle → Sichern“ ([source] id empty: a new one) or „Löschen“ ([delete] the source with
+     * [FundingRecord.id]). While the project has no funding rows the legacy budget sources are written first (FI-D3) and
+     * the budget row is zeroed. Every write queues all funding rows again (FI-D6: until the server has the table they fail).
+     */
+    suspend fun saveFunding(source: FundingRecord?, delete: String? = null, userId: String?): CaptureResult = refusable {
+        val projectId = activeProjectId()
+        val id = source?.id?.ifEmpty { newId("funding_") }
+        val saved = transaction {
+            requireProject(projectId)
+            val live = db.records().list(SyncTable.Funding.id, projectId).filterNot { it.deleted }
+            if (live.isEmpty()) {
+                val budgetRow = db.records().list(SyncTable.Budget.id, projectId).firstOrNull { !it.deleted }
+                val budget = budgetRow?.let { row ->
+                    val fields = Converters.stringToFields(row.fields).filterKeys { it in SyncSchema.tables.getValue(SyncTable.Budget).fixtureFields.keys }
+                    runCatching { FixtureJson.decodeFromJsonElement(BudgetRecord.serializer(), JsonObject(fields)) }.getOrNull()
+                }
+                val legacy = CostModel.legacyFunding(budget, projectId)
+                for (old in legacy) {
+                    if (old.id == delete || old.id == id) continue
+                    put(SyncTable.Funding, old.id, projectId, fundingFields(old, userId), nextSortKey(SyncTable.Funding, projectId))
+                }
+                if (budgetRow != null && legacy.isNotEmpty()) {
+                    put(SyncTable.Budget, budgetRow.id, projectId, listOf("ownCents", "loanCents", "otherCents").associateWith { JsonPrimitive(0) })
+                    enqueueUpsert(SyncTable.Budget, budgetRow.id, projectId)
+                }
+            }
+            if (delete != null) {
+                idRow(SyncTable.Funding, projectId, delete)?.let { row ->
+                    db.records().upsert(Converters.toEntity(FieldMerge.touch(Converters.toRecord(row), emptyMap(), stamps.next(), deleted = true)))
+                    enqueueUpsert(SyncTable.Funding, row.id, projectId)
+                }
+            }
+            if (source != null && id != null) {
+                val row = idRow(SyncTable.Funding, projectId, id)
+                val rowId = row?.id ?: id
+                put(SyncTable.Funding, rowId, projectId, fundingFields(source.copy(id = id), userId.takeIf { row == null }), nextSortKey(SyncTable.Funding, projectId))
+            }
+            for (row in db.records().list(SyncTable.Funding.id, projectId).filterNot { it.deleted }) enqueueUpsert(SyncTable.Funding, row.id, projectId)
+            bumpDataVersion()
+            true
+        }
+        if (!saved) return@refusable CaptureResult.Refused(CaptureRefusal.UnknownProject)
+        onOutboxChanged()
+        CaptureResult.Ok(id ?: delete.orEmpty())
+    }
+
+    private fun fundingFields(source: FundingRecord, createdBy: String?): Map<String, JsonElement> {
+        val changes = LinkedHashMap<String, JsonElement>(FixtureJson.encodeToJsonElement(FundingRecord.serializer(), source).jsonObject)
+        // Loan fields the user cleared (or a kind without them) are written as null so the merge clears them.
+        for (key in listOf("interestBp", "drawnCents", "freeUntil")) if (changes[key] == null) changes[key] = JsonNull
+        changes["committed"] = JsonPrimitive(source.committed)
+        if (createdBy != null) changes["createdBy"] = JsonPrimitive(createdBy)
+        return changes
     }
 
     /** docs/abschlagszahlungen.md „Abschlag → Sichern“ ([payment] id empty: a new one) or its edit, queued like expenses. */

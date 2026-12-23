@@ -108,6 +108,8 @@ object ScreenCatalog {
             .open(AppRoute.Payment("windows", "pay-windows-2")),
         // docs/gewerke-verwalten.md: „Gewerk hinzufügen“ from the Zeitplan „+“ (the prototype's sample).
         "GewerkHinzufuegen" to AppNavigationState().logIn().select(AppTab.Schedule).open(AppRoute.TradeNew),
+        // docs/finanzierung.md: a new Geldquelle from „Finanzierung“ with the prototype's sample (Sparkasse Baudarlehen).
+        "Geldquelle" to AppNavigationState().logIn().open(AppRoute.Costs).open(AppRoute.CostBudget).open(AppRoute.FundingSource()),
     )
 
     /** Screens of rows 1–34 whose snapshot follows M10-D5 since docs/eigene-pruefpunkte.md changed them (EP-A1). */

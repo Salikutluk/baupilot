@@ -27,6 +27,61 @@ data class BudgetRecord(val ownCents: Long = 0, val loanCents: Long = 0, val oth
 }
 
 /**
+ * docs/finanzierung.md: one Geldquelle (`funding` table). [kind] is one of [KINDS]; loan fields ([interestBp] 345 = 3,45 %,
+ * [drawnCents], [freeUntil] ISO `yyyy-MM-dd`) only for [isLoan].
+ */
+@Serializable
+data class FundingRecord(
+    val id: String,
+    val kind: String,
+    val title: String,
+    val amountCents: Long,
+    val committed: Boolean = true,
+    val interestBp: Long? = null,
+    val drawnCents: Long? = null,
+    val freeUntil: String? = null,
+) {
+    val isLoan: Boolean get() = kind == LOAN || kind == KFW
+
+    /** What a committed loan has not paid out yet; 0 for anything else. */
+    val notDrawnCents: Long get() = if (isLoan && committed) (amountCents - (drawnCents ?: 0)).coerceAtLeast(0) else 0
+
+    companion object {
+        const val OWN = "own"
+        const val LOAN = "loan"
+        const val KFW = "kfw"
+        const val GRANT = "grant"
+        const val PRIVATE = "private"
+        const val OTHER = "other"
+        val KINDS = listOf(OWN, LOAN, KFW, GRANT, PRIVATE, OTHER)
+    }
+}
+
+/** „Ab/Seit {Datum} Bereitstellungszinsen für {title}“; [started] when [freeUntil] is before today. */
+data class InterestWarning(val title: String, val freeUntil: String, val started: Boolean)
+
+/** docs/finanzierung.md, Rechenregeln: what the Geldquellen mean against the forecast. */
+data class FundingSummary(
+    val committedCents: Long,
+    val plannedCents: Long,
+    /** Committed per group: Eigenkapital, Darlehen (loan + kfw), Weitere. */
+    val ownCents: Long,
+    val loanCents: Long,
+    val otherCents: Long,
+    val notDrawnCents: Long,
+    val ownLeftCents: Long,
+    /** Committed − forecast; negative is a Finanzierungslücke. */
+    val bufferCents: Long,
+    val warnings: List<InterestWarning>,
+    val forecastCents: Long,
+) {
+    val withPlannedCents: Long? get() = if (plannedCents > 0) bufferCents + plannedCents else null
+    val gap: Boolean get() = bufferCents < 0
+    val reserveHint: Boolean get() = bufferCents >= 0 && bufferCents * 10 < forecastCents
+    val loanNext: Boolean get() = ownLeftCents == 0L && notDrawnCents > 0
+}
+
+/**
  * docs/abschlagszahlungen.md: one installment of a trade (`payments` table). Either a share of the awarded offer
  * ([percentBp], 4000 = 40 %) or a fixed [amountCents]; [paidAt] ISO `yyyy-MM-dd` once paid.
  */
@@ -71,6 +126,8 @@ data class FixtureCosts(
     val selfPerformed: List<FixtureSelfPerformed> = emptyList(),
     /** docs/abschlagszahlungen.md: the demo's installments (`payments` table). */
     val payments: List<PaymentRecord> = emptyList(),
+    /** docs/finanzierung.md: the demo's Geldquellen (`funding` table). */
+    val funding: List<FundingRecord> = emptyList(),
 )
 
 /** What the cost overview is computed from. [budget] `null`: none entered yet. */
@@ -85,6 +142,10 @@ data class CostInputs(
     val selfTrades: Map<String, Long?> = emptyMap(),
     /** docs/abschlagszahlungen.md: the installments of all trades. */
     val payments: List<PaymentRecord> = emptyList(),
+    /** docs/finanzierung.md: the project's Geldquellen (live rows); empty: [budget] stands in (legacy). */
+    val funding: List<FundingRecord> = emptyList(),
+    /** For the ids of legacy sources (`<projectId>.funding-own` …). */
+    val projectId: String = "",
 )
 
 /** How a trade counts in the overview (docs/kosten-endpreis.md, Rechenregeln). */
@@ -135,18 +196,23 @@ data class CostSummary(
     val paidCents: Long,
     val openCents: Long,
     val cheapestCents: Long,
-    val budget: BudgetRecord?,
+    /** docs/finanzierung.md: the Geldquellen, or those of the legacy budget row ([legacy]); empty: none entered. */
+    val sources: List<FundingRecord>,
     /** Σ (final − offer) over the trades with both. */
     val extraCents: Long,
     /** docs/eigenleistung.md „Eigenleistung, Material offen“: Σ max(0, estimate − material). */
     val selfOpenCents: Long = 0,
+    val legacy: Boolean = false,
 ) {
     val forecastCents: Long get() = paidCents + openCents + cheapestCents + selfOpenCents
     val hasSelf: Boolean get() = trades.any { it.kind == CostKind.Self }
-    val bufferCents: Long? get() = budget?.let { it.totalCents - forecastCents }
+    val bufferCents: Long? get() = if (sources.isEmpty()) null else funding().bufferCents
+
+    /** docs/finanzierung.md: the funding figures; [today] decides the Bereitstellungszinsen warnings. */
+    fun funding(today: LocalDate = LocalDate.now()): FundingSummary = CostModel.funding(sources, paidCents, forecastCents, today)
 
     companion object {
-        val EMPTY = CostSummary(emptyList(), emptyList(), 0, 0, 0, null, 0)
+        val EMPTY = CostSummary(emptyList(), emptyList(), 0, 0, 0, emptyList(), 0)
     }
 
     /** Names of the trades without any priced offer and without a final price, in phase order. */
@@ -166,9 +232,45 @@ object CostModel {
                 trades.filter { it.kind == CostKind.Open }.sumOf { it.paidInstallmentsCents },
             openCents = trades.sumOf { it.openRestCents },
             cheapestCents = trades.filter { it.kind == CostKind.Forecast }.sumOf { it.cents ?: 0 },
-            budget = inputs.budget,
+            sources = inputs.funding.ifEmpty { legacyFunding(inputs.budget, inputs.projectId) },
             extraCents = final.sumOf { it.deltaCents ?: 0 },
             selfOpenCents = trades.sumOf { it.materialOpenCents },
+            legacy = inputs.funding.isEmpty() && legacyFunding(inputs.budget, inputs.projectId).isNotEmpty(),
+        )
+    }
+
+    /** docs/finanzierung.md „Alte Daten“: the budget row's non-zero values as committed sources. */
+    fun legacyFunding(budget: BudgetRecord?, projectId: String): List<FundingRecord> = budget?.let {
+        listOf(
+            Triple(FundingRecord.OWN, "Eigenkapital", it.ownCents),
+            Triple(FundingRecord.LOAN, "Bankdarlehen", it.loanCents),
+            Triple(FundingRecord.OTHER, "Weitere Mittel", it.otherCents),
+        ).filter { (_, _, cents) -> cents > 0 }.map { (kind, title, cents) -> FundingRecord("$projectId.funding-$kind", kind, title, cents) }
+    }.orEmpty()
+
+    /** How many days before [FundingRecord.freeUntil] the Bereitstellungszinsen warning starts. */
+    const val INTEREST_WARN_DAYS = 60L
+
+    /** docs/finanzierung.md, Rechenregeln. */
+    fun funding(sources: List<FundingRecord>, paidCents: Long, forecastCents: Long, today: LocalDate): FundingSummary {
+        val committed = sources.filter { it.committed }
+        val loans = committed.filter { it.isLoan }
+        val nonLoan = committed.filterNot { it.isLoan }.sumOf { it.amountCents }
+        val committedCents = committed.sumOf { it.amountCents }
+        return FundingSummary(
+            committedCents = committedCents,
+            plannedCents = sources.filterNot { it.committed }.sumOf { it.amountCents },
+            ownCents = committed.filter { it.kind == FundingRecord.OWN }.sumOf { it.amountCents },
+            loanCents = loans.sumOf { it.amountCents },
+            otherCents = committed.filter { !it.isLoan && it.kind != FundingRecord.OWN }.sumOf { it.amountCents },
+            notDrawnCents = loans.sumOf { it.notDrawnCents },
+            ownLeftCents = (nonLoan - paidCents).coerceAtLeast(0),
+            bufferCents = committedCents - forecastCents,
+            warnings = loans.filter { it.notDrawnCents > 0 }.mapNotNull { loan ->
+                val until = loan.freeUntil?.let { runCatching { LocalDate.parse(it) }.getOrNull() } ?: return@mapNotNull null
+                if (until.isAfter(today.plusDays(INTEREST_WARN_DAYS))) null else InterestWarning(loan.title, loan.freeUntil, until.isBefore(today))
+            },
+            forecastCents = forecastCents,
         )
     }
 
@@ -223,6 +325,10 @@ object CostModel {
     /** Basis points as German percent: 4000 → „40 %“, 1250 → „12,5 %“. */
     fun percent(bp: Long): String =
         DecimalFormat("#,##0.##", DecimalFormatSymbols(Locale.GERMANY)).format(BigDecimal.valueOf(bp, 2)) + " %"
+
+    /** Like [parseInput], but „0“ / „0 €“ is 0 („Bereits ausgezahlt“, docs/finanzierung.md). */
+    fun parseNonNegative(text: String): Long? = parseInput(text)
+        ?: text.trim().removeSuffix("€").trim().takeIf { it.isNotEmpty() && it.all { c -> c == '0' || c == ',' || c == '.' } }?.let { 0L }
 
     /** A share typed by the user („40“, „40 %“, „12,5“) in basis points; `null` if unreadable or not positive. */
     fun parsePercent(text: String): Long? = text.trim().removeSuffix("%").trim().replace(',', '.')

@@ -245,7 +245,11 @@ object RootToasts {
     const val FINAL_PRICE_SAVED = "Endpreis gesichert."
     const val EXPENSE_SAVED = "Ausgabe gesichert."
     const val EXPENSE_DELETED = "Ausgabe gelöscht."
-    const val BUDGET_SAVED = "Budget gesichert."
+    // docs/finanzierung.md
+    const val SOURCE_TITLE_MISSING = "Bitte eine Bezeichnung eingeben, z. B. Sparkasse Baudarlehen."
+    const val INTEREST_INVALID = "Bitte einen Zinssatz eingeben, z. B. 3,45 %."
+    const val SOURCE_SAVED = "Geldquelle gesichert."
+    const val SOURCE_DELETED = "Geldquelle gelöscht."
     // docs/abschlagszahlungen.md (AZ-A4)
     const val PAYMENT_TITLE_MISSING = "Bitte eintragen, wofür der Abschlag ist."
     const val PERCENT_INVALID = "Bitte einen Anteil eingeben, z. B. 30 %."
@@ -889,17 +893,31 @@ class RootActions(
         }
     }
 
-    override fun saveBudget(own: String, loan: String, other: String, onDone: () -> Unit) {
+    override fun saveFunding(id: String?, draft: de.baupilot.screens.costs.FundingDraft, onDone: () -> Unit) {
         if (!mayEditCosts()) return
-        // An empty field is 0 €; anything else must be an amount.
-        fun cents(text: String): Long? = if (text.isBlank()) 0L else de.baupilot.data.CostModel.parseInput(text)
-        val values = listOf(own, loan, other).map(::cents)
-        if (values.any { it == null }) return environment.toast(RootToasts.AMOUNT_INVALID)
-        val budget = de.baupilot.data.BudgetRecord(values[0]!!, values[1]!!, values[2]!!)
-        val work = writeAsync { services.repository.saveBudget(budget) }
+        if (draft.title.isBlank()) return environment.toast(RootToasts.SOURCE_TITLE_MISSING)
+        val model = de.baupilot.data.CostModel
+        val amount = model.parseInput(draft.amount) ?: return environment.toast(RootToasts.AMOUNT_INVALID)
+        // Loan fields are optional and only kept for loans (FI spec).
+        val drawn = if (!draft.isLoan || draft.drawn.isBlank()) null else model.parseNonNegative(draft.drawn) ?: return environment.toast(RootToasts.AMOUNT_INVALID)
+        val interest = if (!draft.isLoan || draft.interest.isBlank()) null else model.parsePercent(draft.interest) ?: return environment.toast(RootToasts.INTEREST_INVALID)
+        val freeUntil = if (!draft.isLoan || draft.freeUntil.isBlank()) null else model.isoDate(draft.freeUntil) ?: return environment.toast(RootToasts.EXPENSE_DATE_INVALID)
+        val source = de.baupilot.data.FundingRecord(id.orEmpty(), draft.kind, draft.title.trim(), amount, draft.committed, interest, drawn, freeUntil)
+        val work = writeAsync { services.repository.saveFunding(source, userId = services.auth.cachedUserId) }
         startOnMain {
             if (work.await() is CaptureResult.Ok) {
-                environment.toast(RootToasts.BUDGET_SAVED)
+                environment.toast(RootToasts.SOURCE_SAVED)
+                onDone()
+            }
+        }
+    }
+
+    override fun deleteFunding(id: String, onDone: () -> Unit) {
+        if (!mayEditCosts()) return
+        val work = writeAsync { services.repository.saveFunding(null, delete = id, userId = services.auth.cachedUserId) }
+        startOnMain {
+            if (work.await() is CaptureResult.Ok) {
+                environment.toast(RootToasts.SOURCE_DELETED)
                 onDone()
             }
         }
