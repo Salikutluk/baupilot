@@ -7,6 +7,19 @@ import io.appwrite.services.Account
 import io.appwrite.services.Teams
 import java.io.IOException
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.yield
+
+/**
+ * Runs blocking [block] on an IO thread. `withContext(Dispatchers.IO)` alone is not enough: RootActions starts its work
+ * undispatched on the main thread inside an IO-scoped coroutine, so the dispatchers match and withContext would run
+ * [block] right there (NetworkOnMainThreadException). [yield] forces the hop onto an IO worker.
+ */
+internal suspend fun <T> blockingIo(block: () -> T): T = withContext(Dispatchers.IO) {
+    yield()
+    block()
+}
 
 /** Pure mapping of a login failure to a refusal (§5.9). */
 fun refusalFor(error: Throwable): LoginRefusal {
@@ -81,7 +94,7 @@ class AppwriteAuth(
      * The OAuth start URL without following its redirect: 412 means the provider is off. Any other answer (the redirect
      * to the provider, or no network) lets the browser flow go ahead and report for itself.
      */
-    private suspend fun providerDisabled(provider: String): Boolean = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+    private suspend fun providerDisabled(provider: String): Boolean = blockingIo {
         try {
             val project = java.net.URLEncoder.encode(client.config["project"].orEmpty(), "UTF-8")
             val url = java.net.URL("${client.endpoint}/account/sessions/oauth2/$provider?project=$project")
