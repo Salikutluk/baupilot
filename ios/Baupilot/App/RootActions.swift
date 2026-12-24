@@ -753,15 +753,8 @@ final class RootActions: AppActions {
     /// docs/haus-fragen.md „Zeitplan übernehmen“: real projects only; `true` when stored (the app then shows Home).
     func applyHausPlan(_ answers: HausAnswers) async -> Bool {
         guard let projectStore, let repository, !(await repository.isDemoProject()) else { return false }
-        do {
-            guard try await projectStore.applyHausPlan(projectId: project().id, answers: answers) else {
-                alert = .saveFailed
-                return false
-            }
-        } catch {
-            alert = .saveFailed
-            return false
-        }
+        // UX-33: the flow shows its own message with „Erneut versuchen“, so no alert here.
+        guard (try? await projectStore.applyHausPlan(projectId: project().id, answers: answers)) == true else { return false }
         await sync.requestSync()
         return true
     }
