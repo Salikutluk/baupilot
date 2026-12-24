@@ -27,4 +27,4 @@ Bilder: App hell, Vorlage hell, App dunkel, Vorlage dunkel. Zeitplan (3) unverä
 
 - `HausFragenTests` (14): Keller ja (Frage 2 entfällt), keine Erdarbeiten (Wegfall und Verschiebung), Erdarbeiten offen (optional), Flachdach/Dach offen, Photovoltaik ja/später/nein, Frage 5 (Einordnung, Außenanlagen nein/optional), Musterplan = Prototyp, Standard-Gewerke des Speichers, nur „Übernehmen“ schreibt, Übernehmen schreibt Gewerke/Phasen/optional/basement (Phase 1 von 10 bei 12 Gewerken, Erdarbeiten zurückholbar), optional gestrichelt und nicht in Kosten/Prognose (und „Fest einplanen“ zurück), ohne Keller keine Kellerabdichtung, Menü nur für Bauherr/Bauleitung, Demo weder geplant noch umgeschaltet.
 - `AppAlertTests` mit den drei neuen Meldungen; `SyncSchemaTests` mit `trades.optional` und `projects.basement`.
-- Snapshots (Goldens) hell/dunkel für Screens 65, 66 und Gewerk-Menü, M10-Designprüfung.
+- Snapshots (Goldens) hell/dunkel für Screens 65, 66 und Gewerk-Menü, M10-Designprüfung; Galerie-Seite Icons neu aufgenommen (neues `ic_circle_dashed`); `DebugScreensTests` zählt 29 M10-Zeilen.

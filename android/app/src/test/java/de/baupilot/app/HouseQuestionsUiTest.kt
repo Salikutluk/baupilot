@@ -8,6 +8,10 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.onNodeWithText
 import androidx.test.ext.junit.rules.ActivityScenarioRule
 import de.baupilot.BaupilotApplication
 import de.baupilot.MainActivity
@@ -171,9 +175,12 @@ class TradeOptionalUiTest {
         }
         tap("login.submit")
         await { shows(if (own) "Haus · Lindenweg 3" else "Musterweg") }
-        tap(if (own) "home.trade.earthworks" else "home.trade.screed")
+        val trade = if (own) "earthworks" else "screed"
+        tap("home.trade.$trade")
+        await { exists("screen.trade.$trade") }
         tap("ph.Gewerk.more")
-        await { exists("trade.menu.optional") }
+        // A row without action merges into the menu's scrim in the merged tree.
+        await { rule.onAllNodesWithTag("trade.menu.optional", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
     }
 
     @Test
@@ -211,8 +218,9 @@ class TradeOptionalUiTest {
     @Test
     fun theDemoKeepsTheRowWithoutAction() {
         openMenu(own = false)
-        tap("trade.menu.optional")
-        assertTrue("menu stays open", exists("trade.menu.optional"))
+        val row = rule.onNodeWithTag("trade.menu.optional", useUnmergedTree = true)
+        rule.onNodeWithText("Als optional markieren", useUnmergedTree = true).assertExists()
+        row.assert(SemanticsMatcher.keyNotDefined(SemanticsActions.OnClick))
         assertEquals(emptySet<String>(), runBlocking { repository.optionalTrades() })
     }
 }

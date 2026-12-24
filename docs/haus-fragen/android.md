@@ -29,4 +29,7 @@ Bilder: App hell, Vorlage hell, App dunkel, Vorlage dunkel. Zeitplan (3) rendert
 
 ### Tests Android
 
-TESTS
+- `HouseQuestionsTest` (11): Standard = 11 Gewerke, Keller ja (Frage 2 entfällt), Keller nein/offen (Frage 2), keine Erdarbeiten (Wegfall und Verschiebung), Erdarbeiten offen (optional), Flachdach/Dach offen, Photovoltaik (1 Monat nach Dachdecker, schiebt nichts), Frage 5 (Einordnung), Außenanlagen nein ohne Verschiebung, Musterplan = Prototyp, Antworten überleben den Saver.
+- `HousePlanWritesTest` (6): Übernehmen schreibt den Plan in einem Schritt, nur geänderte Datensätze, Überspringen schreibt nichts, optional nicht in Phase/Fortschritt/Prognose, Demo lehnt beide Schreibvorgänge ab, ohne Keller keine Kellerabdichtung.
+- `HouseQuestionsUiTest` (5), `TradeOptionalUiTest` (3), `TradeOptionalRoleUiTest` (1) über `MainActivity` und die echten `RootActions`: „Weiter“ wartet auf eine Antwort, Antworten → Plan → „Zeitplan übernehmen“, „Zurück“ von 66 behält die Antworten, „Überspringen“ und „Zurück“ auf Frage 1 → Übersicht ohne Schreiben; Menü markiert optional und zurück (Phase 1 von 10), Legende „Optional“ nur mit optionalem Gewerk, Demo zeigt die Zeile ohne Aktion, Handwerker wird abgelehnt.
+- Snapshots (Goldens) hell/dunkel für Screens 65, 66 und Gewerk-Menü; Galerie-Seite Icons neu aufgenommen (neues `ic_circle_dashed`).
