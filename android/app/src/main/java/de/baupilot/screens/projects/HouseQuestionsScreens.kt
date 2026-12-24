@@ -25,12 +25,15 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
@@ -48,15 +51,21 @@ import de.baupilot.designsystem.Tokens
 import de.baupilot.designsystem.components.Action
 import de.baupilot.designsystem.components.BarPadding
 import de.baupilot.designsystem.components.BaupilotTopAppBar
+import de.baupilot.designsystem.components.BottomActionBar
+import de.baupilot.designsystem.components.ButtonSize
+import de.baupilot.designsystem.components.FilledButton
+import de.baupilot.designsystem.components.FilledContainer
 import de.baupilot.designsystem.components.Nav
 import de.baupilot.designsystem.components.TitleStyle
 import de.baupilot.designsystem.components.dashedBorder
 import de.baupilot.screens.ScreenCopy.HouseQuestions as Copy
 
 /**
- * docs/haus-fragen.md „Fragen zum Bauvorhaben“ (AndHausFragen.dc.html, screen 65): question [step] of five with its
- * options (questions 1–4) or the Ja/Optional/Nein rows (question 5). [onAnswer] picks an option of 1–4, [onExtra] a
- * row's segment; a null [onNext] (no answer yet, or no live actions) leaves „Weiter“ without action.
+ * docs/haus-fragen.md „Fragen zum Bauvorhaben“ (AndHausFragen.dc.html, screen 65): question [step] with its options
+ * (questions 1–4) or the Ja/Vielleicht/Nein rows (question 5). [onAnswer] picks an option of 1–4, [onExtra] a row's
+ * segment; a null [onNext] (no answer yet, or no live actions) leaves „Weiter“ without action, drawn at 40 % without an
+ * answer (UX-32). The bar has no title; question 1 leaves through „Später“, later ones go back with the arrow (UX-34);
+ * „Frage n von N“ counts only asked questions (UX-31).
  */
 @Composable
 fun HouseQuestionsScreen(
@@ -69,24 +78,26 @@ fun HouseQuestionsScreen(
     onNext: (() -> Unit)? = null,
 ) {
     val question = Copy.QUESTIONS[step - 1]
-    val total = HouseQuestions.TOTAL
+    val total = HouseQuestions.asked(answers)
+    val position = HouseQuestions.position(step, answers)
     Frame("screen.house.questions") {
         BaupilotTopAppBar(
-            title = Copy.TITLE, padding = BarPadding.Nav, navigation = Nav.Back(onClick = onBack),
+            title = "", padding = BarPadding.Nav,
+            navigation = if (step == 1) Nav.Text(Copy.LATER, onBack) else Nav.Back(onClick = onBack),
             actions = listOf(Action.Text(Copy.SKIP, height = 48, onClick = onSkip, testTag = "house.skip")),
         )
         Body(Modifier.weight(1f)) {
-            val progress = Copy.progress(step, total)
+            val progress = Copy.progress(position, total)
             Column(
                 Modifier.fillMaxWidth().semantics {
                     contentDescription = progress
-                    progressBarRangeInfo = ProgressBarRangeInfo(step.toFloat(), 0f..total.toFloat())
+                    progressBarRangeInfo = ProgressBarRangeInfo(position.toFloat(), 0f..total.toFloat())
                 },
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 BaupilotText(text = progress, size = 12.sp, weight = 500, color = Tokens.muted)
                 Box(Modifier.fillMaxWidth().height(4.dp).background(Tokens.offTrack.color(), RoundedCornerShape(2.dp))) {
-                    Box(Modifier.fillMaxWidth(step.toFloat() / total).height(4.dp).background(Tokens.primary.color(), RoundedCornerShape(2.dp)))
+                    Box(Modifier.fillMaxWidth(position.toFloat() / total).height(4.dp).background(Tokens.primary.color(), RoundedCornerShape(2.dp)))
                 }
             }
             Column(Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -107,9 +118,22 @@ fun HouseQuestionsScreen(
                 }
             }
         }
-        Bar(if (step < total) Copy.NEXT else Copy.SHOW_PLAN, "house.next", onNext)
+        val unanswered = question.options.isNotEmpty() && answers.of(step) < 0
+        BottomActionBar {
+            FilledButton(
+                if (step < HouseQuestions.TOTAL) Copy.NEXT else Copy.SHOW_PLAN, ButtonSize.Regular, FilledContainer.Primary,
+                Modifier.weight(1f).alpha(if (unanswered) DISABLED_ALPHA else 1f).testTag("house.next"),
+                onClick = onNext.takeUnless { unanswered },
+            )
+        }
     }
 }
+
+/** UX-32: „Weiter“ without an answer. */
+private const val DISABLED_ALPHA = 0.4f
+
+/** UX-33: „Zeitplan übernehmen“ idle, writing, or failed with a retry. */
+enum class ApplyState { Idle, Working, Failed }
 
 @Composable
 private fun Option(label: String, sub: String, on: Boolean, tag: String, onClick: (() -> Unit)?) {
@@ -182,7 +206,7 @@ private fun ExtraRow(name: String, sub: String, value: Int, row: Int, onPick: ((
  * with their „Optional“ mark, the removed standard trades with the reason, the note and „Zeitplan übernehmen“.
  */
 @Composable
-fun HousePlanScreen(plan: HousePlan, onBack: (() -> Unit)? = null, onApply: (() -> Unit)? = null) {
+fun HousePlanScreen(plan: HousePlan, onBack: (() -> Unit)? = null, onApply: (() -> Unit)? = null, applying: ApplyState = ApplyState.Idle) {
     Frame("screen.house.plan") {
         BaupilotTopAppBar(
             title = Copy.PLAN_TITLE, padding = BarPadding.Nav, navigation = Nav.Back(onClick = onBack),
@@ -220,7 +244,27 @@ fun HousePlanScreen(plan: HousePlan, onBack: (() -> Unit)? = null, onApply: (() 
             Note(Copy.PLAN_NOTE, BaupilotIcon.Info, modifier = Modifier.padding(top = 8.dp))
             Spacer(Modifier.height(8.dp))
         }
-        Bar(Copy.APPLY, "house.apply", onApply)
+        BottomActionBar {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (applying == ApplyState.Failed) {
+                    BaupilotText(
+                        text = Copy.APPLY_FAILED, size = 14.sp, color = Tokens.error,
+                        modifier = Modifier.testTag("house.apply.failed").semantics { liveRegion = LiveRegionMode.Polite },
+                    )
+                }
+                val working = applying == ApplyState.Working
+                FilledButton(
+                    when (applying) {
+                        ApplyState.Idle -> Copy.APPLY
+                        ApplyState.Working -> Copy.APPLYING
+                        ApplyState.Failed -> Copy.RETRY
+                    },
+                    ButtonSize.Regular, FilledContainer.Primary,
+                    Modifier.alpha(if (working) DISABLED_ALPHA else 1f).testTag("house.apply"),
+                    onClick = onApply.takeUnless { working },
+                )
+            }
+        }
     }
 }
 

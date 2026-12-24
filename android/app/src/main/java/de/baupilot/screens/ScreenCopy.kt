@@ -338,7 +338,8 @@ object ScreenCopy {
 
     /** docs/haus-fragen.md: AndHausFragen.dc.html (screen 65) and AndZeitplanVorschau.dc.html (screen 66). */
     object HouseQuestions {
-        const val TITLE = "Ihr Bauvorhaben"
+        /** UX-34: the leading control on question 1 (it leaves the flow, like „Überspringen“). */
+        const val LATER = "Später"
         const val SKIP = "Überspringen"
         fun progress(step: Int, total: Int) = "Frage $step von $total"
         const val NEXT = "Weiter"
@@ -351,16 +352,16 @@ object ScreenCopy {
                 "Bekommt Ihr Haus einen Keller?", "Danach richten wir Zeitplan und Abnahmen aus. Sie können alles später ändern.",
                 listOf(
                     "Ja, mit Keller" to "Erdarbeiten für die Baugrube und Prüfung der Kellerabdichtung",
-                    "Nein, auf Bodenplatte" to "Wir fragen gleich nach den Erdarbeiten",
-                    "Noch offen" to "Wir fragen gleich nach den Erdarbeiten",
+                    "Nein, auf Bodenplatte" to "Keine Kellerabdichtung zu prüfen",
+                    "Noch offen" to "Kellerabdichtung bleibt vorerst in den Abnahmen",
                 ),
             ),
             Question(
-                "Gibt es Erdarbeiten?",
-                "Zum Beispiel Mutterboden abtragen oder Aushub für Bodenplatte und Leitungen. Macht das Ihre Rohbaufirma oder der Hausanbieter mit, wählen Sie „Nein“.",
+                "Vergeben Sie die Erdarbeiten an eine eigene Firma?",
+                "Zum Beispiel Mutterboden abtragen oder Aushub für Bodenplatte und Leitungen.",
                 listOf(
-                    "Ja" to "Erdarbeiten bleiben im Zeitplan",
-                    "Nein" to "Erdarbeiten fallen weg, der Rohbau rückt nach vorn",
+                    "Ja, eigene Firma" to "Erdarbeiten bleiben im Zeitplan",
+                    "Nein, macht die Rohbaufirma mit" to "Erdarbeiten fallen weg, der Rohbau rückt nach vorn",
                     "Weiß ich noch nicht" to "Erdarbeiten bleiben als optional im Zeitplan",
                 ),
             ),
@@ -389,7 +390,7 @@ object ScreenCopy {
 
         /** Question 5: the subtitle per row of [de.baupilot.app.HouseQuestions.EXTRAS]. */
         val EXTRA_SUBS = listOf("Garten, Einfahrt, Terrasse", "Parkett, Vinyl, Teppich", "Dachausbau, Vorwände", "Montage der Küche", "Innentreppe")
-        val SEGMENTS = listOf("Ja", "Optional", "Nein")
+        val SEGMENTS = listOf("Ja", "Vielleicht", "Nein")
 
         /** The prototype's sample (renderVals): question 1 with „Nein, auf Bodenplatte“. */
         const val SAMPLE_STEP = 1
@@ -401,6 +402,13 @@ object ScreenCopy {
         const val REMOVED = "Nicht im Zeitplan"
         const val PLAN_NOTE = "Optionale Gewerke zählen erst mit, wenn Sie sie fest einplanen. Alles lässt sich später im Zeitplan ändern."
         const val APPLY = "Zeitplan übernehmen"
+
+        /** UX-33: the button while the plan is written (inert, 40 %). */
+        const val APPLYING = "Zeitplan wird übernommen …"
+
+        /** UX-33: „Zeitplan übernehmen“ failed (the write was refused or threw). */
+        const val APPLY_FAILED = "Der Zeitplan konnte nicht übernommen werden."
+        const val RETRY = "Erneut versuchen"
     }
 
     /** docs/gewerke-verwalten.md „Gewerk hinzufügen“ (AndGewerkHinzufuegen.dc.html, screen 63) and the Zeitplan „+“. */

@@ -80,6 +80,12 @@ object HouseQuestions {
     /** HF-A4: question 2 is asked only without a sure basement. */
     fun next(step: Int, answers: HouseAnswers): Int = if (step == 1 && answers.basement == 0) 3 else step + 1
 
+    /** UX-31: the number of questions asked: 4 after „Ja, mit Keller“ (question 2 falls away), else [TOTAL]. */
+    fun asked(answers: HouseAnswers): Int = if (answers.basement == 0) TOTAL - 1 else TOTAL
+
+    /** UX-31: the position of question [step] among the asked ones (1-based). */
+    fun position(step: Int, answers: HouseAnswers): Int = if (answers.basement == 0 && step > 2) step - 1 else step
+
     /** The question before [step]; 0 leaves the questions. */
     fun previous(step: Int, answers: HouseAnswers): Int = if (step == 3 && answers.basement == 0) 1 else step - 1
 

@@ -7,7 +7,7 @@ Design: https://claude.ai/artifact/LuTF7RhUDSXFi4c6vCydja – freigegeben vom Nu
 ## Ablauf
 
 1. „Bauvorhaben anlegen“ (bestehend) → Server legt das Projekt an.
-2. Neu: **Fragen zum Bauvorhaben** (Screen 65, `project/new/questions`), eine Frage pro Seite, „Frage n von 5“, „Zurück“, „Überspringen“ (= heutiger Standard-Zeitplan).
+2. Neu: **Fragen zum Bauvorhaben** (Screen 65, `project/new/questions`), eine Frage pro Seite, „Frage n von N“ (nur gestellte Fragen: N = 4 nach „Ja, mit Keller“, sonst 5; UX-31), auf Frage 1 „Später“, danach „Zurück“ (UX-34), „Überspringen“ (= heutiger Standard-Zeitplan).
 3. Neu: **Ihr Zeitplan** (Screen 66, `project/new/plan`): Gewerke in Reihenfolge, „Optional“-Markierung, „Nicht im Zeitplan“, „Zeitplan übernehmen“ → Übersicht.
 
 Nur für neue Projekte. Bestehende Projekte und das Demo-Projekt bleiben, wie sie sind; dort geht alles über Zeitplan „+“, Gewerk löschen und das neue „Als optional markieren“.
@@ -16,11 +16,11 @@ Nur für neue Projekte. Bestehende Projekte und das Demo-Projekt bleiben, wie si
 
 | # | Frage | Antworten → Wirkung |
 |---|---|---|
-| 1 | Bekommt Ihr Haus einen Keller? | Ja → Erdarbeiten fest, Frage 2 entfällt, Prüfpunkt Kellerabdichtung bleibt · Nein → Frage 2, Prüfpunkt Kellerabdichtung ausgeblendet · Noch offen → Frage 2 |
-| 2 | Gibt es Erdarbeiten? (nur ohne Keller / offen) | Ja → fest · Nein → Erdarbeiten fallen weg, folgende Gewerke rücken um deren Dauer nach vorn · Weiß ich noch nicht → optional |
+| 1 | Bekommt Ihr Haus einen Keller? | Ja → Erdarbeiten fest, Frage 2 entfällt, Prüfpunkt Kellerabdichtung bleibt · Nein („Keine Kellerabdichtung zu prüfen“) → Frage 2, Prüfpunkt Kellerabdichtung ausgeblendet · Noch offen („Kellerabdichtung bleibt vorerst in den Abnahmen“) → Frage 2 |
+| 2 | Vergeben Sie die Erdarbeiten an eine eigene Firma? (nur ohne Keller / offen) | Ja, eigene Firma → fest · Nein, macht die Rohbaufirma mit → Erdarbeiten fallen weg, folgende Gewerke rücken um deren Dauer nach vorn · Weiß ich noch nicht → optional |
 | 3 | Welche Dachform ist geplant? | Steildach → Zimmerer + Dachdecker · Flachdach → Zimmerer fällt weg · Noch offen → Zimmerer optional |
 | 4 | Planen Sie eine Photovoltaik-Anlage? | Ja → Photovoltaik nach Dachdecker, fest · Nein → nichts · Vielleicht später → optional |
-| 5 | Was gehört noch dazu? | Je Zeile Ja / Optional / Nein: Außenanlagen (Standard Ja), Bodenleger, Trockenbau, Küche, Treppe (Standard Nein) |
+| 5 | Was gehört noch dazu? | Je Zeile Ja / Vielleicht / Nein (Vielleicht = optional): Außenanlagen (Standard Ja), Bodenleger, Trockenbau, Küche, Treppe (Standard Nein) |
 
 Einordnung neuer Gewerke (je 1 Monat, schieben nichts): Photovoltaik nach Dachdecker, Trockenbau nach Elektro, Treppe nach Estrich, Bodenleger nach Maler, Küche nach Maler.
 

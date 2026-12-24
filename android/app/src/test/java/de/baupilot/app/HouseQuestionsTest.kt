@@ -38,6 +38,18 @@ class HouseQuestionsTest {
         assertEquals(false, result.isOptional("Erdarbeiten"))
     }
 
+    /** UX-31: „Frage n von N“ counts only the asked questions. */
+    @Test
+    fun theCounterCountsOnlyAskedQuestions() {
+        val basement = HouseAnswers(basement = 0)
+        assertEquals(4, HouseQuestions.asked(basement))
+        assertEquals(listOf(1, 2, 3, 4), listOf(1, 3, 4, 5).map { HouseQuestions.position(it, basement) })
+        for (answers in listOf(HouseAnswers(), HouseAnswers(basement = 1), HouseAnswers(basement = 2))) {
+            assertEquals(5, HouseQuestions.asked(answers))
+            assertEquals(listOf(1, 2, 3, 4, 5), (1..5).map { HouseQuestions.position(it, answers) })
+        }
+    }
+
     @Test
     fun basementNoOrOpenAsksQuestionTwo() {
         assertEquals(2, HouseQuestions.next(1, HouseAnswers(basement = 1)))

@@ -11,6 +11,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.MutableState
 import androidx.activity.compose.BackHandler
+import de.baupilot.screens.projects.ApplyState
 import de.baupilot.screens.projects.HousePlanScreen
 import de.baupilot.screens.projects.HouseQuestionsScreen
 import androidx.compose.runtime.LaunchedEffect
@@ -949,10 +950,20 @@ private fun TabContent(
             AppRoute.HousePlan -> {
                 val answers = if (actions.live) houseAnswers.value else HouseAnswers.SAMPLE
                 val plan = HouseQuestions.plan(data.tradeOrder.map { PlanTrade(it, data.tradeNames[it] ?: it) }, answers)
+                // UX-33: inert while the plan is written; a failure shows its message with „Erneut versuchen“.
+                var applying by remember { mutableStateOf(ApplyState.Idle) }
                 HousePlanScreen(
                     plan = plan,
                     onBack = if (actions.live) onBack else null,
-                    onApply = if (actions.live) ({ actions.applyHouseAnswers(answers) { latestChange(latestState.logIn()) } }) else null,
+                    onApply = if (actions.live) {
+                        {
+                            applying = ApplyState.Working
+                            actions.applyHouseAnswers(answers, onDone = { latestChange(latestState.logIn()) }, onFailed = { applying = ApplyState.Failed })
+                        }
+                    } else {
+                        null
+                    },
+                    applying = applying,
                 )
             }
             AppRoute.Invite -> {
@@ -1193,6 +1204,7 @@ private fun TabContent(
 
         AppTab.Documents -> DocumentsScreen(
             model = data.documents,
+            kind = state.documentsKind,
             onOpen = { onStateChange(state.open(it)) },
             onImport = { kind -> onImport(null, kind ?: "plan") },
             searchable = actions.live,
@@ -1204,7 +1216,6 @@ private fun TabContent(
             onSignOut = { actions.signOut { latestChange(latestState.logOut()) } },
             onToggle = actions::setPreference,
             onEdit = { onStateChange(state.open(AppRoute.ProfileEdit)) },
-            kind = state.documentsKind,
             onProject = { onStateChange(state.open(AppRoute.Projects)) },
             onMembers = { onStateChange(state.open(AppRoute.Invite)) },
             onNotifications = { onStateChange(state.open(AppRoute.Settings(SettingsPage.Notifications))) },
