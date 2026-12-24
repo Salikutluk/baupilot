@@ -77,7 +77,7 @@ struct ScheduleScreen: View {
             .square(ScreenCopy.Zeitplan.legendRunning, Tokens.accent),
             .square(ScreenCopy.Zeitplan.legendPlanned, Tokens.plan),
             .diamond(ScreenCopy.Zeitplan.legendAsk),
-        ])
+        ] + (model.layout.rows.contains(where: \.optional) ? [.dashed(HausCopy.optional)] : []))
     }
 
     var body: some View {

@@ -247,7 +247,9 @@ fun BaupilotAppContent(
             ProjectCreateScreen(
                 onClose = { creating = false },
                 onCreate = { name, address, start, construction ->
-                    actions.createProject(NewProject(name, address, start, construction)) { latestChange(latestState.logIn()) }
+                    actions.createProject(NewProject(name, address, start, construction)) {
+                        latestChange(latestState.logIn().open(AppRoute.HouseQuestions))
+                    }
                 },
                 sample = false,
             )

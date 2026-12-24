@@ -15,6 +15,13 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -31,7 +38,7 @@ import de.baupilot.schedule.ScheduleRowLayout
 import de.baupilot.schedule.ScheduleState
 
 /** Marker shape of a legend entry: a 10 square with radius 3, or the 8 diamond of the ask marker. */
-enum class LegendShape { Swatch, Diamond }
+enum class LegendShape { Swatch, Diamond, Dashed }
 
 data class LegendItem(val label: String, val color: ColorToken, val shape: LegendShape = LegendShape.Swatch)
 
@@ -46,6 +53,8 @@ fun ScheduleLegend(items: List<LegendItem>, modifier: Modifier = Modifier) {
                         Modifier.size(10.dp).background(item.color.color(), RoundedCornerShape(3.dp)),
                     )
                     LegendShape.Diamond -> Diamond(8.dp, item.color)
+                    // docs/haus-fragen.md: the optional swatch, a 1.5 dashed `muted` outline (AndZeitplan:47).
+                    LegendShape.Dashed -> Box(Modifier.size(10.dp).dashedBorder(1.5.dp, item.color, 3.dp))
                 }
                 BaupilotText(text = item.label, size = 12.sp, color = Tokens.muted)
             }
@@ -139,13 +148,22 @@ private fun ChartRow(row: ScheduleRowLayout, index: Int) {
                 modifier = Modifier.testTag("schedule.row.name"),
             )
         }
+        if (row.optional) {
+            // docs/haus-fragen.md: an optional trade is a dashed 1.5 `muted` outline without fill.
+            Box(
+                Modifier
+                    .offset(x = row.drawX.dp, y = 1.dp + BAR_TOP)
+                    .size(row.drawWidth.dp, BAR_HEIGHT)
+                    .dashedBorder(1.5.dp, Tokens.muted, 6.dp),
+            )
+        }
         val barColor = when (row.state) {
             ScheduleState.Done -> Tokens.done
             ScheduleState.Running -> Tokens.primary
             ScheduleState.Planned -> Tokens.plan
             ScheduleState.Overdue -> Tokens.warnFg
         }
-        Box(
+        if (!row.optional) Box(
             Modifier
                 .offset(x = row.drawX.dp, y = 1.dp + BAR_TOP)
                 .size(row.drawWidth.dp, BAR_HEIGHT)
@@ -159,5 +177,24 @@ private fun ChartRow(row: ScheduleRowLayout, index: Int) {
                 modifier = Modifier.offset(x = centre.dp - DIAMOND_SIDE / 2, y = 1.dp + DIAMOND_TOP),
             )
         }
+    }
+}
+
+/**
+ * A CSS `dashed` border of [width] inside the bounds (Chrome draws dashes of about 3 × [width] with equal gaps).
+ * ponytail: dash rhythm approximated, not Chrome's corner-aware distribution; matters only for wide dashes.
+ */
+@Composable
+fun Modifier.dashedBorder(width: Dp, color: ColorToken, radius: Dp): Modifier {
+    val resolved = color.color()
+    return drawBehind {
+    val w = width.toPx()
+    drawRoundRect(
+        color = resolved,
+        topLeft = Offset(w / 2, w / 2),
+        size = Size(size.width - w, size.height - w),
+        cornerRadius = CornerRadius((radius.toPx() - w / 2).coerceAtLeast(0f)),
+        style = Stroke(width = w, pathEffect = PathEffect.dashPathEffect(floatArrayOf(3 * w, 3 * w))),
+    )
     }
 }

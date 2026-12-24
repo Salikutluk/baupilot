@@ -1,0 +1,245 @@
+import XCTest
+@testable import Baupilot
+
+/// docs/haus-fragen.md: the rules of „Fragen zum Bauvorhaben“, „Zeitplan übernehmen“ and optional trades
+/// (Android: HausPlanTest, HausFragenWritesTest).
+final class HausFragenTests: XCTestCase {
+    private var store: LocalStore!
+    private var projects: LocalProjects!
+    private var repository: LocalRepository!
+    private var data: Data!
+    private let now = Date(timeIntervalSince1970: 1_797_584_400)
+
+    override func setUp() async throws {
+        data = try Data(contentsOf: XCTUnwrap(Bundle.main.url(forResource: "baupilot", withExtension: "json")))
+        store = try LocalStore.make(inMemory: true, url: nil)
+        try await store.seedIfNeeded(fixture: data)
+        let stamps = StampClock(deviceId: "device", now: { [now] in now }, maxSeen: 0, last: 0)
+        repository = LocalRepository(store: store, fixture: data, clock: { [now] in now })
+        projects = LocalProjects(store: store, stamps: stamps, fixture: data)
+        try await projects.create(
+            projectId: "pnew", project: NewProject(name: "Haus", address: "Weg 1", constructionStart: "März 2026", construction: "Massiv"),
+            userId: "user", role: "bauherr")
+    }
+
+    private func plan(_ answers: HausAnswers) -> HausPlan { HausPlan.make(answers, trades: HausCopy.standardTrades) }
+
+    private func entry(_ plan: HausPlan, _ name: String) throws -> HausPlan.Entry {
+        try XCTUnwrap(plan.entries.first { $0.name == name }, name)
+    }
+
+    // MARK: - the rules (pure)
+
+    func testABasementKeepsTheEarthworksAndSkipsQuestionTwo() throws {
+        let answers = HausAnswers(basement: 0, earthworks: 1)
+        XCTAssertEqual(answers.questions, [1, 3, 4, 5])
+        XCTAssertEqual(answers.basementValue, "yes")
+        let plan = plan(answers)
+        XCTAssertEqual(plan.entries.map(\.name), HausCopy.standardTrades.map(\.name))
+        XCTAssertFalse(try entry(plan, "Erdarbeiten").optional)
+        XCTAssertTrue(plan.removed.isEmpty)
+    }
+
+    func testNoEarthworksRemovesThemAndMovesTheFollowingTradesEarlier() throws {
+        let answers = HausAnswers(basement: 1, earthworks: 1)
+        XCTAssertEqual(answers.questions, [1, 2, 3, 4, 5])
+        XCTAssertEqual(answers.basementValue, "no")
+        let plan = plan(answers)
+        XCTAssertEqual(plan.removed, [HausPlan.Removed(id: "earthworks", name: "Erdarbeiten", reason: "keine Erdarbeiten")])
+        XCTAssertEqual(plan.entries.first?.name, "Rohbau")
+        XCTAssertEqual(try entry(plan, "Rohbau").window, Trade.Window(startMonth: 0, endMonth: 6.5))
+        XCTAssertEqual(try entry(plan, "Außenanlagen").window, Trade.Window(startMonth: 14, endMonth: 16.5))
+    }
+
+    func testUnknownEarthworksStayAsOptional() throws {
+        let answers = HausAnswers(basement: 2, earthworks: 2)
+        XCTAssertEqual(answers.basementValue, "open")
+        let plan = plan(answers)
+        XCTAssertTrue(try entry(plan, "Erdarbeiten").optional)
+        XCTAssertEqual(try entry(plan, "Rohbau").window, Trade.Window(startMonth: 1.5, endMonth: 8))
+        XCTAssertEqual(plan.optionalCount, 1)
+    }
+
+    func testAFlatRoofRemovesTheCarpenterAndAnOpenRoofMakesItOptional() throws {
+        let flat = plan(HausAnswers(basement: 0, roof: 1))
+        XCTAssertEqual(flat.removed.map(\.reason), ["Flachdach"])
+        XCTAssertNil(flat.entries.first { $0.name == "Zimmerer" })
+        XCTAssertEqual(try entry(flat, "Rohbau").window, Trade.Window(startMonth: 1.5, endMonth: 8))
+        let roofing = try entry(flat, "Dachdecker").window
+        XCTAssertEqual(roofing.startMonth, 7.9, accuracy: 1e-9)
+        XCTAssertEqual(roofing.endMonth, 8.6, accuracy: 1e-9)
+        let open = plan(HausAnswers(basement: 0, roof: 2))
+        XCTAssertTrue(try entry(open, "Zimmerer").optional)
+        XCTAssertTrue(open.removed.isEmpty)
+    }
+
+    func testPhotovoltaicsFollowTheRooferAndPushNothing() throws {
+        let yes = plan(HausAnswers(basement: 0, pv: 0))
+        let names = yes.entries.map(\.name)
+        XCTAssertEqual(names[names.firstIndex(of: "Dachdecker")! + 1], "Photovoltaik")
+        XCTAssertEqual(try entry(yes, "Photovoltaik").window, Trade.Window(startMonth: 9.5, endMonth: 10.5))
+        XCTAssertFalse(try entry(yes, "Photovoltaik").optional)
+        XCTAssertEqual(try entry(yes, "Fenster & Türen").window, Trade.Window(startMonth: 9.4, endMonth: 10))
+        XCTAssertTrue(try entry(plan(HausAnswers(basement: 0, pv: 2)), "Photovoltaik").optional)
+        XCTAssertNil(plan(HausAnswers(basement: 0, pv: 1)).entries.first { $0.name == "Photovoltaik" })
+    }
+
+    func testTheExtrasGoAfterTheirPredecessorAndOutdoorWorksCanBeLeftOut() throws {
+        let plan = plan(HausAnswers(basement: 0, extras: [2, 0, 1, 0, 0]))
+        XCTAssertEqual(plan.entries.map(\.name), [
+            "Erdarbeiten", "Rohbau", "Zimmerer", "Dachdecker", "Fenster & Türen", "Elektro", "Trockenbau", "Sanitär & Heizung",
+            "Estrich", "Treppe", "Fliesen", "Maler", "Bodenleger", "Küche",
+        ])
+        XCTAssertEqual(plan.removed, [HausPlan.Removed(id: "landscaping", name: "Außenanlagen", reason: "nicht geplant")])
+        XCTAssertTrue(try entry(plan, "Trockenbau").optional)
+        XCTAssertEqual(try entry(plan, "Trockenbau").window, Trade.Window(startMonth: 12, endMonth: 13))
+        XCTAssertEqual(try entry(plan, "Treppe").window, Trade.Window(startMonth: 13, endMonth: 14))
+        XCTAssertEqual(try entry(plan, "Bodenleger").window, Trade.Window(startMonth: 15, endMonth: 16))
+        XCTAssertEqual(try entry(plan, "Küche").window, Trade.Window(startMonth: 15, endMonth: 16))
+        XCTAssertTrue(try entry(self.plan(HausAnswers(basement: 0, extras: [1, 2, 2, 2, 2])), "Außenanlagen").optional)
+    }
+
+    func testTheSamplePlanIsThePrototypes() {
+        let plan = HausCopy.samplePlan
+        XCTAssertEqual(plan.entries.map(\.name), [
+            "Rohbau", "Zimmerer", "Dachdecker", "Photovoltaik", "Fenster & Türen", "Elektro", "Sanitär & Heizung", "Estrich",
+            "Fliesen", "Maler", "Bodenleger", "Außenanlagen",
+        ])
+        XCTAssertEqual(plan.entries.filter(\.optional).map(\.name), ["Photovoltaik", "Bodenleger"])
+        XCTAssertEqual(HausCopy.optionalCount(plan.optionalCount), "2 optional")
+        XCTAssertEqual(plan.removed.map(\.name), ["Erdarbeiten"])
+    }
+
+    // MARK: - the store
+
+    func testTheStandardTradesOfTheStoreAreThoseOfTheSample() async throws {
+        let trades = try await store.planTrades(projectId: "pnew")
+        XCTAssertEqual(trades.map(\.id), HausCopy.standardTrades.map(\.id))
+        XCTAssertEqual(trades.map(\.window), HausCopy.standardTrades.map(\.window))
+    }
+
+    func testOnlyApplyingThePlanWrites() async throws {
+        let before = try await store.outbox().count
+        _ = try await projects.hausPlan(projectId: "pnew", answers: HausCopy.sampleAnswers)
+        let after = try await store.outbox().count
+        XCTAssertEqual(after, before)
+        let flags = try await store.planFlags(projectId: "pnew")
+        XCTAssertEqual(flags.basement, "")
+        XCTAssertTrue(flags.optional.isEmpty)
+    }
+
+    func testApplyingWritesTradesPhasesOptionalAndBasement() async throws {
+        let applied = try await projects.applyHausPlan(projectId: "pnew", answers: HausCopy.sampleAnswers)
+        XCTAssertTrue(applied)
+        let trades = try await repository.trades()
+        XCTAssertEqual(trades.map(\.name), HausCopy.samplePlan.entries.map(\.name))
+        XCTAssertEqual(trades.map(\.phase), Array(1...12))
+        XCTAssertEqual(trades.first?.window, Trade.Window(startMonth: 0, endMonth: 6.5))
+        let pv = try XCTUnwrap(trades.first { $0.name == "Photovoltaik" })
+        XCTAssertTrue(pv.id.hasPrefix("t_"))
+        let flags = try await store.planFlags(projectId: "pnew")
+        XCTAssertEqual(flags.basement, "no")
+        XCTAssertEqual(flags.optional, [pv.id, try XCTUnwrap(trades.first { $0.name == "Bodenleger" }).id])
+        // Erdarbeiten can come back through „Gewerk hinzufügen“.
+        let gone = try await projects.deletedTrades(projectId: "pnew")
+        XCTAssertEqual(gone.map(\.name), ["Erdarbeiten"])
+        let ops = try await store.outbox()
+        XCTAssertTrue(ops.contains { $0.table == "trades" && $0.rowId == "pnew.earthworks" })
+        XCTAssertTrue(ops.contains { $0.table == "trades" && $0.rowId == "pnew.\(pv.id)" })
+        XCTAssertTrue(ops.contains { $0.table == "projects" && $0.rowId == "pnew" })
+        // Optional trades count neither in the phase nor in the progress: 12 trades, 2 optional.
+        let project = try await repository.project()
+        XCTAssertEqual(project.phase.total, 10)
+        XCTAssertEqual(project.phase.tradeId, "shell")
+    }
+
+    func testOptionalTradesAreDashedAndLeaveTheForecast() async throws {
+        let marked = try await projects.setTradeOptional(projectId: "pnew", tradeId: "tiles", optional: true)
+        XCTAssertTrue(marked)
+        _ = try await projects.setFinalPrice(projectId: "pnew", tradeId: "tiles", cents: 1_200_000, today: "2026-12-18")
+        let data = try await AppData.load(from: repository)
+        XCTAssertFalse(data.costs.trades.contains { $0.tradeId == "tiles" })
+        XCTAssertEqual(data.costs.paidCents, 0)
+        XCTAssertEqual(data.optionalTrades, ["tiles"])
+        XCTAssertEqual(data.schedule.layout.rows.filter(\.optional).map(\.tradeId), ["tiles"])
+        let project = try await repository.project()
+        XCTAssertEqual(project.phase.total, 10)
+        // „Fest einplanen“ counts it again.
+        _ = try await projects.setTradeOptional(projectId: "pnew", tradeId: "tiles", optional: false)
+        let again = try await AppData.load(from: repository)
+        XCTAssertTrue(again.costs.trades.contains { $0.tradeId == "tiles" })
+        XCTAssertTrue(again.schedule.layout.rows.allSatisfy { !$0.optional })
+    }
+
+    func testWithoutABasementTheBasementSealingCheckIsHidden() async throws {
+        var data = try await AppData.load(from: repository)
+        XCTAssertTrue(try XCTUnwrap(data.projectInspections["shell"]).rows.contains { $0.id == "basementSealing" })
+        _ = try await projects.applyHausPlan(projectId: "pnew", answers: HausAnswers(basement: 1, earthworks: 0, roof: 0, pv: 1))
+        data = try await AppData.load(from: repository)
+        let rows = try XCTUnwrap(data.projectInspections["shell"]).rows
+        XCTAssertFalse(rows.contains { $0.id == "basementSealing" })
+        XCTAssertTrue(rows.contains { $0.id == "earthElectrode" })
+    }
+
+    // MARK: - RootActions
+
+    @MainActor
+    private func actions(role: Role?) async throws -> (RootActions, FakeAuth) {
+        let auth = FakeAuth()
+        auth.setCached(AuthUser(id: "user", role: role))
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("haus-\(UUID().uuidString)")
+        let files = FileStore(root: root)
+        try files.prepareRoot()
+        let stamps = StampClock(deviceId: "device", now: { [now] in now }, maxSeen: 0, last: 0)
+        let repository = repository!
+        let actions = RootActions(
+            auth: auth, capture: LocalCaptureRepository(store: store, files: files, stamps: stamps, now: { [now] in now }, fixture: data),
+            sync: FakeScheduler(), push: FakePushRegistrar(), photos: FakePhotoSource(result: nil),
+            documents: FakeDocumentSource(result: nil), haptics: FakeHaptics(), files: files, clock: { [now] in now },
+            presenter: HausNoPresenter(), project: { try await repository.project() }, requeueParked: {}, registerForPush: nil)
+        actions.repository = repository
+        actions.projectStore = projects
+        return (actions, auth)
+    }
+
+    @MainActor
+    func testTheMenuTogglesOptionalForTheLeadRolesOnly() async throws {
+        let (lead, _) = try await actions(role: .bauherr)
+        let marked = await lead.setTradeOptional("tiles", optional: true)
+        XCTAssertTrue(marked)
+        XCTAssertEqual(lead.alert, .tradeOptional)
+        var flags = try await store.planFlags(projectId: "pnew")
+        XCTAssertEqual(flags.optional, ["tiles"])
+        let fixed = await lead.setTradeOptional("tiles", optional: false)
+        XCTAssertTrue(fixed)
+        XCTAssertEqual(lead.alert, .tradeFixed)
+
+        let (craft, _) = try await actions(role: .handwerker)
+        let refused = await craft.setTradeOptional("tiles", optional: true)
+        XCTAssertFalse(refused)
+        XCTAssertEqual(craft.alert, .tradeOptionalForbidden)
+        flags = try await store.planFlags(projectId: "pnew")
+        XCTAssertTrue(flags.optional.isEmpty)
+    }
+
+    @MainActor
+    func testTheDemoProjectIsNeitherPlannedNorToggled() async throws {
+        let demo = try await MockRepository.bundled().project().id
+        try await projects.setActive(demo)
+        let (actions, _) = try await actions(role: .bauherr)
+        let toggled = await actions.setTradeOptional("tiles", optional: true)
+        XCTAssertFalse(toggled)
+        let applied = await actions.applyHausPlan(HausCopy.sampleAnswers)
+        XCTAssertFalse(applied)
+        let plan = await actions.hausPlan(HausCopy.sampleAnswers)
+        XCTAssertNil(plan)
+        XCTAssertNil(actions.alert)
+        let names = try await repository.trades().map(\.name)
+        XCTAssertEqual(names, HausCopy.standardTrades.map(\.name))
+    }
+}
+
+@MainActor
+private struct HausNoPresenter: OAuthPresenter {
+    func authenticate(url: URL, callbackScheme: String) async throws -> URL { url }
+}

@@ -39,6 +39,8 @@ private val LEGEND = listOf(
     LegendItem(ScreenCopy.Zeitplan.LEGEND_ASK, Tokens.primary, LegendShape.Diamond),
 )
 
+private val OPTIONAL_LEGEND = LegendItem(ScreenCopy.Zeitplan.LEGEND_OPTIONAL, Tokens.muted, LegendShape.Dashed)
+
 /**
  * Zeitplan (AndZeitplan.dc.html): title bar with the move-in subtitle, the ask card, the legend and the chart.
  * An ask row with a trade target opens that trade ("Estrich"); one without ("Fliesen & Maler") does nothing.
@@ -88,7 +90,8 @@ fun ScheduleScreen(model: ScheduleModel, onAction: (ScheduleAction) -> Unit, can
                 )
             }
         }
-        ScheduleLegend(LEGEND)
+        // docs/haus-fragen.md: „Optional“ only when the plan has an optional trade.
+        ScheduleLegend(if (model.layout.rows.any { it.optional }) LEGEND + OPTIONAL_LEGEND else LEGEND)
         ScheduleChart(model.layout, ScreenCopy.Zeitplan.TODAY, model.ariaLabel)
         if (model.awarded.isNotEmpty()) BaupilotCard(
             modifier = Modifier.fillMaxWidth(),

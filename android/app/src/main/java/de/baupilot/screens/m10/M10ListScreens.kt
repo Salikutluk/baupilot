@@ -246,6 +246,9 @@ fun TradeMenu(
     /** docs/eigenleistung.md: „Als Eigenleistung markieren“, or „Eigenleistung bearbeiten“ when [self]. */
     onSelf: (() -> Unit)? = null,
     self: Boolean = false,
+    /** docs/haus-fragen.md: „Als optional markieren“, or „Fest einplanen“ when [optional]. */
+    onOptional: (() -> Unit)? = null,
+    optional: Boolean = false,
 ) {
     Box(Modifier.fillMaxSize().background(Tokens.scrim.color()).clickable(onClick = onDismiss).testTag("trade.menu")) {
         Column(
@@ -256,6 +259,7 @@ fun TradeMenu(
         ) {
             MenuItem(if (done) Copy.MENU_REOPEN else Copy.MENU_DONE, BaupilotIcon.Check, Tokens.text, "trade.menu.done", onDone)
             MenuItem(if (self) Copy.MENU_SELF_EDIT else Copy.MENU_SELF, BaupilotIcon.Wrench, Tokens.text, "trade.menu.self", onSelf)
+            MenuItem(if (optional) Copy.MENU_FIXED else Copy.MENU_OPTIONAL, BaupilotIcon.CircleDashed, Tokens.text, "trade.menu.optional", onOptional)
             MenuItem(Copy.MENU_DATES, BaupilotIcon.Calendar, Tokens.text, "trade.menu.dates", onDates)
             MenuItem(Copy.MENU_FIRM, BaupilotIcon.Building, Tokens.text, "trade.menu.firm", onFirm)
             MenuItem(Copy.MENU_DELETE, BaupilotIcon.Trash, Tokens.error, "trade.menu.delete", onDelete)

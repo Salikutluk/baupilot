@@ -37,6 +37,10 @@ sealed interface AppRoute {
     /** M10 N3: switch project, create one, invite members. */
     data object Projects : AppRoute
     data object ProjectNew : AppRoute
+
+    /** docs/haus-fragen.md „Fragen zum Bauvorhaben“ (`project/new/questions`, screen 65) and „Ihr Zeitplan“ (screen 66). */
+    data object HouseQuestions : AppRoute
+    data object HousePlan : AppRoute
     data object Invite : AppRoute
 
     /** M10 S4 (R26): the empty state without a project. */
@@ -237,6 +241,8 @@ data class AppNavigationState(
         private const val SETTINGS_PREFIX = "settings:"
         private const val PROJECTS = "projects"
         private const val PROJECT_NEW = "project/new"
+        private const val HOUSE_QUESTIONS = "project/new/questions"
+        private const val HOUSE_PLAN = "project/new/plan"
         private const val INVITE = "project/invite"
         private const val NO_PROJECT = "empty"
         private const val TEMPLATES = "templates"
@@ -289,6 +295,8 @@ data class AppNavigationState(
             is AppRoute.Settings -> SETTINGS_PREFIX + route.page.name
             AppRoute.Projects -> PROJECTS
             AppRoute.ProjectNew -> PROJECT_NEW
+            AppRoute.HouseQuestions -> HOUSE_QUESTIONS
+            AppRoute.HousePlan -> HOUSE_PLAN
             AppRoute.Invite -> INVITE
             AppRoute.NoProject -> NO_PROJECT
             AppRoute.Templates -> TEMPLATES
@@ -318,6 +326,8 @@ data class AppNavigationState(
             text == PROFILE_EDIT -> AppRoute.ProfileEdit
             text == PROJECTS -> AppRoute.Projects
             text == PROJECT_NEW -> AppRoute.ProjectNew
+            text == HOUSE_QUESTIONS -> AppRoute.HouseQuestions
+            text == HOUSE_PLAN -> AppRoute.HousePlan
             text == TRADE_NEW -> AppRoute.TradeNew
             text == INVITE -> AppRoute.Invite
             text == NO_PROJECT -> AppRoute.NoProject

@@ -85,6 +85,8 @@ data class CostInputs(
     val selfTrades: Map<String, Long?> = emptyMap(),
     /** docs/abschlagszahlungen.md: the installments of all trades. */
     val payments: List<PaymentRecord> = emptyList(),
+    /** docs/haus-fragen.md: optional trades stay out of the overview and the forecast. */
+    val optionalTrades: Set<String> = emptySet(),
 )
 
 /** How a trade counts in the overview (docs/kosten-endpreis.md, Rechenregeln). */
@@ -156,7 +158,7 @@ data class CostSummary(
 /** docs/kosten-endpreis.md: the pure cost rules. */
 object CostModel {
     fun summary(inputs: CostInputs): CostSummary {
-        val trades = inputs.trades.sortedBy { it.phase }.map { trade(it, inputs) }
+        val trades = inputs.trades.filter { it.id !in inputs.optionalTrades }.sortedBy { it.phase }.map { trade(it, inputs) }
         val final = trades.filter { it.kind == CostKind.Paid }
         return CostSummary(
             trades = trades,

@@ -40,6 +40,7 @@ enum class BaupilotIcon(@DrawableRes val res: Int) {
     ChevronRightW22(R.drawable.ic_chevron_right_w22),
     ChevronRightW24(R.drawable.ic_chevron_right_w24),
     CircleCheckW22(R.drawable.ic_circle_check_w22),
+    CircleDashed(R.drawable.ic_circle_dashed),
     ClipboardCheck(R.drawable.ic_clipboard_check),
     ClipboardW22(R.drawable.ic_clipboard_w22),
     Clock(R.drawable.ic_clock),

@@ -172,6 +172,13 @@ final class LocalRepository: BackendRepository {
         return active == demo
     }
 
+    func planFlags() async -> (optional: Set<String>, basement: String) {
+        guard let projectId = try? await store.activeProjectId(), let flags = try? await store.planFlags(projectId: projectId) else {
+            return ([], "")
+        }
+        return flags
+    }
+
     private func snapshot() async throws -> MockRepository {
         try await store.snapshotRepository(fixture: fixture)
     }

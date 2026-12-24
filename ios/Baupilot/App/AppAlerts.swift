@@ -43,6 +43,10 @@ enum AppAlert: String, CaseIterable, Sendable {
     case tradeAdded = "Gewerk hinzugefügt."
     case tradeRestored = "Gewerk mit allen Daten zurückgeholt."
     case tradeEditForbidden = "Gewerke ändern können Bauherr und Bauleitung."
+    /// docs/haus-fragen.md: the Gewerk-Menü row „Als optional markieren“ / „Fest einplanen“.
+    case tradeOptionalForbidden = "Optionale Gewerke festlegen können Bauherr und Bauleitung."
+    case tradeOptional = "Als optional markiert."
+    case tradeFixed = "Fest eingeplant."
     case tradeDone = "Als erledigt markiert"
     case planShifted = "Plan angepasst"
     case offerForbidden = "Das Dokument ist zugeordnet. Angebote mit Preis eintragen können Bauherr und Bauleitung."

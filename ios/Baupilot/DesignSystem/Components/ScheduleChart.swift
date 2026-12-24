@@ -5,6 +5,8 @@ public struct ScheduleLegend: View {
     public enum Item {
         case square(String, ColorToken)
         case diamond(String)
+        /// docs/haus-fragen.md „Optional“: a 1.5 dashed `muted` outline.
+        case dashed(String)
     }
 
     private enum Metrics {
@@ -33,6 +35,11 @@ public struct ScheduleLegend: View {
                     case let .diamond(label):
                         DiamondMarker(size: .s8)
                         Text(label)
+                    case let .dashed(label):
+                        RoundedRectangle(cornerRadius: Metrics.swatchRadius)
+                            .strokeBorder(Tokens.muted.color, style: ScheduleChart.dash)
+                            .frame(width: Metrics.swatch, height: Metrics.swatch)
+                        Text(label)
                     }
                 }
                 .interText(12, .regular)
@@ -58,6 +65,9 @@ public struct ScheduleChart: View {
         static let todayWidth: CGFloat = 2
         static let labelPadding: CGFloat = 4
     }
+
+    /// docs/haus-fragen.md: the dashed outline of an optional trade (IosZeitplan:65 `1.5px dashed muted`).
+    static let dash = StrokeStyle(lineWidth: 1.5, dash: [3, 3])
 
     private let layout: ScheduleLayout
     private let todayLabel: String
@@ -102,8 +112,13 @@ public struct ScheduleChart: View {
             }
             .frame(width: ScheduleLayout.nameColumn, height: Metrics.content, alignment: .leading)
             .padding(.top, Metrics.border)
-            RoundedRectangle(cornerRadius: Metrics.barRadius)
-                .fill(barColor(row.state).color)
+            Group {
+                if row.optional {
+                    RoundedRectangle(cornerRadius: Metrics.barRadius).strokeBorder(Tokens.muted.color, style: Self.dash)
+                } else {
+                    RoundedRectangle(cornerRadius: Metrics.barRadius).fill(barColor(row.state).color)
+                }
+            }
                 .frame(width: row.drawWidth, height: Metrics.barHeight)
                 .padding(.leading, row.drawX)
                 .padding(.top, Metrics.border + Metrics.barTop)

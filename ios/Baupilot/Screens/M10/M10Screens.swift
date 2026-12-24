@@ -19,6 +19,8 @@ enum M10Screen: String, CaseIterable, Sendable {
     case abschlaege, abschlag
     /// Screen 63 (docs/gewerke-verwalten.md): „Gewerk hinzufügen“ from the Zeitplan „+“.
     case gewerkHinzufuegen
+    /// Screens 65–66 (docs/haus-fragen.md): „Fragen zum Bauvorhaben“ after „Bauvorhaben anlegen“, then „Ihr Zeitplan“.
+    case hausFragen, zeitplanVorschau
 
     /// The reference name (design/screens.md).
     var name: String { rawValue.prefix(1).uppercased() + rawValue.dropFirst() }
@@ -36,6 +38,7 @@ enum M10Screen: String, CaseIterable, Sendable {
         .kosten: "Kosten", .ausgabe: "Ausgabe", .endpreis: "Endpreis", .budget: "Budget",
         .eigenleistung: "Eigenleistung", .gewerkEigen: "Maler",
         .abschlaege: "Fenster & Türen", .abschlag: "Abschlag", .gewerkHinzufuegen: "Neues Gewerk",
+        .hausFragen: "Fragen", .zeitplanVorschau: "Ihr Zeitplan",
     ]
 }
 
@@ -61,6 +64,8 @@ enum M10Action: Equatable {
     /// „Konto erstellen“ (live only).
     case register(first: String, last: String, email: String, password: String)
     case deleteTrade
+    /// docs/haus-fragen.md: „Als optional markieren“ / „Fest einplanen“.
+    case toggleOptional
     /// docs/gewerk-erledigt.md: „Als erledigt markieren“ / „Wieder öffnen“ and the dialog's two buttons.
     case markDone
     case keepPlan
@@ -96,6 +101,8 @@ struct M10ProjectsLive {
     var done = false
     /// docs/eigenleistung.md: the trade is an Eigenleistung (menu „Eigenleistung bearbeiten“).
     var selfPerformed = false
+    /// docs/haus-fragen.md: the trade is optional (menu „Fest einplanen“).
+    var optional = false
     var replan: PlanShift.Dialog?
     /// „Nach Gewerk“: every trade by phase with its documents, then those without a trade (`route` is `nil`).
     var byTrade: [(name: String, route: AppRoute?, documents: [(title: String, sub: String, route: AppRoute?)])] = []
@@ -700,6 +707,9 @@ struct M10ScreenView: View {
                         menuButton(
                             live?.selfPerformed == true ? "Eigenleistung bearbeiten" : "Als Eigenleistung markieren", Tokens.accent,
                             .eigenleistung)
+                        menuButton(
+                            live?.optional == true ? "Fest einplanen" : "Als optional markieren", Tokens.accent, nil,
+                            identifier: "optional", action: live == nil ? nil : { onAction(.toggleOptional) })
                         menuButton("Termine bearbeiten", Tokens.accent, .termineBearbeiten)
                         menuButton("Firma hinzufügen", Tokens.accent, .firmaHinzufuegen)
                         menuButton("Gewerk löschen", Tokens.danger, nil, action: live == nil ? nil : { onAction(.deleteTrade) })
@@ -848,6 +858,11 @@ struct M10ScreenView: View {
         case .gewerkHinzufuegen:
             // The app shows the live form in a real project (AppShell); this is the prototype's sample.
             TradeNewScreen(onCancel: back)
+        case .hausFragen:
+            // The app shows the live questions in a real project (AppShell); this is the prototype's sample.
+            HausFragenScreen(question: 1, answers: HausAnswers(basement: 1))
+        case .zeitplanVorschau:
+            ZeitplanVorschauScreen(plan: HausCopy.samplePlan)
         case .budget:
             BudgetScreen(live: live?.costs, onAction: { onAction(.cost($0)) })
         case .abschlaege:

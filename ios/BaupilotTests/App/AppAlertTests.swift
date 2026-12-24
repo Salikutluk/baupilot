@@ -74,6 +74,9 @@ final class AppAlertTests: XCTestCase {
             (.tradeDuplicate, "Ein Gewerk mit diesem Namen gibt es in diesem Bauvorhaben schon."),
             (.tradeAdded, "Gewerk hinzugefügt."),
             (.tradeRestored, "Gewerk mit allen Daten zurückgeholt."),
+            (.tradeOptionalForbidden, "Optionale Gewerke festlegen können Bauherr und Bauleitung."),
+            (.tradeOptional, "Als optional markiert."),
+            (.tradeFixed, "Fest eingeplant."),
         ]
         XCTAssertEqual(Set(expected.map(\.0)), Set(AppAlert.allCases))
         for (alert, text) in expected {

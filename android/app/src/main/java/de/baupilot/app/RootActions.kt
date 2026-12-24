@@ -264,6 +264,10 @@ object RootToasts {
     const val TRADE_ADD_FORBIDDEN = "Gewerke hinzufügen können Bauherr und Bauleitung."
     const val TRADE_DUPLICATE = "Ein Gewerk mit diesem Namen gibt es in diesem Bauvorhaben schon."
     const val TRADE_ADDED = "Gewerk hinzugefügt."
+    // docs/haus-fragen.md (HF-A9)
+    const val OPTIONAL_FORBIDDEN = "Optionale Gewerke festlegen können Bauherr und Bauleitung."
+    const val OPTIONAL_ON = "Als optional markiert."
+    const val OPTIONAL_OFF = "Fest eingeplant."
     const val TRADE_RESTORED = "Gewerk mit allen Daten zurückgeholt."
     const val FIRM_SAVED = "Firma gesichert."
     const val CREATE_FAILED = "Das Bauvorhaben konnte nicht angelegt werden. Das Anlegen braucht Internet."
@@ -940,6 +944,28 @@ class RootActions(
         startOnMain {
             if (work.await() is CaptureResult.Ok) {
                 environment.toast(if (self) RootToasts.SELF_SAVED else RootToasts.SELF_REMOVED)
+                onDone()
+            }
+        }
+    }
+
+    /** docs/haus-fragen.md: after „Bauvorhaben anlegen“, by its creator (a Bauherr); a failed write is told and stays. */
+    override fun applyHouseAnswers(answers: HouseAnswers, onDone: () -> Unit) {
+        val work = writeAsync { services.repository.applyHousePlan(answers) }
+        startOnMain { if (work.await() is CaptureResult.Ok) onDone() }
+    }
+
+    /** docs/haus-fragen.md (HF-A9): lead roles only, like „Gewerk löschen“. */
+    override fun setTradeOptional(tradeId: String, optional: Boolean, onDone: () -> Unit) {
+        val role = services.auth.cachedRole
+        if (role != null && role !in LEAD_ROLES) {
+            environment.toast(RootToasts.OPTIONAL_FORBIDDEN)
+            return
+        }
+        val work = writeAsync { services.repository.setTradeOptional(tradeId, optional) }
+        startOnMain {
+            if (work.await() is CaptureResult.Ok) {
+                environment.toast(if (optional) RootToasts.OPTIONAL_ON else RootToasts.OPTIONAL_OFF)
                 onDone()
             }
         }

@@ -86,6 +86,8 @@ object ScreenCopy {
 
         /** AndZeitplan.dc.html:41 */
         const val LEGEND_PLANNED = "Geplant"
+        /** docs/haus-fragen.md: only when the plan has an optional trade. */
+        const val LEGEND_OPTIONAL = "Optional"
 
         /** AndZeitplan.dc.html:42 */
         const val LEGEND_ASK = "Anfragen"
@@ -335,6 +337,73 @@ object ScreenCopy {
         const val SIGN_OUT = "Abmelden"
     }
 
+    /** docs/haus-fragen.md: AndHausFragen.dc.html (screen 65) and AndZeitplanVorschau.dc.html (screen 66). */
+    object HouseQuestions {
+        const val TITLE = "Ihr Bauvorhaben"
+        const val SKIP = "Überspringen"
+        fun progress(step: Int, total: Int) = "Frage $step von $total"
+        const val NEXT = "Weiter"
+        const val SHOW_PLAN = "Zeitplan ansehen"
+
+        class Question(val title: String, val sub: String, val options: List<Pair<String, String>>)
+
+        val QUESTIONS = listOf(
+            Question(
+                "Bekommt Ihr Haus einen Keller?", "Danach richten wir Zeitplan und Abnahmen aus. Sie können alles später ändern.",
+                listOf(
+                    "Ja, mit Keller" to "Erdarbeiten für die Baugrube und Prüfung der Kellerabdichtung",
+                    "Nein, auf Bodenplatte" to "Wir fragen gleich nach den Erdarbeiten",
+                    "Noch offen" to "Wir fragen gleich nach den Erdarbeiten",
+                ),
+            ),
+            Question(
+                "Gibt es Erdarbeiten?",
+                "Zum Beispiel Mutterboden abtragen oder Aushub für Bodenplatte und Leitungen. Macht das Ihre Rohbaufirma oder der Hausanbieter mit, wählen Sie „Nein“.",
+                listOf(
+                    "Ja" to "Erdarbeiten bleiben im Zeitplan",
+                    "Nein" to "Erdarbeiten fallen weg, der Rohbau rückt nach vorn",
+                    "Weiß ich noch nicht" to "Erdarbeiten bleiben als optional im Zeitplan",
+                ),
+            ),
+            Question(
+                "Welche Dachform ist geplant?", "Ein Steildach braucht Zimmerer und Dachdecker, ein Flachdach nur den Dachdecker.",
+                listOf(
+                    "Steildach" to "Satteldach, Walmdach, Pultdach: Zimmerer und Dachdecker",
+                    "Flachdach" to "Zimmerer fällt weg, der Dachdecker dichtet ab",
+                    "Noch offen" to "Zimmerer bleibt als optional im Zeitplan",
+                ),
+            ),
+            Question(
+                "Planen Sie eine Photovoltaik-Anlage?", "Sie kommt nach dem Dachdecker in den Zeitplan.",
+                listOf(
+                    "Ja" to "Photovoltaik kommt fest in den Zeitplan",
+                    "Nein" to "Kein Gewerk Photovoltaik",
+                    "Vielleicht später" to "Photovoltaik kommt als optional in den Zeitplan",
+                ),
+            ),
+            Question(
+                "Was gehört noch dazu?",
+                "Optionale Gewerke stehen im Zeitplan, zählen aber erst mit, wenn Sie sie fest einplanen.",
+                emptyList(),
+            ),
+        )
+
+        /** Question 5: the subtitle per row of [de.baupilot.app.HouseQuestions.EXTRAS]. */
+        val EXTRA_SUBS = listOf("Garten, Einfahrt, Terrasse", "Parkett, Vinyl, Teppich", "Dachausbau, Vorwände", "Montage der Küche", "Innentreppe")
+        val SEGMENTS = listOf("Ja", "Optional", "Nein")
+
+        /** The prototype's sample (renderVals): question 1 with „Nein, auf Bodenplatte“. */
+        const val SAMPLE_STEP = 1
+        const val SAMPLE_PICK = 1
+
+        const val PLAN_TITLE = "Ihr Zeitplan"
+        fun planSub(trades: Int, optional: Int) = if (optional == 0) "$trades Gewerke" else "$trades Gewerke · davon $optional optional"
+        const val OPTIONAL = "Optional"
+        const val REMOVED = "Nicht im Zeitplan"
+        const val PLAN_NOTE = "Optionale Gewerke zählen erst mit, wenn Sie sie fest einplanen. Alles lässt sich später im Zeitplan ändern."
+        const val APPLY = "Zeitplan übernehmen"
+    }
+
     /** docs/gewerke-verwalten.md „Gewerk hinzufügen“ (AndGewerkHinzufuegen.dc.html, screen 63) and the Zeitplan „+“. */
     object TradeNew {
         const val ADD_LABEL = "Gewerk hinzufügen"
@@ -412,6 +481,9 @@ object ScreenCopy {
         /** docs/eigenleistung.md: second row, „bearbeiten“ once the trade is an Eigenleistung. */
         const val MENU_SELF = "Als Eigenleistung markieren"
         const val MENU_SELF_EDIT = "Eigenleistung bearbeiten"
+        /** docs/haus-fragen.md: third row, „Fest einplanen“ for an optional trade. */
+        const val MENU_OPTIONAL = "Als optional markieren"
+        const val MENU_FIXED = "Fest einplanen"
         const val MENU_DATES = "Termine bearbeiten"
         const val MENU_FIRM = "Firma hinzufügen"
         const val MENU_DELETE = "Gewerk löschen"

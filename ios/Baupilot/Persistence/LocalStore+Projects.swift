@@ -49,6 +49,11 @@ protocol ProjectStoring: Sendable {
     /// The suggestions: deleted trades first, then the fixture's standard trades the project lacks, then the extra ones.
     func tradeSuggestions(projectId: String) async throws -> [String]
     func addTrade(projectId: String, name: String, after: String?, start: String?, end: String?) async throws -> LocalStore.AddTradeResult
+    /// docs/haus-fragen.md: the plan the answers make of the project's trades, „Zeitplan übernehmen“, the Gewerk-Menü
+    /// row „Als optional markieren“ / „Fest einplanen“.
+    func hausPlan(projectId: String, answers: HausAnswers) async throws -> HausPlan
+    func applyHausPlan(projectId: String, answers: HausAnswers) async throws -> Bool
+    func setTradeOptional(projectId: String, tradeId: String, optional: Bool) async throws -> Bool
     /// M10 data (decision 2): trade dates, own templates (newest last) and the ZIP rows of every table.
     func tradeDates(projectId: String, tradeId: String) async throws -> TradeDates?
     func saveTradeDates(projectId: String, tradeId: String, dates: TradeDates) async throws -> PlanResult
@@ -168,6 +173,19 @@ struct LocalProjects: ProjectStoring {
         let id = "t_" + UUID().uuidString.lowercased().replacingOccurrences(of: "-", with: "")
         return try await store.addTrade(
             projectId: projectId, newId: id, name: name, after: after, start: start, end: end, stamp: await stamps.next())
+    }
+
+    func hausPlan(projectId: String, answers: HausAnswers) async throws -> HausPlan {
+        HausPlan.make(answers, trades: try await store.planTrades(projectId: projectId))
+    }
+
+    func applyHausPlan(projectId: String, answers: HausAnswers) async throws -> Bool {
+        let plan = try await hausPlan(projectId: projectId, answers: answers)
+        return try await store.applyHausPlan(projectId: projectId, plan: plan, basement: answers.basementValue, stamp: await stamps.next())
+    }
+
+    func setTradeOptional(projectId: String, tradeId: String, optional: Bool) async throws -> Bool {
+        try await store.setTradeOptional(projectId: projectId, tradeId: tradeId, optional: optional, stamp: await stamps.next())
     }
 
     func addFirm(projectId: String, name: String, email: String, phone: String, contact: String, tradeId: String) async throws {
