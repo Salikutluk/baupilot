@@ -103,11 +103,12 @@ final class M8ActionsUITests: XCTestCase {
         XCTAssertTrue(element("screen.login").waitForExistence(timeout: 10))
     }
 
-    /// Live in-memory mode (no `-BaupilotScreen`) carries `DemoAuth`: "Mit Apple fortfahren" enters the home.
-    func testAppleLoginDemoEntersHome() {
+    /// UX-1: the default build has no „Mit Apple anmelden“; `DemoAuth` (in-memory mode) enters the home by e-mail.
+    func testAppleLoginHiddenAndDemoEntersHome() {
         launch(["-BaupilotStore", "memory"])
         XCTAssertTrue(element("screen.login").waitForExistence(timeout: 10))
-        tap("ph.Login.apple")
+        XCTAssertFalse(element("ph.Login.apple").exists)
+        tap("login.submit")
         XCTAssertTrue(element("screen.home").waitForExistence(timeout: 10))
     }
 
