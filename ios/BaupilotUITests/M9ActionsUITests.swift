@@ -110,10 +110,10 @@ final class M9ActionsUITests: XCTestCase {
     func testW5OfferReminderQueuesAMail() {
         launchProbe(screen: "Vergleich")
         tap("ph.Vergleich.remind")
-        expectProbeLine("mail offer-reminder offer-lorenz firm-lorenz")
-        // UX-4: a success message is a toast, not an alert.
+        // UX-4: a success message is a toast (gone after 3 s), not an alert.
         XCTAssertTrue(app.staticTexts["Die Erinnerung an die Firma wird gesendet."].waitForExistence(timeout: 10))
         XCTAssertFalse(app.alerts.firstMatch.exists)
+        expectProbeLine("mail offer-reminder offer-lorenz firm-lorenz")
     }
 
     /// W6: opening a row marks it read; "Alle gelesen" the rest.

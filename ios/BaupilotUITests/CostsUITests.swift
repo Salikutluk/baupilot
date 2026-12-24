@@ -13,6 +13,10 @@ final class CostsUITests: XCTestCase {
 
     private func element(_ identifier: String) -> XCUIElement { app.descendants(matching: .any)[identifier].firstMatch }
 
+    private func labelled(_ identifier: String, _ label: String) -> XCUIElement {
+        app.descendants(matching: .any).matching(NSPredicate(format: "identifier == %@ AND label == %@", identifier, label)).firstMatch
+    }
+
     private func tap(_ identifier: String, line: UInt = #line) {
         XCTAssertTrue(element(identifier).waitForExistence(timeout: 10), identifier, line: line)
         element(identifier).coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
@@ -112,8 +116,7 @@ final class CostsUITests: XCTestCase {
         XCTAssertTrue(element("costs.trade.earthworks").waitForExistence(timeout: 10))
         app.swipeUp()
         tap("costs.trade.windows")
-        XCTAssertTrue(element("payments.paid").waitForExistence(timeout: 10))
-        XCTAssertEqual(element("payments.paid").label, "25.760 €")
+        XCTAssertTrue(labelled("payments.paid", "25.760 €").waitForExistence(timeout: 10))
         tap("payments.add")
         tap("payment.chip.2")
         type("payment.value", "10")
@@ -122,8 +125,8 @@ final class CostsUITests: XCTestCase {
         tap("payment.paid")
         tap("payment.save")
         XCTAssertTrue(app.staticTexts["Abschlag gesichert."].waitForExistence(timeout: 10))
-        XCTAssertTrue(element("payments.paid").waitForExistence(timeout: 10))
-        XCTAssertEqual(element("payments.paid").label, "29.440 €")
+        // The toast does not wait for a tap, so wait for the list to show the new sum.
+        XCTAssertTrue(labelled("payments.paid", "29.440 €").waitForExistence(timeout: 10))
         XCTAssertEqual(element("payments.open").label, "7.360 €")
         XCTAssertTrue(element("payments.planned").label.contains("110 %"))
 
@@ -135,9 +138,8 @@ final class CostsUITests: XCTestCase {
         tap("payment.delete")
         // UX-8: deleting asks first.
         XCTAssertTrue(app.alerts.staticTexts["Abschlag löschen?"].waitForExistence(timeout: 10))
-        app.alerts.buttons["Löschen"].tap()
+        app.alerts.buttons["Löschen"].firstMatch.tap()
         XCTAssertTrue(app.staticTexts["Abschlag gelöscht."].waitForExistence(timeout: 10))
-        XCTAssertTrue(element("payments.paid").waitForExistence(timeout: 10))
-        XCTAssertEqual(element("payments.paid").label, "25.760 €")
+        XCTAssertTrue(labelled("payments.paid", "25.760 €").waitForExistence(timeout: 10))
     }
 }
