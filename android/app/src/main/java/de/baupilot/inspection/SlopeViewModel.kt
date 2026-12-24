@@ -31,6 +31,12 @@ data class SlopeViewModel(
 
     fun decrementDrop(): SlopeViewModel = copy(dropMm = (dropMm - dropStep).coerceAtLeast(dropMin))
 
+    /** UX-12: a typed length in decimetres, clamped to [lengthMin]..[lengthMax]. */
+    fun withLength(dm: Int): SlopeViewModel = copy(lenDm = dm.coerceIn(lengthMin, lengthMax))
+
+    /** UX-12: a typed drop in millimetres, clamped to [dropMin]..[dropMax]. */
+    fun withDrop(mm: Int): SlopeViewModel = copy(dropMm = mm.coerceIn(dropMin, dropMax))
+
     /** Exact integer form of `dropMm / lenDm >= soll`; the boundary is inclusive. */
     val isSufficient: Boolean
         get() = 10 * dropMm >= sollTenths * lenDm

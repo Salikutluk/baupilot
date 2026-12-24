@@ -234,6 +234,8 @@ object RootToasts {
     fun tradeDeleteMessage(name: String) = "„$name“ verschwindet aus Zeitplan, Kosten und Abnahmen. Angebote und Dokumente " +
         "bleiben unter Dokumente, Ausgaben unter Kosten. Über „Gewerk hinzufügen“ holen Sie es mit allen Daten zurück."
     const val TRADE_DELETE_CONFIRM = "Löschen"
+    const val EXPENSE_DELETE_TITLE = "Ausgabe löschen?"
+    const val PAYMENT_DELETE_TITLE = "Abschlag löschen?"
     const val TRADE_DELETE_FORBIDDEN = "Gewerke löschen können Bauherr und Bauleitung."
     const val TRADE_EDIT_FORBIDDEN = "Gewerke ändern können Bauherr und Bauleitung."
     const val TRADE_DONE = "Als erledigt markiert"
@@ -882,8 +884,13 @@ class RootActions(
         }
     }
 
+    /** UX-8: asks first („Ausgabe löschen?“ / „Löschen“ / „Abbrechen“). */
     override fun deleteExpense(id: String, onDone: () -> Unit) {
         if (!mayEditCosts()) return
+        environment.ask(RootToasts.EXPENSE_DELETE_TITLE, "", RootToasts.TRADE_DELETE_CONFIRM) { deleteExpenseNow(id, onDone) }
+    }
+
+    private fun deleteExpenseNow(id: String, onDone: () -> Unit) {
         val work = writeAsync { services.repository.deleteExpense(id) }
         startOnMain {
             if (work.await() is CaptureResult.Ok) {
@@ -925,8 +932,13 @@ class RootActions(
         }
     }
 
+    /** UX-8: asks first („Abschlag löschen?“ / „Löschen“ / „Abbrechen“). */
     override fun deletePayment(id: String, onDone: () -> Unit) {
         if (!mayEditCosts()) return
+        environment.ask(RootToasts.PAYMENT_DELETE_TITLE, "", RootToasts.TRADE_DELETE_CONFIRM) { deletePaymentNow(id, onDone) }
+    }
+
+    private fun deletePaymentNow(id: String, onDone: () -> Unit) {
         val work = writeAsync { services.repository.deletePayment(id) }
         startOnMain {
             if (work.await() is CaptureResult.Ok) {

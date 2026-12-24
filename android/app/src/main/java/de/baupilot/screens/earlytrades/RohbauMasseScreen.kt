@@ -42,7 +42,9 @@ import de.baupilot.designsystem.components.OutlinedIconButton
 import de.baupilot.designsystem.components.StatusChip
 import de.baupilot.designsystem.components.StatusChipColors
 import de.baupilot.designsystem.components.StatusChipSize
+import de.baupilot.designsystem.components.StepperEntry
 import de.baupilot.designsystem.components.StepperTags
+import de.baupilot.designsystem.components.parseWhole
 import de.baupilot.designsystem.components.TitleStyle
 import de.baupilot.designsystem.components.Trailing
 import de.baupilot.designsystem.components.ValueStepper
@@ -204,6 +206,9 @@ private fun DimensionRow(
             onDecrement = { onChange(measure.decrement(key)) },
             onIncrement = { onChange(measure.increment(key)) },
             tags = StepperTags("measure.$name.decrement", "measure.$name.value", "measure.$name.increment"),
+            entry = StepperEntry(measure.valueText(key), decimal = false) { text ->
+                parseWhole(text)?.let { onChange(measure.withValue(key, it)) }
+            },
         )
     }
 }

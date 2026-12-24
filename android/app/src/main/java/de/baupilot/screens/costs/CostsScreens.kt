@@ -42,6 +42,7 @@ import de.baupilot.data.CostModel
 import de.baupilot.data.CostSummary
 import de.baupilot.data.ExpenseRecord
 import de.baupilot.data.TradeCost
+import de.baupilot.screens.BaupilotDateField
 import de.baupilot.designsystem.BaupilotIcon
 import de.baupilot.designsystem.BaupilotText
 import de.baupilot.designsystem.ColorToken
@@ -296,7 +297,11 @@ fun ExpenseScreen(
         Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())) {
             Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 listOf(Copy.FIELD_TITLE, Copy.FIELD_VENDOR, Copy.FIELD_AMOUNT, Copy.FIELD_DATE).forEachIndexed { index, label ->
-                    Field(label, values[index], { values[index] = it }, "costs.expense.$index")
+                    if (index == 3) {
+                        BaupilotDateField(label, values[index], { values[index] = it }, "costs.expense.$index", Modifier.fillMaxWidth().padding(top = 8.dp))
+                    } else {
+                        Field(label, values[index], { values[index] = it }, "costs.expense.$index")
+                    }
                 }
             }
             Box(Modifier.padding(vertical = 4.dp)) {

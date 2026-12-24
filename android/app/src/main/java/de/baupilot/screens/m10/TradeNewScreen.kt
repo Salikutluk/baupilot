@@ -25,6 +25,7 @@ import de.baupilot.designsystem.BaupilotText
 import de.baupilot.designsystem.Tokens
 import de.baupilot.designsystem.components.Action
 import de.baupilot.designsystem.components.BarPadding
+import de.baupilot.screens.BaupilotDateField
 import de.baupilot.designsystem.components.BaupilotOutlinedTextField
 import de.baupilot.designsystem.components.BaupilotTopAppBar
 import de.baupilot.designsystem.components.Nav
@@ -92,10 +93,10 @@ fun TradeNewScreen(
             }
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 listOf(Triple(Copy.START, start, "start"), Triple(Copy.END, end, "end")).forEach { (label, value, tag) ->
-                    BaupilotOutlinedTextField(
-                        label = label, value = value, placeholder = Copy.OPEN, placeholderColor = Tokens.muted,
+                    BaupilotDateField(
+                        label = label, value = value, placeholder = Copy.OPEN, placeholderColor = Tokens.muted, optional = true,
                         onValueChange = { if (tag == "start") start = it else end = it },
-                        modifier = Modifier.weight(1f).padding(top = 8.dp), fieldModifier = Modifier.testTag("trade.new.$tag"),
+                        modifier = Modifier.weight(1f).padding(top = 8.dp), testTag = "trade.new.$tag",
                     )
                 }
             }

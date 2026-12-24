@@ -34,6 +34,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import de.baupilot.app.AppRoute
+import de.baupilot.screens.BaupilotDateField
 import de.baupilot.designsystem.BaupilotIcon
 import de.baupilot.designsystem.BaupilotText
 import de.baupilot.designsystem.Icon
@@ -327,7 +328,12 @@ fun TradeDatesScreen(
         )
         Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())) {
             Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                Copy.DATES.forEachIndexed { index, (label, _) -> Field(label, values[index], { values[index] = it }, "trade.dates.$index") }
+                Copy.DATES.forEachIndexed { index, (label, _) ->
+                    BaupilotDateField(
+                        label, values[index], { values[index] = it }, "trade.dates.$index",
+                        Modifier.fillMaxWidth().padding(top = 8.dp), optional = true,
+                    )
+                }
             }
             Column(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
                 listOf(Copy.DATES_SCHEDULE, Copy.DATES_REMIND).forEachIndexed { index, label ->

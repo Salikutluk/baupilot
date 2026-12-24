@@ -16,6 +16,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -27,6 +28,22 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import de.baupilot.designsystem.BaupilotText
 import de.baupilot.designsystem.Tokens
+
+/**
+ * UX-12: a tap on the value opens [showNumberPrompt] with [text] (the number without its unit); [onEnter] gets the
+ * typed text of [showNumberPrompt] and clamps it to the stepper's range (an unreadable text changes nothing).
+ */
+data class StepperEntry(val text: String, val decimal: Boolean, val onEnter: (String) -> Unit)
+
+/** „12“ → 12; anything else `null`. */
+fun parseWhole(text: String): Int? = text.trim().toIntOrNull()
+
+/** „1,5“ / „1.5“ / „2“ → tenths (15, 20), half up; anything else `null`. */
+fun parseTenths(text: String): Int? = text.trim().replace(',', '.').toBigDecimalOrNull()
+    ?.movePointRight(1)?.setScale(0, java.math.RoundingMode.HALF_UP)?.toInt()
+
+/** „15“ tenths → „1,5“. */
+fun tenthsText(tenths: Int): String = "${tenths / 10},${Math.abs(tenths % 10)}"
 
 /** Test tags of a [ValueStepper]'s three parts. */
 data class StepperTags(val decrement: String, val value: String, val increment: String)
@@ -51,7 +68,9 @@ fun ValueStepper(
     tags: StepperTags? = null,
     fillsWidth: Boolean = false,
     valueSize: TextUnit = 16.sp,
+    entry: StepperEntry? = null,
 ) {
+    val context = LocalContext.current
     Row(
         modifier = modifier
             .then(if (fillsWidth) Modifier.fillMaxWidth() else Modifier)
@@ -66,7 +85,13 @@ fun ValueStepper(
         Box(
             modifier = Modifier
                 .then(if (fillsWidth) Modifier else Modifier.defaultMinSize(minWidth = valueMinWidth))
-                .then(if (tags != null) Modifier.testTag(tags.value) else Modifier),
+                .then(if (tags != null) Modifier.testTag(tags.value) else Modifier)
+                .then(
+                    if (entry == null) Modifier
+                    else Modifier.heightIn(min = 48.dp).clickable(role = Role.Button, onClickLabel = "$label eingeben") {
+                        if (entry != null) showNumberPrompt(context, label, entry.text, entry.decimal, entry.onEnter)
+                    },
+                ),
             contentAlignment = Alignment.Center,
         ) {
             BaupilotText(text = value, size = valueSize, weight = 500, color = Tokens.text)
