@@ -257,6 +257,11 @@ struct DocumentsModel: Sendable {
     let byTradeLabel: String
     var rows: [Row]
 
+    /// UX-7: the filter of a Home tile's category („Angebote“ → „Angebote 7“); „Alle“ when there is none.
+    func filterIndex(category: String) -> Int {
+        filters.firstIndex { $0.kind != nil && $0.text.hasPrefix(category + " ") } ?? 0
+    }
+
     /// Index 0 shows all; index i >= 1 the kind of filter i; an index out of range shows all. A non-blank `query`
     /// (M9 W1) keeps the rows whose title, firm or meta contain it, ignoring case.
     func rows(filter: Int, query: String = "") -> [Row] {
