@@ -2,7 +2,7 @@
 
 Wunsch des Nutzers (24.12.2026): „Today we have a fix Timeline schedule, that is there out of the box. I was thinking about a first onboarding guide. Asking the user like do you have a Keller? If no are there any Erdarbeiten? If no, that steps doesn't need to be in the timeline. As well es asking if the user plans to install a PV Anlage. etc. He should also be able to mark things like that as optional.“
 
-Status: Entwurf zur Freigabe (Design-Seite folgt im Projekt-Thread).
+Design: https://claude.ai/artifact/LuTF7RhUDSXFi4c6vCydja – freigegeben vom Nutzer am 24.12.2026 12:18 (Berlin): „Go with your recommendations and proposes“. Damit gelten alle vier Punkte der Seite: (1) Bedeutung von optional wie unten, (2) die zwei Backend-Felder, (3) Gewerk-Menü (Screen 47) bekommt die neue Zeile, die Vorlage wird neu gerendert, (4) fünf Fragen, ohne Heizung und Eigenleistung.
 
 ## Ablauf
 
