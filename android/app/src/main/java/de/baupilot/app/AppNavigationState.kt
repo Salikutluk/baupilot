@@ -121,7 +121,7 @@ data class AppNavigationState(
      */
     val registering: Boolean = false,
 ) {
-    /** Login → „Neues Bauvorhaben anlegen“ opens „Konto erstellen“; only while logged out. */
+    /** Login → „Konto erstellen“ opens screen 51; only while logged out. */
     fun register(): AppNavigationState = if (isLoggedIn) this else copy(registering = true)
 
     fun closeRegister(): AppNavigationState = copy(registering = false)

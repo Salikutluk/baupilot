@@ -88,7 +88,7 @@ class PlaceholderUiTest {
 
     @Test
     fun placeholdersLoginNoAction() =
-        noAction("Login", "screen.login", "login.forgot", "ph.Login.apple", "ph.Login.create")
+        noAction("Login", "screen.login", "login.forgot", "ph.Login.create")
 
     @Test
     fun placeholdersZeitplanNoAction() = noAction("Zeitplan", "screen.schedule", "schedule.ask.1")

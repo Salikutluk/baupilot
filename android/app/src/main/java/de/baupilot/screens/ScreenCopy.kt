@@ -226,8 +226,6 @@ object ScreenCopy {
         const val KONTO_LOGIN = "Anmeldung"
         const val KONTO_EMAIL = "E-Mail"
         const val KONTO_PASSWORD = "Passwort ändern"
-        const val KONTO_GOOGLE = "Mit Google anmelden"
-        const val KONTO_GOOGLE_SUB = "Verbunden"
         const val KONTO_DELETE = "Konto löschen"
         const val KONTO_NOTE = "Beim Löschen gehen Ihr Konto und alle Bauvorhaben, die nur Sie verwalten, verloren."
 
@@ -262,11 +260,12 @@ object ScreenCopy {
         const val HELP_GUIDES = "Anleitungen zu den Prüfungen"
         const val HELP_FAQ = "Häufige Fragen"
         const val HELP_CONTACT = "Kontakt"
-        const val HELP_CONTACT_SUB = "hilfe@baupilot.example"
+        /** UX-2: the one support address (confirmation by the user open). */
+        const val HELP_CONTACT_SUB = "hilfe@mybaupilot.app"
         const val HELP_LEGAL = "Rechtliches"
         const val HELP_PRIVACY = "Datenschutz"
         const val HELP_IMPRINT = "Impressum"
-        const val HELP_NOTE = "Baupilot 1.0 (M10) · Prüfinhalte nach DIN und VOB/C, fachlich geprüft am …"
+        const val HELP_NOTE = "Baupilot 1.0 (M10) · Prüfinhalte nach DIN und VOB/C"
     }
 
     /** M10 N3/S4: projects (AndProjektAnlegen, AndProjektWechseln, AndMitgliedEinladen, AndLeerzustand .dc.html). */
@@ -463,7 +462,7 @@ object ScreenCopy {
             "Öffnungsbegrenzer und Griff" to "Griff fest, Kippstellung rastet ein.",
             "Foto und Ergebnis" to "Ein Foto je Element; Mängel mit Frist erfassen.",
         )
-        const val GUIDE_NOTE = "Prüfinhalte nach gängiger Praxis entworfen; fachlich geprüft am …"
+        const val GUIDE_NOTE = "Prüfinhalte nach gängiger Praxis entworfen."
 
         const val BY_TRADE = "Nach Gewerk"
         const val BY_TRADE_SUB = "26 Dokumente in 11 Gewerken"

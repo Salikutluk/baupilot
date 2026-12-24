@@ -43,6 +43,8 @@ android {
         buildConfigField("String", "APPWRITE_RESET_URL", backendProperty("baupilot.appwrite.resetUrl").asJavaStringLiteral())
         // M10 S1: the deployed invitation page (backend/appwrite/sites/invite), allowed as a platform in the console.
         buildConfigField("String", "APPWRITE_INVITE_URL", backendProperty("baupilot.appwrite.inviteUrl").asJavaStringLiteral())
+        // UX-1: "Mit Google anmelden" only when `baupilot.googleSignIn=true` (Gradle property or local.properties); default off.
+        buildConfigField("boolean", "GOOGLE_SIGN_IN", (backendProperty("baupilot.googleSignIn") == "true").toString())
         // M9 W19: Appwrite's OAuth callback scheme `appwrite-callback-<projectId>`.
         manifestPlaceholders["appwriteProjectId"] = backendProperty("baupilot.appwrite.projectId")
     }
