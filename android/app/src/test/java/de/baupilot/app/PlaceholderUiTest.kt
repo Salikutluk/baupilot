@@ -20,8 +20,8 @@ import org.robolectric.annotation.Config
 /**
  * Placeholders stay visible and do nothing (plan 5.6, 6.2; invariant I4): every test starts on the source screen through
  * [LinkHost], taps each placeholder and asserts that the screen tags, the selected tab, the selected segment and the shown
- * segment view are unchanged. One method per screen; the Home "Alle" / "Dokument" placeholders are covered
- * by `AppNavigationUiTest.placeholderLinksHaveNoAction`. The window is tall (R9) so no tap needs a scroll.
+ * segment view are unchanged. One method per screen; the Home "Alle" and "Dokument" act since UX-6
+ * (`AppNavigationUiTest.homeAllOpensTheSchedule`, `M8ActionsUiTest.homeFabImportsADocument`). The window is tall (R9) so no tap needs a scroll.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "w411dp-h3000dp")

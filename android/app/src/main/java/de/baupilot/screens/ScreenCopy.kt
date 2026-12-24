@@ -50,13 +50,13 @@ object ScreenCopy {
         /** AndHome.dc.html:44 */
         const val NEXT_NEEDED = "Als Nächstes benötigt"
 
-        /** AndHome.dc.html:45 (placeholder link, no action) */
+        /** AndHome.dc.html:45; UX-6: opens the Zeitplan */
         const val ALL = "Alle"
 
         /** AndHome.dc.html:60 */
         const val DOCUMENTS = "Dokumente"
 
-        /** AndHome.dc.html:75 (placeholder link, no action) */
+        /** AndHome.dc.html:75; UX-6: imports a document */
         const val DOCUMENT_FAB = "Dokument"
 
         /**
@@ -106,8 +106,8 @@ object ScreenCopy {
         /** A real project with a single offer: the compare button awards it instead (no prototype copy). */
         const val AWARD = "Angebot beauftragen"
 
-        /** AndGewerk.dc.html:72 (aria-label of the attach button) */
-        const val ADD = "Dokument hinzufügen"
+        /** AndGewerk.dc.html:72 (aria-label of the attach button; UX-11: names what it adds, see docs/ux-review-fixes/android.md UX-A7) */
+        const val ADD = "Angebot hinzufügen"
 
         /** AndGewerk.dc.html:23 (aria-label of the overflow button) */
         const val MORE = "Weitere Optionen"

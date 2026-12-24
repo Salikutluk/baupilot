@@ -1138,7 +1138,12 @@ private fun TabContent(
                     when (action) {
                         HomeAction.OpenNotifications -> state.open(AppRoute.Notifications)
                         is HomeAction.OpenTrade -> state.open(AppRoute.Trade(action.id))
-                        HomeAction.OpenDocumentsTab -> state.go(NavigationTarget.Tab(AppTab.Documents))
+                        is HomeAction.OpenDocuments -> state.showDocuments(action.kind)
+                        HomeAction.OpenSchedule -> state.go(NavigationTarget.Tab(AppTab.Schedule))
+                        HomeAction.ImportDocument -> {
+                            onImport(null, "plan")
+                            state
+                        }
                     },
                 )
             },
@@ -1199,6 +1204,7 @@ private fun TabContent(
             onSignOut = { actions.signOut { latestChange(latestState.logOut()) } },
             onToggle = actions::setPreference,
             onEdit = { onStateChange(state.open(AppRoute.ProfileEdit)) },
+            kind = state.documentsKind,
             onProject = { onStateChange(state.open(AppRoute.Projects)) },
             onMembers = { onStateChange(state.open(AppRoute.Invite)) },
             onNotifications = { onStateChange(state.open(AppRoute.Settings(SettingsPage.Notifications))) },
