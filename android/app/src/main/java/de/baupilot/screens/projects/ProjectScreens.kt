@@ -26,6 +26,8 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import de.baupilot.screens.MonthYearDialog
+import de.baupilot.screens.PickerField
 import de.baupilot.designsystem.BaupilotIcon
 import de.baupilot.designsystem.BaupilotText
 import de.baupilot.designsystem.Icon
@@ -74,7 +76,14 @@ fun ProjectCreateScreen(
         Body(Modifier.weight(1f)) {
             Field(Copy.NAME, name, { name = it }, "project.new.name")
             Field(Copy.ADDRESS, address, { address = it }, "project.new.address")
-            Field(Copy.START, start, { start = it }, "project.new.start")
+            // UX-5: month and year from a dialog, kept as „März 2026“ (AppData.month reads it).
+            PickerField(Copy.START, start, "project.new.start", Modifier.fillMaxWidth().padding(top = 8.dp)) { close ->
+                val now = java.time.YearMonth.now()
+                MonthYearDialog(
+                    title = Copy.START, months = Copy.MONTHS, initial = de.baupilot.app.RealProject.month(start),
+                    fallback = now.year * 12 + now.monthValue - 1, optional = true, onValue = { start = it }, onClose = close,
+                )
+            }
             Chips(Copy.BUILD, Copy.BUILD_OPTIONS, build) { build = it }
             Note(Copy.CREATE_NOTE, BaupilotIcon.Info)
         }
