@@ -43,6 +43,9 @@ a{color:#C2410C}a:hover{color:#9A3412}
       <span style="display: flex; align-items: center; gap: 5px"><span style="width: 10px; height: 10px; border-radius: 3px; background: {{t.accent}}"></span>Läuft</span>
       <span style="display: flex; align-items: center; gap: 5px"><span style="width: 10px; height: 10px; border-radius: 3px; background: {{t.plan}}"></span>Geplant</span>
       <span style="display: flex; align-items: center; gap: 5px"><span style="width: 8px; height: 8px; transform: rotate(45deg); background: {{t.accent}}"></span>Anfragen</span>
+      <sc-if value="{{hasOptional}}" hint-placeholder-val="{{ false }}">
+        <span style="display: flex; align-items: center; gap: 5px"><span style="width: 10px; height: 10px; box-sizing: border-box; border-radius: 3px; border: 1.5px dashed {{t.muted}}"></span>Optional</span>
+      </sc-if>
     </div>
 
     <div role="img" aria-label="Zeitplan aller Gewerke von März 2026 bis September 2027, heute Mitte Dezember 2026" style="display: flex; flex-direction: column">
@@ -59,7 +62,7 @@ a{color:#C2410C}a:hover{color:#9A3412}
           <div style="display: grid; grid-template-columns: 118px minmax(0, 1fr); gap: 8px; align-items: center; height: 33px; border-top: 1px solid {{t.border}}">
             <span style="font-size: 13px; font-weight: {{r.weight}}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{r.name}}</span>
             <div style="position: relative; height: 33px">
-              <span style="position: absolute; top: 11px; left: {{r.left}}%; width: {{r.width}}%; min-width: 10px; height: 12px; border-radius: 4px; background: {{r.color}}"></span>
+              <span style="position: absolute; top: 11px; left: {{r.left}}%; width: {{r.width}}%; min-width: 10px; height: 12px; border-radius: 4px; box-sizing: border-box; background: {{r.color}}; border: {{r.border}}"></span>
               <sc-if value="{{r.ask}}" hint-placeholder-val="{{ false }}">
                 <span style="position: absolute; top: 13px; left: calc({{r.askLeft}}% - 4px); width: 8px; height: 8px; transform: rotate(45deg); background: {{t.accent}}; outline: 2px solid {{t.bg}}"></span>
               </sc-if>
@@ -99,13 +102,14 @@ class Component extends DCLogic {
       ['Erdarbeiten', 0, 1.5], ['Rohbau', 1.5, 8], ['Zimmerer', 8, 8.9], ['Dachdecker', 8.8, 9.5], ['Fenster & Türen', 9.4, 10],
       ['Elektro', 10.1, 12], ['Sanitär & Heizung', 10.6, 12.2], ['Estrich', 11.6, 13], ['Fliesen', 12.6, 14], ['Maler', 13.4, 15], ['Außenanlagen', 15.5, 18]
     ];
-    const rows = raw.map(([name, a, b]) => {
+    const rows = raw.map(([name, a, b, optional]) => {
       const state = b <= today ? 'done' : a <= today ? 'run' : 'plan';
       const askAt = a - 2;
       const ask = state === 'plan' && askAt >= today - 0.5 && askAt < today + 2;
       return {
         name, left: pct(a), width: pct(b - a),
-        color: state === 'done' ? t.done : state === 'run' ? t.accent : t.plan,
+        color: optional ? 'transparent' : state === 'done' ? t.done : state === 'run' ? t.accent : t.plan,
+        border: optional ? '1.5px dashed ' + t.muted : '0',
         weight: state === 'run' ? '700' : '500',
         ask, askLeft: pct(Math.max(askAt, 0))
       };
@@ -114,6 +118,7 @@ class Component extends DCLogic {
     return {
       t,
       rows,
+      hasOptional: rows.some((r) => r.border !== '0'),
       todayFrac: (today / SPAN).toFixed(4),
       todayPct: pct(today),
       months: [[0, 'Mär 26'], [4, 'Jul'], [8, 'Nov'], [12, 'Mär 27'], [16, 'Jul']].map(([m, label]) => ({ left: pct(m), label })),
