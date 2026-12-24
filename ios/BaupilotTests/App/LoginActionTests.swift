@@ -29,4 +29,10 @@ final class LoginActionTests: XCTestCase {
         screen.onAction(.apple)
         XCTAssertEqual(received, ["a@b.c|x", "apple"])
     }
+
+    /// UX-1: the default build (BAUPILOT_APPLE_SIGNIN = NO) hides „Mit Apple anmelden“.
+    func testAppleSignInIsOffByDefault() {
+        XCTAssertFalse(BackendConfig.appleSignInEnabled)
+        XCTAssertFalse(LoginScreen(model: model).appleSignIn)
+    }
 }

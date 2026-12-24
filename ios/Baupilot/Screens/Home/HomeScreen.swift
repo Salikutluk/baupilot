@@ -1,7 +1,9 @@
 import SwiftUI
 
 enum HomeAction {
-    case openNotifications, openScheduleTab, openTrade(String), openDocumentsTab
+    case openNotifications, openScheduleTab, openTrade(String)
+    /// UX-7: a document tile opens the Dokumente tab filtered to its category (the tile label).
+    case openDocuments(category: String)
     /// docs/kosten-endpreis.md: the Kosten row (live only).
     case openCosts
 }
@@ -88,7 +90,7 @@ struct HomeScreen: View {
                             let doc = model.docs[index]
                             DocumentTile(
                                 icon: doc.icon.symbol, label: doc.label, count: doc.count,
-                                action: { onAction(.openDocumentsTab) })
+                                action: { onAction(.openDocuments(category: doc.label)) })
                             .accessibilityIdentifier("home.doc.\(index)")
                         }
                     }

@@ -19,7 +19,8 @@ final class BackendConfigTests: XCTestCase {
             .deletingLastPathComponent()
             .appendingPathComponent("Baupilot")
         let enumerator = try XCTUnwrap(FileManager.default.enumerator(at: sources, includingPropertiesForKeys: nil))
-        let pattern = try NSRegularExpression(pattern: #"[A-Za-z0-9.-]*(appwrite\.io|mybaupilot\.app)"#)
+        // An e-mail address (UX-2: „hilfe@mybaupilot.app“) is no host.
+        let pattern = try NSRegularExpression(pattern: #"(?<![@A-Za-z0-9.-])[A-Za-z0-9.-]*(appwrite\.io|mybaupilot\.app)"#)
         var hosts = Set<String>()
         var swiftFiles = 0
         for case let file as URL in enumerator where file.pathExtension == "swift" {
@@ -50,6 +51,14 @@ final class BackendConfigTests: XCTestCase {
         XCTAssertEqual(BackendConfig.from(info: ["BaupilotApnsProviderId": ""]).apnsProviderId, "apns")
         XCTAssertEqual(BackendConfig.from(info: ["BaupilotApnsProviderId": "$(BAUPILOT_APNS_PROVIDER_ID)"]).apnsProviderId, "apns")
         XCTAssertEqual(BackendConfig.from(info: ["BaupilotApnsProviderId": "my-apns"]).apnsProviderId, "my-apns")
+    }
+
+    func testAppleSignInFlag() {
+        XCTAssertFalse(BackendConfig.from(info: [:]).appleSignIn)
+        XCTAssertFalse(BackendConfig.from(info: ["BaupilotAppleSignIn": "$(BAUPILOT_APPLE_SIGNIN)"]).appleSignIn)
+        XCTAssertFalse(BackendConfig.from(info: ["BaupilotAppleSignIn": "NO"]).appleSignIn)
+        XCTAssertTrue(BackendConfig.from(info: ["BaupilotAppleSignIn": "YES"]).appleSignIn)
+        XCTAssertTrue(BackendConfig.from(info: ["BaupilotAppleSignIn": "yes"]).appleSignIn)
     }
 
     func testFromInfoPlistReadsBundle() {

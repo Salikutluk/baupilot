@@ -216,13 +216,15 @@ final class LinkCoverageUITests: XCTestCase {
     }
 
     func testHomeDocumentTilesOpenDocuments() {
-        // fixtures/baupilot.json screens.Home.ios.docs: four tiles, each opens the Dokumente tab.
-        for index in 0..<4 {
+        // fixtures/baupilot.json screens.Home.ios.docs: four tiles, each opens the Dokumente tab filtered to its
+        // category (UX-7).
+        for (index, kind) in ["offer", "contract", "invoice", "plan"].enumerated() {
             launch("Home")
             expectScreen("screen.home")
             tapRow("home.doc.\(index)")
             expectScreen("screen.documents")
             XCTAssertTrue(app.buttons["tab.documents"].isSelected, "home.doc.\(index)")
+            XCTAssertTrue(app.buttons["documents.filter.\(kind)"].isSelected, "home.doc.\(index) → \(kind)")
         }
     }
 

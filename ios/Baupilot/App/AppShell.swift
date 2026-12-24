@@ -436,7 +436,9 @@ struct AppShell: View {
         case .openNotifications: navigation.open(.notifications)
         case .openScheduleTab: navigation.go(.tab(.schedule))
         case let .openTrade(id): navigation.open(.trade(id: id))
-        case .openDocumentsTab: navigation.go(.tab(.documents))
+        case let .openDocuments(category):
+            documentsFilter = data.documents.filterIndex(category: category)
+            navigation.go(.tab(.documents))
         case .openCosts: navigation.open(.m10(.kosten))
         }
     }

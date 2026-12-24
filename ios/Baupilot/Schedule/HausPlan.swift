@@ -20,6 +20,9 @@ struct HausAnswers: Equatable, Sendable {
     /// The questions asked (1…5); „Ja, mit Keller“ skips question 2.
     var questions: [Int] { basement == 0 ? [1, 3, 4, 5] : [1, 2, 3, 4, 5] }
 
+    /// UX-31: „Frage n von N“ counts the questions asked.
+    func position(of question: Int) -> Int { (questions.firstIndex(of: question) ?? question - 1) + 1 }
+
     /// `projects.basement`.
     var basementValue: String { ["yes", "no", "open"][basement ?? 2] }
 

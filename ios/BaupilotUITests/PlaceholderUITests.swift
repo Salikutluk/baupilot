@@ -117,7 +117,8 @@ final class PlaceholderUITests: XCTestCase {
     func testPlaceholdersLoginNoAction() {
         launch("Login")
         // "Vergessen?" has its own test (AppNavigationUITests.testPlaceholderLinkHasNoAction).
-        assertNoAction(["ph.Login.create", "ph.Login.apple"], screens: ["screen.login"])
+        // UX-1: „Mit Apple anmelden“ is hidden unless BAUPILOT_APPLE_SIGNIN is on.
+        assertNoAction(["ph.Login.create"], screens: ["screen.login"])
     }
 
     // MARK: Tab roots (3, 4, 6, 10, 15)
