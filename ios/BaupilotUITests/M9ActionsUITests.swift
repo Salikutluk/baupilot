@@ -111,7 +111,9 @@ final class M9ActionsUITests: XCTestCase {
         launchProbe(screen: "Vergleich")
         tap("ph.Vergleich.remind")
         expectProbeLine("mail offer-reminder offer-lorenz firm-lorenz")
-        expectAlert("Die Erinnerung an die Firma wird gesendet.")
+        // UX-4: a success message is a toast, not an alert.
+        XCTAssertTrue(app.staticTexts["Die Erinnerung an die Firma wird gesendet."].waitForExistence(timeout: 10))
+        XCTAssertFalse(app.alerts.firstMatch.exists)
     }
 
     /// W6: opening a row marks it read; "Alle gelesen" the rest.

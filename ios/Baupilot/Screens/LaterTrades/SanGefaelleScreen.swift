@@ -64,10 +64,16 @@ struct SanGefaelleScreen: View {
                 HStack(alignment: .top, spacing: 10) {
                     stepper(
                         label: model.lengthLabel, value: slope.lengthText, key: "length",
-                        onDecrement: { slope.decrementLength() }, onIncrement: { slope.incrementLength() })
+                        onDecrement: { slope.decrementLength() }, onIncrement: { slope.incrementLength() },
+                        entry: StepperEntry(text: StepperEntry.tenthsText(slope.lenDm), decimal: true) { text in
+                            if let dm = StepperEntry.tenths(text) { slope.setLength(dm) }
+                        })
                     stepper(
                         label: model.dropLabel, value: slope.dropText, key: "drop",
-                        onDecrement: { slope.decrementDrop() }, onIncrement: { slope.incrementDrop() })
+                        onDecrement: { slope.decrementDrop() }, onIncrement: { slope.incrementDrop() },
+                        entry: StepperEntry(text: StepperEntry.tenthsText(slope.dropMm), decimal: true) { text in
+                            if let mm = StepperEntry.tenths(text) { slope.setDrop(mm) }
+                        })
                 }
                 result
                 HStack(alignment: .top, spacing: 10) {
@@ -87,7 +93,7 @@ struct SanGefaelleScreen: View {
     /// A caption (12/600 `muted`, gap 6) over a stepper that fills its 152 pt column.
     private func stepper(
         label: String, value: String, key: String, onDecrement: @escaping () -> Void,
-        onIncrement: @escaping () -> Void
+        onIncrement: @escaping () -> Void, entry: StepperEntry
     ) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(label)
@@ -95,7 +101,8 @@ struct SanGefaelleScreen: View {
                 .foregroundStyle(Tokens.muted.color)
             ValueStepper(
                 label: label, value: value, fillsWidth: true, onDecrement: onDecrement, onIncrement: onIncrement,
-                identifiers: (dec: "slope.\(key).decrement", value: "slope.\(key).value", inc: "slope.\(key).increment"))
+                identifiers: (dec: "slope.\(key).decrement", value: "slope.\(key).value", inc: "slope.\(key).increment"),
+                entry: entry)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }

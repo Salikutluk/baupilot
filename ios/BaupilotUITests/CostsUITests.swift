@@ -46,7 +46,6 @@ final class CostsUITests: XCTestCase {
         type("costs.finalPrice.field", "15.380,00 €")
         tap("costs.finalPrice.save")
         XCTAssertTrue(app.staticTexts["Endpreis gesichert."].waitForExistence(timeout: 10))
-        app.buttons["OK"].firstMatch.tap()
 
         // Übersicht → Kosten: the final price counts as paid; an expense adds to it.
         for _ in 0..<5 where !element("tab.home").exists { tap("nav.back") }
@@ -58,9 +57,14 @@ final class CostsUITests: XCTestCase {
         type("costs.expense.field.0", "Silikon")
         type("costs.expense.field.1", "OBI")
         type("costs.expense.field.2", "42,15")
+        // UX-5: the date opens the system picker; the date is required, so there is no „Entfernen“.
+        tap("costs.expense.field.3")
+        XCTAssertTrue(element("date.ok").waitForExistence(timeout: 10))
+        XCTAssertFalse(element("date.remove").exists)
+        tap("date.ok")
+        XCTAssertTrue(element("costs.expense.field.3").waitForExistence(timeout: 10))
         tap("costs.expense.save")
         XCTAssertTrue(app.staticTexts["Ausgabe gesichert."].waitForExistence(timeout: 10))
-        app.buttons["OK"].firstMatch.tap()
         XCTAssertTrue(label("15.422 €").waitForExistence(timeout: 10))
 
         // Budget: 250.000 + 442.000 = 692.000 €.
@@ -70,7 +74,6 @@ final class CostsUITests: XCTestCase {
         XCTAssertTrue(element("costs.budget.total").label.contains("692.000 €"))
         tap("costs.budget.save")
         XCTAssertTrue(app.staticTexts["Budget gesichert."].waitForExistence(timeout: 10))
-        app.buttons["OK"].firstMatch.tap()
         XCTAssertTrue(label("676.578 €").waitForExistence(timeout: 10))
     }
 
@@ -84,7 +87,6 @@ final class CostsUITests: XCTestCase {
         type("self.estimate", "5.000")
         tap("self.save")
         XCTAssertTrue(app.staticTexts["Eigenleistung gesichert."].waitForExistence(timeout: 10))
-        app.buttons["OK"].firstMatch.tap()
 
         // Screen 58: „Material hinzufügen“ opens „Ausgabe“ with the trade set.
         tap("self.material.add")
@@ -93,7 +95,6 @@ final class CostsUITests: XCTestCase {
         XCTAssertTrue(element("costs.expense.trade").label.contains("Estrich"))
         tap("costs.expense.save")
         XCTAssertTrue(app.staticTexts["Ausgabe gesichert."].waitForExistence(timeout: 10))
-        app.buttons["OK"].firstMatch.tap()
         XCTAssertTrue(label("120,00 €").waitForExistence(timeout: 10))
         XCTAssertTrue(label("2 % von 5.000 €").exists)
 
@@ -121,7 +122,6 @@ final class CostsUITests: XCTestCase {
         tap("payment.paid")
         tap("payment.save")
         XCTAssertTrue(app.staticTexts["Abschlag gesichert."].waitForExistence(timeout: 10))
-        app.buttons["OK"].firstMatch.tap()
         XCTAssertTrue(element("payments.paid").waitForExistence(timeout: 10))
         XCTAssertEqual(element("payments.paid").label, "29.440 €")
         XCTAssertEqual(element("payments.open").label, "7.360 €")
@@ -133,8 +133,10 @@ final class CostsUITests: XCTestCase {
         XCTAssertTrue(row.waitForExistence(timeout: 10))
         row.tap()
         tap("payment.delete")
+        // UX-8: deleting asks first.
+        XCTAssertTrue(app.alerts.staticTexts["Abschlag löschen?"].waitForExistence(timeout: 10))
+        app.alerts.buttons["Löschen"].tap()
         XCTAssertTrue(app.staticTexts["Abschlag gelöscht."].waitForExistence(timeout: 10))
-        app.buttons["OK"].firstMatch.tap()
         XCTAssertTrue(element("payments.paid").waitForExistence(timeout: 10))
         XCTAssertEqual(element("payments.paid").label, "25.760 €")
     }

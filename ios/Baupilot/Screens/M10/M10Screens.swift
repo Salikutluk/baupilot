@@ -271,11 +271,36 @@ struct M10Field: View {
     /// Label-to-field gap and text inset; screen 59 uses 5 (EP-I13) and 15 (14 padding inside the 1 pt border).
     var labelSpacing: CGFloat = 6
     var inset: CGFloat = 14
+    /// UX-5 (live): the field opens the system date picker instead of the keyboard; look and text stay.
+    var date: DateEntry?
 
     var body: some View {
         VStack(alignment: .leading, spacing: labelSpacing) {
             Text(label).interText(13, .semibold).foregroundStyle(Tokens.muted.color)
-            Group {
+            if let text, let date {
+                DateEntryButton(title: label, entry: date, text: text, identifier: identifier ?? label) {
+                    let empty = text.wrappedValue.isEmpty
+                    box(Text(empty ? (prompt ?? "") : text.wrappedValue).interText(16, .regular)
+                        .foregroundStyle((empty ? Tokens.muted : Tokens.text).color))
+                }
+            } else {
+                box(field)
+            }
+            if let hint { Text(hint).interText(13, .regular).foregroundStyle(Tokens.muted.color) }
+        }
+        .accessibilityElement(children: text == nil ? .combine : .contain)
+    }
+
+    private func box(_ content: some View) -> some View {
+        content
+            .padding(.horizontal, inset)
+            .frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
+            .background(Tokens.surface.color, in: RoundedRectangle(cornerRadius: 12))
+            .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(border.color, lineWidth: 1))
+    }
+
+    @ViewBuilder
+    private var field: some View {
                 if let text, secure {
                     SecureField("", text: text)
                         .textContentType(.password)
@@ -294,14 +319,6 @@ struct M10Field: View {
                 } else {
                     Text(value).interText(16, .regular).foregroundStyle((muted ? Tokens.muted : Tokens.text).color)
                 }
-            }
-            .padding(.horizontal, inset)
-            .frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
-            .background(Tokens.surface.color, in: RoundedRectangle(cornerRadius: 12))
-            .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(border.color, lineWidth: 1))
-            if let hint { Text(hint).interText(13, .regular).foregroundStyle(Tokens.muted.color) }
-        }
-        .accessibilityElement(children: text == nil ? .combine : .contain)
     }
 }
 
@@ -434,7 +451,7 @@ struct M10ScreenView: View {
                         cancelIdentifier: "m10.cancel", confirmIdentifier: "project.new.create")
                     M10Field(label: "Name", value: "", text: $name, identifier: "project.new.name")
                     M10Field(label: "Adresse", value: "", text: $address, identifier: "project.new.address")
-                    M10Field(label: "Baubeginn", value: "", text: $start, identifier: "project.new.start")
+                    M10Field(label: "Baubeginn", value: "", text: $start, identifier: "project.new.start", date: .month(removable: true))
                     M10Segments(label: "Bauweise", options: ["Massiv", "Holz", "Fertighaus"], selected: 0) { build = $0 }
                 } else {
                     modal("Abbrechen", "Bauvorhaben", "Anlegen")
@@ -735,9 +752,9 @@ struct M10ScreenView: View {
                         cancel: "Abbrechen", title: "Termine · \(live.trade?.name ?? "Estrich")", confirm: "Sichern", onCancel: back,
                         onConfirm: { onAction(.saveDates(dates: [name, address, start], schedule: schedule, remind: remind)) },
                         cancelIdentifier: "m10.cancel", confirmIdentifier: "trade.dates.save")
-                    M10Field(label: "Beginn", value: "", text: $name, identifier: "trade.dates.0")
-                    M10Field(label: "Ende", value: "", text: $address, identifier: "trade.dates.1")
-                    M10Field(label: "Abnahme", value: "", text: $start, identifier: "trade.dates.2")
+                    M10Field(label: "Beginn", value: "", text: $name, identifier: "trade.dates.0", date: .day(removable: true))
+                    M10Field(label: "Ende", value: "", text: $address, identifier: "trade.dates.1", date: .day(removable: true))
+                    M10Field(label: "Abnahme", value: "", text: $start, identifier: "trade.dates.2", date: .day(removable: true))
                     if let dates = live.dates {
                         M10Section(rows: [
                             M10Row(label: "Im Zeitplan anzeigen", toggle: dates.schedule),

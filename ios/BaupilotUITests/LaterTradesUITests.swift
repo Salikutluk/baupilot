@@ -111,6 +111,19 @@ final class LaterTradesUITests: XCTestCase {
         expectScreen("screen.inspection.screed.flatness")
     }
 
+    /// UX-12: tapping the number asks for a value; it is clamped to the stepper range (gap 0…20 mm).
+    func testFlatnessGapTakesATypedValue() throws {
+        openTradeFromHome("screed")
+        tapRow("overview.row.0.2")
+        expectScreen("screen.inspection.screed.flatness")
+        tap("flatness.gap.value")
+        let field = app.alerts.textFields.firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        field.typeText(XCUIKeyboardKey.delete.rawValue + "25")
+        app.alerts.buttons["OK"].tap()
+        expectLabel("flatness.gap.value", "20 mm")
+    }
+
     func testPlumbingLinks() throws {
         openTradeFromHome("plumbing")
         let targets: [(row: String, screen: String)] = [

@@ -129,7 +129,7 @@ struct TradeNewScreen: View {
             if let sample {
                 M10Field(label: label, value: sample.isEmpty ? TradeNewCopy.open : sample, muted: sample.isEmpty)
             } else {
-                M10Field(label: label, value: "", text: text, identifier: identifier, prompt: TradeNewCopy.open)
+                M10Field(label: label, value: "", text: text, identifier: identifier, prompt: TradeNewCopy.open, date: .day(removable: true))
             }
         }
         .frame(maxWidth: .infinity)
