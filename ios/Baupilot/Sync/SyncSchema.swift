@@ -240,7 +240,8 @@ enum SyncSchema {
             [Column("state", .text(16)), Column("awardedAt", timestamp), Column("analysis", longText)]
         case .projects:
             // M10 N3: the name and the Bauweise of „Bauvorhaben anlegen“ (Android; iOS syncs them).
-            [Column("name", .text(128)), Column("construction", .text(32))]
+            // docs/haus-fragen.md: the answer to „Bekommt Ihr Haus einen Keller?“ („yes“, „no“, „open“).
+            [Column("name", .text(128)), Column("construction", .text(32)), Column("basement", .text(8))]
         case .trades:
             // M10 (approved 06.12.2026): „Termine bearbeiten“ (ISO dates and the two switches).
             [
@@ -252,6 +253,8 @@ enum SyncSchema {
                 Column("finalPriceCents", .long), Column("finalPriceAt", .text(10)),
                 // docs/eigenleistung.md: the owners do the trade themselves; only material counts, estimated in cents.
                 Column("selfPerformed", .bool), Column("materialEstimateCents", .long),
+                // docs/haus-fragen.md: an optional trade (dashed in the Zeitplan, not counted in phase and forecast).
+                Column("optional", .bool),
             ]
         case .firms:
             // M10 (approved 06.12.2026): contact person and trade of „Firma hinzufügen“.

@@ -10,6 +10,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.MutableState
+import androidx.activity.compose.BackHandler
+import de.baupilot.screens.projects.HousePlanScreen
+import de.baupilot.screens.projects.HouseQuestionsScreen
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -178,6 +181,8 @@ private fun providerKey(tab: AppTab, path: List<AppRoute>, view: InspectionsView
         is AppRoute.Settings -> "settings:${route.page.name}"
         AppRoute.Projects -> "projects"
         AppRoute.ProjectNew -> "project:new"
+        AppRoute.HouseQuestions -> "project:new:questions"
+        AppRoute.HousePlan -> "project:new:plan"
         AppRoute.Invite -> "project:invite"
         AppRoute.NoProject -> "empty"
         AppRoute.Templates -> "templates"
@@ -219,6 +224,8 @@ fun AppShell(
     // M10 N5: the template text chosen in „Vorlagen“ for the next new defect; kept across the route change.
     val template = rememberSaveable { mutableStateOf<String?>(null) }
     val ownFinding = rememberSaveable { mutableStateOf<String?>(null) }
+    // docs/haus-fragen.md: the answers of „Fragen zum Bauvorhaben“, shared by screens 65 and 66.
+    val houseAnswers = rememberSaveable(stateSaver = HouseAnswers.Saver) { mutableStateOf(HouseAnswers()) }
     val tab = state.selectedTab
     Box(Modifier.fillMaxSize().background(Tokens.bg.color())) {
         val path = state.path(tab)
@@ -232,6 +239,7 @@ fun AppShell(
                 actions = actions,
                 template = template,
                 ownFinding = ownFinding,
+                houseAnswers = houseAnswers,
             )
         }
         if (state.showsTabBar) {
@@ -256,6 +264,7 @@ private fun TabContent(
     template: MutableState<String?>,
     /** docs/eigene-pruefpunkte.md: the own point's title for the defect form that „Mangel“ opens. */
     ownFinding: MutableState<String?>,
+    houseAnswers: MutableState<HouseAnswers>,
 ) {
     var templateText by template
     val onBack = { onStateChange(state.pop()) }
@@ -767,6 +776,13 @@ private fun TabContent(
                     onFirm = { onStateChange(state.pop().open(AppRoute.TradeFirm(route.tradeId))) },
                     onSelf = { onStateChange(state.pop().open(AppRoute.TradeSelf(route.tradeId))) },
                     self = self != null,
+                    // docs/haus-fragen.md: only in a real project; the demo keeps the row without action (HF-A8).
+                    optional = route.tradeId in data.optionalTrades,
+                    onOptional = if (actions.live && data.realProject) {
+                        { actions.setTradeOptional(route.tradeId, route.tradeId !in data.optionalTrades) { latestChange(latestState.pop()) } }
+                    } else {
+                        null
+                    },
                     onDismiss = onBack,
                     onDelete = if (actions.live && (model != null || self != null)) {
                         { actions.deleteTrade(route.tradeId, model?.title ?: self!!.name) { latestChange(latestState.pop().pop()) } }
@@ -895,13 +911,50 @@ private fun TabContent(
                 onClose = onBack,
                 onCreate = if (actions.live) {
                     { name, address, start, construction ->
-                        actions.createProject(NewProject(name, address, start, construction)) { latestChange(latestState.logIn()) }
+                        actions.createProject(NewProject(name, address, start, construction)) {
+                            latestChange(latestState.logIn().open(AppRoute.HouseQuestions))
+                        }
                     }
                 } else {
                     null
                 },
                 sample = !actions.live,
             )
+            AppRoute.HouseQuestions -> {
+                // docs/haus-fragen.md (HF-A3): the questions keep their page; the answers live above both routes.
+                var step by rememberSaveable { mutableIntStateOf(if (actions.live) 1 else ScreenCopy.HouseQuestions.SAMPLE_STEP) }
+                var answers by houseAnswers
+                val home = { latestChange(latestState.logIn()) }
+                val back = {
+                    val previous = HouseQuestions.previous(step, answers)
+                    if (previous < 1) home() else step = previous
+                }
+                if (actions.live && step > 1) BackHandler { back() }
+                HouseQuestionsScreen(
+                    step = step,
+                    answers = if (actions.live) answers else answers.with(step, ScreenCopy.HouseQuestions.SAMPLE_PICK),
+                    onBack = if (actions.live) back else null,
+                    onSkip = if (actions.live) home else null,
+                    onAnswer = if (actions.live) ({ answers = answers.with(step, it) }) else null,
+                    onExtra = if (actions.live) ({ row, value -> answers = answers.copy(extras = answers.extras.toMutableList().also { it[row] = value }) }) else null,
+                    onNext = if (actions.live && (step == HouseQuestions.TOTAL || answers.of(step) >= 0)) {
+                        {
+                            if (step == HouseQuestions.TOTAL) onStateChange(state.open(AppRoute.HousePlan)) else step = HouseQuestions.next(step, answers)
+                        }
+                    } else {
+                        null
+                    },
+                )
+            }
+            AppRoute.HousePlan -> {
+                val answers = if (actions.live) houseAnswers.value else HouseAnswers.SAMPLE
+                val plan = HouseQuestions.plan(data.tradeOrder.map { PlanTrade(it, data.tradeNames[it] ?: it) }, answers)
+                HousePlanScreen(
+                    plan = plan,
+                    onBack = if (actions.live) onBack else null,
+                    onApply = if (actions.live) ({ actions.applyHouseAnswers(answers) { latestChange(latestState.logIn()) } }) else null,
+                )
+            }
             AppRoute.Invite -> {
                 var members by remember { mutableStateOf<List<MemberRowModel>>(emptyList()) }
                 var reload by remember { mutableIntStateOf(0) }
@@ -995,7 +1048,7 @@ private fun TabContent(
                 val below = state.path(tab).let { it.getOrNull(it.size - 2) }
                 val close = { onStateChange(state.pop()) }
                 Box(Modifier.fillMaxSize()) {
-                    TabContent(tab, below, state.pop(), {}, data, AppActions.None, template, ownFinding)
+                    TabContent(tab, below, state.pop(), {}, data, AppActions.None, template, ownFinding, houseAnswers)
                     PhotoSourceSheet(
                         onCamera = { close(); if (below != null) actions.capturePhoto(below, null) },
                         onGallery = { close(); if (below != null) actions.capturePhoto(below, null, fromGallery = true) },

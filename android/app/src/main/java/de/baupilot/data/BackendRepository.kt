@@ -51,6 +51,12 @@ interface BackendRepository {
     /** Created project: the firm with the order per trade id. */
     suspend fun awardedFirms(): Map<String, String> = emptyMap()
 
+    /** docs/haus-fragen.md: the trades marked optional (`trades.optional`); none in the demo. */
+    suspend fun optionalTrades(): Set<String> = emptySet()
+
+    /** docs/haus-fragen.md: `projects.basement` („yes“, „no“, „open“; empty: unknown). */
+    suspend fun basement(): String = ""
+
     /** docs/kosten-endpreis.md: what the cost overview is computed from. */
     suspend fun costInputs(): CostInputs
 }

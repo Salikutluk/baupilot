@@ -34,6 +34,8 @@ protocol BackendRepository: Sendable {
     func isDemoProject() async -> Bool
     /// The firm with the order per trade.
     func awardedFirms() async -> [String: String]
+    /// docs/haus-fragen.md: the optional trades and the `basement` answer of the active project („“ when unknown).
+    func planFlags() async -> (optional: Set<String>, basement: String)
 }
 
 extension BackendRepository {
@@ -46,6 +48,7 @@ extension BackendRepository {
     func avatar() async -> URL? { nil }
     func isDemoProject() async -> Bool { true }
     func awardedFirms() async -> [String: String] { [:] }
+    func planFlags() async -> (optional: Set<String>, basement: String) { ([], "") }
 }
 
 /// M10 N4: what „Profil bearbeiten“ stores on the device (Android: `SavedProfile`).

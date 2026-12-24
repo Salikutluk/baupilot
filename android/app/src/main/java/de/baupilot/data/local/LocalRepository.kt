@@ -297,6 +297,14 @@ class LocalRepository(
         return liveOffers().filter { states[it.id] == STATE_AWARDED }.associate { it.tradeId to it.firm }
     }
 
+    override suspend fun optionalTrades(): Set<String> =
+        decodeRecords(SyncTable.Trades, Trade.serializer()).filter { it.fields["optional"].flag() }.map { it.value.id }.toSet()
+
+    override suspend fun basement(): String =
+        decodeRecords(SyncTable.Projects, Project.serializer()).firstOrNull()?.fields?.get("basement").asContent().orEmpty()
+
+    private fun JsonElement?.flag(): Boolean = (this as? JsonPrimitive)?.takeIf { !it.isString }?.booleanOrNull == true
+
     /** The trades with a signed inspection. */
     private suspend fun signedTrades(): Set<String> =
         decodeRecords(SyncTable.Inspections, OverviewRow.serializer())
@@ -305,7 +313,9 @@ class LocalRepository(
     /** The phase is the first trade neither signed off nor done, the progress the share of those (GE: done counts). */
     private suspend fun realPhase(project: Project): Project {
         val signed = signedTrades()
-        val trades = decodeRecords(SyncTable.Trades, Trade.serializer()).map { it.value }.sortedBy { it.phase }
+        // docs/haus-fragen.md: optional trades count neither in phase nor in progress.
+        val trades = decodeRecords(SyncTable.Trades, Trade.serializer()).filter { !it.fields["optional"].flag() }
+            .map { it.value }.sortedBy { it.phase }
         // docs/gewerke-verwalten.md: always from the live trades, so a deleted or added trade moves phase and total.
         if (trades.isEmpty()) return project.copy(phase = Phase(0, 0, "", 0))
         fun finished(trade: Trade) = trade.id in signed || trade.scheduleState == PlanShift.DONE
@@ -857,6 +867,7 @@ class LocalRepository(
             budget = decodeRecords(SyncTable.Budget, BudgetRecord.serializer()).firstOrNull()?.value,
             selfTrades = selfTrades,
             payments = decodeRecords(SyncTable.Payments, de.baupilot.data.PaymentRecord.serializer()).map { it.value },
+            optionalTrades = tradeRecords.filter { it.fields["optional"].flag() }.map { it.value.id }.toSet(),
         )
     }
 
@@ -923,6 +934,86 @@ class LocalRepository(
         if (!saved) return@refusable CaptureResult.Refused(CaptureRefusal.UnknownProject)
         onOutboxChanged()
         CaptureResult.Ok(tradeId)
+    }
+
+    /**
+     * docs/haus-fragen.md „Als optional markieren“ / „Fest einplanen“ (real projects only): `trades.optional`, queued.
+     */
+    suspend fun setTradeOptional(tradeId: String, optional: Boolean): CaptureResult = refusable {
+        if (isDemoProject()) return@refusable CaptureResult.Refused(CaptureRefusal.UnknownProject)
+        val projectId = activeProjectId()
+        val saved = transaction {
+            requireProject(projectId)
+            val row = tradeRow(projectId, tradeId) ?: return@transaction false
+            put(SyncTable.Trades, row.id, projectId, mapOf("optional" to JsonPrimitive(optional)))
+            enqueueUpsert(SyncTable.Trades, row.id, projectId)
+            bumpDataVersion()
+            true
+        }
+        if (!saved) return@refusable CaptureResult.Refused(CaptureRefusal.UnknownProject)
+        onOutboxChanged()
+        CaptureResult.Ok(tradeId)
+    }
+
+    /**
+     * docs/haus-fragen.md „Zeitplan übernehmen“ (real projects only): the plan of [answers] over the live trades in one
+     * transaction. Removed trades become tombstones (Gewerk hinzufügen brings them back), new ones are `t_<random>`
+     * records, phases run 1…n; only changed rows are written. A known basement answer sets `projects.basement`.
+     */
+    suspend fun applyHousePlan(answers: de.baupilot.app.HouseAnswers): CaptureResult = refusable {
+        if (isDemoProject()) return@refusable CaptureResult.Refused(CaptureRefusal.UnknownProject)
+        val projectId = activeProjectId()
+        transaction {
+            requireProject(projectId)
+            val live = liveTradeRows(projectId)
+            val rows = live.mapNotNull { pair -> pair.second["id"].asContent()?.let { it to pair } }.toMap()
+            val plan = de.baupilot.app.HouseQuestions.plan(
+                rows.map { (id, pair) ->
+                    val f = pair.second
+                    de.baupilot.app.PlanTrade(id, f["name"].asContent().orEmpty(), window(f) ?: TradeWindow(0.0, 0.0), f["optional"].flag())
+                },
+                answers,
+            )
+            for (gone in plan.removed) {
+                val row = rows[gone.id]?.first ?: continue
+                db.records().upsert(Converters.toEntity(FieldMerge.touch(Converters.toRecord(row), emptyMap(), stamps.next(), deleted = true)))
+                enqueueUpsert(SyncTable.Trades, row.id, projectId)
+            }
+            plan.trades.forEachIndexed { index, trade ->
+                val changes = linkedMapOf<String, JsonElement>()
+                val rowId: String
+                val existing = trade.id?.let(rows::get)
+                if (existing == null) {
+                    val id = newId("t_")
+                    rowId = "$projectId.$id"
+                    changes += mapOf(
+                        "id" to JsonPrimitive(id),
+                        "name" to JsonPrimitive(trade.name),
+                        "phase" to JsonPrimitive(index + 1),
+                        "window" to windowJson(trade.window),
+                        "scheduleState" to JsonPrimitive("planned"),
+                        "askNow" to JsonPrimitive(false),
+                        "optional" to JsonPrimitive(trade.optional),
+                    )
+                } else {
+                    val (row, f) = existing
+                    rowId = row.id
+                    if ((f["phase"] as? JsonPrimitive)?.contentOrNull?.toIntOrNull() != index + 1) changes["phase"] = JsonPrimitive(index + 1)
+                    if (window(f) != trade.window) changes["window"] = windowJson(trade.window)
+                    if (f["optional"].flag() != trade.optional) changes["optional"] = JsonPrimitive(trade.optional)
+                }
+                if (changes.isEmpty()) return@forEachIndexed
+                put(SyncTable.Trades, rowId, projectId, changes, nextSortKey(SyncTable.Trades, projectId))
+                enqueueUpsert(SyncTable.Trades, rowId, projectId)
+            }
+            if (plan.basement.isNotEmpty()) {
+                put(SyncTable.Projects, projectId, projectId, mapOf("basement" to JsonPrimitive(plan.basement)))
+                enqueueUpsert(SyncTable.Projects, projectId, projectId)
+            }
+            bumpDataVersion()
+        }
+        onOutboxChanged()
+        CaptureResult.Ok(projectId)
     }
 
     /** „Endpreis eintragen“: the trade's final price in cents (`null` clears it) and today as `finalPriceAt`, queued. */

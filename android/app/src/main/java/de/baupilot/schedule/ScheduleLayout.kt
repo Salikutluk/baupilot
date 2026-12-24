@@ -17,6 +17,8 @@ data class ScheduleRowLayout(
     val barX: Float,
     val barWidth: Float,
     val diamondCenterX: Float?,
+    /** docs/haus-fragen.md: drawn as a dashed outline. */
+    val optional: Boolean = false,
 ) {
     val drawX: Float get() = snap(barX.toDouble()).toFloat()
     val drawWidth: Float get() = (snap(barX.toDouble() + barWidth.toDouble()) - snap(barX.toDouble())).toFloat()
@@ -45,7 +47,7 @@ data class ScheduleLayout(
         private const val MIN_BAR_WIDTH = 10.0
 
         /** Reads span, today and axis from [schedule] so callers cannot pass mismatched values. */
-        fun make(trades: List<Trade>, schedule: Schedule, chartWidth: Float): ScheduleLayout {
+        fun make(trades: List<Trade>, schedule: Schedule, chartWidth: Float, optional: Set<String> = emptySet()): ScheduleLayout {
             val span = schedule.spanMonths.toDouble()
             val today = schedule.todayMonth
             val track = chartWidth.toDouble() - CHART_ORIGIN
@@ -72,6 +74,7 @@ data class ScheduleLayout(
                     barX = x(a).toFloat(),
                     barWidth = max(pct(b - a) / 100.0 * track, MIN_BAR_WIDTH).toFloat(),
                     diamondCenterX = if (diamond) x(max(askAt, 0.0)).toFloat() else null,
+                    optional = trade.id in optional,
                 )
             }
             return ScheduleLayout(

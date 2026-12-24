@@ -744,6 +744,49 @@ final class RootActions: AppActions {
         return true
     }
 
+    /// docs/haus-fragen.md screen 66: the plan of the answers; `nil` outside a real project.
+    func hausPlan(_ answers: HausAnswers) async -> HausPlan? {
+        guard let projectStore, let repository, !(await repository.isDemoProject()), let id = try? await project().id else { return nil }
+        return try? await projectStore.hausPlan(projectId: id, answers: answers)
+    }
+
+    /// docs/haus-fragen.md „Zeitplan übernehmen“: real projects only; `true` when stored (the app then shows Home).
+    func applyHausPlan(_ answers: HausAnswers) async -> Bool {
+        guard let projectStore, let repository, !(await repository.isDemoProject()) else { return false }
+        do {
+            guard try await projectStore.applyHausPlan(projectId: project().id, answers: answers) else {
+                alert = .saveFailed
+                return false
+            }
+        } catch {
+            alert = .saveFailed
+            return false
+        }
+        await sync.requestSync()
+        return true
+    }
+
+    /// docs/haus-fragen.md Gewerk-Menü „Als optional markieren“ / „Fest einplanen“: lead roles in a real project only.
+    func setTradeOptional(_ tradeId: String, optional: Bool) async -> Bool {
+        guard let projectStore, let repository, !(await repository.isDemoProject()) else { return false }
+        if let role = await auth.cachedUser()?.role, ![Role.bauherr, .architekt].contains(role) {
+            alert = .tradeOptionalForbidden
+            return false
+        }
+        do {
+            guard try await projectStore.setTradeOptional(projectId: project().id, tradeId: tradeId, optional: optional) else {
+                alert = .saveFailed
+                return false
+            }
+        } catch {
+            alert = .saveFailed
+            return false
+        }
+        await sync.requestSync()
+        alert = optional ? .tradeOptional : .tradeFixed
+        return true
+    }
+
     func addFirm(name: String, email: String, phone: String, contact: String, tradeId: String) async -> Bool {
         guard let projectStore else { return false }
         let firm = name.trimmingCharacters(in: .whitespacesAndNewlines)

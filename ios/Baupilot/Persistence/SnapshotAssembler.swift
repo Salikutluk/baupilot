@@ -166,6 +166,8 @@ enum SnapshotAssembler {
             let signed = signedTrades()
             let trades = accepted(.trades, as: Trade.self).compactMap { trade -> (phase: Int64, id: String, done: Bool)? in
                 guard case let .int(phase)? = trade.fields["phase"], let id = Self.string(.object(trade.fields), "id") else { return nil }
+                // docs/haus-fragen.md: an optional trade counts neither in „Phase n von N“ nor in the progress.
+                if trade.full["optional"] == .bool(true) { return nil }
                 // docs/gewerk-erledigt.md: a done trade counts like a signed one.
                 return (phase, id, signed.contains(id) || Self.string(.object(trade.fields), "scheduleState") == PlanShift.done)
             }.sorted { $0.phase < $1.phase }

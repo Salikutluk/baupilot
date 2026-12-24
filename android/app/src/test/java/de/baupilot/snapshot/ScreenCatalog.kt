@@ -108,6 +108,9 @@ object ScreenCatalog {
             .open(AppRoute.Payment("windows", "pay-windows-2")),
         // docs/gewerke-verwalten.md: „Gewerk hinzufügen“ from the Zeitplan „+“ (the prototype's sample).
         "GewerkHinzufuegen" to AppNavigationState().logIn().select(AppTab.Schedule).open(AppRoute.TradeNew),
+        // docs/haus-fragen.md: after „Bauvorhaben anlegen“, question 1 and the plan of the prototype's sample answers.
+        "HausFragen" to AppNavigationState().logIn().open(AppRoute.HouseQuestions),
+        "ZeitplanVorschau" to AppNavigationState().logIn().open(AppRoute.HouseQuestions).open(AppRoute.HousePlan),
     )
 
     /** Screens of rows 1–34 whose snapshot follows M10-D5 since docs/eigene-pruefpunkte.md changed them (EP-A1). */

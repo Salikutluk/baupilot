@@ -126,6 +126,78 @@ extension LocalStore {
         }
     }
 
+    /// docs/haus-fragen.md: the trades of `projectId` by phase (id, name, window), the input of `HausPlan`.
+    func planTrades(projectId: String) throws -> [(id: String, name: String, window: Trade.Window)] {
+        try liveTrades(projectId: projectId).compactMap { record in
+            guard let id = Self.text(record.fields["id"]), let name = Self.text(record.fields["name"]),
+                  let window = Self.window(record.fields) else { return nil }
+            return (id, name, window)
+        }
+    }
+
+    /// docs/haus-fragen.md „Zeitplan übernehmen“ in one transaction: removed trades become tombstones (restorable via
+    /// „Gewerk hinzufügen“), new ones get `t_<random>` (row `<projectId>.<id>`), phases 1…n, windows and `optional` as planned,
+    /// `basement` on the project. Only changed records are written. `false` without the project.
+    func applyHausPlan(projectId: String, plan: HausPlan, basement: String, stamp: FieldStamp) throws -> Bool {
+        try write {
+            guard let project = try record(table: .projects, id: projectId), !project.deleted else { return false }
+            let live = try liveTrades(projectId: projectId)
+            for gone in plan.removed {
+                guard let record = live.first(where: { Self.text($0.fields["id"]) == gone.id }) else { continue }
+                try recordEntity(table: .trades, id: record.id)?.replace(with: FieldMerge.touch(record, changes: [:], stamp: stamp, deleted: true))
+                try enqueueUpsertInTransaction(table: .trades, rowId: record.id, projectId: projectId)
+            }
+            var next = (try records(projectId: projectId, table: .trades).map(\.sortKey).max() ?? -1) + 1
+            for (index, entry) in plan.entries.enumerated() {
+                var changes: [String: WireJSON] = [:]
+                let rowId: String
+                if let id = entry.id, let record = live.first(where: { Self.text($0.fields["id"]) == id }) {
+                    rowId = record.id
+                    if record.fields["phase"] != .int(Int64(index + 1)) { changes["phase"] = .int(Int64(index + 1)) }
+                    if Self.window(record.fields) != entry.window { changes["window"] = Self.windowJSON(entry.window) }
+                    if (record.fields["optional"] == .bool(true)) != entry.optional { changes["optional"] = .bool(entry.optional) }
+                    guard !changes.isEmpty else { continue }
+                    try putInTransaction(table: .trades, id: rowId, projectId: projectId, changes: changes, stamp: stamp)
+                } else {
+                    let id = "t_" + UUID().uuidString.lowercased().replacingOccurrences(of: "-", with: "")
+                    rowId = "\(projectId).\(id)"
+                    changes = [
+                        "id": .string(id), "name": .string(entry.name), "phase": .int(Int64(index + 1)),
+                        "window": Self.windowJSON(entry.window), "scheduleState": .string("planned"), "askNow": .bool(false),
+                        "optional": .bool(entry.optional),
+                    ]
+                    try putInTransaction(table: .trades, id: rowId, projectId: projectId, changes: changes, stamp: stamp, sortKey: next)
+                    next += 1
+                }
+                try enqueueUpsertInTransaction(table: .trades, rowId: rowId, projectId: projectId)
+            }
+            try putInTransaction(table: .projects, id: projectId, projectId: projectId, changes: ["basement": .string(basement)], stamp: stamp)
+            try enqueueUpsertInTransaction(table: .projects, rowId: projectId, projectId: projectId)
+            try bumpDataVersionInTransaction()
+            return true
+        }
+    }
+
+    /// docs/haus-fragen.md Gewerk-Menü „Als optional markieren“ / „Fest einplanen“. `false` for an unknown trade.
+    func setTradeOptional(projectId: String, tradeId: String, optional: Bool, stamp: FieldStamp) throws -> Bool {
+        try write {
+            try requireProjectInTransaction(projectId)
+            guard let record = try tradeRecord(projectId: projectId, tradeId: tradeId) else { return false }
+            try putInTransaction(table: .trades, id: record.id, projectId: projectId, changes: ["optional": .bool(optional)], stamp: stamp)
+            try enqueueUpsertInTransaction(table: .trades, rowId: record.id, projectId: projectId)
+            try bumpDataVersionInTransaction()
+            return true
+        }
+    }
+
+    /// docs/haus-fragen.md: the optional trades of `projectId` and its `basement` answer („“ when unknown).
+    func planFlags(projectId: String) throws -> (optional: Set<String>, basement: String) {
+        let optional = Set(try liveTrades(projectId: projectId).compactMap { record in
+            record.fields["optional"] == .bool(true) ? Self.text(record.fields["id"]) : nil
+        })
+        return (optional, Self.text(try record(table: .projects, id: projectId)?.fields["basement"]) ?? "")
+    }
+
     /// The live trade records of `projectId` by phase, then sort key.
     private func liveTrades(projectId: String) throws -> [SyncRecord] {
         func phase(_ record: SyncRecord) -> Int64 { if case let .int(p)? = record.fields["phase"] { p } else { .max } }

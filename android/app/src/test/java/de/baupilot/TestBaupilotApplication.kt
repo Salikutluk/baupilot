@@ -45,7 +45,10 @@ class RecordingSyncScheduler : SyncScheduler {
  * Robolectric's application (`robolectric.properties`, D23): an in-memory database, `DemoAuth`, no push, a fixed
  * clock and an in-memory remote. No Firebase, no Appwrite, no WorkManager.
  */
-class TestBaupilotApplication : BaupilotApplication() {
+open class TestBaupilotApplication : BaupilotApplication() {
+    /** The role the signed-in user has in every project (`null`: unknown, the server decides). */
+    protected open val role: String? = null
+
     override fun createServices(): AppServices {
         val clock = Clock.fixed(Instant.parse("2026-12-18T09:00:00Z"), ZoneOffset.UTC)
         val database = Room.inMemoryDatabaseBuilder(this, BaupilotDatabase::class.java)
@@ -66,7 +69,7 @@ class TestBaupilotApplication : BaupilotApplication() {
         val n1 = de.baupilot.data.N1Content.readAsset(this)
         repository.n1Json = { n1 }
         repository.checklistsJson = { assets.open("project-checklists.json").bufferedReader(Charsets.UTF_8).use { it.readText() } }
-        val auth = DemoAuth()
+        val auth = DemoAuth(role = role)
         val remote = FakeRemoteGateway()
         return AppServices(
             config = BackendConfig(projectId = "", fcm = null),
@@ -89,4 +92,9 @@ class TestBaupilotApplication : BaupilotApplication() {
     private companion object {
         const val DEVICE_ID = "test-device"
     }
+}
+
+/** docs/haus-fragen.md (HF-A9): [TestBaupilotApplication] signed in as a Handwerker. */
+class TestHandwerkerApplication : TestBaupilotApplication() {
+    override val role: String? = "handwerker"
 }

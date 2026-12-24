@@ -81,7 +81,12 @@ object SyncSchema {
                 "owner" to ColumnKind.Json(1024),
             ),
             // M10 N3: the name and the Bauweise of „Bauvorhaben anlegen“.
-            extraFields = linkedMapOf("name" to ColumnKind.Text(128), "construction" to ColumnKind.Text(32)),
+            extraFields = linkedMapOf(
+                "name" to ColumnKind.Text(128),
+                "construction" to ColumnKind.Text(32),
+                // docs/haus-fragen.md: „yes“, „no“, „open“; empty: unknown.
+                "basement" to ColumnKind.Text(8),
+            ),
         ),
         TableSpec(
             SyncTable.Members,
@@ -119,6 +124,8 @@ object SyncSchema {
                 // docs/eigenleistung.md: the owners do the trade themselves; only material counts, estimated in cents.
                 "selfPerformed" to ColumnKind.Bool,
                 "materialEstimateCents" to ColumnKind.Long_,
+                // docs/haus-fragen.md: an optional trade (dashed in the Zeitplan, outside phase, progress and forecast).
+                "optional" to ColumnKind.Bool,
             ),
         ),
         TableSpec(

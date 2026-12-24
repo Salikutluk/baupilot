@@ -369,6 +369,8 @@ data class AppData(
     val realProject: Boolean = false,
     /** docs/eigenleistung.md: the Eigenleistung trades (screen 58), by trade id. */
     val selfTrades: Map<String, de.baupilot.screens.costs.SelfTradeModel> = emptyMap(),
+    /** docs/haus-fragen.md: the optional trades (menu „Fest einplanen“). */
+    val optionalTrades: Set<String> = emptySet(),
 ) {
     /**
      * The „Mangel erfassen“ form over [below]. Over an own point (docs/eigene-pruefpunkte.md) it is the form of the
@@ -435,6 +437,7 @@ data class AppData(
         suspend fun load(repository: BackendRepository): AppData {
             val project = repository.project()
             val trades = repository.trades()
+            val optionalTrades = repository.optionalTrades()
             val schedule = repository.schedule()
             val loginText = repository.screenText("Login", LoginScreenText.serializer())
             val homeText = repository.screenText("Home", HomeScreenText.serializer())
@@ -497,7 +500,7 @@ data class AppData(
                 ariaLabel = if (real != null) ScreenCopy.RealProject.SCHEDULE_ARIA else zeitplanText.ariaLabel,
                 awarded = real?.awardedRows().orEmpty(),
                 asks = real?.asks() ?: schedule.asks.map { ask -> ScheduleAskRow(ask.name, ask.sub, RouteParser.route(ask.target, "schedule.asks.target")) },
-                layout = ScheduleLayout.make(trades, real?.schedule(schedule, repository.now()) ?: schedule, CHART_WIDTH),
+                layout = ScheduleLayout.make(trades, real?.schedule(schedule, repository.now()) ?: schedule, CHART_WIDTH, optionalTrades),
                 tabs = zeitplanText.tabs,
             )
             val preferences = repository.preferences()
@@ -725,7 +728,9 @@ data class AppData(
             val own = if (real == null) null else {
                 val labels = repository.inspectionOverview().statusLabels
                 ProjectInspections(
-                    checklists = ProjectChecklists.parse(repository.projectChecklists()),
+                    // docs/haus-fragen.md: without a basement there is no Kellerabdichtung to check.
+                    checklists = ProjectChecklists.parse(repository.projectChecklists())
+                        .let { if (repository.basement() == "no") it.withoutBasement() else it },
                     project = project,
                     trades = trades,
                     firms = repository.awardedFirms(),
@@ -751,6 +756,7 @@ data class AppData(
                 followers = trades.associate { t -> t.id to PlanShift.followers(trades, t.id).map { it.name } },
                 costs = costs,
                 realProject = real != null,
+                optionalTrades = optionalTrades,
                 selfTrades = costs.trades.filter { it.kind == de.baupilot.data.CostKind.Self }.mapNotNull { cost ->
                     val trade = trades.firstOrNull { it.id == cost.tradeId } ?: return@mapNotNull null
                     cost.tradeId to de.baupilot.screens.costs.SelfTradeModel(

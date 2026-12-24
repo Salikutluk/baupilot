@@ -467,7 +467,13 @@ struct AppShell: View {
             case .signOut:
                 handle(ProfileAction.signOut)
             case let .createProject(project):
-                Task { if await actions.createProject(project) { navigation.logIn() } }
+                // docs/haus-fragen.md: a created project asks its questions first (screen 65).
+                Task {
+                    if await actions.createProject(project) {
+                        navigation.logIn()
+                        navigation.open(.m10(.hausFragen))
+                    }
+                }
             case let .switchProject(id):
                 Task { if await actions.switchProject(id) { navigation.logIn() } }
             case let .saveProfile(first, last, phone):
@@ -508,6 +514,10 @@ struct AppShell: View {
                 Task { await actions.exportProject() }
             case .register:
                 break
+            case .toggleOptional:
+                let tradeId = currentTradeId ?? "screed"
+                let optional = !data.optionalTrades.contains(tradeId)
+                Task { if await actions.setTradeOptional(tradeId, optional: optional) { navigation.pop() } }
             case .deleteTrade:
                 // docs/gewerke-verwalten.md (GV-I2): the system alert asks first.
                 deletingTrade = currentTradeId ?? "screed"
@@ -538,6 +548,9 @@ struct AppShell: View {
                 GewerkScreen(model: model, backLabel: backLabel, onBack: { navigation.pop() }, onAction: handle)
                 view
             }
+        } else if screen == .hausFragen, actions.live, data.realProject {
+            // docs/haus-fragen.md screens 65–66: the live questions; skipping or „Zeitplan übernehmen“ shows Home.
+            HausFragenFlow(actions: actions, onDone: { navigation.logIn() })
         } else if screen == .gewerkHinzufuegen, actions.live, data.realProject {
             // docs/gewerke-verwalten.md screen 63: the live form; „Hinzufügen“ returns to the Zeitplan.
             let order = data.tradeOrder
@@ -711,6 +724,7 @@ struct AppShell: View {
         live.trade = currentTradeId.map { (id: $0, name: data.tradeNames[$0] ?? $0) }
         live.done = currentTradeId.map(data.doneTrades.contains) ?? false
         live.selfPerformed = currentTradeId.map { data.selfTrades[$0] != nil } ?? false
+        live.optional = currentTradeId.map(data.optionalTrades.contains) ?? false
         live.replan = replan.flatMap { step in
             PlanShift.parse(step.end).map { end in
                 PlanShift.dialog(

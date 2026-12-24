@@ -183,6 +183,12 @@ interface AppActions {
     /** docs/eigenleistung.md „Eigenleistung → Sichern“: the switch and the optional estimate (a German amount or empty). */
     fun saveSelfPerformed(tradeId: String, self: Boolean, estimate: String, onDone: () -> Unit) = Unit
 
+    /** docs/haus-fragen.md „Zeitplan übernehmen“: writes the plan of [answers]; [onDone] goes to Home. */
+    fun applyHouseAnswers(answers: HouseAnswers, onDone: () -> Unit) = Unit
+
+    /** docs/haus-fragen.md „Als optional markieren“ / „Fest einplanen“; [onDone] closes the menu. */
+    fun setTradeOptional(tradeId: String, optional: Boolean, onDone: () -> Unit) = Unit
+
     /** M10 N9 „Firma hinzufügen“ with contact person and trade (S1-D8). */
     fun addFirmWith(name: String, email: String, phone: String, contact: String, trade: String, onDone: () -> Unit) =
         addFirm(name, email, phone, onDone)
