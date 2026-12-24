@@ -100,8 +100,8 @@ enum ScreenCopy {
         static let compareLabel = "Angebote vergleichen"
         /// A real project with a single offer: the compare button awards it instead (no prototype copy).
         static let awardLabel = "Angebot beauftragen"
-        // IosGewerk.dc.html:95
-        static let addLabel = "Dokument hinzufügen"
+        // IosGewerk.dc.html:79 (UX-11)
+        static let addLabel = "Angebot hinzufügen"
         // IosGewerk.dc.html:24
         static let moreLabel = "Weitere Aktionen"
         /// Done state of each step by position (IosGewerk.dc.html:118-120): step 1 done, steps 2 and 3 open.
@@ -177,10 +177,10 @@ enum ScreenCopy {
         // IosAbnMaengel.dc.html:40 (own entry: Vergleich.remindLabel cites the other prototype)
         static let remindLabel = "Erinnern"
         // IosAbnMaengel.dc.html:41
-        static let resolveLabel = "Behoben?"
+        static let resolveLabel = "Als behoben markieren"
         // IosAbnMaengel.dc.html:50
         static let resolvedLabel = "Behobene Mängel"
-        /// Buttons "Erinnern" and "Behoben?" only on a late card (IosAbnMaengel.dc.html:38-42, `late` flag of the template).
+        /// Buttons "Erinnern" and "Als behoben markieren" only on a late card (IosAbnMaengel.dc.html:38-42, `late` flag of the template).
         static func showsActions(_ urgency: DefectUrgency) -> Bool { urgency == .late }
     }
 
@@ -480,7 +480,7 @@ enum PhotoSourceCopy {
     static let camera = "Foto aufnehmen"
     static let library = "Aus Fotos wählen"
     static let cancel = "Abbrechen"
-    static let denied = "Kein Zugriff auf die Kamera. Du kannst ihn in den Einstellungen erlauben."
+    static let denied = "Kein Zugriff auf die Kamera. Sie können ihn in den Einstellungen erlauben."
     static let settings = "Einstellungen"
 }
 
