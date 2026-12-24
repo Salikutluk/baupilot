@@ -100,6 +100,8 @@
     {"source":"AndAbnPruefung.dc.html:57","reason":"Tür-Illustration, viewBox 0 0 56 44"},
     {"source":"AndAbnPruefung.dc.html:58","reason":"Fenster-Illustration, viewBox 0 0 100 80"},
     {"source":"AndAbnSignatur.dc.html:77","reason":"Unterschrift-Beispiel, viewBox 0 0 120 48"},
+    {"source":"IosHausFragen.dc.html:20","reason":"Zurück-Pfeil, viewBox 0 0 12 20; App nutzt die gemeinsame BackBar (HF-I4)"},
+    {"source":"IosZeitplanVorschau.dc.html:20","reason":"Zurück-Pfeil, viewBox 0 0 12 20; App nutzt die gemeinsame BackBar (HF-I4)"},
     {"source":"AndSanGefaelle.dc.html:62","reason":"Gefälle-Diagramm mit dynamischer Geometrie, viewBox 0 0 92 44"},
     {"source":"IosAbnPruefung.dc.html:50","reason":"Tür-Illustration, viewBox 0 0 56 44"},
     {"source":"IosAbnPruefung.dc.html:51","reason":"Fenster-Illustration, viewBox 0 0 100 80"},

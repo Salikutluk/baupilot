@@ -36,3 +36,7 @@ Einordnung neuer Gewerke (je 1 Monat, schieben nichts): Photovoltaik nach Dachde
 - `trades.optional` (boolean, Standard false) – neue Spalte, Schemaänderung im Backend.
 - `projects.basement` („yes“ / „no“ / „open“, leer = unbekannt) – blendet bei „no“ den Rohbau-Prüfpunkt Kellerabdichtung aus.
 - Die übrigen Antworten werden nicht gespeichert; das Ergebnis sind die Gewerke selbst.
+
+## Umsetzung
+
+Kleine Entscheidungen, Golden-Abweichungen und Tests je Plattform: [Android (HF-A1 …)](haus-fragen/android.md), [iOS (HF-I1 …)](haus-fragen/ios.md). Die 12×20-Zurück-Pfeile der iOS-Prototypen 65/66 stehen in `scripts/icons.json` unter `nonIcons` (iOS nutzt die gemeinsame BackBar, HF-I4).
