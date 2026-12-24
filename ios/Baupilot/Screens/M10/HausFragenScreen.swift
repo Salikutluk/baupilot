@@ -32,8 +32,7 @@ enum HausCopy {
         ]),
         Question(
             title: "Vergeben Sie die Erdarbeiten an eine eigene Firma?",
-            sub: "Zum Beispiel Mutterboden abtragen oder Aushub für Bodenplatte und Leitungen. Macht das Ihre Rohbaufirma oder der "
-                + "Hausanbieter mit, wählen Sie „Nein“.",
+            sub: "Zum Beispiel Mutterboden abtragen oder Aushub für Bodenplatte und Leitungen.",
             options: [
                 ("Ja, eigene Firma", "Erdarbeiten bleiben im Zeitplan"),
                 ("Nein, macht die Rohbaufirma mit", "Erdarbeiten fallen weg, der Rohbau rückt nach vorn"),
