@@ -137,6 +137,9 @@ struct CostSummary: Equatable, Sendable {
     /// docs/eigenleistung.md „Eigenleistung, Material offen“: Σ max(0, estimate − material).
     var selfOpenCents: Int64 = 0
 
+    /// docs/ux-review-onboarding.md OB-40: the optional trades (not in the forecast) by phase, with their cheapest offer.
+    var optional: [OptionalCost] = []
+
     var forecastCents: Int64 { paidCents + openCents + cheapestCents + selfOpenCents }
     var hasSelf: Bool { trades.contains { $0.kind == .selfPerformed } }
     var bufferCents: Int64? { budget.map { $0.totalCents - forecastCents } }
@@ -145,8 +148,21 @@ struct CostSummary: Equatable, Sendable {
     static let empty = CostSummary(trades: [], expenses: [], paidCents: 0, openCents: 0, cheapestCents: 0, budget: nil, extraCents: 0)
 }
 
+/// OB-40: an optional trade and its cheapest priced offer (`nil`: none).
+struct OptionalCost: Equatable, Sendable {
+    let name: String
+    let cheapestCents: Int64?
+}
+
 /// docs/kosten-endpreis.md: the pure cost rules (Android `CostModel`).
 enum CostModel {
+    /// OB-40: the trades of `inputs` in `ids` by phase, with their cheapest priced offer.
+    static func optional(_ inputs: CostInputs, ids: Set<String>) -> [OptionalCost] {
+        inputs.trades.filter { ids.contains($0.id) }.sorted { $0.phase < $1.phase }.map { trade in
+            OptionalCost(name: trade.name, cheapestCents: inputs.offers.filter { $0.tradeId == trade.id }.compactMap { cents($0.price) }.min())
+        }
+    }
+
     static func summary(_ inputs: CostInputs) -> CostSummary {
         let trades = inputs.trades.sorted { $0.phase < $1.phase }.map { trade($0, inputs) }
         let final = trades.filter { $0.kind == .paid }

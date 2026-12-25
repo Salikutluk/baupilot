@@ -660,8 +660,10 @@ struct AppData: Sendable {
         data.followers = Dictionary(trades.map { trade in (trade.id, PlanShift.followers(trades, of: trade.id).map(\.name)) }) { first, _ in first }
         // docs/haus-fragen.md: an optional trade is not part of the forecast.
         var costInputs = try await repo.costInputs()
+        let optionalCosts = CostModel.optional(costInputs, ids: flags.optional)
         costInputs.trades.removeAll { flags.optional.contains($0.id) }
         data.costs = CostModel.summary(costInputs)
+        data.costs.optional = optionalCosts
         data.optionalTrades = flags.optional
         data.realProject = real != nil
         data.ownPoints = ownPoints
