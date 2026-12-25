@@ -170,7 +170,9 @@ interface RootEnvironment {
 /** The fixed German refusal texts (D12); not part of the prototype. */
 object RootToasts {
     const val INVALID_CREDENTIALS = "Anmeldung fehlgeschlagen. E-Mail und Passwort prüfen."
-    const val OFFLINE = "Keine Verbindung. Die Anmeldung braucht Internet."
+    // docs/ux-review-feedback.md FB-18d: the texts of a missing network and a silent server are the app's shared ones.
+    const val OFFLINE = FailureTexts.OFFLINE
+    const val SERVER_DOWN = FailureTexts.SERVER
     const val RATE_LIMITED = "Zu viele Versuche. Bitte später erneut versuchen."
     const val NOT_CONFIGURED = "Backend nicht eingerichtet."
     const val UNKNOWN = "Anmeldung fehlgeschlagen."
@@ -285,6 +287,7 @@ object RootToasts {
     fun of(reason: LoginRefusal): String = when (reason) {
         LoginRefusal.InvalidCredentials -> INVALID_CREDENTIALS
         LoginRefusal.Offline -> OFFLINE
+        LoginRefusal.ServerDown -> SERVER_DOWN
         LoginRefusal.RateLimited -> RATE_LIMITED
         LoginRefusal.NotConfigured -> NOT_CONFIGURED
         LoginRefusal.Unknown -> UNKNOWN
@@ -443,8 +446,8 @@ class RootActions(
         }
     }
 
-    override fun resolveDefect(defectId: String) {
-        write { services.repository.resolveDefect(defectId, services.auth.cachedUserId) }
+    override fun resolveDefect(defectId: String, on: java.time.LocalDate?) {
+        write { services.repository.resolveDefect(defectId, services.auth.cachedUserId, on) }
     }
 
     override fun remindDefect(defectId: String) {
@@ -516,7 +519,7 @@ class RootActions(
         withContext(services.io) { pdfs.file(source, id) }
     } catch (e: RemoteException) {
         Log.w(TAG, "PDF download failed", e)
-        environment.toast(RootToasts.DOWNLOAD_FAILED)
+        environment.toast(FailureTexts.of(e) ?: RootToasts.DOWNLOAD_FAILED)
         null
     } catch (e: IOException) {
         Log.w(TAG, "PDF could not be stored", e)
@@ -611,7 +614,7 @@ class RootActions(
                     throw e
                 } catch (e: Exception) {
                     Log.w(TAG, "Recovery failed", e)
-                    environment.toast(RootToasts.RECOVERY_FAILED)
+                    environment.toast(FailureTexts.of(e) ?: RootToasts.RECOVERY_FAILED)
                 }
             }
         }
@@ -1036,6 +1039,20 @@ class RootActions(
         }
     }
 
+    override fun loadTemplatesFor(tradeId: String, onReady: (List<Pair<String, String>>) -> Unit) {
+        services.appScope.launch {
+            val own = try {
+                services.repository.templates()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: RepositoryException) {
+                emptyList()
+            }
+            val choices = TemplateOrder.of(own, tradeId, data()?.tradeNames?.get(tradeId) ?: tradeId)
+            withContext(Dispatchers.Main) { onReady(choices) }
+        }
+    }
+
     override fun addTemplate(onAdded: () -> Unit) {
         environment.prompt(RootToasts.TEMPLATE_TITLE, RootToasts.TEMPLATE_NAME, numeric = false) { title ->
             if (title.isBlank()) return@prompt
@@ -1061,16 +1078,17 @@ class RootActions(
             val work = inBackground(ACCOUNT) {
                 try {
                     services.projects.deleteAccount()
-                    true
+                    null
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
                     Log.w(TAG, "Account deletion failed", e)
-                    false
+                    FailureTexts.of(e) ?: RootToasts.ACCOUNT_DELETE_FAILED
                 }
             } ?: return@ask
             startOnMain {
-                if (work.await()) finishSignOut(onDeleted) else environment.toast(RootToasts.ACCOUNT_DELETE_FAILED)
+                val refusal = work.await()
+                if (refusal == null) finishSignOut(onDeleted) else environment.toast(refusal)
             }
         }
     }
@@ -1156,15 +1174,16 @@ class RootActions(
                 val work = inBackground(PASSWORD) {
                     try {
                         services.auth.updatePassword(next, current)
-                        true
+                        RootToasts.PASSWORD_CHANGED
                     } catch (e: CancellationException) {
                         throw e
                     } catch (e: Exception) {
                         Log.w(TAG, "Password change failed")
-                        false
+                        // A 401 here is a wrong current password, not an expired session: only network and server.
+                        FailureTexts.of(e)?.takeIf { it == FailureTexts.OFFLINE || it == FailureTexts.SERVER } ?: RootToasts.PASSWORD_FAILED
                     }
                 } ?: return@promptPassword
-                startOnMain { environment.toast(if (work.await()) RootToasts.PASSWORD_CHANGED else RootToasts.PASSWORD_FAILED) }
+                startOnMain { environment.toast(work.await()) }
             }
         }
     }
@@ -1230,7 +1249,8 @@ class RootActions(
                 throw e
             } catch (e: RemoteException) {
                 Log.w(TAG, "Project creation failed", e)
-                if (e.kind == RemoteErrorKind.Forbidden) RootToasts.CREATE_FORBIDDEN else RootToasts.CREATE_FAILED
+                // FB-18d: the role refusal keeps its precise text; network and server failures say what happened.
+                if (e.kind == RemoteErrorKind.Forbidden) RootToasts.CREATE_FORBIDDEN else FailureTexts.of(e) ?: RootToasts.CREATE_FAILED
             } catch (e: RepositoryException) {
                 Log.w(TAG, "Project creation failed locally", e)
                 RootToasts.STORAGE_FAILED
@@ -1275,7 +1295,7 @@ class RootActions(
                 throw e
             } catch (e: RemoteException) {
                 Log.w(TAG, "Invitation failed", e)
-                if (e.kind == RemoteErrorKind.Forbidden) RootToasts.INVITE_FORBIDDEN else RootToasts.INVITE_FAILED
+                if (e.kind == RemoteErrorKind.Forbidden) RootToasts.INVITE_FORBIDDEN else FailureTexts.of(e) ?: RootToasts.INVITE_FAILED
             } catch (e: RepositoryException) {
                 Log.w(TAG, "Invitation failed", e)
                 RootToasts.STORAGE_FAILED
@@ -1310,7 +1330,7 @@ class RootActions(
                 throw e
             } catch (e: Exception) {
                 Log.w(TAG, "Accepting the invitation failed", e)
-                RootToasts.ACCEPT_FAILED
+                FailureTexts.of(e) ?: RootToasts.ACCEPT_FAILED
             }
         } ?: return
         startOnMain {
@@ -1479,7 +1499,7 @@ class RootActions(
         }
     }
 
-    override fun finishSignOff(inspectionId: String, strokes: SignatureStrokes, onSuccess: () -> Unit) {
+    override fun finishSignOff(inspectionId: String, strokes: SignatureStrokes, craftsman: SignatureStrokes?, onSuccess: () -> Unit) {
         if (strokes.isEmpty) {
             environment.toast(RootToasts.EMPTY_SIGNATURE)
             return
@@ -1490,7 +1510,7 @@ class RootActions(
         val work = inBackground(SIGN_OFF) {
             withContext(services.io) {
                 val project = services.repository.project()
-                val owner = SignOffCapture(inspectionId, project.owner.name, strokes)
+                val owner = SignOffCapture(inspectionId, project.owner.name, strokes, model.craftsmanName, craftsman)
                 val tradeName = current.tradeNames[inspectionId] ?: inspectionId
                 val exported = services.protocols.export(model, project, tradeName, owner)
                 services.repository.saveSignOff(owner, exported)
@@ -1726,7 +1746,7 @@ class RootActions(
         val LEAD_ROLES = setOf("bauherr", "architekt")
         const val INVITE = "invite"
         const val PROJECT_ID_HEX = 16
-        val EMAIL = Regex("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$")
+        val EMAIL = de.baupilot.screens.FieldRules.EMAIL_PATTERN
         const val REMINDER_HOUR = 9
         val BERLIN: java.time.ZoneId = java.time.ZoneId.of("Europe/Berlin")
     }

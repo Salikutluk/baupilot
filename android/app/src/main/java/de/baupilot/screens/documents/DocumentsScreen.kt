@@ -1,5 +1,7 @@
 package de.baupilot.screens.documents
 
+import de.baupilot.designsystem.components.EmptyState
+import de.baupilot.screens.ScreenCopy
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -138,6 +140,18 @@ fun DocumentsScreen(
         )
         Column(Modifier.bleedHorizontally(16.dp)) {
             model.rows(filter, if (searchable) query else "").forEach { row -> DocumentListRow(row, onOpen) }
+        }
+        // docs/ux-review-feedback.md FB-19b: no document at all, or none of the chosen kind (a search is left alone).
+        when {
+            model.rows.isEmpty() -> EmptyState(
+                ScreenCopy.Empty.DOCUMENTS, ScreenCopy.Empty.DOCUMENTS_ACTION, { onImport(null) },
+                Modifier.testTag("documents.empty"), actionTag = "documents.empty.action",
+            )
+            model.filters.getOrNull(filter)?.kind != null && model.rows(filter).isEmpty() -> EmptyState(
+                ScreenCopy.Empty.FILTER, ScreenCopy.Empty.FILTER_ACTION,
+                { filter = model.filters.indexOfFirst { it.kind == null }.coerceAtLeast(0) },
+                Modifier.testTag("documents.empty"), actionTag = "documents.empty.action",
+            )
         }
     }
 }

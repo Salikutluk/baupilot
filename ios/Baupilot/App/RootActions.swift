@@ -750,13 +750,34 @@ final class RootActions: AppActions {
         return try? await projectStore.hausPlan(projectId: id, answers: answers)
     }
 
-    /// docs/haus-fragen.md „Zeitplan übernehmen“: real projects only; `true` when stored (the app then shows Home).
-    func applyHausPlan(_ answers: HausAnswers) async -> Bool {
-        guard let projectStore, let repository, !(await repository.isDemoProject()) else { return false }
+    /// docs/haus-fragen.md „Zeitplan übernehmen“: real projects only; `nil` when not stored. OB-35b/e: the Zeitplan card is
+    /// settled and the draft forgotten; OB-41a: the result names the trade „Ihr Plan steht“ offers.
+    func applyHausPlan(_ answers: HausAnswers) async -> HausApplied? {
+        guard let projectStore, let repository, !(await repository.isDemoProject()), let id = try? await project().id else { return nil }
         // UX-33: the flow shows its own message with „Erneut versuchen“, so no alert here.
-        guard (try? await projectStore.applyHausPlan(projectId: project().id, answers: answers)) == true else { return false }
+        guard let applied = try? await projectStore.applyHausPlan(projectId: id, answers: answers) else { return nil }
+        repository.hausPrefs.settle(id)
+        repository.hausPrefs.save(nil, projectId: id)
         await sync.requestSync()
-        return true
+        return applied
+    }
+
+    /// OB-35a „Nicht mehr anzeigen“: the card stays away in this project (device only); the Zeitplan reloads.
+    func dismissHausCard() async {
+        guard let projectStore, let repository, let id = try? await project().id else { return }
+        repository.hausPrefs.settle(id)
+        try? await projectStore.touch()
+    }
+
+    /// OB-35e: the draft of the active project's questions.
+    func hausDraft() async -> HausDraft? {
+        guard let repository, let id = try? await project().id else { return nil }
+        return repository.hausPrefs.draft(id)
+    }
+
+    func saveHausDraft(_ draft: HausDraft?) async {
+        guard let repository, let id = try? await project().id else { return }
+        repository.hausPrefs.save(draft, projectId: id)
     }
 
     /// docs/haus-fragen.md Gewerk-Menü „Als optional markieren“ / „Fest einplanen“: lead roles in a real project only.

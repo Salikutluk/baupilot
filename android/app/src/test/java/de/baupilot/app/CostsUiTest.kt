@@ -109,6 +109,8 @@ class CostsUiTest {
             up()
         }
         tap("sign.finish")
+        // MA-16b: „Protokoll prüfen“ comes first.
+        tap("review.finish")
         await { exists("costs.finalPrice") }
         assertFalse(exists("costs.finalPrice.delta"))
         type("costs.finalPrice.field", "15.380,00 €")

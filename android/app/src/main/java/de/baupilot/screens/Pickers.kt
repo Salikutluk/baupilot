@@ -2,6 +2,7 @@ package de.baupilot.screens
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -31,6 +32,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -78,20 +80,26 @@ fun PickerField(
     modifier: Modifier = Modifier,
     placeholder: String = "",
     placeholderColor: ColorToken = Tokens.placeholder,
+    /** FB-18: as on [BaupilotOutlinedTextField]; [fieldModifier] (focus of the form's checks) sits on the tap target. */
+    required: Boolean = false,
+    error: String? = null,
+    fieldModifier: Modifier = Modifier,
     dialog: @Composable (close: () -> Unit) -> Unit,
 ) {
     var open by rememberSaveable { mutableStateOf(false) }
     Box(modifier) {
         BaupilotOutlinedTextField(
             label = label, value = value, onValueChange = {}, placeholder = placeholder, placeholderColor = placeholderColor,
-            readOnly = true, modifier = Modifier.fillMaxWidth().clearAndSetSemantics {},
+            readOnly = true, modifier = Modifier.fillMaxWidth().clearAndSetSemantics {}, required = required, error = error,
         )
         Box(
             Modifier.matchParentSize().testTag(testTag)
                 .semantics {
                     contentDescription = label
                     stateDescription = value.ifEmpty { placeholder }
+                    if (error != null) error(error)
                 }
+                .then(fieldModifier).focusable()
                 .clickable(role = Role.Button) { open = true },
         )
     }
@@ -122,33 +130,43 @@ fun BaupilotDateField(
     optional: Boolean = false,
     placeholder: String = "",
     placeholderColor: ColorToken = Tokens.placeholder,
+    required: Boolean = false,
+    error: String? = null,
+    fieldModifier: Modifier = Modifier,
 ) {
-    PickerField(label, value, testTag, modifier, placeholder, placeholderColor) { close ->
-        // The picker works in UTC days.
-        val state = rememberDatePickerState(initialSelectedDateMillis = germanDay(value)?.let { it.toEpochDay() * DAY_MS })
-        DialogTheme {
-            DatePickerDialog(
-                onDismissRequest = close,
-                confirmButton = {
-                    TextButton(DialogCopy.OK, Modifier.testTag("date.ok"), onClick = {
-                        state.selectedDateMillis?.let { onValueChange(germanDay(LocalDate.ofEpochDay(Math.floorDiv(it, DAY_MS)))) }
-                        close()
-                    })
-                },
-                dismissButton = {
-                    Row {
-                        if (optional) {
-                            TextButton(DialogCopy.CLEAR, Modifier.testTag("date.clear"), onClick = {
-                                onValueChange("")
-                                close()
-                            })
-                        }
-                        TextButton(DialogCopy.CANCEL, Modifier.testTag("date.cancel"), onClick = close)
+    PickerField(label, value, testTag, modifier, placeholder, placeholderColor, required, error, fieldModifier) { close ->
+        DayPickerDialog(value, onValueChange, close, optional)
+    }
+}
+
+/** The M3 date picker of [BaupilotDateField], on [value]'s day (else this month); „OK“ gives „dd.MM.yyyy“. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun DayPickerDialog(value: String, onValueChange: (String) -> Unit, close: () -> Unit, optional: Boolean = false) {
+    // The picker works in UTC days.
+    val state = rememberDatePickerState(initialSelectedDateMillis = germanDay(value)?.let { it.toEpochDay() * DAY_MS })
+    DialogTheme {
+        DatePickerDialog(
+            onDismissRequest = close,
+            confirmButton = {
+                TextButton(DialogCopy.OK, Modifier.testTag("date.ok"), onClick = {
+                    state.selectedDateMillis?.let { onValueChange(germanDay(LocalDate.ofEpochDay(Math.floorDiv(it, DAY_MS)))) }
+                    close()
+                })
+            },
+            dismissButton = {
+                Row {
+                    if (optional) {
+                        TextButton(DialogCopy.CLEAR, Modifier.testTag("date.clear"), onClick = {
+                            onValueChange("")
+                            close()
+                        })
                     }
-                },
-            ) {
-                DatePicker(state = state, modifier = Modifier.testTag("date.picker"))
-            }
+                    TextButton(DialogCopy.CANCEL, Modifier.testTag("date.cancel"), onClick = close)
+                }
+            },
+        ) {
+            DatePicker(state = state, modifier = Modifier.testTag("date.picker"))
         }
     }
 }
@@ -260,4 +278,53 @@ fun ChoiceDialog(title: String, tag: String, options: List<String>, onPick: (Int
             dismissButton = { TextButton(DialogCopy.CANCEL, Modifier.testTag("$tag.cancel"), onClick = onClose) },
         )
     }
+}
+
+/**
+ * docs/ux-review-maengel.md MA-22c: „Mangel als behoben markieren?“ with the field „Behoben am“ (today, picker from
+ * UX-5). [onConfirm] gets the chosen day; a day after [today] is refused at the field.
+ */
+@Composable
+fun ResolveDefectDialog(today: LocalDate, onConfirm: (LocalDate) -> Unit, onClose: () -> Unit) {
+    var day by remember { mutableStateOf(germanDay(today)) }
+    var picking by remember { mutableStateOf(false) }
+    val date = germanDay(day)
+    val error = if (date == null || date.isAfter(today)) ResolveCopy.DATE_ERROR else null
+    DialogTheme {
+        AlertDialog(
+            onDismissRequest = onClose,
+            modifier = Modifier.testTag("resolve.dialog"),
+            title = { BaupilotText(text = ResolveCopy.TITLE, size = 24.sp, lineHeight = 32.sp, color = Tokens.text) },
+            // A row, not a text field: Compose never idles in tests while a field sits in a dialog window.
+            text = {
+                Column(
+                    Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("resolve.date")
+                        .semantics(mergeDescendants = true) { if (error != null) error(error) }
+                        .clickable(role = Role.Button) { picking = true },
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    BaupilotText(text = ResolveCopy.DATE, size = 12.sp, color = Tokens.muted)
+                    BaupilotText(text = day, size = 16.sp, color = Tokens.text)
+                    if (error != null) BaupilotText(text = error, size = 12.sp, color = Tokens.error)
+                }
+                if (picking) DayPickerDialog(day, { day = it }, { picking = false })
+            },
+            confirmButton = {
+                TextButton(ResolveCopy.CONFIRM, Modifier.testTag("resolve.confirm"), onClick = {
+                    if (date != null && error == null) {
+                        onConfirm(date)
+                        onClose()
+                    }
+                })
+            },
+            dismissButton = { TextButton(DialogCopy.CANCEL, Modifier.testTag("resolve.cancel"), onClick = onClose) },
+        )
+    }
+}
+
+object ResolveCopy {
+    const val TITLE = "Mangel als behoben markieren?"
+    const val DATE = "Behoben am"
+    const val CONFIRM = "Als behoben markieren"
+    const val DATE_ERROR = "Bitte wählen Sie ein Datum bis heute."
 }

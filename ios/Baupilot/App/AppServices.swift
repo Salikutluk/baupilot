@@ -211,8 +211,10 @@ final class AppServices {
             clock = { Date() }
         }
         // M10 N1 (I-D32): the live app lays the provisional inspection content over the fixture; demo and snapshots do not.
+        // OB-35b/e: the probe and the UI tests start without the card flags and drafts of an earlier run.
         let repository = LocalRepository(
-            store: store, fixture: fixture, clock: clock, avatarURL: files.avatarURL, n1: n1, files: files)
+            store: store, fixture: fixture, clock: clock, avatarURL: files.avatarURL, n1: n1, files: files,
+            hausPrefs: isProbe || inMemory ? .probe(keep: ProcessInfo.processInfo.arguments.contains("-BaupilotKeepHausPrefs")) : .shared)
         let stamps = await stampClock(store)
         let configured = config.projectId != nil && !isProbe
         let urlSession = AppwriteHTTP.makeSession()

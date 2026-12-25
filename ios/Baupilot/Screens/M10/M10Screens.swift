@@ -21,6 +21,8 @@ enum M10Screen: String, CaseIterable, Sendable {
     case gewerkHinzufuegen
     /// Screens 65–66 (docs/haus-fragen.md): „Fragen zum Bauvorhaben“ after „Bauvorhaben anlegen“, then „Ihr Zeitplan“.
     case hausFragen, zeitplanVorschau
+    /// Screen 67 (docs/ux-review-onboarding.md OB-41a): „Ihr Plan steht“ after „Zeitplan übernehmen“.
+    case planSteht
 
     /// The reference name (design/screens.md).
     var name: String { rawValue.prefix(1).uppercased() + rawValue.dropFirst() }
@@ -38,7 +40,7 @@ enum M10Screen: String, CaseIterable, Sendable {
         .kosten: "Kosten", .ausgabe: "Ausgabe", .endpreis: "Endpreis", .budget: "Budget",
         .eigenleistung: "Eigenleistung", .gewerkEigen: "Maler",
         .abschlaege: "Fenster & Türen", .abschlag: "Abschlag", .gewerkHinzufuegen: "Neues Gewerk",
-        .hausFragen: "Fragen", .zeitplanVorschau: "Ihr Zeitplan",
+        .hausFragen: "Fragen", .zeitplanVorschau: "Ihr Zeitplan", .planSteht: "Ihr Plan steht",
     ]
 }
 
@@ -371,20 +373,23 @@ struct M10Segments: View {
 }
 
 private struct M10Bar: View {
-    let label: String
+    /// `nil`: only the secondary link (screen 67 without an open trade).
+    let label: String?
     var secondary: String?
     var action: (() -> Void)?
     var secondaryAction: (() -> Void)?
 
     var body: some View {
         VStack(spacing: 4) {
-            Button { action?() } label: {
-                Text(label).interText(17, .semibold).foregroundStyle(Tokens.onAccent.color)
-                    .frame(maxWidth: .infinity, minHeight: 50)
-                    .background(Tokens.accent.color, in: RoundedRectangle(cornerRadius: 14))
+            if let label {
+                Button { action?() } label: {
+                    Text(label).interText(17, .semibold).foregroundStyle(Tokens.onAccent.color)
+                        .frame(maxWidth: .infinity, minHeight: 50)
+                        .background(Tokens.accent.color, in: RoundedRectangle(cornerRadius: 14))
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("m10.primary")
             }
-            .buttonStyle(.plain)
-            .accessibilityIdentifier("m10.primary")
             if let secondary {
                 Button { secondaryAction?() } label: {
                     Text(secondary).interText(16, .semibold).foregroundStyle(Tokens.accent.color)
@@ -397,6 +402,36 @@ private struct M10Bar: View {
         .padding(EdgeInsets(top: 12, leading: 20, bottom: 34, trailing: 20))
         .background(Tokens.bar.color)
         .overlay(alignment: .top) { Rectangle().fill(Tokens.border.color).frame(height: 1) }
+    }
+}
+
+/// Screen 67 (IosPlanSteht.dc.html, OB-41a), laid out like the Leerzustand: the 96 `oSoft` tile with the 48 `oFg` check,
+/// „Ihr Plan steht“ 26 700, the text 16 `muted`; „Angebote für <Gewerk> einholen“ and „Zur Übersicht“. Without an open
+/// trade „Alle Gewerke sind erledigt.“ and only „Zur Übersicht“.
+struct PlanStehtScreen: View {
+    let next: String?
+    var onOffers: (() -> Void)?
+    var onOverview: (() -> Void)?
+
+    var body: some View {
+        M10Frame(screen: .planSteht) {
+            VStack(spacing: 14) {
+                Icon(.check, size: 48, color: Tokens.oFg.color)
+                    .frame(width: 96, height: 96)
+                    .background(Tokens.oSoft.color, in: RoundedRectangle(cornerRadius: 28))
+                    .accessibilityHidden(true)
+                Text(HausCopy.doneTitle).interText(26, .bold, tracking: -0.4).accessibilityAddTraits(.isHeader)
+                Text(next == nil ? HausCopy.allDone : HausCopy.doneText)
+                    .interText(16, .regular, lineHeight: .factor(1.45), lines: .greedy)
+                    .foregroundStyle(Tokens.muted.color)
+                    .multilineTextAlignment(.center)
+            }
+            .frame(maxWidth: .infinity)
+            .padding(EdgeInsets(top: 120, leading: 12, bottom: 0, trailing: 12))
+        } bottom: {
+            M10Bar(
+                label: next.map(HausCopy.offers), secondary: HausCopy.overview, action: onOffers, secondaryAction: onOverview)
+        }
     }
 }
 
@@ -460,7 +495,8 @@ struct M10ScreenView: View {
                     M10Field(label: "Baubeginn", value: "März 2026")
                     M10Segments(label: "Bauweise", options: ["Massiv", "Holz", "Fertighaus"], selected: 0)
                 }
-                M10Note(text: "Sie legen das Bauvorhaben als Bauherr an. Danach laden Sie Bauleitung und Handwerker ein.")
+                // docs/ux-review-onboarding.md OB-41b.
+                M10Note(text: "Sie legen das Bauvorhaben als Bauherr an. Danach passen Sie den Zeitplan an Ihr Haus an.")
             }
         case .projektWechseln:
             M10Frame(screen: screen) {
@@ -879,6 +915,9 @@ struct M10ScreenView: View {
             HausFragenScreen(question: 1, answers: HausAnswers(basement: 1))
         case .zeitplanVorschau:
             ZeitplanVorschauScreen(plan: HausCopy.samplePlan)
+        case .planSteht:
+            // The app shows it at the end of the live flow (HausFragenFlow); this is the prototype's sample.
+            PlanStehtScreen(next: HausCopy.sampleNext)
         case .budget:
             BudgetScreen(live: live?.costs, onAction: { onAction(.cost($0)) })
         case .abschlaege:
@@ -996,7 +1035,7 @@ enum M10Copy {
     /// „Firma hinzufügen“: the „Gewerk“ segments and their trade ids.
     static let firmTrades = [("Estrich", "screed"), ("Fliesen", "tiles"), ("Maler", "painting")]
     /// UX-2: the one support address („Hilfe“ → „Kontakt“).
-    static let supportEmail = "hilfe@mybaupilot.de"
+    static let supportEmail = "hilfe@mybaupilot.app"
 
     /// „Foto ändern“: any picked image as a JPEG of at most 1024 px on its longer side; `nil` when it is no image.
     static func avatarJPEG(_ data: Data) -> Data? {

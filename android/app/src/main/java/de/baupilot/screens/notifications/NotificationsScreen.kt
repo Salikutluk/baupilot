@@ -1,5 +1,7 @@
 package de.baupilot.screens.notifications
 
+import de.baupilot.designsystem.components.EmptyState
+import de.baupilot.app.AppTab
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -60,6 +62,14 @@ fun NotificationsScreen(
         spacing = 0.dp,
         modifier = modifier.testTag("screen.notifications"),
     ) {
+        // docs/ux-review-feedback.md FB-19c.
+        if (model.groups.all { it.items.isEmpty() }) {
+            EmptyState(
+                ScreenCopy.Empty.NOTIFICATIONS, ScreenCopy.Empty.NOTIFICATIONS_ACTION,
+                { onAction(NotificationsAction.Open(NavigationTarget.Tab(AppTab.Schedule))) },
+                Modifier.testTag("notifications.empty"), actionTag = "notifications.empty.action",
+            )
+        }
         model.groups.forEach { group ->
             SectionHeader(group.title, SectionHeaderStyle.Settings)
             group.items.forEach { item ->

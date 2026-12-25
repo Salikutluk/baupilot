@@ -80,6 +80,8 @@ class M10OpenPointsUiTest {
         tap("tab.inspections")
         tap("inspections.segment.defects")
         tap("ph.AbnMaengel.resolve.defect-shell-crack")
+        // MA-22c: the confirmation with „Behoben am“ (today).
+        tap("resolve.confirm")
         await { !exists("defect.defect-shell-crack") }
         tap("ph.AbnMaengel.resolved")
         await { exists("screen.defects.resolved") }

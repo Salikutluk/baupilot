@@ -111,7 +111,7 @@ open class BaupilotApplication : Application(), Configuration.Provider {
             AppwriteAuth(client!!, getSharedPreferences(AUTH_PREFS, MODE_PRIVATE), push)
         }
         val remote = client?.let { AppwriteGateway(it) }
-        val engine = SyncEngine(database, repository, remote, auth, files, stamps)
+        val engine = SyncEngine(database, repository, remote, auth, files, stamps, now = clock::millis)
 
         return AppServices(
             config = config,
@@ -129,6 +129,7 @@ open class BaupilotApplication : Application(), Configuration.Provider {
             io = io,
             appScope = appScope,
             projects = client?.let { AppwriteProjects(it) } ?: NoProjectService,
+            online = de.baupilot.app.NetworkStatus.online(this),
         )
     }
 

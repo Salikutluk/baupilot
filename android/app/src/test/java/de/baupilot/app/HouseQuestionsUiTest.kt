@@ -54,7 +54,7 @@ private class HouseActions : AppActions {
     override fun recordStep(route: AppRoute, part: String?, status: StepStatus?, values: JsonObject) = Unit
     override fun capturePhoto(route: AppRoute, part: String?, fromGallery: Boolean) = Unit
     override fun saveDefect(draft: DefectFormValues, below: AppRoute?) = Unit
-    override fun finishSignOff(inspectionId: String, strokes: SignatureStrokes, onSuccess: () -> Unit) = Unit
+    override fun finishSignOff(inspectionId: String, strokes: SignatureStrokes, craftsman: SignatureStrokes?, onSuccess: () -> Unit) = Unit
     override fun importDocument(tradeId: String?, kind: String?, onStored: (String) -> Unit) = Unit
 }
 

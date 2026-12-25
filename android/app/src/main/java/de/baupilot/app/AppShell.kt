@@ -1,11 +1,14 @@
 package de.baupilot.app
 
+import de.baupilot.designsystem.components.SyncBanner
 import de.baupilot.screens.ownpoint.OwnPointAction
 import de.baupilot.screens.ownpoint.OwnPointModel
 import de.baupilot.screens.ownpoint.OwnPointScreen
 import de.baupilot.screens.ownpoint.PhotoSourceSheet
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -128,6 +131,7 @@ import de.baupilot.screens.costs.FinalPriceModel
 import de.baupilot.screens.costs.FinalPriceSheet
 import de.baupilot.screens.signoff.SignOffAction
 import de.baupilot.screens.signoff.SignOffScreen
+import de.baupilot.screens.signoff.ProtocolReviewScreen
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -175,6 +179,7 @@ private fun providerKey(tab: AppTab, path: List<AppRoute>, view: InspectionsView
         is AppRoute.InspectionStep -> "step:${route.tradeId}/${route.elementId}/${route.step}"
         AppRoute.NewDefect -> "defect:new"
         is AppRoute.SignOff -> "sign:${route.inspectionId}"
+        is AppRoute.SignOffReview -> "review:${route.inspectionId}"
         is AppRoute.InspectionCheck -> "check:${route.tradeId}/${route.check}"
         is AppRoute.InspectionRoom -> "room:${route.tradeId}/${route.roomId}"
         is AppRoute.InspectionCheckItem -> "item:${route.tradeId}/${route.check}/${route.item}"
@@ -227,29 +232,43 @@ fun AppShell(
     // M10 N5: the template text chosen in „Vorlagen“ for the next new defect; kept across the route change.
     val template = rememberSaveable { mutableStateOf<String?>(null) }
     val ownFinding = rememberSaveable { mutableStateOf<String?>(null) }
+    // MA-16b: the sign-off's drawings, carried to „Protokoll prüfen“ (not saved: a recreation there asks to sign again).
+    val ink = remember { mutableStateOf<SignOffAction.Finish?>(null) }
     // docs/haus-fragen.md: the answers of „Fragen zum Bauvorhaben“, shared by screens 65 and 66.
     val houseAnswers = rememberSaveable(stateSaver = HouseAnswers.Saver) { mutableStateOf(HouseAnswers()) }
     val tab = state.selectedTab
     Box(Modifier.fillMaxSize().background(Tokens.bg.color())) {
         val path = state.path(tab)
-        holder.SaveableStateProvider(key = providerKey(tab, path, state.inspectionsView)) {
-            TabContent(
-                tab = tab,
-                route = path.lastOrNull(),
-                state = state,
-                onStateChange = onStateChange,
-                data = data,
-                actions = actions,
-                template = template,
-                ownFinding = ownFinding,
-                houseAnswers = houseAnswers,
-            )
+        Column(Modifier.fillMaxSize()) {
+            // docs/ux-review-feedback.md FB-17b: above the main screens (a tab's root) while offline or changes wait.
+            val sync = LocalSyncStatus.current?.takeIf { path.isEmpty() }
+            sync?.banner?.let { SyncBanner(it, sync.offline, Modifier.testTag("sync.banner")) }
+            Box(Modifier.fillMaxWidth().weight(1f)) {
+                holder.SaveableStateProvider(key = providerKey(tab, path, state.inspectionsView)) {
+                    TabContent(
+                        tab = tab,
+                        route = path.lastOrNull(),
+                        state = state,
+                        onStateChange = onStateChange,
+                        data = data,
+                        actions = actions,
+                        template = template,
+                        ownFinding = ownFinding,
+                        houseAnswers = houseAnswers,
+                        ink = ink,
+                    )
+                }
+            }
         }
         if (state.showsTabBar) {
             Box(Modifier.align(Alignment.BottomCenter)) {
                 BaupilotNavigationBar(
                     selected = tab.designSystemTab(),
                     onSelect = { onStateChange(state.select(it.appTab())) },
+                    // MA-21b (real projects only): overdue defects and due inspections on the Abnahmen tab.
+                    badges = de.baupilot.app.TodayImportant.badgeText(data.inspectionsBadge)?.let {
+                        mapOf(de.baupilot.designsystem.components.Tab.Acceptance to (it to de.baupilot.app.TodayImportant.badgeLabel(data.inspectionsBadge)))
+                    }.orEmpty(),
                 )
             }
         }
@@ -275,6 +294,7 @@ private fun TabContent(
     /** docs/eigene-pruefpunkte.md: the own point's title for the defect form that „Mangel“ opens. */
     ownFinding: MutableState<String?>,
     houseAnswers: MutableState<HouseAnswers>,
+    ink: MutableState<SignOffAction.Finish?> = remember { mutableStateOf(null) },
 ) {
     var templateText by template
     val onBack = { onStateChange(state.pop()) }
@@ -472,6 +492,7 @@ private fun TabContent(
               )
               DefectFormScreen(
                 model = templateText?.let { form.copy(description = it) } ?: form,
+                loadTemplates = if (actions.live) ({ ready -> actions.loadTemplatesFor(form.tradeId, ready) }) else null,
                 onAction = { action ->
                     when (action) {
                         DefectFormAction.Cancel -> {
@@ -496,6 +517,40 @@ private fun TabContent(
               )
             }
 
+            is AppRoute.SignOffReview -> {
+                val model = data.signOffs[route.inspectionId]
+                if (model != null) {
+                    val signed = ink.value
+                    ProtocolReviewScreen(
+                        model = model,
+                        ownerSigned = signed?.strokes?.isEmpty == false,
+                        craftsmanSigned = model.craftsmanSample || signed?.craftsman?.isEmpty == false,
+                        onBack = onBack,
+                        onFinish = {
+                            val empty = de.baupilot.inspection.SignatureStrokes(de.baupilot.inspection.Extent(0f, 0f))
+                            actions.finishSignOff(route.inspectionId, signed?.strokes ?: empty, signed?.craftsman) {
+                                ink.value = null
+                                // The review and the sign-off below it: the result follows from the sign-off's state.
+                                val below = latestState.pop()
+                                // docs/kosten-endpreis.md (KO-A6): in a real project the final price follows the signature.
+                                latestChange(
+                                    // docs/eigenleistung.md: an Eigenleistung has no final price.
+                                    if (actions.showsCosts && data.realProject &&
+                                        data.costs?.trades?.any { it.tradeId == route.inspectionId && it.kind != de.baupilot.data.CostKind.Self } == true
+                                    ) {
+                                        below.open(AppRoute.FinalPrice(route.inspectionId))
+                                    } else {
+                                        below.go(signed?.target ?: model.finishTarget)
+                                    },
+                                )
+                            }
+                        },
+                    )
+                } else {
+                    PushedPlaceholder(route.inspectionId, "screen.inspection.${route.inspectionId}.review", onBack)
+                }
+            }
+
             is AppRoute.SignOff -> {
                 val model = data.signOffs[route.inspectionId]
                 if (model != null) {
@@ -506,18 +561,10 @@ private fun TabContent(
                             when (action) {
                                 is SignOffAction.OpenOwn -> onStateChange(state.open(action.point.route))
                                 SignOffAction.AddOwn -> newOwnPoint(route.inspectionId)
-                                is SignOffAction.Finish -> actions.finishSignOff(route.inspectionId, action.strokes) {
-                                    // docs/kosten-endpreis.md (KO-A6): in a real project the final price follows the signature.
-                                    latestChange(
-                                        // docs/eigenleistung.md: an Eigenleistung has no final price.
-                                        if (actions.showsCosts && data.realProject &&
-                                            data.costs?.trades?.any { it.tradeId == route.inspectionId && it.kind != de.baupilot.data.CostKind.Self } == true
-                                        ) {
-                                            latestState.open(AppRoute.FinalPrice(route.inspectionId))
-                                        } else {
-                                            latestState.go(action.target)
-                                        },
-                                    )
+                                // MA-16b: „Protokoll abschließen“ opens „Protokoll prüfen“ first.
+                                is SignOffAction.Finish -> {
+                                    ink.value = action
+                                    onStateChange(state.open(AppRoute.SignOffReview(route.inspectionId)))
                                 }
                             }
                         },
@@ -1194,6 +1241,8 @@ private fun TabContent(
                 )
             },
             onCosts = if (actions.showsCosts) ({ onStateChange(state.open(AppRoute.Costs)) }) else null,
+            important = data.important,
+            onImportant = { onStateChange(state.go(it)) },
         )
 
         AppTab.Schedule -> ScheduleScreen(
@@ -1236,18 +1285,29 @@ private fun TabContent(
                 onTemplates = { onStateChange(state.open(AppRoute.Templates)) },
             )
 
-            InspectionsView.Defects -> DefectsScreen(
+            InspectionsView.Defects -> {
+              // MA-22c: „Als behoben markieren“ asks first (live only; the demo's buttons stay placeholders).
+              var resolving by rememberSaveable { mutableStateOf<String?>(null) }
+              DefectsScreen(
                 model = data.defectsBoard,
                 modifier = Modifier.testTag("screen.inspections"),
                 onAction = { action ->
                     when (action) {
                         is DefectsAction.SelectView -> onStateChange(state.selectInspectionsView(action.view))
                         is DefectsAction.Remind -> actions.remindDefect(action.defectId)
-                        is DefectsAction.Resolve -> actions.resolveDefect(action.defectId)
+                        is DefectsAction.Resolve -> if (actions.live) resolving = action.defectId
                     }
                 },
                 onNavigate = { onStateChange(state.open(it)) },
-            )
+              )
+              resolving?.let { id ->
+                  de.baupilot.screens.ResolveDefectDialog(
+                      today = data.today,
+                      onConfirm = { day -> actions.resolveDefect(id, day) },
+                      onClose = { resolving = null },
+                  )
+              }
+            }
         }
 
         AppTab.Documents -> DocumentsScreen(
@@ -1269,6 +1329,8 @@ private fun TabContent(
             onNotifications = { onStateChange(state.open(AppRoute.Settings(SettingsPage.Notifications))) },
             onExport = { onStateChange(state.open(AppRoute.Settings(SettingsPage.Export))) },
             onDesign = if (actions.live) actions::chooseAppearance else null,
+            // FB-17a: only in a real project with a backend (the root provides the status only there).
+            syncLine = LocalSyncStatus.current?.lastSync,
             // OB-35c: the second way back to the house questions, in every real project (lead roles).
             onHouseQuestions = if (actions.live && data.realProject && actions.mayPlan) {
                 {
