@@ -40,7 +40,16 @@ Heute schreibt die App bei „Erinnern“ (Mangel), „Erinnern“ (Angebot) und
 
 RO-24b–d ändern die Standardzustände nicht (Demo = Bauherr); sie werden in Galerie-Snapshots (gesperrte Schaltfläche mit Zeile) und UI-Tests mit Rolle Handwerker geprüft.
 
+## Präzisierungen nach der Umsetzung
+
+- RO-24a: Gesperrt wird nur für die Rolle Handwerker; Bauherr und Bauleitung dürfen alle genannten Aktionen.
+- RO-24b: Kosten ändern, Abschlag und Budget sind für Handwerker schon heute nicht erreichbar (Kosten-Tab ausgeblendet); dort ändert sich nichts. Beim Angebot mit Preis steht nur der zweite Satz der heutigen Meldung („Angebote mit Preis eintragen können Bauherr und Bauleitung.“), weil „Das Dokument ist zugeordnet.“ erst nach dem Speichern stimmt.
+- RO-24d: „Angelegt hat“ = Mitglied mit der Team-Rolle `owner`. Die Liste der Beteiligten bleibt sichtbar; nur Formular und „Senden“ weichen der Zeile. Solange die eigene Mitgliedschaft nicht geladen ist, bleibt das Formular wie heute.
+- MA-23a: Beim Beauftragen kommt zuerst die bestehende Bestätigung, dann die Vorschau; beauftragt wird erst bei „Senden“. Ohne E-Mail-Adresse der Firma wird wie heute nach der Bestätigung beauftragt, ohne Vorschau.
+
 ## Offene Entscheidungen
 
 - Eigener E-Mail-Text: braucht eine Spalte `outgoing.content` (Schemaänderung) und eine Änderung in `firm-mail`. Nicht gebaut.
 - Wortlaut der drei Rollen-Zeilen (RO-24f) ist Fachinhalt: bitte bestätigen oder ändern.
+- Bleibt „Firma hinzufügen“ im ⋯-Menü des Gewerks für Handwerker? Fällt es weg, entfällt das Menü ganz.
+- Beauftragen: Soll die Vorschau die Bestätigung ersetzen statt ihr zu folgen?
