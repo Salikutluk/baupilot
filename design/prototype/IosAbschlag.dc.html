@@ -22,7 +22,7 @@ a{color:#C2410C}a:hover{color:#9A3412}
       <a href="IosAbschlaege.dc.html" style="justify-self: end; color: {{t.accent}}; text-decoration: none; font-size: 17px; font-weight: 600; min-height: 44px; display: flex; align-items: center">Sichern</a>
     </div>
     <div style="display: flex; flex-direction: column; gap: 8px">
-      <span style="font-size: 13px; font-weight: 600; color: {{t.muted}}">Wofür?</span>
+      <span style="font-size: 13px; font-weight: 600; color: {{t.muted}}">Wofür? *</span>
       <div style="height: 48px; box-sizing: border-box; border-radius: 12px; border: 1px solid {{t.border}}; background: {{t.surface}}; color: {{t.text}}; padding: 0 14px; font-size: 16px; display: flex; align-items: center">Material geliefert</div>
       <div style="display: flex; gap: 8px; flex-wrap: wrap">
         <sc-for list="{{chips}}" as="c" hint-placeholder-count="4">
@@ -31,7 +31,7 @@ a{color:#C2410C}a:hover{color:#9A3412}
       </div>
     </div>
     <div style="display: flex; flex-direction: column; gap: 8px">
-      <span style="font-size: 13px; font-weight: 600; color: {{t.muted}}">Betrag</span>
+      <span style="font-size: 13px; font-weight: 600; color: {{t.muted}}">Betrag *</span>
       <div role="radiogroup" aria-label="Betrag als" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 2px; border-radius: 10px; background: {{t.seg}}">
         <button type="button" role="radio" aria-checked="true" style="height: 36px; border: 0; border-radius: 8px; background: {{t.surface}}; color: {{t.text}}; font: inherit; font-size: 14px; font-weight: 600; box-shadow: 0 1px 3px rgba(0,0,0,0.12)">% vom Auftrag</button>
         <button type="button" role="radio" aria-checked="false" style="height: 36px; border: 0; border-radius: 8px; background: transparent; color: {{t.text}}; font: inherit; font-size: 14px; font-weight: 500">Fester Betrag</button>
@@ -50,7 +50,7 @@ a{color:#C2410C}a:hover{color:#9A3412}
         </button>
       </div>
       <div style="display: flex; align-items: center; gap: 12px; min-height: 46px; padding: 8px 14px; box-sizing: border-box; border-top: 1px solid {{t.border}}">
-        <span style="flex: 1; font-size: 16px">Bezahlt am</span>
+        <span style="flex: 1; font-size: 16px">Bezahlt am *</span>
         <span style="font-size: 15px; color: {{t.muted}}">Sa, 28.11.2026</span>
       </div>
     </section>
