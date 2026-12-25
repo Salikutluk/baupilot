@@ -75,7 +75,7 @@ struct ScheduleScreen: View {
         }
     }
 
-    /// OB-35a (IosZeitplan.dc.html, `hausCard`): title 17 600, text 15 `muted`, „Fragen beantworten“ 44 high `accent`
+    /// OB-35a (no prototype of its own, OB-I13): title 17 600, text 15 `muted`, „Fragen beantworten“ 44 high `accent`
     /// button, „Nicht mehr anzeigen“ 15 600 `accent` link.
     private var hausCard: some View {
         Card(style: .standard) {

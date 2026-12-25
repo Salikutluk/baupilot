@@ -217,8 +217,10 @@ struct HausPlan: Equatable, Sendable {
                 continue
             }
             entries.remove(at: i)
+            // OB-39: „Nicht einplanen“ (a choice) moves nothing, so choosing again gives the same plan back.
             let shift = entry.window.endMonth - entry.window.startMonth
-            for j in i..<entries.count where entries[j].protectedReason == nil && entry.id != nil {
+            let byAnswer = answers.overrides[key(entry.name)] == nil
+            for j in i..<entries.count where entries[j].protectedReason == nil && entry.id != nil && byAnswer {
                 let w = entries[j].window
                 entries[j].window = Trade.Window(startMonth: max(0, w.startMonth - shift), endMonth: max(0, w.endMonth - shift))
             }

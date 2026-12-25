@@ -146,6 +146,10 @@ final class OnboardingTests: XCTestCase {
         XCTAssertTrue(try entry(plan, "Zimmerer").optional)
         XCTAssertEqual(plan.entries.first?.name, "Erdarbeiten")
         XCTAssertEqual(plan.removed, [HausPlan.Removed(id: "electrical", name: "Elektro", reason: "nicht geplant")])
+        // „Nicht einplanen“ moves nothing: Sanitär & Heizung keeps the months it has with Elektro in the plan.
+        var withElectrical = answers
+        withElectrical.overrides["elektro"] = nil
+        XCTAssertEqual(try entry(plan, "Sanitär & Heizung").window, try entry(self.plan(withElectrical), "Sanitär & Heizung").window)
         // Back to question 3: Flachdach would remove the Zimmerer, the choice keeps it.
         answers.roof = 1
         plan = self.plan(answers)

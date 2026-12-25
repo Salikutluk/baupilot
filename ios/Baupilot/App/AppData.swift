@@ -113,7 +113,7 @@ struct ProfileModel: Sendable {
     let initials: String
     let name: String
     let contact: String
-    let groups: [Group]
+    var groups: [Group]
     let tabs: [AppTabItem]
     /// M10 N4: the saved phone; the prototype's sample until the user saves one.
     var phone = "+49 170 1234567"

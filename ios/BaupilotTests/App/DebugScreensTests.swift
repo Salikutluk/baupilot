@@ -3,11 +3,15 @@ import XCTest
 
 @MainActor
 final class DebugScreensTests: XCTestCase {
-    /// Screen names in design/screens.md order; `m10` picks the rows 35 ff. (milestone M10, CLAUDE.md M10-D5).
+    /// Screen names in design/screens.md order; `m10` picks the rows 35 ff. (milestone M10, CLAUDE.md M10-D5, and the UX
+    /// review's „UX-C“, screen 67, like scripts/lib/screens.mjs).
     private func screensMdNames(m10: Bool = false) throws -> [String] {
         let url = ReferenceSnapshot.repoRootURL.appendingPathComponent("design/screens.md")
         let lines = try String(contentsOf: url, encoding: .utf8).split(separator: "\n").map(String.init)
-            .filter { $0.trimmingCharacters(in: .whitespaces).hasSuffix("| M10 |") == m10 }
+            .filter { line in
+                let row = line.trimmingCharacters(in: .whitespaces)
+                return (row.hasSuffix("| M10 |") || row.hasSuffix("| UX-C |")) == m10
+            }
         let regex = try NSRegularExpression(pattern: #"reference/\{ios,android\}/(\w+)_\{light,dark\}\.png"#)
         return lines.compactMap { line in
             regex.firstMatch(in: line, range: NSRange(line.startIndex..., in: line))

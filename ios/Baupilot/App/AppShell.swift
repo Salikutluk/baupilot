@@ -200,9 +200,10 @@ struct AppShell: View {
         case .schedule:
             ScheduleScreen(
                 model: data.schedule, onAction: handle, canAdd: actions.live && data.realProject,
-                showsHausCard: actions.live && data.realProject && data.showsHausCard)
+                // OB-35a/b: like the costs, Bauherr and Architekt (or an unknown role) only.
+                showsHausCard: actions.live && data.realProject && data.showsHausCard && showsCosts)
         case .profile:
-            ProfileScreen(model: data.profile, toggles: $profileToggles, onAction: handle, onM10: openM10)
+            ProfileScreen(model: profileModel, toggles: $profileToggles, onAction: handle, onM10: openM10)
         case .documents:
             DocumentsScreen(model: data.documents, filter: $documentsFilter, onAction: handle, live: actions.live, onM10: openM10)
         case .inspections:
@@ -446,6 +447,16 @@ struct AppShell: View {
     }
 
     /// M10: a new screen above the current one.
+    /// OB-35c: „Fragen zum Bauvorhaben“ for the roles that see the costs (Bauherr, Architekt, unknown role) only.
+    private var profileModel: ProfileModel {
+        guard !showsCosts else { return data.profile }
+        var model = data.profile
+        model.groups = model.groups.map { group in
+            ProfileModel.Group(title: group.title, rows: group.rows.filter { $0.label != HausCopy.profileRow }, link: group.link)
+        }
+        return model
+    }
+
     private func openM10(_ screen: M10Screen) {
         navigation.open(.m10(screen))
     }

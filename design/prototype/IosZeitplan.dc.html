@@ -23,7 +23,7 @@ a{color:#C2410C}a:hover{color:#9A3412}
       </div>
       <a href="IosGewerkHinzufuegen.dc.html" aria-label="Gewerk hinzufügen" style="width: 44px; height: 44px; border-radius: 22px; background: {{t.surface}}; color: {{t.accent}}; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"></path></svg></a>
     </div>
-    <sc-if value="{{hausCard}}" hint-placeholder-val="{{ false }}"><div style="background: {{t.surface}}; border-radius: 16px; padding: 14px; display: flex; flex-direction: column; gap: 12px"><div style="display: flex; flex-direction: column; gap: 4px"><span style="font-size: 17px; font-weight: 600">Zeitplan an Ihr Haus anpassen</span><span style="font-size: 15px; line-height: 1.4; color: {{t.muted}}">Ein paar Fragen zu Keller, Dach und Ausbau. Danach passt der Plan zu Ihrem Haus.</span></div><div style="display: flex; align-items: center; gap: 16px"><a href="IosHausFragen.dc.html" style="min-height: 44px; padding: 0 16px; border-radius: 12px; background: {{t.accent}}; color: {{t.onAccent}}; display: flex; align-items: center; text-decoration: none; font-size: 15px; font-weight: 600">Fragen beantworten</a><a href="#" style="min-height: 44px; display: flex; align-items: center; color: {{t.accent}}; text-decoration: none; font-size: 15px; font-weight: 600">Nicht mehr anzeigen</a></div></div></sc-if>
+
     <div style="background: {{t.surface}}; border-radius: 16px; padding: 14px; display: flex; flex-direction: column; gap: 8px">
       <span style="font-size: 13px; font-weight: 600; color: {{t.aFg}}">Jetzt Handwerker anfragen</span>
       <sc-for list="{{asks}}" as="a" hint-placeholder-count="2">
@@ -116,7 +116,7 @@ class Component extends DCLogic {
     });
     const tab = (label, icon, href, on) => ({ label, icon, href, color: on ? t.accent : t.muted });
     return {
-      t, hausCard: false, // docs/ux-review-onboarding.md OB-35a/b: real projects until applied or dismissed, never the demo.
+      t,
       rows,
       hasOptional: rows.some((r) => r.border !== '0'),
       todayFrac: (today / SPAN).toFixed(4),
