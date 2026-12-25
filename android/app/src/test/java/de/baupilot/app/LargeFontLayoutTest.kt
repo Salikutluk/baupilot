@@ -44,6 +44,8 @@ object LargeFontAllowlist {
         // The row names of the schedule chart (118 dp column): `white-space: nowrap; text-overflow: ellipsis`
         // (docs/ux-review-zeitplan.md: the chart is the „Balken“ view; the list rows clear their texts' semantics).
         IntendedEllipsis("Zeitplan", "schedule.row.name", "AndZeitplanBalken.dc.html:70"),
+        // docs/ux-review-zeitplan.md: the list rows' „Monatsbereich · Firma“: `white-space: nowrap; text-overflow: ellipsis`.
+        IntendedEllipsis("Zeitplan", "schedule.list.sub", "AndZeitplan.dc.html:70"),
         // The document row titles: `white-space: nowrap; overflow: hidden; text-overflow: ellipsis`.
         IntendedEllipsis("Dokumente", "documents.row.title", "AndDokumente.dc.html:53"),
     )

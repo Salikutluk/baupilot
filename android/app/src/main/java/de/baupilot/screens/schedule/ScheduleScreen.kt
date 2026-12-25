@@ -221,7 +221,7 @@ private fun ScheduleListView(list: ScheduleList, onOpen: (String) -> Unit) {
                         text = "${row.range} · ${row.firm}", size = 13.sp, color = Tokens.muted,
                         maxLines = 1, overflow = TextOverflow.Ellipsis,
                         // ZP-A6: the reference paints this line 1 dp lower (Chrome's line boxes in the flex column).
-                        modifier = Modifier.offset(y = 1.dp),
+                        modifier = Modifier.offset(y = 1.dp).testTag("schedule.list.sub"),
                     )
                 }
                 StatusChip(row.status.label, chipColors(row.status), StatusChipSize.H24)

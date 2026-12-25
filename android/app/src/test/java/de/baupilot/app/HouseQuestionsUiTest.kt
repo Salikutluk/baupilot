@@ -255,6 +255,8 @@ class TradeOptionalUiTest {
         await { shows("Haus · Lindenweg 3") }
         tap("tab.schedule")
         await { exists("screen.schedule") }
+        // docs/ux-review-zeitplan.md: the legend belongs to „Balken“.
+        tap("schedule.view.bars")
         assertFalse(shows("Optional"))
         runBlocking { repository.setTradeOptional("carpentry", true) }
         await { shows("Optional") }
