@@ -42,7 +42,9 @@ final class ScheduleListUITests: XCTestCase {
         XCTAssertEqual(element("schedule.row.0").elementType, .button)
         // The row's texts are not elements of their own.
         XCTAssertFalse(app.staticTexts["Tiefbau Schäfer"].exists)
-        // ZP-I7: XCUITest still lists the truncated second line under the row (not with `accessibilityHidden` either).
+        XCTAssertFalse(app.staticTexts["Erdarbeiten"].exists)
+        XCTAssertFalse(app.staticTexts["Erledigt"].exists)
+        XCTAssertFalse(app.staticTexts["Mär – Apr 2026 · Tiefbau Schäfer"].exists)
         XCTAssertEqual(element("schedule.today").label, "Heute")
         XCTAssertEqual(app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", chart)).count, 0)
     }

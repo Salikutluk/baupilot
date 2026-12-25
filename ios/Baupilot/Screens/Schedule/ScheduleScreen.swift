@@ -144,37 +144,37 @@ struct ScheduleScreen: View {
 
     private func listRow(_ row: ScheduleListRow, index: Int) -> some View {
         let running = row.status == .running
-        return Group {
-            HStack(spacing: 12) {
-                ZStack {
-                    switch row.status {
-                    case .done: Icon(.check, size: 20, color: Tokens.done.color)
-                    case .running: Circle().fill(Tokens.accent.color).frame(width: 12, height: 12)
-                    default: Circle().strokeBorder(Tokens.plan.color, lineWidth: 2).frame(width: 12, height: 12)
-                    }
+        return HStack(spacing: 12) {
+            ZStack {
+                switch row.status {
+                case .done: Icon(.check, size: 20, color: Tokens.done.color)
+                case .running: Circle().fill(Tokens.accent.color).frame(width: 12, height: 12)
+                default: Circle().strokeBorder(Tokens.plan.color, lineWidth: 2).frame(width: 12, height: 12)
                 }
-                .frame(width: 24, height: 24)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(row.name).interText(16, running ? .semibold : .regular).foregroundStyle(Tokens.text.color)
-                    Text("\(row.range) · \(row.firm)").interText(13, .regular).foregroundStyle(Tokens.muted.color)
-                        .lineLimit(1).truncationMode(.tail)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                ScheduleStatusChip(status: row.status)
-                Icon(.chevronRightW24, size: 14, color: Tokens.muted.color)
             }
-            .padding(.horizontal, 12)
-            .frame(minHeight: 64)
-            .background(running ? Tokens.aSoft.color : .clear, in: RoundedRectangle(cornerRadius: 12))
-            .contentShape(Rectangle())
+            .frame(width: 24, height: 24)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(row.name).interText(16, running ? .semibold : .regular).foregroundStyle(Tokens.text.color)
+                Text("\(row.range) · \(row.firm)").interText(13, .regular).foregroundStyle(Tokens.muted.color)
+                    .lineLimit(1).truncationMode(.tail)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            ScheduleStatusChip(status: row.status)
+            Icon(.chevronRightW24, size: 14, color: Tokens.muted.color)
         }
+        .padding(.horizontal, 12)
+        .frame(minHeight: 64)
+        .background(running ? Tokens.aSoft.color : .clear, in: RoundedRectangle(cornerRadius: 12))
+        .contentShape(Rectangle())
         .onTapGesture { onAction(.openTrade(row.tradeId)) }
-        // ZP-7: one element; a Button keeps its truncated second line as an element of its own.
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(row.label)
-        .accessibilityAddTraits(.isButton)
-        .accessibilityAction { onAction(.openTrade(row.tradeId)) }
-        .accessibilityHint(ScreenCopy.Zeitplan.rowHint)
+        // ZP-7: one element; `children: .ignore` still left the row's texts visible to XCUITest and the audit.
+        .accessibilityRepresentation {
+            Color.clear
+                .accessibilityLabel(row.label)
+                .accessibilityHint(ScreenCopy.Zeitplan.rowHint)
+                .accessibilityAddTraits(.isButton)
+                .accessibilityAction { onAction(.openTrade(row.tradeId)) }
+        }
         .accessibilityIdentifier("schedule.row.\(index)")
     }
 
