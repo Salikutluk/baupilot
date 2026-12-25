@@ -551,8 +551,14 @@ struct AppShell: View {
                 view
             }
         } else if screen == .hausFragen, actions.live, data.realProject {
-            // docs/haus-fragen.md screens 65–66: the live questions; skipping or „Zeitplan übernehmen“ shows Home.
-            HausFragenFlow(actions: actions, onDone: { navigation.logIn() })
+            // docs/haus-fragen.md screens 65–67: the live questions. „Später“/„Überspringen“ return where they were opened
+            // (Home after „Anlegen“, Zeitplan, Profil); „Zur Übersicht“ shows Home, „Angebote für … einholen“ the trade.
+            HausFragenFlow(
+                actions: actions, onLeave: { navigation.pop() }, onDone: { navigation.logIn() },
+                onOpenTrade: { id in
+                    navigation.logIn()
+                    navigation.open(.trade(id: id))
+                })
         } else if screen == .gewerkHinzufuegen, actions.live, data.realProject {
             // docs/gewerke-verwalten.md screen 63: the live form; „Hinzufügen“ returns to the Zeitplan.
             let order = data.tradeOrder

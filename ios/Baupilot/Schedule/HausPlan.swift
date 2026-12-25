@@ -4,8 +4,15 @@ extension Trade.Window: Equatable {
     static func == (a: Self, b: Self) -> Bool { a.startMonth == b.startMonth && a.endMonth == b.endMonth }
 }
 
-/// docs/haus-fragen.md „Fragen zum Bauvorhaben“ (screen 65): the answers, index of the option chosen (`nil`: none yet).
-struct HausAnswers: Equatable, Sendable {
+/// docs/ux-review-onboarding.md OB-39: what the user chose for a row of „Ihr Zeitplan“.
+enum HausChoice: String, Codable, Equatable, Sendable, CaseIterable {
+    /// „Fest einplanen“ · „Optional“ · „Nicht einplanen“.
+    case fixed, optional, excluded
+}
+
+/// docs/haus-fragen.md „Fragen zum Bauvorhaben“ (screen 65), the answers, index of the option chosen (`nil`: none yet);
+/// docs/ux-review-onboarding.md: question 6 and the choices of „Ihr Zeitplan“. Codable for the draft (OB-35e).
+struct HausAnswers: Equatable, Sendable, Codable {
     /// Ja, mit Keller · Nein, auf Bodenplatte · Noch offen.
     var basement: Int?
     /// Ja · Nein · Weiß ich noch nicht (only asked without a basement).
@@ -16,9 +23,29 @@ struct HausAnswers: Equatable, Sendable {
     var pv: Int?
     /// Außenanlagen, Bodenleger, Trockenbau, Küche, Treppe: 0 Ja, 1 Optional, 2 Nein.
     var extras = [0, 2, 2, 2, 2]
+    /// OB-36 „Wie weit sind Sie?“: the name of the trade running now; `nil` „Wir haben noch nicht begonnen“.
+    var progress: String?
+    /// OB-39: the user's choice per trade (key: lower-cased name); it beats the answers.
+    var overrides: [String: HausChoice] = [:]
+    /// OB-39 „+ Gewerk“: the names added, in order.
+    var added: [String] = []
 
-    /// The questions asked (1…5); „Ja, mit Keller“ skips question 2.
-    var questions: [Int] { basement == 0 ? [1, 3, 4, 5] : [1, 2, 3, 4, 5] }
+    init(
+        basement: Int? = nil, earthworks: Int? = nil, roof: Int? = nil, pv: Int? = nil, extras: [Int] = [0, 2, 2, 2, 2],
+        progress: String? = nil, overrides: [String: HausChoice] = [:], added: [String] = []
+    ) {
+        self.basement = basement
+        self.earthworks = earthworks
+        self.roof = roof
+        self.pv = pv
+        self.extras = extras
+        self.progress = progress
+        self.overrides = overrides
+        self.added = added
+    }
+
+    /// The questions asked (1…6); „Ja, mit Keller“ skips question 2 (OB-36: N = 5 with a basement, else 6).
+    var questions: [Int] { basement == 0 ? [1, 3, 4, 5, 6] : [1, 2, 3, 4, 5, 6] }
 
     /// UX-31: „Frage n von N“ counts the questions asked.
     func position(of question: Int) -> Int { (questions.firstIndex(of: question) ?? question - 1) + 1 }
@@ -26,6 +53,7 @@ struct HausAnswers: Equatable, Sendable {
     /// `projects.basement`.
     var basementValue: String { ["yes", "no", "open"][basement ?? 2] }
 
+    /// Questions 5 and 6 always have an answer (their defaults).
     func answer(_ question: Int) -> Int? {
         switch question {
         case 1: basement
@@ -47,77 +75,254 @@ struct HausAnswers: Equatable, Sendable {
     }
 }
 
-/// docs/haus-fragen.md: the plan the answers make of a new project's standard trades (screen 66, „Zeitplan übernehmen“).
+/// One trade of the project as the plan sees it (id, name, window by phase, `trades.optional`).
+struct PlanTrade: Equatable, Sendable {
+    let id: String
+    let name: String
+    let window: Trade.Window
+    var optional = false
+}
+
+/// docs/haus-fragen.md: the plan the answers make of a project's trades (screen 66, „Zeitplan übernehmen“);
+/// docs/ux-review-onboarding.md OB-35d (protected trades), OB-38 (months), OB-39 (choices).
 struct HausPlan: Equatable, Sendable {
     struct Entry: Equatable, Sendable {
-        /// The existing trade, `nil` for a new one.
+        /// The existing trade, `nil` for a new one (or one restored by name).
         var id: String?
         var name: String
         var window: Trade.Window
         var optional: Bool
+        /// OB-35d: the trade has data and stays as it is („bleibt, weil …“); its row offers no choice.
+        var protectedReason: String?
     }
 
     struct Removed: Equatable, Sendable {
-        let id: String
+        /// `nil`: a trade the project does not have (listed so it can be planned again).
+        let id: String?
         let name: String
         let reason: String
     }
 
     var entries: [Entry]
     var removed: [Removed]
+    /// OB-38: the project's Baubeginn as months since year 0; `nil` when it does not read (durations instead of months).
+    var startMonth: Int?
 
     var optionalCount: Int { entries.filter(\.optional).count }
 
     static let extraNames = ["Außenanlagen", "Bodenleger", "Trockenbau", "Küche", "Treppe"]
+    static let photovoltaics = "Photovoltaik"
+    /// The reasons of „Nicht im Zeitplan“.
+    static let noEarthworks = "keine Erdarbeiten"
+    static let flatRoof = "Flachdach"
+    static let notPlanned = "nicht geplant"
 
-    /// `trades` by phase (id, name, window). Removing a trade moves every later one earlier by its duration; a new trade
-    /// follows its predecessor for one month and pushes nothing (Bodenleger then Küche after Maler).
-    static func make(_ answers: HausAnswers, trades: [(id: String, name: String, window: Trade.Window)]) -> HausPlan {
-        var entries = trades.map { Entry(id: $0.id, name: $0.name, window: $0.window, optional: false) }
+    /// The 11 standard trades of a created project (the fixture's id, name, window), in the order of their standard place.
+    static let standard: [PlanTrade] = [
+        ("earthworks", "Erdarbeiten", 0, 1.5), ("shell", "Rohbau", 1.5, 8), ("carpentry", "Zimmerer", 8, 8.9),
+        ("roofing", "Dachdecker", 8.8, 9.5), ("windows", "Fenster & Türen", 9.4, 10), ("electrical", "Elektro", 10.1, 12),
+        ("plumbing", "Sanitär & Heizung", 10.6, 12.2), ("screed", "Estrich", 11.6, 13), ("tiles", "Fliesen", 12.6, 14),
+        ("painting", "Maler", 13.4, 15), ("landscaping", "Außenanlagen", 15.5, 18),
+    ].map { PlanTrade(id: $0.0, name: $0.1, window: Trade.Window(startMonth: $0.2, endMonth: $0.3)) }
+
+    /// Where the trades the questions add go: after this standard trade, one month each, pushing nothing.
+    static let anchors = [photovoltaics: "roofing", "Bodenleger": "painting", "Trockenbau": "electrical", "Küche": "painting", "Treppe": "screed"]
+
+    /// What the answers want for each trade they decide on (key: lower-cased name) and the reason of a removal.
+    /// OB-35d: any other trade (the user's own) is never changed by an answer.
+    static func wanted(_ answers: HausAnswers) -> [String: (choice: HausChoice, reason: String)] {
+        var out: [String: (choice: HausChoice, reason: String)] = [:]
+        func set(_ name: String, _ choice: HausChoice?, _ reason: String = notPlanned) {
+            if let choice { out[name.lowercased()] = (choice, reason) }
+        }
+        let yesNoOpen: [HausChoice] = [.fixed, .excluded, .optional]
+        if answers.basement == 0 {
+            set("Erdarbeiten", .fixed)
+        } else {
+            set("Erdarbeiten", answers.earthworks.flatMap { yesNoOpen[safe: $0] }, noEarthworks)
+        }
+        set("Zimmerer", answers.roof.flatMap { yesNoOpen[safe: $0] }, flatRoof)
+        set(photovoltaics, answers.pv.flatMap { yesNoOpen[safe: $0] })
+        let segments: [HausChoice] = [.fixed, .optional, .excluded]
+        for (index, name) in extraNames.enumerated() { set(name, segments[safe: answers.extras[safe: index] ?? 2]) }
+        return out
+    }
+
+    /// The plan of `trades` (by phase). A removed trade moves every later one earlier by its duration; a new trade
+    /// follows its predecessor for one month and pushes nothing (Bodenleger then Küche after Maler). OB-35d: a trade in
+    /// `protected` (id → hint) is neither removed, moved nor switched. OB-39: `answers.overrides` beat the answers for
+    /// the trades in the plan; `answers.added` come at their standard place (else at the end, one month).
+    static func make(
+        _ answers: HausAnswers, trades: [PlanTrade], protected: [String: String] = [:], startMonth: Int? = nil
+    ) -> HausPlan {
+        let wanted = wanted(answers)
+        var entries = trades.map {
+            Entry(id: $0.id, name: $0.name, window: $0.window, optional: $0.optional, protectedReason: protected[$0.id])
+        }
         var removed: [Removed] = []
-        func index(_ id: String) -> Int? { entries.firstIndex { $0.id == id } }
-        func remove(_ id: String, _ reason: String) {
-            guard let i = index(id) else { return }
-            let gone = entries.remove(at: i)
-            let shift = gone.window.endMonth - gone.window.startMonth
-            for j in i..<entries.count {
+        func key(_ name: String) -> String { name.lowercased() }
+        func index(name: String) -> Int? { entries.firstIndex { key($0.name) == key(name) } }
+        func index(id: String) -> Int? { entries.firstIndex { $0.id == id } }
+        func isRemoved(_ name: String) -> Bool { removed.contains { key($0.name) == key(name) } }
+        /// The choice for `name`: the user's, else the answers'.
+        func choice(_ name: String) -> HausChoice? { answers.overrides[key(name)] ?? wanted[key(name)]?.choice }
+        func reason(_ name: String) -> String {
+            answers.overrides[key(name)] == nil ? wanted[key(name)]?.reason ?? notPlanned : notPlanned
+        }
+        /// The last present standard trade before standard position `order` (`nil`: the plan's start).
+        func before(_ order: Int) -> Int? {
+            standard[..<order].reversed().lazy.compactMap { index(id: $0.id) ?? index(name: $0.name) }.first
+        }
+        /// The index a standard or question trade follows: `.some(nil)` the start, `nil` not such a trade.
+        func standardPlace(_ name: String) -> Int?? {
+            if let anchor = anchors.first(where: { key($0.key) == key(name) })?.value,
+               let order = standard.firstIndex(where: { $0.id == anchor }) {
+                return .some(index(id: anchor) ?? before(order))
+            }
+            guard let order = standard.firstIndex(where: { key($0.name) == key(name) }) else { return nil }
+            return .some(before(order))
+        }
+        /// A new entry after `after` (`nil`: first), behind the new ones already there; `months` long, pushing nothing.
+        func insert(_ name: String, after: Int?, months: Double, optional: Bool) {
+            let i = after.map { $0 + 1 } ?? 0
+            let start = i > 0 ? entries[i - 1].window.endMonth : 0
+            var at = i
+            while at < entries.count, entries[at].id == nil { at += 1 }
+            entries.insert(
+                Entry(id: nil, name: name, window: Trade.Window(startMonth: start, endMonth: start + months), optional: optional),
+                at: at)
+        }
+
+        // Standard trades the project lacks (an earlier „Zeitplan übernehmen“ removed them) come back when wanted.
+        for trade in standard where index(id: trade.id) == nil && index(name: trade.name) == nil {
+            guard let chosen = choice(trade.name), let place = standardPlace(trade.name) else { continue }
+            if chosen == .excluded {
+                removed.append(Removed(id: nil, name: trade.name, reason: reason(trade.name)))
+            } else {
+                insert(trade.name, after: place, months: trade.window.endMonth - trade.window.startMonth, optional: chosen == .optional)
+            }
+        }
+
+        // Removals and the optional marks of the trades there are.
+        var i = 0
+        while i < entries.count {
+            let entry = entries[i]
+            guard entry.protectedReason == nil, let chosen = choice(entry.name) else {
+                i += 1
+                continue
+            }
+            guard chosen == .excluded else {
+                entries[i].optional = chosen == .optional
+                i += 1
+                continue
+            }
+            entries.remove(at: i)
+            let shift = entry.window.endMonth - entry.window.startMonth
+            for j in i..<entries.count where entries[j].protectedReason == nil && entry.id != nil {
                 let w = entries[j].window
                 entries[j].window = Trade.Window(startMonth: max(0, w.startMonth - shift), endMonth: max(0, w.endMonth - shift))
             }
-            removed.append(Removed(id: id, name: gone.name, reason: reason))
-        }
-        func markOptional(_ id: String) { if let i = index(id) { entries[i].optional = true } }
-        func add(_ name: String, after id: String, optional: Bool) {
-            let i = index(id).map { $0 + 1 } ?? entries.count
-            let start = i > 0 ? entries[i - 1].window.endMonth : 0
-            // Several new trades after the same one keep their order (Bodenleger, then Küche).
-            var at = i
-            while at < entries.count, entries[at].id == nil { at += 1 }
-            entries.insert(Entry(id: nil, name: name, window: Trade.Window(startMonth: start, endMonth: start + 1), optional: optional), at: at)
+            removed.append(Removed(id: entry.id, name: entry.name, reason: reason(entry.name)))
         }
 
-        if answers.basement != 0 {
-            switch answers.earthworks {
-            case 1: remove("earthworks", "keine Erdarbeiten")
-            case 2: markOptional("earthworks")
-            default: break
+        // The questions' new trades (Photovoltaik, Trockenbau, Treppe, Bodenleger, Küche): a „Nein“ lists nothing.
+        for name in [photovoltaics] + extraNames.dropFirst() where index(name: name) == nil && !isRemoved(name) {
+            guard let wish = wanted[key(name)]?.choice, wish != .excluded, let place = standardPlace(name) else { continue }
+            let chosen = answers.overrides[key(name)] ?? wish
+            if chosen == .excluded {
+                removed.append(Removed(id: nil, name: name, reason: notPlanned))
+            } else {
+                insert(name, after: place, months: 1, optional: chosen == .optional)
             }
         }
-        switch answers.roof {
-        case 1: remove("carpentry", "Flachdach")
-        case 2: markOptional("carpentry")
-        default: break
+
+        // OB-39 „+ Gewerk“.
+        for name in answers.added where index(name: name) == nil && !isRemoved(name) {
+            let chosen = answers.overrides[key(name)] ?? .fixed
+            if chosen == .excluded {
+                removed.append(Removed(id: nil, name: name, reason: notPlanned))
+            } else if let place = standardPlace(name) {
+                insert(name, after: place, months: 1, optional: chosen == .optional)
+            } else {
+                let start = entries.last?.window.endMonth ?? 0
+                entries.append(
+                    Entry(id: nil, name: name, window: Trade.Window(startMonth: start, endMonth: start + 1), optional: chosen == .optional))
+            }
         }
-        switch answers.extras[0] {
-        case 1: markOptional("landscaping")
-        case 2: remove("landscaping", "nicht geplant")
-        default: break
-        }
-        if answers.pv == 0 || answers.pv == 2 { add("Photovoltaik", after: "roofing", optional: answers.pv == 2) }
-        let anchors = ["Bodenleger": "painting", "Trockenbau": "electrical", "Küche": "painting", "Treppe": "screed"]
-        for (offset, name) in extraNames.enumerated().dropFirst() where answers.extras[offset] != 2 {
-            add(name, after: anchors[name] ?? "", optional: answers.extras[offset] == 1)
-        }
-        return HausPlan(entries: entries, removed: removed)
+        return HausPlan(entries: entries, removed: removed, startMonth: startMonth)
     }
+
+    // MARK: - OB-36
+
+    /// The index of the trade running now (question 6), if it is still in the plan.
+    func running(_ answers: HausAnswers) -> Int? {
+        answers.progress.flatMap { name in entries.firstIndex { $0.name.lowercased() == name.lowercased() } }
+    }
+
+    /// OB-41a: the trade „Angebote für … einholen“ opens: the running one, else the first fixed trade not done.
+    /// `done`: the ids done before; the trades before the running one count as done.
+    func firstOpen(_ answers: HausAnswers, done: Set<String>) -> Int? {
+        func open(_ i: Int) -> Bool { !(entries[i].id.map(done.contains) ?? false) }
+        let running = running(answers)
+        if let running, open(running) { return running }
+        return entries.indices.first { $0 >= (running ?? 0) && !entries[$0].optional && open($0) }
+    }
+
+    // MARK: - OB-38
+
+    /// The first and last month of `window`, counted from the Baubeginn (an end on a month's first day ends before it).
+    static func months(_ window: Trade.Window) -> (first: Int, last: Int) {
+        let first = Int(window.startMonth.rounded(.down))
+        return (first, max(first, Int(window.endMonth.rounded(.up)) - 1))
+    }
+
+    /// „Mär – Apr 2027“, „Mär 2027“, „Dez 2026 – Jan 2027“; without a Baubeginn the duration („1 Monat“, „2 Monate“).
+    func label(_ entry: Entry) -> String {
+        guard let startMonth else {
+            let months = max(1, Int((entry.window.endMonth - entry.window.startMonth).rounded(.toNearestOrAwayFromZero)))
+            return months == 1 ? "1 Monat" : "\(months) Monate"
+        }
+        let (first, last) = Self.months(entry.window)
+        let a = startMonth + first, b = startMonth + last
+        func short(_ m: Int) -> String { RealProject.monthNames[m % 12] }
+        if a == b { return "\(short(a)) \(a / 12)" }
+        if a / 12 == b / 12 { return "\(short(a)) – \(short(b)) \(b / 12)" }
+        return "\(short(a)) \(a / 12) – \(short(b)) \(b / 12)"
+    }
+
+    /// „Letztes Gewerk endet voraussichtlich Oktober 2027“; `nil` without a Baubeginn or trades.
+    var lastEnd: String? {
+        guard let startMonth, let last = entries.map({ Self.months($0.window).last }).max() else { return nil }
+        let month = startMonth + last
+        return "Letztes Gewerk endet voraussichtlich \(DateEntry.monthNames[month % 12]) \(month / 12)"
+    }
+}
+
+/// OB-35d: why a trade with data stays, in this order: erledigt, Firma, Angebote, Zahlungen, Abnahmen, Dokumente.
+enum HausProtection: CaseIterable, Sendable {
+    case done, firm, offers, payments, inspections, documents
+
+    var hint: String {
+        switch self {
+        case .done: "bleibt, weil es erledigt ist"
+        case .firm: "bleibt, weil eine Firma beauftragt ist"
+        case .offers: "bleibt, weil bereits Angebote vorliegen"
+        case .payments: "bleibt, weil Zahlungen erfasst sind"
+        case .inspections: "bleibt, weil Abnahmen erfasst sind"
+        case .documents: "bleibt, weil Dokumente vorliegen"
+        }
+    }
+
+    /// The first reason that applies.
+    static func hint(_ reasons: Set<HausProtection>) -> String? { allCases.first(where: reasons.contains)?.hint }
+}
+
+/// OB-41a: what „Zeitplan übernehmen“ stored; `firstOpen` is the trade „Angebote für … einholen“ opens (`nil`: all done).
+struct HausApplied: Equatable, Sendable {
+    struct Open: Equatable, Sendable {
+        let id: String
+        let name: String
+    }
+
+    var firstOpen: Open?
 }

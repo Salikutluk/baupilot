@@ -52,7 +52,8 @@ protocol ProjectStoring: Sendable {
     /// docs/haus-fragen.md: the plan the answers make of the project's trades, „Zeitplan übernehmen“, the Gewerk-Menü
     /// row „Als optional markieren“ / „Fest einplanen“.
     func hausPlan(projectId: String, answers: HausAnswers) async throws -> HausPlan
-    func applyHausPlan(projectId: String, answers: HausAnswers) async throws -> Bool
+    /// OB-36/OB-41a: `nil` when not stored; else the trade „Ihr Plan steht“ offers.
+    func applyHausPlan(projectId: String, answers: HausAnswers) async throws -> HausApplied?
     func setTradeOptional(projectId: String, tradeId: String, optional: Bool) async throws -> Bool
     /// M10 data (decision 2): trade dates, own templates (newest last) and the ZIP rows of every table.
     func tradeDates(projectId: String, tradeId: String) async throws -> TradeDates?
@@ -176,12 +177,16 @@ struct LocalProjects: ProjectStoring {
     }
 
     func hausPlan(projectId: String, answers: HausAnswers) async throws -> HausPlan {
-        HausPlan.make(answers, trades: try await store.planTrades(projectId: projectId))
+        HausPlan.make(
+            answers, trades: try await store.planTrades(projectId: projectId),
+            protected: try await store.protectedTrades(projectId: projectId),
+            startMonth: try await store.constructionStartMonth(projectId: projectId))
     }
 
-    func applyHausPlan(projectId: String, answers: HausAnswers) async throws -> Bool {
+    func applyHausPlan(projectId: String, answers: HausAnswers) async throws -> HausApplied? {
         let plan = try await hausPlan(projectId: projectId, answers: answers)
-        return try await store.applyHausPlan(projectId: projectId, plan: plan, basement: answers.basementValue, stamp: await stamps.next())
+        return try await store.applyHausPlan(
+            projectId: projectId, plan: plan, basement: answers.basementValue, running: plan.running(answers), stamp: await stamps.next())
     }
 
     func setTradeOptional(projectId: String, tradeId: String, optional: Bool) async throws -> Bool {

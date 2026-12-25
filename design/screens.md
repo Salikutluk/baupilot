@@ -69,7 +69,7 @@
 | 63 | Gewerk hinzufügen | prototype/IosGewerkHinzufuegen.dc.html | prototype/AndGewerkHinzufuegen.dc.html | reference/{ios,android}/GewerkHinzufuegen_{light,dark}.png | `trade/new` | M10 |
 | 65 | Fragen zum Bauvorhaben | prototype/IosHausFragen.dc.html | prototype/AndHausFragen.dc.html | reference/{ios,android}/HausFragen_{light,dark}.png | `project/new/questions` | M10 |
 | 66 | Ihr Zeitplan | prototype/IosZeitplanVorschau.dc.html | prototype/AndZeitplanVorschau.dc.html | reference/{ios,android}/ZeitplanVorschau_{light,dark}.png | `project/new/plan` | M10 |
-| 67 | Ihr Plan steht | prototype/IosPlanSteht.dc.html | prototype/AndPlanSteht.dc.html | reference/{ios,android}/PlanSteht_{light,dark}.png | `project/new/done` | UX-C |
+| 67 | Ihr Plan steht | prototype/IosPlanSteht.dc.html | prototype/AndPlanSteht.dc.html | reference/{ios,android}/PlanSteht_{light,dark}.png | `project/new/done` | M10 |
 
 Dunkel-Varianten (`*Dark.dc.html`) sind Hüllen: derselbe Screen mit `dark = true`.
 
