@@ -351,6 +351,10 @@ final class RootActions: AppActions {
     // MARK: - sign-off
 
     func finishSignOff(inspectionId: String, strokes: SignatureStrokes) async -> Bool {
+        await finishSignOff(inspectionId: inspectionId, strokes: strokes, craftsman: nil)
+    }
+
+    func finishSignOff(inspectionId: String, strokes: SignatureStrokes, craftsman: SignatureStrokes?) async -> Bool {
         if strokes.isEmpty {
             alert = .signOffNeedsSignature
             return false
@@ -365,9 +369,10 @@ final class RootActions: AppActions {
             let project = try await project()
             let exported = try ProtocolExporter.export(
                 signOff: model, project: project, tradeName: data.tradeNames[inspectionId] ?? inspectionId,
-                strokes: strokes, clock: clock, files: files, ownPoints: data.ownPoints[inspectionId] ?? [])
+                strokes: strokes, clock: clock, files: files, ownPoints: data.ownPoints[inspectionId] ?? [],
+                craftsman: craftsman)
             _ = try await capture.saveSignOff(
-                projectId: project.id, inspectionId: inspectionId, strokes: strokes, protocol: exported)
+                projectId: project.id, inspectionId: inspectionId, strokes: strokes, craftsman: craftsman, protocol: exported)
             await sync.requestSync()
             return true
         } catch {
@@ -455,10 +460,12 @@ final class RootActions: AppActions {
         }
     }
 
-    func resolveDefect(_ defectId: String) async {
+    func resolveDefect(_ defectId: String, on day: Date?) async {
         do {
             let projectId = try await project().id
-            try await capture.resolveDefect(projectId: projectId, defectId: defectId, userId: await auth.cachedUser()?.id)
+            try await capture.resolveDefect(
+                projectId: projectId, defectId: defectId, userId: await auth.cachedUser()?.id,
+                at: day.flatMap { DefectResolve.time(day: $0, now: clock()) })
             await sync.requestSync()
         } catch {
             fail("resolveDefect", error)
@@ -1124,6 +1131,11 @@ final class RootActions: AppActions {
     func loadTemplates() async -> [(String, String)] {
         guard let projectStore, let own = try? await projectStore.templates(projectId: project().id) else { return [] }
         return own.map { ($0.title, $0.text) }
+    }
+
+    func defectTemplates(tradeId: String, tradeName: String) async -> [(String, String)] {
+        let own = (try? await projectStore?.templates(projectId: project().id)) ?? []
+        return TemplateOrder.of(own: own, tradeId: tradeId, tradeName: tradeName)
     }
 
     func addTemplate(title: String, text: String) async -> Bool {

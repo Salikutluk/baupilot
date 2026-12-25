@@ -219,7 +219,7 @@ nonisolated struct ProjectInspections: Sendable {
                 ownerPending: ScreenCopy.AbnSignatur.ownerPending, signHereLabel: ScreenCopy.AbnSignatur.signHereLabel,
                 signatureLabel: ScreenCopy.AbnSignatur.signatureLabel, finishLabel: ScreenCopy.AbnSignatur.finishLabel,
                 note: "Das Protokoll wird als PDF gespeichert", craftsmanSample: false,
-                finishTarget: .push(.inspection(tradeId: trade.id)))
+                finishTarget: .push(.inspection(tradeId: trade.id)), checkedTotal: all.count)
         }
         return out
     }

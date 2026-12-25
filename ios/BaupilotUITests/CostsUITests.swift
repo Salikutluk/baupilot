@@ -47,6 +47,7 @@ final class CostsUITests: XCTestCase {
         owner.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.5))
             .press(forDuration: 0.1, thenDragTo: owner.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.6)))
         tap("sign.finish")
+        tap("review.finish")
         type("costs.finalPrice.field", "15.380,00 €")
         tap("costs.finalPrice.save")
         XCTAssertTrue(app.staticTexts["Endpreis gesichert."].waitForExistence(timeout: 10))

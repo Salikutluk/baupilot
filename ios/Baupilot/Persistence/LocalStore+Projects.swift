@@ -62,7 +62,7 @@ protocol ProjectStoring: Sendable {
     func markTradeDone(projectId: String, tradeId: String, today: Date) async throws -> PlanResult
     func reopenTrade(projectId: String, tradeId: String, today: Date) async throws -> Bool
     func shiftTrades(projectId: String, tradeIds: Set<String>, days: Int) async throws -> Bool
-    func templates(projectId: String) async throws -> [(title: String, text: String)]
+    func templates(projectId: String) async throws -> [(title: String, text: String, tradeId: String)]
     func addTemplate(projectId: String, title: String, text: String) async throws
     func exportTables(projectId: String) async throws -> [String: [[String: WireJSON]]]
     /// docs/kosten-endpreis.md: Endpreis (`nil` clears it), Ausgaben (empty id: a new one; returns its id) and Budget.
@@ -225,11 +225,12 @@ struct LocalProjects: ProjectStoring {
         try await store.shiftTrades(projectId: projectId, tradeIds: tradeIds, days: days, stamp: await stamps.next())
     }
 
-    func templates(projectId: String) async throws -> [(title: String, text: String)] {
+    func templates(projectId: String) async throws -> [(title: String, text: String, tradeId: String)] {
         try await store.records(projectId: projectId, table: .templates).filter { !$0.deleted }.sorted { $0.sortKey < $1.sortKey }
             .compactMap { record in
                 guard case let .string(title)? = record.fields["title"], case let .string(text)? = record.fields["text"] else { return nil }
-                return (title, text)
+                guard case let .string(tradeId)? = record.fields["tradeId"] else { return (title, text, "") }
+                return (title, text, tradeId)
             }
     }
 

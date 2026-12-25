@@ -18,6 +18,8 @@ protocol AppActions: Sendable {
     func captureDraftPhoto() async -> Bool
     func saveDefect(tradeId: String, stepRoute: AppRoute?, values: DefectFormValues) async -> Bool
     func finishSignOff(inspectionId: String, strokes: SignatureStrokes) async -> Bool
+    /// MA-16a: with the craftsman's optional strokes.
+    func finishSignOff(inspectionId: String, strokes: SignatureStrokes, craftsman: SignatureStrokes?) async -> Bool
     /// Returns the id of the new document; `nil` when nothing was imported.
     @discardableResult
     func importDocument(tradeId: String?, kind: String) async -> String?
@@ -33,8 +35,8 @@ protocol AppActions: Sendable {
     var live: Bool { get }
     /// W2: a settings switch changed; `key` is a `LocalRepository.preferenceKeys` key.
     func setPreference(_ key: String, _ on: Bool) async
-    /// W4: "Behoben".
-    func resolveDefect(_ defectId: String) async
+    /// W4: "Behoben". MA-22c: `day` is „Behoben am“ (`nil` today).
+    func resolveDefect(_ defectId: String, on day: Date?) async
     /// W5: "Erinnern" on an open defect.
     func remindDefect(_ defectId: String) async
     /// W5: "Erinnern" on a pending offer.
@@ -105,6 +107,8 @@ protocol AppActions: Sendable {
     func shiftFollowing(_ tradeId: String, days: Int) async -> Bool
     /// M10 „Vorlagen“: the project's own templates (title, text), oldest first.
     func loadTemplates() async -> [(String, String)]
+    /// MA-22a: the choices of „Vorlage einfügen“ (`TemplateOrder`).
+    func defectTemplates(tradeId: String, tradeName: String) async -> [(String, String)]
     /// M10 „Vorlage anlegen“; `true` when stored.
     func addTemplate(title: String, text: String) async -> Bool
     /// M10 „Konto löschen“ after the confirmation; `true` once the account is gone and the device signed out.
@@ -147,7 +151,7 @@ extension AppActions {
     func readDocument(_ id: String) async -> DocumentSuggestion? { nil }
     var live: Bool { false }
     func setPreference(_ key: String, _ on: Bool) async {}
-    func resolveDefect(_ defectId: String) async {}
+    func resolveDefect(_ defectId: String, on day: Date?) async {}
     func remindDefect(_ defectId: String) async {}
     func remindOffer(_ offerId: String) async {}
     func awardOffer(_ offerId: String) async {}
@@ -185,6 +189,10 @@ extension AppActions {
     func reopenTrade(_ tradeId: String) async -> Bool { false }
     func shiftFollowing(_ tradeId: String, days: Int) async -> Bool { false }
     func loadTemplates() async -> [(String, String)] { [] }
+    func finishSignOff(inspectionId: String, strokes: SignatureStrokes, craftsman: SignatureStrokes?) async -> Bool {
+        await finishSignOff(inspectionId: inspectionId, strokes: strokes)
+    }
+    func defectTemplates(tradeId: String, tradeName: String) async -> [(String, String)] { [] }
     func addTemplate(title: String, text: String) async -> Bool { false }
     func deleteAccount() async -> Bool { false }
     func changePhoto(_ bytes: Data) async {}

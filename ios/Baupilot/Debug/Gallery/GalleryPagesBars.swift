@@ -10,6 +10,9 @@ struct GalleryBarsPage: View {
         GalleryGroup("TabBar · inspections selected") {
             TabBar(selected: .inspections, onSelect: { _ in })
         }
+        GalleryGroup("TabBar · Abnahmen badge 9+") {
+            TabBar(selected: .overview, badges: [.inspections: ("9+", "Abnahmen, 12 fällig")], onSelect: { _ in })
+        }
         GalleryGroup("BottomActionBar · single primary") {
             BottomActionBar {
                 PrimaryButton("Angebote vergleichen", action: nil)

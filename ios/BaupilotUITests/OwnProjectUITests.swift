@@ -47,15 +47,59 @@ final class OwnProjectUITests: XCTestCase {
         XCTAssertTrue(element("project.inspection.pit").label.contains("1 Mangel"))
         tap("project.inspection.sign")
         expect("sign.owner")
-        XCTAssertFalse(element("sign.craftsman").exists)
-        let owner = element("sign.owner")
-        owner.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.5))
-            .press(forDuration: 0.1, thenDragTo: owner.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.6)))
+        // MA-16a: the craftsman signs on the same device (optional).
+        expect("sign.craftsman")
+        for pad in ["sign.owner", "sign.craftsman"] {
+            let card = element(pad)
+            card.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.5))
+                .press(forDuration: 0.1, thenDragTo: card.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.6)))
+        }
         tap("sign.finish")
+        expect("screen.inspection.earthworks.review")
+        XCTAssertTrue(element("review.signature.0").label.contains("vorhanden"))
+        XCTAssertTrue(element("review.signature.1").label.contains("vorhanden"))
+        tap("review.finish")
         // docs/kosten-endpreis.md (KO-A6): the final price sheet comes first in a created project.
         tap("costs.finalPrice.later")
         tap("project.inspection.protocol")
         expect("pdf.page")
+    }
+
+    /// docs/ux-review-maengel.md MA-21a/b, MA-22a/b/c: a checked step makes the inspection due („Heute wichtig“, badge);
+    /// a template fills the description; the open defect has its card actions and is resolved after the question.
+    func testHeuteWichtigBadgeTemplateAndResolve() {
+        launch(screen: "AbnGewerke")
+        tap("inspections.trade.earthworks")
+        tap("project.inspection.pit")
+        tap("ph.AbnPruefung.ok")
+        expect("screen.inspection.earthworks.pit.step.2")
+        tap("step.defect")
+        expect("screen.defect.new")
+        tap("defect.template")
+        let template = app.buttons["Riss im Putz"].firstMatch
+        XCTAssertTrue(template.waitForExistence(timeout: 10))
+        template.tap()
+        let filled = app.descendants(matching: .any).matching(NSPredicate(format: "value BEGINSWITH %@", "Rohbau · Haarriss"))
+        XCTAssertTrue(filled.firstMatch.waitForExistence(timeout: 10))
+        tap("defect.save")
+        expect("project.inspection.pit")
+        for _ in 0..<5 where !element("tab.home").isHittable { tap("nav.back") }
+        XCTAssertEqual(element("tab.inspections").label, "Abnahmen, 1 fällig")
+        tap("tab.home")
+        expect("home.important.0")
+        XCTAssertTrue(element("home.important.0").label.contains("Abnahme fällig: Erdarbeiten"))
+        tap("home.important.0")
+        expect("project.inspection.pit")
+        for _ in 0..<5 where !element("tab.home").isHittable { tap("nav.back") }
+        tap("tab.inspections")
+        tap("inspections.segment.defects")
+        let resolve = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'ph.AbnMaengel.resolve.'")).firstMatch
+        XCTAssertTrue(resolve.waitForExistence(timeout: 10))
+        resolve.tap()
+        XCTAssertTrue(app.staticTexts["Mangel als behoben markieren?"].waitForExistence(timeout: 10))
+        tap("defect.resolve.confirm")
+        let gone = NSPredicate(format: "exists == false")
+        XCTAssertEqual(XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: gone, object: resolve)], timeout: 10), .completed)
     }
 
     /// docs/eigene-pruefpunkte.md: an own point with a photo, its count, the defect of a second one, then deleting.

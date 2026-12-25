@@ -91,6 +91,9 @@ final class M9ActionsUITests: XCTestCase {
     func testW4ResolveRemovesTheDefect() {
         launchProbe(screen: "AbnMaengel")
         tap("ph.AbnMaengel.resolve.defect-shell-crack")
+        // MA-22c: the question with „Behoben am“ first.
+        XCTAssertTrue(app.staticTexts["Mangel als behoben markieren?"].waitForExistence(timeout: 10))
+        tap("defect.resolve.confirm")
         expectProbeLine("resolve defect-shell-crack")
         let gone = NSPredicate(format: "exists == false")
         XCTAssertEqual(
