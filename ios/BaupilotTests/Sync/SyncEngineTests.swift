@@ -227,6 +227,37 @@ final class SyncEngineTests: XCTestCase {
         XCTAssertTrue(ops.isEmpty)
     }
 
+    /// docs/ux-review-feedback.md FB-17: only a completed drain stores its time; waiting ops are counted until sent,
+    /// and a silent server (`.unavailable`) is retried like any network failure.
+    func testACompletedDrainStoresItsTimeAndEmptiesThePendingCount() async throws {
+        let h = try await Harness.make()
+        try await h.putRemoteProject()
+        let ids = try await h.tradeIds()
+        try await h.edit(.trades, ids[0], "statusLabel", "A")
+        try await h.edit(.trades, ids[1], "statusLabel", "B")
+        let at = Date(timeIntervalSince1970: 1_797_584_400)
+        let engine = SyncEngine(
+            store: h.store, gateway: h.gateway, session: SessionState(userId: "user", role: "bauherr"), clock: h.stampClock,
+            files: h.files, queries: FakePullQueries(), now: { at })
+        h.gateway.setFailure { op, _, _ in op == "mergeRow" ? .unavailable : nil }
+
+        let stopped = await engine.drain()
+
+        XCTAssertEqual(stopped, .retry)
+        var pending = try await h.store.pendingCount()
+        XCTAssertEqual(pending, 2)
+        var last = await h.store.lastSyncAt()
+        XCTAssertNil(last)
+
+        h.gateway.setFailure(nil)
+        _ = await engine.drain()
+
+        pending = try await h.store.pendingCount()
+        XCTAssertEqual(pending, 0)
+        last = await h.store.lastSyncAt()
+        XCTAssertEqual(last, at)
+    }
+
     func testTransientErrorStopsAndKeepsTheQueue() async throws {
         let h = try await Harness.make()
         try await h.putRemoteProject()

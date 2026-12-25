@@ -19,6 +19,8 @@ struct ProfileScreen: View {
     var onAction: (ProfileAction) -> Void = { _ in }
     /// M10: the card opens „Profil bearbeiten“; Projekt, Beteiligte and Daten exportieren open their pages.
     var onM10: ((M10Screen) -> Void)?
+    /// docs/ux-review-feedback.md FB-17a: „Zuletzt synchronisiert …“ under the list; `nil` in the demo and snapshots.
+    var syncLine: String?
 
     private static let m10Rows: [String: M10Screen] = ["0.0": .projektWechseln, "0.2": .mitgliedEinladen, "2.1": .datenexport]
 
@@ -120,6 +122,12 @@ struct ProfileScreen: View {
             profileCard
             ForEach(Array(model.groups.enumerated()), id: \.offset) { index, group in
                 section(group, index: index)
+            }
+            if let syncLine {
+                Text(syncLine).interText(13, .regular).foregroundStyle(Tokens.muted.color)
+                    .padding(.horizontal, 14)
+                    .padding(.top, -6)
+                    .accessibilityIdentifier("profile.sync")
             }
         }
         .accessibilityElement(children: .contain)

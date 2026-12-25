@@ -3,7 +3,12 @@ import Foundation
 /// The fixed German alert texts of the app (D15, §5.10). The raw value is the text shown.
 enum AppAlert: String, CaseIterable, Sendable {
     case loginInvalidCredentials = "Anmeldung fehlgeschlagen. E-Mail und Passwort prüfen."
-    case loginOffline = "Keine Verbindung. Die Anmeldung braucht Internet."
+    /// docs/ux-review-feedback.md FB-18d: a missing network, a silent server (408, 5xx), a 403 and an expired session,
+    /// wherever such a failure used to show a general message (`FailureTexts`). The login uses the first two too.
+    case offline = "Keine Internetverbindung. Prüfen Sie Ihr Netz und versuchen Sie es erneut."
+    case serverDown = "Der Server antwortet gerade nicht. Versuchen Sie es in ein paar Minuten erneut."
+    case forbidden = "Dafür fehlt Ihnen die Berechtigung. Fragen Sie den Bauherrn."
+    case sessionExpired = "Ihre Anmeldung ist abgelaufen. Bitte melden Sie sich erneut an."
     case loginRateLimited = "Zu viele Versuche. Bitte später erneut versuchen."
     case loginNotConfigured = "Backend nicht eingerichtet."
     case loginUnknown = "Anmeldung fehlgeschlagen."
@@ -106,7 +111,8 @@ enum AppAlert: String, CaseIterable, Sendable {
     static func login(_ error: AuthError) -> AppAlert? {
         switch error {
         case .invalidCredentials: .loginInvalidCredentials
-        case .offline: .loginOffline
+        case .offline: .offline
+        case .serverDown: .serverDown
         case .rateLimited: .loginRateLimited
         case .notConfigured: .loginNotConfigured
         case .unknown: .loginUnknown

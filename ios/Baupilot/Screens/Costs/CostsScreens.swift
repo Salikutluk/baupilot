@@ -272,6 +272,29 @@ struct CostsScreen: View {
                         Text(CostCopy.title).interText(32, .bold, tracking: -0.6).accessibilityAddTraits(.isHeader)
                         Text(projectLabel).interText(13, .semibold).foregroundStyle(Tokens.muted.color)
                     }
+                    if summary.isEmpty {
+                        // docs/ux-review-feedback.md FB-19e: nothing yet; the bar „Ausgabe hinzufügen“ stays.
+                        EmptyState(
+                            ScreenCopy.Empty.costs, action: ScreenCopy.Empty.costsAction, identifier: "costs.empty",
+                            onAction: { onAction(.budget) })
+                    } else {
+                        content
+                    }
+                }
+                .padding(EdgeInsets(top: 50, leading: 20, bottom: 120, trailing: 20))
+                .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
+            }
+            .scrollIndicators(.hidden)
+            CostButtonBar(label: CostCopy.add, icon: .plusW24, identifier: "costs.add", background: Tokens.barSolid) { onAction(.add) }
+        }
+        .foregroundStyle(Tokens.text.color)
+        .ignoresSafeArea()
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("screen.costs")
+    }
+
+    @ViewBuilder
+    private var content: some View {
                     budgetCard
                     section(CostCopy.trades) {
                         ForEach(Array(summary.trades.enumerated()), id: \.offset) { index, trade in
@@ -288,17 +311,6 @@ struct CostsScreen: View {
                             }
                         }
                     }
-                }
-                .padding(EdgeInsets(top: 50, leading: 20, bottom: 120, trailing: 20))
-                .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
-            }
-            .scrollIndicators(.hidden)
-            CostButtonBar(label: CostCopy.add, icon: .plusW24, identifier: "costs.add", background: Tokens.barSolid) { onAction(.add) }
-        }
-        .foregroundStyle(Tokens.text.color)
-        .ignoresSafeArea()
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("screen.costs")
     }
 
     private var budgetCard: some View {
@@ -518,6 +530,17 @@ struct ExpenseScreen: View {
     @State private var fields: [String]
     @State private var tradeId: String?
     @State private var confirmingDelete = false
+    /// docs/ux-review-feedback.md FB-18b.
+    @FocusState private var focused: String?
+    @State private var checks = FieldChecks()
+
+    /// FB-18a: „Was wurde gekauft?“, „Betrag“ and „Datum“ are required; „Wo? (optional)“ is not.
+    static let required = [true, false, true, true]
+
+    private var errors: FieldErrors {
+        [("costs.expense.field.0", FieldRules.required(fields[0], FieldRules.Copy.expenseTitle)),
+         ("costs.expense.field.2", FieldRules.amount(fields[2])), ("costs.expense.field.3", FieldRules.date(fields[3]))]
+    }
 
     init(live: CostsLive?, onAction: @escaping (CostAction) -> Void = { _ in }) {
         self.live = live
@@ -532,19 +555,24 @@ struct ExpenseScreen: View {
         M10Frame(screen: .ausgabe) {
             BackBar.modal(
                 cancel: CostCopy.cancel, title: CostCopy.expenseTitle, confirm: CostCopy.save, onCancel: { onAction(.back) },
-                onConfirm: live == nil ? nil : { onAction(.saveExpense(fields, tradeId: tradeId)) },
+                onConfirm: live == nil ? nil : {
+                    checks.check(errors, focus: { focused = $0 }) { onAction(.saveExpense(fields, tradeId: tradeId)) }
+                },
                 cancelIdentifier: "m10.cancel", confirmIdentifier: "costs.expense.save")
             ForEach(0..<4, id: \.self) { index in
                 if live != nil {
+                    let id = "costs.expense.field.\(index)"
                     M10Field(
-                        label: Self.labels[index], value: "", text: $fields[index], identifier: "costs.expense.field.\(index)",
-                        date: index == 3 ? .day(removable: false) : nil)
+                        label: Self.labels[index], value: "", text: $fields[index], identifier: id,
+                        date: index == 3 ? .day(removable: false) : nil, required: Self.required[index],
+                        error: checks.error(id, in: errors), focus: $focused)
                 } else {
-                    M10Field(label: Self.labels[index], value: fields[index])
+                    M10Field(label: Self.labels[index], value: fields[index], required: Self.required[index])
                 }
             }
             tradeRow
             M10Note(text: CostCopy.expenseNote)
+                .onChange(of: focused) { old, _ in checks.leave(old) }
             if live?.editing == true {
                 Button { confirmingDelete = true } label: {
                     Text(CostCopy.delete).interText(17, .regular).foregroundStyle(Tokens.danger.color)
@@ -586,11 +614,18 @@ struct BudgetScreen: View {
     var onAction: (CostAction) -> Void = { _ in }
 
     @State private var fields: [String]
+    /// docs/ux-review-feedback.md FB-18a: no field is required (empty is 0 €), but a filled one must be an amount.
+    @FocusState private var focused: String?
+    @State private var checks = FieldChecks()
 
     init(live: CostsLive?, onAction: @escaping (CostAction) -> Void = { _ in }) {
         self.live = live
         self.onAction = onAction
         _fields = State(initialValue: live?.budget ?? CostCopy.budgetSample)
+    }
+
+    private var errors: FieldErrors {
+        fields.indices.map { ("costs.budget.field.\($0)", FieldRules.amount(fields[$0], optional: true)) }
     }
 
     private static let labels = [CostCopy.fieldOwn, CostCopy.fieldLoan, CostCopy.fieldOther]
@@ -602,12 +637,15 @@ struct BudgetScreen: View {
         M10Frame(screen: .budget) {
             BackBar.modal(
                 cancel: CostCopy.cancel, title: CostCopy.budget, confirm: CostCopy.save, onCancel: { onAction(.back) },
-                onConfirm: live == nil ? nil : { onAction(.saveBudget(fields)) },
+                onConfirm: live == nil ? nil : { checks.check(errors, focus: { focused = $0 }) { onAction(.saveBudget(fields)) } },
                 cancelIdentifier: "m10.cancel", confirmIdentifier: "costs.budget.save")
             ForEach(0..<3, id: \.self) { index in
                 let prompt = index == 2 ? CostCopy.otherPrompt : nil
                 if live != nil {
-                    M10Field(label: Self.labels[index], value: "", text: $fields[index], identifier: "costs.budget.field.\(index)", prompt: prompt)
+                    let id = "costs.budget.field.\(index)"
+                    M10Field(
+                        label: Self.labels[index], value: "", text: $fields[index], identifier: id, prompt: prompt,
+                        error: checks.error(id, in: errors), focus: $focused)
                 } else {
                     M10Field(label: Self.labels[index], value: fields[index].isEmpty ? prompt ?? "" : fields[index], muted: fields[index].isEmpty)
                 }
@@ -622,6 +660,7 @@ struct BudgetScreen: View {
             .background(Tokens.surface.color, in: RoundedRectangle(cornerRadius: 16))
             .accessibilityElement(children: .combine)
             M10Note(text: CostCopy.budgetNote)
+                .onChange(of: focused) { old, _ in checks.leave(old) }
         }
     }
 }
