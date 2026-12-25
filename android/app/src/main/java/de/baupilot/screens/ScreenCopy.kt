@@ -303,7 +303,8 @@ object ScreenCopy {
         val MONTHS = listOf("Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember")
         const val BUILD = "Bauweise"
         val BUILD_OPTIONS = listOf("Massiv", "Holz", "Fertighaus")
-        const val CREATE_NOTE = "Sie legen das Bauvorhaben als Bauherr an. Danach laden Sie Bauleitung und Handwerker ein."
+        /** docs/ux-review-onboarding.md OB-41b. */
+        const val CREATE_NOTE = "Sie legen das Bauvorhaben als Bauherr an. Danach passen Sie den Zeitplan an Ihr Haus an."
 
         const val LIST_TITLE = "Bauvorhaben"
         const val MINE = "Meine Bauvorhaben"
@@ -412,6 +413,37 @@ object ScreenCopy {
         /** UX-33: „Zeitplan übernehmen“ failed (the write was refused or threw). */
         const val APPLY_FAILED = "Der Zeitplan konnte nicht übernommen werden."
         const val RETRY = "Erneut versuchen"
+
+        /** docs/ux-review-onboarding.md OB-36: question 6 (no subtitle in the spec). */
+        const val PROGRESS_TITLE = "Wie weit sind Sie?"
+        const val NOT_BEGUN = "Wir haben noch nicht begonnen"
+        const val RUNNING_NOW = "Aktuell läuft:"
+
+        /** OB-39: the choice per row of screen 66 and „+ Gewerk“. */
+        const val CHOOSE_FIXED = "Fest einplanen"
+        const val CHOOSE_OPTIONAL = "Optional"
+        const val CHOOSE_EXCLUDED = "Nicht einplanen"
+        const val CANCEL = "Abbrechen"
+        const val ADD_TRADE = "+ Gewerk"
+
+        /** OB-35a: the Zeitplan card. */
+        const val CARD_TITLE = "Zeitplan an Ihr Haus anpassen"
+        const val CARD_TEXT = "Ein paar Fragen zu Keller, Dach und Ausbau. Danach passt der Plan zu Ihrem Haus."
+        const val CARD_ANSWER = "Fragen beantworten"
+        const val CARD_DISMISS = "Nicht mehr anzeigen"
+
+        /** OB-35c: the Profil row in the project's group. */
+        const val PROFILE_ROW = "Fragen zum Bauvorhaben"
+
+        /** OB-41a: screen 67 „Ihr Plan steht“ (AndPlanSteht.dc.html). */
+        const val DONE_TITLE = "Ihr Plan steht"
+        const val DONE_TEXT = "Als Nächstes holen Sie Angebote für das erste offene Gewerk ein."
+        const val DONE_ALL = "Alle Gewerke sind erledigt."
+        fun doneOffers(trade: String) = "Angebote für $trade einholen"
+        const val DONE_HOME = "Zur Übersicht"
+
+        /** The prototype's sample of screen 67 (first open trade of the sample plan). */
+        const val DONE_SAMPLE = "Rohbau"
     }
 
     /** docs/gewerke-verwalten.md „Gewerk hinzufügen“ (AndGewerkHinzufuegen.dc.html, screen 63) and the Zeitplan „+“. */
@@ -939,6 +971,10 @@ object ScreenCopy {
         const val OPEN = "Beauftragt, noch offen"
         const val CHEAPEST = "Günstigste Angebote"
         const val FORECAST = "Prognose gesamt"
+
+        /** docs/ux-review-onboarding.md OB-40: „Optional, nicht eingerechnet: Photovoltaik ab 12.400 €, Küche“. */
+        fun optionalLine(trades: List<Pair<String, String?>>): String =
+            "Optional, nicht eingerechnet: " + trades.joinToString(", ") { (name, from) -> if (from == null) name else "$name ab $from" }
         const val BUFFER = "Puffer"
         const val TRADES = "Gewerke"
         const val EXPENSES = "Weitere Ausgaben"

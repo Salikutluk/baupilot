@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -45,6 +46,12 @@ import androidx.compose.ui.unit.sp
 import de.baupilot.app.HouseAnswers
 import de.baupilot.app.HousePlan
 import de.baupilot.app.HouseQuestions
+import de.baupilot.app.PlanChoice
+import de.baupilot.screens.ChoiceDialog
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import de.baupilot.designsystem.BaupilotIcon
 import de.baupilot.designsystem.BaupilotText
 import de.baupilot.designsystem.Tokens
@@ -76,8 +83,10 @@ fun HouseQuestionsScreen(
     onAnswer: ((Int) -> Unit)? = null,
     onExtra: ((row: Int, value: Int) -> Unit)? = null,
     onNext: (() -> Unit)? = null,
+    progressTrades: List<Pair<String, String>> = emptyList(),
+    onProgress: ((String?) -> Unit)? = null,
 ) {
-    val question = Copy.QUESTIONS[step - 1]
+    val question = Copy.QUESTIONS.getOrNull(step - 1) ?: Copy.Question(Copy.PROGRESS_TITLE, "", emptyList())
     val total = HouseQuestions.asked(answers)
     val position = HouseQuestions.position(step, answers)
     Frame("screen.house.questions") {
@@ -102,9 +111,20 @@ fun HouseQuestionsScreen(
             }
             Column(Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 BaupilotText(text = question.title, size = 24.sp, lineHeight = 32.sp, color = Tokens.text)
-                BaupilotText(text = question.sub, size = 14.sp, lineHeight = 20.sp, color = Tokens.muted)
+                if (question.sub.isNotEmpty()) BaupilotText(text = question.sub, size = 14.sp, lineHeight = 20.sp, color = Tokens.muted)
             }
-            if (question.options.isNotEmpty()) {
+            if (step == HouseQuestions.PROGRESS_STEP) {
+                // OB-36: „Wir haben noch nicht begonnen“ or the trade that runs now, in plan order.
+                Column(Modifier.fillMaxWidth().selectableGroup(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Option(Copy.NOT_BEGUN, "", answers.progress == null, "house.progress.none", onProgress?.let { { it(null) } })
+                    BaupilotText(text = Copy.RUNNING_NOW, size = 14.sp, weight = 500, color = Tokens.muted, modifier = Modifier.padding(top = 4.dp))
+                    Column(Modifier.fillMaxWidth()) {
+                        progressTrades.forEachIndexed { index, (key, name) ->
+                            ProgressRow(name, answers.progress == key, "house.progress.$index", onProgress?.let { { it(key) } })
+                        }
+                    }
+                }
+            } else if (question.options.isNotEmpty()) {
                 Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     question.options.forEachIndexed { index, (label, sub) ->
                         Option(label, sub, index == answers.of(step), "house.option.$index", onAnswer?.let { { it(index) } })
@@ -150,15 +170,38 @@ private fun Option(label: String, sub: String, on: Boolean, tag: String, onClick
         horizontalArrangement = Arrangement.spacedBy(16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(
-            Modifier.size(20.dp).border(2.dp, (if (on) Tokens.primary else Tokens.outline).color(), CircleShape),
-            contentAlignment = Alignment.Center,
-        ) {
-            if (on) Box(Modifier.size(10.dp).background(Tokens.primary.color(), CircleShape))
-        }
+        Radio(on)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             BaupilotText(text = label, size = 16.sp, weight = 500, color = Tokens.text)
-            BaupilotText(text = sub, size = 14.sp, color = Tokens.muted)
+            if (sub.isNotEmpty()) BaupilotText(text = sub, size = 14.sp, color = Tokens.muted)
+        }
+    }
+}
+
+@Composable
+private fun Radio(on: Boolean) {
+    Box(
+        Modifier.size(20.dp).border(2.dp, (if (on) Tokens.primary else Tokens.outline).color(), CircleShape),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (on) Box(Modifier.size(10.dp).background(Tokens.primary.color(), CircleShape))
+    }
+}
+
+/** OB-36: one trade of question 6 (radio and name, 48 high, a 1 `divider` above). */
+@Composable
+private fun ProgressRow(name: String, on: Boolean, tag: String, onClick: (() -> Unit)?) {
+    Column(Modifier.fillMaxWidth()) {
+        Box(Modifier.fillMaxWidth().height(1.dp).background(Tokens.divider.color()))
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                .then(if (onClick != null) Modifier.selectable(selected = on, role = Role.RadioButton, onClick = onClick) else Modifier)
+                .testTag(tag),
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Radio(on)
+            BaupilotText(text = name, size = 16.sp, color = Tokens.text, modifier = Modifier.weight(1f))
         }
     }
 }
@@ -203,10 +246,22 @@ private fun ExtraRow(name: String, sub: String, value: Int, row: Int, onPick: ((
 
 /**
  * docs/haus-fragen.md „Ihr Zeitplan“ (AndZeitplanVorschau.dc.html, screen 66): the trades of [plan] numbered in order
- * with their „Optional“ mark, the removed standard trades with the reason, the note and „Zeitplan übernehmen“.
+ * with their month range (OB-38) and „Optional“ mark, „+ Gewerk“ (OB-39), the end line, the removed trades with the
+ * reason, the note and „Zeitplan übernehmen“. A row opens the choice of [onChoose] (OB-39); a protected one (OB-35d)
+ * shows its hint instead. [suggestions] feed „+ Gewerk“ ([onAdd]); without actions both draw without action.
  */
 @Composable
-fun HousePlanScreen(plan: HousePlan, onBack: (() -> Unit)? = null, onApply: (() -> Unit)? = null, applying: ApplyState = ApplyState.Idle) {
+fun HousePlanScreen(
+    plan: HousePlan,
+    onBack: (() -> Unit)? = null,
+    onApply: (() -> Unit)? = null,
+    applying: ApplyState = ApplyState.Idle,
+    onChoose: ((key: String, choice: PlanChoice) -> Unit)? = null,
+    suggestions: List<String> = emptyList(),
+    onAdd: ((String) -> Unit)? = null,
+) {
+    var choosing by remember { mutableStateOf<Pair<String, String>?>(null) }
+    var adding by remember { mutableStateOf(false) }
     Frame("screen.house.plan") {
         BaupilotTopAppBar(
             title = Copy.PLAN_TITLE, padding = BarPadding.Nav, navigation = Nav.Back(onClick = onBack),
@@ -218,7 +273,13 @@ fun HousePlanScreen(plan: HousePlan, onBack: (() -> Unit)? = null, onApply: (() 
         ) {
             Column(Modifier.fillMaxWidth()) {
                 plan.trades.forEachIndexed { index, trade ->
-                    PlanRow(number = "${index + 1}", tag = "house.plan.row.$index", name = AnnotatedString(trade.name)) {
+                    val open = onChoose.takeUnless { trade.locked }?.let { { choosing = trade.key to trade.name } }
+                    PlanRow(
+                        number = "${index + 1}", tag = "house.plan.row.$index", name = AnnotatedString(trade.name),
+                        hint = trade.kept, onClick = open,
+                    ) {
+                        // OB-A6: a 13 px line box centred in 36 sits at 10.5; the reference paints it half a dp lower than Compose.
+                        BaupilotText(text = plan.range(trade), size = 13.sp, color = Tokens.muted, maxLines = 1, modifier = Modifier.offset(y = 0.5.dp))
                         if (trade.optional) {
                             Box(
                                 Modifier.height(24.dp).dashedBorder(1.dp, Tokens.outline, 8.dp).padding(horizontal = 8.dp),
@@ -229,13 +290,34 @@ fun HousePlanScreen(plan: HousePlan, onBack: (() -> Unit)? = null, onApply: (() 
                         }
                     }
                 }
+                // OB-39: „+ Gewerk“ at the end of the list (the suggestions of „Gewerk hinzufügen“ not yet in the plan).
+                // As in TextLink: the reference draws the centred link text 1 dp lower (OB-A6).
+                if (onAdd == null || suggestions.isNotEmpty()) {
+                    Column(Modifier.fillMaxWidth()) {
+                        Box(Modifier.fillMaxWidth().height(1.dp).background(Tokens.divider.color()))
+                        Row(
+                            Modifier.fillMaxWidth().height(48.dp)
+                                .then(if (onAdd != null) Modifier.clickable(role = Role.Button) { adding = true } else Modifier)
+                                .testTag("house.plan.add"),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            BaupilotText(text = Copy.ADD_TRADE, size = 14.sp, weight = 500, color = Tokens.primary, modifier = Modifier.padding(start = 32.dp).offset(y = 1.dp))
+                        }
+                    }
+                }
+            }
+            if (plan.footer.isNotEmpty()) {
+                BaupilotText(text = plan.footer, size = 14.sp, color = Tokens.muted, modifier = Modifier.padding(top = 1.dp).testTag("house.plan.footer"))
             }
             if (plan.removed.isNotEmpty()) {
                 BaupilotText(text = Copy.REMOVED, size = 14.sp, weight = 500, color = Tokens.muted, modifier = Modifier.padding(top = 8.dp))
                 Column(Modifier.fillMaxWidth()) {
                     plan.removed.forEachIndexed { index, gone ->
                         val struck = AnnotatedString(gone.name, SpanStyle(textDecoration = TextDecoration.LineThrough))
-                        PlanRow(number = "", tag = "house.plan.removed.$index", name = struck, muted = true) {
+                        PlanRow(
+                            number = "", tag = "house.plan.removed.$index", name = struck, muted = true,
+                            onClick = onChoose?.let { { choosing = gone.id to gone.name } },
+                        ) {
                             BaupilotText(text = gone.why, size = 13.sp, color = Tokens.muted)
                         }
                     }
@@ -266,21 +348,50 @@ fun HousePlanScreen(plan: HousePlan, onBack: (() -> Unit)? = null, onApply: (() 
             }
         }
     }
+    choosing?.let { (key, name) ->
+        ChoiceDialog(
+            title = name, tag = "house.choice",
+            options = listOf(Copy.CHOOSE_FIXED, Copy.CHOOSE_OPTIONAL, Copy.CHOOSE_EXCLUDED),
+            onPick = { index -> onChoose?.invoke(key, PlanChoice.entries[index]) },
+            onClose = { choosing = null },
+        )
+    }
+    if (adding) {
+        ChoiceDialog(
+            title = de.baupilot.screens.ScreenCopy.TradeNew.TITLE, tag = "house.suggestion", options = suggestions,
+            onPick = { index -> onAdd?.invoke(suggestions[index]) },
+            onClose = { adding = false },
+        )
+    }
 }
 
 @Composable
-private fun PlanRow(number: String, tag: String, name: AnnotatedString, muted: Boolean = false, trailing: @Composable () -> Unit) {
+private fun PlanRow(
+    number: String,
+    tag: String,
+    name: AnnotatedString,
+    muted: Boolean = false,
+    hint: String? = null,
+    onClick: (() -> Unit)? = null,
+    trailing: @Composable () -> Unit,
+) {
     Column(Modifier.fillMaxWidth().testTag(tag)) {
         Box(Modifier.fillMaxWidth().height(1.dp).background(Tokens.divider.color()))
         Row(
-            Modifier.fillMaxWidth().height(36.dp).semantics(mergeDescendants = true) {},
+            Modifier.fillMaxWidth().heightIn(min = 36.dp)
+                .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier)
+                .semantics(mergeDescendants = true) {},
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(Modifier.width(20.dp).clearAndSetSemantics { }, contentAlignment = Alignment.CenterEnd) {
                 if (number.isNotEmpty()) BaupilotText(text = number, size = 13.sp, color = Tokens.muted, textAlign = TextAlign.End)
             }
-            BaupilotText(text = name, size = 15.sp, color = if (muted) Tokens.muted else Tokens.text, modifier = Modifier.weight(1f))
+            Column(Modifier.weight(1f).padding(vertical = if (hint != null) 4.dp else 0.dp)) {
+                BaupilotText(text = name, size = 15.sp, color = if (muted) Tokens.muted else Tokens.text, maxLines = 1)
+                // OB-35d: why a protected trade stays.
+                if (hint != null) BaupilotText(text = hint, size = 12.sp, color = Tokens.muted)
+            }
             trailing()
         }
     }
