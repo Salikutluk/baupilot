@@ -107,6 +107,15 @@ enum CostCopy {
         (["Eigenkapital \(own)", "Finanzierung \(loan)"] + (other.map { ["Weitere Mittel \($0)"] } ?? [])).joined(separator: " · ")
     }
 
+    /// docs/ux-review-onboarding.md OB-40: „Optional, nicht eingerechnet: Photovoltaik ab 12.400 €, Küche“; `nil` without
+    /// optional trades.
+    static func optionalLine(_ trades: [OptionalCost]) -> String? {
+        guard !trades.isEmpty else { return nil }
+        return "Optional, nicht eingerechnet: " + trades.map { trade in
+            trade.cheapestCents.map { "\(trade.name) ab \(CostModel.sum($0))" } ?? trade.name
+        }.joined(separator: ", ")
+    }
+
     static func note(missing: [String], extra: String?, more: Bool) -> String? {
         let parts = [
             missing.isEmpty ? nil : "Noch ohne Angebot: \(missing.joined(separator: ", ")).",
@@ -358,6 +367,14 @@ struct CostsScreen: View {
                 .overlay(alignment: .top) { Rectangle().fill(Tokens.border.color).frame(height: 1) }
                 .padding(.top, 4)
                 .accessibilityElement(children: .combine)
+                // OB-40: under the forecast, only with optional trades (IosKosten: 13 `muted`, line height 1.4).
+                if let line = CostCopy.optionalLine(summary.optional) {
+                    Text(line).interText(13, .regular, lineHeight: .factor(1.4), lines: .greedy)
+                        .foregroundStyle(Tokens.muted.color)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.vertical, 2)
+                        .accessibilityIdentifier("costs.optional")
+                }
                 if let buffer = summary.bufferCents, budget != nil {
                     HStack(spacing: 8) {
                         Text(CostCopy.buffer).frame(maxWidth: .infinity, alignment: .leading)
