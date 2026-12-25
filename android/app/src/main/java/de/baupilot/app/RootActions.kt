@@ -180,7 +180,9 @@ object RootToasts {
     const val NOT_PDF = "Nur PDF-Dateien können importiert werden."
     const val TOO_LARGE = "Die Datei ist größer als 50 MB."
     const val STORAGE_FAILED = "Speichern fehlgeschlagen."
-    const val OFFER_FORBIDDEN = "Das Dokument ist zugeordnet. Angebote mit Preis eintragen können Bauherr und Bauleitung."
+    /** RO-24b: the quiet line under the locked price (the second sentence of [OFFER_FORBIDDEN]). */
+    const val OFFER_PRICE_FORBIDDEN = "Angebote mit Preis eintragen können Bauherr und Bauleitung."
+    const val OFFER_FORBIDDEN = "Das Dokument ist zugeordnet. $OFFER_PRICE_FORBIDDEN"
     const val NO_FIRM_EMAIL = "Für diese Firma ist keine E-Mail-Adresse hinterlegt."
     const val NO_MAIL_APP = "Kein E-Mail-Programm gefunden."
     const val AWARD_MESSAGE = "Die anderen Angebote dieses Gewerks bleiben offen. Die Firma erhält eine Auftragsmitteilung."
@@ -450,41 +452,62 @@ class RootActions(
         write { services.repository.resolveDefect(defectId, services.auth.cachedUserId, on) }
     }
 
-    override fun remindDefect(defectId: String) {
+    override fun remindDefect(defectId: String, onPreview: (MailPreview) -> Unit) {
         mailWith("remindDefect") {
             val defect = services.repository.defects().firstOrNull { it.id == defectId } ?: return@mailWith
             val firm = services.repository.firms().firstOrNull { it.name == defect.responsible }
-            queueTo(firm, "defect-reminder", defectId)
+            previewTo(firm, FirmMail.DEFECT_REMINDER, defectId, onPreview, title = defect.title, deadlineLabel = defect.deadlineLabel)
         }
     }
 
-    override fun remindOffer(offerId: String) {
+    override fun remindOffer(offerId: String, onPreview: (MailPreview) -> Unit) {
         mailWith("remindOffer") {
             val offer = services.repository.offers(null).firstOrNull { it.id == offerId } ?: return@mailWith
-            queueTo(services.repository.firms().firstOrNull { it.id == offer.firmId }, "offer-reminder", offerId)
+            previewTo(services.repository.firms().firstOrNull { it.id == offer.firmId }, FirmMail.OFFER_REMINDER, offerId, onPreview)
         }
     }
 
-    /** W5: queues the mail, or says there is no address to send it to. */
-    private suspend fun queueTo(firm: Firm?, kind: String, refId: String) {
-        if (firm == null || firm.email.isNullOrBlank()) {
+    /**
+     * W5/MA-23a: a firm with an address gets „E-Mail-Vorschau“ (the text of `composeMail`, [FirmMail]); one without it
+     * the hint as before (MA-23d). Nothing is written here: only [sendMail] writes the `outgoing` row.
+     */
+    private suspend fun previewTo(
+        firm: Firm?, kind: String, refId: String, onPreview: (MailPreview) -> Unit,
+        title: String? = null, deadlineLabel: String? = null, price: String? = null,
+    ) {
+        val email = firm?.email
+        if (firm == null || email.isNullOrBlank()) {
             environment.toast(RootToasts.NO_FIRM_EMAIL)
             return
         }
-        val result = store { services.repository.queueMail(kind, refId, firm.id, services.auth.cachedUserId) }
-        if (result is CaptureResult.Ok) environment.toast(RootToasts.reminderQueued(firm.name))
+        val mail = FirmMail.compose(kind, firm.name, services.repository.project().address, title, deadlineLabel, price) ?: return
+        val preview = MailPreview(kind, refId, firm.id, firm.name, email, mail)
+        withContext(Dispatchers.Main) { onPreview(preview) }
     }
 
-    override fun awardOffer(offerId: String, label: String) {
+    override fun sendMail(preview: MailPreview) {
+        mailWith("sendMail") {
+            if (preview.kind == FirmMail.AWARD) {
+                val result = store { services.repository.awardOffer(preview.refId, services.auth.cachedUserId) }
+                if (result is CaptureResult.Ok) environment.toast(RootToasts.awardQueued(preview.firmName))
+            } else {
+                val result = store { services.repository.queueMail(preview.kind, preview.refId, preview.firmId, services.auth.cachedUserId) }
+                if (result is CaptureResult.Ok) environment.toast(RootToasts.reminderQueued(preview.firmName))
+            }
+        }
+    }
+
+    override fun awardOffer(offerId: String, label: String, onPreview: (MailPreview) -> Unit) {
         environment.ask("$label?", RootToasts.AWARD_MESSAGE, RootToasts.AWARD_CONFIRM) {
             mailWith("awardOffer") {
                 val offer = services.repository.offers(null).firstOrNull { it.id == offerId } ?: return@mailWith
-                val result = store { services.repository.awardOffer(offerId, services.auth.cachedUserId) }
-                if (result !is CaptureResult.Ok) return@mailWith
                 val firm = services.repository.firms().firstOrNull { it.id == offer.firmId }
-                environment.toast(
-                    if (firm == null || firm.email.isNullOrBlank()) RootToasts.NO_FIRM_EMAIL else RootToasts.awardQueued(firm.name),
-                )
+                // MA-23d: without an address the award goes ahead and says so, as before; with one the preview comes first.
+                if (firm != null && !firm.email.isNullOrBlank()) {
+                    return@mailWith previewTo(firm, FirmMail.AWARD, offerId, onPreview, price = offer.price)
+                }
+                val result = store { services.repository.awardOffer(offerId, services.auth.cachedUserId) }
+                if (result is CaptureResult.Ok) environment.toast(RootToasts.NO_FIRM_EMAIL)
             }
         }
     }
@@ -982,6 +1005,11 @@ class RootActions(
             CaptureResult.Ok("")
         }
     }
+
+    override val knownRole: ProjectRole? get() = ProjectRole.of(services.auth.cachedRole)
+
+    override fun mayInvite(members: List<de.baupilot.backend.ProjectMember>): Boolean =
+        services.auth.cachedRole == null || members.firstOrNull { it.userId == services.auth.cachedUserId }?.owner != false
 
     /** OB-35: lead roles only, like „Als optional markieren“. */
     override val mayPlan: Boolean get() = services.auth.cachedRole.let { it == null || it in LEAD_ROLES }
