@@ -38,9 +38,20 @@ Plattform-Entscheidungen, Golden-Abweichungen und Tests: [Android (FB-A1 …)](u
 
 Sichtbare Änderung im Standardzustand nur durch die Pflicht-Markierung „ *“ (FB-18a) in den genannten Formularen: deren Prototypen, Referenzen und Goldens werden erneuert (Regel wie bisher: höchstens 1,5 % gegen die neue Vorlage; Android-Zeilen 1–34 mit direktem Vergleich 0,5 % – schafft ein Screen das nicht, bleibt dort die Markierung weg und steht unter „Offene Entscheidungen“). Leerzustand und Banner: Galerie-Snapshots, keine eigenen Screen-Referenzen.
 
+## Präzisierungen nach der iOS-Umsetzung
+
+- FB-18c: Datumsfelder (Ausgabe „Datum“, Abschlag „Bezahlt am“) sind immer vorbelegte Auswahlfelder und nehmen keinen Fokus; ihr Fehler wird nur angesagt.
+- FB-18d: 429 und andere nicht genannte Codes behalten ihre heutige Meldung.
+- FB-19b: Eine Suche ohne Treffer zeigt keinen Leerzustand; nur ein Kategorie-Filter ohne Treffer zeigt „Alle Dokumente zeigen“.
+- FB-17: Der Zeitpunkt liegt im lokalen Sync-Zustand unter `lastSyncAt` und wird beim Abmelden gelöscht.
+- iOS: „Beteiligte einladen“ (1,77 / 1,65 %) und „Firma hinzufügen“ (1,82 / 1,74 %) liegen über 1,5 %, aber unter den vom Nutzer am 06.12.2026 akzeptierten Werten (1,8 / 1,9 %, `acceptedAbove`); der Stern ändert daran nichts, die Werte bleiben unverändert.
+
 ## Offene Entscheidungen
 
 - Feldfehler in der Fehlerfarbe des Systems (Android M3 `error`) statt der in FB-18b genannten Warnfarbe: die Warnfarbe wirkt als Rahmen bräunlich. Bitte bestätigen.
 - „Offline“ kommt aus dem Netzstatus der Plattform, nicht aus der Sync-Schicht. Wartende Änderungen zählen nur Einträge im Zustand „wartet“; endgültig fehlgeschlagene oder geparkte Einträge erscheinen nicht im Banner. Sollen fehlgeschlagene sichtbar werden, braucht es einen eigenen Hinweis.
 - Neuer Text, im Review nicht genannt: „Bitte geben Sie einen Anteil wie 30 % ein.“ (nach dem Muster des Betrag-Fehlers).
 - Banner ohne Symbol: unter den vorhandenen Prototyp-Symbolen gibt es keine Wolke. Farbe und Text tragen die Bedeutung.
+- iOS: Das Banner färbt die Statusleiste und schiebt die Tab-Wurzel nach unten; auf der Übersicht rutscht „Kosten“ dann unter den sichtbaren Bereich.
+- iOS: Der Sync-Stand wird einmal pro Sekunde abgefragt, weil der lokale Speicher keine Beobachtung anbietet.
+- Profil-Zeile (13, gedämpft, unter der letzten Gruppe): kein Platz im Prototyp festgelegt; bitte bestätigen.

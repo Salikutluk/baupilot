@@ -55,6 +55,8 @@ final class RootActions: AppActions {
     @ObservationIgnored var pdfs: PdfCache?
     /// M9 S3: counts the outbox and wipes every record and file after a sign-out; set by `AppServices`.
     @ObservationIgnored var outboxCount: @Sendable () async -> Int = { 0 }
+    /// FB-17: reads the sync status; set by `AppServices` only with a backend.
+    @ObservationIgnored var syncSource: (@Sendable () async -> SyncStatus)?
     @ObservationIgnored var wipe: @Sendable () async throws -> Void = {}
     /// M9 W18: the reset page the recovery mail links to; `nil` in a build without it.
     @ObservationIgnored var resetURL: URL?
@@ -125,7 +127,7 @@ final class RootActions: AppActions {
             alert = .projectNameMissing
             return false
         }
-        guard address.wholeMatch(of: Self.emailPattern) != nil else {
+        guard address.wholeMatch(of: FieldRules.emailPattern) != nil else {
             alert = .inviteEmailInvalid
             return false
         }
@@ -196,6 +198,10 @@ final class RootActions: AppActions {
 
     func pendingCaptures() async -> Int {
         await outboxCount()
+    }
+
+    func syncStatus() async -> SyncStatus? {
+        await syncSource?()
     }
 
     // MARK: - steps and photos
@@ -550,7 +556,7 @@ final class RootActions: AppActions {
             return try await pdfs.file(source, id)
         } catch {
             Self.log.warning("PDF failed: \(String(describing: error), privacy: .public)")
-            alert = .downloadFailed
+            alert = FailureTexts.of(error) ?? .downloadFailed
             return nil
         }
     }
@@ -629,7 +635,7 @@ final class RootActions: AppActions {
             alert = .loginNotConfigured
         } catch {
             Self.log.warning("recovery failed: \(String(describing: error), privacy: .public)")
-            alert = .resetFailed
+            alert = FailureTexts.of(error) ?? .resetFailed
         }
         return false
     }
@@ -809,7 +815,7 @@ final class RootActions: AppActions {
             alert = .projectNameMissing
             return false
         }
-        if !address.isEmpty, address.wholeMatch(of: Self.emailPattern) == nil {
+        if !address.isEmpty, address.wholeMatch(of: FieldRules.emailPattern) == nil {
             alert = .inviteEmailInvalid
             return false
         }
@@ -1152,7 +1158,7 @@ final class RootActions: AppActions {
             try await projects.deleteAccount()
         } catch {
             Self.log.warning("Account deletion failed: \(String(describing: error), privacy: .public)")
-            alert = .accountDeleteFailed
+            alert = FailureTexts.of(error) ?? .accountDeleteFailed
             return false
         }
         return await logOut()
@@ -1221,7 +1227,8 @@ final class RootActions: AppActions {
             try await auth.updatePassword(new, old: old)
             alert = .passwordChanged
         } catch {
-            alert = .passwordFailed
+            // FB-18d: a 401 here is the wrong current password, so only network and server get their own text.
+            alert = FailureTexts.network(error) ?? .passwordFailed
         }
     }
 
@@ -1242,8 +1249,6 @@ final class RootActions: AppActions {
     }
 
     // MARK: - M10 S1 projects
-
-    private static let emailPattern = /^[^@\s]+@[^@\s]+\.[^@\s]+$/
 
     func loadProjects() async -> [ProjectSummary] {
         guard let projectStore else { return [] }
@@ -1279,7 +1284,8 @@ final class RootActions: AppActions {
             return false
         } catch {
             Self.log.warning("project create failed: \(String(describing: error), privacy: .public)")
-            alert = .projectCreateFailed
+            // FB-18d: the role refusal above keeps its precise text; network and server failures say what happened.
+            alert = FailureTexts.of(error) ?? .projectCreateFailed
             return false
         }
         do {
@@ -1307,7 +1313,7 @@ final class RootActions: AppActions {
 
     func invite(email: String, role: ProjectRole) async -> Bool {
         let address = email.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard address.wholeMatch(of: Self.emailPattern) != nil else {
+        guard address.wholeMatch(of: FieldRules.emailPattern) != nil else {
             alert = .inviteEmailInvalid
             return false
         }
@@ -1325,7 +1331,7 @@ final class RootActions: AppActions {
             alert = .inviteForbidden
         } catch {
             Self.log.warning("invite failed: \(String(describing: error), privacy: .public)")
-            alert = .inviteFailed
+            alert = FailureTexts.of(error) ?? .inviteFailed
         }
         return false
     }
@@ -1348,7 +1354,7 @@ final class RootActions: AppActions {
             return true
         } catch {
             Self.log.warning("accept failed: \(String(describing: error), privacy: .public)")
-            alert = .inviteAcceptFailed
+            alert = FailureTexts.of(error) ?? .inviteAcceptFailed
             return false
         }
     }

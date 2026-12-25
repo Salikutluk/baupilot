@@ -367,6 +367,7 @@ final class ProbeActions: AppActions {
     }
 
     func showsCosts() async -> Bool { await inner.showsCosts() }
+    func syncStatus() async -> SyncStatus? { await inner.syncStatus() }
 
     func setFinalPrice(tradeId: String, text: String) async -> Bool {
         let ok = await inner.setFinalPrice(tradeId: tradeId, text: text)

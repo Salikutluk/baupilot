@@ -90,6 +90,8 @@ struct ScheduleModel: Sendable {
     var awarded: [AskRow] = []
     let layout: ScheduleLayout
     let tabs: [AppTabItem]
+    /// docs/ux-review-zeitplan.md ZP-1: the list view (the default).
+    var list = ScheduleList()
 }
 
 struct ProfileModel: Sendable {
@@ -324,7 +326,7 @@ struct NotificationsModel: Sendable {
 struct AppData: Sendable {
     let login: LoginModel
     let home: HomeModel
-    let schedule: ScheduleModel
+    var schedule: ScheduleModel
     let profile: ProfileModel
     let tradeNames: [String: String]
     let routeTitles: RouteTitles
@@ -668,6 +670,14 @@ struct AppData: Sendable {
         costInputs.trades.removeAll { flags.optional.contains($0.id) }
         data.costs = CostModel.summary(costInputs)
         data.costs.optional = optionalCosts
+        // ZP-2: the awarded firm per trade (demo and real project), Eigenleistung from the cost inputs.
+        let firms = Dictionary(
+            costInputs.offers.filter { costInputs.awardedOfferIds.contains($0.id) }.map { ($0.tradeId, $0.firm) },
+            uniquingKeysWith: { first, _ in first })
+        data.schedule.list = ScheduleList.make(
+            trades: trades, states: Dictionary(data.schedule.layout.rows.map { ($0.tradeId, $0.state) }, uniquingKeysWith: { a, _ in a }),
+            optional: flags.optional, selfPerformed: Set(costInputs.selfTrades.keys), firms: firms,
+            start: RealProject.month(project.constructionStart), today: real?.schedule(schedule, now: now).todayMonth ?? schedule.todayMonth)
         data.optionalTrades = flags.optional
         data.realProject = real != nil
         data.showsHausCard = await repo.hausCard()

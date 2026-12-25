@@ -122,6 +122,8 @@ enum StateKey {
     static let pushToken = "push.token"
     /// The largest outbox `seq` ever handed out; it only grows, like SQLite AUTOINCREMENT.
     static let outboxSeq = "outbox.seq"
+    /// docs/ux-review-feedback.md FB-17a: epoch milliseconds of the last completed drain; local state only.
+    static let lastSyncAt = "lastSyncAt"
 
     static func known(_ projectId: String) -> String { "known:\(projectId)" }
     static func cursor(projectId: String, table: SyncSchema.Table) -> String { "cursor:\(projectId):\(table.rawValue)" }

@@ -32,3 +32,12 @@ Die Listenzeilen berechnen ihre Texte (Monatsbereich, Firma, Status); die render
 ## Nicht umgesetzt
 
 - Nichts bekannt. Falls ein Status (z. B. Eigenleistung) in echten Projekten nicht lesbar ist, entfällt der Chip und steht hier.
+
+## Präzisierungen nach der Umsetzung
+
+- ZP-2: Auf iOS steht die Liste auf einer `surface`-Karte (Radius 16), wie die gruppierten iOS-Listen; Android ohne Karte. Die laufende Zeile trägt den Namen in 600.
+- ZP-7: Wie die Zeile zu einem Element wird, wählt die Plattform (iOS `accessibilityRepresentation`, Android `mergeDescendants`).
+
+## Zur Prüfung durch den Nutzer
+
+- iOS: zehn neue Einträge in der Audit-Allowlist (`AccessibilityAuditUITests`, ZP-I10): Kontrast der Tab-Beschriftungen beim Öffnen des Zeitplans, weil die Listentexte durch die zu 95 % deckende Tab-Leiste scheinen. Nach dem Scrollen kein Befund. Ohne Token-Änderung nicht zu beheben.

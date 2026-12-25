@@ -192,7 +192,8 @@ final class RootActionsTests: XCTestCase {
     func testLoginRefusalsShowTheirAlertAndStartNothing() async throws {
         let cases: [(AuthError, String?)] = [
             (.invalidCredentials, "Anmeldung fehlgeschlagen. E-Mail und Passwort prüfen."),
-            (.offline, "Keine Verbindung. Die Anmeldung braucht Internet."),
+            (.offline, "Keine Internetverbindung. Prüfen Sie Ihr Netz und versuchen Sie es erneut."),
+            (.serverDown, "Der Server antwortet gerade nicht. Versuchen Sie es in ein paar Minuten erneut."),
             (.rateLimited, "Zu viele Versuche. Bitte später erneut versuchen."),
             (.notConfigured, "Backend nicht eingerichtet."),
             (.unknown, "Anmeldung fehlgeschlagen."),
