@@ -261,7 +261,7 @@ object ScreenCopy {
         const val HELP_FAQ = "Häufige Fragen"
         const val HELP_CONTACT = "Kontakt"
         /** UX-2: the one support address (confirmation by the user open). */
-        const val HELP_CONTACT_SUB = "hilfe@mybaupilot.de"
+        const val HELP_CONTACT_SUB = "hilfe@mybaupilot.app"
         const val HELP_LEGAL = "Rechtliches"
         const val HELP_PRIVACY = "Datenschutz"
         const val HELP_IMPRINT = "Impressum"
