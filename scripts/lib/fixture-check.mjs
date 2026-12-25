@@ -34,7 +34,7 @@ const INTERACTIVE = /^(Ios|And)(RohbauMasse|EsEbenheit|SanGefaelle)\.dc\.html$/;
 
 // docs/ux-review-zeitplan.md (ZP-A): the Zeitplan list derives each row's month range, firm, status chip and label from
 // fixture data (trade windows, awarded offers, Eigenleistung); the trade names stay checked.
-const DERIVED = { 'AndZeitplan.dc.html': ['sub', 'label', 'status'] };
+const DERIVED = { 'AndZeitplan.dc.html': ['sub', 'label', 'status'], 'IosZeitplan.dc.html': ['sub', 'label', 'status'] };
 
 const HEX = /^#[0-9a-fA-F]{3,8}$/;
 const CSS_FN = /^(rgb|rgba|var)\(/;
