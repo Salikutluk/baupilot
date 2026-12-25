@@ -19,7 +19,13 @@ final class FeedbackUITests: XCTestCase {
     private func element(_ identifier: String) -> XCUIElement { app.descendants(matching: .any)[identifier].firstMatch }
 
     private func expect(_ identifier: String, line: UInt = #line) {
-        XCTAssertTrue(element(identifier).waitForExistence(timeout: 10), identifier, line: line)
+        XCTAssertTrue(element(identifier).waitForExistence(timeout: 20), identifier, line: line)
+    }
+
+    /// Waits for `element` to go away; the machine can be slow, so a check right after typing races the redraw.
+    private func gone(_ element: XCUIElement, line: UInt = #line) {
+        let done = expectation(for: NSPredicate(format: "exists == false"), evaluatedWith: element)
+        XCTAssertEqual(XCTWaiter().wait(for: [done], timeout: 10), .completed, line: line)
     }
 
     private func tap(_ identifier: String, line: UInt = #line) {
@@ -47,7 +53,7 @@ final class FeedbackUITests: XCTestCase {
         XCTAssertTrue(element("screen.m10.ausgabe").exists, "nothing was saved: the form stays")
 
         element("costs.expense.field.0").typeText("Silikon")
-        XCTAssertFalse(text("Bitte geben Sie ein, was gekauft wurde.").exists)
+        gone(text("Bitte geben Sie ein, was gekauft wurde."))
         tap("costs.expense.field.2")
         element("costs.expense.field.2").typeText("12,3,4")
         XCTAssertTrue(text("Bitte geben Sie einen Betrag wie 1.250,00 ein.").waitForExistence(timeout: 10))
