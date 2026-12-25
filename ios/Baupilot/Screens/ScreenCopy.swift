@@ -24,6 +24,20 @@ enum ScreenCopy {
     }
 
     /// M10 A-P8: texts a real project builds from its own record.
+    /// docs/ux-review-feedback.md FB-19b–e: the empty lists (the demo has content everywhere).
+    enum Empty {
+        static let documents = "Hier erscheinen Angebote, Rechnungen, Pläne und Fotos zu Ihrem Bauvorhaben."
+        static let documentsAction = "Erstes Dokument hinzufügen"
+        static let filter = "Keine Dokumente in dieser Kategorie."
+        static let filterAction = "Alle Dokumente zeigen"
+        static let notifications = "Hier erscheinen Hinweise zu Terminen, Abnahmen und Nachrichten Ihrer Handwerker."
+        static let notificationsAction = "Zum Zeitplan"
+        static let defects = "Keine offenen Mängel. Mängel, die Sie bei einer Abnahme erfassen, erscheinen hier."
+        static let defectsAction = "Zu den Abnahmen"
+        static let costs = "Hier sehen Sie Budget, Angebote und Zahlungen. Legen Sie zuerst eine Geldquelle an."
+        static let costsAction = "Geldquelle hinzufügen"
+    }
+
     enum RealProject {
         static let separator = " · "
         static let scheduleAria = "Zeitplan aller Gewerke"
