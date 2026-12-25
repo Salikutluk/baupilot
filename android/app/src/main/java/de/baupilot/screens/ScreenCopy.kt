@@ -78,6 +78,13 @@ object ScreenCopy {
         /** AndZeitplan.dc.html:25 */
         const val ASK_HEADING = "Jetzt Handwerker anfragen"
 
+        /** docs/ux-review-zeitplan.md ZP-1 (AndZeitplan.dc.html:29, 31). */
+        const val VIEW_LIST = "Liste"
+        const val VIEW_BARS = "Balken"
+
+        /** ZP-7: the action of a list row. */
+        const val OPEN_TRADE = "Öffnet die Gewerk-Seite"
+
         /** AndZeitplan.dc.html:39 */
         const val LEGEND_DONE = "Erledigt"
 

@@ -1216,6 +1216,9 @@ private fun TabContent(
                 null
             },
             onHouseDismiss = actions::dismissHouseQuestions,
+            // docs/ux-review-zeitplan.md ZP-1: „Liste | Balken“ for this session.
+            bars = state.scheduleBars,
+            onView = { bars -> onStateChange(state.copy(scheduleBars = bars)) },
         )
 
         AppTab.Inspections -> when (state.inspectionsView) {
