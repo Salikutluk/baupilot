@@ -198,7 +198,9 @@ struct AppShell: View {
                 model: data.home, onAction: handle,
                 costsLabel: showsCosts ? CostCopy.paidLabel(data.costs.paidCents) : nil)
         case .schedule:
-            ScheduleScreen(model: data.schedule, onAction: handle, canAdd: actions.live && data.realProject)
+            ScheduleScreen(
+                model: data.schedule, onAction: handle, canAdd: actions.live && data.realProject,
+                showsHausCard: actions.live && data.realProject && data.showsHausCard)
         case .profile:
             ProfileScreen(model: data.profile, toggles: $profileToggles, onAction: handle, onM10: openM10)
         case .documents:
@@ -812,6 +814,8 @@ struct AppShell: View {
         switch action {
         case let .openTrade(id): navigation.open(.trade(id: id))
         case .addTrade: openM10(.gewerkHinzufuegen)
+        case .answerQuestions: openM10(.hausFragen)
+        case .dismissQuestions: run { await $0.dismissHausCard() }
         }
     }
 
