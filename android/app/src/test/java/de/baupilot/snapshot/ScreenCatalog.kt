@@ -111,6 +111,8 @@ object ScreenCatalog {
         // docs/haus-fragen.md: after „Bauvorhaben anlegen“, question 1 and the plan of the prototype's sample answers.
         "HausFragen" to AppNavigationState().logIn().open(AppRoute.HouseQuestions),
         "ZeitplanVorschau" to AppNavigationState().logIn().open(AppRoute.HouseQuestions).open(AppRoute.HousePlan),
+        // docs/ux-review-onboarding.md OB-41a: „Ihr Plan steht“ after „Zeitplan übernehmen“ (the prototype's sample).
+        "PlanSteht" to AppNavigationState().logIn().open(AppRoute.HouseDone()),
     )
 
     /** Screens of rows 1–34 whose snapshot follows M10-D5 since docs/eigene-pruefpunkte.md changed them (EP-A1). */

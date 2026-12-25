@@ -32,8 +32,27 @@ a{color:#9C4300}a:hover{color:#753400}
     </div>
     <div style="display: flex; flex-direction: column; gap: 8px; padding-top: 8px">
       <span style="font-size: 24px; line-height: 32px">{{q.title}}</span>
-      <span style="font-size: 14px; line-height: 20px; color: {{t.muted}}">{{q.sub}}</span>
+      <sc-if value="{{q.sub}}" hint-placeholder-val="{{ true }}">
+        <span style="font-size: 14px; line-height: 20px; color: {{t.muted}}">{{q.sub}}</span>
+      </sc-if>
     </div>
+    <sc-if value="{{step === 6}}" hint-placeholder-val="{{ false }}">
+      <div role="radiogroup" aria-label="{{q.title}}" style="display: flex; flex-direction: column; gap: 12px">
+        <button type="button" role="radio" aria-checked="{{progress < 0}}" style="min-height: 72px; box-sizing: border-box; padding: 12px 16px; border-radius: 12px; border: {{progress < 0 ? '2px solid ' + t.primary : '1px solid ' + t.outlineVariant}}; background: {{progress < 0 ? t.secondaryContainer : 'transparent'}}; color: {{t.text}}; font: inherit; text-align: left; display: flex; align-items: center; gap: 16px">
+          <span aria-hidden="true" style="flex: none; width: 20px; height: 20px; box-sizing: border-box; border-radius: 10px; border: 2px solid {{progress < 0 ? t.primary : t.outline}}; display: flex; align-items: center; justify-content: center"><span style="width: 10px; height: 10px; border-radius: 5px; background: {{progress < 0 ? t.primary : 'transparent'}}"></span></span>
+          <span style="flex: 1; font-size: 16px; font-weight: 500">Wir haben noch nicht begonnen</span>
+        </button>
+        <span style="padding-top: 4px; font-size: 14px; font-weight: 500; color: {{t.muted}}">Aktuell läuft:</span>
+        <div style="display: flex; flex-direction: column">
+          <sc-for list="{{running}}" as="r" hint-placeholder-count="12">
+            <button type="button" role="radio" aria-checked="{{r.on}}" style="min-height: 48px; padding: 0; border: 0; border-top: 1px solid {{t.divider}}; background: transparent; color: {{t.text}}; font: inherit; text-align: left; display: flex; align-items: center; gap: 16px">
+              <span aria-hidden="true" style="flex: none; width: 20px; height: 20px; box-sizing: border-box; border-radius: 10px; border: 2px solid {{r.on ? t.primary : t.outline}}; display: flex; align-items: center; justify-content: center"><span style="width: 10px; height: 10px; border-radius: 5px; background: {{r.on ? t.primary : 'transparent'}}"></span></span>
+              <span style="flex: 1; font-size: 16px">{{r.name}}</span>
+            </button>
+          </sc-for>
+        </div>
+      </div>
+    </sc-if>
     <sc-if value="{{options.length}}" hint-placeholder-val="{{ true }}">
       <div role="radiogroup" aria-label="{{q.title}}" style="display: flex; flex-direction: column; gap: 12px">
         <sc-for list="{{options}}" as="o" hint-placeholder-count="3">
@@ -47,7 +66,7 @@ a{color:#9C4300}a:hover{color:#753400}
         </sc-for>
       </div>
     </sc-if>
-    <sc-if value="{{!options.length}}" hint-placeholder-val="{{ false }}">
+    <sc-if value="{{!options.length && step === 5}}" hint-placeholder-val="{{ false }}">
       <div style="display: flex; flex-direction: column">
         <sc-for list="{{extras}}" as="x" hint-placeholder-count="5">
           <div style="display: flex; align-items: center; gap: 12px; min-height: 64px; border-top: 1px solid {{t.divider}}">
@@ -66,7 +85,7 @@ a{color:#9C4300}a:hover{color:#753400}
     </sc-if>
   </div>
   <div style="position: absolute; left: 0; right: 0; bottom: 0; padding: 12px 16px 24px; background: {{t.surfaceContainer}}; display: flex; flex-direction: column; gap: 4px">
-    <a href="{{step < total ? '#' : 'AndZeitplanVorschau.dc.html'}}" style="height: 48px; border-radius: 24px; background: {{t.primary}}; color: {{t.onPrimary}}; display: flex; align-items: center; justify-content: center; text-decoration: none; font-size: 14px; font-weight: 500; opacity: {{q.pick < 0 && options.length ? 0.4 : 1}}">{{step < total ? 'Weiter' : 'Zeitplan ansehen'}}</a>
+    <a href="{{step < 6 ? '#' : 'AndZeitplanVorschau.dc.html'}}" style="height: 48px; border-radius: 24px; background: {{t.primary}}; color: {{t.onPrimary}}; display: flex; align-items: center; justify-content: center; text-decoration: none; font-size: 14px; font-weight: 500; opacity: {{q.pick < 0 && options.length ? 0.4 : 1}}">{{step < 6 ? 'Weiter' : 'Zeitplan ansehen'}}</a>
   </div>
 </div>
 </x-dc>
@@ -95,15 +114,20 @@ class Component extends DCLogic {
         ['Ja', 'Photovoltaik kommt fest in den Zeitplan'],
         ['Nein', 'Kein Gewerk Photovoltaik'],
         ['Vielleicht später', 'Photovoltaik kommt als optional in den Zeitplan']] },
-      { title: 'Was gehört noch dazu?', sub: 'Optionale Gewerke stehen im Zeitplan, zählen aber erst mit, wenn Sie sie fest einplanen.', pick: -1, options: [] }
+      { title: 'Was gehört noch dazu?', sub: 'Optionale Gewerke stehen im Zeitplan, zählen aber erst mit, wenn Sie sie fest einplanen.', pick: -1, options: [] },
+      // OB-36: question 6, one row per trade of the plan being built (fixed and optional, in plan order).
+      { title: 'Wie weit sind Sie?', sub: '', pick: -1, options: [] }
     ];
+    const progress = -1;
+    const running = ['Rohbau', 'Zimmerer', 'Dachdecker', 'Photovoltaik', 'Fenster & Türen', 'Elektro', 'Sanitär & Heizung', 'Estrich', 'Fliesen', 'Maler', 'Bodenleger', 'Außenanlagen']
+      .map((name, i) => ({ name, on: i === progress }));
     const extras = [['Außenanlagen', 'Garten, Einfahrt, Terrasse', 0], ['Bodenleger', 'Parkett, Vinyl, Teppich', 1], ['Trockenbau', 'Dachausbau, Vorwände', 2], ['Küche', 'Montage der Küche', 2], ['Treppe', 'Innentreppe', 0]]
       .map(([name, sub, v]) => ({ name, sub, segs: ['Ja', 'Vielleicht', 'Nein'].map((label, i) => ({ label, on: i === v })) }));
     const q = Q[step - 1];
     const options = q.options.map(([label, sub], i) => ({ label, sub, on: i === q.pick }));
-    // UX-31: only asked questions count; „Ja, mit Keller“ skips question 2.
-    const total = Q[0].pick === 0 ? 4 : 5;
-    return { t, step, total, q, options, extras };
+    // UX-31, OB-36: only asked questions count; „Ja, mit Keller“ skips question 2.
+    const total = Q[0].pick === 0 ? 5 : 6;
+    return { t, step, total, q, options, extras, progress, running };
   }
 }
 </script>
