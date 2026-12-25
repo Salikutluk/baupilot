@@ -12,12 +12,15 @@ final class LocalRepository: BackendRepository {
     let n1: JSONValue?
     /// Where the photos lie; `nil` (tests) gives no thumbnails.
     let files: FileStore?
+    /// OB-35b: the device's per-project flags of the questions.
+    let hausPrefs: HausPrefs
 
     init(
         store: LocalStore, fixture: Data, clock: @escaping @Sendable () -> Date = { Date() }, avatarURL: URL? = nil,
-        n1: Data? = nil, files: FileStore? = nil
+        n1: Data? = nil, files: FileStore? = nil, hausPrefs: HausPrefs = .shared
     ) {
         self.files = files
+        self.hausPrefs = hausPrefs
         self.store = store
         self.fixture = fixture
         self.clock = clock
@@ -177,6 +180,12 @@ final class LocalRepository: BackendRepository {
             return ([], "")
         }
         return flags
+    }
+
+    /// OB-35b: every real project until its questions were applied or „Nicht mehr anzeigen“ was chosen; never the demo.
+    func hausCard() async -> Bool {
+        guard !(await isDemoProject()), let projectId = try? await store.activeProjectId() else { return false }
+        return !hausPrefs.isSettled(projectId)
     }
 
     private func snapshot() async throws -> MockRepository {

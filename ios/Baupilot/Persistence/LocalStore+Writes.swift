@@ -126,46 +126,106 @@ extension LocalStore {
         }
     }
 
-    /// docs/haus-fragen.md: the trades of `projectId` by phase (id, name, window), the input of `HausPlan`.
-    func planTrades(projectId: String) throws -> [(id: String, name: String, window: Trade.Window)] {
+    /// docs/haus-fragen.md: the trades of `projectId` by phase (id, name, window, optional), the input of `HausPlan`.
+    func planTrades(projectId: String) throws -> [PlanTrade] {
         try liveTrades(projectId: projectId).compactMap { record in
             guard let id = Self.text(record.fields["id"]), let name = Self.text(record.fields["name"]),
                   let window = Self.window(record.fields) else { return nil }
-            return (id, name, window)
+            return PlanTrade(id: id, name: name, window: window, optional: record.fields["optional"] == .bool(true))
         }
     }
 
+    /// docs/ux-review-onboarding.md OB-35d: the trades of `projectId` an answer must not change (id → „bleibt, weil …“):
+    /// done; a firm (awarded offer or a firm of the trade); offers; payments, expenses or a final price; inspections
+    /// (steps, defects, sign-off, protocol); documents.
+    func protectedTrades(projectId: String) throws -> [String: String] {
+        var reasons: [String: Set<HausProtection>] = [:]
+        func live(_ table: SyncSchema.Table) throws -> [SyncRecord] { try records(projectId: projectId, table: table).filter { !$0.deleted } }
+        func mark(_ table: SyncSchema.Table, _ field: String, _ reason: HausProtection, _ match: (SyncRecord) -> Bool = { _ in true }) throws {
+            for record in try live(table) where match(record) {
+                if let id = Self.text(record.fields[field]), !id.isEmpty { reasons[id, default: []].insert(reason) }
+            }
+        }
+        for record in try liveTrades(projectId: projectId) {
+            guard let id = Self.text(record.fields["id"]) else { continue }
+            if Self.text(record.fields["scheduleState"]) == PlanShift.done { reasons[id, default: []].insert(.done) }
+            if case .int? = record.fields["finalPriceCents"] { reasons[id, default: []].insert(.payments) }
+        }
+        try mark(.offers, "tradeId", .firm) { $0.fields["state"] == .string("awarded") }
+        try mark(.firms, "tradeId", .firm)
+        try mark(.offers, "tradeId", .offers)
+        try mark(.payments, "tradeId", .payments)
+        try mark(.expenses, "tradeId", .payments)
+        try mark(.steps, "tradeId", .inspections)
+        try mark(.defects, "tradeId", .inspections)
+        try mark(.signatures, "inspectionId", .inspections)
+        try mark(.protocols, "inspectionId", .inspections)
+        try mark(.documents, "tradeId", .documents)
+        return reasons.compactMapValues(HausProtection.hint)
+    }
+
     /// docs/haus-fragen.md „Zeitplan übernehmen“ in one transaction: removed trades become tombstones (restorable via
-    /// „Gewerk hinzufügen“), new ones get `t_<random>` (row `<projectId>.<id>`), phases 1…n, windows and `optional` as planned,
-    /// `basement` on the project. Only changed records are written. `false` without the project.
-    func applyHausPlan(projectId: String, plan: HausPlan, basement: String, stamp: FieldStamp) throws -> Bool {
+    /// „Gewerk hinzufügen“), new ones get `t_<random>` (row `<projectId>.<id>`) or bring back the deleted trade of their
+    /// name, phases 1…n, windows and `optional` as planned, `basement` on the project. Only changed records are written.
+    /// OB-36: the trades before `running` (an index of the entries) become done like „Als erledigt markieren“ (dates and
+    /// windows stay, done ones are never reopened), the running one „running“. `nil` without the project.
+    func applyHausPlan(projectId: String, plan: HausPlan, basement: String, running: Int? = nil, stamp: FieldStamp) throws -> HausApplied? {
         try write {
-            guard let project = try record(table: .projects, id: projectId), !project.deleted else { return false }
+            guard let project = try record(table: .projects, id: projectId), !project.deleted else { return nil }
             let live = try liveTrades(projectId: projectId)
+            let all = try records(projectId: projectId, table: .trades)
             for gone in plan.removed {
-                guard let record = live.first(where: { Self.text($0.fields["id"]) == gone.id }) else { continue }
+                guard let id = gone.id, let record = live.first(where: { Self.text($0.fields["id"]) == id }) else { continue }
                 try recordEntity(table: .trades, id: record.id)?.replace(with: FieldMerge.touch(record, changes: [:], stamp: stamp, deleted: true))
                 try enqueueUpsertInTransaction(table: .trades, rowId: record.id, projectId: projectId)
             }
-            var next = (try records(projectId: projectId, table: .trades).map(\.sortKey).max() ?? -1) + 1
+            var next = (all.map(\.sortKey).max() ?? -1) + 1
+            var done: Set<String> = Set(live.compactMap { Self.text($0.fields["scheduleState"]) == PlanShift.done ? Self.text($0.fields["id"]) : nil })
+            var ids: [String] = []
             for (index, entry) in plan.entries.enumerated() {
                 var changes: [String: WireJSON] = [:]
                 let rowId: String
+                let tradeId: String
+                let state: String?
                 if let id = entry.id, let record = live.first(where: { Self.text($0.fields["id"]) == id }) {
                     rowId = record.id
+                    tradeId = id
+                    state = Self.text(record.fields["scheduleState"])
                     if record.fields["phase"] != .int(Int64(index + 1)) { changes["phase"] = .int(Int64(index + 1)) }
                     if Self.window(record.fields) != entry.window { changes["window"] = Self.windowJSON(entry.window) }
                     if (record.fields["optional"] == .bool(true)) != entry.optional { changes["optional"] = .bool(entry.optional) }
-                    guard !changes.isEmpty else { continue }
-                    try putInTransaction(table: .trades, id: rowId, projectId: projectId, changes: changes, stamp: stamp)
+                } else if let tombstone = all.last(where: { record in
+                    record.deleted && Self.text(record.fields["name"])?.trimmingCharacters(in: .whitespaces).lowercased() == entry.name.lowercased()
+                }), let id = Self.text(tombstone.fields["id"]) {
+                    // The deleted trade of this name comes back with its data (like „Gewerk hinzufügen“, GV-A2).
+                    rowId = tombstone.id
+                    tradeId = id
+                    state = Self.text(tombstone.fields["scheduleState"])
+                    // `putInTransaction` brings the record back.
+                    changes = ["phase": .int(Int64(index + 1)), "window": Self.windowJSON(entry.window), "optional": .bool(entry.optional)]
                 } else {
-                    let id = "t_" + UUID().uuidString.lowercased().replacingOccurrences(of: "-", with: "")
-                    rowId = "\(projectId).\(id)"
+                    tradeId = "t_" + UUID().uuidString.lowercased().replacingOccurrences(of: "-", with: "")
+                    rowId = "\(projectId).\(tradeId)"
+                    state = "planned"
                     changes = [
-                        "id": .string(id), "name": .string(entry.name), "phase": .int(Int64(index + 1)),
+                        "id": .string(tradeId), "name": .string(entry.name), "phase": .int(Int64(index + 1)),
                         "window": Self.windowJSON(entry.window), "scheduleState": .string("planned"), "askNow": .bool(false),
                         "optional": .bool(entry.optional),
                     ]
+                }
+                ids.append(tradeId)
+                if let running, state != PlanShift.done {
+                    if index < running {
+                        changes["scheduleState"] = .string(PlanShift.done)
+                        done.insert(tradeId)
+                    } else if index == running, state != "running" {
+                        changes["scheduleState"] = .string("running")
+                    }
+                }
+                guard !changes.isEmpty else { continue }
+                if all.contains(where: { $0.id == rowId }) {
+                    try putInTransaction(table: .trades, id: rowId, projectId: projectId, changes: changes, stamp: stamp)
+                } else {
                     try putInTransaction(table: .trades, id: rowId, projectId: projectId, changes: changes, stamp: stamp, sortKey: next)
                     next += 1
                 }
@@ -174,7 +234,13 @@ extension LocalStore {
             try putInTransaction(table: .projects, id: projectId, projectId: projectId, changes: ["basement": .string(basement)], stamp: stamp)
             try enqueueUpsertInTransaction(table: .projects, rowId: projectId, projectId: projectId)
             try bumpDataVersionInTransaction()
-            return true
+            // OB-41a: the running trade, else the first fixed trade not done.
+            var resolved = plan
+            for index in resolved.entries.indices { resolved.entries[index].id = ids[index] }
+            let answers = HausAnswers(progress: running.map { plan.entries[$0].name })
+            return HausApplied(firstOpen: resolved.firstOpen(answers, done: done).map {
+                HausApplied.Open(id: ids[$0], name: plan.entries[$0].name)
+            })
         }
     }
 
@@ -338,6 +404,9 @@ extension LocalStore {
     }
 
     /// The Baubeginn of `projectId` as `year·12 + month−1`, or nil.
+    /// OB-38: the Baubeginn of `projectId` as months since year 0, `nil` when it does not read.
+    func constructionStartMonth(projectId: String) throws -> Int? { try constructionStartInTransaction(projectId) }
+
     private func constructionStartInTransaction(_ projectId: String) throws -> Int? {
         let project = try records(projectId: projectId, table: .projects).first { $0.id == projectId }
         return Self.text(project?.fields["constructionStart"]).flatMap(RealProject.month)
