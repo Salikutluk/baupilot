@@ -2,6 +2,7 @@ package de.baupilot.screens
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -31,6 +32,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -78,20 +80,26 @@ fun PickerField(
     modifier: Modifier = Modifier,
     placeholder: String = "",
     placeholderColor: ColorToken = Tokens.placeholder,
+    /** FB-18: as on [BaupilotOutlinedTextField]; [fieldModifier] (focus of the form's checks) sits on the tap target. */
+    required: Boolean = false,
+    error: String? = null,
+    fieldModifier: Modifier = Modifier,
     dialog: @Composable (close: () -> Unit) -> Unit,
 ) {
     var open by rememberSaveable { mutableStateOf(false) }
     Box(modifier) {
         BaupilotOutlinedTextField(
             label = label, value = value, onValueChange = {}, placeholder = placeholder, placeholderColor = placeholderColor,
-            readOnly = true, modifier = Modifier.fillMaxWidth().clearAndSetSemantics {},
+            readOnly = true, modifier = Modifier.fillMaxWidth().clearAndSetSemantics {}, required = required, error = error,
         )
         Box(
             Modifier.matchParentSize().testTag(testTag)
                 .semantics {
                     contentDescription = label
                     stateDescription = value.ifEmpty { placeholder }
+                    if (error != null) error(error)
                 }
+                .then(fieldModifier).focusable()
                 .clickable(role = Role.Button) { open = true },
         )
     }
@@ -122,8 +130,11 @@ fun BaupilotDateField(
     optional: Boolean = false,
     placeholder: String = "",
     placeholderColor: ColorToken = Tokens.placeholder,
+    required: Boolean = false,
+    error: String? = null,
+    fieldModifier: Modifier = Modifier,
 ) {
-    PickerField(label, value, testTag, modifier, placeholder, placeholderColor) { close ->
+    PickerField(label, value, testTag, modifier, placeholder, placeholderColor, required, error, fieldModifier) { close ->
         // The picker works in UTC days.
         val state = rememberDatePickerState(initialSelectedDateMillis = germanDay(value)?.let { it.toEpochDay() * DAY_MS })
         DialogTheme {
