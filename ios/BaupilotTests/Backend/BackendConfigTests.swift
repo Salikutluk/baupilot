@@ -19,7 +19,7 @@ final class BackendConfigTests: XCTestCase {
             .deletingLastPathComponent()
             .appendingPathComponent("Baupilot")
         let enumerator = try XCTUnwrap(FileManager.default.enumerator(at: sources, includingPropertiesForKeys: nil))
-        // An e-mail address (UX-2: „hilfe@mybaupilot.de“) is no host.
+        // An e-mail address (UX-2: „hilfe@mybaupilot.app“) is no host.
         let pattern = try NSRegularExpression(pattern: #"(?<![@A-Za-z0-9.-])[A-Za-z0-9.-]*(appwrite\.io|mybaupilot\.app)"#)
         var hosts = Set<String>()
         var swiftFiles = 0

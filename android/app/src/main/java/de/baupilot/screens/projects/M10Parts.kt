@@ -81,10 +81,21 @@ internal fun Divided(line: Boolean, content: @Composable () -> Unit) {
 }
 
 @Composable
-internal fun Field(label: String, value: String, onChange: (String) -> Unit, tag: String, isPassword: Boolean = false) {
+internal fun Field(
+    label: String,
+    value: String,
+    onChange: (String) -> Unit,
+    tag: String,
+    isPassword: Boolean = false,
+    /** FB-18: the „ *“ marker, the error to show and the form's focus hook ([de.baupilot.designsystem.components.FieldChecks.field]). */
+    required: Boolean = false,
+    error: String? = null,
+    check: Modifier = Modifier,
+) {
     BaupilotOutlinedTextField(
         label = label, value = value, onValueChange = onChange, placeholder = "", isPassword = isPassword,
-        modifier = Modifier.fillMaxWidth().padding(top = 8.dp), fieldModifier = Modifier.testTag(tag),
+        modifier = Modifier.fillMaxWidth().padding(top = 8.dp), fieldModifier = Modifier.testTag(tag).then(check),
+        required = required, error = error,
     )
 }
 

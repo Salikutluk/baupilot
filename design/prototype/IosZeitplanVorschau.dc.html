@@ -23,23 +23,29 @@ a{color:#C2410C}
     </div>
         <div style="display: flex; flex-direction: column; border-radius: 12px; background: {{t.surface}}; overflow: hidden">
       <sc-for list="{{rows}}" as="r" hint-placeholder-count="12">
-        <div style="display: flex; align-items: center; gap: 12px; height: 34px; padding: 0 16px; border-top: {{r.divider}}">
+        <a href="#" aria-label="{{r.name}}" style="display: flex; align-items: center; gap: 12px; min-height: 34px; padding: 0 16px; border-top: {{r.divider}}; color: {{t.text}}; text-decoration: none">
           <span style="width: 20px; font-size: 13px; color: {{t.muted}}; text-align: right">{{r.n}}</span>
-          <span style="flex: 1; font-size: 16px">{{r.name}}</span>
+          <span style="flex: 1; display: flex; flex-direction: column">
+            <span style="font-size: 16px">{{r.name}}</span>
+            <sc-if value="{{r.hint}}" hint-placeholder-val="{{ false }}"><span style="font-size: 13px; color: {{t.muted}}; padding-bottom: 6px">{{r.hint}}</span></sc-if>
+          </span>
           <sc-if value="{{r.opt}}" hint-placeholder-val="{{ false }}">
             <span style="height: 22px; padding: 0 8px; box-sizing: border-box; border-radius: 11px; border: 1px dashed {{t.muted}}; font-size: 12px; font-weight: 600; color: {{t.muted}}; display: flex; align-items: center">Optional</span>
           </sc-if>
-        </div>
+          <span style="font-size: 13px; color: {{t.muted}}">{{r.when}}</span>
+        </a>
       </sc-for>
+      <a href="#" style="display: flex; align-items: center; gap: 12px; height: 34px; padding: 0 16px; border-top: 1px solid {{t.border}}; color: {{t.accent}}; text-decoration: none; font-size: 16px; font-weight: 600"><span style="width: 20px"></span>+ Gewerk</a>
     </div>
+    <span style="font-size: 13px; color: {{t.muted}}">{{end}}</span>
     <span style="font-size: 13px; font-weight: 600; color: {{t.muted}}">Nicht im Zeitplan</span>
     <div style="display: flex; flex-direction: column; border-radius: 12px; background: {{t.surface}}; overflow: hidden">
       <sc-for list="{{removed}}" as="x" hint-placeholder-count="1">
-        <div style="display: flex; align-items: center; gap: 12px; height: 34px; padding: 0 16px">
+        <a href="#" aria-label="{{x.name}}" style="display: flex; align-items: center; gap: 12px; height: 34px; padding: 0 16px; text-decoration: none">
           <span style="width: 20px"></span>
           <span style="flex: 1; font-size: 16px; color: {{t.muted}}; text-decoration: line-through">{{x.name}}</span>
           <span style="font-size: 13px; color: {{t.muted}}">{{x.why}}</span>
-        </div>
+        </a>
       </sc-for>
     </div>
     <div style="display: flex; align-items: flex-start; gap: 10px; padding: 12px 14px; border-radius: 12px; background: {{t.iSoft}}; color: {{t.iFg}}">
@@ -59,12 +65,17 @@ class Component extends DCLogic {
     const t = d
       ? { bg: '#121417', surface: '#1C1F23', text: '#F2F2F0', muted: '#A3A8AE', border: '#2A2E33', accent: '#FB923C', onAccent: '#1A0E05', aSoft: '#3A2414', aFg: '#FDBA74', chip: '#262A2F', danger: '#F87171', ok: '#4ADE80', oSoft: '#16301F', oFg: '#86EFAC', iSoft: '#1A2740', iFg: '#93C5FD', seg: '#262A2F', on: '#4ADE80', off: '#3A3F45', wSoft: '#3A2E0E', wFg: '#FCD34D', bar: '#17191CF2' }
       : { bg: '#F5F4F1', surface: '#FFFFFF', text: '#17191C', muted: '#5C6168', border: '#E2E0DB', accent: '#C2410C', onAccent: '#FFFFFF', aSoft: '#FDEBDD', aFg: '#9A3412', chip: '#F0EEEA', danger: '#B91C1C', ok: '#15803D', oSoft: '#E3F4E8', oFg: '#166534', iSoft: '#E3EBFC', iFg: '#1E40AF', seg: '#E6E4DF', on: '#15803D', off: '#D6D4CF', wSoft: '#FEF3C7', wFg: '#78350F', bar: '#FFFFFFF2' };
-    const rows = [['Rohbau', ''], ['Zimmerer', ''], ['Dachdecker', ''], ['Photovoltaik', 'opt'], ['Fenster & Türen', ''], ['Elektro', ''], ['Sanitär & Heizung', ''], ['Estrich', ''], ['Fliesen', ''], ['Maler', ''], ['Bodenleger', 'opt'], ['Außenanlagen', '']]
-      .map(([name, k], i) => ({ n: i + 1, name, opt: k === 'opt' }));
+    // docs/ux-review-onboarding.md OB-38: Baubeginn März 2027; each row shows its months (without a Baubeginn the
+    // duration, e.g. '7 Monate', and the end line reads 'Mit einem Baubeginn zeigen wir hier Monate statt Dauern.').
+    // OB-35d: a trade with data shows its hint under the name (e.g. 'bleibt, weil bereits Angebote vorliegen') and offers
+    // no choice. OB-39: a tap on a row asks „Fest einplanen“, „Optional“, „Nicht einplanen“, „Abbrechen“.
+    const rows = [['Rohbau', '', 'Mär – Sep 2027'], ['Zimmerer', '', 'Sep – Okt 2027'], ['Dachdecker', '', 'Okt 2027'], ['Photovoltaik', 'opt', 'Nov 2027'], ['Fenster & Türen', '', 'Okt – Nov 2027'], ['Elektro', '', 'Nov 2027 – Jan 2028'], ['Sanitär & Heizung', '', 'Dez 2027 – Jan 2028'], ['Estrich', '', 'Jan – Feb 2028'], ['Fliesen', '', 'Feb – Mär 2028'], ['Maler', '', 'Feb – Apr 2028'], ['Bodenleger', 'opt', 'Apr – Mai 2028'], ['Außenanlagen', '', 'Mai – Jul 2028']]
+      .map(([name, k, when], i) => ({ n: i + 1, name, opt: k === 'opt', when, hint: '' }));
+    const end = 'Letztes Gewerk endet voraussichtlich Juli 2028';
     const removed = [{ name: 'Erdarbeiten', why: 'keine Erdarbeiten' }];
     const line = '1px solid ' + t.border;
     rows.forEach((r, i) => { r.divider = i ? line : '0'; });
-    return { t, rows, removed };
+    return { t, rows, removed, end };
   }
 }
 </script>

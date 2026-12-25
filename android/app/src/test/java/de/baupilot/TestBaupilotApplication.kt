@@ -49,6 +49,9 @@ open class TestBaupilotApplication : BaupilotApplication() {
     /** The role the signed-in user has in every project (`null`: unknown, the server decides). */
     protected open val role: String? = null
 
+    /** docs/ux-review-feedback.md FB-17b: the device's network as the app sees it. */
+    protected open val online: kotlinx.coroutines.flow.Flow<Boolean> = kotlinx.coroutines.flow.flowOf(true)
+
     override fun createServices(): AppServices {
         val clock = Clock.fixed(Instant.parse("2026-12-18T09:00:00Z"), ZoneOffset.UTC)
         val database = Room.inMemoryDatabaseBuilder(this, BaupilotDatabase::class.java)
@@ -86,6 +89,7 @@ open class TestBaupilotApplication : BaupilotApplication() {
             push = NoPush,
             io = Dispatchers.IO,
             appScope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
+            online = online,
         )
     }
 
@@ -97,4 +101,9 @@ open class TestBaupilotApplication : BaupilotApplication() {
 /** docs/haus-fragen.md (HF-A9): [TestBaupilotApplication] signed in as a Handwerker. */
 class TestHandwerkerApplication : TestBaupilotApplication() {
     override val role: String? = "handwerker"
+}
+
+/** docs/ux-review-feedback.md FB-17b: [TestBaupilotApplication] without a network. */
+class TestOfflineApplication : TestBaupilotApplication() {
+    override val online: kotlinx.coroutines.flow.Flow<Boolean> = kotlinx.coroutines.flow.flowOf(false)
 }

@@ -144,7 +144,9 @@ final class ProjectsTests: XCTestCase {
         XCTAssertEqual(data.profile.initials, "EB")
         XCTAssertEqual(data.profile.contact, "erika@example.com · Bauherr")
         let bauvorhaben = try XCTUnwrap(data.profile.groups.first { $0.title == "Bauvorhaben" })
-        XCTAssertEqual(bauvorhaben.rows.map(\.value), ["Lindenweg 3, 12345 Musterstadt", "Mai 2027", ""])
+        XCTAssertEqual(bauvorhaben.rows.map(\.value), ["Lindenweg 3, 12345 Musterstadt", "Mai 2027", "", nil])
+        // docs/ux-review-onboarding.md OB-35c: the questions again, last in the group.
+        XCTAssertEqual(bauvorhaben.rows.last?.label, "Fragen zum Bauvorhaben")
 
         try await projects.setActive("musterweg-12")
         let back = try await AppData.load(from: repository)

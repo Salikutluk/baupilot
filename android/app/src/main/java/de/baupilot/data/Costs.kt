@@ -153,6 +153,11 @@ data class CostSummary(
         val EMPTY = CostSummary(emptyList(), emptyList(), 0, 0, 0, null, 0)
     }
 
+    /** docs/ux-review-feedback.md FB-19e: no budget, no priced offer or price, no installment and no expense. */
+    val isEmpty: Boolean
+        get() = (budget?.totalCents ?: 0L) == 0L && expenses.isEmpty() &&
+            trades.all { it.kind == CostKind.Missing && it.payments.isEmpty() }
+
     /** Names of the trades without any priced offer and without a final price, in phase order. */
     val missing: List<String> get() = trades.filter { it.kind == CostKind.Missing }.map { it.name }
 }

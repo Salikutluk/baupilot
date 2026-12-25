@@ -410,6 +410,20 @@ final class ProbeActions: AppActions {
         return ok
     }
 
+    // docs/ux-review-onboarding.md: the questions in the created project of the UI tests (`-BaupilotOwnProject`).
+    func hausPlan(_ answers: HausAnswers) async -> HausPlan? { await inner.hausPlan(answers) }
+
+    func applyHausPlan(_ answers: HausAnswers) async -> HausApplied? {
+        let applied = await inner.applyHausPlan(answers)
+        append("hausPlan \(applied == nil ? "refused" : applied?.firstOpen?.id ?? "none")")
+        return applied
+    }
+
+    func dismissHausCard() async { await inner.dismissHausCard() }
+    func hausDraft() async -> HausDraft? { await inner.hausDraft() }
+    func saveHausDraft(_ draft: HausDraft?) async { await inner.saveHausDraft(draft) }
+    func loadTradeSuggestions() async -> [String] { await inner.loadTradeSuggestions() }
+
     nonisolated static func berlinDay(_ date: Date) -> String {
         let format = DateFormatter()
         format.timeZone = TimeZone(identifier: "Europe/Berlin")

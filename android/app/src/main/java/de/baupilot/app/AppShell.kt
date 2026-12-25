@@ -1,11 +1,14 @@
 package de.baupilot.app
 
+import de.baupilot.designsystem.components.SyncBanner
 import de.baupilot.screens.ownpoint.OwnPointAction
 import de.baupilot.screens.ownpoint.OwnPointModel
 import de.baupilot.screens.ownpoint.OwnPointScreen
 import de.baupilot.screens.ownpoint.PhotoSourceSheet
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -232,18 +235,25 @@ fun AppShell(
     val tab = state.selectedTab
     Box(Modifier.fillMaxSize().background(Tokens.bg.color())) {
         val path = state.path(tab)
-        holder.SaveableStateProvider(key = providerKey(tab, path, state.inspectionsView)) {
-            TabContent(
-                tab = tab,
-                route = path.lastOrNull(),
-                state = state,
-                onStateChange = onStateChange,
-                data = data,
-                actions = actions,
-                template = template,
-                ownFinding = ownFinding,
-                houseAnswers = houseAnswers,
-            )
+        Column(Modifier.fillMaxSize()) {
+            // docs/ux-review-feedback.md FB-17b: above the main screens (a tab's root) while offline or changes wait.
+            val sync = LocalSyncStatus.current?.takeIf { path.isEmpty() }
+            sync?.banner?.let { SyncBanner(it, sync.offline, Modifier.testTag("sync.banner")) }
+            Box(Modifier.fillMaxWidth().weight(1f)) {
+                holder.SaveableStateProvider(key = providerKey(tab, path, state.inspectionsView)) {
+                    TabContent(
+                        tab = tab,
+                        route = path.lastOrNull(),
+                        state = state,
+                        onStateChange = onStateChange,
+                        data = data,
+                        actions = actions,
+                        template = template,
+                        ownFinding = ownFinding,
+                        houseAnswers = houseAnswers,
+                    )
+                }
+            }
         }
         if (state.showsTabBar) {
             Box(Modifier.align(Alignment.BottomCenter)) {
@@ -1269,6 +1279,8 @@ private fun TabContent(
             onNotifications = { onStateChange(state.open(AppRoute.Settings(SettingsPage.Notifications))) },
             onExport = { onStateChange(state.open(AppRoute.Settings(SettingsPage.Export))) },
             onDesign = if (actions.live) actions::chooseAppearance else null,
+            // FB-17a: only in a real project with a backend (the root provides the status only there).
+            syncLine = LocalSyncStatus.current?.lastSync,
             // OB-35c: the second way back to the house questions, in every real project (lead roles).
             onHouseQuestions = if (actions.live && data.realProject && actions.mayPlan) {
                 {
