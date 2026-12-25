@@ -41,13 +41,14 @@ class ProtocolExporter(
             strokes = strokesOf(owner),
             signedAt = createdLocal,
         )
-        // D18: the craftsman is text only; no strokes are claimed for a signature that was not captured.
+        // D18: the craftsman is text only unless they signed here (MA-16a); no strokes are claimed otherwise.
+        val craftsman = owner.craftsmanCapture()
         val craftsmanBlock = SignatureBlock(
             role = "craftsman",
             name = signOff.craftsmanName,
             label = signOff.craftsmanLabel,
-            strokes = null,
-            signedAt = null,
+            strokes = craftsman?.let { strokesOf(it) },
+            signedAt = craftsman?.let { createdLocal },
         )
         val photos = signOff.ownPoints.flatMap { it.photoFiles }.associateWith { files.sha256(it) }
         val ownPoints = signOff.ownPoints.map { point ->

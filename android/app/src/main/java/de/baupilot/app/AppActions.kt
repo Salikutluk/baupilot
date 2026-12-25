@@ -15,7 +15,7 @@ interface AppActions {
     /** A photo for [route]: the camera, or with [fromGallery] the system photo picker (docs/eigene-pruefpunkte.md). */
     fun capturePhoto(route: AppRoute, part: String?, fromGallery: Boolean = false)
     fun saveDefect(draft: DefectFormValues, below: AppRoute?)
-    fun finishSignOff(inspectionId: String, strokes: SignatureStrokes, onSuccess: () -> Unit)
+    fun finishSignOff(inspectionId: String, strokes: SignatureStrokes, craftsman: SignatureStrokes? = null, onSuccess: () -> Unit)
 
     /** [onStored] gets the id of the stored document. */
     fun importDocument(tradeId: String?, kind: String?, onStored: (String) -> Unit = {})
@@ -44,8 +44,8 @@ interface AppActions {
     /** W2: a settings switch changed; [key] is a [de.baupilot.capture.Preferences] key. */
     fun setPreference(key: String, on: Boolean) = Unit
 
-    /** W4: "Behoben" on an open defect. */
-    fun resolveDefect(defectId: String) = Unit
+    /** W4: "Behoben" on an open defect; MA-22c: [on] is the „Behoben am“ day. */
+    fun resolveDefect(defectId: String, on: java.time.LocalDate? = null) = Unit
 
     /** W5: "Erinnern" on an open defect. */
     fun remindDefect(defectId: String) = Unit
@@ -205,6 +205,9 @@ interface AppActions {
     /** M10 N5: the project's own templates (title, text). */
     fun loadTemplates(onReady: (List<Pair<String, String>>) -> Unit) = Unit
 
+    /** MA-22a: the choices of „Vorlage einfügen“ for [tradeId] (see [TemplateOrder]). */
+    fun loadTemplatesFor(tradeId: String, onReady: (List<Pair<String, String>>) -> Unit) = Unit
+
     /** M10 N5 „Vorlage anlegen“: asks title and text in system dialogs; [onAdded] reloads the list. */
     fun addTemplate(onAdded: () -> Unit) = Unit
 
@@ -235,7 +238,8 @@ interface AppActions {
         override fun recordStep(route: AppRoute, part: String?, status: StepStatus?, values: JsonObject) = Unit
         override fun capturePhoto(route: AppRoute, part: String?, fromGallery: Boolean) = Unit
         override fun saveDefect(draft: DefectFormValues, below: AppRoute?) = Unit
-        override fun finishSignOff(inspectionId: String, strokes: SignatureStrokes, onSuccess: () -> Unit) = onSuccess()
+        override fun finishSignOff(inspectionId: String, strokes: SignatureStrokes, craftsman: SignatureStrokes?, onSuccess: () -> Unit) =
+            onSuccess()
         override fun importDocument(tradeId: String?, kind: String?, onStored: (String) -> Unit) = Unit
     }
 }

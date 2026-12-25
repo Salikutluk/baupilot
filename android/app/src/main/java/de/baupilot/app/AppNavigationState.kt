@@ -25,6 +25,9 @@ sealed interface AppRoute {
     data object NewDefect : AppRoute
     data class SignOff(val inspectionId: String) : AppRoute
 
+    /** MA-16b: „Protokoll prüfen“ (`inspection/{trade}/review`), between „Protokoll abschließen“ and the protocol. */
+    data class SignOffReview(val inspectionId: String) : AppRoute
+
     /** W9/W10: a PDF on the device or in the `pdfs` bucket; [id] is the document id or, for a protocol, the trade. */
     data class Pdf(val source: de.baupilot.capture.PdfSource, val id: String) : AppRoute
 
@@ -290,6 +293,7 @@ data class AppNavigationState(
         private const val STEP_PREFIX = "step:"
         private const val NEW_DEFECT = "defect:new"
         private const val SIGN_PREFIX = "sign:"
+        private const val REVIEW_PREFIX = "review:"
         private const val CHECK_PREFIX = "check:"
         private const val ROOM_PREFIX = "room:"
         private const val ITEM_PREFIX = "item:"
@@ -306,6 +310,7 @@ data class AppNavigationState(
             is AppRoute.InspectionStep -> "$STEP_PREFIX${route.tradeId}/${route.elementId}/${route.step}"
             AppRoute.NewDefect -> NEW_DEFECT
             is AppRoute.SignOff -> SIGN_PREFIX + route.inspectionId
+            is AppRoute.SignOffReview -> REVIEW_PREFIX + route.inspectionId
             is AppRoute.InspectionCheck -> "$CHECK_PREFIX${route.tradeId}/${route.check}"
             is AppRoute.InspectionRoom -> "$ROOM_PREFIX${route.tradeId}/${route.roomId}"
             is AppRoute.InspectionCheckItem -> "$ITEM_PREFIX${route.tradeId}/${route.check}/${route.item}"
@@ -388,6 +393,7 @@ data class AppNavigationState(
             text == NEW_DEFECT -> AppRoute.NewDefect
             text.startsWith(INSPECTION_PREFIX) -> AppRoute.Inspection(text.removePrefix(INSPECTION_PREFIX))
             text.startsWith(SIGN_PREFIX) -> AppRoute.SignOff(text.removePrefix(SIGN_PREFIX))
+            text.startsWith(REVIEW_PREFIX) -> AppRoute.SignOffReview(text.removePrefix(REVIEW_PREFIX))
             text.startsWith(STEP_PREFIX) -> decodeStep(text.removePrefix(STEP_PREFIX))
             text.startsWith(CHECK_PREFIX) -> decodePair(text, CHECK_PREFIX, AppRoute::InspectionCheck)
             text.startsWith(ROOM_PREFIX) -> decodePair(text, ROOM_PREFIX, AppRoute::InspectionRoom)

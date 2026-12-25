@@ -591,6 +591,9 @@ object ScreenCopy {
         /** AndAbnMaengel.dc.html:40 (placeholder, no action) */
         const val RESOLVE = "Behoben prüfen"
 
+        /** docs/ux-review-maengel.md MA-22b: a real project's label, on every open card (the demo keeps row 15) */
+        const val RESOLVE_LIVE = "Als behoben markieren"
+
         /** AndAbnMaengel.dc.html:47 (placeholder row, no action) */
         const val RESOLVED = "Behobene Mängel"
     }
