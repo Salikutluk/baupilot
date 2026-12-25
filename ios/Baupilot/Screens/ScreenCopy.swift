@@ -59,20 +59,25 @@ enum ScreenCopy {
     }
 
     enum Zeitplan {
-        // IosZeitplan.dc.html:21
+        // IosZeitplan.dc.html:22
         static let title = "Zeitplan"
-        // IosZeitplan.dc.html:25
+        // IosZeitplan.dc.html:32
         static let askHeading = "Jetzt Handwerker anfragen"
-        // IosZeitplan.dc.html:39
+        // IosZeitplanBalken.dc.html:46
         static let legendDone = "Erledigt"
-        // IosZeitplan.dc.html:40
+        // IosZeitplanBalken.dc.html:47
         static let legendRunning = "Läuft"
-        // IosZeitplan.dc.html:41
+        // IosZeitplanBalken.dc.html:48
         static let legendPlanned = "Geplant"
-        // IosZeitplan.dc.html:42
+        // IosZeitplanBalken.dc.html:49
         static let legendAsk = "Anfragen"
-        // IosZeitplan.dc.html:70
+        // IosZeitplanBalken.dc.html:80
         static let today = "Heute"
+        // IosZeitplan.dc.html:26-28 (ZP-1: the segment)
+        static let views = ["Liste", "Balken"]
+        static let viewsLabel = "Ansicht"
+        /// ZP-7: the hint of a list row (docs/ux-review-zeitplan.md).
+        static let rowHint = "Öffnet die Gewerk-Seite"
     }
 
     enum Profil {
