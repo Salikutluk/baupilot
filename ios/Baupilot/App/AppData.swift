@@ -113,7 +113,7 @@ struct ProfileModel: Sendable {
     let initials: String
     let name: String
     let contact: String
-    let groups: [Group]
+    var groups: [Group]
     let tabs: [AppTabItem]
     /// M10 N4: the saved phone; the prototype's sample until the user saves one.
     var phone = "+49 170 1234567"
@@ -383,6 +383,8 @@ struct AppData: Sendable {
     var realProject = false
     /// docs/haus-fragen.md: the optional trades (Gewerk-Menü „Fest einplanen“).
     var optionalTrades: Set<String> = []
+    /// docs/ux-review-onboarding.md OB-35a/b: the Zeitplan shows „Zeitplan an Ihr Haus anpassen“.
+    var showsHausCard = false
     /// docs/eigene-pruefpunkte.md: the saved own points by trade, and the street for screen 59's subtitle.
     var ownPoints: [String: [OwnPoint]] = [:]
     var projectStreet = ""
@@ -596,7 +598,9 @@ struct AppData: Sendable {
                             return ProfileModel.Row(
                                 label: $0.label, value: chosen ?? real?.profileValue(group.title, $0.label) ?? $0.value, isLink: $0.isLink,
                                 isToggle: $0.isToggle, checked: key.flatMap { preferences[$0] } ?? $0.checked, prefKey: key)
-                        },
+                        } + (real != nil && group.title == ScreenCopy.RealProject.profileGroup
+                            // docs/ux-review-onboarding.md OB-35c: the questions again, in every real project.
+                            ? [ProfileModel.Row(label: HausCopy.profileRow, value: nil, isLink: true, isToggle: false, checked: nil)] : []),
                         link: group.link)
                 },
                 tabs: try tabItems(profilText.tabs, in: "Profil"),
@@ -660,10 +664,13 @@ struct AppData: Sendable {
         data.followers = Dictionary(trades.map { trade in (trade.id, PlanShift.followers(trades, of: trade.id).map(\.name)) }) { first, _ in first }
         // docs/haus-fragen.md: an optional trade is not part of the forecast.
         var costInputs = try await repo.costInputs()
+        let optionalCosts = CostModel.optional(costInputs, ids: flags.optional)
         costInputs.trades.removeAll { flags.optional.contains($0.id) }
         data.costs = CostModel.summary(costInputs)
+        data.costs.optional = optionalCosts
         data.optionalTrades = flags.optional
         data.realProject = real != nil
+        data.showsHausCard = await repo.hausCard()
         data.ownPoints = ownPoints
         data.projectStreet = project.address.split(separator: ",").first.map { $0.trimmingCharacters(in: .whitespaces) } ?? ""
         data.selfTrades = Dictionary(data.costs.trades.filter { $0.kind == .selfPerformed }.compactMap { cost in

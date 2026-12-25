@@ -127,7 +127,9 @@ struct ProfileScreen: View {
     }
 
     private func m10Action(_ group: Int, _ row: Int) -> (() -> Void)? {
-        guard let onM10, let screen = Self.m10Rows[Self.key(group, row)] else { return nil }
+        // docs/ux-review-onboarding.md OB-35c: „Fragen zum Bauvorhaben“ (real projects only) opens the questions.
+        let label = model.groups[safe: group]?.rows[safe: row]?.label
+        guard let onM10, let screen = label == HausCopy.profileRow ? .hausFragen : Self.m10Rows[Self.key(group, row)] else { return nil }
         return { onM10(screen) }
     }
 }

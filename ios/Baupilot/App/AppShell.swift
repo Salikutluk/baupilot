@@ -198,9 +198,12 @@ struct AppShell: View {
                 model: data.home, onAction: handle,
                 costsLabel: showsCosts ? CostCopy.paidLabel(data.costs.paidCents) : nil)
         case .schedule:
-            ScheduleScreen(model: data.schedule, onAction: handle, canAdd: actions.live && data.realProject)
+            ScheduleScreen(
+                model: data.schedule, onAction: handle, canAdd: actions.live && data.realProject,
+                // OB-35a/b: like the costs, Bauherr and Architekt (or an unknown role) only.
+                showsHausCard: actions.live && data.realProject && data.showsHausCard && showsCosts)
         case .profile:
-            ProfileScreen(model: data.profile, toggles: $profileToggles, onAction: handle, onM10: openM10)
+            ProfileScreen(model: profileModel, toggles: $profileToggles, onAction: handle, onM10: openM10)
         case .documents:
             DocumentsScreen(model: data.documents, filter: $documentsFilter, onAction: handle, live: actions.live, onM10: openM10)
         case .inspections:
@@ -444,6 +447,16 @@ struct AppShell: View {
     }
 
     /// M10: a new screen above the current one.
+    /// OB-35c: „Fragen zum Bauvorhaben“ for the roles that see the costs (Bauherr, Architekt, unknown role) only.
+    private var profileModel: ProfileModel {
+        guard !showsCosts else { return data.profile }
+        var model = data.profile
+        model.groups = model.groups.map { group in
+            ProfileModel.Group(title: group.title, rows: group.rows.filter { $0.label != HausCopy.profileRow }, link: group.link)
+        }
+        return model
+    }
+
     private func openM10(_ screen: M10Screen) {
         navigation.open(.m10(screen))
     }
@@ -551,8 +564,14 @@ struct AppShell: View {
                 view
             }
         } else if screen == .hausFragen, actions.live, data.realProject {
-            // docs/haus-fragen.md screens 65–66: the live questions; skipping or „Zeitplan übernehmen“ shows Home.
-            HausFragenFlow(actions: actions, onDone: { navigation.logIn() })
+            // docs/haus-fragen.md screens 65–67: the live questions. „Später“/„Überspringen“ return where they were opened
+            // (Home after „Anlegen“, Zeitplan, Profil); „Zur Übersicht“ shows Home, „Angebote für … einholen“ the trade.
+            HausFragenFlow(
+                actions: actions, onLeave: { navigation.pop() }, onDone: { navigation.logIn() },
+                onOpenTrade: { id in
+                    navigation.logIn()
+                    navigation.open(.trade(id: id))
+                })
         } else if screen == .gewerkHinzufuegen, actions.live, data.realProject {
             // docs/gewerke-verwalten.md screen 63: the live form; „Hinzufügen“ returns to the Zeitplan.
             let order = data.tradeOrder
@@ -806,6 +825,8 @@ struct AppShell: View {
         switch action {
         case let .openTrade(id): navigation.open(.trade(id: id))
         case .addTrade: openM10(.gewerkHinzufuegen)
+        case .answerQuestions: openM10(.hausFragen)
+        case .dismissQuestions: run { await $0.dismissHausCard() }
         }
     }
 
