@@ -446,8 +446,8 @@ class RootActions(
         }
     }
 
-    override fun resolveDefect(defectId: String) {
-        write { services.repository.resolveDefect(defectId, services.auth.cachedUserId) }
+    override fun resolveDefect(defectId: String, on: java.time.LocalDate?) {
+        write { services.repository.resolveDefect(defectId, services.auth.cachedUserId, on) }
     }
 
     override fun remindDefect(defectId: String) {
@@ -1039,6 +1039,20 @@ class RootActions(
         }
     }
 
+    override fun loadTemplatesFor(tradeId: String, onReady: (List<Pair<String, String>>) -> Unit) {
+        services.appScope.launch {
+            val own = try {
+                services.repository.templates()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: RepositoryException) {
+                emptyList()
+            }
+            val choices = TemplateOrder.of(own, tradeId, data()?.tradeNames?.get(tradeId) ?: tradeId)
+            withContext(Dispatchers.Main) { onReady(choices) }
+        }
+    }
+
     override fun addTemplate(onAdded: () -> Unit) {
         environment.prompt(RootToasts.TEMPLATE_TITLE, RootToasts.TEMPLATE_NAME, numeric = false) { title ->
             if (title.isBlank()) return@prompt
@@ -1485,7 +1499,7 @@ class RootActions(
         }
     }
 
-    override fun finishSignOff(inspectionId: String, strokes: SignatureStrokes, onSuccess: () -> Unit) {
+    override fun finishSignOff(inspectionId: String, strokes: SignatureStrokes, craftsman: SignatureStrokes?, onSuccess: () -> Unit) {
         if (strokes.isEmpty) {
             environment.toast(RootToasts.EMPTY_SIGNATURE)
             return
@@ -1496,7 +1510,7 @@ class RootActions(
         val work = inBackground(SIGN_OFF) {
             withContext(services.io) {
                 val project = services.repository.project()
-                val owner = SignOffCapture(inspectionId, project.owner.name, strokes)
+                val owner = SignOffCapture(inspectionId, project.owner.name, strokes, model.craftsmanName, craftsman)
                 val tradeName = current.tradeNames[inspectionId] ?: inspectionId
                 val exported = services.protocols.export(model, project, tradeName, owner)
                 services.repository.saveSignOff(owner, exported)

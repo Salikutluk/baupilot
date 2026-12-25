@@ -48,7 +48,9 @@ import de.baupilot.inspection.SignatureStrokes
 
 /** Actions the Abnahme screen raises; the shell turns them into navigation. */
 sealed interface SignOffAction {
-    data class Finish(val target: NavigationTarget, val strokes: SignatureStrokes) : SignOffAction
+    /** [craftsman] is the craftsman's drawing in a real project (MA-16a), null where the demo shows its sample. */
+    data class Finish(val target: NavigationTarget, val strokes: SignatureStrokes, val craftsman: SignatureStrokes? = null) :
+        SignOffAction
 
     /** docs/eigene-pruefpunkte.md: a saved own point, or [AddOwn] for a new one. */
     data class OpenOwn(val point: de.baupilot.app.OwnPoint) : SignOffAction
@@ -96,6 +98,9 @@ fun SignOffScreen(
     var strokes by rememberSaveable(stateSaver = SignatureStrokesSaver) {
         mutableStateOf(SignatureStrokes(Extent(0f, 0f)))
     }
+    var craftsman by rememberSaveable(stateSaver = SignatureStrokesSaver) {
+        mutableStateOf(SignatureStrokes(Extent(0f, 0f)))
+    }
 
     DetailScreenScaffold(
         topBar = {
@@ -117,7 +122,9 @@ fun SignOffScreen(
                     size = ButtonSize.Regular,
                     container = FilledContainer.Primary,
                     modifier = Modifier.testTag("sign.finish"),
-                    onClick = { onAction(SignOffAction.Finish(model.finishTarget, strokes)) },
+                    onClick = {
+                        onAction(SignOffAction.Finish(model.finishTarget, strokes, craftsman.takeUnless { model.craftsmanSample }))
+                    },
                 )
             }
         },
@@ -182,6 +189,17 @@ fun SignOffScreen(
                         name = model.craftsmanName,
                         status = model.craftsmanStatus,
                         signatureDescription = model.signatureLabel,
+                    ),
+                    Modifier.testTag("sign.craftsman"),
+                )
+            } else {
+                // MA-16a: in a real project the craftsman signs on this device too (optional, as before).
+                SignatureCard(
+                    SignatureCardStyle.Pending(
+                        caption = "${model.craftsmanLabel} · ${model.craftsmanName}",
+                        placeholder = model.signHereLabel,
+                        strokes = craftsman,
+                        onStrokesChange = { craftsman = it },
                     ),
                     Modifier.testTag("sign.craftsman"),
                 )

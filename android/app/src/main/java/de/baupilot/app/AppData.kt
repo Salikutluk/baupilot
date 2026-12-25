@@ -394,6 +394,11 @@ data class AppData(
     val housePlan: HousePlanInput = HousePlanInput(),
     /** OB-35b: the Zeitplan card „Zeitplan an Ihr Haus anpassen“ shows. */
     val houseQuestionsOpen: Boolean = false,
+    /** The repository's today (Europe/Berlin): „Behoben am“ (MA-22c) and „Heute wichtig“ (MA-21a). */
+    val today: java.time.LocalDate = java.time.LocalDate.now(),
+    /** MA-21a/b, real projects only: the lines of „Heute wichtig“ and the Abnahmen badge count. */
+    val important: List<ImportantItem> = emptyList(),
+    val inspectionsBadge: Int = 0,
 ) {
     /**
      * The „Mangel erfassen“ form over [below]. Over an own point (docs/eigene-pruefpunkte.md) it is the form of the
@@ -784,13 +789,18 @@ data class AppData(
                     item.kind, item.tradeId, offer?.firm.orEmpty(), if (price == DocumentDetails.MISSING_PRICE) "" else price,
                 )
             }
+            val inspectionRows = own?.let { inspection.inspections.copy(rows = it.rows()) } ?: inspection.inspections
+            val liveDefects = if (real == null) emptyList() else repository.defects()
             return AppData(
+                important = if (real == null) emptyList() else TodayImportant.items(liveDefects, inspectionRows.rows),
+                inspectionsBadge = if (real == null) 0 else TodayImportant.badge(liveDefects, inspectionRows.rows),
                 documentDetails = documentDetails,
                 tradeOrder = trades.sortedBy { it.phase }.map { it.id },
                 doneTrades = trades.filter { it.scheduleState == PlanShift.DONE }.map { it.id }.toSet(),
                 followers = trades.associate { t -> t.id to PlanShift.followers(trades, t.id).map { it.name } },
                 costs = costs,
                 realProject = real != null,
+                today = repository.now(),
                 optionalTrades = optionalTrades,
                 housePlan = run {
                     val template = repository.planTemplate()
@@ -829,8 +839,12 @@ data class AppData(
                 viewers = viewers,
                 notifications = notificationsModel,
                 tradeNames = trades.associate { it.id to it.name },
-                inspections = own?.let { inspection.inspections.copy(rows = it.rows()) } ?: inspection.inspections,
-                defectsBoard = inspection.defectsBoard,
+                inspections = inspectionRows,
+                // MA-22b: a real project's open cards all carry the actions (the demo keeps row 15 as it is).
+                defectsBoard = if (real == null) inspection.defectsBoard else inspection.defectsBoard.copy(
+                    resolveLabel = ScreenCopy.AbnMaengel.RESOLVE_LIVE,
+                    cards = inspection.defectsBoard.cards.map { it.copy(showsActions = true) },
+                ),
                 inspectionElements = mapOf(INSPECTED_TRADE to inspection.elements),
                 inspectionSteps = own?.stepScreens() ?: (inspection.steps + early.steps + later.steps),
                 defectForm = inspection.defectForm,
