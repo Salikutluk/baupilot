@@ -7,7 +7,7 @@ Umsetzung von RO-24a … f und MA-23a … e aus [../ux-review-rollen.md](../ux-r
 | # | Entscheidung |
 |---|---|
 | RO-A1 | Rolle (RO-24a): `AppActions.knownRole` = `ProjectRole.of(auth.cachedRole)`. Gesperrt wird nur, wenn die App läuft (`actions.live`), das Projekt echt ist (`data.realProject`) und die Rolle Handwerker ist. Bauherr und Bauleitung sind die Rollen mit `lead`; eine unbekannte Rolle und die Demo bleiben wie heute. Die Prüfungen in `RootActions` bleiben als letzte Sicherung. |
-| RO-A2 | Gesperrt (RO-24b) heißt im Design-System `Modifier.locked()`: M3-Deckkraft für deaktiviert (38 %), Semantik `disabled`, kein Klick. Die stille Zeile ist `QuietLine` (13 / 18, `muted`). Galerie: `GalleryFeedback` zeigt eine gesperrte Schaltfläche mit Zeile (Golden neu). |
+| RO-A2 | Gesperrt (RO-24b) heißt im Design-System `Modifier.locked()`: M3-Deckkraft für deaktiviert (38 %), Semantik `disabled`, kein Klick. Die stille Zeile ist `QuietLine` (13 / 18, `muted`). Galerie: neue Seite `GalleryRoles` zeigt eine gesperrte Schaltfläche mit Zeile (Goldens neu; auf `GalleryFeedback` war kein Platz mehr, Höhenprüfung). |
 | RO-A3 | Gewerk hinzufügen: das „+“ im Zeitplan ist gesperrt, die Zeile „Gewerke hinzufügen können Bauherr und Bauleitung.“ steht direkt unter der Titelleiste (das „+“ sitzt in der Leiste, darunter gibt es keinen eigenen Platz). |
 | RO-A4 | Gewerk-Menü ⋯ (RO-24c): beim Handwerker fehlen „Als erledigt markieren“/„Wieder öffnen“, „Als Eigenleistung markieren“, „Als optional markieren“, „Termine bearbeiten“ und „Gewerk löschen“ (alle schreiben `trades` bzw. Kosten). „Firma hinzufügen“ bleibt, also bleibt auch der Auslöser ⋯. Ist das falsch, gehört „Firma“ mit weg und ⋯ entfällt. |
 | RO-A5 | Kosten ändern, Abschlag, Budget: kein Umbau nötig. Die Kosten-Screens sind für Handwerker schon heute nicht erreichbar (`showsCosts`, KO-D2), also gibt es dort keine Schaltfläche zum Sperren. |
@@ -29,7 +29,7 @@ Umsetzung von RO-24a … f und MA-23a … e aus [../ux-review-rollen.md](../ux-r
 | MailVorschau (70, neu) | 1,41 % | 1,33 % | [MailVorschau_android.png](MailVorschau_android.png) |
 | MitgliedEinladen (37, Rollen-Zeile) | 1,00 % | 0,98 % | [MitgliedEinladen_android.png](MitgliedEinladen_android.png) |
 
-Prototypen `AndMailVorschau.dc.html` und `…Dark.dc.html` neu (über `AndAbnMaengel`, Mangel-Erinnerung zu „F2 · Flügel fällt zu“ an Fensterbau Weber GmbH aus den Fixtures), `AndMitgliedEinladen.dc.html` mit der Rollen-Zeile. Referenzen gerendert, App-Goldens aufgenommen (≤ 1,5 %), `scripts/design-v1.sha256` neu geschrieben. MailVorschau liegt nahe an der Grenze: es ist viel Text, und jede Zeile sitzt 1 px tiefer als im Browser (dasselbe Muster wie bei den anderen Blättern). Galerie: `GalleryFeedback_light/dark` neu. Beim Aufnehmen umgeschrieben und zurückgesetzt: ProfilBearbeiten und GallerySettings.
+Prototypen `AndMailVorschau.dc.html` und `…Dark.dc.html` neu (über `AndAbnMaengel`, Mangel-Erinnerung zu „F2 · Flügel fällt zu“ an Fensterbau Weber GmbH aus den Fixtures), `AndMitgliedEinladen.dc.html` mit der Rollen-Zeile. Referenzen gerendert, App-Goldens aufgenommen (≤ 1,5 %), `scripts/design-v1.sha256` neu geschrieben. MailVorschau liegt nahe an der Grenze: es ist viel Text, und jede Zeile sitzt 1 px tiefer als im Browser (dasselbe Muster wie bei den anderen Blättern). Galerie: `GalleryRoles_light/dark` neu. Beim Aufnehmen umgeschrieben und zurückgesetzt: ProfilBearbeiten und GallerySettings.
 
 ## Ausgelassen
 

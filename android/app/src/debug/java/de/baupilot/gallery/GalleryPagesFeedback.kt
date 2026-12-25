@@ -32,6 +32,11 @@ internal fun FeedbackPage() {
         BaupilotOutlinedTextField(label = "Betrag", value = "12,5,0", onValueChange = {}, placeholder = "", required = true, error = FieldRules.AMOUNT)
         BaupilotOutlinedTextField(label = "E-Mail", value = "", onValueChange = {}, placeholder = "", required = true, error = FieldRules.EMAIL)
     }
+}
+
+/** docs/ux-review-rollen.md RO-24b: a locked button of the role and its quiet line. */
+@Composable
+internal fun RolesPage() {
     Caption("Gesperrt · Schaltfläche der Rolle mit stiller Zeile (RO-24b)")
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         OutlinedButton(ScreenCopy.TradeNew.ADD_LABEL, modifier = Modifier.locked())
