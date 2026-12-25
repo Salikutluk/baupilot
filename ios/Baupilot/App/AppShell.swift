@@ -46,6 +46,8 @@ struct AppShell: View {
     /// docs/abschlagszahlungen.md: the installment „Abschlag“ edits (`nil`: a new one).
     @State private var costPayment: String?
     @State private var finishTarget: NavigationTarget?
+    /// docs/ux-review-feedback.md FB-17: the sync status of a real project with a backend; `nil` otherwise.
+    @State private var syncStatus: SyncStatus?
 
     init(navigation: Binding<AppNavigation>, data: AppData) {
         _navigation = navigation
@@ -73,6 +75,17 @@ struct AppShell: View {
         }
         .ignoresSafeArea()
         .task(id: data.realProject) { showsCosts = await actions.showsCosts() }
+        // FB-17: read once a second while shown (one store count); the demo and the snapshots never ask.
+        .task(id: data.realProject) {
+            guard actions.live, data.realProject else {
+                syncStatus = nil
+                return
+            }
+            while !Task.isCancelled {
+                syncStatus = await actions.syncStatus()
+                try? await Task.sleep(for: .seconds(1))
+            }
+        }
         .onChange(of: navigation) { _, new in
             actions.navigationChanged(new)
             if !new.path(for: new.selectedTab).contains(.newDefect) { draftFiles = [] }
@@ -176,6 +189,7 @@ struct AppShell: View {
     private func stack(for tab: AppTab) -> some View {
         NavigationStack(path: pathBinding(for: tab)) {
             root(for: tab)
+                .modifier(SyncBannerSlot(text: syncStatus?.banner, offline: syncStatus?.offline ?? false))
                 .toolbar(.hidden, for: .navigationBar)
                 .navigationDestination(for: AppRoute.self) { route in
                     destination(route, from: tab)
@@ -203,7 +217,10 @@ struct AppShell: View {
                 // OB-35a/b: like the costs, Bauherr and Architekt (or an unknown role) only.
                 showsHausCard: actions.live && data.realProject && data.showsHausCard && showsCosts)
         case .profile:
-            ProfileScreen(model: profileModel, toggles: $profileToggles, onAction: handle, onM10: openM10)
+            ProfileScreen(
+                model: profileModel, toggles: $profileToggles, onAction: handle, onM10: openM10,
+                // FB-17a: as fresh as the last drawing of the Profil.
+                syncLine: syncStatus.map { SyncText.lastSync($0.lastSyncAt, now: Date()) })
         case .documents:
             DocumentsScreen(model: data.documents, filter: $documentsFilter, onAction: handle, live: actions.live, onM10: openM10)
         case .inspections:
@@ -1107,5 +1124,33 @@ private extension View {
     @ViewBuilder
     func hiddenUnless(_ visible: Bool) -> some View {
         if visible { self } else { hidden() }
+    }
+}
+
+/// docs/ux-review-feedback.md FB-17b: the `SyncBanner` over a tab's root. It colours the status bar too and moves the
+/// screen down, so the title starts 8 pt under it.
+private struct SyncBannerSlot: ViewModifier {
+    let text: String?
+    let offline: Bool
+    @State private var height: CGFloat = 0
+
+    private var statusBar: CGFloat {
+        UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.keyWindow }.first?.safeAreaInsets.top
+            ?? Tokens.Layout.topInsetDetail
+    }
+
+    func body(content: Content) -> some View {
+        if let text {
+            ZStack(alignment: .top) {
+                content.padding(.top, max(0, statusBar + height + 8 - Tokens.Layout.topInsetLargeTitle))
+                SyncBanner(text, offline: offline)
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
+                    .padding(.top, statusBar)
+                    .background((offline ? Tokens.wSoft : Tokens.iSoft).color)
+            }
+            .ignoresSafeArea()
+        } else {
+            content
+        }
     }
 }

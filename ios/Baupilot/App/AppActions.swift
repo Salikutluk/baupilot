@@ -141,6 +141,9 @@ protocol AppActions: Sendable {
     /// docs/abschlagszahlungen.md „Abschlag → Sichern“ (`id` nil: a new one) and „Löschen“. `true` once stored.
     func savePayment(tradeId: String, id: String?, draft: PaymentDraft) async -> Bool
     func deletePayment(_ id: String) async -> Bool
+    /// docs/ux-review-feedback.md FB-17: network, waiting changes and the last sync; `nil` without a backend (demo,
+    /// snapshots, a build without Appwrite ids). The shell asks only in a real project.
+    func syncStatus() async -> SyncStatus?
 }
 
 extension AppActions {
@@ -204,6 +207,7 @@ extension AppActions {
     func deleteOwnPoint(tradeId: String, pointId: String) async -> Bool { false }
     func savePayment(tradeId: String, id: String?, draft: PaymentDraft) async -> Bool { false }
     func deletePayment(_ id: String) async -> Bool { false }
+    func syncStatus() async -> SyncStatus? { nil }
 
     func passStep(route: AppRoute) async -> Bool {
         await recordStep(route: route, part: nil, status: .ok, values: [:])
