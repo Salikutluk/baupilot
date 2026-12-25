@@ -15,7 +15,7 @@ Umsetzung von MA-22a … MA-21c aus [../ux-review-maengel.md](../ux-review-maeng
 | MA-I7 | „Verbindlich abschließen“ ist nie deaktiviert: ohne Bauherr-Unterschrift kommt die bisherige Meldung „Bitte zuerst unterschreiben.“ und der Schritt bleibt offen. Nach dem Abschluss verlässt die App den Schritt und geht weiter wie bisher (Endpreis bzw. Ziel der Unterschrift); `finalPriceBase`/`closeFinalPrice` sehen dadurch unverändert „Abnahme abschließen“ unter sich. „Zurück“ führt zu „Abnahme abschließen“ mit den Strichen. |
 | MA-I8 | Kein neuer Rechtstext (MA-16c): nur Überschriften und Zustände. |
 | MA-I9 | „Heute wichtig“ (MA-21a), nur echte Projekte: Abschnitt unter der Kopfzeile von „Übersicht“ (13 / 600 `muted`, darunter eine r14-`surface`-Karte, je Eintrag eine Zeile ≥ 48 mit 8-pt-Punkt `err`, 15 / 600, Chevron), höchstens drei: überfällige Mängel (älteste Frist zuerst, „Mangel überfällig: <Titel>“, öffnet die Mängel-Ansicht), dann die fällige Abnahme („Abnahme fällig: <Gewerk>“, öffnet die Abnahme). „Fällig“ = Status `today`. Keine Einträge → kein Abschnitt. „Abschlag fällig“ ausgelassen (kein Fälligkeitsdatum), wie Android MA-A10. |
-| MA-I10 | Badge (MA-21b), nur echte Projekte: `TabBar` bekommt `badges` (Text und Bedienhilfe-Label je Tab). Abnahmen = überfällige Mängel + fällige Abnahmen, ab 1, über 9 „9+“, Label „Abnahmen, <n> fällig“. Pille 18 hoch, `danger`/`onAccent`, 11 / 700, an der oberen rechten Ecke des Icons. Galerie: „TabBar · Abnahmen badge 9+“ in GalleryBars (Golden neu). |
+| MA-I10 | Badge (MA-21b), nur echte Projekte: `TabBar` bekommt `badges` (Text und Bedienhilfe-Label je Tab). Abnahmen = überfällige Mängel + fällige Abnahmen, ab 1, über 9 „9+“, Label „Abnahmen, <n> fällig“. Pille 18 hoch, `danger`/`onAccent`, 11 / 700, an der oberen rechten Ecke des Icons. Galerie: „TabBar · inspections selected · badge 9+“ in GalleryBars (statt der Leiste ohne Badge, damit die Seite einen Bildschirm hoch bleibt; Golden neu). |
 
 ## Referenzen und Goldens
 
@@ -37,3 +37,7 @@ Nicht geändert: AbnMaengel (Zeile 15), Mangel erfassen (Zeile 13) und Abnahme a
 - `ProtocolReviewSnapshotTests`: Golden hell/dunkel und ≤ 1,5 % gegen die Referenz.
 - `MaengelUITests`: Accessibility-Audit von Screen 69 hell und dunkel (er steht nicht in der Liste der 34).
 - UI: `OwnProjectUITests.testHeuteWichtigBadgeTemplateAndResolve` (Vorlage, Badge „Abnahmen, 1 fällig“, „Heute wichtig“ öffnet die Abnahme, Karten-Aktion mit Bestätigung); `testATradeIsInspectedAndSignedOff` mit Handwerker-Unterschrift und „Protokoll prüfen“; `InspectionFlowUITests`, `CostsUITests`, `M8ActionsUITests` (Meldung auf „Protokoll prüfen“) und `M9ActionsUITests` (W4 mit Bestätigung) gehen über die neuen Schritte.
+
+## Lauf (CI-artig, ohne `Local.xcconfig`)
+
+Unit 1076 Tests, 2 Fehler: `DebugScreensTests.testHas34NamesInScreensMdOrder` (Referenz ZeitplanBalken, Zeile 68, kommt mit Gruppe D) und `GalleryLayoutTests` (GalleryBars 912 pt hoch; behoben, indem das Badge in die zweite Leiste wanderte, danach grün). UI 146 Tests, 12 Fehler, alle „Audit failed to complete in time“ (-56): Audit MaRaum hell, Home dunkel; LargeText AbnElemente, ElVerteiler, EsEbenheit, EsUebersicht, FlBad, Gewerk, Zimmerer. Einzeln wiederholt: alle grün.
