@@ -1,5 +1,7 @@
 package de.baupilot.screens.m10
 
+import de.baupilot.designsystem.components.rememberFieldChecks
+import de.baupilot.screens.FieldRules
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -360,18 +362,27 @@ fun TradeFirmScreen(
     // Live forms start empty; the prototype's sample stays for snapshots.
     val values = remember { mutableStateListOf(*Copy.FIRM_FIELDS.map { if (sample) it.second else "" }.toTypedArray()) }
     var trade by rememberSaveable { mutableIntStateOf(initialTrade) }
+    // FB-18: the name is required, an e-mail address optional but checked (RootActions.addFirmWith).
+    val checks = rememberFieldChecks(Copy.FIRM_FIELDS.size)
+    fun errors() = listOf(FieldRules.required(values[0], FieldRules.FIRM_NAME), null, FieldRules.email(values[2], optional = true), null)
     Frame("screen.trade.firm") {
         BaupilotTopAppBar(
             title = Copy.FIRM_TITLE, padding = BarPadding.Modal, navigation = Nav.Close(onClick = onClose),
             actions = listOf(
                 Action.Text(
                     Copy.SAVE, testTag = "trade.firm.save",
-                    onClick = onSave?.let { save -> { save(values[0], values[2], values[3], values[1], trades[trade]) } },
+                    onClick = onSave?.let { save -> { if (checks.submit(errors())) save(values[0], values[2], values[3], values[1], trades[trade]) } },
                 ),
             ),
         )
         Body(Modifier.weight(1f)) {
-            Copy.FIRM_FIELDS.forEachIndexed { index, (label, _) -> Field(label, values[index], { values[index] = it }, "trade.firm.$index") }
+            val errors = errors()
+            Copy.FIRM_FIELDS.forEachIndexed { index, (label, _) ->
+                Field(
+                    label, values[index], { values[index] = it }, "trade.firm.$index",
+                    required = index == 0, error = checks.shown(index, errors[index]), check = checks.field(index),
+                )
+            }
             Chips(Copy.FIRM_TRADE, trades, trade) { trade = it }
             Note(Copy.FIRM_NOTE, BaupilotIcon.Mail)
         }

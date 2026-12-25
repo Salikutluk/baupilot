@@ -16,6 +16,9 @@ enum class LoginRefusal {
 
     /** Google/Apple sign-in is switched off on the server (412 `project_provider_disabled`). */
     ProviderDisabled,
+
+    /** docs/ux-review-feedback.md FB-18d: the server does not answer (408, 5xx). */
+    ServerDown,
 }
 
 interface AuthGateway {

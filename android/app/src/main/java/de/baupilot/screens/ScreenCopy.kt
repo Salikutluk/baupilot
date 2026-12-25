@@ -31,6 +31,20 @@ object ScreenCopy {
     }
 
     /** M10 A-P8: texts a real project builds from its own record. */
+    /** docs/ux-review-feedback.md FB-19b–e: the empty lists of a real project (the demo has content everywhere). */
+    object Empty {
+        const val DOCUMENTS = "Hier erscheinen Angebote, Rechnungen, Pläne und Fotos zu Ihrem Bauvorhaben."
+        const val DOCUMENTS_ACTION = "Erstes Dokument hinzufügen"
+        const val FILTER = "Keine Dokumente in dieser Kategorie."
+        const val FILTER_ACTION = "Alle Dokumente zeigen"
+        const val NOTIFICATIONS = "Hier erscheinen Hinweise zu Terminen, Abnahmen und Nachrichten Ihrer Handwerker."
+        const val NOTIFICATIONS_ACTION = "Zum Zeitplan"
+        const val DEFECTS = "Keine offenen Mängel. Mängel, die Sie bei einer Abnahme erfassen, erscheinen hier."
+        const val DEFECTS_ACTION = "Zu den Abnahmen"
+        const val COSTS = "Hier sehen Sie Budget, Angebote und Zahlungen. Legen Sie zuerst eine Geldquelle an."
+        const val COSTS_ACTION = "Geldquelle hinzufügen"
+    }
+
     object RealProject {
         const val SCHEDULE_ARIA = "Zeitplan aller Gewerke"
         const val PROFILE_GROUP = "Bauvorhaben"
