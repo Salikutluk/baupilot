@@ -996,7 +996,7 @@ enum M10Copy {
     /// „Firma hinzufügen“: the „Gewerk“ segments and their trade ids.
     static let firmTrades = [("Estrich", "screed"), ("Fliesen", "tiles"), ("Maler", "painting")]
     /// UX-2: the one support address („Hilfe“ → „Kontakt“).
-    static let supportEmail = "hilfe@mybaupilot.de"
+    static let supportEmail = "hilfe@mybaupilot.app"
 
     /// „Foto ändern“: any picked image as a JPEG of at most 1024 px on its longer side; `nil` when it is no image.
     static func avatarJPEG(_ data: Data) -> Data? {
