@@ -42,6 +42,8 @@ final class AccessibilityAuditUITests: XCTestCase {
         XCTAssertTrue(tab.waitForExistence(timeout: 5))
         tab.tap()
         XCTAssertTrue(element("screen.schedule").waitForExistence(timeout: 5))
+        // docs/ux-review-zeitplan.md ZP-1: the chart is the „Balken“ view.
+        element("schedule.segment.bars").firstMatch.tap()
         let label = "Zeitplan aller Gewerke von März 2026 bis September 2027, heute Mitte Dezember 2026"
         let charts = app.images.matching(NSPredicate(format: "label == %@", label))
         XCTAssertTrue(charts.firstMatch.waitForExistence(timeout: 5))

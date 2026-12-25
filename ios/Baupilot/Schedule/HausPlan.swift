@@ -284,8 +284,13 @@ struct HausPlan: Equatable, Sendable {
             let months = max(1, Int((entry.window.endMonth - entry.window.startMonth).rounded(.toNearestOrAwayFromZero)))
             return months == 1 ? "1 Monat" : "\(months) Monate"
         }
-        let (first, last) = Self.months(entry.window)
-        let a = startMonth + first, b = startMonth + last
+        return Self.range(entry.window, start: startMonth)
+    }
+
+    /// The months of `window` from the Baubeginn `start` (months since year 0), as on screen 66 and the Zeitplan list.
+    static func range(_ window: Trade.Window, start: Int) -> String {
+        let (first, last) = months(window)
+        let a = start + first, b = start + last
         func short(_ m: Int) -> String { RealProject.monthNames[m % 12] }
         if a == b { return "\(short(a)) \(a / 12)" }
         if a / 12 == b / 12 { return "\(short(a)) – \(short(b)) \(b / 12)" }

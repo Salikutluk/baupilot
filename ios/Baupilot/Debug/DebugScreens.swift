@@ -43,10 +43,18 @@ enum DebugScreens {
         (name: "MaRaum", navigation: maRaum),
     ]
 
-    /// Screens beyond the 34 (docs/eigene-pruefpunkte.md): screen 59 with the demo's own point, above screen 14.
+    /// Screens beyond the 34 (docs/eigene-pruefpunkte.md): screen 59 with the demo's own point, above screen 14; screen 68
+    /// (docs/ux-review-zeitplan.md ZP-6): the Zeitplan as „Balken“.
     static let extra: [(name: String, navigation: AppNavigation)] = [
         (name: "EigenerPruefpunkt", navigation: eigenerPruefpunkt),
+        (name: "ZeitplanBalken", navigation: zeitplanBalken),
     ]
+
+    private static var zeitplanBalken: AppNavigation {
+        var navigation = schedule
+        navigation.scheduleBars = true
+        return navigation
+    }
 
     static func navigation(named name: String) -> AppNavigation? {
         (all + extra).first { $0.name == name }?.navigation

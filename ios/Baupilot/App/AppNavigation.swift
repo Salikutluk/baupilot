@@ -41,6 +41,8 @@ struct AppNavigation: Equatable, Sendable {
     var selectedTab: AppTab = .home
     var paths: [AppTab: [AppRoute]] = [:]
     var inspectionsView: InspectionsView = .trades
+    /// docs/ux-review-zeitplan.md ZP-1: „Balken“ instead of the list, for the session (not saved).
+    var scheduleBars = false
     /// „Konto erstellen“ (screen 51) over the login.
     var registering = false
 
