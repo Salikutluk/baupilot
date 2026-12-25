@@ -13,7 +13,7 @@ export function listPrototypes(dir, { includeNew = false } = {}) {
   const screens = parseScreens(readFileSync(SCREENS_MD, 'utf8'), { includeNew: true });
   const byFile = new Map();
   for (const s of screens) {
-    const isNew = s.milestone === 'M10' || s.milestone === 'UX-C';
+    const isNew = s.milestone === 'M10' || s.milestone.startsWith('UX-');
     for (const [platform, file] of [['ios', s.iosFile], ['android', s.androidFile]]) {
       byFile.set(file, { platform, screen: s.name, dark: false, isNew });
       byFile.set(file.replace(/\.dc\.html$/, 'Dark.dc.html'), { platform, screen: s.name, dark: true, isNew });
