@@ -71,6 +71,7 @@
 | 66 | Ihr Zeitplan | prototype/IosZeitplanVorschau.dc.html | prototype/AndZeitplanVorschau.dc.html | reference/{ios,android}/ZeitplanVorschau_{light,dark}.png | `project/new/plan` | M10 |
 | 67 | Ihr Plan steht | prototype/IosPlanSteht.dc.html | prototype/AndPlanSteht.dc.html | reference/{ios,android}/PlanSteht_{light,dark}.png | `project/new/done` | UX-C |
 | 68 | Zeitplan · Balken | prototype/IosZeitplanBalken.dc.html | prototype/AndZeitplanBalken.dc.html | reference/{ios,android}/ZeitplanBalken_{light,dark}.png | `schedule?view=bars` | UX-D |
+| 69 | Protokoll prüfen | prototype/IosProtokollPruefen.dc.html | prototype/AndProtokollPruefen.dc.html | reference/{ios,android}/ProtokollPruefen_{light,dark}.png | `inspection/{trade}/review` | UX-F |
 
 Dunkel-Varianten (`*Dark.dc.html`) sind Hüllen: derselbe Screen mit `dark = true`.
 
