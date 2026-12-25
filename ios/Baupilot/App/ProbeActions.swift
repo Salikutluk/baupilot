@@ -279,23 +279,40 @@ final class ProbeActions: AppActions {
         append("resolve \(Self.id(of: "resolve", in: tap.events(since: mark)) ?? "refused")")
     }
 
-    func remindDefect(_ defectId: String) async {
-        let mark = tap.eventCount
-        await inner.remindDefect(defectId)
-        append("mail \(Self.id(of: "mail", in: tap.events(since: mark)) ?? "none")")
+    func remindDefect(_ defectId: String) async -> MailPreview? {
+        let preview = await inner.remindDefect(defectId)
+        append(preview.map { "preview \($0.kind) \($0.refId) \($0.firmId)" } ?? "mail none")
+        return preview
     }
 
-    func remindOffer(_ offerId: String) async {
-        let mark = tap.eventCount
-        await inner.remindOffer(offerId)
-        append("mail \(Self.id(of: "mail", in: tap.events(since: mark)) ?? "none")")
+    func remindOffer(_ offerId: String) async -> MailPreview? {
+        let preview = await inner.remindOffer(offerId)
+        append(preview.map { "preview \($0.kind) \($0.refId) \($0.firmId)" } ?? "mail none")
+        return preview
     }
 
-    func awardOffer(_ offerId: String) async {
+    func awardOffer(_ offerId: String) async -> MailPreview? {
         let mark = tap.eventCount
-        await inner.awardOffer(offerId)
-        append("award \(Self.id(of: "award", in: tap.events(since: mark)) ?? "refused")")
+        let preview = await inner.awardOffer(offerId)
+        append(preview.map { "preview \($0.kind) \($0.refId) \($0.firmId)" }
+            ?? "award \(Self.id(of: "award", in: tap.events(since: mark)) ?? "refused")")
+        return preview
     }
+
+    func sendMail(_ preview: MailPreview) async {
+        let mark = tap.eventCount
+        await inner.sendMail(preview)
+        let events = tap.events(since: mark)
+        append(preview.kind == FirmMail.award
+            ? "award \(Self.id(of: "award", in: events) ?? "refused")"
+            : "mail \(Self.id(of: "mail", in: events) ?? "none")")
+    }
+
+    func knownRole() async -> Role? { await inner.knownRole() }
+
+    func mayInvite(_ members: [ProjectMember]) async -> Bool { await inner.mayInvite(members) }
+
+    func loadMembers() async -> [ProjectMember] { await inner.loadMembers() }
 
     func askOffer(_ offerId: String) async {
         await inner.askOffer(offerId)

@@ -465,30 +465,47 @@ final class RootActions: AppActions {
         }
     }
 
-    func remindDefect(_ defectId: String) async {
+    func remindDefect(_ defectId: String) async -> MailPreview? {
         guard let repository,
-              let defect = try? await repository.defects().first(where: { $0.id == defectId }) else { return }
+              let defect = try? await repository.defects().first(where: { $0.id == defectId }) else { return nil }
         let firm = try? await repository.firms().first { $0.name == defect.responsible }
-        await queue(to: firm, kind: "defect-reminder", refId: defectId)
+        return await preview(
+            to: firm, kind: FirmMail.defectReminder, refId: defectId, title: defect.title, deadlineLabel: defect.deadlineLabel)
     }
 
-    func remindOffer(_ offerId: String) async {
+    func remindOffer(_ offerId: String) async -> MailPreview? {
         guard let repository, let offer = try? await repository.offers(tradeId: nil).first(where: { $0.id == offerId })
-        else { return }
+        else { return nil }
         let firm = try? await repository.firms().first { $0.id == offer.firmId }
-        await queue(to: firm, kind: "offer-reminder", refId: offerId)
+        return await preview(to: firm, kind: FirmMail.offerReminder, refId: offerId)
     }
 
-    /// W5: queues the mail, or says there is no address to send it to.
-    private func queue(to firm: Firm?, kind: String, refId: String) async {
+    /// W5/MA-23a: a firm with an address gets „E-Mail-Vorschau“ (the text of `composeMail`, `FirmMail`); one without
+    /// it the hint as before (MA-23d). Nothing is written here: only `sendMail` writes the `outgoing` row.
+    private func preview(
+        to firm: Firm?, kind: String, refId: String, title: String? = nil, deadlineLabel: String? = nil, price: String? = nil
+    ) async -> MailPreview? {
         guard let firm, let email = firm.email, !email.isEmpty else {
             alert = .noFirmEmail
+            return nil
+        }
+        let address = try? await project().address
+        guard let mail = FirmMail.compose(
+            kind: kind, firmName: firm.name, address: address, title: title, deadlineLabel: deadlineLabel, price: price)
+        else { return nil }
+        return MailPreview(kind: kind, refId: refId, firmId: firm.id, firmName: firm.name, email: email, mail: mail)
+    }
+
+    func sendMail(_ preview: MailPreview) async {
+        if preview.kind == FirmMail.award {
+            if await award(preview.refId) { alert = .awardQueued }
             return
         }
         do {
             let projectId = try await project().id
             _ = try await capture.queueMail(
-                projectId: projectId, kind: kind, refId: refId, firmId: firm.id, userId: await auth.cachedUser()?.id)
+                projectId: projectId, kind: preview.kind, refId: preview.refId, firmId: preview.firmId,
+                userId: await auth.cachedUser()?.id)
             await sync.requestSync()
             alert = .reminderQueued
         } catch {
@@ -496,19 +513,29 @@ final class RootActions: AppActions {
         }
     }
 
-    func awardOffer(_ offerId: String) async {
+    /// W7, after the system confirmation: with a firm address the preview comes first (MA-23a, the award waits for
+    /// „Senden“); without one the award goes ahead and says so, as before (MA-23d).
+    func awardOffer(_ offerId: String) async -> MailPreview? {
         guard let repository, let offer = try? await repository.offers(tradeId: nil).first(where: { $0.id == offerId })
-        else { return }
+        else { return nil }
+        let firm = try? await repository.firms().first { $0.id == offer.firmId }
+        if let firm, !(firm.email ?? "").isEmpty {
+            return await preview(to: firm, kind: FirmMail.award, refId: offerId, price: offer.price)
+        }
+        if await award(offerId) { alert = .noFirmEmail }
+        return nil
+    }
+
+    private func award(_ offerId: String) async -> Bool {
         do {
             let projectId = try await project().id
             try await capture.awardOffer(projectId: projectId, offerId: offerId, userId: await auth.cachedUser()?.id)
             await sync.requestSync()
+            return true
         } catch {
             fail("awardOffer", error)
-            return
+            return false
         }
-        let firm = try? await repository.firms().first { $0.id == offer.firmId }
-        alert = (firm?.email ?? "").isEmpty ? .noFirmEmail : .awardQueued
     }
 
     func askOffer(_ offerId: String) async {
@@ -1294,6 +1321,14 @@ final class RootActions: AppActions {
         }
         await sync.requestSync()
         return true
+    }
+
+    func knownRole() async -> Role? { await auth.cachedUser()?.role }
+
+    /// RO-24d: only the team `owner` (who created the project) invites; an unknown own membership keeps the form.
+    func mayInvite(_ members: [ProjectMember]) async -> Bool {
+        guard let id = await auth.cachedUser()?.id else { return true }
+        return members.first { $0.userId == id }?.owner != false
     }
 
     func loadMembers() async -> [ProjectMember] {

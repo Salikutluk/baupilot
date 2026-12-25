@@ -46,6 +46,10 @@ struct AppShell: View {
     /// docs/abschlagszahlungen.md: the installment „Abschlag“ edits (`nil`: a new one).
     @State private var costPayment: String?
     @State private var finishTarget: NavigationTarget?
+    /// docs/ux-review-rollen.md RO-24a: the signed-in role, only in a real project of the running app.
+    @State private var role: Role?
+    /// MA-23a: screen 70 „E-Mail-Vorschau“ before a firm e-mail is written.
+    @State private var mailPreview: MailPreview?
 
     init(navigation: Binding<AppNavigation>, data: AppData) {
         _navigation = navigation
@@ -70,9 +74,21 @@ struct AppShell: View {
                     selected: Self.barTab(navigation.selectedTab), border: tabBarBorder,
                     onSelect: { navigation.select(Self.appTab($0)) })
             }
+            if let preview = mailPreview {
+                MailPreviewSheet(
+                    preview: preview,
+                    onSend: {
+                        mailPreview = nil
+                        run { await $0.sendMail(preview) }
+                    },
+                    onCancel: { mailPreview = nil })
+            }
         }
         .ignoresSafeArea()
-        .task(id: data.realProject) { showsCosts = await actions.showsCosts() }
+        .task(id: data.realProject) {
+            showsCosts = await actions.showsCosts()
+            role = actions.live && data.realProject ? await actions.knownRole() : nil
+        }
         .onChange(of: navigation) { _, new in
             actions.navigationChanged(new)
             if !new.path(for: new.selectedTab).contains(.newDefect) { draftFiles = [] }
@@ -131,7 +147,8 @@ struct AppShell: View {
                 onSave: { saved in
                     filing = nil
                     run { await $0.saveDocumentDetails(saved.id, saved.details) }
-                })
+                },
+                priceLocked: craftsman)
         }
         .alert("Konto löschen?", isPresented: $deletingAccount) {
             Button("Konto löschen", role: .destructive) {
@@ -199,7 +216,7 @@ struct AppShell: View {
                 costsLabel: showsCosts ? CostCopy.paidLabel(data.costs.paidCents) : nil)
         case .schedule:
             ScheduleScreen(
-                model: data.schedule, onAction: handle, canAdd: actions.live && data.realProject,
+                model: data.schedule, onAction: handle, canAdd: actions.live && data.realProject, locked: craftsman,
                 // OB-35a/b: like the costs, Bauherr and Architekt (or an unknown role) only.
                 showsHausCard: actions.live && data.realProject && data.showsHausCard && showsCosts)
         case .profile:
@@ -754,6 +771,7 @@ struct AppShell: View {
             }
         }
         live.byTrade = documentsByTrade
+        live.craftsman = craftsman
         return live
     }
 
@@ -812,7 +830,9 @@ struct AppShell: View {
                 return (p.id, p.title, [role, start].compactMap { $0 }.joined(separator: " · "), p.active)
             }
         case .mitgliedEinladen:
-            projectsLive.members = await actions.loadMembers().map { m in
+            let members = await actions.loadMembers()
+            projectsLive.mayInvite = await actions.mayInvite(members)
+            projectsLive.members = members.map { m in
                 let role = m.role?.label ?? ""
                 return (m.name, m.pending ? [role, "eingeladen"].filter { !$0.isEmpty }.joined(separator: " · ") : role, m.pending)
             }
@@ -835,7 +855,7 @@ struct AppShell: View {
         case let .openDocument(route): navigation.open(route)
         case let .openCompare(tradeId): navigation.open(.compare(tradeId: tradeId))
         case let .importOffer(tradeId): importDocument(tradeId: tradeId, kind: DocumentKind.offer.rawValue)
-        case let .award(id): run { await $0.awardOffer(id) }
+        case let .award(id): preview { await $0.awardOffer(id) }
         }
     }
 
@@ -870,8 +890,8 @@ struct AppShell: View {
     private func handle(_ action: CompareAction) {
         switch action {
         case let .openDocument(route): navigation.open(route)
-        case let .remind(id): run { await $0.remindOffer(id) }
-        case let .award(id): run { await $0.awardOffer(id) }
+        case let .remind(id): preview { await $0.remindOffer(id) }
+        case let .award(id): preview { await $0.awardOffer(id) }
         case let .ask(id): run { await $0.askOffer(id) }
         }
     }
@@ -883,6 +903,15 @@ struct AppShell: View {
         case let .markAll(ids): run { await $0.markAllNotificationsRead(ids) }
         }
     }
+
+    /// MA-23a: the preview the action gives (a firm with an address) shows before anything is written.
+    private func preview(_ work: @escaping @Sendable (any AppActions) async -> MailPreview?) {
+        let actions = actions
+        Task { if let next = await work(actions) { mailPreview = next } }
+    }
+
+    /// RO-24a: a Handwerker in a real project of the running app (Bauherr, Bauleitung and an unknown role change nothing).
+    private var craftsman: Bool { role == .handwerker }
 
     /// M9: an action that only writes; the reload (F3) shows its effect.
     private func run(_ work: @escaping @Sendable (any AppActions) async -> Void) {
@@ -900,7 +929,7 @@ struct AppShell: View {
     private func handle(_ action: DefectsAction) {
         switch action {
         case let .selectView(view): navigation.selectInspectionsView(view)
-        case let .remind(id): run { await $0.remindDefect(id) }
+        case let .remind(id): preview { await $0.remindDefect(id) }
         case let .resolve(id): run { await $0.resolveDefect(id) }
         }
     }

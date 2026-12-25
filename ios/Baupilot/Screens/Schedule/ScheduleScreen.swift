@@ -14,6 +14,8 @@ struct ScheduleScreen: View {
     let onAction: (ScheduleAction) -> Void
     /// docs/gewerke-verwalten.md (GV-I1): the „+“ adds only in a real project; elsewhere it is drawn without action.
     var canAdd = false
+    /// docs/ux-review-rollen.md RO-24b: a Handwerker sees the „+“ locked, with the hint under the header.
+    var locked = false
     /// OB-35a/b: „Zeitplan an Ihr Haus anpassen“ above everything (real projects until applied or dismissed).
     var showsHausCard = false
 
@@ -53,6 +55,13 @@ struct ScheduleScreen: View {
 
     /// Kicker and title, and the „+“: 44 round `surface`, 22 `accent` plus (IosZeitplan:19-24).
     private var header: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            headerRow
+            if locked { QuietLine(AppAlert.tradeAddForbidden.rawValue, identifier: "schedule.add.locked") }
+        }
+    }
+
+    private var headerRow: some View {
         HStack(alignment: .bottom, spacing: 12) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(model.moveInLabel)
@@ -70,6 +79,7 @@ struct ScheduleScreen: View {
                     .background(Tokens.surface.color, in: Circle())
             }
             .buttonStyle(.plain)
+            .locked(locked)
             .accessibilityLabel(TradeNewCopy.addLabel)
             .accessibilityIdentifier("schedule.add")
         }
