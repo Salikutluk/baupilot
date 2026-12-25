@@ -47,14 +47,17 @@ interface AppActions {
     /** W4: "Behoben" on an open defect; MA-22c: [on] is the „Behoben am“ day. */
     fun resolveDefect(defectId: String, on: java.time.LocalDate? = null) = Unit
 
-    /** W5: "Erinnern" on an open defect. */
-    fun remindDefect(defectId: String) = Unit
+    /** W5: "Erinnern" on an open defect; MA-23a: a firm with an address gets [onPreview] („E-Mail-Vorschau“) first. */
+    fun remindDefect(defectId: String, onPreview: (MailPreview) -> Unit = {}) = Unit
 
-    /** W5: "Erinnern" on a pending offer. */
-    fun remindOffer(offerId: String) = Unit
+    /** W5: "Erinnern" on a pending offer; MA-23a: [onPreview] first, like [remindDefect]. */
+    fun remindOffer(offerId: String, onPreview: (MailPreview) -> Unit = {}) = Unit
 
-    /** W7: "<Firma> beauftragen", after the system confirmation. */
-    fun awardOffer(offerId: String, label: String) = Unit
+    /** W7: "<Firma> beauftragen", after the system confirmation; MA-23a: a firm with an address gets [onPreview] first. */
+    fun awardOffer(offerId: String, label: String, onPreview: (MailPreview) -> Unit = {}) = Unit
+
+    /** MA-23a: „Senden“ in „E-Mail-Vorschau“ writes the `outgoing` row (an award also awards the offer). */
+    fun sendMail(preview: MailPreview) = Unit
 
     /** W8: "Rückfrage" opens the device's mail app to the offer's firm. */
     fun askOffer(offerId: String) = Unit
@@ -191,6 +194,12 @@ interface AppActions {
 
     /** docs/ux-review-onboarding.md OB-35a „Nicht mehr anzeigen“: the Zeitplan card stays away for this project. */
     fun dismissHouseQuestions() = Unit
+
+    /** docs/ux-review-rollen.md RO-24a: the signed-in role where it is known (backend); null keeps every control as today. */
+    val knownRole: de.baupilot.backend.ProjectRole? get() = null
+
+    /** RO-24d: false when [members] show the signed-in user did not create the project; true when unknown. */
+    fun mayInvite(members: List<de.baupilot.backend.ProjectMember>): Boolean = true
 
     /** OB-35: the house questions may be (re)applied by the current role (Bauherr and Bauleitung; unknown role too). */
     val mayPlan: Boolean get() = false

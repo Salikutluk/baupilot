@@ -6,6 +6,7 @@ import android.os.Looper
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -142,6 +143,13 @@ class M9ActionsUiTest {
     fun w5OfferReminderQueuesAMailForTheFirm() {
         openCompare()
         tap("ph.Vergleich.remind")
+        // MA-23a/c: the preview first, with the text of `composeMail`; only „Senden“ writes the row.
+        await { exists("mail.preview") }
+        val mail = FirmMail.compose(FirmMail.OFFER_REMINDER, "Bodenbau Lorenz", "Musterweg 12")!!
+        rule.onNodeWithTag("mail.preview.subject").assertTextEquals(mail.subject)
+        rule.onNodeWithTag("mail.preview.text").assertTextEquals(mail.content)
+        assertEquals(emptyList<JsonObject>(), outgoing())
+        tap("mail.preview.send")
         await { outgoing().isNotEmpty() }
         val row = outgoing().single()
         assertEquals(listOf("offer-reminder", "offer-lorenz", "firm-lorenz", "demo"), listOf("kind", "refId", "firmId", "createdBy").map {
@@ -179,12 +187,31 @@ class M9ActionsUiTest {
         assertNotNull("system confirmation", dialog)
         assertEquals(emptyList<JsonObject>(), outgoing())
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).performClick()
+        // MA-23a: the award waits for „Senden“ in the preview.
+        await { exists("mail.preview") }
+        assertNull(field(SyncTable.Offers, "offer-wagner", "state"))
+        tap("mail.preview.send")
         await { field(SyncTable.Offers, "offer-wagner", "state") == "awarded" }
         assertNull(field(SyncTable.Offers, "offer-hahn", "state"))
         assertNull(field(SyncTable.Offers, "offer-lorenz", "state"))
         assertEquals("Beauftragt", field(SyncTable.Trades, "screed", "statusLabel"))
         val mail = outgoing().single()
         assertEquals("award" to "firm-wagner", (mail["kind"] as JsonPrimitive).content to (mail["firmId"] as JsonPrimitive).content)
+    }
+
+    @Test
+    fun ma23CancelledPreviewWritesNothing() {
+        openCompare()
+        tap("ph.Vergleich.award")
+        ShadowAlertDialog.getLatestAlertDialog().getButton(AlertDialog.BUTTON_POSITIVE).performClick()
+        tap("mail.preview.cancel")
+        await { !exists("mail.preview") }
+        assertNull(field(SyncTable.Offers, "offer-wagner", "state"))
+        assertEquals(emptyList<JsonObject>(), outgoing())
+        tap("ph.Vergleich.remind")
+        tap("mail.preview.cancel")
+        await { !exists("mail.preview") }
+        assertEquals(emptyList<JsonObject>(), outgoing())
     }
 
     @Test

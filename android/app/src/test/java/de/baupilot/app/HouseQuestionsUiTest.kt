@@ -272,7 +272,7 @@ class TradeOptionalUiTest {
     }
 }
 
-/** HF-A9: a Handwerker is told who may mark trades optional; nothing is written. */
+/** HF-A9 / docs/ux-review-rollen.md RO-24c: a Handwerker's menu has no „Als optional markieren“; nothing is written. */
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "w411dp-h3000dp", application = TestHandwerkerApplication::class)
 class TradeOptionalRoleUiTest {
@@ -299,8 +299,8 @@ class TradeOptionalRoleUiTest {
         tap("login.submit")
         tap("home.trade.earthworks")
         tap("ph.Gewerk.more")
-        tap("trade.menu.optional")
-        await { ShadowToast.getTextOfLatestToast() == RootToasts.OPTIONAL_FORBIDDEN }
+        await { rule.onAllNodesWithTag("trade.menu.firm").fetchSemanticsNodes().isNotEmpty() }
+        assertTrue(rule.onAllNodesWithTag("trade.menu.optional").fetchSemanticsNodes().isEmpty())
         assertEquals(emptySet<String>(), runBlocking { repository.optionalTrades() })
     }
 }

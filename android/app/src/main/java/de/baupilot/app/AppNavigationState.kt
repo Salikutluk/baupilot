@@ -89,6 +89,9 @@ sealed interface AppRoute {
     /** docs/eigene-pruefpunkte.md „Foto hinzufügen“ (screen 60): a sheet over the route whose photo is added. */
     data object PhotoSource : AppRoute
 
+    /** docs/ux-review-rollen.md MA-23 „E-Mail-Vorschau“ (`mail/preview`, screen 70): a sheet over the screen that asked. */
+    data class Mail(val preview: MailPreview) : AppRoute
+
     /** docs/abschlagszahlungen.md „Abschläge“ (`trade/{id}/payments`, screen 61). */
     data class TradePayments(val tradeId: String) : AppRoute
 
@@ -286,6 +289,7 @@ data class AppNavigationState(
         private const val SELF_PREFIX = "self:"
         private const val OWN_PREFIX = "own:"
         private const val PHOTO_SOURCE = "photo:source"
+        private const val MAIL_PREFIX = "mail/preview:"
 
         private const val PAYMENTS_PREFIX = "payments:"
         private const val PAYMENT_PREFIX = "payment:"
@@ -343,6 +347,7 @@ data class AppNavigationState(
             is AppRoute.FinalPrice -> FINAL_PRICE_PREFIX + route.tradeId
             is AppRoute.OwnPoint -> "$OWN_PREFIX${route.tradeId}/${route.pointId}"
             AppRoute.PhotoSource -> PHOTO_SOURCE
+            is AppRoute.Mail -> MAIL_PREFIX + kotlinx.serialization.json.Json.encodeToString(MailPreview.serializer(), route.preview)
         }
 
         /** Throws on an unknown string, so [Saver] restores nothing instead of guessing a route (I7). */
@@ -366,6 +371,8 @@ data class AppNavigationState(
             text == COST_BUDGET -> AppRoute.CostBudget
             text == EXPENSE_NEW -> AppRoute.Expense()
             text == PHOTO_SOURCE -> AppRoute.PhotoSource
+            text.startsWith(MAIL_PREFIX) ->
+                AppRoute.Mail(kotlinx.serialization.json.Json.decodeFromString(MailPreview.serializer(), text.removePrefix(MAIL_PREFIX)))
             text.startsWith(OWN_PREFIX) -> decodePair(text, OWN_PREFIX, AppRoute::OwnPoint)
             text.startsWith(EXPENSE_FOR_PREFIX) ->
                 AppRoute.Expense(tradeId = text.removePrefix(EXPENSE_FOR_PREFIX).also { require(ID.matches(it)) { "Unknown route: $text" } })

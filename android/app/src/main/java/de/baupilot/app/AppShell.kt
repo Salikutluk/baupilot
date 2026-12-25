@@ -5,6 +5,7 @@ import de.baupilot.screens.ownpoint.OwnPointAction
 import de.baupilot.screens.ownpoint.OwnPointModel
 import de.baupilot.screens.ownpoint.OwnPointScreen
 import de.baupilot.screens.ownpoint.PhotoSourceSheet
+import de.baupilot.screens.mail.MailPreviewSheet
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -212,6 +213,7 @@ private fun providerKey(tab: AppTab, path: List<AppRoute>, view: InspectionsView
         is AppRoute.FinalPrice -> "final-price:${route.tradeId}"
         is AppRoute.OwnPoint -> "own:${route.tradeId}/${route.pointId}"
         AppRoute.PhotoSource -> "photo:source"
+        is AppRoute.Mail -> "mail:${route.preview.kind}:${route.preview.refId}"
     }
     return "${tab.route}/${path.size}/$top"
 }
@@ -301,6 +303,10 @@ private fun TabContent(
     // Work that outlives the click (sign-off export, sign-out) navigates from the state of its end, not of its start.
     val latestState by rememberUpdatedState(state)
     val latestChange by rememberUpdatedState(onStateChange)
+    // MA-23a: „E-Mail-Vorschau“ over the screen that asked; the reply may come after the user moved on.
+    val openMail: (MailPreview) -> Unit = { latestChange(latestState.open(AppRoute.Mail(it))) }
+    // docs/ux-review-rollen.md RO-24a: only in a real project with a known role; the demo and an unknown role keep all.
+    val lead = !(actions.live && data.realProject) || actions.knownRole != de.baupilot.backend.ProjectRole.Handwerker
     // The document is stored first; the form that files it follows and can be closed without losing it.
     // docs/eigene-pruefpunkte.md: „Foto“ asks camera or gallery (screen 60); without a camera the picker opens at once.
     val addPhoto = { target: AppRoute ->
@@ -328,7 +334,7 @@ private fun TabContent(
                         onNavigate = { onStateChange(state.open(it)) },
                         onAttach = { onImport(model.tradeId, "offer") },
                         onMore = { onStateChange(state.open(AppRoute.TradeMenu(model.tradeId))) },
-                        onAward = { offerId, title -> actions.awardOffer(offerId, title) },
+                        onAward = { offerId, title -> actions.awardOffer(offerId, title, openMail) },
                     )
                 } else {
                     PushedPlaceholder(data.tradeNames[route.id] ?: route.id, "screen.trade.${route.id}", onBack)
@@ -345,9 +351,9 @@ private fun TabContent(
                             when (action) {
                                 is CompareAction.OpenDocument ->
                                     onStateChange(state.open(AppRoute.Document(action.id)))
-                                is CompareAction.Remind -> actions.remindOffer(action.offerId)
+                                is CompareAction.Remind -> actions.remindOffer(action.offerId, openMail)
                                 is CompareAction.Ask -> actions.askOffer(action.offerId)
-                                is CompareAction.Award -> actions.awardOffer(action.offerId, action.label)
+                                is CompareAction.Award -> actions.awardOffer(action.offerId, action.label, openMail)
                             }
                         },
                     )
@@ -820,6 +826,7 @@ private fun TabContent(
                             actions.saveDocumentDetails(route.id, it)
                             onBack()
                         },
+                        offerLocked = if (lead) null else RootToasts.OFFER_PRICE_FORBIDDEN,
                     )
                 }
             }
@@ -846,6 +853,7 @@ private fun TabContent(
                     } else {
                         null
                     },
+                    lead = lead,
                     done = route.tradeId in data.doneTrades,
                     onDone = when {
                         !actions.live -> null
@@ -1051,9 +1059,11 @@ private fun TabContent(
             AppRoute.Invite -> {
                 var members by remember { mutableStateOf<List<MemberRowModel>>(emptyList()) }
                 var reload by remember { mutableIntStateOf(0) }
+                var mayInvite by remember { mutableStateOf(true) }
                 if (actions.live) {
                     LaunchedEffect(data, reload) {
                         actions.loadMembers { list ->
+                            mayInvite = !data.realProject || actions.mayInvite(list)
                             members = list.map { m ->
                                 val role = m.role?.label.orEmpty()
                                 MemberRowModel(m.name, if (m.pending) listOf(role, "eingeladen").filter { it.isNotEmpty() }.joinToString(" · ") else role, m.pending)
@@ -1066,6 +1076,7 @@ private fun TabContent(
                     onSend = if (actions.live) ({ email, role -> actions.invite(email, ProjectRole.entries[role]) { reload++ } }) else null,
                     members = if (actions.live) members else null,
                     membersTitle = if (actions.live) "Beteiligte" else ScreenCopy.Projekte.MEMBERS,
+                    inviteLocked = if (mayInvite) null else RootToasts.INVITE_FORBIDDEN,
                 )
             }
             AppRoute.Costs -> CostsScreen(
@@ -1146,6 +1157,19 @@ private fun TabContent(
                         onCamera = { close(); if (below != null) actions.capturePhoto(below, null) },
                         onGallery = { close(); if (below != null) actions.capturePhoto(below, null, fromGallery = true) },
                         onDismiss = close,
+                    )
+                }
+            }
+
+            is AppRoute.Mail -> {
+                val below = state.path(tab).let { it.getOrNull(it.size - 2) }
+                val close = { onStateChange(state.pop()) }
+                Box(Modifier.fillMaxSize()) {
+                    TabContent(tab, below, state.pop(), {}, data, AppActions.None, template, ownFinding, houseAnswers)
+                    MailPreviewSheet(
+                        preview = route.preview,
+                        onSend = if (actions.live) ({ close(); actions.sendMail(route.preview) }) else null,
+                        onCancel = close,
                     )
                 }
             }
@@ -1254,7 +1278,8 @@ private fun TabContent(
                 }
             },
             // docs/gewerke-verwalten.md (GV-A1): the „+“ adds only in a real project; the demo stays as it is.
-            canAdd = actions.live && data.realProject,
+            canAdd = actions.live && data.realProject && lead,
+            addLocked = if (lead) null else RootToasts.TRADE_ADD_FORBIDDEN,
             // OB-35a/b: the card in a real project until the questions are applied or dismissed; lead roles only.
             onHouseQuestions = if (actions.live && data.realProject && data.houseQuestionsOpen && actions.mayPlan) {
                 {
@@ -1294,7 +1319,7 @@ private fun TabContent(
                 onAction = { action ->
                     when (action) {
                         is DefectsAction.SelectView -> onStateChange(state.selectInspectionsView(action.view))
-                        is DefectsAction.Remind -> actions.remindDefect(action.defectId)
+                        is DefectsAction.Remind -> actions.remindDefect(action.defectId, openMail)
                         is DefectsAction.Resolve -> if (actions.live) resolving = action.defectId
                     }
                 },

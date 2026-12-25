@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import de.baupilot.designsystem.components.ButtonSize
+import de.baupilot.designsystem.components.QuietLine
 import de.baupilot.designsystem.components.FilledButton
 import de.baupilot.designsystem.components.FilledContainer
 import de.baupilot.designsystem.components.TextButton
@@ -83,6 +84,8 @@ fun ScheduleScreen(
     model: ScheduleModel,
     onAction: (ScheduleAction) -> Unit,
     canAdd: Boolean = false,
+    /** docs/ux-review-rollen.md RO-24b: the role may not add trades; „+“ is locked and this line shows below the bar. */
+    addLocked: String? = null,
     onHouseQuestions: (() -> Unit)? = null,
     onHouseDismiss: (() -> Unit)? = null,
     bars: Boolean = false,
@@ -100,7 +103,7 @@ fun ScheduleScreen(
                     Action.Icon(
                         BaupilotIcon.Plus, ScreenCopy.TradeNew.ADD_LABEL, testTag = "schedule.add",
                         onClick = if (canAdd) ({ onAction(ScheduleAction.AddTrade) }) else null,
-                        size = 24.dp, tint = Tokens.text,
+                        size = 24.dp, tint = Tokens.text, locked = addLocked != null,
                     ),
                 ),
             )
@@ -108,6 +111,7 @@ fun ScheduleScreen(
         spacing = 12.dp,
         modifier = Modifier.testTag("screen.schedule"),
     ) {
+        if (addLocked != null) QuietLine(addLocked, Modifier.testTag("schedule.add.locked"))
         // docs/ux-review-zeitplan.md ZP-1: „Liste | Balken“ under the title, „Liste“ by default (AndZeitplan:25).
         SegmentedButtons(
             items = listOf(Copy.VIEW_LIST, Copy.VIEW_BARS), selectedIndex = if (bars) 1 else 0, selectedPrefix = "",

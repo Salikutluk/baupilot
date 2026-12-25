@@ -91,16 +91,18 @@ internal fun Field(
     required: Boolean = false,
     error: String? = null,
     check: Modifier = Modifier,
+    readOnly: Boolean = false,
+    modifier: Modifier = Modifier,
 ) {
     BaupilotOutlinedTextField(
-        label = label, value = value, onValueChange = onChange, placeholder = "", isPassword = isPassword,
-        modifier = Modifier.fillMaxWidth().padding(top = 8.dp), fieldModifier = Modifier.testTag(tag).then(check),
+        label = label, value = value, onValueChange = onChange, placeholder = "", isPassword = isPassword, readOnly = readOnly,
+        modifier = modifier.fillMaxWidth().padding(top = 8.dp), fieldModifier = Modifier.testTag(tag).then(check),
         required = required, error = error,
     )
 }
 
 @Composable
-internal fun Chips(label: String, options: List<String>, selected: Int, onSelect: (Int) -> Unit) {
+internal fun Chips(label: String, options: List<String>, selected: Int, below: String? = null, onSelect: (Int) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         // `line-height: normal` of a 14 px Roboto label in the prototype (16.4).
         BaupilotText(text = label, size = 14.sp, weight = 500, color = Tokens.muted, lineHeight = 16.4.sp)
@@ -114,6 +116,8 @@ internal fun Chips(label: String, options: List<String>, selected: Int, onSelect
                 )
             }
         }
+        // docs/ux-review-rollen.md RO-24f: the quiet line below the choice (AndMitgliedEinladen:34).
+        if (below != null) de.baupilot.designsystem.components.QuietLine(below)
     }
 }
 
