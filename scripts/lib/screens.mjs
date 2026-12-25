@@ -19,7 +19,8 @@ function base(path) {
  *  and prototypes but no app screens yet. */
 export function parseScreens(markdown, { includeNew = false } = {}) {
   const all = markdown.split('\n').filter((l) => /^\|\s*\d+\s*\|/.test(l));
-  const rows = all.filter((l) => cells(l)[6] !== 'M10');
+  // Rows added after the 34 design-canvas screens: M10 and the UX review (UX-C, screen 67).
+  const rows = all.filter((l) => !['M10', 'UX-C'].includes(cells(l)[6]));
   if (rows.length !== EXPECTED_ROWS) {
     throw new Error(`screens.md: expected ${EXPECTED_ROWS} table rows, found ${rows.length}`);
   }
