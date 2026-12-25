@@ -27,4 +27,7 @@ Geänderte Screens bekommen neue Prototypen und Referenzbilder; für die Screens
 
 ## Umsetzung
 
+### Entscheidung Android Gewerk (Wahl des Nutzers, 25.12.2026 00:26 Berlin)
+Neue Referenzen für Login und Gewerk angenommen. Android Gewerk verliert die toten Tabs Termine/Notizen, zeigt eine sichtbare Schaltfläche „Angebot hinzufügen“ und wird wie Zeitplan gegen ein Golden aus der App verglichen (android/app/src/test/goldens/Gewerk_{light,dark}.png, 0,95 % / 0,90 % gegen die Vorlage, Grenze 1,5 %). Gewerk-Menü und Plan anpassen zeigen Android Gewerk als Hintergrund; ihre Referenzen und vorhandenen Goldens sind deshalb mit erneuert (1,02 % / 0,95 % und 0,73 % / 0,70 %). iOS behält die zusammengesetzten Referenzen für Login und Gewerk. Toleranzen unverändert. Details: [UX-A7](ux-review-fixes/android.md).
+
 Weitere kleine Entscheidungen, Golden-Abweichungen und Tests je Plattform: [Android (UX-A1 …)](ux-review-fixes/android.md), [iOS (UX-I1 …)](ux-review-fixes/ios.md).

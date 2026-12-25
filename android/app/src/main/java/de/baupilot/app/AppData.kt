@@ -171,7 +171,6 @@ data class OfferRow(
     val target: AppRoute?,
 )
 
-data class GewerkTab(val label: String, val selected: Boolean)
 
 data class GewerkModel(
     val tradeId: String,
@@ -181,7 +180,8 @@ data class GewerkModel(
     val facts: List<GewerkFact>,
     val offers: List<OfferRow>,
     val bestLabel: String,
-    val tabs: List<GewerkTab>,
+    /** „Angebote (n)“ over the offers (UX-6: was the first of three tabs). */
+    val offersLabel: String,
     val compareLabel: String,
     val compareTarget: AppRoute?,
     val addLabel: String,
@@ -588,7 +588,7 @@ data class AppData(
                     },
                     bestLabel = ScreenCopy.Gewerk.BEST,
                     awardedFirm = real?.awarded?.get(trade.id),
-                    tabs = gewerkText.tabs.map { GewerkTab(it.label, it.selected) },
+                    offersLabel = if (real == null) gewerkText.offersLabel else ScreenCopy.Gewerk.offers(tradeOffers.size),
                     compareLabel = ScreenCopy.Gewerk.COMPARE,
                     compareTarget = if (trade.id in compareByTrade) AppRoute.Compare(trade.id) else null,
                     addLabel = ScreenCopy.Gewerk.ADD,

@@ -107,29 +107,33 @@ class ProfilDarkSnapshotTest {
     }
 }
 
-/** Gewerk-Detail Estrich, opened from Home, compared with `design/reference/android/Gewerk_light.png`. */
+/**
+ * Gewerk-Detail Estrich, opened from Home. docs/ux-review-fixes/android.md (UX-A7, decision of 25.12.2026): without the
+ * tabs and with „Angebot hinzufügen“ it is compared with its app golden like the Zeitplan; [M10DesignCheckTest] keeps
+ * that within 1.5 % of `design/reference/android/Gewerk_light.png`.
+ */
 class GewerkLightSnapshotTest {
     @get:Rule
-    val paparazzi = baupilotPaparazzi(ReferenceSnapshotHandler("Gewerk", SnapshotMode.LIGHT), SnapshotMode.LIGHT)
+    val paparazzi = baupilotPaparazzi(GoldenSnapshotHandler(SnapshotMode.LIGHT), SnapshotMode.LIGHT)
 
     @Test
     fun gewerk() {
         val data = TestAppData.load()
         val state = ScreenCatalog.state("Gewerk")
-        paparazzi.snapshot { BaupilotAppContent(state = state, onStateChange = {}, data = data) }
+        paparazzi.snapshot(name = "Gewerk") { BaupilotAppContent(state = state, onStateChange = {}, data = data) }
     }
 }
 
-/** Gewerk-Detail Estrich, opened from Home, compared with `design/reference/android/Gewerk_dark.png`. */
+/** Gewerk-Detail Estrich, dark: app golden as in [GewerkLightSnapshotTest]. */
 class GewerkDarkSnapshotTest {
     @get:Rule
-    val paparazzi = baupilotPaparazzi(ReferenceSnapshotHandler("Gewerk", SnapshotMode.DARK), SnapshotMode.DARK)
+    val paparazzi = baupilotPaparazzi(GoldenSnapshotHandler(SnapshotMode.DARK), SnapshotMode.DARK)
 
     @Test
     fun gewerk() {
         val data = TestAppData.load()
         val state = ScreenCatalog.state("Gewerk")
-        paparazzi.snapshot { BaupilotAppContent(state = state, onStateChange = {}, data = data) }
+        paparazzi.snapshot(name = "Gewerk") { BaupilotAppContent(state = state, onStateChange = {}, data = data) }
     }
 }
 

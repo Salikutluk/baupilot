@@ -106,14 +106,14 @@ object ScreenCopy {
         /** A real project with a single offer: the compare button awards it instead (no prototype copy). */
         const val AWARD = "Angebot beauftragen"
 
-        /** AndGewerk.dc.html:72 (aria-label of the attach button; UX-11: names what it adds, see docs/ux-review-fixes/android.md UX-A7) */
+        /** AndGewerk.dc.html:59, UX-11: the attach button, visible and as its label. */
         const val ADD = "Angebot hinzufügen"
+
+        /** AndGewerk.dc.html:44, UX-6: the header over the offers of a real project (the demo's comes from the fixture). */
+        fun offers(count: Int) = "Angebote ($count)"
 
         /** AndGewerk.dc.html:23 (aria-label of the overflow button) */
         const val MORE = "Weitere Optionen"
-
-        /** AndGewerk.dc.html:44 (aria-label of the tab list) */
-        const val TABS = "Bereiche"
 
         /** Fact icons by position: calendar, clock, link (AndGewerk.dc.html:96-98). */
         val FACT_ICONS = listOf(BaupilotIcon.Calendar, BaupilotIcon.Clock, BaupilotIcon.Link)
