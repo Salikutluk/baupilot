@@ -10,6 +10,8 @@ enum DefectFormAction {
 struct DefectFormScreen: View {
     let model: DefectFormModel
     let onAction: (DefectFormAction) -> Void
+    /// MA-22a (live only): the choices of „Vorlage einfügen“; `nil` (snapshots, demo without actions) shows no button.
+    var templates: [(String, String)]?
 
     @State private var severity: Int
     @State private var deadline: Int
@@ -17,8 +19,9 @@ struct DefectFormScreen: View {
     @State private var notify: Bool
     @State private var description: String
 
-    init(model: DefectFormModel, onAction: @escaping (DefectFormAction) -> Void) {
+    init(model: DefectFormModel, templates: [(String, String)]? = nil, onAction: @escaping (DefectFormAction) -> Void) {
         self.model = model
+        self.templates = templates
         self.onAction = onAction
         _severity = State(initialValue: model.initialSeverity)
         _deadline = State(initialValue: model.initialDeadline)
@@ -36,6 +39,21 @@ struct DefectFormScreen: View {
             AlertBanner(
                 icon: .alertTriangleW22, title: model.context, subtitle: model.finding,
                 background: Tokens.eSoft.core, foreground: Tokens.eFg)
+            if let templates, !templates.isEmpty {
+                Menu {
+                    ForEach(Array(templates.enumerated()), id: \.offset) { _, template in
+                        Button(template.0) { description = TemplateOrder.insert(description, template.1) }
+                    }
+                } label: {
+                    HStack(spacing: 6) {
+                        Icon(.plusW24, size: 18, color: Tokens.accent.color)
+                        Text(TemplateOrder.button).interText(15, .semibold).foregroundStyle(Tokens.accent.color)
+                    }
+                    .frame(minHeight: 44)
+                    .contentShape(Rectangle())
+                }
+                .accessibilityIdentifier("defect.template")
+            }
             TextAreaField(
                 label: model.descriptionLabel, text: $description, border: Tokens.border.abnMangel,
                 accessibilityLabel: model.descriptionLabel)

@@ -365,6 +365,11 @@ struct AppData: Sendable {
     let paintChecks: [AppRoute: PaintCheckModel]
     /// M10 A-P3: „light“, „dark“ or „system“; `RootView` applies it to every screen.
     var appearance = "system"
+    /// The repository's clock at load (MA-22c: „Behoben am“ is refused after this day).
+    var now = Date()
+    /// MA-21a/b (real projects only): „Heute wichtig“ and the Abnahmen badge.
+    var important: [ImportantItem] = []
+    var inspectionsBadge = 0
     /// M10 A-P10: the device has no project; the logged-in app shows the empty state (the rest is the fixture).
     var noProject = false
     /// What is stored about each document, for the form that files it.
@@ -467,7 +472,7 @@ struct AppData: Sendable {
         ]
         let fixtureInspections = try inspectionsModel(overview, tabs: gewerkeText.tabs, views: views)
         let defectsBoard = try defectsBoardModel(
-            defects, tabs: maengelText.tabs, views: views, resolvedCount: resolved.count)
+            defects, tabs: maengelText.tabs, views: views, resolvedCount: resolved.count, real: real != nil)
         // M9 F2: the fixture models are the baseline the captured steps are laid over.
         let (fixtureElements, stepRoute) = try elementsModel(elementsCheck)
         let step = try stepModel(
@@ -652,6 +657,11 @@ struct AppData: Sendable {
             tileChecks: LiveValues.apply(later.tile, steps, LiveValues.tiles),
             paintChecks: LiveValues.apply(later.paint, steps, LiveValues.paint))
         data.appearance = appearance
+        data.now = now
+        if real != nil {
+            data.important = TodayImportant.items(defects: defects, rows: data.inspections.rows)
+            data.inspectionsBadge = TodayImportant.badge(defects: defects, rows: data.inspections.rows)
+        }
         data.projectInspections = own?.models() ?? [:]
         data.defectForms = own?.defectForms(form) ?? [:]
         data.documentDetails = Dictionary(documents.items.map { item in
@@ -742,7 +752,7 @@ struct AppData: Sendable {
     }
 
     private nonisolated static func defectsBoardModel(
-        _ defects: [Defect], tabs: [TabText], views: [String], resolvedCount: String
+        _ defects: [Defect], tabs: [TabText], views: [String], resolvedCount: String, real: Bool = false
     ) throws -> DefectsBoardModel {
         DefectsBoardModel(
             title: try inspectionsTitle(tabs, screen: "AbnMaengel"),
@@ -756,7 +766,8 @@ struct AppData: Sendable {
                 return DefectCard(
                     id: defect.id, trade: try iosText(defect.trade, "defects.trade"), title: defect.title,
                     dueLabel: defect.dueLabel, meta: defect.meta, urgency: urgency,
-                    showsActions: ScreenCopy.AbnMaengel.showsActions(urgency))
+                    // docs/ux-review-maengel.md MA-22b: every open card in a real project; the demo keeps row 15.
+                    showsActions: real || ScreenCopy.AbnMaengel.showsActions(urgency))
             },
             remindLabel: ScreenCopy.AbnMaengel.remindLabel,
             resolveLabel: ScreenCopy.AbnMaengel.resolveLabel,

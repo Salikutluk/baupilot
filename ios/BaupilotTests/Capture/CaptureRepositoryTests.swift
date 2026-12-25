@@ -802,6 +802,38 @@ final class CaptureRepositoryTests: XCTestCase {
         XCTAssertEqual(Int(resolved.count), Int(fixtureCount)! + 1)
     }
 
+    /// MA-22c: „Behoben am“ is stored as given (an earlier day arrives as 12:00 Europe/Berlin).
+    func testResolveStoresTheChosenTime() async throws {
+        let h = try await harness()
+        let noon = try XCTUnwrap(DefectResolve.time(day: Date(timeIntervalSince1970: 1_797_206_400), now: Date(timeIntervalSince1970: 1_797_584_400)))
+        try await h.repo.resolveDefect(projectId: projectId, defectId: "defect-shell-crack", userId: "u1", at: noon)
+        let row = try await record(h, .defects, "defect-shell-crack")
+        XCTAssertEqual(row.fields["resolvedAt"], .string("2026-12-14T11:00:00Z"))
+    }
+
+    /// MA-16a: the craftsman's strokes write a second signatures row with role `craftsman`; empty strokes write none.
+    func testSignOffWithACraftsmanWritesTwoSignatures() async throws {
+        let h = try await harness()
+        let export = try exported(h, createdAt: "2026-12-18T10:00:00Z")
+        _ = try await h.repo.saveSignOff(
+            projectId: projectId, inspectionId: "windows", strokes: signedStrokes(), craftsman: signedStrokes(),
+            protocol: export)
+        let all = try await ops(h)
+        XCTAssertEqual(all.filter { $0.hasPrefix("upsert signatures/") }.count, 2)
+        let craftsman = try await record(h, .signatures, "sg_2")
+        XCTAssertEqual(craftsman.fields["role"], .string("craftsman"))
+        XCTAssertEqual(craftsman.fields["inspectionId"], .string("windows"))
+        XCTAssertEqual(craftsman.fields["signedAt"], .string("2026-12-18T10:00:00Z"))
+        XCTAssertEqual(craftsman.fields["strokes"], StrokesDTO(w: 300, h: 100, strokes: [[10, 10.5, 100, 50]]).wire())
+
+        let other = try await harness()
+        _ = try await other.repo.saveSignOff(
+            projectId: projectId, inspectionId: "windows", strokes: signedStrokes(),
+            craftsman: SignatureStrokes(bounds: .zero), protocol: try exported(other, createdAt: "2026-12-18T10:00:00Z"))
+        let none = try await ops(other)
+        XCTAssertEqual(none.filter { $0.hasPrefix("upsert signatures/") }.count, 1)
+    }
+
     func testQueueMailWritesAnOutgoingRowAndRefusesUnknownKinds() async throws {
         let h = try await harness()
         let id = try await h.repo.queueMail(projectId: projectId, kind: "offer-reminder", refId: "offer-lorenz", firmId: "firm-lorenz", userId: "u1")

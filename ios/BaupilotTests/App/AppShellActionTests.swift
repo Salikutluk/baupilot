@@ -152,6 +152,26 @@ final class AppShellActionTests: XCTestCase {
         XCTAssertEqual(state.selectedTab, .documents)
     }
 
+    /// MA-16b: from „Protokoll prüfen“ the review leaves the stack before the target opens; a refusal keeps it.
+    func testSignOffFromTheReviewLeavesTheReview() async {
+        var state = loggedInNavigation()
+        state.open(.signOff(inspectionId: "shell"))
+        state.push(.signOffReview(inspectionId: "shell"))
+        let binding = Binding(get: { state }, set: { state = $0 })
+        let actions = RecordingActions()
+        let strokes = SignatureStrokes(bounds: .zero)
+        actions.signOffResult = false
+        await AppShellRouting.finishSignOff(
+            inspectionId: "shell", target: .push(.inspection(tradeId: "shell")), strokes: strokes, actions: actions,
+            navigation: binding)
+        XCTAssertEqual(state.path(for: .home).last, .signOffReview(inspectionId: "shell"))
+        actions.signOffResult = true
+        await AppShellRouting.finishSignOff(
+            inspectionId: "shell", target: .push(.inspection(tradeId: "shell")), strokes: strokes, actions: actions,
+            navigation: binding)
+        XCTAssertEqual(state.path(for: .home), [.signOff(inspectionId: "shell"), .inspection(tradeId: "shell")])
+    }
+
     func testSignOutResetsNavigationAfterTheLogOut() async {
         var state = loggedInNavigation()
         state.select(.profile)
