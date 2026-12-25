@@ -21,16 +21,16 @@ Plattform-Entscheidungen, Golden-Abweichungen und Tests: [Android (FB-A1 …)](u
 
 | # | Entscheidung |
 |---|---|
-| FB-18a | Formulare: Konto erstellen, Bauvorhaben anlegen, Ausgabe, Abschlag, Geldquelle, Mangel, Firma, Einladung. Pflichtfelder tragen „ *“ hinter dem Feldnamen. |
+| FB-18a | Formulare: Konto erstellen, Bauvorhaben anlegen, Ausgabe, Abschlag, Geldquelle, Mangel, Firma, Einladung. Pflichtfelder tragen „ *“ hinter dem Feldnamen. Pflichtfeld = Feld, das die bestehende Prüfung leer ablehnt. Ohne Pflichtfelder (Mangel erfassen; Android-Budget = „Geldquelle“, leer heißt 0 €) gibt es keine Markierung, Beträge werden trotzdem am Feld geprüft. Gilt „Vorname oder Nachname“, trägt keines der beiden einen Stern; der Fehler steht unter Vorname. |
 | FB-18b | Fehler stehen unter dem Feld (Warnfarbe, Feldrahmen in Warnfarbe), sobald das Feld verlassen wird oder beim Speichern. Beim Speichern springt der Fokus ins erste fehlerhafte Feld (Screenreader liest den Fehler). Kein Alert für Feldfehler. Der Fehler verschwindet, sobald die Eingabe gültig ist. |
 | FB-18c | Feldtexte: leer → „Bitte geben Sie <Feldname> ein.“ (Feldname wie im Label, z. B. „Bitte geben Sie einen Betrag ein.“ ist erlaubt, wenn die Grammatik es verlangt); Betrag → „Bitte geben Sie einen Betrag wie 1.250,00 ein.“; E-Mail → „Bitte geben Sie eine gültige E-Mail-Adresse ein.“; Passwort → die bestehende Regel als Satz („Mindestens N Zeichen.“); Datum → „Bitte wählen Sie ein Datum.“. Bestehende fachliche Prüfungen bleiben, nur ihr Ort ändert sich. |
-| FB-18d | Netz- und Serverfehler (Meldung bleibt, wo sie heute steht, Alert oder Hinweis): kein Netz → „Keine Internetverbindung. Prüfen Sie Ihr Netz und versuchen Sie es erneut.“ · Server antwortet nicht (5xx, Zeitüberschreitung) → „Der Server antwortet gerade nicht. Versuchen Sie es in ein paar Minuten erneut.“ · keine Berechtigung (403) → „Dafür fehlt Ihnen die Berechtigung. Fragen Sie den Bauherrn.“ · Anmeldung abgelaufen (401) → „Ihre Anmeldung ist abgelaufen. Bitte melden Sie sich erneut an.“ Sonst die bestehende Meldung. Die Unterscheidung nutzt die vorhandenen Fehlerarten der Backend-Schicht; kein neues Protokoll. |
+| FB-18d | Netz- und Serverfehler (Meldung bleibt, wo sie heute steht, Alert oder Hinweis): kein Netz → „Keine Internetverbindung. Prüfen Sie Ihr Netz und versuchen Sie es erneut.“ · Server antwortet nicht (5xx, Zeitüberschreitung) → „Der Server antwortet gerade nicht. Versuchen Sie es in ein paar Minuten erneut.“ · keine Berechtigung (403) → „Dafür fehlt Ihnen die Berechtigung. Fragen Sie den Bauherrn.“ · Anmeldung abgelaufen (401) → „Ihre Anmeldung ist abgelaufen. Bitte melden Sie sich erneut an.“ Sonst die bestehende Meldung. Wo die heutige 403-Meldung genauer ist (z. B. „Nur ein Bauherr kann …“ beim Anlegen, „Einladen kann nur, wer …“), bleibt sie. Passwort ändern: 401 heißt dort „falsches aktuelles Passwort“, daher nur die Netz- und Servertexte. Die Unterscheidung nutzt die vorhandenen Fehlerarten der Backend-Schicht; kein neues Protokoll. |
 
 ### Punkt 17 – Sichtbarer Synchronisationsstand
 
 | # | Entscheidung |
 |---|---|
-| FB-17a | Profil, nur in echten Projekten: stille Zeile „Zuletzt synchronisiert gerade eben“ / „… vor 5 Min.“ / „… vor 2 Std.“ / „… am 24.12. um 18:30“; nie synchronisiert: „Noch nicht synchronisiert“. Quelle: was die Sync-Schicht schon weiß (letzter erfolgreicher Abgleich). |
+| FB-17a | Profil, nur in echten Projekten: stille Zeile „Zuletzt synchronisiert gerade eben“ / „… vor 5 Min.“ / „… vor 2 Std.“ / „… am 24.12. um 18:30“; nie synchronisiert: „Noch nicht synchronisiert“. Quelle: was die Sync-Schicht schon weiß (letzter erfolgreicher Abgleich). Schwellen: unter 1 Std. in Minuten, unter 24 Std. in Stunden, danach „am TT.MM. um HH:MM“ in der Zeitzone des Geräts; die Zeile aktualisiert sich beim Neuzeichnen des Profils, sie tickt nicht. |
 | FB-17b | Schmales Banner oben auf den Hauptscreens (Tabs), nur wenn offline oder Änderungen warten. Offline mit wartenden Änderungen: „Offline. 3 Änderungen werden gesendet, sobald Sie wieder Netz haben.“ (Einzahl „1 Änderung wird gesendet …“). Offline ohne wartende: „Offline. Änderungen werden gesendet, sobald Sie wieder Netz haben.“ Online, aber noch wartend: „3 Änderungen werden gesendet …“ (Einzahl „1 Änderung wird gesendet …“). Neue Design-System-Komponente mit Galerie-Snapshot; Screenreader liest es als Status. |
 | FB-17c | Das Sync-Protokoll ändert sich nicht. Im Demo-Projekt nie ein Banner und keine Profilzeile (Goldens bleiben). |
 
@@ -40,4 +40,7 @@ Sichtbare Änderung im Standardzustand nur durch die Pflicht-Markierung „ *“
 
 ## Offene Entscheidungen
 
-- (wird bei der Umsetzung ergänzt)
+- Feldfehler in der Fehlerfarbe des Systems (Android M3 `error`) statt der in FB-18b genannten Warnfarbe: die Warnfarbe wirkt als Rahmen bräunlich. Bitte bestätigen.
+- „Offline“ kommt aus dem Netzstatus der Plattform, nicht aus der Sync-Schicht. Wartende Änderungen zählen nur Einträge im Zustand „wartet“; endgültig fehlgeschlagene oder geparkte Einträge erscheinen nicht im Banner. Sollen fehlgeschlagene sichtbar werden, braucht es einen eigenen Hinweis.
+- Neuer Text, im Review nicht genannt: „Bitte geben Sie einen Anteil wie 30 % ein.“ (nach dem Muster des Betrag-Fehlers).
+- Banner ohne Symbol: unter den vorhandenen Prototyp-Symbolen gibt es keine Wolke. Farbe und Text tragen die Bedeutung.
