@@ -84,7 +84,7 @@ test('the fixture and extra fields of the plan exist with the planned kinds', ()
     projects: ['id', 'buildingType', 'address', 'constructionStart', 'moveIn', 'phase', 'unreadNotifications', 'owner', 'name', 'construction'],
     trades: ['id', 'name', 'phase', 'window', 'scheduleState', 'askNow', 'weekLabel', 'statusLabel', 'detail', 'startDate', 'endDate', 'acceptanceDate', 'showInSchedule', 'remind', 'offerComparison', 'finalPriceCents', 'finalPriceAt', 'selfPerformed', 'materialEstimateCents'],
     offers: ['id', 'tradeId', 'firm', 'price', 'best', 'pending', 'meta', 'documentId', 'state', 'awardedAt', 'firmId', 'analysis'],
-    documents: ['id', 'kind', 'tradeId', 'title', 'meta', 'amount', 'due', 'statusLabel', 'viewer', 'fileId', 'fileSha256', 'sizeBytes', 'origin', 'importedAt'],
+    documents: ['id', 'kind', 'tradeId', 'title', 'meta', 'amount', 'due', 'statusLabel', 'viewer', 'fileId', 'fileSha256', 'sizeBytes', 'origin', 'importedAt', 'invoiceNumber', 'invoiceDate', 'invoiceFinal'],
     inspections: ['tradeId', 'name', 'sub', 'status', 'route', 'signedAt', 'protocolId'],
     steps: ['stepKey', 'tradeId', 'status', 'values', 'capturedAt'],
     defects: ['id', 'tradeId', 'trade', 'title', 'deadline', 'deadlineLabel', 'dueLabel', 'urgency', 'meta', 'photos', 'severity', 'description', 'elementId', 'responsible', 'notifyByEmail', 'stepKey', 'origin', 'status', 'resolvedAt', 'resolvedBy'],
@@ -97,7 +97,7 @@ test('the fixture and extra fields of the plan exist with the planned kinds', ()
     templates: ['id', 'title', 'text', 'tradeId'],
     expenses: ['id', 'title', 'vendor', 'amountCents', 'date', 'tradeId', 'createdBy'],
     budget: ['ownCents', 'loanCents', 'otherCents'],
-    payments: ['id', 'tradeId', 'title', 'percentBp', 'amountCents', 'paidAt', 'createdBy'],
+    payments: ['id', 'tradeId', 'title', 'percentBp', 'amountCents', 'paidAt', 'createdBy', 'documentId', 'invoiceCents', 'splits'],
     funding: ['id', 'kind', 'title', 'amountCents', 'committed', 'interestBp', 'drawnCents', 'freeUntil', 'createdBy'],
     outgoing: ['kind', 'refId', 'firmId', 'createdBy', 'sentAt', 'error'],
   };

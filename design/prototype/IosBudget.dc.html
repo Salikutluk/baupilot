@@ -34,7 +34,7 @@ a{color:#C2410C}a:hover{color:#9A3412}
         <span style="font-size: 13px; color: {{t.muted}}">{{groups}}</span>
       </div>
       <div style="display: flex; flex-direction: column">
-        <sc-for list="{{rows}}" as="r" hint-placeholder-count="3">
+        <sc-for list="{{rows}}" as="r" hint-placeholder-count="4">
           <div style="display: flex; align-items: center; gap: 8px; min-height: 26px; font-size: 15px">
             <span style="flex: 1">{{r.label}}</span>
             <span style="font-weight: 600">{{r.value}}</span>
@@ -85,7 +85,7 @@ class Component extends DCLogic {
     const icons = { own: 'M17 6.5A7 7 0 1 0 17 17.5M4 10h9M4 14h9', loan: 'M4 21V7l8-4l8 4v14M9 21v-6h6v6', kfw: 'M3 11l9-7l9 7M5 10v10h14V10', grant: 'M9 12l2 2l4-4M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z', private: 'M16 21v-2a4 4 0 0 0-8 0v2M12 11a4 4 0 1 0 0-8a4 4 0 0 0 0 8z', other: 'M4 2v20l3-2l3 2l3-2l3 2l3-2l1 1V2zM8 8h8M8 12h8M8 16h5' };
     const sources = [
       { kind: 'own', name: 'Eigenkapital', sub: 'Zugesagt', value: '250.000 €', committed: true },
-      { kind: 'loan', name: 'Sparkasse Baudarlehen', sub: 'Zugesagt · 3,45 %', value: '380.000 €', committed: true },
+      { kind: 'loan', name: 'Sparkasse Baudarlehen', sub: 'Zugesagt · 3,45 % · 7.360 € ausgezahlt', value: '380.000 €', committed: true },
       { kind: 'kfw', name: 'KfW 297', sub: 'Zugesagt · 1,1 %', value: '62.000 €', committed: true },
       { kind: 'private', name: 'Eltern', sub: 'Geplant', value: '20.000 €', committed: false }
     ];
@@ -95,8 +95,9 @@ class Component extends DCLogic {
       committed: '692.000 €', groups: 'Eigenkapital 250.000 € · Darlehen 442.000 €',
       rows: [
         { label: 'Geplant', value: '20.000 €' },
-        { label: 'Noch nicht abgerufen', value: '442.000 €' },
-        { label: 'Eigenkapital übrig (geschätzt)', value: '47.480 €' }
+        { label: 'Noch nicht abgerufen', value: '434.640 €' },
+        { label: 'Eigenkapital übrig (geschätzt)', value: '54.840 €' },
+        { label: 'Zinsen gespart (geschätzt)', value: '254 € im Jahr' }
       ],
       sources: sources.map((s, i) => ({ ...s, icon: icons[s.kind], valueColor: s.committed ? t.text : t.muted, divider: i ? line : '0' }))
     };
