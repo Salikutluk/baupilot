@@ -1,5 +1,7 @@
 package de.baupilot
 
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
 import de.baupilot.backend.AuthGateway
 import de.baupilot.backend.BackendConfig
 import de.baupilot.backend.NoProjectService
@@ -40,6 +42,8 @@ class AppServices(
     val appScope: CoroutineScope,
     /** M10 S1: project creation, invitations and members; without a backend every call is refused. */
     val projects: ProjectService = NoProjectService,
+    /** docs/ux-review-feedback.md FB-17b: whether the device has a network; tests may pass their own. */
+    val online: Flow<Boolean> = flowOf(true),
 ) {
     /** Names of user actions that are running right now; a second tap of the same action is ignored (M7, M8). */
     val inFlight: MutableSet<String> = ConcurrentHashMap.newKeySet()

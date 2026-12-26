@@ -70,8 +70,15 @@ final class ProbeCaptureTap: CaptureRepository, @unchecked Sendable {
     func saveSignOff(
         projectId: String, inspectionId: String, strokes: SignatureStrokes, protocol: ExportedProtocol
     ) async throws -> String {
+        try await saveSignOff(projectId: projectId, inspectionId: inspectionId, strokes: strokes, craftsman: nil, protocol: `protocol`)
+    }
+
+    func saveSignOff(
+        projectId: String, inspectionId: String, strokes: SignatureStrokes, craftsman: SignatureStrokes?,
+        protocol: ExportedProtocol
+    ) async throws -> String {
         let id = try await inner.saveSignOff(
-            projectId: projectId, inspectionId: inspectionId, strokes: strokes, protocol: `protocol`)
+            projectId: projectId, inspectionId: inspectionId, strokes: strokes, craftsman: craftsman, protocol: `protocol`)
         note("signoff:\(id)")
         return id
     }
@@ -84,8 +91,8 @@ final class ProbeCaptureTap: CaptureRepository, @unchecked Sendable {
         try await inner.deleteProject(projectId: projectId)
     }
 
-    func resolveDefect(projectId: String, defectId: String, userId: String?) async throws {
-        try await inner.resolveDefect(projectId: projectId, defectId: defectId, userId: userId)
+    func resolveDefect(projectId: String, defectId: String, userId: String?, at: Date?) async throws {
+        try await inner.resolveDefect(projectId: projectId, defectId: defectId, userId: userId, at: at)
         note("resolve:\(defectId)")
     }
 
@@ -167,6 +174,10 @@ final class ProbeActions: AppActions {
         }
     }
 
+    func defectTemplates(tradeId: String, tradeName: String) async -> [(String, String)] {
+        await inner.defectTemplates(tradeId: tradeId, tradeName: tradeName)
+    }
+
     func logIn(email: String, password: String) async -> Bool {
         let ok = await inner.logIn(email: email, password: password)
         append("login \(ok ? "ok" : "refused")")
@@ -245,8 +256,12 @@ final class ProbeActions: AppActions {
     }
 
     func finishSignOff(inspectionId: String, strokes: SignatureStrokes) async -> Bool {
+        await finishSignOff(inspectionId: inspectionId, strokes: strokes, craftsman: nil)
+    }
+
+    func finishSignOff(inspectionId: String, strokes: SignatureStrokes, craftsman: SignatureStrokes?) async -> Bool {
         let mark = tap.eventCount
-        let ok = await inner.finishSignOff(inspectionId: inspectionId, strokes: strokes)
+        let ok = await inner.finishSignOff(inspectionId: inspectionId, strokes: strokes, craftsman: craftsman)
         append("signoff \(inspectionId) \(Self.id(of: "signoff", in: tap.events(since: mark)) ?? "refused")")
         return ok
     }
@@ -273,29 +288,46 @@ final class ProbeActions: AppActions {
         append("pref \(key) \(on)")
     }
 
-    func resolveDefect(_ defectId: String) async {
+    func resolveDefect(_ defectId: String, on day: Date?) async {
         let mark = tap.eventCount
-        await inner.resolveDefect(defectId)
+        await inner.resolveDefect(defectId, on: day)
         append("resolve \(Self.id(of: "resolve", in: tap.events(since: mark)) ?? "refused")")
     }
 
-    func remindDefect(_ defectId: String) async {
-        let mark = tap.eventCount
-        await inner.remindDefect(defectId)
-        append("mail \(Self.id(of: "mail", in: tap.events(since: mark)) ?? "none")")
+    func remindDefect(_ defectId: String) async -> MailPreview? {
+        let preview = await inner.remindDefect(defectId)
+        append(preview.map { "preview \($0.kind) \($0.refId) \($0.firmId)" } ?? "mail none")
+        return preview
     }
 
-    func remindOffer(_ offerId: String) async {
-        let mark = tap.eventCount
-        await inner.remindOffer(offerId)
-        append("mail \(Self.id(of: "mail", in: tap.events(since: mark)) ?? "none")")
+    func remindOffer(_ offerId: String) async -> MailPreview? {
+        let preview = await inner.remindOffer(offerId)
+        append(preview.map { "preview \($0.kind) \($0.refId) \($0.firmId)" } ?? "mail none")
+        return preview
     }
 
-    func awardOffer(_ offerId: String) async {
+    func awardOffer(_ offerId: String) async -> MailPreview? {
         let mark = tap.eventCount
-        await inner.awardOffer(offerId)
-        append("award \(Self.id(of: "award", in: tap.events(since: mark)) ?? "refused")")
+        let preview = await inner.awardOffer(offerId)
+        append(preview.map { "preview \($0.kind) \($0.refId) \($0.firmId)" }
+            ?? "award \(Self.id(of: "award", in: tap.events(since: mark)) ?? "refused")")
+        return preview
     }
+
+    func sendMail(_ preview: MailPreview) async {
+        let mark = tap.eventCount
+        await inner.sendMail(preview)
+        let events = tap.events(since: mark)
+        append(preview.kind == FirmMail.award
+            ? "award \(Self.id(of: "award", in: events) ?? "refused")"
+            : "mail \(Self.id(of: "mail", in: events) ?? "none")")
+    }
+
+    func knownRole() async -> Role? { await inner.knownRole() }
+
+    func mayInvite(_ members: [ProjectMember]) async -> Bool { await inner.mayInvite(members) }
+
+    func loadMembers() async -> [ProjectMember] { await inner.loadMembers() }
 
     func askOffer(_ offerId: String) async {
         await inner.askOffer(offerId)
@@ -367,6 +399,7 @@ final class ProbeActions: AppActions {
     }
 
     func showsCosts() async -> Bool { await inner.showsCosts() }
+    func syncStatus() async -> SyncStatus? { await inner.syncStatus() }
 
     func setFinalPrice(tradeId: String, text: String) async -> Bool {
         let ok = await inner.setFinalPrice(tradeId: tradeId, text: text)
@@ -409,6 +442,20 @@ final class ProbeActions: AppActions {
         append("paymentDelete \(ok ? "ok" : "refused")")
         return ok
     }
+
+    // docs/ux-review-onboarding.md: the questions in the created project of the UI tests (`-BaupilotOwnProject`).
+    func hausPlan(_ answers: HausAnswers) async -> HausPlan? { await inner.hausPlan(answers) }
+
+    func applyHausPlan(_ answers: HausAnswers) async -> HausApplied? {
+        let applied = await inner.applyHausPlan(answers)
+        append("hausPlan \(applied == nil ? "refused" : applied?.firstOpen?.id ?? "none")")
+        return applied
+    }
+
+    func dismissHausCard() async { await inner.dismissHausCard() }
+    func hausDraft() async -> HausDraft? { await inner.hausDraft() }
+    func saveHausDraft(_ draft: HausDraft?) async { await inner.saveHausDraft(draft) }
+    func loadTradeSuggestions() async -> [String] { await inner.loadTradeSuggestions() }
 
     nonisolated static func berlinDay(_ date: Date) -> String {
         let format = DateFormatter()

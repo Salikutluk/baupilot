@@ -36,6 +36,23 @@ class AppDataTest {
     private fun edited(edit: (JsonObject) -> JsonObject): MockRepository =
         MockRepository(edit(Json.parseToJsonElement(fixture).jsonObject).toString())
 
+    /** UX-5: an older free-text Baubeginn stays as it is and gives no axis and no today line; a dialog value gives both. */
+    @Test
+    fun anUnreadableBaubeginnLeavesTheZeitplanWithoutAxis() = runTest {
+        val now = LocalDate.of(2026, 12, 24)
+        val base = repository.schedule()
+        val project = repository.project()
+        val trades = repository.trades()
+        fun schedule(start: String) = RealProject(project.copy(constructionStart = start), trades, emptyList()).schedule(base, now)
+        val unreadable = schedule("irgendwann im Frühjahr")
+        assertEquals("irgendwann im Frühjahr", unreadable.originLabel)
+        assertTrue(unreadable.axis.isEmpty())
+        assertEquals(-1.0, unreadable.todayMonth, 0.0)
+        val picked = schedule("Mai 2027")
+        assertEquals("Mai 27", picked.axis.first { it.month == 0 }.label)
+        assertTrue(picked.todayMonth < 0)
+    }
+
     @Test
     fun homeCarriesAndroidValues() = runTest {
         val home = AppData.load(repository).home

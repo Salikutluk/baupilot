@@ -243,6 +243,7 @@ internal class ProjectInspections(
                 note = "Das Protokoll wird als PDF gespeichert",
                 finishTarget = NavigationTarget.Push(AppRoute.Inspection(trade.id)),
                 craftsmanSample = false,
+                checkedOf = checked(done, all.size),
             )
         }
         return out

@@ -189,10 +189,43 @@ final class RootActionsTests: XCTestCase {
         XCTAssertEqual(h.capture.log, ["ensureMember \(projectId) u1 bauherr"])
     }
 
+    /// docs/ux-review-rollen.md RO-24a/d: the role is the cached user's; only the team `owner` invites, an unknown own
+    /// membership (no members, no user) keeps the form.
+    func testKnownRoleAndMayInvite() async throws {
+        let h = try await harness()
+        let creator = ProjectMember(name: "A", email: "a@b.de", role: .bauherr, pending: false, owner: true, userId: "u0")
+        let member = ProjectMember(name: "B", email: "b@b.de", role: .handwerker, pending: false, owner: false, userId: "u1")
+        let owner = ProjectMember(name: "B", email: "b@b.de", role: .bauherr, pending: false, owner: true, userId: "u1")
+        let noUser = (await h.actions.knownRole(), await h.actions.mayInvite([creator, member]))
+        XCTAssertNil(noUser.0)
+        XCTAssertTrue(noUser.1)
+        h.auth.setCached(AuthUser(id: "u1", role: .handwerker))
+        let role = await h.actions.knownRole()
+        let empty = await h.actions.mayInvite([])
+        let unknown = await h.actions.mayInvite([creator])
+        let notOwner = await h.actions.mayInvite([creator, member])
+        let isOwner = await h.actions.mayInvite([owner])
+        XCTAssertEqual(role, .handwerker)
+        XCTAssertTrue(empty)
+        XCTAssertTrue(unknown)
+        XCTAssertFalse(notOwner)
+        XCTAssertTrue(isOwner)
+    }
+
+    /// MA-23a: without the store nothing is shown and nothing is written.
+    func testMailWithoutAStoreShowsNoPreview() async throws {
+        let h = try await harness()
+        let reminder = await h.actions.remindDefect("defect-window-f2")
+        let award = await h.actions.awardOffer("offer-wagner")
+        XCTAssertNil(reminder)
+        XCTAssertNil(award)
+    }
+
     func testLoginRefusalsShowTheirAlertAndStartNothing() async throws {
         let cases: [(AuthError, String?)] = [
             (.invalidCredentials, "Anmeldung fehlgeschlagen. E-Mail und Passwort prüfen."),
-            (.offline, "Keine Verbindung. Die Anmeldung braucht Internet."),
+            (.offline, "Keine Internetverbindung. Prüfen Sie Ihr Netz und versuchen Sie es erneut."),
+            (.serverDown, "Der Server antwortet gerade nicht. Versuchen Sie es in ein paar Minuten erneut."),
             (.rateLimited, "Zu viele Versuche. Bitte später erneut versuchen."),
             (.notConfigured, "Backend nicht eingerichtet."),
             (.unknown, "Anmeldung fehlgeschlagen."),

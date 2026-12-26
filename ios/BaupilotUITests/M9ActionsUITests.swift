@@ -91,6 +91,9 @@ final class M9ActionsUITests: XCTestCase {
     func testW4ResolveRemovesTheDefect() {
         launchProbe(screen: "AbnMaengel")
         tap("ph.AbnMaengel.resolve.defect-shell-crack")
+        // MA-22c: the question with „Behoben am“ first.
+        XCTAssertTrue(app.staticTexts["Mangel als behoben markieren?"].waitForExistence(timeout: 10))
+        tap("defect.resolve.confirm")
         expectProbeLine("resolve defect-shell-crack")
         let gone = NSPredicate(format: "exists == false")
         XCTAssertEqual(
@@ -106,12 +109,40 @@ final class M9ActionsUITests: XCTestCase {
         expectProbeLine("mail none")
     }
 
-    /// W5: "Erinnern" on the pending offer queues a reminder for Lorenz.
+    /// W5, MA-23a: "Erinnern" on the pending offer shows the preview first (the text of `composeMail`); only
+    /// „Senden“ queues the reminder for Lorenz.
     func testW5OfferReminderQueuesAMail() {
         launchProbe(screen: "Vergleich")
         tap("ph.Vergleich.remind")
+        XCTAssertTrue(element("screen.mailPreview").firstMatch.waitForExistence(timeout: 10))
+        XCTAssertEqual(element("mail.subject").firstMatch.label, "Erinnerung: Angebot")
+        XCTAssertTrue(element("mail.content").firstMatch.label.hasPrefix("Guten Tag Bodenbau Lorenz,"))
+        expectProbeLine("preview offer-reminder offer-lorenz firm-lorenz")
+        XCTAssertFalse(probeLog.label.contains("\nmail offer-reminder"))
+        tap("mail.send")
+        // UX-4: a success message is a toast (gone after 3 s), not an alert.
+        XCTAssertTrue(app.staticTexts["Die Erinnerung an die Firma wird gesendet."].waitForExistence(timeout: 10))
+        XCTAssertFalse(app.alerts.firstMatch.exists)
         expectProbeLine("mail offer-reminder offer-lorenz firm-lorenz")
-        expectAlert("Die Erinnerung an die Firma wird gesendet.")
+    }
+
+    /// MA-23a: „Abbrechen“ in the preview writes nothing (reminder and award).
+    func testCancelledPreviewWritesNothing() {
+        launchProbe(screen: "Vergleich")
+        tap("ph.Vergleich.remind")
+        tap("mail.cancel")
+        tap("ph.Vergleich.award")
+        let confirm = app.buttons["compare.award.confirm"].firstMatch
+        XCTAssertTrue(confirm.waitForExistence(timeout: 10))
+        confirm.tap()
+        expectProbeLine("preview award offer-wagner firm-wagner")
+        tap("mail.cancel")
+        let gone = NSPredicate(format: "exists == false")
+        XCTAssertEqual(
+            XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: gone, object: element("screen.mailPreview").firstMatch)], timeout: 10),
+            .completed)
+        XCTAssertFalse(probeLog.label.contains("\nmail offer-reminder"))
+        XCTAssertFalse(probeLog.label.contains("\naward offer-wagner"))
     }
 
     /// W6: opening a row marks it read; "Alle gelesen" the rest.
@@ -122,14 +153,19 @@ final class M9ActionsUITests: XCTestCase {
         expectProbeLine("read notif-defect-overdue,notif-invoice-due")
     }
 
-    /// W7: the award asks first, then awards Wagner.
+    /// W7: the award asks first, then shows the preview, then awards Wagner.
     func testW7AwardAfterConfirmation() {
         launchProbe(screen: "Vergleich")
         tap("ph.Vergleich.award")
         let confirm = app.buttons["compare.award.confirm"].firstMatch
         XCTAssertTrue(confirm.waitForExistence(timeout: 10))
         confirm.tap()
-        expectProbeLine("award offer-wagner")
+        // MA-23a: the preview comes after the confirmation; the award waits for „Senden“.
+        expectProbeLine("preview award offer-wagner firm-wagner")
+        XCTAssertEqual(element("mail.subject").firstMatch.label, "Auftragserteilung")
+        XCTAssertFalse(probeLog.label.contains("\naward offer-wagner"))
+        tap("mail.send")
+        expectProbeLine("\naward offer-wagner")
     }
 
     /// W8: "Rückfrage" opens the mail app to Wagner (the simulator may have none: then the hint).

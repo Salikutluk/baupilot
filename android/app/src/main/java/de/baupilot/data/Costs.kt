@@ -142,6 +142,8 @@ data class CostSummary(
     val extraCents: Long,
     /** docs/eigenleistung.md „Eigenleistung, Material offen“: Σ max(0, estimate − material). */
     val selfOpenCents: Long = 0,
+    /** docs/ux-review-onboarding.md OB-40: the optional trades (name, cheapest priced offer), in phase order. */
+    val optional: List<Pair<String, Long?>> = emptyList(),
 ) {
     val forecastCents: Long get() = paidCents + openCents + cheapestCents + selfOpenCents
     val hasSelf: Boolean get() = trades.any { it.kind == CostKind.Self }
@@ -150,6 +152,11 @@ data class CostSummary(
     companion object {
         val EMPTY = CostSummary(emptyList(), emptyList(), 0, 0, 0, null, 0)
     }
+
+    /** docs/ux-review-feedback.md FB-19e: no budget, no priced offer or price, no installment and no expense. */
+    val isEmpty: Boolean
+        get() = (budget?.totalCents ?: 0L) == 0L && expenses.isEmpty() &&
+            trades.all { it.kind == CostKind.Missing && it.payments.isEmpty() }
 
     /** Names of the trades without any priced offer and without a final price, in phase order. */
     val missing: List<String> get() = trades.filter { it.kind == CostKind.Missing }.map { it.name }
@@ -171,6 +178,9 @@ object CostModel {
             budget = inputs.budget,
             extraCents = final.sumOf { it.deltaCents ?: 0 },
             selfOpenCents = trades.sumOf { it.materialOpenCents },
+            optional = inputs.trades.filter { it.id in inputs.optionalTrades }.sortedBy { it.phase }.map { trade ->
+                trade.name to inputs.offers.filter { it.tradeId == trade.id }.mapNotNull { cents(it.price) }.minOrNull()
+            },
         )
     }
 

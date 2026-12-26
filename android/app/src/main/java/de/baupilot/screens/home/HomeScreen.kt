@@ -66,6 +66,9 @@ fun HomeScreen(
     onAction: (HomeAction) -> Unit,
     /** docs/kosten-endpreis.md (KO-D2): the „Kosten“ row of the phase card, only in the running app for bauherr/architekt. */
     onCosts: (() -> Unit)? = null,
+    /** MA-21a (real projects only): „Heute wichtig“ above everything; empty shows no card. */
+    important: List<de.baupilot.app.ImportantItem> = emptyList(),
+    onImportant: (de.baupilot.app.NavigationTarget) -> Unit = {},
 ) {
     TabScreenScaffold(
         topBar = {
@@ -94,6 +97,7 @@ fun HomeScreen(
             )
         },
     ) {
+        if (important.isNotEmpty()) ImportantCard(important, onImportant)
         PhaseCard(model, onCosts)
         Column {
             SectionHeader(ScreenCopy.Home.NEXT_NEEDED, SectionHeaderStyle.Overview(SectionLink(ScreenCopy.Home.ALL, { onAction(HomeAction.OpenSchedule) }, testTag = "ph.Home.alle")))
@@ -137,6 +141,29 @@ fun HomeScreen(
                     }
                 }
             }
+        }
+    }
+}
+
+/** MA-21a: a card with the title and one 48-high row per entry (chevron), each opening its target. */
+@Composable
+private fun ImportantCard(items: List<de.baupilot.app.ImportantItem>, onOpen: (de.baupilot.app.NavigationTarget) -> Unit) {
+    BaupilotCard(modifier = Modifier.fillMaxWidth().testTag("home.important"), padding = PaddingValues(vertical = 8.dp)) {
+        BaupilotText(
+            text = de.baupilot.app.TodayImportant.TITLE,
+            size = 14.sp,
+            weight = 500,
+            color = Tokens.primary,
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+        )
+        items.forEachIndexed { index, item ->
+            BaupilotListItem(
+                title = item.text,
+                trailing = null,
+                minHeight = ListItemHeight.H48,
+                onClick = { onOpen(item.target) },
+                modifier = Modifier.testTag("home.important.$index"),
+            )
         }
     }
 }

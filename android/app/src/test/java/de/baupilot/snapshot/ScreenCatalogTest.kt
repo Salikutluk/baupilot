@@ -11,7 +11,8 @@ class ScreenCatalogTest {
     /** Screen names in `design/screens.md` table order, taken from the reference column; [m10] picks rows 35 ff. */
     private fun screensMdOrder(m10: Boolean = false): List<String> =
         File(repoRoot, "design/screens.md").readLines()
-            .filter { it.trimEnd().endsWith("| M10 |") == m10 }
+            // docs/ux-review-onboarding.md, docs/ux-review-zeitplan.md: the UX review rows (UX-*) follow the M10 rule too.
+            .filter { (it.trimEnd().endsWith("| M10 |") || Regex("""\| UX-\w+ \|$""").containsMatchIn(it.trimEnd())) == m10 }
             .mapNotNull { line ->
                 Regex("reference/\\{ios,android}/(\\w+)_\\{light,dark}\\.png").find(line)?.groupValues?.get(1)
             }
@@ -30,11 +31,11 @@ class ScreenCatalogTest {
         assertEquals(expected, ScreenCatalog.all.map { it.first })
     }
 
-    /** Every M10 catalog screen is a row 35 ff. of `design/screens.md`, in table order (16 from M10, „Konto erstellen“ row 51, „Plan anpassen“ row 52, Kosten rows 53–56, Eigenleistung rows 57–58, eigene Prüfpunkte rows 59–60, Abschläge rows 61–62, Gewerk hinzufügen row 63). */
+    /** Every M10 catalog screen is a row 35 ff. of `design/screens.md`, in table order (16 from M10, „Konto erstellen“ row 51, „Plan anpassen“ row 52, Kosten rows 53–56, Eigenleistung rows 57–58, eigene Prüfpunkte rows 59–60, Abschläge rows 61–62, Gewerk hinzufügen row 63, Haus-Fragen rows 65–66, Ihr Plan steht row 67, Zeitplan · Balken row 68, Protokoll prüfen row 69, E-Mail-Vorschau row 70). */
     @Test
     fun m10NamesAreScreensMdRows() {
         val rows = screensMdOrder(m10 = true)
-        assertEquals(31, rows.size)
+        assertEquals(35, rows.size)
         assertEquals(rows, ScreenCatalog.m10.map { it.first })
     }
 

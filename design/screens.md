@@ -69,6 +69,10 @@
 | 63 | Gewerk hinzufügen | prototype/IosGewerkHinzufuegen.dc.html | prototype/AndGewerkHinzufuegen.dc.html | reference/{ios,android}/GewerkHinzufuegen_{light,dark}.png | `trade/new` | M10 |
 | 65 | Fragen zum Bauvorhaben | prototype/IosHausFragen.dc.html | prototype/AndHausFragen.dc.html | reference/{ios,android}/HausFragen_{light,dark}.png | `project/new/questions` | M10 |
 | 66 | Ihr Zeitplan | prototype/IosZeitplanVorschau.dc.html | prototype/AndZeitplanVorschau.dc.html | reference/{ios,android}/ZeitplanVorschau_{light,dark}.png | `project/new/plan` | M10 |
+| 67 | Ihr Plan steht | prototype/IosPlanSteht.dc.html | prototype/AndPlanSteht.dc.html | reference/{ios,android}/PlanSteht_{light,dark}.png | `project/new/done` | UX-C |
+| 68 | Zeitplan · Balken | prototype/IosZeitplanBalken.dc.html | prototype/AndZeitplanBalken.dc.html | reference/{ios,android}/ZeitplanBalken_{light,dark}.png | `schedule?view=bars` | UX-D |
+| 69 | Protokoll prüfen | prototype/IosProtokollPruefen.dc.html | prototype/AndProtokollPruefen.dc.html | reference/{ios,android}/ProtokollPruefen_{light,dark}.png | `inspection/{trade}/review` | UX-F |
+| 70 | E-Mail-Vorschau | prototype/IosMailVorschau.dc.html | prototype/AndMailVorschau.dc.html | reference/{ios,android}/MailVorschau_{light,dark}.png | `mail/preview` (Blatt) | UX-G |
 
 Dunkel-Varianten (`*Dark.dc.html`) sind Hüllen: derselbe Screen mit `dark = true`.
 

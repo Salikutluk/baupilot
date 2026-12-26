@@ -15,6 +15,12 @@ struct AppShell: View {
     @State private var replan: PlanStep.Replan?
     /// M10 N5: the template text chosen in „Vorlagen“ for the next new defect.
     @State private var templateText: String?
+    /// MA-16b: the strokes and target of the sign-off under „Protokoll prüfen“.
+    @State private var reviewStrokes: (SignatureStrokes, SignatureStrokes, NavigationTarget)?
+    /// MA-22a: the choices of „Vorlage einfügen“ for the open defect form.
+    @State private var defectTemplates: [(String, String)] = []
+    /// MA-22c: the defect of „Mangel als behoben markieren?“.
+    @State private var resolving: String?
     /// The photos taken for the open defect form (their files, for the thumbnails).
     @State private var draftFiles: [URL] = []
     /// docs/eigene-pruefpunkte.md: the own point whose „Mangel“ opened the defect form (title and text).
@@ -46,6 +52,12 @@ struct AppShell: View {
     /// docs/abschlagszahlungen.md: the installment „Abschlag“ edits (`nil`: a new one).
     @State private var costPayment: String?
     @State private var finishTarget: NavigationTarget?
+    /// docs/ux-review-feedback.md FB-17: the sync status of a real project with a backend; `nil` otherwise.
+    @State private var syncStatus: SyncStatus?
+    /// docs/ux-review-rollen.md RO-24a: the signed-in role, only in a real project of the running app.
+    @State private var role: Role?
+    /// MA-23a: screen 70 „E-Mail-Vorschau“ before a firm e-mail is written.
+    @State private var mailPreview: MailPreview?
 
     init(navigation: Binding<AppNavigation>, data: AppData) {
         _navigation = navigation
@@ -68,11 +80,37 @@ struct AppShell: View {
             if navigation.showsTabBar {
                 TabBar(
                     selected: Self.barTab(navigation.selectedTab), border: tabBarBorder,
+                    badges: TodayImportant.badgeText(data.inspectionsBadge).map {
+                        [.inspections: ($0, TodayImportant.badgeLabel(data.inspectionsBadge))]
+                    } ?? [:],
                     onSelect: { navigation.select(Self.appTab($0)) })
+            }
+            if let preview = mailPreview {
+                MailPreviewSheet(
+                    preview: preview,
+                    onSend: {
+                        mailPreview = nil
+                        run { await $0.sendMail(preview) }
+                    },
+                    onCancel: { mailPreview = nil })
             }
         }
         .ignoresSafeArea()
-        .task(id: data.realProject) { showsCosts = await actions.showsCosts() }
+        .task(id: data.realProject) {
+            showsCosts = await actions.showsCosts()
+            role = actions.live && data.realProject ? await actions.knownRole() : nil
+        }
+        // FB-17: read once a second while shown (one store count); the demo and the snapshots never ask.
+        .task(id: data.realProject) {
+            guard actions.live, data.realProject else {
+                syncStatus = nil
+                return
+            }
+            while !Task.isCancelled {
+                syncStatus = await actions.syncStatus()
+                try? await Task.sleep(for: .seconds(1))
+            }
+        }
         .onChange(of: navigation) { _, new in
             actions.navigationChanged(new)
             if !new.path(for: new.selectedTab).contains(.newDefect) { draftFiles = [] }
@@ -123,6 +161,16 @@ struct AppShell: View {
                 templateBody = ""
             }
         }
+        .sheet(isPresented: Binding(get: { resolving != nil }, set: { if !$0 { resolving = nil } })) {
+            ResolveDefectSheet(
+                title: data.defectsBoard.cards.first { $0.id == resolving }?.title ?? "", now: data.now,
+                onConfirm: { day in
+                    guard let id = resolving else { return }
+                    resolving = nil
+                    run { await $0.resolveDefect(id, on: day) }
+                },
+                onCancel: { resolving = nil })
+        }
         .sheet(item: $filing) { draft in
             DocumentDetailsSheet(
                 draft: draft, trades: data.tradeOrder.map { (id: $0, name: data.tradeNames[$0] ?? $0) },
@@ -131,7 +179,8 @@ struct AppShell: View {
                 onSave: { saved in
                     filing = nil
                     run { await $0.saveDocumentDetails(saved.id, saved.details) }
-                })
+                },
+                priceLocked: craftsman)
         }
         .alert("Konto löschen?", isPresented: $deletingAccount) {
             Button("Konto löschen", role: .destructive) {
@@ -176,6 +225,7 @@ struct AppShell: View {
     private func stack(for tab: AppTab) -> some View {
         NavigationStack(path: pathBinding(for: tab)) {
             root(for: tab)
+                .modifier(SyncBannerSlot(text: syncStatus?.banner, offline: syncStatus?.offline ?? false))
                 .toolbar(.hidden, for: .navigationBar)
                 .navigationDestination(for: AppRoute.self) { route in
                     destination(route, from: tab)
@@ -196,11 +246,20 @@ struct AppShell: View {
         case .home:
             HomeScreen(
                 model: data.home, onAction: handle,
-                costsLabel: showsCosts ? CostCopy.paidLabel(data.costs.paidCents) : nil)
+                costsLabel: showsCosts ? CostCopy.paidLabel(data.costs.paidCents) : nil,
+                important: data.important.map(\.text),
+                onImportant: { index in if let item = data.important[safe: index] { navigation.go(item.target) } })
         case .schedule:
-            ScheduleScreen(model: data.schedule, onAction: handle, canAdd: actions.live && data.realProject)
+            ScheduleScreen(
+                model: data.schedule, onAction: handle, canAdd: actions.live && data.realProject, locked: craftsman,
+                // OB-35a/b: like the costs, Bauherr and Architekt (or an unknown role) only.
+                showsHausCard: actions.live && data.realProject && data.showsHausCard && showsCosts,
+                showsBars: navigation.scheduleBars)
         case .profile:
-            ProfileScreen(model: data.profile, toggles: $profileToggles, onAction: handle, onM10: openM10)
+            ProfileScreen(
+                model: profileModel, toggles: $profileToggles, onAction: handle, onM10: openM10,
+                // FB-17a: as fresh as the last drawing of the Profil.
+                syncLine: syncStatus.map { SyncText.lastSync($0.lastSyncAt, now: Date()) })
         case .documents:
             DocumentsScreen(model: data.documents, filter: $documentsFilter, onAction: handle, live: actions.live, onM10: openM10)
         case .inspections:
@@ -274,7 +333,12 @@ struct AppShell: View {
                     .accessibilityIdentifier("screen.inspection.\(tradeId).\(elementId).step.\(step)")
             }
         case .newDefect:
-            DefectFormScreen(model: templatedDefectForm, onAction: handle)
+            DefectFormScreen(model: templatedDefectForm, templates: actions.live ? defectTemplates : nil, onAction: handle)
+                .task {
+                    let model = templatedDefectForm
+                    defectTemplates = await actions.defectTemplates(
+                        tradeId: model.tradeId, tradeName: data.tradeNames[model.tradeId] ?? model.tradeId)
+                }
         case let .ownPoint(tradeId, pointId):
             let model = ownPointModel(tradeId: tradeId, pointId: pointId)
             OwnPointScreen(
@@ -282,6 +346,18 @@ struct AppShell: View {
                 takePhoto: { [actions] in await actions.takeDraftPhoto(ownPoint: true) })
             // Saved (after „Mangel“), the point's photos come from the store: the screen starts over without its drafts.
             .id("\(pointId).\(model.saved).\(model.photoFiles.count)")
+        case let .signOffReview(inspectionId):
+            if let model = data.signOffs[inspectionId] {
+                ProtocolReviewScreen(
+                    model: ProtocolReviewModel(
+                        signOff: model, tradeName: data.tradeNames[inspectionId] ?? inspectionId,
+                        today: DateEntry.day(removable: false).text(data.now),
+                        owner: reviewStrokes.map { !$0.0.isEmpty } ?? false,
+                        craftsman: reviewStrokes.map { !$0.1.isEmpty } ?? false),
+                    backLabel: backLabel, onBack: onBack, onFinish: { finishReview(inspectionId: inspectionId) })
+            } else {
+                PlaceholderScreen(title: data.routeTitles.title(route), presentation: fallback)
+            }
         case let .signOff(inspectionId):
             if let model = data.signOffs[inspectionId] {
                 SignOffScreen(
@@ -444,6 +520,16 @@ struct AppShell: View {
     }
 
     /// M10: a new screen above the current one.
+    /// OB-35c: „Fragen zum Bauvorhaben“ for the roles that see the costs (Bauherr, Architekt, unknown role) only.
+    private var profileModel: ProfileModel {
+        guard !showsCosts else { return data.profile }
+        var model = data.profile
+        model.groups = model.groups.map { group in
+            ProfileModel.Group(title: group.title, rows: group.rows.filter { $0.label != HausCopy.profileRow }, link: group.link)
+        }
+        return model
+    }
+
     private func openM10(_ screen: M10Screen) {
         navigation.open(.m10(screen))
     }
@@ -551,8 +637,14 @@ struct AppShell: View {
                 view
             }
         } else if screen == .hausFragen, actions.live, data.realProject {
-            // docs/haus-fragen.md screens 65–66: the live questions; skipping or „Zeitplan übernehmen“ shows Home.
-            HausFragenFlow(actions: actions, onDone: { navigation.logIn() })
+            // docs/haus-fragen.md screens 65–67: the live questions. „Später“/„Überspringen“ return where they were opened
+            // (Home after „Anlegen“, Zeitplan, Profil); „Zur Übersicht“ shows Home, „Angebote für … einholen“ the trade.
+            HausFragenFlow(
+                actions: actions, onLeave: { navigation.pop() }, onDone: { navigation.logIn() },
+                onOpenTrade: { id in
+                    navigation.logIn()
+                    navigation.open(.trade(id: id))
+                })
         } else if screen == .gewerkHinzufuegen, actions.live, data.realProject {
             // docs/gewerke-verwalten.md screen 63: the live form; „Hinzufügen“ returns to the Zeitplan.
             let order = data.tradeOrder
@@ -735,6 +827,7 @@ struct AppShell: View {
             }
         }
         live.byTrade = documentsByTrade
+        live.craftsman = craftsman
         return live
     }
 
@@ -793,7 +886,9 @@ struct AppShell: View {
                 return (p.id, p.title, [role, start].compactMap { $0 }.joined(separator: " · "), p.active)
             }
         case .mitgliedEinladen:
-            projectsLive.members = await actions.loadMembers().map { m in
+            let members = await actions.loadMembers()
+            projectsLive.mayInvite = await actions.mayInvite(members)
+            projectsLive.members = members.map { m in
                 let role = m.role?.label ?? ""
                 return (m.name, m.pending ? [role, "eingeladen"].filter { !$0.isEmpty }.joined(separator: " · ") : role, m.pending)
             }
@@ -806,6 +901,9 @@ struct AppShell: View {
         switch action {
         case let .openTrade(id): navigation.open(.trade(id: id))
         case .addTrade: openM10(.gewerkHinzufuegen)
+        case .answerQuestions: openM10(.hausFragen)
+        case .dismissQuestions: run { await $0.dismissHausCard() }
+        case let .showBars(bars): navigation.scheduleBars = bars
         }
     }
 
@@ -814,7 +912,7 @@ struct AppShell: View {
         case let .openDocument(route): navigation.open(route)
         case let .openCompare(tradeId): navigation.open(.compare(tradeId: tradeId))
         case let .importOffer(tradeId): importDocument(tradeId: tradeId, kind: DocumentKind.offer.rawValue)
-        case let .award(id): run { await $0.awardOffer(id) }
+        case let .award(id): preview { await $0.awardOffer(id) }
         }
     }
 
@@ -849,8 +947,8 @@ struct AppShell: View {
     private func handle(_ action: CompareAction) {
         switch action {
         case let .openDocument(route): navigation.open(route)
-        case let .remind(id): run { await $0.remindOffer(id) }
-        case let .award(id): run { await $0.awardOffer(id) }
+        case let .remind(id): preview { await $0.remindOffer(id) }
+        case let .award(id): preview { await $0.awardOffer(id) }
         case let .ask(id): run { await $0.askOffer(id) }
         }
     }
@@ -862,6 +960,15 @@ struct AppShell: View {
         case let .markAll(ids): run { await $0.markAllNotificationsRead(ids) }
         }
     }
+
+    /// MA-23a: the preview the action gives (a firm with an address) shows before anything is written.
+    private func preview(_ work: @escaping @Sendable (any AppActions) async -> MailPreview?) {
+        let actions = actions
+        Task { if let next = await work(actions) { mailPreview = next } }
+    }
+
+    /// RO-24a: a Handwerker in a real project of the running app (Bauherr, Bauleitung and an unknown role change nothing).
+    private var craftsman: Bool { role == .handwerker }
 
     /// M9: an action that only writes; the reload (F3) shows its effect.
     private func run(_ work: @escaping @Sendable (any AppActions) async -> Void) {
@@ -879,8 +986,9 @@ struct AppShell: View {
     private func handle(_ action: DefectsAction) {
         switch action {
         case let .selectView(view): navigation.selectInspectionsView(view)
-        case let .remind(id): run { await $0.remindDefect(id) }
-        case let .resolve(id): run { await $0.resolveDefect(id) }
+        case let .remind(id): preview { await $0.remindDefect(id) }
+        // MA-22c: the question first; the defect is resolved on the chosen day.
+        case let .resolve(id): resolving = id
         }
     }
 
@@ -978,24 +1086,35 @@ struct AppShell: View {
         switch action {
         case let .ownPoint(route):
             navigation.push(route)
-        case let .finish(target, strokes):
-            let actions = actions
-            let navigation = $navigation
-            // KO-A6: in a real project the lead roles enter the final price first.
-            // docs/eigenleistung.md: an Eigenleistung has no final price.
-            let asksPrice = showsCosts && data.realProject
-                && data.costs.trades.contains { $0.tradeId == inspectionId && $0.kind != .selfPerformed }
-            Task {
-                if asksPrice {
-                    guard await actions.finishSignOff(inspectionId: inspectionId, strokes: strokes) else { return }
-                    finishTarget = target
-                    costTrade = inspectionId
-                    navigation.wrappedValue.open(.m10(.endpreis))
-                } else {
-                    await AppShellRouting.finishSignOff(
-                        inspectionId: inspectionId, target: target, strokes: strokes, actions: actions,
-                        navigation: navigation)
-                }
+        case let .finish(target, strokes, craftsman):
+            reviewStrokes = (strokes, craftsman, target)
+            navigation.push(.signOffReview(inspectionId: inspectionId))
+        }
+    }
+
+    /// MA-16b: „Verbindlich abschließen“ signs with the strokes of the sign-off below; a refusal (no owner signature)
+    /// keeps the review open with the alert.
+    private func finishReview(inspectionId: String) {
+        guard let (strokes, craftsman, target) = reviewStrokes else { return }
+        let actions = actions
+        let navigation = $navigation
+        // KO-A6: in a real project the lead roles enter the final price first.
+        // docs/eigenleistung.md: an Eigenleistung has no final price.
+        let asksPrice = showsCosts && data.realProject
+            && data.costs.trades.contains { $0.tradeId == inspectionId && $0.kind != .selfPerformed }
+        Task {
+            if asksPrice {
+                guard await actions.finishSignOff(inspectionId: inspectionId, strokes: strokes, craftsman: craftsman)
+                else { return }
+                reviewStrokes = nil
+                navigation.wrappedValue.pop()
+                finishTarget = target
+                costTrade = inspectionId
+                navigation.wrappedValue.open(.m10(.endpreis))
+            } else {
+                await AppShellRouting.finishSignOff(
+                    inspectionId: inspectionId, target: target, strokes: strokes, craftsman: craftsman,
+                    actions: actions, navigation: navigation)
             }
         }
     }
@@ -1086,5 +1205,33 @@ private extension View {
     @ViewBuilder
     func hiddenUnless(_ visible: Bool) -> some View {
         if visible { self } else { hidden() }
+    }
+}
+
+/// docs/ux-review-feedback.md FB-17b: the `SyncBanner` over a tab's root. It colours the status bar too and moves the
+/// screen down, so the title starts 8 pt under it.
+private struct SyncBannerSlot: ViewModifier {
+    let text: String?
+    let offline: Bool
+    @State private var height: CGFloat = 0
+
+    private var statusBar: CGFloat {
+        UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.keyWindow }.first?.safeAreaInsets.top
+            ?? Tokens.Layout.topInsetDetail
+    }
+
+    func body(content: Content) -> some View {
+        if let text {
+            ZStack(alignment: .top) {
+                content.padding(.top, max(0, statusBar + height + 8 - Tokens.Layout.topInsetLargeTitle))
+                SyncBanner(text, offline: offline)
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
+                    .padding(.top, statusBar)
+                    .background((offline ? Tokens.wSoft : Tokens.iSoft).color)
+            }
+            .ignoresSafeArea()
+        } else {
+            content
+        }
     }
 }

@@ -3,6 +3,9 @@ package de.baupilot.app
 import android.app.AlertDialog
 import android.os.Looper
 import android.widget.EditText
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
@@ -85,21 +88,29 @@ class M10DataUiTest {
         tap("ph.Gewerk.more")
     }
 
+    /** UX-5: the dates come from the picker (typing is gone); an emptied field clears the date. */
+    private fun pickDay(tag: String, day: String) {
+        tap(tag)
+        await { exists("date.picker") }
+        rule.onNode(hasText(day, substring = true) and hasClickAction() and hasAnyAncestor(hasTestTag("date.picker"))).performClick()
+        tap("date.ok")
+    }
+
     @Test
-    fun tradeDatesAreStoredAsIsoAndRejectedWhenMalformed() {
+    fun tradeDatesAreStoredAsIsoFromThePicker() {
         openScreedMenu()
         tap("trade.menu.dates")
         await { exists("screen.trade.dates") }
-        type("trade.dates.0", "11.13.2027")
-        tap("trade.dates.save")
-        await { ShadowToast.getTextOfLatestToast() == RootToasts.DATES_INVALID }
-        type("trade.dates.0", "11.01.2027")
-        type("trade.dates.1", "22.01.2027")
-        type("trade.dates.2", "")
+        // Empty fields open on this month.
+        val month = java.time.YearMonth.now().toString()
+        pickDay("trade.dates.0", "11")
+        pickDay("trade.dates.1", "22")
+        tap("trade.dates.2")
+        tap("date.clear")
         tap("trade.dates.save")
         await { !exists("screen.trade.dates") }
-        assertEquals("2027-01-11", field(SyncTable.Trades, "screed", "startDate"))
-        assertEquals("2027-01-22", field(SyncTable.Trades, "screed", "endDate"))
+        assertEquals("$month-11", field(SyncTable.Trades, "screed", "startDate"))
+        assertEquals("$month-22", field(SyncTable.Trades, "screed", "endDate"))
         assertNull(field(SyncTable.Trades, "screed", "acceptanceDate"))
         assertEquals("true", field(SyncTable.Trades, "screed", "showInSchedule"))
     }

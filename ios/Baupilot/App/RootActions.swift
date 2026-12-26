@@ -55,6 +55,8 @@ final class RootActions: AppActions {
     @ObservationIgnored var pdfs: PdfCache?
     /// M9 S3: counts the outbox and wipes every record and file after a sign-out; set by `AppServices`.
     @ObservationIgnored var outboxCount: @Sendable () async -> Int = { 0 }
+    /// FB-17: reads the sync status; set by `AppServices` only with a backend.
+    @ObservationIgnored var syncSource: (@Sendable () async -> SyncStatus)?
     @ObservationIgnored var wipe: @Sendable () async throws -> Void = {}
     /// M9 W18: the reset page the recovery mail links to; `nil` in a build without it.
     @ObservationIgnored var resetURL: URL?
@@ -125,7 +127,7 @@ final class RootActions: AppActions {
             alert = .projectNameMissing
             return false
         }
-        guard address.wholeMatch(of: Self.emailPattern) != nil else {
+        guard address.wholeMatch(of: FieldRules.emailPattern) != nil else {
             alert = .inviteEmailInvalid
             return false
         }
@@ -196,6 +198,10 @@ final class RootActions: AppActions {
 
     func pendingCaptures() async -> Int {
         await outboxCount()
+    }
+
+    func syncStatus() async -> SyncStatus? {
+        await syncSource?()
     }
 
     // MARK: - steps and photos
@@ -351,6 +357,10 @@ final class RootActions: AppActions {
     // MARK: - sign-off
 
     func finishSignOff(inspectionId: String, strokes: SignatureStrokes) async -> Bool {
+        await finishSignOff(inspectionId: inspectionId, strokes: strokes, craftsman: nil)
+    }
+
+    func finishSignOff(inspectionId: String, strokes: SignatureStrokes, craftsman: SignatureStrokes?) async -> Bool {
         if strokes.isEmpty {
             alert = .signOffNeedsSignature
             return false
@@ -365,9 +375,10 @@ final class RootActions: AppActions {
             let project = try await project()
             let exported = try ProtocolExporter.export(
                 signOff: model, project: project, tradeName: data.tradeNames[inspectionId] ?? inspectionId,
-                strokes: strokes, clock: clock, files: files, ownPoints: data.ownPoints[inspectionId] ?? [])
+                strokes: strokes, clock: clock, files: files, ownPoints: data.ownPoints[inspectionId] ?? [],
+                craftsman: craftsman)
             _ = try await capture.saveSignOff(
-                projectId: project.id, inspectionId: inspectionId, strokes: strokes, protocol: exported)
+                projectId: project.id, inspectionId: inspectionId, strokes: strokes, craftsman: craftsman, protocol: exported)
             await sync.requestSync()
             return true
         } catch {
@@ -455,40 +466,59 @@ final class RootActions: AppActions {
         }
     }
 
-    func resolveDefect(_ defectId: String) async {
+    func resolveDefect(_ defectId: String, on day: Date?) async {
         do {
             let projectId = try await project().id
-            try await capture.resolveDefect(projectId: projectId, defectId: defectId, userId: await auth.cachedUser()?.id)
+            try await capture.resolveDefect(
+                projectId: projectId, defectId: defectId, userId: await auth.cachedUser()?.id,
+                at: day.flatMap { DefectResolve.time(day: $0, now: clock()) })
             await sync.requestSync()
         } catch {
             fail("resolveDefect", error)
         }
     }
 
-    func remindDefect(_ defectId: String) async {
+    func remindDefect(_ defectId: String) async -> MailPreview? {
         guard let repository,
-              let defect = try? await repository.defects().first(where: { $0.id == defectId }) else { return }
+              let defect = try? await repository.defects().first(where: { $0.id == defectId }) else { return nil }
         let firm = try? await repository.firms().first { $0.name == defect.responsible }
-        await queue(to: firm, kind: "defect-reminder", refId: defectId)
+        return await preview(
+            to: firm, kind: FirmMail.defectReminder, refId: defectId, title: defect.title, deadlineLabel: defect.deadlineLabel)
     }
 
-    func remindOffer(_ offerId: String) async {
+    func remindOffer(_ offerId: String) async -> MailPreview? {
         guard let repository, let offer = try? await repository.offers(tradeId: nil).first(where: { $0.id == offerId })
-        else { return }
+        else { return nil }
         let firm = try? await repository.firms().first { $0.id == offer.firmId }
-        await queue(to: firm, kind: "offer-reminder", refId: offerId)
+        return await preview(to: firm, kind: FirmMail.offerReminder, refId: offerId)
     }
 
-    /// W5: queues the mail, or says there is no address to send it to.
-    private func queue(to firm: Firm?, kind: String, refId: String) async {
+    /// W5/MA-23a: a firm with an address gets „E-Mail-Vorschau“ (the text of `composeMail`, `FirmMail`); one without
+    /// it the hint as before (MA-23d). Nothing is written here: only `sendMail` writes the `outgoing` row.
+    private func preview(
+        to firm: Firm?, kind: String, refId: String, title: String? = nil, deadlineLabel: String? = nil, price: String? = nil
+    ) async -> MailPreview? {
         guard let firm, let email = firm.email, !email.isEmpty else {
             alert = .noFirmEmail
+            return nil
+        }
+        let address = try? await project().address
+        guard let mail = FirmMail.compose(
+            kind: kind, firmName: firm.name, address: address, title: title, deadlineLabel: deadlineLabel, price: price)
+        else { return nil }
+        return MailPreview(kind: kind, refId: refId, firmId: firm.id, firmName: firm.name, email: email, mail: mail)
+    }
+
+    func sendMail(_ preview: MailPreview) async {
+        if preview.kind == FirmMail.award {
+            if await award(preview.refId) { alert = .awardQueued }
             return
         }
         do {
             let projectId = try await project().id
             _ = try await capture.queueMail(
-                projectId: projectId, kind: kind, refId: refId, firmId: firm.id, userId: await auth.cachedUser()?.id)
+                projectId: projectId, kind: preview.kind, refId: preview.refId, firmId: preview.firmId,
+                userId: await auth.cachedUser()?.id)
             await sync.requestSync()
             alert = .reminderQueued
         } catch {
@@ -496,19 +526,29 @@ final class RootActions: AppActions {
         }
     }
 
-    func awardOffer(_ offerId: String) async {
+    /// W7, after the system confirmation: with a firm address the preview comes first (MA-23a, the award waits for
+    /// „Senden“); without one the award goes ahead and says so, as before (MA-23d).
+    func awardOffer(_ offerId: String) async -> MailPreview? {
         guard let repository, let offer = try? await repository.offers(tradeId: nil).first(where: { $0.id == offerId })
-        else { return }
+        else { return nil }
+        let firm = try? await repository.firms().first { $0.id == offer.firmId }
+        if let firm, !(firm.email ?? "").isEmpty {
+            return await preview(to: firm, kind: FirmMail.award, refId: offerId, price: offer.price)
+        }
+        if await award(offerId) { alert = .noFirmEmail }
+        return nil
+    }
+
+    private func award(_ offerId: String) async -> Bool {
         do {
             let projectId = try await project().id
             try await capture.awardOffer(projectId: projectId, offerId: offerId, userId: await auth.cachedUser()?.id)
             await sync.requestSync()
+            return true
         } catch {
             fail("awardOffer", error)
-            return
+            return false
         }
-        let firm = try? await repository.firms().first { $0.id == offer.firmId }
-        alert = (firm?.email ?? "").isEmpty ? .noFirmEmail : .awardQueued
     }
 
     func askOffer(_ offerId: String) async {
@@ -550,7 +590,7 @@ final class RootActions: AppActions {
             return try await pdfs.file(source, id)
         } catch {
             Self.log.warning("PDF failed: \(String(describing: error), privacy: .public)")
-            alert = .downloadFailed
+            alert = FailureTexts.of(error) ?? .downloadFailed
             return nil
         }
     }
@@ -629,7 +669,7 @@ final class RootActions: AppActions {
             alert = .loginNotConfigured
         } catch {
             Self.log.warning("recovery failed: \(String(describing: error), privacy: .public)")
-            alert = .resetFailed
+            alert = FailureTexts.of(error) ?? .resetFailed
         }
         return false
     }
@@ -750,13 +790,34 @@ final class RootActions: AppActions {
         return try? await projectStore.hausPlan(projectId: id, answers: answers)
     }
 
-    /// docs/haus-fragen.md „Zeitplan übernehmen“: real projects only; `true` when stored (the app then shows Home).
-    func applyHausPlan(_ answers: HausAnswers) async -> Bool {
-        guard let projectStore, let repository, !(await repository.isDemoProject()) else { return false }
+    /// docs/haus-fragen.md „Zeitplan übernehmen“: real projects only; `nil` when not stored. OB-35b/e: the Zeitplan card is
+    /// settled and the draft forgotten; OB-41a: the result names the trade „Ihr Plan steht“ offers.
+    func applyHausPlan(_ answers: HausAnswers) async -> HausApplied? {
+        guard let projectStore, let repository, !(await repository.isDemoProject()), let id = try? await project().id else { return nil }
         // UX-33: the flow shows its own message with „Erneut versuchen“, so no alert here.
-        guard (try? await projectStore.applyHausPlan(projectId: project().id, answers: answers)) == true else { return false }
+        guard let applied = try? await projectStore.applyHausPlan(projectId: id, answers: answers) else { return nil }
+        repository.hausPrefs.settle(id)
+        repository.hausPrefs.save(nil, projectId: id)
         await sync.requestSync()
-        return true
+        return applied
+    }
+
+    /// OB-35a „Nicht mehr anzeigen“: the card stays away in this project (device only); the Zeitplan reloads.
+    func dismissHausCard() async {
+        guard let projectStore, let repository, let id = try? await project().id else { return }
+        repository.hausPrefs.settle(id)
+        try? await projectStore.touch()
+    }
+
+    /// OB-35e: the draft of the active project's questions.
+    func hausDraft() async -> HausDraft? {
+        guard let repository, let id = try? await project().id else { return nil }
+        return repository.hausPrefs.draft(id)
+    }
+
+    func saveHausDraft(_ draft: HausDraft?) async {
+        guard let repository, let id = try? await project().id else { return }
+        repository.hausPrefs.save(draft, projectId: id)
     }
 
     /// docs/haus-fragen.md Gewerk-Menü „Als optional markieren“ / „Fest einplanen“: lead roles in a real project only.
@@ -788,7 +849,7 @@ final class RootActions: AppActions {
             alert = .projectNameMissing
             return false
         }
-        if !address.isEmpty, address.wholeMatch(of: Self.emailPattern) == nil {
+        if !address.isEmpty, address.wholeMatch(of: FieldRules.emailPattern) == nil {
             alert = .inviteEmailInvalid
             return false
         }
@@ -1105,6 +1166,11 @@ final class RootActions: AppActions {
         return own.map { ($0.title, $0.text) }
     }
 
+    func defectTemplates(tradeId: String, tradeName: String) async -> [(String, String)] {
+        let own = (try? await projectStore?.templates(projectId: project().id)) ?? []
+        return TemplateOrder.of(own: own, tradeId: tradeId, tradeName: tradeName)
+    }
+
     func addTemplate(title: String, text: String) async -> Bool {
         guard let projectStore else { return false }
         let name = title.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -1131,7 +1197,7 @@ final class RootActions: AppActions {
             try await projects.deleteAccount()
         } catch {
             Self.log.warning("Account deletion failed: \(String(describing: error), privacy: .public)")
-            alert = .accountDeleteFailed
+            alert = FailureTexts.of(error) ?? .accountDeleteFailed
             return false
         }
         return await logOut()
@@ -1200,7 +1266,8 @@ final class RootActions: AppActions {
             try await auth.updatePassword(new, old: old)
             alert = .passwordChanged
         } catch {
-            alert = .passwordFailed
+            // FB-18d: a 401 here is the wrong current password, so only network and server get their own text.
+            alert = FailureTexts.network(error) ?? .passwordFailed
         }
     }
 
@@ -1221,8 +1288,6 @@ final class RootActions: AppActions {
     }
 
     // MARK: - M10 S1 projects
-
-    private static let emailPattern = /^[^@\s]+@[^@\s]+\.[^@\s]+$/
 
     func loadProjects() async -> [ProjectSummary] {
         guard let projectStore else { return [] }
@@ -1258,7 +1323,8 @@ final class RootActions: AppActions {
             return false
         } catch {
             Self.log.warning("project create failed: \(String(describing: error), privacy: .public)")
-            alert = .projectCreateFailed
+            // FB-18d: the role refusal above keeps its precise text; network and server failures say what happened.
+            alert = FailureTexts.of(error) ?? .projectCreateFailed
             return false
         }
         do {
@@ -1275,6 +1341,14 @@ final class RootActions: AppActions {
         return true
     }
 
+    func knownRole() async -> Role? { await auth.cachedUser()?.role }
+
+    /// RO-24d: only the team `owner` (who created the project) invites; an unknown own membership keeps the form.
+    func mayInvite(_ members: [ProjectMember]) async -> Bool {
+        guard let id = await auth.cachedUser()?.id else { return true }
+        return members.first { $0.userId == id }?.owner != false
+    }
+
     func loadMembers() async -> [ProjectMember] {
         do {
             return try await projects.members(projectId: project().id)
@@ -1286,7 +1360,7 @@ final class RootActions: AppActions {
 
     func invite(email: String, role: ProjectRole) async -> Bool {
         let address = email.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard address.wholeMatch(of: Self.emailPattern) != nil else {
+        guard address.wholeMatch(of: FieldRules.emailPattern) != nil else {
             alert = .inviteEmailInvalid
             return false
         }
@@ -1304,7 +1378,7 @@ final class RootActions: AppActions {
             alert = .inviteForbidden
         } catch {
             Self.log.warning("invite failed: \(String(describing: error), privacy: .public)")
-            alert = .inviteFailed
+            alert = FailureTexts.of(error) ?? .inviteFailed
         }
         return false
     }
@@ -1327,7 +1401,7 @@ final class RootActions: AppActions {
             return true
         } catch {
             Self.log.warning("accept failed: \(String(describing: error), privacy: .public)")
-            alert = .inviteAcceptFailed
+            alert = FailureTexts.of(error) ?? .inviteAcceptFailed
             return false
         }
     }

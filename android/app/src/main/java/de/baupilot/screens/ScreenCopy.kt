@@ -31,6 +31,20 @@ object ScreenCopy {
     }
 
     /** M10 A-P8: texts a real project builds from its own record. */
+    /** docs/ux-review-feedback.md FB-19b–e: the empty lists of a real project (the demo has content everywhere). */
+    object Empty {
+        const val DOCUMENTS = "Hier erscheinen Angebote, Rechnungen, Pläne und Fotos zu Ihrem Bauvorhaben."
+        const val DOCUMENTS_ACTION = "Erstes Dokument hinzufügen"
+        const val FILTER = "Keine Dokumente in dieser Kategorie."
+        const val FILTER_ACTION = "Alle Dokumente zeigen"
+        const val NOTIFICATIONS = "Hier erscheinen Hinweise zu Terminen, Abnahmen und Nachrichten Ihrer Handwerker."
+        const val NOTIFICATIONS_ACTION = "Zum Zeitplan"
+        const val DEFECTS = "Keine offenen Mängel. Mängel, die Sie bei einer Abnahme erfassen, erscheinen hier."
+        const val DEFECTS_ACTION = "Zu den Abnahmen"
+        const val COSTS = "Hier sehen Sie Budget, Angebote und Zahlungen. Legen Sie zuerst eine Geldquelle an."
+        const val COSTS_ACTION = "Geldquelle hinzufügen"
+    }
+
     object RealProject {
         const val SCHEDULE_ARIA = "Zeitplan aller Gewerke"
         const val PROFILE_GROUP = "Bauvorhaben"
@@ -77,6 +91,13 @@ object ScreenCopy {
 
         /** AndZeitplan.dc.html:25 */
         const val ASK_HEADING = "Jetzt Handwerker anfragen"
+
+        /** docs/ux-review-zeitplan.md ZP-1 (AndZeitplan.dc.html:29, 31). */
+        const val VIEW_LIST = "Liste"
+        const val VIEW_BARS = "Balken"
+
+        /** ZP-7: the action of a list row. */
+        const val OPEN_TRADE = "Öffnet die Gewerk-Seite"
 
         /** AndZeitplan.dc.html:39 */
         const val LEGEND_DONE = "Erledigt"
@@ -298,9 +319,13 @@ object ScreenCopy {
         const val ADDRESS_VALUE = "Musterweg 12, 12345 Musterstadt"
         const val START = "Baubeginn"
         const val START_VALUE = "März 2026"
+
+        /** UX-5: the month names of the Baubeginn dialog (not in the prototype); the field keeps „März 2026“. */
+        val MONTHS = listOf("Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember")
         const val BUILD = "Bauweise"
         val BUILD_OPTIONS = listOf("Massiv", "Holz", "Fertighaus")
-        const val CREATE_NOTE = "Sie legen das Bauvorhaben als Bauherr an. Danach laden Sie Bauleitung und Handwerker ein."
+        /** docs/ux-review-onboarding.md OB-41b. */
+        const val CREATE_NOTE = "Sie legen das Bauvorhaben als Bauherr an. Danach passen Sie den Zeitplan an Ihr Haus an."
 
         const val LIST_TITLE = "Bauvorhaben"
         const val MINE = "Meine Bauvorhaben"
@@ -321,6 +346,13 @@ object ScreenCopy {
         const val EMAIL_VALUE = "anna.berger@example.com"
         const val ROLE = "Rolle"
         val ROLES = listOf("Bauherr", "Bauleitung", "Handwerker")
+
+        /** docs/ux-review-rollen.md RO-24f: what the chosen role of [ROLES] may do. */
+        val ROLE_LINES = listOf(
+            "Plant mit Ihnen Gewerke, Kosten und Budget.",
+            "Plant Gewerke und Termine, trägt Kosten und Angebote ein.",
+            "Sieht Zeitplan, Dokumente und Mängel, aber keine Kosten.",
+        )
         const val INVITE_NOTE = "Die Einladung kommt per E-Mail. Mit dem Link tritt die Person dem Bauvorhaben bei und sieht nur dessen Daten."
         const val MEMBERS = "Beteiligte · Musterweg 12"
         val MEMBER_ROWS = listOf(
@@ -409,6 +441,37 @@ object ScreenCopy {
         /** UX-33: „Zeitplan übernehmen“ failed (the write was refused or threw). */
         const val APPLY_FAILED = "Der Zeitplan konnte nicht übernommen werden."
         const val RETRY = "Erneut versuchen"
+
+        /** docs/ux-review-onboarding.md OB-36: question 6 (no subtitle in the spec). */
+        const val PROGRESS_TITLE = "Wie weit sind Sie?"
+        const val NOT_BEGUN = "Wir haben noch nicht begonnen"
+        const val RUNNING_NOW = "Aktuell läuft:"
+
+        /** OB-39: the choice per row of screen 66 and „+ Gewerk“. */
+        const val CHOOSE_FIXED = "Fest einplanen"
+        const val CHOOSE_OPTIONAL = "Optional"
+        const val CHOOSE_EXCLUDED = "Nicht einplanen"
+        const val CANCEL = "Abbrechen"
+        const val ADD_TRADE = "+ Gewerk"
+
+        /** OB-35a: the Zeitplan card. */
+        const val CARD_TITLE = "Zeitplan an Ihr Haus anpassen"
+        const val CARD_TEXT = "Ein paar Fragen zu Keller, Dach und Ausbau. Danach passt der Plan zu Ihrem Haus."
+        const val CARD_ANSWER = "Fragen beantworten"
+        const val CARD_DISMISS = "Nicht mehr anzeigen"
+
+        /** OB-35c: the Profil row in the project's group. */
+        const val PROFILE_ROW = "Fragen zum Bauvorhaben"
+
+        /** OB-41a: screen 67 „Ihr Plan steht“ (AndPlanSteht.dc.html). */
+        const val DONE_TITLE = "Ihr Plan steht"
+        const val DONE_TEXT = "Als Nächstes holen Sie Angebote für das erste offene Gewerk ein."
+        const val DONE_ALL = "Alle Gewerke sind erledigt."
+        fun doneOffers(trade: String) = "Angebote für $trade einholen"
+        const val DONE_HOME = "Zur Übersicht"
+
+        /** The prototype's sample of screen 67 (first open trade of the sample plan). */
+        const val DONE_SAMPLE = "Rohbau"
     }
 
     /** docs/gewerke-verwalten.md „Gewerk hinzufügen“ (AndGewerkHinzufuegen.dc.html, screen 63) and the Zeitplan „+“. */
@@ -534,6 +597,9 @@ object ScreenCopy {
 
         /** AndAbnMaengel.dc.html:40 (placeholder, no action) */
         const val RESOLVE = "Behoben prüfen"
+
+        /** docs/ux-review-maengel.md MA-22b: a real project's label, on every open card (the demo keeps row 15) */
+        const val RESOLVE_LIVE = "Als behoben markieren"
 
         /** AndAbnMaengel.dc.html:47 (placeholder row, no action) */
         const val RESOLVED = "Behobene Mängel"
@@ -936,6 +1002,10 @@ object ScreenCopy {
         const val OPEN = "Beauftragt, noch offen"
         const val CHEAPEST = "Günstigste Angebote"
         const val FORECAST = "Prognose gesamt"
+
+        /** docs/ux-review-onboarding.md OB-40: „Optional, nicht eingerechnet: Photovoltaik ab 12.400 €, Küche“. */
+        fun optionalLine(trades: List<Pair<String, String?>>): String =
+            "Optional, nicht eingerechnet: " + trades.joinToString(", ") { (name, from) -> if (from == null) name else "$name ab $from" }
         const val BUFFER = "Puffer"
         const val TRADES = "Gewerke"
         const val EXPENSES = "Weitere Ausgaben"

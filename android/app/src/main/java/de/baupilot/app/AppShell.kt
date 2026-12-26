@@ -1,11 +1,15 @@
 package de.baupilot.app
 
+import de.baupilot.designsystem.components.SyncBanner
 import de.baupilot.screens.ownpoint.OwnPointAction
 import de.baupilot.screens.ownpoint.OwnPointModel
 import de.baupilot.screens.ownpoint.OwnPointScreen
 import de.baupilot.screens.ownpoint.PhotoSourceSheet
+import de.baupilot.screens.mail.MailPreviewSheet
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -13,6 +17,7 @@ import androidx.compose.runtime.MutableState
 import androidx.activity.compose.BackHandler
 import de.baupilot.screens.projects.ApplyState
 import de.baupilot.screens.projects.HousePlanScreen
+import de.baupilot.screens.projects.PlanDoneScreen
 import de.baupilot.screens.projects.HouseQuestionsScreen
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -127,6 +132,7 @@ import de.baupilot.screens.costs.FinalPriceModel
 import de.baupilot.screens.costs.FinalPriceSheet
 import de.baupilot.screens.signoff.SignOffAction
 import de.baupilot.screens.signoff.SignOffScreen
+import de.baupilot.screens.signoff.ProtocolReviewScreen
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -174,6 +180,7 @@ private fun providerKey(tab: AppTab, path: List<AppRoute>, view: InspectionsView
         is AppRoute.InspectionStep -> "step:${route.tradeId}/${route.elementId}/${route.step}"
         AppRoute.NewDefect -> "defect:new"
         is AppRoute.SignOff -> "sign:${route.inspectionId}"
+        is AppRoute.SignOffReview -> "review:${route.inspectionId}"
         is AppRoute.InspectionCheck -> "check:${route.tradeId}/${route.check}"
         is AppRoute.InspectionRoom -> "room:${route.tradeId}/${route.roomId}"
         is AppRoute.InspectionCheckItem -> "item:${route.tradeId}/${route.check}/${route.item}"
@@ -184,6 +191,7 @@ private fun providerKey(tab: AppTab, path: List<AppRoute>, view: InspectionsView
         AppRoute.ProjectNew -> "project:new"
         AppRoute.HouseQuestions -> "project:new:questions"
         AppRoute.HousePlan -> "project:new:plan"
+        is AppRoute.HouseDone -> "project:new:done"
         AppRoute.Invite -> "project:invite"
         AppRoute.NoProject -> "empty"
         AppRoute.Templates -> "templates"
@@ -205,6 +213,7 @@ private fun providerKey(tab: AppTab, path: List<AppRoute>, view: InspectionsView
         is AppRoute.FinalPrice -> "final-price:${route.tradeId}"
         is AppRoute.OwnPoint -> "own:${route.tradeId}/${route.pointId}"
         AppRoute.PhotoSource -> "photo:source"
+        is AppRoute.Mail -> "mail:${route.preview.kind}:${route.preview.refId}"
     }
     return "${tab.route}/${path.size}/$top"
 }
@@ -225,33 +234,54 @@ fun AppShell(
     // M10 N5: the template text chosen in „Vorlagen“ for the next new defect; kept across the route change.
     val template = rememberSaveable { mutableStateOf<String?>(null) }
     val ownFinding = rememberSaveable { mutableStateOf<String?>(null) }
+    // MA-16b: the sign-off's drawings, carried to „Protokoll prüfen“ (not saved: a recreation there asks to sign again).
+    val ink = remember { mutableStateOf<SignOffAction.Finish?>(null) }
     // docs/haus-fragen.md: the answers of „Fragen zum Bauvorhaben“, shared by screens 65 and 66.
     val houseAnswers = rememberSaveable(stateSaver = HouseAnswers.Saver) { mutableStateOf(HouseAnswers()) }
     val tab = state.selectedTab
     Box(Modifier.fillMaxSize().background(Tokens.bg.color())) {
         val path = state.path(tab)
-        holder.SaveableStateProvider(key = providerKey(tab, path, state.inspectionsView)) {
-            TabContent(
-                tab = tab,
-                route = path.lastOrNull(),
-                state = state,
-                onStateChange = onStateChange,
-                data = data,
-                actions = actions,
-                template = template,
-                ownFinding = ownFinding,
-                houseAnswers = houseAnswers,
-            )
+        Column(Modifier.fillMaxSize()) {
+            // docs/ux-review-feedback.md FB-17b: above the main screens (a tab's root) while offline or changes wait.
+            val sync = LocalSyncStatus.current?.takeIf { path.isEmpty() }
+            sync?.banner?.let { SyncBanner(it, sync.offline, Modifier.testTag("sync.banner")) }
+            Box(Modifier.fillMaxWidth().weight(1f)) {
+                holder.SaveableStateProvider(key = providerKey(tab, path, state.inspectionsView)) {
+                    TabContent(
+                        tab = tab,
+                        route = path.lastOrNull(),
+                        state = state,
+                        onStateChange = onStateChange,
+                        data = data,
+                        actions = actions,
+                        template = template,
+                        ownFinding = ownFinding,
+                        houseAnswers = houseAnswers,
+                        ink = ink,
+                    )
+                }
+            }
         }
         if (state.showsTabBar) {
             Box(Modifier.align(Alignment.BottomCenter)) {
                 BaupilotNavigationBar(
                     selected = tab.designSystemTab(),
                     onSelect = { onStateChange(state.select(it.appTab())) },
+                    // MA-21b (real projects only): overdue defects and due inspections on the Abnahmen tab.
+                    badges = de.baupilot.app.TodayImportant.badgeText(data.inspectionsBadge)?.let {
+                        mapOf(de.baupilot.designsystem.components.Tab.Acceptance to (it to de.baupilot.app.TodayImportant.badgeLabel(data.inspectionsBadge)))
+                    }.orEmpty(),
                 )
             }
         }
     }
+}
+
+/** OB-35: the state below the house questions (screens 65, 66 popped). */
+private fun AppNavigationState.leaveHouse(): AppNavigationState {
+    var next = this
+    while (next.path(next.selectedTab).lastOrNull().let { it == AppRoute.HouseQuestions || it == AppRoute.HousePlan }) next = next.pop()
+    return next
 }
 
 @Composable
@@ -266,12 +296,17 @@ private fun TabContent(
     /** docs/eigene-pruefpunkte.md: the own point's title for the defect form that „Mangel“ opens. */
     ownFinding: MutableState<String?>,
     houseAnswers: MutableState<HouseAnswers>,
+    ink: MutableState<SignOffAction.Finish?> = remember { mutableStateOf(null) },
 ) {
     var templateText by template
     val onBack = { onStateChange(state.pop()) }
     // Work that outlives the click (sign-off export, sign-out) navigates from the state of its end, not of its start.
     val latestState by rememberUpdatedState(state)
     val latestChange by rememberUpdatedState(onStateChange)
+    // MA-23a: „E-Mail-Vorschau“ over the screen that asked; the reply may come after the user moved on.
+    val openMail: (MailPreview) -> Unit = { latestChange(latestState.open(AppRoute.Mail(it))) }
+    // docs/ux-review-rollen.md RO-24a: only in a real project with a known role; the demo and an unknown role keep all.
+    val lead = !(actions.live && data.realProject) || actions.knownRole != de.baupilot.backend.ProjectRole.Handwerker
     // The document is stored first; the form that files it follows and can be closed without losing it.
     // docs/eigene-pruefpunkte.md: „Foto“ asks camera or gallery (screen 60); without a camera the picker opens at once.
     val addPhoto = { target: AppRoute ->
@@ -299,7 +334,7 @@ private fun TabContent(
                         onNavigate = { onStateChange(state.open(it)) },
                         onAttach = { onImport(model.tradeId, "offer") },
                         onMore = { onStateChange(state.open(AppRoute.TradeMenu(model.tradeId))) },
-                        onAward = { offerId, title -> actions.awardOffer(offerId, title) },
+                        onAward = { offerId, title -> actions.awardOffer(offerId, title, openMail) },
                     )
                 } else {
                     PushedPlaceholder(data.tradeNames[route.id] ?: route.id, "screen.trade.${route.id}", onBack)
@@ -316,9 +351,9 @@ private fun TabContent(
                             when (action) {
                                 is CompareAction.OpenDocument ->
                                     onStateChange(state.open(AppRoute.Document(action.id)))
-                                is CompareAction.Remind -> actions.remindOffer(action.offerId)
+                                is CompareAction.Remind -> actions.remindOffer(action.offerId, openMail)
                                 is CompareAction.Ask -> actions.askOffer(action.offerId)
-                                is CompareAction.Award -> actions.awardOffer(action.offerId, action.label)
+                                is CompareAction.Award -> actions.awardOffer(action.offerId, action.label, openMail)
                             }
                         },
                     )
@@ -463,6 +498,7 @@ private fun TabContent(
               )
               DefectFormScreen(
                 model = templateText?.let { form.copy(description = it) } ?: form,
+                loadTemplates = if (actions.live) ({ ready -> actions.loadTemplatesFor(form.tradeId, ready) }) else null,
                 onAction = { action ->
                     when (action) {
                         DefectFormAction.Cancel -> {
@@ -487,6 +523,40 @@ private fun TabContent(
               )
             }
 
+            is AppRoute.SignOffReview -> {
+                val model = data.signOffs[route.inspectionId]
+                if (model != null) {
+                    val signed = ink.value
+                    ProtocolReviewScreen(
+                        model = model,
+                        ownerSigned = signed?.strokes?.isEmpty == false,
+                        craftsmanSigned = model.craftsmanSample || signed?.craftsman?.isEmpty == false,
+                        onBack = onBack,
+                        onFinish = {
+                            val empty = de.baupilot.inspection.SignatureStrokes(de.baupilot.inspection.Extent(0f, 0f))
+                            actions.finishSignOff(route.inspectionId, signed?.strokes ?: empty, signed?.craftsman) {
+                                ink.value = null
+                                // The review and the sign-off below it: the result follows from the sign-off's state.
+                                val below = latestState.pop()
+                                // docs/kosten-endpreis.md (KO-A6): in a real project the final price follows the signature.
+                                latestChange(
+                                    // docs/eigenleistung.md: an Eigenleistung has no final price.
+                                    if (actions.showsCosts && data.realProject &&
+                                        data.costs?.trades?.any { it.tradeId == route.inspectionId && it.kind != de.baupilot.data.CostKind.Self } == true
+                                    ) {
+                                        below.open(AppRoute.FinalPrice(route.inspectionId))
+                                    } else {
+                                        below.go(signed?.target ?: model.finishTarget)
+                                    },
+                                )
+                            }
+                        },
+                    )
+                } else {
+                    PushedPlaceholder(route.inspectionId, "screen.inspection.${route.inspectionId}.review", onBack)
+                }
+            }
+
             is AppRoute.SignOff -> {
                 val model = data.signOffs[route.inspectionId]
                 if (model != null) {
@@ -497,18 +567,10 @@ private fun TabContent(
                             when (action) {
                                 is SignOffAction.OpenOwn -> onStateChange(state.open(action.point.route))
                                 SignOffAction.AddOwn -> newOwnPoint(route.inspectionId)
-                                is SignOffAction.Finish -> actions.finishSignOff(route.inspectionId, action.strokes) {
-                                    // docs/kosten-endpreis.md (KO-A6): in a real project the final price follows the signature.
-                                    latestChange(
-                                        // docs/eigenleistung.md: an Eigenleistung has no final price.
-                                        if (actions.showsCosts && data.realProject &&
-                                            data.costs?.trades?.any { it.tradeId == route.inspectionId && it.kind != de.baupilot.data.CostKind.Self } == true
-                                        ) {
-                                            latestState.open(AppRoute.FinalPrice(route.inspectionId))
-                                        } else {
-                                            latestState.go(action.target)
-                                        },
-                                    )
+                                // MA-16b: „Protokoll abschließen“ opens „Protokoll prüfen“ first.
+                                is SignOffAction.Finish -> {
+                                    ink.value = action
+                                    onStateChange(state.open(AppRoute.SignOffReview(route.inspectionId)))
                                 }
                             }
                         },
@@ -764,6 +826,7 @@ private fun TabContent(
                             actions.saveDocumentDetails(route.id, it)
                             onBack()
                         },
+                        offerLocked = if (lead) null else RootToasts.OFFER_PRICE_FORBIDDEN,
                     )
                 }
             }
@@ -790,6 +853,7 @@ private fun TabContent(
                     } else {
                         null
                     },
+                    lead = lead,
                     done = route.tradeId in data.doneTrades,
                     onDone = when {
                         !actions.live -> null
@@ -925,12 +989,14 @@ private fun TabContent(
                 // docs/haus-fragen.md (HF-A3): the questions keep their page; the answers live above both routes.
                 var step by rememberSaveable { mutableIntStateOf(if (actions.live) 1 else ScreenCopy.HouseQuestions.SAMPLE_STEP) }
                 var answers by houseAnswers
-                val home = { latestChange(latestState.logIn()) }
+                // OB-35: leaving goes back to where the questions were opened (Übersicht, Zeitplan or Profil).
+                val home = { latestChange(latestState.leaveHouse()) }
                 val back = {
                     val previous = HouseQuestions.previous(step, answers)
                     if (previous < 1) home() else step = previous
                 }
                 if (actions.live && step > 1) BackHandler { back() }
+                val plan = data.housePlan.plan(answers)
                 HouseQuestionsScreen(
                     step = step,
                     answers = if (actions.live) answers else answers.with(step, ScreenCopy.HouseQuestions.SAMPLE_PICK),
@@ -938,18 +1004,21 @@ private fun TabContent(
                     onSkip = if (actions.live) home else null,
                     onAnswer = if (actions.live) ({ answers = answers.with(step, it) }) else null,
                     onExtra = if (actions.live) ({ row, value -> answers = answers.copy(extras = answers.extras.toMutableList().also { it[row] = value }) }) else null,
-                    onNext = if (actions.live && (step == HouseQuestions.TOTAL || answers.of(step) >= 0)) {
+                    onNext = if (actions.live && (step >= HouseQuestions.EXTRAS_STEP || answers.of(step) >= 0)) {
                         {
                             if (step == HouseQuestions.TOTAL) onStateChange(state.open(AppRoute.HousePlan)) else step = HouseQuestions.next(step, answers)
                         }
                     } else {
                         null
                     },
+                    progressTrades = plan.trades.map { it.key to it.name },
+                    onProgress = if (actions.live) ({ key -> answers = answers.copy(progress = key) }) else null,
                 )
             }
             AppRoute.HousePlan -> {
-                val answers = if (actions.live) houseAnswers.value else HouseAnswers.SAMPLE
-                val plan = HouseQuestions.plan(data.tradeOrder.map { PlanTrade(it, data.tradeNames[it] ?: it) }, answers)
+                var answers by houseAnswers
+                val shown = if (actions.live) answers else HouseAnswers.SAMPLE
+                val plan = data.housePlan.plan(shown)
                 // UX-33: inert while the plan is written; a failure shows its message with „Erneut versuchen“.
                 var applying by remember { mutableStateOf(ApplyState.Idle) }
                 HousePlanScreen(
@@ -958,20 +1027,43 @@ private fun TabContent(
                     onApply = if (actions.live) {
                         {
                             applying = ApplyState.Working
-                            actions.applyHouseAnswers(answers, onDone = { latestChange(latestState.logIn()) }, onFailed = { applying = ApplyState.Failed })
+                            actions.applyHouseAnswers(
+                                shown,
+                                onDone = { first ->
+                                    houseAnswers.value = HouseAnswers()
+                                    latestChange(latestState.leaveHouse().open(AppRoute.HouseDone(first)))
+                                },
+                                onFailed = { applying = ApplyState.Failed },
+                            )
                         }
                     } else {
                         null
                     },
                     applying = applying,
+                    onChoose = if (actions.live) ({ key, choice -> answers = HouseQuestions.choose(answers, key, choice) }) else null,
+                    suggestions = HouseQuestions.suggestions(data.housePlan.suggestions, plan),
+                    onAdd = if (actions.live) ({ name -> answers = HouseQuestions.add(answers, name, data.housePlan.template) }) else null,
+                )
+            }
+            is AppRoute.HouseDone -> {
+                // OB-41a: the first open trade of the written plan (the prototype's sample without live actions).
+                val name = if (actions.live) route.tradeId?.let { data.tradeNames[it] ?: it } else ScreenCopy.HouseQuestions.DONE_SAMPLE
+                val home = { latestChange(latestState.logIn()) }
+                if (actions.live) BackHandler { home() }
+                PlanDoneScreen(
+                    trade = name,
+                    onTrade = if (actions.live && route.tradeId != null) ({ latestChange(latestState.logIn().open(AppRoute.Trade(route.tradeId))) }) else null,
+                    onHome = if (actions.live) home else null,
                 )
             }
             AppRoute.Invite -> {
                 var members by remember { mutableStateOf<List<MemberRowModel>>(emptyList()) }
                 var reload by remember { mutableIntStateOf(0) }
+                var mayInvite by remember { mutableStateOf(true) }
                 if (actions.live) {
                     LaunchedEffect(data, reload) {
                         actions.loadMembers { list ->
+                            mayInvite = !data.realProject || actions.mayInvite(list)
                             members = list.map { m ->
                                 val role = m.role?.label.orEmpty()
                                 MemberRowModel(m.name, if (m.pending) listOf(role, "eingeladen").filter { it.isNotEmpty() }.joinToString(" · ") else role, m.pending)
@@ -984,6 +1076,7 @@ private fun TabContent(
                     onSend = if (actions.live) ({ email, role -> actions.invite(email, ProjectRole.entries[role]) { reload++ } }) else null,
                     members = if (actions.live) members else null,
                     membersTitle = if (actions.live) "Beteiligte" else ScreenCopy.Projekte.MEMBERS,
+                    inviteLocked = if (mayInvite) null else RootToasts.INVITE_FORBIDDEN,
                 )
             }
             AppRoute.Costs -> CostsScreen(
@@ -1064,6 +1157,19 @@ private fun TabContent(
                         onCamera = { close(); if (below != null) actions.capturePhoto(below, null) },
                         onGallery = { close(); if (below != null) actions.capturePhoto(below, null, fromGallery = true) },
                         onDismiss = close,
+                    )
+                }
+            }
+
+            is AppRoute.Mail -> {
+                val below = state.path(tab).let { it.getOrNull(it.size - 2) }
+                val close = { onStateChange(state.pop()) }
+                Box(Modifier.fillMaxSize()) {
+                    TabContent(tab, below, state.pop(), {}, data, AppActions.None, template, ownFinding, houseAnswers)
+                    MailPreviewSheet(
+                        preview = route.preview,
+                        onSend = if (actions.live) ({ close(); actions.sendMail(route.preview) }) else null,
+                        onCancel = close,
                     )
                 }
             }
@@ -1159,6 +1265,8 @@ private fun TabContent(
                 )
             },
             onCosts = if (actions.showsCosts) ({ onStateChange(state.open(AppRoute.Costs)) }) else null,
+            important = data.important,
+            onImportant = { onStateChange(state.go(it)) },
         )
 
         AppTab.Schedule -> ScheduleScreen(
@@ -1170,7 +1278,21 @@ private fun TabContent(
                 }
             },
             // docs/gewerke-verwalten.md (GV-A1): the „+“ adds only in a real project; the demo stays as it is.
-            canAdd = actions.live && data.realProject,
+            canAdd = actions.live && data.realProject && lead,
+            addLocked = if (lead) null else RootToasts.TRADE_ADD_FORBIDDEN,
+            // OB-35a/b: the card in a real project until the questions are applied or dismissed; lead roles only.
+            onHouseQuestions = if (actions.live && data.realProject && data.houseQuestionsOpen && actions.mayPlan) {
+                {
+                    houseAnswers.value = HouseAnswers()
+                    onStateChange(state.open(AppRoute.HouseQuestions))
+                }
+            } else {
+                null
+            },
+            onHouseDismiss = actions::dismissHouseQuestions,
+            // docs/ux-review-zeitplan.md ZP-1: „Liste | Balken“ for this session.
+            bars = state.scheduleBars,
+            onView = { bars -> onStateChange(state.copy(scheduleBars = bars)) },
         )
 
         AppTab.Inspections -> when (state.inspectionsView) {
@@ -1188,18 +1310,29 @@ private fun TabContent(
                 onTemplates = { onStateChange(state.open(AppRoute.Templates)) },
             )
 
-            InspectionsView.Defects -> DefectsScreen(
+            InspectionsView.Defects -> {
+              // MA-22c: „Als behoben markieren“ asks first (live only; the demo's buttons stay placeholders).
+              var resolving by rememberSaveable { mutableStateOf<String?>(null) }
+              DefectsScreen(
                 model = data.defectsBoard,
                 modifier = Modifier.testTag("screen.inspections"),
                 onAction = { action ->
                     when (action) {
                         is DefectsAction.SelectView -> onStateChange(state.selectInspectionsView(action.view))
-                        is DefectsAction.Remind -> actions.remindDefect(action.defectId)
-                        is DefectsAction.Resolve -> actions.resolveDefect(action.defectId)
+                        is DefectsAction.Remind -> actions.remindDefect(action.defectId, openMail)
+                        is DefectsAction.Resolve -> if (actions.live) resolving = action.defectId
                     }
                 },
                 onNavigate = { onStateChange(state.open(it)) },
-            )
+              )
+              resolving?.let { id ->
+                  de.baupilot.screens.ResolveDefectDialog(
+                      today = data.today,
+                      onConfirm = { day -> actions.resolveDefect(id, day) },
+                      onClose = { resolving = null },
+                  )
+              }
+            }
         }
 
         AppTab.Documents -> DocumentsScreen(
@@ -1221,6 +1354,17 @@ private fun TabContent(
             onNotifications = { onStateChange(state.open(AppRoute.Settings(SettingsPage.Notifications))) },
             onExport = { onStateChange(state.open(AppRoute.Settings(SettingsPage.Export))) },
             onDesign = if (actions.live) actions::chooseAppearance else null,
+            // FB-17a: only in a real project with a backend (the root provides the status only there).
+            syncLine = LocalSyncStatus.current?.lastSync,
+            // OB-35c: the second way back to the house questions, in every real project (lead roles).
+            onHouseQuestions = if (actions.live && data.realProject && actions.mayPlan) {
+                {
+                    houseAnswers.value = HouseAnswers()
+                    onStateChange(state.open(AppRoute.HouseQuestions))
+                }
+            } else {
+                null
+            },
         )
     }
 }

@@ -24,6 +24,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import de.baupilot.app.ProfileModel
+import de.baupilot.designsystem.BaupilotIcon
 import de.baupilot.designsystem.BaupilotText
 import de.baupilot.designsystem.Tokens
 import de.baupilot.designsystem.components.AvatarSize
@@ -71,6 +72,9 @@ fun ProfileScreen(
     onNotifications: (() -> Unit)? = null,
     onExport: (() -> Unit)? = null,
     onDesign: (() -> Unit)? = null,
+    onHouseQuestions: (() -> Unit)? = null,
+    /** docs/ux-review-feedback.md FB-17a: „Zuletzt synchronisiert …“ under the list; null in the demo. */
+    syncLine: String? = null,
 ) {
     // Keyed by the flat row index; starts from the fixture's `checked` value and survives tab switches and
     // activity recreation (M1).
@@ -141,7 +145,25 @@ fun ProfileScreen(
                                 modifier = if (row.isToggle) Modifier else Modifier.testTag("ph.Profil.row.$position"),
                             )
                         }
+                        // docs/ux-review-onboarding.md OB-35c: in a real project's group, after its rows (never in the demo).
+                        if (onHouseQuestions != null && group.title == ScreenCopy.RealProject.PROFILE_GROUP) {
+                            BaupilotListItem(
+                                title = ScreenCopy.HouseQuestions.PROFILE_ROW,
+                                leading = Leading.Icon(BaupilotIcon.Calendar, Tokens.muted),
+                                minHeight = ListItemHeight.H56,
+                                titleColor = Tokens.text,
+                                onClick = onHouseQuestions,
+                                modifier = Modifier.testTag("profile.house"),
+                            )
+                        }
                     }
+                }
+                if (syncLine != null) {
+                    BaupilotText(
+                        // Bottom 96: clear of the navigation bar (80) when the list scrolls to its end.
+                        text = syncLine, size = 12.sp, color = Tokens.muted,
+                        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 96.dp).testTag("profile.sync"),
+                    )
                 }
             }
         }

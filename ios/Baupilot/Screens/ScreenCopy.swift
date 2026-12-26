@@ -2,6 +2,29 @@ import Foundation
 
 /// Template chrome that the fixture does not carry (D9). Each entry names its prototype line.
 enum ScreenCopy {
+    /// docs/ux-review-rollen.md RO-24b/d/f.
+    enum Roles {
+        /// RO-24f: what the chosen role of „Beteiligte einladen“ (Bauherr, Bauleitung, Handwerker) may do.
+        static let lines = [
+            "Plant mit Ihnen Gewerke, Kosten und Budget.",
+            "Plant Gewerke und Termine, trägt Kosten und Angebote ein.",
+            "Sieht Zeitplan, Dokumente und Mängel, aber keine Kosten.",
+        ]
+        /// RO-24b: the second sentence of `AppAlert.offerForbidden`, under the locked price.
+        static let offerPrice = "Angebote mit Preis eintragen können Bauherr und Bauleitung."
+    }
+
+    /// docs/ux-review-rollen.md MA-23a/b: screen 70 „E-Mail-Vorschau“ (IosMailVorschau.dc.html).
+    enum Mail {
+        static let title = "E-Mail-Vorschau"
+        static let cancel = "Abbrechen"
+        static let send = "Senden"
+        static let to = "An"
+        static let subject = "Betreff"
+        static let text = "Text"
+        static let note = "Baupilot sendet diesen Text in Ihrem Namen an die Firma."
+    }
+
     // IosMitteilungen.dc.html:26 (title of the notifications placeholder; the fixture carries no text for it)
     static let notificationsTitle = "Mitteilungen"
 
@@ -24,6 +47,20 @@ enum ScreenCopy {
     }
 
     /// M10 A-P8: texts a real project builds from its own record.
+    /// docs/ux-review-feedback.md FB-19b–e: the empty lists (the demo has content everywhere).
+    enum Empty {
+        static let documents = "Hier erscheinen Angebote, Rechnungen, Pläne und Fotos zu Ihrem Bauvorhaben."
+        static let documentsAction = "Erstes Dokument hinzufügen"
+        static let filter = "Keine Dokumente in dieser Kategorie."
+        static let filterAction = "Alle Dokumente zeigen"
+        static let notifications = "Hier erscheinen Hinweise zu Terminen, Abnahmen und Nachrichten Ihrer Handwerker."
+        static let notificationsAction = "Zum Zeitplan"
+        static let defects = "Keine offenen Mängel. Mängel, die Sie bei einer Abnahme erfassen, erscheinen hier."
+        static let defectsAction = "Zu den Abnahmen"
+        static let costs = "Hier sehen Sie Budget, Angebote und Zahlungen. Legen Sie zuerst eine Geldquelle an."
+        static let costsAction = "Geldquelle hinzufügen"
+    }
+
     enum RealProject {
         static let separator = " · "
         static let scheduleAria = "Zeitplan aller Gewerke"
@@ -59,20 +96,25 @@ enum ScreenCopy {
     }
 
     enum Zeitplan {
-        // IosZeitplan.dc.html:21
+        // IosZeitplan.dc.html:22
         static let title = "Zeitplan"
-        // IosZeitplan.dc.html:25
+        // IosZeitplan.dc.html:32
         static let askHeading = "Jetzt Handwerker anfragen"
-        // IosZeitplan.dc.html:39
+        // IosZeitplanBalken.dc.html:46
         static let legendDone = "Erledigt"
-        // IosZeitplan.dc.html:40
+        // IosZeitplanBalken.dc.html:47
         static let legendRunning = "Läuft"
-        // IosZeitplan.dc.html:41
+        // IosZeitplanBalken.dc.html:48
         static let legendPlanned = "Geplant"
-        // IosZeitplan.dc.html:42
+        // IosZeitplanBalken.dc.html:49
         static let legendAsk = "Anfragen"
-        // IosZeitplan.dc.html:70
+        // IosZeitplanBalken.dc.html:80
         static let today = "Heute"
+        // IosZeitplan.dc.html:26-28 (ZP-1: the segment)
+        static let views = ["Liste", "Balken"]
+        static let viewsLabel = "Ansicht"
+        /// ZP-7: the hint of a list row (docs/ux-review-zeitplan.md).
+        static let rowHint = "Öffnet die Gewerk-Seite"
     }
 
     enum Profil {

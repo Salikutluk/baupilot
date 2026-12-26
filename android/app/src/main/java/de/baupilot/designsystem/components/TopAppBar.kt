@@ -100,6 +100,8 @@ sealed interface Action {
         /** AndZeitplan:23 draws its „+“ at 24 in `text`. */
         val size: Dp = 22.dp,
         val tint: ColorToken? = null,
+        /** docs/ux-review-rollen.md RO-24b: shown at the disabled opacity, without a click. */
+        val locked: Boolean = false,
     ) : Action
 
     /** 48 round bell, icon 24 `muted`, optional badge; [label] is the aria-label (AndHome:23). */
@@ -218,7 +220,9 @@ internal fun baupilotTopAppBarMeasured(
             }
             actions.forEach { action ->
                 when (action) {
-                    is Action.Icon -> RoundButton(action.label, action.onClick, Modifier.optionalTestTag(action.testTag)) {
+                    is Action.Icon -> RoundButton(
+                        action.label, action.onClick.takeUnless { action.locked }, Modifier.optionalTestTag(action.testTag).locked(action.locked),
+                    ) {
                         Icon(action.icon, action.size, (action.tint ?: mutedColor).color())
                     }
 

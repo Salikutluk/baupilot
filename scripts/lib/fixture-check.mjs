@@ -32,6 +32,10 @@ export const COMPUTED_KEYS = new Set([
 
 const INTERACTIVE = /^(Ios|And)(RohbauMasse|EsEbenheit|SanGefaelle)\.dc\.html$/;
 
+// docs/ux-review-zeitplan.md (ZP-A): the Zeitplan list derives each row's month range, firm, status chip and label from
+// fixture data (trade windows, awarded offers, Eigenleistung); the trade names stay checked.
+const DERIVED = { 'AndZeitplan.dc.html': ['sub', 'label', 'status'], 'IosZeitplan.dc.html': ['sub', 'label', 'status'] };
+
 const HEX = /^#[0-9a-fA-F]{3,8}$/;
 const CSS_FN = /^(rgb|rgba|var)\(/;
 const CSS_LENGTH = /(^|\s)-?[\d.]+px(\s|$)/;
@@ -71,9 +75,11 @@ export function collectRenderValsValues(protoDir) {
   const out = new Map();
   for (const proto of listPrototypes(protoDir).filter((p) => !p.dark)) {
     const { t, ...vals } = evalRenderVals(join(protoDir, proto.file));
-    const skip = INTERACTIVE.test(proto.file)
+    let skip = INTERACTIVE.test(proto.file)
       ? new Set([...PRESENTATION_KEYS, ...COMPUTED_KEYS])
       : PRESENTATION_KEYS;
+    const derived = DERIVED[proto.file];
+    if (derived) skip = new Set([...skip, ...derived]);
     for (const [key, value] of Object.entries(vals)) {
       if (skip.has(key)) continue;
       collect(value, skip, key, (text, leafKey) => {

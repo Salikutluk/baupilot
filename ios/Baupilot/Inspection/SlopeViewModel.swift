@@ -49,6 +49,16 @@ struct SlopeViewModel: Equatable {
         dropMm = Swift.max(dropRange.min, dropMm - dropRange.step)
     }
 
+    /// UX-12: a typed length in decimetres, clamped to the stepper range.
+    mutating func setLength(_ dm: Int) {
+        lenDm = Swift.min(Swift.max(dm, lengthRange.min), lengthRange.max)
+    }
+
+    /// UX-12: a typed drop in millimetres, clamped to the stepper range.
+    mutating func setDrop(_ mm: Int) {
+        dropMm = Swift.min(Swift.max(mm, dropRange.min), dropRange.max)
+    }
+
     /// Exact integer form of `dropMm / lenDm >= soll` (inclusive, I7).
     var isSufficient: Bool {
         10 * dropMm >= sollTenths * lenDm

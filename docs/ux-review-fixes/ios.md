@@ -39,3 +39,31 @@ Bilder: App hell, Vorlage hell, App dunkel, Vorlage dunkel. Gewerk-Menü (47): V
 - `HausFragenTests.testTheCounterCountsTheQuestionsAsked`, `testTheTexts`.
 - Geänderte Erwartungen: `MockRepositoryTests` („Konto erstellen“), `AppDataTests` („Als behoben markieren“).
 - Snapshots (Goldens) hell/dunkel neu für Login, Gewerk, AbnMaengel, Konto, Hilfe, Anleitung, PlanAnpassen, HausFragen; M10-Designprüfung grün.
+
+## Phase B (UX-4, UX-5, UX-8, UX-10, UX-12)
+
+Entscheidungsnummern setzen bei UX-I13 fort (UX-I1 … UX-I12 sind in Phase A vergeben).
+
+| Nr. | Entscheidung |
+|---|---|
+| UX-I13 | Erfolgsmeldungen (`AppAlert.isToast`: gesendet/gesichert/gelöscht, „Als optional markiert.“, „Fest eingeplant.“, „Als erledigt markiert“, „Plan angepasst“, Einladung …) erscheinen als `Toast` (Design-System, `Components/Toast.swift`): 15/500 `bg` auf `text` (wie `InvertedButton`), Radius 12, Innenabstand 12/16, 20 pt seitlich, 96 pt über dem unteren Rand (über den Aktionsleisten), nimmt keine Taps. Er verschwindet nach 3 s und wird mit `AccessibilityNotification.Announcement` vorgelesen. Fehler, Verbote und Pflichthinweise (u. a. „Wenn es ein Konto … gibt …“) bleiben Alerts mit „OK“. Galerie-Seite `GalleryFeedback`. |
+| UX-I14 | Datumsfelder (Termine bearbeiten Beginn/Ende/Abnahme, Ausgabe-Datum, Abschlag „Bezahlt am“, Gewerk hinzufügen Beginn/Ende) behalten Aussehen und Text TT.MM.JJJJ; ein Tipp öffnet `DateEntrySheet` (System-`DatePicker`, grafisch, de_DE) auf dem Datum des Felds, sonst heute, mit „Abbrechen“ (ändert nichts), „OK“ (schreibt TT.MM.JJJJ) und „Entfernen“ nur bei optionalen Feldern (Termine, Gewerk hinzufügen; nicht Ausgabe und Abschlag). |
+| UX-I15 | Baubeginn (Bauvorhaben anlegen): Monat/Jahr-Räder, „OK“ speichert z. B. „Mai 2027“ (volle Monatsnamen), „Entfernen“ leert. Ein nicht lesbarer vorhandener Wert („bald“) bleibt stehen, der Picker öffnet auf diesem Monat, der Zeitplan hat weiter keine Achse und keine Heute-Linie (Test). |
+| UX-I16 | „Gewerk löschen“ im Gewerk-Menü war auf iOS schon `Tokens.danger` (Prototyp `t.danger`) – keine Änderung, kein neues Golden. Ausgabe und Abschlag fragen vor dem Löschen „Ausgabe löschen?“ / „Abschlag löschen?“ (ohne Text) mit „Löschen“ (destruktiv) und „Abbrechen“. |
+| UX-I17 | Kosten (53): die untere Leiste „Ausgabe hinzufügen“ ist deckend, neues Token `barSolid` (hell #FFFFFF, dunkel #17191C = `bar` ohne Alpha; `scripts/tokens-supplement.json`, Prototyp IosKosten nutzt `t.barSolid`). Die Abschläge-Liste behält `bar`. |
+| UX-I18 | Stepper (Rohbau-Maße Breite/Höhe, Estrich-Ebenheit Spalt, Gefälle Länge/Höhenunterschied): ein Tipp auf die Zahl öffnet einen Alert mit dem Feldnamen als Titel, Zifferntastatur und dem aktuellen Wert; „OK“ übernimmt, „Abbrechen“ nicht. Begrenzt auf den Stepper-Bereich (Spalt `gapMin…gapMax`, Gefälle `lengthRange`/`dropRange`, Komma oder Punkt, eine Nachkommastelle, kaufmännisch gerundet), Maße ≥ 0 ohne Obergrenze. Nicht lesbarer Text ändert nichts. Pixel unverändert (`StepperEntry` in `ValueStepper`). |
+
+### Golden-Abweichungen iOS Phase B
+
+| Screen | hell | dunkel | Bild |
+|---|---|---|---|
+| Kosten (53) | 1,37 % | 1,24 % | [Kosten_ios.png](Kosten_ios.png) |
+
+Vorlage Kosten neu gerendert (`render-prototype`, Prototyp mit `t.barSolid`); das Golden ändert sich nur in der unteren Leiste (y ≥ 745 pt). Gewerk-Menü: unverändert (siehe UX-I16). Galerie: neue Seite `GalleryFeedback` (Toast, Stepper mit Eingabe); das Datumsblatt fehlt dort, weil System-`DatePicker` und Rad-`Picker` im Offscreen-Snapshot nicht gezeichnet werden. Neu aufgenommene Goldens anderer Galerie-Seiten mit reinem Kantenrauschen (StatusInput, Tiles) wurden verworfen.
+
+### Tests iOS Phase B
+
+- `UXReviewBTests`: Toast/Alert-Einteilung, Datums-Texte (TT.MM.JJJJ, „Mai 2027“, „Mär 2026“ → „März 2026“), Stepper-Eingabe (Parsen, Begrenzen, unlesbar = `nil`).
+- `ProjectsTests.testAnUnreadableBaubeginnGivesNoAxis`.
+- UI: `CostsUITests` (Toast statt „OK“, Datumspicker bei der Ausgabe ohne „Entfernen“, „Abschlag löschen?“ → „Löschen“), `LaterTradesUITests.testFlatnessGapTakesATypedValue` (25 → 20 mm).
+- Snapshots: `GalleryFeedback` neu; Kosten hell/dunkel neu.

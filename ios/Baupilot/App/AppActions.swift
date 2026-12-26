@@ -18,6 +18,8 @@ protocol AppActions: Sendable {
     func captureDraftPhoto() async -> Bool
     func saveDefect(tradeId: String, stepRoute: AppRoute?, values: DefectFormValues) async -> Bool
     func finishSignOff(inspectionId: String, strokes: SignatureStrokes) async -> Bool
+    /// MA-16a: with the craftsman's optional strokes.
+    func finishSignOff(inspectionId: String, strokes: SignatureStrokes, craftsman: SignatureStrokes?) async -> Bool
     /// Returns the id of the new document; `nil` when nothing was imported.
     @discardableResult
     func importDocument(tradeId: String?, kind: String) async -> String?
@@ -33,14 +35,22 @@ protocol AppActions: Sendable {
     var live: Bool { get }
     /// W2: a settings switch changed; `key` is a `LocalRepository.preferenceKeys` key.
     func setPreference(_ key: String, _ on: Bool) async
-    /// W4: "Behoben".
-    func resolveDefect(_ defectId: String) async
-    /// W5: "Erinnern" on an open defect.
-    func remindDefect(_ defectId: String) async
-    /// W5: "Erinnern" on a pending offer.
-    func remindOffer(_ offerId: String) async
-    /// W7: "<Firma> beauftragen", after the system confirmation.
-    func awardOffer(_ offerId: String) async
+    /// W4: "Behoben". MA-22c: `day` is „Behoben am“ (`nil` today).
+    func resolveDefect(_ defectId: String, on day: Date?) async
+    /// W5: "Erinnern" on an open defect; MA-23a: a firm with an address gives the „E-Mail-Vorschau“ to show (nothing
+    /// is written yet), one without it the hint and `nil`.
+    func remindDefect(_ defectId: String) async -> MailPreview?
+    /// W5: "Erinnern" on a pending offer; MA-23a: the preview first, like `remindDefect`.
+    func remindOffer(_ offerId: String) async -> MailPreview?
+    /// W7: "<Firma> beauftragen", after the system confirmation; MA-23a: a firm with an address gives the preview
+    /// (awarded on „Senden“), one without it is awarded at once (`nil`).
+    func awardOffer(_ offerId: String) async -> MailPreview?
+    /// MA-23a: „Senden“ in „E-Mail-Vorschau“ writes the `outgoing` row (an award also awards the offer).
+    func sendMail(_ preview: MailPreview) async
+    /// docs/ux-review-rollen.md RO-24a: the signed-in role where it is known (backend); `nil` keeps every control.
+    func knownRole() async -> Role?
+    /// RO-24d: false when `members` show the signed-in user did not create the project; true when unknown.
+    func mayInvite(_ members: [ProjectMember]) async -> Bool
     /// W8: "Rückfrage" opens the mail app to the offer's firm.
     func askOffer(_ offerId: String) async
     /// W6: a notification row was opened.
@@ -87,7 +97,12 @@ protocol AppActions: Sendable {
     /// docs/haus-fragen.md: the plan of screen 66 (`nil` outside a real project), „Zeitplan übernehmen“ and the
     /// Gewerk-Menü row „Als optional markieren“ / „Fest einplanen“; `true` when stored.
     func hausPlan(_ answers: HausAnswers) async -> HausPlan?
-    func applyHausPlan(_ answers: HausAnswers) async -> Bool
+    /// docs/ux-review-onboarding.md OB-41a: `nil` when not stored, else the trade „Ihr Plan steht“ offers.
+    func applyHausPlan(_ answers: HausAnswers) async -> HausApplied?
+    /// OB-35a „Nicht mehr anzeigen“ and OB-35e the draft of the questions (device only, per project).
+    func dismissHausCard() async
+    func hausDraft() async -> HausDraft?
+    func saveHausDraft(_ draft: HausDraft?) async
     func setTradeOptional(_ tradeId: String, optional: Bool) async -> Bool
     /// M10 „Termine“ (decision 2): the trade's dates as TT.MM.JJJJ texts and its two switches; `nil` without the trade.
     func loadTradeDates(_ tradeId: String) async -> (dates: [String], schedule: Bool, remind: Bool)?
@@ -100,6 +115,8 @@ protocol AppActions: Sendable {
     func shiftFollowing(_ tradeId: String, days: Int) async -> Bool
     /// M10 „Vorlagen“: the project's own templates (title, text), oldest first.
     func loadTemplates() async -> [(String, String)]
+    /// MA-22a: the choices of „Vorlage einfügen“ (`TemplateOrder`).
+    func defectTemplates(tradeId: String, tradeName: String) async -> [(String, String)]
     /// M10 „Vorlage anlegen“; `true` when stored.
     func addTemplate(title: String, text: String) async -> Bool
     /// M10 „Konto löschen“ after the confirmation; `true` once the account is gone and the device signed out.
@@ -136,16 +153,22 @@ protocol AppActions: Sendable {
     /// docs/abschlagszahlungen.md „Abschlag → Sichern“ (`id` nil: a new one) and „Löschen“. `true` once stored.
     func savePayment(tradeId: String, id: String?, draft: PaymentDraft) async -> Bool
     func deletePayment(_ id: String) async -> Bool
+    /// docs/ux-review-feedback.md FB-17: network, waiting changes and the last sync; `nil` without a backend (demo,
+    /// snapshots, a build without Appwrite ids). The shell asks only in a real project.
+    func syncStatus() async -> SyncStatus?
 }
 
 extension AppActions {
     func readDocument(_ id: String) async -> DocumentSuggestion? { nil }
     var live: Bool { false }
     func setPreference(_ key: String, _ on: Bool) async {}
-    func resolveDefect(_ defectId: String) async {}
-    func remindDefect(_ defectId: String) async {}
-    func remindOffer(_ offerId: String) async {}
-    func awardOffer(_ offerId: String) async {}
+    func resolveDefect(_ defectId: String, on day: Date?) async {}
+    func remindDefect(_ defectId: String) async -> MailPreview? { nil }
+    func remindOffer(_ offerId: String) async -> MailPreview? { nil }
+    func awardOffer(_ offerId: String) async -> MailPreview? { nil }
+    func sendMail(_ preview: MailPreview) async {}
+    func knownRole() async -> Role? { nil }
+    func mayInvite(_ members: [ProjectMember]) async -> Bool { true }
     func askOffer(_ offerId: String) async {}
     func markNotificationRead(_ id: String) async {}
     func markAllNotificationsRead(_ ids: [String]) async {}
@@ -169,7 +192,10 @@ extension AppActions {
     func loadTradeSuggestions() async -> [String] { [] }
     func addTrade(name: String, after: String?, start: String, end: String) async -> Bool { false }
     func hausPlan(_ answers: HausAnswers) async -> HausPlan? { nil }
-    func applyHausPlan(_ answers: HausAnswers) async -> Bool { false }
+    func applyHausPlan(_ answers: HausAnswers) async -> HausApplied? { nil }
+    func dismissHausCard() async {}
+    func hausDraft() async -> HausDraft? { nil }
+    func saveHausDraft(_ draft: HausDraft?) async {}
     func setTradeOptional(_ tradeId: String, optional: Bool) async -> Bool { false }
     func loadTradeDates(_ tradeId: String) async -> (dates: [String], schedule: Bool, remind: Bool)? { nil }
     func saveTradeDates(_ tradeId: String, dates: [String], schedule: Bool, remind: Bool) async -> PlanStep { PlanStep() }
@@ -177,6 +203,10 @@ extension AppActions {
     func reopenTrade(_ tradeId: String) async -> Bool { false }
     func shiftFollowing(_ tradeId: String, days: Int) async -> Bool { false }
     func loadTemplates() async -> [(String, String)] { [] }
+    func finishSignOff(inspectionId: String, strokes: SignatureStrokes, craftsman: SignatureStrokes?) async -> Bool {
+        await finishSignOff(inspectionId: inspectionId, strokes: strokes)
+    }
+    func defectTemplates(tradeId: String, tradeName: String) async -> [(String, String)] { [] }
     func addTemplate(title: String, text: String) async -> Bool { false }
     func deleteAccount() async -> Bool { false }
     func changePhoto(_ bytes: Data) async {}
@@ -196,6 +226,7 @@ extension AppActions {
     func deleteOwnPoint(tradeId: String, pointId: String) async -> Bool { false }
     func savePayment(tradeId: String, id: String?, draft: PaymentDraft) async -> Bool { false }
     func deletePayment(_ id: String) async -> Bool { false }
+    func syncStatus() async -> SyncStatus? { nil }
 
     func passStep(route: AppRoute) async -> Bool {
         await recordStep(route: route, part: nil, status: .ok, values: [:])

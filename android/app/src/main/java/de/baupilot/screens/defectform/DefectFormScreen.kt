@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -28,6 +29,8 @@ import de.baupilot.designsystem.components.BaupilotOutlinedTextArea
 import de.baupilot.designsystem.components.BaupilotOutlinedTextField
 import de.baupilot.designsystem.components.BaupilotSwitch
 import de.baupilot.designsystem.components.BaupilotTopAppBar
+import de.baupilot.designsystem.components.ButtonSize
+import de.baupilot.designsystem.components.OutlinedButton
 import de.baupilot.designsystem.components.DetailScreenScaffold
 import de.baupilot.designsystem.components.FieldLook
 import de.baupilot.designsystem.components.FilterChip
@@ -57,8 +60,11 @@ fun DefectFormScreen(
     model: DefectFormModel,
     modifier: Modifier = Modifier,
     onAction: (DefectFormAction) -> Unit = {},
+    /** MA-22a (live only): loads the choices of „Vorlage einfügen“; null shows no button, as in the demo. */
+    loadTemplates: (((List<Pair<String, String>>) -> Unit) -> Unit)? = null,
 ) {
     var description by rememberSaveable { mutableStateOf(model.description) }
+    var templates by remember { mutableStateOf<List<Pair<String, String>>?>(null) }
     var severity by rememberSaveable { mutableStateOf(model.initialSeverity) }
     var deadline by rememberSaveable { mutableStateOf(model.initialDeadline) }
     var date by rememberSaveable { mutableStateOf(model.deadlineText(model.initialDeadline).orEmpty()) }
@@ -93,6 +99,14 @@ fun DefectFormScreen(
         modifier = modifier.testTag("screen.defect.new"),
     ) {
         AlertBanner(icon = BaupilotIcon.AlertTriangleW22, title = model.context, subtitle = model.finding)
+        if (loadTemplates != null) {
+            OutlinedButton(
+                TEMPLATE_INSERT,
+                Modifier.testTag("defect.template"),
+                size = ButtonSize.Compact,
+                onClick = { loadTemplates { templates = it } },
+            )
+        }
         BaupilotOutlinedTextArea(label = model.descriptionLabel, value = description, onValueChange = { description = it })
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             FieldLabel(model.photosLabel)
@@ -174,7 +188,19 @@ fun DefectFormScreen(
             )
         }
     }
+    templates?.let { choices ->
+        de.baupilot.screens.ChoiceDialog(
+            title = TEMPLATE_INSERT,
+            tag = "defect.templates",
+            options = choices.map { it.first },
+            onPick = { description = de.baupilot.app.TemplateOrder.insert(description, choices[it].second) },
+            onClose = { templates = null },
+        )
+    }
 }
+
+/** docs/ux-review-maengel.md MA-22a. */
+const val TEMPLATE_INSERT = "Vorlage einfügen"
 
 /** Field label above a group (AndAbnMangel.dc.html:41, :56): 14 / 500 `muted`. */
 @Composable
