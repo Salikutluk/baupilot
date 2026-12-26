@@ -318,6 +318,11 @@ struct PayScreen: View {
                 onPrimary: { if live != nil { onAction(.paySave(paidAt: paidAt, amounts: amounts)) } },
                 onSecondary: { onAction(.back) }, identifiers: ("pay.save", "pay.cancel"))
         })
+        // A prefilled amount is replaced, not appended to, when typed into.
+        .onReceive(NotificationCenter.default.publisher(for: UITextField.textDidBeginEditingNotification)) { note in
+            let field = note.object as? UITextField
+            DispatchQueue.main.async { field?.selectAll(nil) }
+        }
     }
 
     private func sourceRow(_ row: SplitSource, index: Int) -> some View {
