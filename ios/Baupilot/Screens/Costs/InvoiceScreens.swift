@@ -66,13 +66,13 @@ private struct InvoiceHeader: View {
     var body: some View {
         HStack(spacing: 0) {
             Button(action: onCancel) {
-                Text(CostCopy.cancel).interText(17, .regular).foregroundStyle(Tokens.accent.color)
+                Text(CostCopy.cancel).interText(17, .regular).browserLineBox(17).foregroundStyle(Tokens.accent.color)
                     .frame(minHeight: 44).contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .accessibilityIdentifier("m10.cancel")
             .frame(maxWidth: .infinity, alignment: .leading)
-            Text(title).interText(17, .semibold).fixedSize().layoutPriority(1).accessibilityAddTraits(.isHeader)
+            Text(title).interText(17, .semibold).browserLineBox(17).fixedSize().layoutPriority(1).accessibilityAddTraits(.isHeader)
             Color.clear.frame(maxWidth: .infinity, maxHeight: 1)
         }
         .frame(height: 44)
@@ -91,7 +91,7 @@ private struct InvoiceBar: View {
     var body: some View {
         VStack(spacing: 4) {
             Button(action: onPrimary) {
-                Text(primary).interText(17, .semibold).foregroundStyle(Tokens.onAccent.color)
+                Text(primary).interText(17, .semibold).browserLineBox(17).foregroundStyle(Tokens.onAccent.color)
                     .frame(maxWidth: .infinity, minHeight: 54)
                     .background(Tokens.accent.color.opacity(primaryEnabled ? 1 : 0.4), in: RoundedRectangle(cornerRadius: 16))
             }
@@ -99,7 +99,7 @@ private struct InvoiceBar: View {
             .disabled(!primaryEnabled)
             .accessibilityIdentifier(identifiers.0)
             Button(action: onSecondary) {
-                Text(secondary).interText(17, .regular).foregroundStyle(Tokens.accent.color)
+                Text(secondary).interText(17, .regular).browserLineBox(17).foregroundStyle(Tokens.accent.color)
                     .frame(maxWidth: .infinity, minHeight: 44).contentShape(Rectangle())
             }
             .buttonStyle(.plain)
@@ -134,9 +134,9 @@ struct InvoiceScreen: View {
         M10Frame(screen: .rechnungPruefen, content: {
             InvoiceHeader(title: CostCopy.invoiceTitle, onCancel: { onAction(.back) })
             VStack(alignment: .leading, spacing: 2) {
-                Text(model.title).interText(22, .bold, tracking: -0.3, lines: .greedy).accessibilityAddTraits(.isHeader)
+                Text(model.title).interText(22, .bold, tracking: -0.3, lines: .greedy).browserLineBox(22).accessibilityAddTraits(.isHeader)
                 Text(([model.tradeName] + [firm].compactMap { $0 }).joined(separator: " · "))
-                    .interText(13, .semibold, lines: .greedy).foregroundStyle(Tokens.muted.color)
+                    .interText(13, .semibold, lines: .greedy).browserLineBox(13).foregroundStyle(Tokens.muted.color)
             }
             VStack(alignment: .leading, spacing: 8) {
                 label(CostCopy.invoiceAmount)
@@ -149,7 +149,7 @@ struct InvoiceScreen: View {
                             .accessibilityLabel(CostCopy.invoiceAmount)
                             .accessibilityIdentifier("invoice.amount")
                     } else {
-                        Text(draft.amount).interText(16, .regular)
+                        Text(draft.amount).interText(16, .regular).browserLineBox(16)
                     }
                 }
                 .foregroundStyle(Tokens.text.color)
@@ -158,7 +158,7 @@ struct InvoiceScreen: View {
                 .background(Tokens.surface.color, in: RoundedRectangle(cornerRadius: 12))
                 .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.border.color, lineWidth: 1))
                 if model.fromPdf {
-                    Text(CostCopy.invoiceFromPdf).interText(13, .regular).foregroundStyle(Tokens.muted.color)
+                    Text(CostCopy.invoiceFromPdf).interText(13, .regular).browserLineBox(13).foregroundStyle(Tokens.muted.color)
                         .accessibilityIdentifier("invoice.fromPdf")
                 }
             }
@@ -168,7 +168,7 @@ struct InvoiceScreen: View {
                     ForEach(Array(InvoiceModel.chips(trade: model.trade, documentId: model.documentId).enumerated()), id: \.offset) { index, chip in
                         let on = chip.target == draft.target
                         Button { if live != nil { draft.target = chip.target } } label: {
-                            Text(chip.label).interText(14, on ? .semibold : .regular)
+                            Text(chip.label).interText(14, on ? .semibold : .regular).browserLineBox(14)
                                 .fixedSize()
                                 .foregroundStyle((on ? Tokens.aFg : Tokens.text).color)
                                 .padding(.horizontal, on ? 12 : 13)
@@ -211,7 +211,7 @@ struct InvoiceScreen: View {
     }
 
     private func label(_ text: String) -> some View {
-        Text(text).interText(13, .semibold).foregroundStyle(Tokens.muted.color)
+        Text(text).interText(13, .semibold).browserLineBox(13).foregroundStyle(Tokens.muted.color)
     }
 }
 
@@ -243,12 +243,12 @@ struct PayScreen: View {
         M10Frame(screen: .bezahltAus, content: {
             InvoiceHeader(title: CostCopy.payTitle, onCancel: { onAction(.back) })
             Text(CostCopy.paySubtitle(model.title, CostModel.sum(model.cents)))
-                .interText(13, .semibold, lines: .greedy).foregroundStyle(Tokens.muted.color)
+                .interText(13, .semibold, lines: .greedy).browserLineBox(13).foregroundStyle(Tokens.muted.color)
                 .multilineTextAlignment(.center)
                 .frame(maxWidth: .infinity)
                 .padding(.top, -10)
             HStack(spacing: 12) {
-                Text(CostCopy.paidAt).interText(16, .regular).frame(maxWidth: .infinity, alignment: .leading)
+                Text(CostCopy.paidAt).interText(16, .regular).browserLineBox(16).frame(maxWidth: .infinity, alignment: .leading)
                 if live != nil {
                     TextField("", text: $paidAt)
                         .font(.inter(15, .regular))
@@ -258,7 +258,7 @@ struct PayScreen: View {
                         .accessibilityLabel(CostCopy.paidAt)
                         .accessibilityIdentifier("pay.paidAt")
                 } else {
-                    Text(paidAt).interText(15, .regular).foregroundStyle(Tokens.muted.color)
+                    Text(paidAt).interText(15, .regular).browserLineBox(15).foregroundStyle(Tokens.muted.color)
                 }
             }
             .padding(EdgeInsets(top: 8, leading: 14, bottom: 8, trailing: 14))
@@ -268,7 +268,7 @@ struct PayScreen: View {
                 M10Note(text: CostCopy.payNoSources).accessibilityIdentifier("pay.noSources")
             } else {
                 VStack(alignment: .leading, spacing: 10) {
-                    Text(CostCopy.sources).interText(20, .bold).accessibilityAddTraits(.isHeader)
+                    Text(CostCopy.sources).interText(20, .bold).browserLineBox(20).accessibilityAddTraits(.isHeader)
                     VStack(spacing: 0) {
                         ForEach(Array(model.sources.enumerated()), id: \.offset) { index, row in
                             sourceRow(row, index: index)
@@ -277,7 +277,7 @@ struct PayScreen: View {
                     .background(Tokens.surface.color, in: RoundedRectangle(cornerRadius: 18))
                     .clipShape(RoundedRectangle(cornerRadius: 18))
                     HStack(spacing: 8) {
-                        Text(CostCopy.distributed).interText(15, .regular).foregroundStyle(Tokens.muted.color)
+                        Text(CostCopy.distributed).interText(15, .regular).browserLineBox(15).foregroundStyle(Tokens.muted.color)
                             .frame(maxWidth: .infinity, alignment: .leading)
                         Group {
                             if distributed == model.cents {
@@ -308,7 +308,7 @@ struct PayScreen: View {
             }
             if live?.paid == true {
                 Button { onAction(.payReopen) } label: {
-                    Text(CostCopy.payReopen).interText(17, .regular).foregroundStyle(Tokens.danger.color)
+                    Text(CostCopy.payReopen).interText(17, .regular).browserLineBox(17).foregroundStyle(Tokens.danger.color)
                         .frame(maxWidth: .infinity, minHeight: 44)
                 }
                 .buttonStyle(.plain)
@@ -340,9 +340,9 @@ struct PayScreen: View {
         return HStack(spacing: 10) {
             Icon(kind.icon, size: 22, color: Tokens.accent.color)
             VStack(alignment: .leading, spacing: 2) {
-                Text(row.source.title).interText(15, .semibold, lines: .greedy)
+                Text(row.source.title).interText(15, .semibold, lines: .greedy).browserLineBox(15)
                 Text(row.source.isLoan ? CostCopy.loanLeftSub(left) : CostCopy.ownLeftSub(left))
-                    .interText(13, .regular, lines: .greedy).foregroundStyle(Tokens.muted.color)
+                    .interText(13, .regular, lines: .greedy).browserLineBox(13).foregroundStyle(Tokens.muted.color)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             Group {
@@ -355,7 +355,7 @@ struct PayScreen: View {
                         .accessibilityIdentifier("pay.amount.\(index)")
                         .focused($focused, equals: index)
                 } else {
-                    Text(value).interText(16, .regular)
+                    Text(value).interText(16, .regular).browserLineBox(16)
                 }
             }
             .foregroundStyle((zero ? Tokens.muted : Tokens.text).color)

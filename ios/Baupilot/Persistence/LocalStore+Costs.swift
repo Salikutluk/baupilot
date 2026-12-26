@@ -105,7 +105,10 @@ extension LocalStore {
             if !isNew, existing == nil { return false }
             for other in try records(projectId: projectId, table: .payments)
             where !other.deleted && other.id != existing?.id && other.fields["documentId"] == .string(documentId) {
-                try putInTransaction(table: .payments, id: other.id, projectId: projectId, changes: ["documentId": .null, "invoiceCents": .null], stamp: stamp)
+                // RE-I14: the installment it leaves was paid through this invoice, so it is open again, without a split.
+                try putInTransaction(
+                    table: .payments, id: other.id, projectId: projectId,
+                    changes: ["documentId": .null, "invoiceCents": .null, "splits": .null, "paidAt": .null], stamp: stamp)
                 try enqueueUpsertInTransaction(table: .payments, rowId: other.id, projectId: projectId)
             }
             var changes = Self.paymentChanges(payment)

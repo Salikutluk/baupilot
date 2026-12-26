@@ -82,19 +82,22 @@ Weitere Einstiege: Antippen einer Rechnung in „Dokumente“ → Dokumentansich
 | RE-I11 | 71 hat „Abbrechen“ oben links und unten als zweiten Knopf, wie der Prototyp IosBezahltAus.dc.html (beide vorhanden). | Prototyp |
 | RE-I12 | Die Probe-Zeile oben links (Debug) blendet `-BaupilotProbeQuiet` aus, für Handtests und Smoke-Bilder. Die Smoke-Bilder 56/70/71 sind damit neu aufgenommen. | Claudes Entscheidung |
 | RE-I13 | Die Zuordnen-Daten (Gewerk) kommen einen Moment nach dem Öffnen von 70 an; 70 setzt seinen Entwurf dann neu (Vorauswahl und Prüfung erscheinen sonst erst beim zweiten Öffnen). | Fehlerbehebung |
+| RE-I14 | Wird eine Rechnung einem anderen Abschlag zugeordnet, ist der bisherige wieder offen: Verknüpfung, Rechnungsbetrag, Aufteilung und Bezahlt-Datum werden geleert (er war über diese Rechnung bezahlt). Ein Endpreis aus einer Schlussrechnung bleibt, bis die Schlussrechnung als offen markiert wird. | Nutzer-Rückmeldung (bekannte Grenze) |
+| RE-I15 | Dokumente: eine einem Abschlag zugeordnete Rechnung endet in der Zeile auf „bezahlt“ oder „offen“, aus dem Abschlag gelesen (Demo-Rechnung eingeschlossen; ein fester Status im Text wird ersetzt). Nur für Rollen, die Kosten sehen; nicht zugeordnete Rechnungen bleiben wie sie sind. | Nutzer-Rückmeldung (bekannte Grenze) |
+| RE-I16 | Versatz 70/71/61/62: der Prototyp wird mit 3x gerendert, Chrome rundet Inters Zeilenbox dort in Gerätepixeln (13 px: 15,67 statt 16 pt). Die einzeiligen Texte dieser Screens nutzen deshalb `browserLineBox` wie die Finanzierung (FI-I3); das Design-System bleibt unverändert. Mehrzeilige Texte (Faktor-Zeilenhöhe) bleiben wie sie sind. | Claudes Entscheidung |
 
 ### Goldens iOS (M10-D5, mittlere Kanalabweichung gegen die Vorlage)
 
 | Screen | hell | dunkel | Bild |
 |---|---|---|---|
-| Rechnung prüfen (70) | 2,03 % | 1,90 % | [RechnungPruefen_ios.png](rechnungen/RechnungPruefen_ios.png) |
-| Bezahlt aus (71) | 1,16 % | 1,04 % | [BezahltAus_ios.png](rechnungen/BezahltAus_ios.png) |
+| Rechnung prüfen (70) | 0,96 % | 0,92 % | [RechnungPruefen_ios.png](rechnungen/RechnungPruefen_ios.png) |
+| Bezahlt aus (71) | 1,04 % | 0,92 % | [BezahltAus_ios.png](rechnungen/BezahltAus_ios.png) |
 | Finanzierung (56) | 1,25 % | 1,15 % | [Budget_ios.png](rechnungen/Budget_ios.png) |
-| Abschläge (61) | 1,51 % | 1,40 % | [Abschlaege_ios.png](rechnungen/Abschlaege_ios.png) |
-| Abschlag (62) | 1,57 % | 1,50 % | [Abschlag_ios.png](rechnungen/Abschlag_ios.png) |
+| Abschläge (61) | 1,36 % | 1,26 % | [Abschlaege_ios.png](rechnungen/Abschlaege_ios.png) |
+| Abschlag (62) | 1,41 % | 1,37 % | [Abschlag_ios.png](rechnungen/Abschlag_ios.png) |
 | Kosten (53, unverändert) | 1,24 % | 1,13 % | – |
 
-Offen: 70 hell/dunkel, 61 hell und 62 hell liegen über 1,5 %. Ursache sind Versätze von 1–3 Gerätepixeln (Kopfzeile, Chip-Zeilen, Betragsblock), die es in 61/62 schon vor der Änderung gab (1,49 % / 1,45 %); die neuen Zeilen verschieben sich mit und heben den Mittelwert knapp über die Grenze. Die Toleranz ist nicht gelockert; `testEveryGoldenIsWithinOnePointFivePercentOfItsDesign` ist für diese vier Werte rot, bis der Nutzer sie annimmt (wie I-D1) oder die Versätze behoben sind. Die Snapshot-Tests gegen die Goldens sind grün.
+Alle Werte liegen unter 1,5 % (RE-I16); die Toleranz ist unverändert. Vorher 70: 2,03 / 1,90 %, 61: 1,51 / 1,40 %, 62: 1,57 / 1,50 %.
 
 Smoke-Test iPhone 16e (Simulator, Probe-Modus ohne Konto): [smoke_ios_70.png](rechnungen/smoke_ios_70.png) (PDF importiert, 18.400 € und Firma gelesen), [smoke_ios_71.png](rechnungen/smoke_ios_71.png) (50/50), [smoke_ios_56.png](rechnungen/smoke_ios_56.png) (Finanzierung danach: 425.440 € nicht abgerufen, 45.640 € Eigenkapital übrig, 571 € Zinsen gespart).
 
@@ -114,6 +117,8 @@ Smoke-Test iPhone 16e (Simulator, Probe-Modus ohne Konto): [smoke_ios_70.png](re
 | RE-A10 | Screen 70 ohne Auftrag: Zeile mit Warnzeichen, aber ohne „Nachtrag“-Hinweis (es gibt nichts, wovon abgewichen wird). |
 | RE-A11 | Betragsfeld 71: `BaupilotOutlinedTextField` bekommt optionale Parameter (`minHeight`, `horizontalPadding`, `textAlign`, `floatingLabel`), Standardwerte unverändert, daher keine neue Galerie-Komponente. Leer = 0 €; unlesbar sperrt „Bezahlt sichern“ wie eine Abweichung. |
 | RE-A12 | Snapshots: 71 rechnet mit „heute“ = 26.12.2026 (`ScreenCopy.Costs.PAY_SAMPLE_TODAY`) und zeigt die von Hand geänderte 50/50-Aufteilung des Prototyps (Vorbefüllung mit Eigenkapital höchstens halber Betrag). 70 zeigt die Demo-Rechnung als aus dem PDF gelesen (Firma „Fensterbau Weber“, 18.400 €). |
+| RE-A13 | Wie RE-I14: der Abschlag, den eine Rechnung verlässt, ist wieder offen (Verknüpfung, Rechnungsbetrag, Aufteilung, Bezahlt-Datum geleert). |
+| RE-A14 | Wie RE-I15: `DocumentsModel.withInvoiceStatus` setzt „bezahlt“/„offen“ ans Ende der Zeile einer zugeordneten Rechnung, nur mit `showsCosts` (Snapshots und Galerie unverändert). |
 
 Goldens gegen die Vorlage (mittlere Kanalabweichung, `M10DesignCheckTest`):
 

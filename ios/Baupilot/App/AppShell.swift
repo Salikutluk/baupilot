@@ -642,17 +642,27 @@ struct AppShell: View {
 
     // MARK: - docs/rechnungen.md
 
-    /// Dokumente: an invoice without viewer or file opens screen 70 when costs are shown.
+    /// Dokumente: an invoice without viewer or file opens screen 70 when costs are shown; an invoice assigned to an
+    /// installment ends its meta in „bezahlt“ or „offen“ from that installment (RE-I15).
     private var documentsModel: DocumentsModel {
         var model = data.documents
         guard showsCosts else { return model }
+        let linked = Dictionary(
+            data.costs.trades.flatMap(\.payments).compactMap { p in p.documentId.map { ($0, p.paid) } }, uniquingKeysWith: { a, _ in a })
         model.rows = model.rows.map { row in
-            guard row.target == nil, row.kind == .invoice else { return row }
+            guard row.kind == .invoice else { return row }
             return DocumentsModel.Row(
-                id: row.id, kind: row.kind, title: row.title, meta: row.meta, amount: row.amount,
-                target: .invoice(documentId: row.id), firm: row.firm)
+                id: row.id, kind: row.kind, title: row.title, meta: linked[row.id].map { Self.invoiceMeta(row.meta, paid: $0) } ?? row.meta,
+                amount: row.amount, target: row.target ?? .invoice(documentId: row.id), firm: row.firm)
         }
         return model
+    }
+
+    /// `meta` with its last part „offen“ / „bezahlt“ replaced, or the status added.
+    static func invoiceMeta(_ meta: String, paid: Bool) -> String {
+        var parts = meta.components(separatedBy: " · ")
+        if let last = parts.last, [CostCopy.statusOpen, CostCopy.statusPaid].contains(last) { parts.removeLast() }
+        return (parts.filter { !$0.isEmpty } + [paid ? CostCopy.statusPaid : CostCopy.statusOpen]).joined(separator: " · ")
     }
 
     /// Screen 70: the invoice with its trade; the saved assignment, else what the PDF said and the preselection.

@@ -255,6 +255,37 @@ final class CostsTests: XCTestCase {
         XCTAssertFalse(gone)
     }
 
+    /// RE-I14: an invoice moved to another installment leaves the old one open, without link and split.
+    func testMovingAnInvoiceOpensTheInstallmentItLeaves() async throws {
+        let (_, projects, repository) = try await created()
+        let first = PaymentRecord(
+            id: "", tradeId: "windows", title: "Anzahlung", percentBp: 3000, paidAt: "2026-12-18", documentId: "doc1",
+            invoiceCents: 1_000_000, splits: [PaymentSplit(fundingId: "own", cents: 500_000), PaymentSplit(fundingId: "bank", cents: 500_000)])
+        let firstSaved = try await projects.saveInvoice(
+            projectId: pid, documentId: "doc1", payment: first, status: CostCopy.statusPaid, read: nil, finalPriceCents: nil,
+            today: "2026-12-18", userId: "user")
+        let firstId = try XCTUnwrap(firstSaved)
+        let moved = PaymentRecord(id: "", tradeId: "windows", title: "Nachtrag", amountCents: 1_000_000, documentId: "doc1", invoiceCents: 1_000_000)
+        let movedSaved = try await projects.saveInvoice(
+            projectId: pid, documentId: "doc1", payment: moved, status: CostCopy.statusOpen, read: nil, finalPriceCents: nil,
+            today: "2026-12-18", userId: "user")
+        let movedId = try XCTUnwrap(movedSaved)
+        let payments = try await repository.costInputs().payments
+        let left = try XCTUnwrap(payments.first { $0.id == firstId })
+        XCTAssertNil(left.paidAt)
+        XCTAssertNil(left.documentId)
+        XCTAssertNil(left.invoiceCents)
+        XCTAssertFalse(left.isSplit)
+        XCTAssertEqual(payments.first { $0.id == movedId }?.documentId, "doc1")
+    }
+
+    /// RE-I15: the Dokumente meta of an assigned invoice ends in its status.
+    func testInvoiceMetaShowsTheStatus() {
+        XCTAssertEqual(AppShell.invoiceMeta("Fenster & Türen · 08.12. · offen", paid: true), "Fenster & Türen · 08.12. · bezahlt")
+        XCTAssertEqual(AppShell.invoiceMeta("PDF · 18.12.2026", paid: false), "PDF · 18.12.2026 · offen")
+        XCTAssertEqual(AppShell.invoiceMeta("", paid: true), "bezahlt")
+    }
+
     // MARK: - docs/finanzierung.md
 
     private func source(

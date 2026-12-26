@@ -78,16 +78,16 @@ struct PaymentsScreen: View {
                 VStack(alignment: .leading, spacing: 14) {
                     BackBar(label: CostCopy.title, action: { onAction(.back) })
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(trade.name).interText(32, .bold, tracking: -0.6).accessibilityAddTraits(.isHeader)
+                        Text(trade.name).interText(32, .bold, tracking: -0.6).browserLineBox(32).accessibilityAddTraits(.isHeader)
                         Text(CostCopy.paymentsSubtitle(trade.offerFirm, CostModel.sum(award)))
-                            .interText(13, .semibold).foregroundStyle(Tokens.muted.color)
+                            .interText(13, .semibold).browserLineBox(13).foregroundStyle(Tokens.muted.color)
                     }
                     VStack(alignment: .leading, spacing: 12) {
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(CostCopy.paidSoFar).interText(13, .semibold).foregroundStyle(Tokens.muted.color)
-                            Text(CostModel.sum(paid)).interText(30, .bold, tracking: -0.6).accessibilityIdentifier("payments.paid")
+                            Text(CostCopy.paidSoFar).interText(13, .semibold).browserLineBox(13).foregroundStyle(Tokens.muted.color)
+                            Text(CostModel.sum(paid)).interText(30, .bold, tracking: -0.6).browserLineBox(30).accessibilityIdentifier("payments.paid")
                             Text(CostCopy.paidShare(wholePercent(trade.paidBp), trade.payments.filter(\.paid).count, trade.payments.count))
-                                .interText(13, .regular).foregroundStyle(Tokens.muted.color)
+                                .interText(13, .regular).browserLineBox(13).foregroundStyle(Tokens.muted.color)
                         }
                         GeometryReader { proxy in
                             Tokens.accent.color.frame(width: proxy.size.width * min(max(Double(trade.paidBp) / 10_000, 0), 1))
@@ -98,8 +98,8 @@ struct PaymentsScreen: View {
                         .accessibilityHidden(true)
                         // AZ-A2: with a final price the rest is the final payment (final − paid), else award − paid.
                         HStack(spacing: 8) {
-                            Text(CostCopy.stillOpen).interText(15, .regular).frame(maxWidth: .infinity, alignment: .leading)
-                            Text(CostModel.sum(max(0, (final ?? award) - paid))).interText(15, .semibold)
+                            Text(CostCopy.stillOpen).interText(15, .regular).browserLineBox(15).frame(maxWidth: .infinity, alignment: .leading)
+                            Text(CostModel.sum(max(0, (final ?? award) - paid))).interText(15, .semibold).browserLineBox(15)
                                 .accessibilityIdentifier("payments.open")
                         }
                         .frame(minHeight: 26)
@@ -109,9 +109,9 @@ struct PaymentsScreen: View {
                     .background(Tokens.surface.color, in: RoundedRectangle(cornerRadius: 18))
                     VStack(alignment: .leading, spacing: 10) {
                         HStack(alignment: .firstTextBaseline) {
-                            Text(CostCopy.payments).interText(20, .bold).accessibilityAddTraits(.isHeader)
+                            Text(CostCopy.payments).interText(20, .bold).browserLineBox(20).accessibilityAddTraits(.isHeader)
                             Spacer(minLength: 0)
-                            Text(CostCopy.planned(wholePercent(trade.plannedBp))).interText(14, .regular)
+                            Text(CostCopy.planned(wholePercent(trade.plannedBp))).interText(14, .regular).browserLineBox(14)
                                 .foregroundStyle(Tokens.muted.color).accessibilityIdentifier("payments.planned")
                         }
                         if !trade.payments.isEmpty {
@@ -127,12 +127,12 @@ struct PaymentsScreen: View {
                     Button { onAction(.finalPrice) } label: {
                         HStack(spacing: 12) {
                             VStack(alignment: .leading, spacing: 2) {
-                                Text(CostCopy.finalRow).interText(16, .semibold)
+                                Text(CostCopy.finalRow).interText(16, .semibold).browserLineBox(16)
                                 Text(final.map { CostCopy.finalRowSub(CostModel.sum($0 - paid)) } ?? CostCopy.finalRowSub)
-                                    .interText(13, .regular).foregroundStyle(Tokens.muted.color)
+                                    .interText(13, .regular).browserLineBox(13).foregroundStyle(Tokens.muted.color)
                             }
                             .frame(maxWidth: .infinity, alignment: .leading)
-                            Text(final.map(CostModel.sum) ?? CostCopy.badgeOpen).interText(15, final == nil ? .regular : .semibold)
+                            Text(final.map(CostModel.sum) ?? CostCopy.badgeOpen).interText(15, final == nil ? .regular : .semibold).browserLineBox(15)
                                 .foregroundStyle((final == nil ? Tokens.muted : Tokens.text).color)
                             Icon(.chevronRightW22, size: 16, color: Tokens.muted.color)
                         }
@@ -168,7 +168,7 @@ struct PaymentsScreen: View {
                 }
                 .frame(width: 26, height: 26)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(payment.title).interText(16, .semibold)
+                    Text(payment.title).interText(16, .semibold).browserLineBox(16)
                     HStack(alignment: .firstTextBaseline, spacing: 4) {
                         if let invoice = payment.invoiceCents, abs(invoice - payment.cents(award)) > InvoiceModel.toleranceCents {
                             Icon(.alertTriangleW22, size: 13, color: Tokens.wFg.core.color).accessibilityLabel(CostCopy.invoiceHint)
@@ -181,7 +181,7 @@ struct PaymentsScreen: View {
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                Text(CostModel.sum(payment.cents(award))).interText(15, .semibold)
+                Text(CostModel.sum(payment.cents(award))).interText(15, .semibold).browserLineBox(15)
                     .foregroundStyle((payment.paid ? Tokens.text : Tokens.muted).color).fixedSize()
                 Icon(.chevronRightW22, size: 16, color: Tokens.muted.color)
             }
@@ -230,7 +230,7 @@ struct PaymentScreen: View {
                     ForEach(Array(CostCopy.paymentChips.enumerated()), id: \.offset) { index, chip in
                         let selected = draft.title == chip
                         Button { if live != nil { draft.title = chip } } label: {
-                            Text(chip).interText(14, selected ? .semibold : .regular)
+                            Text(chip).interText(14, selected ? .semibold : .regular).browserLineBox(14)
                                 .foregroundStyle((selected ? Tokens.aFg : Tokens.text).color)
                                 .padding(.horizontal, 12)
                                 .frame(height: 34)
@@ -256,7 +256,7 @@ struct PaymentScreen: View {
                         ? record.amountCents.map { _ in wholePercent(record.shareBp(award)) }
                         : record.percentBp.map { _ in CostModel.sum(record.cents(award)) }
                     if let converted {
-                        Text(CostCopy.shareOf(converted, CostModel.sum(award), firm)).interText(13, .regular)
+                        Text(CostCopy.shareOf(converted, CostModel.sum(award), firm)).interText(13, .regular).browserLineBox(13)
                             .foregroundStyle(Tokens.muted.color).accessibilityIdentifier("payment.converted")
                     }
                     let total = (live?.otherBp ?? 0) + record.shareBp(award)
@@ -268,7 +268,7 @@ struct PaymentScreen: View {
             VStack(spacing: 0) {
                 HStack(spacing: 12) {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(CostCopy.paidSwitch).interText(16, .regular)
+                        Text(CostCopy.paidSwitch).interText(16, .regular).browserLineBox(16)
                         Text(CostCopy.paidSwitchSub).interText(13, .regular, lineHeight: .factor(1.35), lines: .greedy)
                             .foregroundStyle(Tokens.muted.color)
                     }
@@ -280,7 +280,7 @@ struct PaymentScreen: View {
                 .frame(minHeight: 58)
                 if draft.paid {
                     HStack(spacing: 12) {
-                        Text(CostCopy.paidAt).interText(16, .regular).frame(maxWidth: .infinity, alignment: .leading)
+                        Text(CostCopy.paidAt).interText(16, .regular).browserLineBox(16).frame(maxWidth: .infinity, alignment: .leading)
                         if live != nil {
                             TextField("", text: $draft.paidAt)
                                 .font(.inter(15, .regular))
@@ -290,7 +290,7 @@ struct PaymentScreen: View {
                                 .accessibilityLabel(CostCopy.paidAt)
                                 .accessibilityIdentifier("payment.paidAt")
                         } else {
-                            Text(draft.paidAt).interText(15, .regular).foregroundStyle(Tokens.muted.color)
+                            Text(draft.paidAt).interText(15, .regular).browserLineBox(15).foregroundStyle(Tokens.muted.color)
                         }
                     }
                     .padding(EdgeInsets(top: 8, leading: 14, bottom: 8, trailing: 14))
@@ -300,7 +300,7 @@ struct PaymentScreen: View {
                         Button { if live != nil { onAction(.paySplit) } } label: {
                             HStack(spacing: 12) {
                                 VStack(alignment: .leading, spacing: 2) {
-                                    Text(CostCopy.paidFrom).interText(16, .regular)
+                                    Text(CostCopy.paidFrom).interText(16, .regular).browserLineBox(16)
                                     Text(summary).interText(13, .regular, lines: .greedy).foregroundStyle(Tokens.muted.color)
                                 }
                                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -322,7 +322,7 @@ struct PaymentScreen: View {
             M10Note(text: CostCopy.paymentNote)
             if live?.editing == true {
                 Button { onAction(.deletePayment) } label: {
-                    Text(CostCopy.delete).interText(17, .regular).foregroundStyle(Tokens.danger.color)
+                    Text(CostCopy.delete).interText(17, .regular).browserLineBox(17).foregroundStyle(Tokens.danger.color)
                         .frame(maxWidth: .infinity, minHeight: 44)
                 }
                 .buttonStyle(.plain)
@@ -332,7 +332,7 @@ struct PaymentScreen: View {
     }
 
     private func label(_ text: String) -> some View {
-        Text(text).interText(13, .semibold).foregroundStyle(Tokens.muted.color)
+        Text(text).interText(13, .semibold).browserLineBox(13).foregroundStyle(Tokens.muted.color)
     }
 
     @ViewBuilder
@@ -346,7 +346,7 @@ struct PaymentScreen: View {
                     .accessibilityLabel(label)
                     .accessibilityIdentifier(identifier)
             } else {
-                Text(text.wrappedValue).interText(16, .regular)
+                Text(text.wrappedValue).interText(16, .regular).browserLineBox(16)
             }
         }
         .foregroundStyle(Tokens.text.color)
