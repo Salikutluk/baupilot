@@ -279,6 +279,18 @@ final class AppServices {
         // M9 W3: the UI tests' in-memory store plans no notification (no permission prompt in the run).
         if inMemory { rootActions.scheduleReminder = { _, _, _ in } }
         rootActions.outboxCount = { (try? await store.outbox().count) ?? 0 }
+        // docs/ux-review-feedback.md FB-17: only with a backend. The UI tests' probe asks for it with
+        // `-BaupilotSyncStatus` (and `-BaupilotOffline` for a device without network).
+        let arguments = ProcessInfo.processInfo.arguments
+        if configured || (isProbe && arguments.contains("-BaupilotSyncStatus")) {
+            let network = NetworkState()
+            let offline = isProbe && arguments.contains("-BaupilotOffline")
+            rootActions.syncSource = {
+                SyncStatus(
+                    offline: offline || !network.online, pending: (try? await store.pendingCount()) ?? 0,
+                    lastSyncAt: await store.lastSyncAt())
+            }
+        }
         rootActions.wipe = {
             try await store.wipe(fixture: seedsDemo ? fixture : nil)
             files.deleteAll()

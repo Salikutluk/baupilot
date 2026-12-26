@@ -144,6 +144,10 @@ struct CostSummary: Equatable, Sendable {
     var hasSelf: Bool { trades.contains { $0.kind == .selfPerformed } }
     var bufferCents: Int64? { budget.map { $0.totalCents - forecastCents } }
     var missing: [String] { trades.filter { $0.kind == .missing }.map(\.name) }
+    /// docs/ux-review-feedback.md FB-19e: no budget, no priced offer or price, no installment and no expense.
+    var isEmpty: Bool {
+        (budget?.totalCents ?? 0) == 0 && expenses.isEmpty && trades.allSatisfy { $0.kind == .missing && $0.payments.isEmpty }
+    }
 
     static let empty = CostSummary(trades: [], expenses: [], paidCents: 0, openCents: 0, cheapestCents: 0, budget: nil, extraCents: 0)
 }

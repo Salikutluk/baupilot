@@ -55,7 +55,7 @@ final class AppwriteAuthTests: XCTestCase {
         let limited = await logInError(.json(#"{"type":"general_rate_limit_exceeded"}"#, status: 429))
         XCTAssertEqual(limited, .rateLimited)
         let server = await logInError(.json("{}", status: 500))
-        XCTAssertEqual(server, .unknown)
+        XCTAssertEqual(server, .serverDown, "docs/ux-review-feedback.md FB-18d")
         let missing = await logInError(.json("{}", status: 404))
         XCTAssertEqual(missing, .unknown)
         let forbidden = await logInError(.json("{}", status: 403))
@@ -77,7 +77,9 @@ final class AppwriteAuthTests: XCTestCase {
         XCTAssertEqual(AuthError.from(status: 400), .invalidCredentials)
         XCTAssertEqual(AuthError.from(status: 401), .invalidCredentials)
         XCTAssertEqual(AuthError.from(status: 429), .rateLimited)
-        XCTAssertEqual(AuthError.from(status: 503), .unknown)
+        XCTAssertEqual(AuthError.from(status: 503), .serverDown)
+        XCTAssertEqual(AuthError.from(status: 408), .serverDown)
+        XCTAssertEqual(AuthError.from(status: 418), .unknown)
         XCTAssertEqual(AuthError.from(status: nil), .unknown)
     }
 

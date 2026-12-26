@@ -73,6 +73,8 @@ fun ProfileScreen(
     onExport: (() -> Unit)? = null,
     onDesign: (() -> Unit)? = null,
     onHouseQuestions: (() -> Unit)? = null,
+    /** docs/ux-review-feedback.md FB-17a: „Zuletzt synchronisiert …“ under the list; null in the demo. */
+    syncLine: String? = null,
 ) {
     // Keyed by the flat row index; starts from the fixture's `checked` value and survives tab switches and
     // activity recreation (M1).
@@ -155,6 +157,13 @@ fun ProfileScreen(
                             )
                         }
                     }
+                }
+                if (syncLine != null) {
+                    BaupilotText(
+                        // Bottom 96: clear of the navigation bar (80) when the list scrolls to its end.
+                        text = syncLine, size = 12.sp, color = Tokens.muted,
+                        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 96.dp).testTag("profile.sync"),
+                    )
                 }
             }
         }

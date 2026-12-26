@@ -34,6 +34,12 @@ struct DefectsScreen: View {
                 ForEach(model.cards, id: \.id) { card in
                     defectCard(card)
                 }
+                // docs/ux-review-feedback.md FB-19d; the „Behobene Mängel“ row stays below.
+                if model.cards.isEmpty {
+                    EmptyState(
+                        ScreenCopy.Empty.defects, action: ScreenCopy.Empty.defectsAction, identifier: "defects.empty",
+                        onAction: { onAction(.selectView(.trades)) })
+                }
                 // IosAbnMaengel:47-54: the link row in a 14-radius card, padding 0 14.
                 Card(style: .row, padding: EdgeInsets(top: 0, leading: 14, bottom: 0, trailing: 14)) {
                     CountLinkRow(

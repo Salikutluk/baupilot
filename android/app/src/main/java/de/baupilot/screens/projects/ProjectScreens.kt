@@ -54,6 +54,8 @@ import de.baupilot.designsystem.components.StatusChipSize
 import de.baupilot.designsystem.components.TextButton
 import de.baupilot.designsystem.components.TextButtonSize
 import de.baupilot.designsystem.components.Trailing
+import de.baupilot.designsystem.components.rememberFieldChecks
+import de.baupilot.screens.FieldRules
 import de.baupilot.screens.ScreenCopy.Projekte as Copy
 import de.baupilot.screens.profile.M10_SUB_LINE_HEIGHT
 
@@ -71,10 +73,13 @@ fun ProjectCreateScreen(
     var address by rememberSaveable { mutableStateOf(if (sample) Copy.ADDRESS_VALUE else "") }
     var start by rememberSaveable { mutableStateOf(if (sample) Copy.START_VALUE else "") }
     var build by rememberSaveable { mutableIntStateOf(0) }
+    // FB-18: only the name is required (RootActions.createProject).
+    val checks = rememberFieldChecks(1)
+    fun errors() = listOf(FieldRules.required(name, FieldRules.PROJECT_NAME))
     Frame("screen.project.new") {
         BaupilotTopAppBar(title = Copy.CREATE_TITLE, padding = BarPadding.Modal, navigation = Nav.Close(onClick = onClose))
         Body(Modifier.weight(1f)) {
-            Field(Copy.NAME, name, { name = it }, "project.new.name")
+            Field(Copy.NAME, name, { name = it }, "project.new.name", required = true, error = checks.shown(0, errors()[0]), check = checks.field(0))
             Field(Copy.ADDRESS, address, { address = it }, "project.new.address")
             // UX-5: month and year from a dialog, kept as „März 2026“ (AppData.month reads it).
             PickerField(Copy.START, start, "project.new.start", Modifier.fillMaxWidth().padding(top = 8.dp)) { close ->
@@ -87,7 +92,10 @@ fun ProjectCreateScreen(
             Chips(Copy.BUILD, Copy.BUILD_OPTIONS, build) { build = it }
             Note(Copy.CREATE_NOTE, BaupilotIcon.Info)
         }
-        Bar(Copy.CREATE_TITLE, "project.new.create", onCreate?.let { create -> { create(name, address, start, Copy.BUILD_OPTIONS[build]) } })
+        Bar(
+            Copy.CREATE_TITLE, "project.new.create",
+            onCreate?.let { create -> { if (checks.submit(errors())) create(name, address, start, Copy.BUILD_OPTIONS[build]) } },
+        )
     }
 }
 
@@ -155,14 +163,18 @@ fun InviteScreen(
     // `null`: the prototype's content (snapshots).
     val rows = members ?: Copy.MEMBER_ROWS.mapIndexed { index, (title, sub, _) -> MemberRowModel(title, sub, index == Copy.MEMBER_ROWS.lastIndex) }
     val icons = if (members == null) Copy.MEMBER_ROWS.map { it.third } else rows.map { if (it.pending) BaupilotIcon.Mail else BaupilotIcon.User }
+    val checks = rememberFieldChecks(1)
+    fun errors() = listOf(FieldRules.email(email))
     Frame("screen.project.invite") {
         BaupilotTopAppBar(
             title = Copy.INVITE_TITLE, padding = BarPadding.Modal, navigation = Nav.Close(onClick = onClose),
-            actions = listOf(Action.Text(Copy.SEND, testTag = "invite.send", onClick = onSend?.let { send -> { send(email, role) } })),
+            actions = listOf(
+                Action.Text(Copy.SEND, testTag = "invite.send", onClick = onSend?.let { send -> { if (checks.submit(errors())) send(email, role) } }),
+            ),
         )
         Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())) {
             Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                Field(Copy.EMAIL, email, { email = it }, "invite.email")
+                Field(Copy.EMAIL, email, { email = it }, "invite.email", required = true, error = checks.shown(0, errors()[0]), check = checks.field(0))
                 Chips(Copy.ROLE, Copy.ROLES, role) { role = it }
                 Note(Copy.INVITE_NOTE, BaupilotIcon.Mail)
             }
