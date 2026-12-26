@@ -46,6 +46,8 @@ RO-24b–d ändern die Standardzustände nicht (Demo = Bauherr); sie werden in G
 - RO-24b: Kosten ändern, Abschlag und Budget sind für Handwerker schon heute nicht erreichbar (Kosten-Tab ausgeblendet); dort ändert sich nichts. Beim Angebot mit Preis steht nur der zweite Satz der heutigen Meldung („Angebote mit Preis eintragen können Bauherr und Bauleitung.“), weil „Das Dokument ist zugeordnet.“ erst nach dem Speichern stimmt.
 - RO-24d: „Angelegt hat“ = Mitglied mit der Team-Rolle `owner`. Die Liste der Beteiligten bleibt sichtbar; nur Formular und „Senden“ weichen der Zeile. Solange die eigene Mitgliedschaft nicht geladen ist, bleibt das Formular wie heute.
 - MA-23a: Beim Beauftragen kommt zuerst die bestehende Bestätigung, dann die Vorschau; beauftragt wird erst bei „Senden“. Ohne E-Mail-Adresse der Firma wird wie heute nach der Bestätigung beauftragt, ohne Vorschau.
+- RO-24f: Stille Zeilen 13/18 (Schriftgröße/Zeilenhöhe), gedämpft. iOS: Die Rollen-Zeile steht nur im laufenden Formular, nicht im Standardzustand von „Beteiligte einladen“; mit ihr läge das iOS-Golden bei 1,82 % über dem akzeptierten Wert 1,8 % (siehe „Offene Entscheidungen“). Android zeigt sie auch im Standardzustand (1,00 / 0,98 %).
+- MA-23a: Die geöffnete Vorschau muss einen Neustart der App nicht überstehen (iOS: Sitzungszustand; Android speichert die Route).
 
 ## Offene Entscheidungen
 
@@ -53,3 +55,4 @@ RO-24b–d ändern die Standardzustände nicht (Demo = Bauherr); sie werden in G
 - Wortlaut der drei Rollen-Zeilen (RO-24f) ist Fachinhalt: bitte bestätigen oder ändern.
 - Bleibt „Firma hinzufügen“ im ⋯-Menü des Gewerks für Handwerker? Fällt es weg, entfällt das Menü ganz.
 - Beauftragen: Soll die Vorschau die Bestätigung ersetzen statt ihr zu folgen?
+- iOS „Beteiligte einladen“ mit Rollen-Zeile im Standardzustand: braucht `acceptedAbove` 1,9 % statt 1,8 % (Entscheidung des Nutzers) oder bleibt wie jetzt (Zeile nur im laufenden Formular).
