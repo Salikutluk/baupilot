@@ -14,10 +14,12 @@ export const TABLES = {
   expenses: 'lead', budget: 'lead',
   // Abschlagszahlungen (docs/abschlagszahlungen.md): installment plan per trade, same rights as expenses.
   payments: 'lead',
+  // Finanzierung (docs/finanzierung.md): Geldquellen of the project, same rights as the budget.
+  funding: 'lead',
 };
 const LEADS = ['bauherr', 'architekt'];
 /** Kosten (docs/kosten-endpreis.md): tables only bauherr and architekt read. */
-const PRIVATE = new Set(['expenses', 'budget', 'payments']);
+const PRIVATE = new Set(['expenses', 'budget', 'payments', 'funding']);
 const ALL = ['bauherr', 'architekt', 'handwerker'];
 const PROJECT_ID = /^[A-Za-z0-9][A-Za-z0-9._-]{0,33}$/;
 

@@ -48,6 +48,7 @@ class SyncSchemaTest {
         SyncTable.Expenses to de.baupilot.data.ExpenseRecord.serializer(),
         SyncTable.Budget to de.baupilot.data.BudgetRecord.serializer(),
         SyncTable.Payments to de.baupilot.data.PaymentRecord.serializer(),
+        SyncTable.Funding to de.baupilot.data.FundingRecord.serializer(),
     )
 
     @Test

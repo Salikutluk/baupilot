@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 const raw = readFileSync(fileURLToPath(new URL('../appwrite.config.json', import.meta.url)), 'utf8');
 const config = JSON.parse(raw);
 
-const TABLE_IDS = ['projects', 'members', 'trades', 'offers', 'documents', 'inspections', 'steps', 'defects', 'signatures', 'notifications', 'photos', 'protocols', 'firms', 'outgoing', 'templates', 'expenses', 'budget', 'payments'];
+const TABLE_IDS = ['projects', 'members', 'trades', 'offers', 'documents', 'inspections', 'steps', 'defects', 'signatures', 'notifications', 'photos', 'protocols', 'firms', 'outgoing', 'templates', 'expenses', 'budget', 'payments', 'funding'];
 const TEAMS = ['bauherr', 'architekt', 'handwerker'];
 const MB = 1024 * 1024;
 // Appwrite event reference, TablesDB (server 1.8, CLI 13.3): databases.[databaseId].tables.[tableId].rows.[rowId].delete
@@ -98,6 +98,7 @@ test('the fixture and extra fields of the plan exist with the planned kinds', ()
     expenses: ['id', 'title', 'vendor', 'amountCents', 'date', 'tradeId', 'createdBy'],
     budget: ['ownCents', 'loanCents', 'otherCents'],
     payments: ['id', 'tradeId', 'title', 'percentBp', 'amountCents', 'paidAt', 'createdBy'],
+    funding: ['id', 'kind', 'title', 'amountCents', 'committed', 'interestBp', 'drawnCents', 'freeUntil', 'createdBy'],
     outgoing: ['kind', 'refId', 'firmId', 'createdBy', 'sentAt', 'error'],
   };
   for (const id of TABLE_IDS) {

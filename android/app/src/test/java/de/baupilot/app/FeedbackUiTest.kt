@@ -20,7 +20,8 @@ import de.baupilot.data.local.NewProject
 import de.baupilot.data.local.SyncStateEntity
 import de.baupilot.screens.FieldRules
 import de.baupilot.screens.ScreenCopy
-import de.baupilot.screens.costs.BudgetScreen
+import de.baupilot.screens.costs.FundingDraft
+import de.baupilot.screens.costs.FundingSourceScreen
 import de.baupilot.screens.costs.ExpenseDraft
 import de.baupilot.screens.costs.ExpenseScreen
 import de.baupilot.screens.projects.RegisterScreen
@@ -110,19 +111,22 @@ class FieldChecksScreenTest {
     }
 
     @Test
-    fun theBudgetMayStayEmptyButNotHoldAWrongAmount() {
-        val saved = mutableListOf<List<String>>()
-        rule.setContent { BudgetScreen(listOf("", "", ""), onSave = { a, b, c -> saved += listOf(a, b, c) }) }
-        rule.onNodeWithTag("costs.budget.1").performTextReplacement("viel")
-        rule.onNodeWithTag("costs.budget.save").performClick()
+    fun theFundingSourceNeedsATitleAndAnAmount() {
+        val saved = mutableListOf<FundingDraft>()
+        rule.setContent { FundingSourceScreen(FundingDraft.NEW, onSave = { saved += it }) }
+        rule.onNodeWithTag("funding.drawn").performTextReplacement("viel")
+        rule.onNodeWithTag("funding.save").performClick()
         rule.waitForIdle()
         assertTrue(saved.isEmpty())
-        assertEquals(FieldRules.AMOUNT, error("costs.budget.1"))
-        assertNull(error("costs.budget.0"))
-        rule.onNodeWithTag("costs.budget.1").assertIsFocused()
-        rule.onNodeWithTag("costs.budget.1").performTextReplacement("")
-        rule.onNodeWithTag("costs.budget.save").performClick()
-        assertEquals(listOf(listOf("", "", "")), saved)
+        assertEquals(FieldRules.SOURCE_TITLE, error("funding.title"))
+        assertEquals(FieldRules.AMOUNT_MISSING, error("funding.amount"))
+        assertEquals(FieldRules.AMOUNT, error("funding.drawn"))
+        rule.onNodeWithTag("funding.title").assertIsFocused()
+        rule.onNodeWithTag("funding.title").performTextReplacement("Sparkasse")
+        rule.onNodeWithTag("funding.amount").performTextReplacement("442.000")
+        rule.onNodeWithTag("funding.drawn").performTextReplacement("")
+        rule.onNodeWithTag("funding.save").performClick()
+        assertEquals(listOf("Sparkasse"), saved.map { it.title })
     }
 }
 
@@ -180,7 +184,7 @@ class FeedbackUiTest {
         await { exists("costs.empty") }
         assertTrue(shows(ScreenCopy.Empty.COSTS))
         tap("costs.empty.action")
-        await { exists("screen.costs.budget") }
+        await { exists("screen.funding") }
         rule.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
         rule.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
         await { exists("screen.home") }

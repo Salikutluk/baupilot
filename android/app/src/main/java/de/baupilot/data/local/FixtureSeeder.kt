@@ -107,6 +107,8 @@ internal object FixtureSeeder {
         rows(root["expenses"], SyncTable.Expenses, "id")
         // docs/abschlagszahlungen.md: the demo's installments live under `costs.payments`.
         rows(root["costs"]?.jsonObject?.get("payments"), SyncTable.Payments, "id")
+        // docs/finanzierung.md: the demo's Geldquellen live under `costs.funding`.
+        rows(root["costs"]?.jsonObject?.get("funding"), SyncTable.Funding, "id")
         add(SyncTable.Budget, BUDGET_ROW, 0, root.getValue("budget").jsonObject)
         rows(root["firms"], SyncTable.Firms, "id")
         rows(root.getValue("documents").jsonObject["items"], SyncTable.Documents, "id")

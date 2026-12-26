@@ -21,6 +21,7 @@ enum FieldRules {
         static let firmName = "Bitte geben Sie den Namen der Firma ein."
         static let expenseTitle = "Bitte geben Sie ein, was gekauft wurde."
         static let paymentTitle = "Bitte geben Sie ein, wofür der Abschlag ist."
+        static let sourceTitle = "Bitte geben Sie eine Bezeichnung ein."
         static let amountMissing = "Bitte geben Sie einen Betrag ein."
         static let shareMissing = "Bitte geben Sie einen Anteil ein."
     }

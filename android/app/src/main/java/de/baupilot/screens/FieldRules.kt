@@ -23,6 +23,7 @@ object FieldRules {
     const val FIRM_NAME = "Bitte geben Sie den Namen der Firma ein."
     const val EXPENSE_TITLE = "Bitte geben Sie ein, was gekauft wurde."
     const val PAYMENT_TITLE = "Bitte geben Sie ein, wofür der Abschlag ist."
+    const val SOURCE_TITLE = "Bitte geben Sie eine Bezeichnung ein."
     const val AMOUNT_MISSING = "Bitte geben Sie einen Betrag ein."
     const val SHARE_MISSING = "Bitte geben Sie einen Anteil ein."
 

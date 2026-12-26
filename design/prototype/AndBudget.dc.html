@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<title>Baupilot Android – Budget</title>
+<title>Baupilot Android – Finanzierung</title>
 <script src="./support.js"></script>
 </head>
 <body>
@@ -16,34 +16,51 @@ a{color:#9C4300}a:hover{color:#753400}
 </helmet>
 <div style="width: 390px; height: 844px; position: relative; box-sizing: border-box; background: {{t.bg}}; color: {{t.text}}; font-family: Roboto, system-ui, sans-serif; overflow: hidden">
   <header style="height: 64px; margin-top: 32px; padding: 0 4px; display: flex; align-items: center; gap: 4px">
-    <a href="AndKosten.dc.html" aria-label="Schließen" style="width: 48px; height: 48px; display: flex; align-items: center; justify-content: center; color: {{t.text}}"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"></path></svg></a>
-    <span style="flex: 1; font-size: 22px">Budget</span>
-    <a href="AndKosten.dc.html" style="height: 40px; box-sizing: border-box; padding: 0 16px; border-radius: 20px; color: {{t.primary}}; display: flex; align-items: center; font-size: 14px; font-weight: 500; text-decoration: none">Sichern</a>
+    <a href="AndKosten.dc.html" aria-label="Zurück" style="width: 48px; height: 48px; display: flex; align-items: center; justify-content: center; color: {{t.text}}"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"></path></svg></a>
+    <div style="flex: 1; display: flex; flex-direction: column">
+      <span style="font-size: 22px; line-height: 28px">Finanzierung</span>
+      <span style="font-size: 13px; color: {{t.muted}}">Einfamilienhaus · Musterweg 12</span>
+    </div>
   </header>
   <div style="padding: 8px 16px 0; display: flex; flex-direction: column; gap: 16px">
-    <div style="position: relative; margin-top: 8px">
-      <span style="position: absolute; left: 12px; top: -8px; padding: 0 4px; background: {{t.bg}}; font-size: 12px; color: {{t.muted}}">Eigenkapital</span>
-      <div style="height: 56px; padding: 0 16px; display: flex; align-items: center; box-sizing: border-box; border-radius: 4px; border: 1px solid {{t.outline}}; color: {{t.text}}; font-size: 16px">250.000 €</div>
+    <div style="background: {{t.surfaceContainer}}; border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 12px">
+      <div style="display: flex; flex-direction: column; gap: 2px">
+        <span style="font-size: 14px; font-weight: 500; color: {{t.muted}}">Zugesagt</span>
+        <span style="font-size: 32px; line-height: 40px">{{committed}}</span>
+        <span style="font-size: 14px; color: {{t.muted}}">{{groups}}</span>
+      </div>
+      <div style="display: flex; flex-direction: column">
+        <sc-for list="{{rows}}" as="r" hint-placeholder-count="3">
+          <div style="display: flex; align-items: center; gap: 12px; min-height: 28px; font-size: 14px">
+            <span style="flex: 1">{{r.label}}</span>
+            <span>{{r.value}}</span>
+          </div>
+        </sc-for>
+      </div>
     </div>
-    <div style="position: relative; margin-top: 8px">
-      <span style="position: absolute; left: 12px; top: -8px; padding: 0 4px; background: {{t.bg}}; font-size: 12px; color: {{t.muted}}">Finanzierung (Bank)</span>
-      <div style="height: 56px; padding: 0 16px; display: flex; align-items: center; box-sizing: border-box; border-radius: 4px; border: 1px solid {{t.outline}}; color: {{t.text}}; font-size: 16px">442.000 €</div>
+    <div style="display: flex; flex-direction: column">
+      <h2 style="margin: 0; font-size: 16px; font-weight: 500; color: {{t.primary}}; height: 40px; display: flex; align-items: center">Geldquellen</h2>
+      <sc-for list="{{sources}}" as="s" hint-placeholder-count="4">
+        <a href="AndGeldquelle.dc.html" style="display: flex; align-items: center; gap: 16px; min-height: 64px; text-decoration: none; color: {{t.text}}">
+          <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="{{t.primary}}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="{{s.icon}}"></path></svg>
+          <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+            <span style="font-size: 16px">{{s.name}}</span>
+            <span style="font-size: 14px; color: {{t.muted}}">{{s.sub}}</span>
+          </div>
+          <span style="font-size: 16px; white-space: nowrap; color: {{s.valueColor}}">{{s.value}}</span>
+        </a>
+      </sc-for>
     </div>
-    <div style="position: relative; margin-top: 8px">
-      <span style="position: absolute; left: 12px; top: -8px; padding: 0 4px; background: {{t.bg}}; font-size: 12px; color: {{t.muted}}">Weitere Mittel (optional)</span>
-      <div style="height: 56px; padding: 0 16px; display: flex; align-items: center; box-sizing: border-box; border-radius: 4px; border: 1px solid {{t.outline}}; color: {{t.muted}}; font-size: 16px">z. B. KfW, Förderung</div>
-    </div>
-    <div style="display: flex; align-items: center; min-height: 56px; padding: 0 16px; border-radius: 12px; background: {{t.surfaceContainer}}; font-size: 16px; font-weight: 500">
-      <span style="flex: 1">Gesamt verfügbar</span>
-      <span>692.000 €</span>
-    </div>
-  </div>
-  <div style="padding: 16px 16px 0">
     <div style="display: flex; align-items: flex-start; gap: 12px; padding: 16px; border-radius: 12px; background: {{t.infoBg}}; color: {{t.infoFg}}">
       <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M12 16v-4M12 8h0.01M12 22a10 10 0 1 0 0-20a10 10 0 0 0 0 20z"></path></svg>
-      <span style="font-size: 14px; line-height: 1.43">Budget und Kosten sehen nur Bauherr und Bauleitung.</span>
+      <span style="font-size: 14px; line-height: 1.43">Zweites Darlehen oder Geld von der Familie? Einfach als weitere Geldquelle eintragen.</span>
     </div>
+    <span style="font-size: 14px; color: {{t.muted}}; padding: 0 16px">Budget und Kosten sehen nur Bauherr und Bauleitung.</span>
   </div>
+  <a href="AndGeldquelle.dc.html" style="position: absolute; right: 16px; bottom: 24px; height: 56px; box-sizing: border-box; padding: 0 20px 0 16px; border-radius: 16px; background: {{t.primaryContainer}}; color: {{t.onPrimaryContainer}}; display: flex; align-items: center; gap: 10px; text-decoration: none; font-size: 15px; font-weight: 500; box-shadow: 0 3px 8px rgba(0,0,0,0.18)">
+    <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"></path></svg>
+    Geldquelle
+  </a>
 </div>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":false},"$preview":{"width":390,"height":844}}'>
@@ -53,7 +70,23 @@ class Component extends DCLogic {
     const t = d
       ? { bg: '#16130F', text: '#ECE0D8', muted: '#D7C3B8', outline: '#A08D83', outlineVariant: '#52443C', divider: '#3A332E', primary: '#FFB68E', onPrimary: '#532200', primaryContainer: '#753400', onPrimaryContainer: '#FFDBCA', secondaryContainer: '#5C4032', onSecondaryContainer: '#FFDBCA', surfaceContainer: '#231F1B', surfaceContainerHigh: '#2E2925', surfaceContainerLow: '#1E1A17', offTrack: '#38302B', track: '#3D1A00', error: '#FFB4AB', okBg: '#1F3A22', okFg: '#A6F0A6', infoBg: '#1E3150', infoFg: '#C7DBFF', warnBg: '#3D3110', warnFg: '#F5D27A' }
       : { bg: '#FFF8F5', text: '#221A15', muted: '#52443C', outline: '#85736A', outlineVariant: '#D7C3B8', divider: '#E4D7CF', primary: '#9C4300', onPrimary: '#FFFFFF', primaryContainer: '#FFDBCA', onPrimaryContainer: '#331200', secondaryContainer: '#FFDBCA', onSecondaryContainer: '#2B160B', surfaceContainer: '#F7ECE6', surfaceContainerHigh: '#F1E6DF', surfaceContainerLow: '#FCF1EC', offTrack: '#F2E3DA', track: '#F5B892', error: '#BA1A1A', okBg: '#D7F5D3', okFg: '#14501C', infoBg: '#DCE6FF', infoFg: '#163C7A', warnBg: '#FCEBC0', warnFg: '#5C3F00' };
-    return { t };
+    const icons = { own: 'M17 6.5A7 7 0 1 0 17 17.5M4 10h9M4 14h9', loan: 'M4 21V7l8-4l8 4v14M9 21v-6h6v6', kfw: 'M3 11l9-7l9 7M5 10v10h14V10', grant: 'M9 12l2 2l4-4M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z', private: 'M16 21v-2a4 4 0 0 0-8 0v2M12 11a4 4 0 1 0 0-8a4 4 0 0 0 0 8z', other: 'M4 2v20l3-2l3 2l3-2l3 2l3-2l1 1V2zM8 8h8M8 12h8M8 16h5' };
+    const sources = [
+      { kind: 'own', name: 'Eigenkapital', sub: 'Zugesagt', value: '250.000 €', committed: true },
+      { kind: 'loan', name: 'Sparkasse Baudarlehen', sub: 'Zugesagt · 3,45 %', value: '380.000 €', committed: true },
+      { kind: 'kfw', name: 'KfW 297', sub: 'Zugesagt · 1,1 %', value: '62.000 €', committed: true },
+      { kind: 'private', name: 'Eltern', sub: 'Geplant', value: '20.000 €', committed: false }
+    ];
+    return {
+      t,
+      committed: '692.000 €', groups: 'Eigenkapital 250.000 € · Darlehen 442.000 €',
+      rows: [
+        { label: 'Geplant', value: '20.000 €' },
+        { label: 'Noch nicht abgerufen', value: '442.000 €' },
+        { label: 'Eigenkapital übrig (geschätzt)', value: '47.480 €' }
+      ],
+      sources: sources.map((s) => ({ ...s, icon: icons[s.kind], valueColor: s.committed ? t.text : t.muted }))
+    };
   }
 }
 </script>

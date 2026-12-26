@@ -42,7 +42,7 @@ final class SyncSchemaTests: XCTestCase {
         XCTAssertEqual(SyncSchema.Table.allCases.map(\.rawValue), [
             "projects", "members", "trades", "offers", "documents", "inspections",
             "steps", "defects", "signatures", "notifications", "photos", "protocols", "firms", "outgoing", "templates",
-            "expenses", "budget", "payments",
+            "expenses", "budget", "payments", "funding",
         ])
         XCTAssertEqual(Set(config.keys), Set(SyncSchema.Table.allCases.map(\.rawValue)))
         for table in SyncSchema.Table.allCases {

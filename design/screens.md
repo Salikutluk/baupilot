@@ -59,7 +59,7 @@
 | 53 | Kosten | prototype/IosKosten.dc.html | prototype/AndKosten.dc.html | reference/{ios,android}/Kosten_{light,dark}.png | `costs` | M10 |
 | 54 | Ausgabe hinzufügen | prototype/IosAusgabe.dc.html | prototype/AndAusgabe.dc.html | reference/{ios,android}/Ausgabe_{light,dark}.png | `costs/expense/new` | M10 |
 | 55 | Endpreis eintragen | prototype/IosEndpreis.dc.html | prototype/AndEndpreis.dc.html | reference/{ios,android}/Endpreis_{light,dark}.png | `trade/{id}/final-price` | M10 |
-| 56 | Budget | prototype/IosBudget.dc.html | prototype/AndBudget.dc.html | reference/{ios,android}/Budget_{light,dark}.png | `costs/budget` | M10 |
+| 56 | Finanzierung | prototype/IosBudget.dc.html | prototype/AndBudget.dc.html | reference/{ios,android}/Budget_{light,dark}.png | `costs/budget` | M10 |
 | 57 | Eigenleistung | prototype/IosEigenleistung.dc.html | prototype/AndEigenleistung.dc.html | reference/{ios,android}/Eigenleistung_{light,dark}.png | `trade/{id}/self` | M10 |
 | 58 | Gewerk in Eigenleistung | prototype/IosGewerkEigen.dc.html | prototype/AndGewerkEigen.dc.html | reference/{ios,android}/GewerkEigen_{light,dark}.png | `trade/{id}` (Eigenleistung) | M10 |
 | 59 | Eigener Prüfpunkt | prototype/IosEigenerPruefpunkt.dc.html | prototype/AndEigenerPruefpunkt.dc.html | reference/{ios,android}/EigenerPruefpunkt_{light,dark}.png | `inspection/{id}/own/{pointId}` | M10 |
@@ -67,6 +67,7 @@
 | 61 | Abschläge | prototype/IosAbschlaege.dc.html | prototype/AndAbschlaege.dc.html | reference/{ios,android}/Abschlaege_{light,dark}.png | `trade/{id}/payments` | M10 |
 | 62 | Abschlag | prototype/IosAbschlag.dc.html | prototype/AndAbschlag.dc.html | reference/{ios,android}/Abschlag_{light,dark}.png | `trade/{id}/payments/new` | M10 |
 | 63 | Gewerk hinzufügen | prototype/IosGewerkHinzufuegen.dc.html | prototype/AndGewerkHinzufuegen.dc.html | reference/{ios,android}/GewerkHinzufuegen_{light,dark}.png | `trade/new` | M10 |
+| 64 | Geldquelle | prototype/IosGeldquelle.dc.html | prototype/AndGeldquelle.dc.html | reference/{ios,android}/Geldquelle_{light,dark}.png | `costs/budget/new` | M10 |
 | 65 | Fragen zum Bauvorhaben | prototype/IosHausFragen.dc.html | prototype/AndHausFragen.dc.html | reference/{ios,android}/HausFragen_{light,dark}.png | `project/new/questions` | M10 |
 | 66 | Ihr Zeitplan | prototype/IosZeitplanVorschau.dc.html | prototype/AndZeitplanVorschau.dc.html | reference/{ios,android}/ZeitplanVorschau_{light,dark}.png | `project/new/plan` | M10 |
 | 67 | Ihr Plan steht | prototype/IosPlanSteht.dc.html | prototype/AndPlanSteht.dc.html | reference/{ios,android}/PlanSteht_{light,dark}.png | `project/new/done` | UX-C |

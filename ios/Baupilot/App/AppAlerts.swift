@@ -82,7 +82,6 @@ enum AppAlert: String, CaseIterable, Sendable {
     case finalPriceSaved = "Endpreis gesichert."
     case expenseSaved = "Ausgabe gesichert."
     case expenseDeleted = "Ausgabe gelöscht."
-    case budgetSaved = "Budget gesichert."
     /// docs/eigenleistung.md (EL-A3).
     case selfSaved = "Eigenleistung gesichert."
     case selfRemoved = "Eigenleistung aufgehoben."
@@ -93,6 +92,11 @@ enum AppAlert: String, CaseIterable, Sendable {
     case percentInvalid = "Bitte einen Anteil eingeben, z. B. 30 %."
     case paymentSaved = "Abschlag gesichert."
     case paymentDeleted = "Abschlag gelöscht."
+    /// docs/finanzierung.md.
+    case fundingTitleMissing = "Bitte eine Bezeichnung eingeben, z. B. Sparkasse Baudarlehen."
+    case interestInvalid = "Bitte einen Zinssatz eingeben, z. B. 3,45 %."
+    case fundingSaved = "Geldquelle gesichert."
+    case fundingDeleted = "Geldquelle gelöscht."
 
     var text: String { rawValue }
 
@@ -103,8 +107,8 @@ enum AppAlert: String, CaseIterable, Sendable {
     static let toasts: Set<AppAlert> = [
         .reminderQueued, .awardQueued, .inviteSent, .inviteAccepted, .profileSaved, .tradeAdded, .tradeRestored,
         .tradeOptional, .tradeFixed, .tradeDone, .planShifted, .firmSaved, .datesSaved, .templateSaved, .photoSaved,
-        .passwordChanged, .finalPriceSaved, .expenseSaved, .expenseDeleted, .budgetSaved, .selfSaved, .selfRemoved,
-        .paymentSaved, .paymentDeleted,
+        .passwordChanged, .finalPriceSaved, .expenseSaved, .expenseDeleted, .selfSaved, .selfRemoved,
+        .paymentSaved, .paymentDeleted, .fundingSaved, .fundingDeleted,
     ]
 
     /// The alert of a refused login; a cancelled Apple login shows none.

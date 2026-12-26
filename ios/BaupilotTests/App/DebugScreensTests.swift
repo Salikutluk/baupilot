@@ -32,7 +32,7 @@ final class DebugScreensTests: XCTestCase {
         XCTAssertEqual(Set(DebugScreens.all.map(\.name)).count, 34)
     }
 
-    /// The M10 rows (35 ff.: 16 from M10, „Konto erstellen“ row 51, „Plan anpassen“ row 52, the cost screens 53–56, Haus-Fragen 65/66, „Ihr Plan steht“ 67) are
+    /// The M10 rows (35 ff.: 16 from M10, „Konto erstellen“ row 51, „Plan anpassen“ row 52, the cost screens 53–56, „Geldquelle“ 64, Haus-Fragen 65/66, „Ihr Plan steht“ 67) are
     /// the M10 screens, in order.
     func testM10ScreensAreScreensMdRows() throws {
         // Rows 59/60 (docs/eigene-pruefpunkte.md) are DebugScreens.extra, snapshotted by OwnPointSnapshotTests; row 68
@@ -42,7 +42,7 @@ final class DebugScreensTests: XCTestCase {
         let rows = try screensMdNames(m10: true).filter {
             !["EigenerPruefpunkt", "FotoQuelle", "ZeitplanBalken", "ProtokollPruefen", "MailVorschau"].contains($0)
         }
-        XCTAssertEqual(rows.count, 30)
+        XCTAssertEqual(rows.count, 31)
         XCTAssertEqual(M10Screen.allCases.map(\.name), rows)
     }
 

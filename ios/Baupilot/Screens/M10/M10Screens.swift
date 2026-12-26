@@ -19,6 +19,8 @@ enum M10Screen: String, CaseIterable, Sendable {
     case abschlaege, abschlag
     /// Screen 63 (docs/gewerke-verwalten.md): „Gewerk hinzufügen“ from the Zeitplan „+“.
     case gewerkHinzufuegen
+    /// Screen 64 (docs/finanzierung.md): one Geldquelle of „Finanzierung“ (screen 56, `budget`).
+    case geldquelle
     /// Screens 65–66 (docs/haus-fragen.md): „Fragen zum Bauvorhaben“ after „Bauvorhaben anlegen“, then „Ihr Zeitplan“.
     case hausFragen, zeitplanVorschau
     /// Screen 67 (docs/ux-review-onboarding.md OB-41a): „Ihr Plan steht“ after „Zeitplan übernehmen“.
@@ -37,9 +39,10 @@ enum M10Screen: String, CaseIterable, Sendable {
         .anleitung: "Anleitung", .dokumenteNachGewerk: "Nach Gewerk", .gewerkMenue: "Estrich",
         .termineBearbeiten: "Termine", .firmaHinzufuegen: "Firma hinzufügen", .leerzustand: "Bauvorhaben",
         .registrieren: "Konto erstellen", .planAnpassen: "Estrich",
-        .kosten: "Kosten", .ausgabe: "Ausgabe", .endpreis: "Endpreis", .budget: "Budget",
+        .kosten: "Kosten", .ausgabe: "Ausgabe", .endpreis: "Endpreis", .budget: "Finanzierung",
         .eigenleistung: "Eigenleistung", .gewerkEigen: "Maler",
         .abschlaege: "Fenster & Türen", .abschlag: "Abschlag", .gewerkHinzufuegen: "Neues Gewerk",
+        .geldquelle: "Geldquelle",
         .hausFragen: "Fragen", .zeitplanVorschau: "Ihr Zeitplan", .planSteht: "Ihr Plan steht",
     ]
 }
@@ -1010,7 +1013,11 @@ struct M10ScreenView: View {
             // The app shows it at the end of the live flow (HausFragenFlow); this is the prototype's sample.
             PlanStehtScreen(next: HausCopy.sampleNext)
         case .budget:
-            BudgetScreen(live: live?.costs, onAction: { onAction(.cost($0)) })
+            FundingScreen(
+                summary: live?.costs?.summary ?? .empty, projectLabel: live?.costs?.projectLabel ?? "",
+                onAction: { onAction(.cost($0)) })
+        case .geldquelle:
+            FundingSourceScreen(live: live?.costs?.funding, onAction: { onAction(.cost($0)) })
         case .abschlaege:
             if let costs = live?.costs {
                 if let trade = costs.paymentsTrade { PaymentsScreen(trade: trade, onAction: { onAction(.cost($0)) }) }

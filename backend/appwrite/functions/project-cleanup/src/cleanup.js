@@ -1,4 +1,4 @@
-export const PROJECT_TABLES = ['members', 'trades', 'offers', 'documents', 'inspections', 'steps', 'defects', 'signatures', 'notifications', 'photos', 'protocols', 'firms', 'outgoing', 'templates', 'expenses', 'budget', 'payments'];
+export const PROJECT_TABLES = ['members', 'trades', 'offers', 'documents', 'inspections', 'steps', 'defects', 'signatures', 'notifications', 'photos', 'protocols', 'firms', 'outgoing', 'templates', 'expenses', 'budget', 'payments', 'funding'];
 
 const PAGE = 100;
 const FILE_TABLES = { photos: 'photos', documents: 'pdfs', protocols: 'pdfs' };

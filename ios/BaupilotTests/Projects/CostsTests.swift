@@ -32,7 +32,7 @@ final class CostsTests: XCTestCase {
         XCTAssertEqual(CostModel.sum(summary.cheapestCents), "48.700 €", file: file, line: line)
         XCTAssertEqual(CostModel.sum(summary.selfOpenCents), "3.087 €", file: file, line: line)
         XCTAssertEqual(CostModel.sum(summary.forecastCents), "286.948 €", file: file, line: line)
-        XCTAssertEqual(summary.budget?.totalCents, 69_200_000, file: file, line: line)
+        XCTAssertEqual(summary.committedCents, 69_200_000, file: file, line: line)
         XCTAssertEqual(summary.bufferCents.map(CostModel.sum), "405.052 €", file: file, line: line)
         XCTAssertEqual(CostModel.sum(summary.extraCents), "3.230 €", file: file, line: line)
         XCTAssertEqual(summary.missing, ["Fliesen", "Außenanlagen"], file: file, line: line)
@@ -255,13 +255,131 @@ final class CostsTests: XCTestCase {
         XCTAssertFalse(gone)
     }
 
-    func testTheBudgetIsOneRowPerProject() async throws {
+    // MARK: - docs/finanzierung.md
+
+    private func source(
+        _ kind: FundingKind, _ cents: Int64, committed: Bool = true, drawn: Int64? = nil, free: String? = nil, title: String = "Quelle"
+    ) -> FundingRecord {
+        FundingRecord(id: title, kind: kind.rawValue, title: title, amountCents: cents, committed: committed, drawnCents: drawn, freeUntil: free)
+    }
+
+    /// IosKosten / IosBudget: 692.000 € zugesagt, 20.000 € geplant, 442.000 € not drawn, 47.480 € own money left.
+    func testFundingOfTheDemo() async throws {
+        let (_, _, repository) = try await seeded()
+        for inputs in [try await MockRepository.bundled().costInputs(), try await repository.costInputs()] {
+            var summary = CostModel.summary(inputs)
+            summary.today = "2026-12-23"
+            XCTAssertEqual(summary.sources.map(\.id), ["fund-own", "fund-sparkasse", "fund-kfw", "fund-parents"])
+            XCTAssertEqual(CostModel.sum(summary.committedCents), "692.000 €")
+            XCTAssertEqual(summary.groups, "Eigenkapital 250.000 € · Darlehen 442.000 €")
+            XCTAssertEqual(summary.bufferCents.map(CostModel.sum), "405.052 €")
+            XCTAssertEqual(summary.withPlannedCents.map(CostModel.sum), "425.052 €")
+            XCTAssertEqual(CostModel.sum(summary.plannedCents), "20.000 €")
+            XCTAssertEqual(CostModel.sum(summary.notDrawnCents), "442.000 €")
+            XCTAssertEqual(CostModel.sum(summary.ownLeftCents), "47.480 €")
+            XCTAssertEqual(summary.interestWarnings, ["Ab 15.02.2027 Bereitstellungszinsen für Sparkasse Baudarlehen"])
+            XCTAssertFalse(summary.reserveLow)
+            XCTAssertFalse(summary.loanNext)
+            XCTAssertEqual(summary.sources.map(CostCopy.sourceSub), ["Zugesagt", "Zugesagt · 3,45 %", "Zugesagt · 1,1 %", "Geplant"])
+        }
+    }
+
+    func testFundingRules() {
+        var summary = CostSummary(trades: [], expenses: [], paidCents: 100_000, openCents: 0, cheapestCents: 0, budget: nil, extraCents: 0)
+        summary.today = "2026-12-23"
+        XCTAssertNil(summary.bufferCents)
+        XCTAssertFalse(summary.loanNext)
+        // Below the forecast: a gap; planned money only in „Mit geplanten Mitteln“.
+        summary.sources = [source(.own, 60_000), source(.private, 50_000, committed: false)]
+        XCTAssertEqual(summary.bufferCents, -40_000)
+        XCTAssertEqual(summary.withPlannedCents, 10_000)
+        XCTAssertFalse(summary.reserveLow)
+        XCTAssertEqual(summary.groups, "Eigenkapital 600 €")
+        // 0 ≤ buffer < 10 %: the reserve hint.
+        summary.sources = [source(.own, 105_000)]
+        XCTAssertTrue(summary.reserveLow)
+        XCTAssertNil(summary.withPlannedCents)
+        summary.sources = [source(.own, 110_000)]
+        XCTAssertFalse(summary.reserveLow)
+        // Own money used up, a loan still to draw.
+        summary.sources = [source(.own, 80_000), source(.grant, 10_000), source(.loan, 50_000, drawn: 20_000)]
+        XCTAssertEqual(summary.ownLeftCents, 0)
+        XCTAssertEqual(summary.notDrawnCents, 30_000)
+        XCTAssertTrue(summary.loanNext)
+        XCTAssertEqual(summary.groups, "Eigenkapital 800 € · Darlehen 500 € · Weitere 100 €")
+        summary.sources = [source(.own, 80_000), source(.loan, 50_000, drawn: 60_000)]
+        XCTAssertEqual(summary.notDrawnCents, 0)
+        XCTAssertFalse(summary.loanNext)
+        // Bereitstellungszinsen: within 60 days or past, only for a committed loan with an undrawn rest.
+        summary.sources = [
+            source(.loan, 50_000, free: "2027-02-21", title: "A"), source(.kfw, 50_000, free: "2027-02-22", title: "B"),
+            source(.kfw, 50_000, free: "2026-12-01", title: "C"), source(.loan, 50_000, drawn: 50_000, free: "2026-12-01", title: "D"),
+            source(.loan, 50_000, committed: false, free: "2026-12-01", title: "E"), source(.loan, 50_000, title: "F"),
+        ]
+        XCTAssertEqual(summary.interestWarnings, [
+            "Ab 21.02.2027 Bereitstellungszinsen für A", "Seit 01.12.2026 Bereitstellungszinsen für C",
+        ])
+        var drawn = source(.loan, 50_000, drawn: 12_000_000)
+        drawn.interestBp = 345
+        XCTAssertEqual(CostCopy.sourceSub(drawn), "Zugesagt · 3,45 % · 120.000 € ausgezahlt")
+        XCTAssertEqual(CostCopy.sourceSub(source(.own, 1, drawn: 5)), "Zugesagt")
+        XCTAssertEqual(CostModel.optionalAmount("0 €"), .some(0))
+        XCTAssertEqual(CostModel.optionalAmount(" "), .some(nil))
+        XCTAssertNil(CostModel.optionalAmount("viel"))
+    }
+
+    /// Legacy: the budget row stands in until the first save, which turns it into rows; the row itself stays (FI-D3).
+    func testFundingWritesTurnTheBudgetIntoSources() async throws {
         let (store, projects, repository) = try await created()
-        try await projects.saveBudget(projectId: pid, budget: BudgetRecord(ownCents: 25_000_000, loanCents: 44_200_000, otherCents: 0))
-        try await projects.saveBudget(projectId: pid, budget: BudgetRecord(ownCents: 26_000_000, loanCents: 44_200_000, otherCents: 100))
-        let rows = try await store.records(projectId: pid, table: .budget)
-        XCTAssertEqual(rows.map(\.id), ["pnew.budget"])
+        let stamps = StampClock(deviceId: "device", now: { [now] in now }, maxSeen: 0, last: 0)
+        try await store.saveBudget(
+            projectId: pid, budget: BudgetRecord(ownCents: 25_000_000, loanCents: 44_200_000, otherCents: 0), stamp: await stamps.next())
+        var summary = CostModel.summary(try await repository.costInputs())
+        XCTAssertEqual(summary.sources.map(\.id), ["pnew.funding-own", "pnew.funding-loan"])
+        XCTAssertEqual(summary.sources.map(\.title), ["Eigenkapital", "Bankdarlehen"])
+        XCTAssertEqual(summary.committedCents, 69_200_000)
+
+        let new = FundingRecord(
+            id: "", kind: "loan", title: "Nachfinanzierung", amountCents: 5_000_000, committed: true, interestBp: 410, drawnCents: 0,
+            freeUntil: "2027-06-30")
+        let added = try await projects.saveFunding(projectId: pid, funding: new, userId: "user")
+        let id = try XCTUnwrap(added)
+        XCTAssertTrue(id.hasPrefix("funding_"))
+        summary = CostModel.summary(try await repository.costInputs())
+        XCTAssertEqual(summary.sources.map(\.id), ["pnew.funding-own", "pnew.funding-loan", id])
+        XCTAssertEqual(summary.committedCents, 74_200_000)
         let budget = try await repository.costInputs().budget
-        XCTAssertEqual(budget?.totalCents, 70_200_100)
+        XCTAssertNil(budget)
+        let budgetRow = try await store.records(projectId: pid, table: .budget).first
+        XCTAssertEqual(budgetRow?.fields["ownCents"], .int(25_000_000))
+        var ops = try await store.outbox()
+        XCTAssertEqual(Set(ops.filter { $0.table == "funding" }.map(\.rowId)), ["pnew.funding-own", "pnew.funding-loan", id])
+        let rows = try await store.records(projectId: pid, table: .funding)
+        XCTAssertEqual(rows.first { $0.id == id }?.fields["createdBy"], .string("user"))
+        XCTAssertEqual(rows.first { $0.id == id }?.fields["committed"], .bool(true))
+
+        // An edit to a non-loan kind drops the loan fields.
+        var edited = new
+        edited.id = id
+        edited.kind = "private"
+        edited.committed = false
+        let saved = try await projects.saveFunding(projectId: pid, funding: edited, userId: "user")
+        XCTAssertEqual(saved, id)
+        let stored = try await repository.costInputs().funding.first { $0.id == id }
+        XCTAssertEqual(stored, FundingRecord(id: id, kind: "private", title: "Nachfinanzierung", amountCents: 5_000_000, committed: false))
+
+        let deleted = try await projects.deleteFunding(projectId: pid, fundingId: "pnew.funding-own", userId: "user")
+        XCTAssertTrue(deleted)
+        summary = CostModel.summary(try await repository.costInputs())
+        XCTAssertEqual(summary.sources.map(\.id), ["pnew.funding-loan", id])
+        let gone = try await projects.deleteFunding(projectId: pid, fundingId: "pnew.funding-own", userId: "user")
+        XCTAssertFalse(gone)
+        // Deleting every source does not bring the old budget back.
+        _ = try await projects.deleteFunding(projectId: pid, fundingId: "pnew.funding-loan", userId: "user")
+        _ = try await projects.deleteFunding(projectId: pid, fundingId: id, userId: "user")
+        let none = try await repository.costInputs()
+        XCTAssertTrue(CostModel.summary(none).sources.isEmpty)
+        ops = try await store.outbox()
+        XCTAssertEqual(Set(ops.filter { $0.table == "funding" }.map(\.rowId)), ["pnew.funding-own", "pnew.funding-loan", id])
     }
 }
