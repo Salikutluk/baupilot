@@ -76,6 +76,12 @@ Weitere Einstiege: Antippen einer Rechnung in „Dokumente“ → Dokumentansich
 | RE-I5 | Beim Antippen eines Betragsfelds in 71 wird der vorbefüllte Betrag markiert, damit Tippen ihn ersetzt. | Claudes Entscheidung (beim Smoke-Test aufgefallen) |
 | RE-I6 | Probe-Modus: `readDocument` wird weitergereicht, und `-BaupilotProbePdf <Pfad>` wählt eine echte Datei statt der leeren Seite, damit der Rechnungs-Leser im Simulator ohne Konto geprüft werden kann. Nur DEBUG. | Claudes Entscheidung |
 | RE-I7 | Rechnungsbetrag mit Cent („18.437,50 €“) bleibt im Feld genau, Summen bleiben ganze Euro (`CostModel.field`). | Claudes Entscheidung |
+| RE-I8 | Ein Betragsfeld auf 71 wird beim Verlassen wie überall geschrieben („9.200 €“, Cent nur wenn nicht ganz); getippt wird ohne Format. | Claudes Entscheidung |
+| RE-I9 | Überschrift von 70/71: „Rechnung <Nummer>“, wenn das PDF eine Rechnungsnummer nennt, sonst der Dokumenttitel mit großem Anfangsbuchstaben, sonst „Rechnung“. Nie der rohe Dateiname in Kleinbuchstaben. | Claudes Entscheidung |
+| RE-I10 | Vorauswahl „Gehört zu“ bleibt: verknüpfter Abschlag, sonst offener Abschlag mit dem nächsten Betrag. Kein Abgleich über „2. Abschlag“ im Titel: im Demo-Projekt ist der 2. Abschlag (Material geliefert) schon bezahlt, offen ist nur „Nach Abnahme · 11.040 €“, darum ist die Vorauswahl dort richtig. Die Prüfung meldet die Abweichung (7.360 € mehr als vereinbart). | Claudes Entscheidung |
+| RE-I11 | 71 hat „Abbrechen“ oben links und unten als zweiten Knopf, wie der Prototyp IosBezahltAus.dc.html (beide vorhanden). | Prototyp |
+| RE-I12 | Die Probe-Zeile oben links (Debug) blendet `-BaupilotProbeQuiet` aus, für Handtests und Smoke-Bilder. Die Smoke-Bilder 56/70/71 sind damit neu aufgenommen. | Claudes Entscheidung |
+| RE-I13 | Die Zuordnen-Daten (Gewerk) kommen einen Moment nach dem Öffnen von 70 an; 70 setzt seinen Entwurf dann neu (Vorauswahl und Prüfung erscheinen sonst erst beim zweiten Öffnen). | Fehlerbehebung |
 
 ### Goldens iOS (M10-D5, mittlere Kanalabweichung gegen die Vorlage)
 

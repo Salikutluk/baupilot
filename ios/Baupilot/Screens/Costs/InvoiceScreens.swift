@@ -224,6 +224,8 @@ struct PayScreen: View {
 
     @State private var paidAt: String
     @State private var amounts: [String]
+    /// The amount field being typed in; leaving it writes the amount as „9.200 €“ (RE-I8).
+    @FocusState private var focused: Int?
 
     init(live: PayLive?, onAction: @escaping (CostAction) -> Void = { _ in }) {
         self.live = live
@@ -318,6 +320,11 @@ struct PayScreen: View {
                 onPrimary: { if live != nil { onAction(.paySave(paidAt: paidAt, amounts: amounts)) } },
                 onSecondary: { onAction(.back) }, identifiers: ("pay.save", "pay.cancel"))
         })
+        .onChange(of: focused) { left, _ in
+            guard let left, left < amounts.count else { return }
+            let text = amounts[left].trimmingCharacters(in: .whitespaces)
+            amounts[left] = text.isEmpty ? CostModel.field(0) : CostModel.parseInput(text).map(CostModel.field) ?? text
+        }
         // A prefilled amount is replaced, not appended to, when typed into.
         .onReceive(NotificationCenter.default.publisher(for: UITextField.textDidBeginEditingNotification)) { note in
             let field = note.object as? UITextField
@@ -346,6 +353,7 @@ struct PayScreen: View {
                         .keyboardType(.decimalPad)
                         .accessibilityLabel(row.source.title)
                         .accessibilityIdentifier("pay.amount.\(index)")
+                        .focused($focused, equals: index)
                 } else {
                     Text(value).interText(16, .regular)
                 }

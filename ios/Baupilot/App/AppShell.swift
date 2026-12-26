@@ -363,7 +363,8 @@ struct AppShell: View {
                     costInvoice = id
                     handle(action)
                 })
-                .id(invoiceRead[id] != nil)
+                // The read PDF and the trade (the filed details load a moment after „Zuordnen“) reset the draft.
+                .id("\(invoiceRead[id] != nil)-\(live.trade?.tradeId ?? "")")
                 .task(id: id) { if let read = await actions.readDocument(id) { invoiceRead[id] = read } }
             } else {
                 PlaceholderScreen(title: data.routeTitles.title(route), presentation: fallback)
@@ -665,10 +666,19 @@ struct AppShell: View {
         let target: InvoiceTarget = linked.map { $0.title == CostCopy.finalPayment ? .final : .payment($0.id) }
             ?? InvoiceModel.preselect(trade: trade, documentId: id, invoiceCents: cents, final: read?.invoiceFinal ?? false)
         return InvoiceLive(
-            documentId: id, title: data.routeTitles.title(.document(id: id)),
+            documentId: id, title: invoiceTitle(id),
             tradeName: details.tradeId.flatMap { data.tradeNames[$0] } ?? "", trade: trade,
             draft: InvoiceDraft(amount: cents.map(CostModel.field) ?? "", target: target),
             fromPdf: linked == nil && readCents != nil, readFirm: read?.firm)
+    }
+
+    /// The heading of 70/71 (RE-I9): „Rechnung RE-2026-0412“ when the PDF named its number, else the document's title
+    /// (an import's file name) with a capital first letter, „Rechnung“ for an unnamed one.
+    private func invoiceTitle(_ id: String) -> String {
+        if let number = invoiceRead[id]?.invoiceNumber { return CostCopy.invoiceNumbered(number) }
+        let title = data.routeTitles.title(.document(id: id))
+        guard !title.isEmpty, title != id, title != "Dokument" else { return CostCopy.invoiceKind }
+        return title.prefix(1).uppercased() + title.dropFirst()
     }
 
     /// The installment 71 pays: the invoice's target, else the one of screen 62.
@@ -692,7 +702,7 @@ struct AppShell: View {
         let title: String
         if let draft = invoicePayDraft, let id = costInvoice {
             cents = InvoiceModel.payCents(trade: trade, target: draft.target, invoiceCents: CostModel.parseInput(draft.amount) ?? 0)
-            title = data.routeTitles.title(.document(id: id))
+            title = invoiceTitle(id)
         } else if let payment {
             cents = payment.paidCents(trade.awardCents)
             title = payment.title

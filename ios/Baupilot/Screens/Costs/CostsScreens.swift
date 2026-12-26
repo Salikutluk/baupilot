@@ -260,6 +260,8 @@ enum CostCopy {
     static let interestSaved = "Zinsen gespart (geschätzt)"
     static func interestSavedValue(_ amount: String) -> String { "\(amount) im Jahr" }
     static let invoiceTitle = "Rechnung prüfen"
+    static let invoiceKind = "Rechnung"
+    static func invoiceNumbered(_ number: String) -> String { "Rechnung \(number)" }
     static let invoiceAmount = "Rechnungsbetrag (brutto)"
     static let invoiceFromPdf = "Aus dem PDF übernommen. Bitte kurz prüfen."
     static let invoiceBelongs = "Gehört zu"
