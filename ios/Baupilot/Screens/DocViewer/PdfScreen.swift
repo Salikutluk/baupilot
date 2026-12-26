@@ -16,6 +16,8 @@ struct PdfScreen: View {
     let onShare: () -> Void
     /// What the document is filed under („Angebot · Estrich · 9.800 €“); a tap changes it. `nil` for a protocol.
     var filing: (text: String, action: () -> Void)?
+    /// docs/rechnungen.md: „Rechnung prüfen“ for an invoice (opens screen 70); `nil` otherwise.
+    var checkInvoice: (() -> Void)?
 
     @State private var document: PDFDocument?
     @State private var failed = false
@@ -42,6 +44,17 @@ struct PdfScreen: View {
                     }
                     .buttonStyle(.plain)
                     .accessibilityIdentifier("pdf.details")
+                }
+                if let checkInvoice {
+                    Button(action: checkInvoice) {
+                        Text(CostCopy.invoiceTitle)
+                            .interText(15, .semibold)
+                            .foregroundStyle(Tokens.accent.color)
+                            .frame(maxWidth: .infinity, minHeight: 48)
+                            .background(Tokens.surface.color, in: RoundedRectangle(cornerRadius: 12))
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("pdf.invoice")
                 }
             }
             .padding(EdgeInsets(top: 50, leading: 20, bottom: 14, trailing: 20))

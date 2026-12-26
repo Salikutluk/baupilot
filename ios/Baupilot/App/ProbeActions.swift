@@ -416,6 +416,18 @@ final class ProbeActions: AppActions {
         return ok
     }
 
+    func saveInvoice(_ submission: InvoiceSubmission) async -> Bool {
+        let ok = await inner.saveInvoice(submission)
+        append("invoice \(submission.documentId) \(ok ? "ok" : "refused")")
+        return ok
+    }
+
+    func savePaymentSplit(paymentId: String, paidAt: String, amounts: [(fundingId: String, text: String)], cents: Int64, reopen: Bool) async -> Bool {
+        let ok = await inner.savePaymentSplit(paymentId: paymentId, paidAt: paidAt, amounts: amounts, cents: cents, reopen: reopen)
+        append("paySplit \(paymentId) \(ok ? "ok" : "refused")")
+        return ok
+    }
+
     nonisolated static func berlinDay(_ date: Date) -> String {
         let format = DateFormatter()
         format.timeZone = TimeZone(identifier: "Europe/Berlin")

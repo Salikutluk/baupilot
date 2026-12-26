@@ -133,6 +133,21 @@ protocol AppActions: Sendable {
     /// docs/abschlagszahlungen.md „Abschlag → Sichern“ (`id` nil: a new one) and „Löschen“. `true` once stored.
     func savePayment(tradeId: String, id: String?, draft: PaymentDraft) async -> Bool
     func deletePayment(_ id: String) async -> Bool
+    /// docs/rechnungen.md screen 70/71: assigns the invoice (and with `pay` marks it paid with its split); screen 71
+    /// from „Abschlag“: the paid date and split of an installment (`reopen`: open again). `true` once stored.
+    func saveInvoice(_ submission: InvoiceSubmission) async -> Bool
+    func savePaymentSplit(paymentId: String, paidAt: String, amounts: [(fundingId: String, text: String)], cents: Int64, reopen: Bool) async -> Bool
+}
+
+/// docs/rechnungen.md: what „Als bezahlt markieren → Bezahlt sichern“ or „Nur sichern“ hands over.
+struct InvoiceSubmission: Sendable {
+    var documentId: String
+    var title: String
+    var trade: TradeCost?
+    var draft: InvoiceDraft
+    /// „Bezahlt sichern“: the date text and the amount text per committed source; `nil`: „Nur sichern“.
+    var paidAt: String?
+    var amounts: [(fundingId: String, text: String)] = []
 }
 
 extension AppActions {
@@ -191,6 +206,8 @@ extension AppActions {
     func deleteOwnPoint(tradeId: String, pointId: String) async -> Bool { false }
     func savePayment(tradeId: String, id: String?, draft: PaymentDraft) async -> Bool { false }
     func deletePayment(_ id: String) async -> Bool { false }
+    func saveInvoice(_ submission: InvoiceSubmission) async -> Bool { false }
+    func savePaymentSplit(paymentId: String, paidAt: String, amounts: [(fundingId: String, text: String)], cents: Int64, reopen: Bool) async -> Bool { false }
 
     func passStep(route: AppRoute) async -> Bool {
         await recordStep(route: route, part: nil, status: .ok, values: [:])

@@ -12,7 +12,9 @@ extension TradeCost {
         offerFirm: "Fensterbau Weber", offerAwarded: true, pricedOffers: 2,
         payments: [
             PaymentRecord(id: "pay-windows-1", tradeId: "windows", title: "Anzahlung", percentBp: 3000, paidAt: "2026-10-02"),
-            PaymentRecord(id: "pay-windows-2", tradeId: "windows", title: "Material geliefert", percentBp: 4000, paidAt: "2026-11-28"),
+            PaymentRecord(
+                id: "pay-windows-2", tradeId: "windows", title: "Material geliefert", percentBp: 4000, paidAt: "2026-11-28",
+                splits: [PaymentSplit(fundingId: "fund-own", cents: 736_000), PaymentSplit(fundingId: "fund-sparkasse", cents: 736_000)]),
             PaymentRecord(id: "pay-windows-3", tradeId: "windows", title: "Nach Abnahme", percentBp: 3000),
         ])
 }
@@ -42,6 +44,11 @@ struct PaymentDraft: Equatable {
     static let sample = PaymentDraft(title: "Material geliefert", fixed: false, value: "40 %", paid: true, paidAt: "Sa, 28.11.2026")
 }
 
+extension PaymentLive {
+    /// IosAbschlag.dc.html (docs/rechnungen.md): the „Bezahlt aus“ row of the demo's split.
+    static let sampleSplit = "Eigenkapital 7.360 € · Sparkasse 7.360 €"
+}
+
 /// „Abschlag“ in the app: the draft, the trade's award and firm, and the share the other installments plan.
 struct PaymentLive {
     var draft: PaymentDraft
@@ -49,12 +56,16 @@ struct PaymentLive {
     var awardCents: Int64?
     var firm: String?
     var otherBp: Int64 = 0
+    /// docs/rechnungen.md (RE-D9): „Bezahlt aus“ for a saved, paid installment of a project with committed sources.
+    var splitSummary: String?
 }
 
 // MARK: - Abschläge (screen 61)
 
 struct PaymentsScreen: View {
     let trade: TradeCost
+    /// docs/rechnungen.md: the Geldquellen the rows' splits name.
+    var sources: [FundingRecord] = []
     var onAction: (CostAction) -> Void = { _ in }
 
     var body: some View {
@@ -158,8 +169,16 @@ struct PaymentsScreen: View {
                 .frame(width: 26, height: 26)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(payment.title).interText(16, .semibold)
-                    Text(CostCopy.paymentSub(payment.percentBp.map(CostModel.percent) ?? CostCopy.fixedShare, payment.paidAt.map(CostModel.date)))
-                        .interText(13, .regular).foregroundStyle(Tokens.muted.color)
+                    HStack(alignment: .firstTextBaseline, spacing: 4) {
+                        if let invoice = payment.invoiceCents, abs(invoice - payment.cents(award)) > InvoiceModel.toleranceCents {
+                            Icon(.alertTriangleW22, size: 13, color: Tokens.wFg.core.color).accessibilityLabel(CostCopy.invoiceHint)
+                        }
+                        Text(CostCopy.paymentSub(
+                            payment.percentBp.map(CostModel.percent) ?? CostCopy.fixedShare, payment.paidAt.map(CostModel.date),
+                            groups: payment.paid ? InvoiceModel.splitGroups(payment.splits, sources: sources) : nil,
+                            invoice: payment.invoiceCents.map(CostModel.sum)))
+                            .interText(13, .regular, lines: .greedy).foregroundStyle(Tokens.muted.color)
+                    }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 Text(CostModel.sum(payment.cents(award))).interText(15, .semibold)
@@ -277,6 +296,25 @@ struct PaymentScreen: View {
                     .padding(EdgeInsets(top: 8, leading: 14, bottom: 8, trailing: 14))
                     .frame(minHeight: 46)
                     .overlay(alignment: .top) { Rectangle().fill(Tokens.border.color).frame(height: 1) }
+                    if let summary = live == nil ? PaymentLive.sampleSplit : live?.splitSummary {
+                        Button { if live != nil { onAction(.paySplit) } } label: {
+                            HStack(spacing: 12) {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(CostCopy.paidFrom).interText(16, .regular)
+                                    Text(summary).interText(13, .regular, lines: .greedy).foregroundStyle(Tokens.muted.color)
+                                }
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                Icon(.chevronRightW22, size: 16, color: Tokens.muted.color)
+                            }
+                            .padding(EdgeInsets(top: 8, leading: 14, bottom: 8, trailing: 14))
+                            .frame(minHeight: 58)
+                            .overlay(alignment: .top) { Rectangle().fill(Tokens.border.color).frame(height: 1) }
+                            .contentShape(Rectangle())
+                            .accessibilityElement(children: .combine)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityIdentifier("payment.split")
+                    }
                 }
             }
             .background(Tokens.surface.color, in: RoundedRectangle(cornerRadius: 16))

@@ -88,6 +88,12 @@ enum AppAlert: String, CaseIterable, Sendable {
     case interestInvalid = "Bitte einen Zinssatz eingeben, z. B. 3,45 %."
     case fundingSaved = "Geldquelle gesichert."
     case fundingDeleted = "Geldquelle gelöscht."
+    /// docs/rechnungen.md (RE-I).
+    case invoiceAmountInvalid = "Bitte den Rechnungsbetrag eingeben, z. B. 18.400 €."
+    case invoiceNoTrade = "Bitte die Rechnung zuerst einem Gewerk zuordnen."
+    case invoiceSaved = "Rechnung gesichert."
+    case payUnbalanced = "Bitte den ganzen Betrag auf die Geldquellen verteilen."
+    case paySaved = "Zahlung gesichert."
 
     var text: String { rawValue }
 

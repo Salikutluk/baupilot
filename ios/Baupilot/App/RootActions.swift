@@ -1066,6 +1066,99 @@ final class RootActions: AppActions {
         }
     }
 
+    // MARK: - docs/rechnungen.md
+
+    /// The split of „Bezahlt sichern“: every amount readable (empty = 0) and Σ = `cents`; `nil` (with an alert) else.
+    private func splits(_ amounts: [(fundingId: String, text: String)], cents: Int64) -> [PaymentSplit]?? {
+        var parts: [PaymentSplit] = []
+        for (id, text) in amounts {
+            guard let value = CostModel.optionalAmount(text) else {
+                alert = .amountInvalid
+                return nil
+            }
+            if let value, value > 0 { parts.append(PaymentSplit(fundingId: id, cents: value)) }
+        }
+        guard amounts.isEmpty || parts.reduce(0, { $0 + $1.cents }) == cents else {
+            alert = .payUnbalanced
+            return nil
+        }
+        return .some(parts.isEmpty ? nil : parts)
+    }
+
+    func saveInvoice(_ submission: InvoiceSubmission) async -> Bool {
+        guard await mayEditCosts() else { return false }
+        guard let cents = CostModel.parseInput(submission.draft.amount) else {
+            alert = .invoiceAmountInvalid
+            return false
+        }
+        guard let trade = submission.trade else {
+            alert = .invoiceNoTrade
+            return false
+        }
+        let target = submission.draft.target
+        let award = trade.awardCents
+        let linked = trade.payments.first { $0.documentId == submission.documentId }
+        var payment: PaymentRecord
+        var finalPrice: Int64?
+        switch target {
+        case let .payment(id):
+            payment = trade.payments.first { $0.id == id } ?? PaymentRecord(id: id, tradeId: trade.tradeId, title: submission.title)
+            payment.invoiceCents = cents
+        case .new:
+            payment = linked.flatMap { $0.title == submission.title ? $0 : nil }
+                ?? PaymentRecord(id: "", tradeId: trade.tradeId, title: submission.title)
+            payment.percentBp = nil
+            payment.amountCents = cents
+            payment.invoiceCents = cents
+        case .final:
+            let rest = InvoiceModel.payCents(trade: trade, target: .final, invoiceCents: cents)
+            payment = linked.flatMap { $0.title == CostCopy.finalPayment ? $0 : nil }
+                ?? PaymentRecord(id: "", tradeId: trade.tradeId, title: CostCopy.finalPayment)
+            payment.percentBp = nil
+            payment.amountCents = rest
+            payment.invoiceCents = rest
+        }
+        payment.documentId = submission.documentId
+        if let paidAt = submission.paidAt {
+            guard let iso = CostModel.isoDate(paidAt) else {
+                alert = .expenseDateInvalid
+                return false
+            }
+            guard let split = splits(submission.amounts, cents: payment.paidCents(award)) else { return false }
+            payment.paidAt = iso
+            payment.splits = split
+            if target == .final { finalPrice = cents }
+        }
+        var read = suggestions[submission.documentId]
+        if target == .final { read = read ?? DocumentSuggestion(); read?.invoiceFinal = true }
+        let today = Self.isoDay(clock())
+        let userId = await auth.cachedUser()?.id
+        let status = payment.paid ? CostCopy.statusPaid : CostCopy.statusOpen
+        let record = payment
+        return await writeCosts(submission.paidAt == nil ? .invoiceSaved : .paySaved) { store, projectId in
+            try await store.saveInvoice(
+                projectId: projectId, documentId: submission.documentId, payment: record, status: status, read: read,
+                finalPriceCents: finalPrice, today: today, userId: userId) != nil
+        }
+    }
+
+    func savePaymentSplit(paymentId: String, paidAt: String, amounts: [(fundingId: String, text: String)], cents: Int64, reopen: Bool) async -> Bool {
+        guard await mayEditCosts() else { return false }
+        if reopen {
+            return await writeCosts(.paySaved) { store, projectId in
+                try await store.setPaymentSplit(projectId: projectId, paymentId: paymentId, paidAt: nil, splits: nil)
+            }
+        }
+        guard let iso = CostModel.isoDate(paidAt) else {
+            alert = .expenseDateInvalid
+            return false
+        }
+        guard let split = splits(amounts, cents: cents) else { return false }
+        return await writeCosts(.paySaved) { store, projectId in
+            try await store.setPaymentSplit(projectId: projectId, paymentId: paymentId, paidAt: iso, splits: split)
+        }
+    }
+
     /// Today in Europe/Berlin as ISO `yyyy-MM-dd`.
     nonisolated static func isoDay(_ date: Date) -> String {
         var berlin = Calendar(identifier: .gregorian)

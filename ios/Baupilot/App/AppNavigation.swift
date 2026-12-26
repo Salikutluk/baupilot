@@ -20,6 +20,8 @@ enum AppRoute: Hashable, Sendable {
     case pdf(source: PdfSource, id: String)
     /// M10: one of the 16 new screens (design/screens.md rows 35–50).
     case m10(M10Screen)
+    /// docs/rechnungen.md screen 70: `document/{id}/invoice`, the check of an invoice document.
+    case invoice(documentId: String)
 }
 
 /// M9 W9/W10: an imported or synced document, or the signed protocol of an inspection.
