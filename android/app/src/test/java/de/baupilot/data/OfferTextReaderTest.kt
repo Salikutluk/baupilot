@@ -174,3 +174,38 @@ class OfferTextReaderTest {
         assertEquals("MUSTA Fenster Support GmbH", OfferTextReader.suggestion("MUSTA  MUSTA Fenster Support GmbH\nKleine Str. 8, D-12345 Musterstadt").firm)
     }
 }
+
+/** docs/rechnungen.md: number, date and „Schlussrechnung“ from invented invoice texts. */
+class InvoiceTextReaderTest {
+    @Test
+    fun readsNumberDateAndAmount() {
+        val result = OfferTextReader.suggestion(
+            """
+            Fensterbau Weber GmbH · Am Ring 4 · 50667 Köln
+            Familie Muster, Musterweg 12, 12345 Musterstadt
+            2. Abschlagsrechnung
+            Rechnungsnummer: 2026-118
+            Lieferdatum: 01.12.2026
+            Rechnungsdatum 08.12.2026
+            Rechnungsbetrag 18.400,00 €
+            """.trimIndent(),
+        )
+        assertEquals("Fensterbau Weber GmbH", result.firm)
+        assertEquals(BigDecimal("18400.00"), result.amount)
+        assertEquals("2026-118", result.invoiceNumber)
+        assertEquals("2026-12-08", result.invoiceDate)
+        assertEquals(false, result.final)
+    }
+
+    @Test
+    fun labelVariantsAndFinal() {
+        assertEquals("R-4711", OfferTextReader.invoiceNumber(listOf("Rechnung Nr. R-4711 vom 3.1.27")))
+        assertEquals("118/26", OfferTextReader.invoiceNumber(listOf("Rechnungs-Nr.: 118/26")))
+        assertEquals("2026-119", OfferTextReader.invoiceNumber(listOf("Rechnungsnummer:", "2026-119")))
+        assertEquals("2027-01-03", OfferTextReader.invoiceDate(listOf("Datum: 3.1.27")))
+        assertEquals(null, OfferTextReader.invoiceDate(listOf("Lieferdatum 01.12.2026")))
+        assertEquals(null, OfferTextReader.invoiceDate(listOf("Datum: 31.02.2026")))
+        assertTrue(OfferTextReader.suggestion("S C H L U S S R E C H N U N G\nGesamtbetrag 37.950,00 €").final)
+        assertEquals(null, OfferTextReader.invoiceNumber(listOf("Angebot Nr. 2026-114")))
+    }
+}

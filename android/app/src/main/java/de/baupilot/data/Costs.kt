@@ -74,7 +74,14 @@ data class FundingSummary(
     val bufferCents: Long,
     val warnings: List<InterestWarning>,
     val forecastCents: Long,
+    /** docs/rechnungen.md: what each committed loan paid out, with the split payments (only loans with a split part). */
+    val drawnCents: Map<String, Long> = emptyMap(),
+    /** docs/rechnungen.md „Zinsen gespart (geschätzt)“ per year in cents; `null` without a split with a loan rate. */
+    val savedInterestCents: Long? = null,
 ) {
+    /** The sources as screen 56 lists them: a loan's „ausgezahlt“ counts the split payments too (RE-D3). */
+    fun shown(sources: List<FundingRecord>): List<FundingRecord> = sources.map { s -> drawnCents[s.id]?.let { s.copy(drawnCents = it) } ?: s }
+
     val withPlannedCents: Long? get() = if (plannedCents > 0) bufferCents + plannedCents else null
     val gap: Boolean get() = bufferCents < 0
     val reserveHint: Boolean get() = bufferCents >= 0 && bufferCents * 10 < forecastCents
@@ -93,8 +100,16 @@ data class PaymentRecord(
     val percentBp: Long? = null,
     val amountCents: Long? = null,
     val paidAt: String? = null,
+    /** docs/rechnungen.md: the invoice (`documents` id) assigned to this installment and its gross amount. */
+    val documentId: String? = null,
+    val invoiceCents: Long? = null,
+    /** docs/rechnungen.md „Bezahlt aus“: which Geldquellen paid it (JSON text on the server). */
+    val splits: List<PaymentSplit>? = null,
 ) {
     val paid: Boolean get() = paidAt != null
+
+    /** docs/rechnungen.md: what was (or will be) paid: the invoice amount if one is assigned, else the planned amount. */
+    fun paidCents(awardCents: Long?): Long = invoiceCents ?: cents(awardCents)
 
     /** The amount in cents: the share of [awardCents] (rounded to the cent) or the fixed amount; 0 without either. */
     fun cents(awardCents: Long?): Long = amountCents
@@ -106,6 +121,10 @@ data class PaymentRecord(
         ?: amountCents?.let { a -> awardCents?.takeIf { it > 0 }?.let { BigDecimal.valueOf(a * 10_000).divide(BigDecimal(it), 0, RoundingMode.HALF_UP).toLong() } }
         ?: 0
 }
+
+/** docs/rechnungen.md: the part [cents] of a payment that came from the Geldquelle [fundingId]. */
+@Serializable
+data class PaymentSplit(val fundingId: String, val cents: Long)
 
 /** One final price of the demo project (fixture `costs.finalPrices`). */
 @Serializable
@@ -175,7 +194,7 @@ data class TradeCost(
     val awardCents: Long? get() = offerCents?.takeIf { offerAwarded }
 
     /** Σ of the paid installments. */
-    val paidInstallmentsCents: Long get() = payments.filter { it.paid }.sumOf { it.cents(awardCents) }
+    val paidInstallmentsCents: Long get() = payments.filter { it.paid }.sumOf { it.paidCents(awardCents) }
 
     /** „N % verplant“: Σ shares in basis points. */
     val plannedBp: Long get() = payments.sumOf { it.shareBp(awardCents) }
@@ -209,7 +228,11 @@ data class CostSummary(
     val bufferCents: Long? get() = if (sources.isEmpty()) null else funding().bufferCents
 
     /** docs/finanzierung.md: the funding figures; [today] decides the Bereitstellungszinsen warnings. */
-    fun funding(today: LocalDate = LocalDate.now()): FundingSummary = CostModel.funding(sources, paidCents, forecastCents, today)
+    fun funding(today: LocalDate = LocalDate.now()): FundingSummary = CostModel.funding(sources, paidCents, forecastCents, today, paidPayments)
+
+    /** docs/rechnungen.md: the paid installments with their paid amount (the base of splits, drawn loans and savings). */
+    val paidPayments: List<PaidPayment>
+        get() = trades.flatMap { t -> t.payments.filter { it.paid }.map { PaidPayment(it, it.paidCents(t.awardCents)) } }
 
     companion object {
         val EMPTY = CostSummary(emptyList(), emptyList(), 0, 0, 0, emptyList(), 0)
@@ -217,6 +240,11 @@ data class CostSummary(
 
     /** Names of the trades without any priced offer and without a final price, in phase order. */
     val missing: List<String> get() = trades.filter { it.kind == CostKind.Missing }.map { it.name }
+}
+
+/** A paid installment and what was paid ([PaymentRecord.paidCents]). */
+data class PaidPayment(val payment: PaymentRecord, val cents: Long) {
+    val splits: List<PaymentSplit> get() = payment.splits.orEmpty().filter { it.cents > 0 }
 }
 
 /** docs/kosten-endpreis.md: the pure cost rules. */
@@ -251,12 +279,34 @@ object CostModel {
     /** How many days before [FundingRecord.freeUntil] the Bereitstellungszinsen warning starts. */
     const val INTEREST_WARN_DAYS = 60L
 
-    /** docs/finanzierung.md, Rechenregeln. */
-    fun funding(sources: List<FundingRecord>, paidCents: Long, forecastCents: Long, today: LocalDate): FundingSummary {
+    /** docs/finanzierung.md and docs/rechnungen.md, Rechenregeln. [paid]: the paid installments (their splits count). */
+    fun funding(
+        sources: List<FundingRecord>,
+        paidCents: Long,
+        forecastCents: Long,
+        today: LocalDate,
+        paid: List<PaidPayment> = emptyList(),
+    ): FundingSummary {
         val committed = sources.filter { it.committed }
-        val loans = committed.filter { it.isLoan }
+        val loanIds = committed.filter { it.isLoan }.map { it.id }.toSet()
+        val nonLoanIds = committed.filterNot { it.isLoan }.map { it.id }.toSet()
+        val split = paid.filter { it.splits.isNotEmpty() }
+        val parts = split.flatMap { it.splits }
+        // RE-D3: a loan paid out by hand („vor der App“) plus its parts of split payments.
+        val drawn = committed.filter { it.isLoan }.mapNotNull { loan ->
+            val extra = parts.filter { it.fundingId == loan.id }.sumOf { it.cents }
+            if (extra > 0) loan.id to (loan.drawnCents ?: 0) + extra else null
+        }.toMap()
+        val loans = committed.filter { it.isLoan }.map { l -> drawn[l.id]?.let { l.copy(drawnCents = it) } ?: l }
         val nonLoan = committed.filterNot { it.isLoan }.sumOf { it.amountCents }
         val committedCents = committed.sumOf { it.amountCents }
+        // The old estimate stays for money paid without a split; split parts count where they came from.
+        val unsplitPaid = paidCents - split.sumOf { it.cents }
+        val saved = split.mapNotNull { p ->
+            val rate = p.splits.filter { it.fundingId in loanIds }.mapNotNull { s -> committed.first { it.id == s.fundingId }.interestBp }.maxOrNull()
+                ?: return@mapNotNull null
+            p.splits.filter { it.fundingId in nonLoanIds }.sumOf { it.cents } * rate
+        }
         return FundingSummary(
             committedCents = committedCents,
             plannedCents = sources.filterNot { it.committed }.sumOf { it.amountCents },
@@ -264,15 +314,20 @@ object CostModel {
             loanCents = loans.sumOf { it.amountCents },
             otherCents = committed.filter { !it.isLoan && it.kind != FundingRecord.OWN }.sumOf { it.amountCents },
             notDrawnCents = loans.sumOf { it.notDrawnCents },
-            ownLeftCents = (nonLoan - paidCents).coerceAtLeast(0),
+            ownLeftCents = (nonLoan - parts.filter { it.fundingId in nonLoanIds }.sumOf { it.cents } - unsplitPaid).coerceAtLeast(0),
             bufferCents = committedCents - forecastCents,
             warnings = loans.filter { it.notDrawnCents > 0 }.mapNotNull { loan ->
                 val until = loan.freeUntil?.let { runCatching { LocalDate.parse(it) }.getOrNull() } ?: return@mapNotNull null
                 if (until.isAfter(today.plusDays(INTEREST_WARN_DAYS))) null else InterestWarning(loan.title, loan.freeUntil, until.isBefore(today))
             },
             forecastCents = forecastCents,
+            drawnCents = drawn,
+            savedInterestCents = if (saved.isEmpty()) null else interest(saved.sum()),
         )
     }
+
+    /** Σ cents × basis points → cents per year (÷ 10.000, rounded). */
+    fun interest(centsTimesBp: Long): Long = BigDecimal.valueOf(centsTimesBp).divide(BigDecimal(10_000), 0, RoundingMode.HALF_UP).toLong()
 
     fun trade(trade: Trade, inputs: CostInputs): TradeCost {
         val priced = inputs.offers.filter { it.tradeId == trade.id }
@@ -314,6 +369,9 @@ object CostModel {
 
     /** With cents, for single amounts and fields: „86,40 €“. */
     fun exact(cents: Long): String = sign(cents) + euros(Math.abs(cents), "#,##0.00") + " €"
+
+    /** A field value: whole euros („9.200 €“) unless there are cents („9.200,50 €“). */
+    fun amount(cents: Long): String = if (cents % 100 == 0L) sum(cents) else exact(cents)
 
     /** The delta badge: „+1.180 €“, „−350 €“, „±0 €“. */
     fun delta(cents: Long): String = when {

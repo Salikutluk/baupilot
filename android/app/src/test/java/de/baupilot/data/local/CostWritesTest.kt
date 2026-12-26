@@ -8,7 +8,10 @@ import de.baupilot.data.CostKind
 import de.baupilot.data.CostModel
 import de.baupilot.data.ExpenseRecord
 import de.baupilot.data.FundingRecord
+import de.baupilot.data.InvoiceSave
+import de.baupilot.data.InvoiceTarget
 import de.baupilot.data.PaymentRecord
+import de.baupilot.data.PaymentSplit
 import de.baupilot.sync.StampClock
 import de.baupilot.sync.SyncTable
 import java.io.File
@@ -124,6 +127,58 @@ class CostWritesTest {
         assertTrue(repo.costInputs().payments.isEmpty())
         assertEquals(listOf(true), db.records().list(SyncTable.Payments.id, "pnew").map { it.deleted })
         assertTrue(repo.deletePayment("gibt-es-nicht") is CaptureResult.Refused)
+    }
+
+    /** docs/rechnungen.md: screens 70/71 assign an invoice, mark it paid with a split, move it and mark it open again. */
+    @Test
+    fun invoicesAreAssignedPaidAndMoved() = runTest {
+        val doc = (repo.importDocument(pdf, de.baupilot.capture.ImportRequest("windows", "invoice")) as CaptureResult.Ok).id
+        val open = (repo.savePayment(PaymentRecord("", "windows", "Nach Abnahme", amountCents = 1104000), "user") as CaptureResult.Ok).id
+        val read = de.baupilot.data.DocumentSuggestion(invoiceNumber = "R-118", invoiceDate = "2026-12-08")
+        repo.saveInvoice(InvoiceSave("windows", InvoiceTarget.Payment(open), doc, 1840000, read = read), "user")
+        assertEquals(PaymentRecord(open, "windows", "Nach Abnahme", null, 1104000, null, doc, 1840000), repo.costInputs().payments.single())
+        assertEquals(listOf("offen", "R-118", "2026-12-08", "18.400 €"), docFields(doc, "statusLabel", "invoiceNumber", "invoiceDate", "amount"))
+
+        val splits = listOf(PaymentSplit("fund-own", 920000), PaymentSplit("fund-loan", 920000))
+        repo.saveInvoice(InvoiceSave("windows", InvoiceTarget.Payment(open), doc, 1840000, paid = true, paidAt = "2026-12-26", splits = splits), "user")
+        assertEquals(PaymentRecord(open, "windows", "Nach Abnahme", null, 1104000, "2026-12-26", doc, 1840000, splits), repo.costInputs().payments.single())
+        assertEquals(listOf("bezahlt"), docFields(doc, "statusLabel"))
+
+        // „Neuer Abschlag“: the old installment loses the invoice, a fixed one with the invoice amount takes it (open: „Nur sichern“).
+        repo.saveInvoice(InvoiceSave("windows", InvoiceTarget.New, doc, 1840000, title = "2. Abschlagsrechnung"), "user")
+        val (old, new) = repo.costInputs().payments.partition { it.id == open }
+        assertEquals(null, old.single().documentId)
+        assertEquals(PaymentRecord(new.single().id, "windows", "2. Abschlagsrechnung", null, 1840000, null, doc, 1840000), new.single())
+        assertEquals(listOf("offen"), docFields(doc, "statusLabel"))
+
+        // A paid final invoice: the Schlusszahlung with the rest, and the trade's final price; marked open again both go.
+        repo.saveInvoice(InvoiceSave("windows", InvoiceTarget.Final, doc, 3795000, restCents = 1219000, paid = true, paidAt = "2026-12-26"), "user")
+        val final = repo.costInputs().payments.single { it.documentId == doc }
+        assertEquals(PaymentRecord(final.id, "windows", "Schlusszahlung", null, 1219000, "2026-12-26", doc, 1219000), final)
+        assertEquals(3795000L, repo.costInputs().finalPrices["windows"])
+        assertEquals(setOf(doc), repo.finalInvoices())
+        repo.saveInvoice(InvoiceSave("windows", InvoiceTarget.Final, doc, 3795000, restCents = 1219000, paid = false), "user")
+        assertNull(repo.costInputs().finalPrices["windows"])
+        assertNull(repo.costInputs().payments.single { it.id == final.id }.paidAt)
+    }
+
+    /** docs/rechnungen.md: an installment marked open on screen 62 loses its split. */
+    @Test
+    fun openPaymentHasNoSplit() = runTest {
+        val id = (repo.savePayment(PaymentRecord("", "windows", "Anzahlung", amountCents = 1000, paidAt = "2026-10-02", splits = listOf(PaymentSplit("a", 1000))), "user") as CaptureResult.Ok).id
+        assertEquals(listOf(PaymentSplit("a", 1000)), repo.costInputs().payments.single().splits)
+        repo.savePayment(PaymentRecord(id, "windows", "Anzahlung", amountCents = 1000), "user")
+        assertNull(repo.costInputs().payments.single().splits)
+    }
+
+    private val pdf = object : de.baupilot.capture.ImportSource {
+        override val displayName: String? = "Rechnung.pdf"
+        override fun open(): java.io.InputStream = "%PDF-1.7 hello".toByteArray().inputStream()
+    }
+
+    private suspend fun docFields(id: String, vararg keys: String): List<String?> {
+        val fields = Converters.stringToFields(db.records().get(SyncTable.Documents.id, id)!!.fields)
+        return keys.map { (fields[it] as? kotlinx.serialization.json.JsonPrimitive)?.content }
     }
 
     @Test
