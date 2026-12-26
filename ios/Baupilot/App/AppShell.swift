@@ -47,6 +47,11 @@ struct AppShell: View {
     @State private var costPayment: String?
     /// docs/finanzierung.md: the Geldquelle open in screen 64 (`nil`: a new one).
     @State private var costFunding: String?
+    /// docs/rechnungen.md: the invoice of screen 70, what the PDF said, and its draft once „Als bezahlt markieren“
+    /// opens 71 (`nil`: 71 came from „Bezahlt aus“ of screen 62).
+    @State private var costInvoice: String?
+    @State private var invoiceRead: [String: DocumentSuggestion] = [:]
+    @State private var invoicePayDraft: InvoiceDraft?
     @State private var finishTarget: NavigationTarget?
 
     init(navigation: Binding<AppNavigation>, data: AppData) {
@@ -132,7 +137,14 @@ struct AppShell: View {
                 onCancel: { filing = nil },
                 onSave: { saved in
                     filing = nil
-                    run { await $0.saveDocumentDetails(saved.id, saved.details) }
+                    // docs/rechnungen.md: a filed invoice of a trade goes on to „Rechnung prüfen“.
+                    let checks = showsCosts && saved.details.kind == DocumentKind.invoice.rawValue && saved.details.tradeId != nil
+                    let actions = actions
+                    let navigation = $navigation
+                    Task {
+                        await actions.saveDocumentDetails(saved.id, saved.details)
+                        if checks { navigation.wrappedValue.open(.invoice(documentId: saved.id)) }
+                    }
                 })
         }
         .alert("Konto löschen?", isPresented: $deletingAccount) {
@@ -204,7 +216,7 @@ struct AppShell: View {
         case .profile:
             ProfileScreen(model: data.profile, toggles: $profileToggles, onAction: handle, onM10: openM10)
         case .documents:
-            DocumentsScreen(model: data.documents, filter: $documentsFilter, onAction: handle, live: actions.live, onM10: openM10)
+            DocumentsScreen(model: documentsModel, filter: $documentsFilter, onAction: handle, live: actions.live, onM10: openM10)
         case .inspections:
             inspectionsRoot
                 .accessibilityElement(children: .contain)
@@ -345,6 +357,19 @@ struct AppShell: View {
                 PlaceholderScreen(title: data.routeTitles.title(route), presentation: fallback)
                     .accessibilityIdentifier("screen.inspection.\(tradeId).room.\(roomId)")
             }
+        case let .invoice(id):
+            if let live = invoiceLive(id) {
+                InvoiceScreen(live: live, onAction: { action in
+                    costInvoice = id
+                    handle(action)
+                })
+                // The read PDF and the trade (the filed details load a moment after „Zuordnen“) reset the draft.
+                .id("\(invoiceRead[id] != nil)-\(live.trade?.tradeId ?? "")")
+                .task(id: id) { if let read = await actions.readDocument(id) { invoiceRead[id] = read } }
+            } else {
+                PlaceholderScreen(title: data.routeTitles.title(route), presentation: fallback)
+                    .accessibilityIdentifier("screen.invoice.\(id)")
+            }
         case let .m10(screen):
             m10Destination(screen, backLabel: backLabel)
         case let .pdf(source, id):
@@ -355,7 +380,9 @@ struct AppShell: View {
                 onShare: { run { await $0.sharePdf(source, id, title: title) } },
                 filing: source == .document ? data.documentDetails[id].map { details in
                     (text: filingText(details), action: { filing = DocumentDraft(id: id, details: details) })
-                } : nil)
+                } : nil,
+                checkInvoice: source == .document && showsCosts && data.documentDetails[id]?.kind == DocumentKind.invoice.rawValue
+                    ? { navigation.open(.invoice(documentId: id)) } : nil)
         case let .inspectionCheckItem(tradeId, check, item):
             if let model = data.slopeChecks[route] {
                 SanGefaelleScreen(
@@ -455,7 +482,8 @@ struct AppShell: View {
             .projektAnlegen, .projektWechseln, .mitgliedEinladen, .profilBearbeiten, .firmaHinzufuegen, .gewerkMenue, .vorlagen,
             .behobeneMaengel, .konto, .termineBearbeiten, .datenexport, .dokumenteNachGewerk, .planAnpassen,
         ].contains(screen)
-        let costScreen = [M10Screen.kosten, .ausgabe, .endpreis, .budget, .abschlaege, .abschlag, .geldquelle].contains(screen)
+        let costScreen = [M10Screen.kosten, .ausgabe, .endpreis, .budget, .abschlaege, .abschlag, .geldquelle, .rechnungPruefen, .bezahltAus]
+            .contains(screen)
         let live = costScreen ? M10ProjectsLive(costs: costsLive) : actions.live && projectScreen ? liveContent : nil
         let view = M10ScreenView(screen: screen, live: live) { action in
             switch action {
@@ -601,9 +629,101 @@ struct AppShell: View {
             live.payment = PaymentLive(
                 draft: existing.map { .of($0, today: Date()) } ?? .new(today: Date()), editing: existing != nil,
                 awardCents: trade.awardCents, firm: trade.offerFirm,
-                otherBp: trade.payments.filter { $0.id != existing?.id }.reduce(0) { $0 + $1.shareBp(trade.awardCents) })
+                otherBp: trade.payments.filter { $0.id != existing?.id }.reduce(0) { $0 + $1.shareBp(trade.awardCents) },
+                splitSummary: existing.flatMap { payment in
+                    payment.paid && data.costs.sources.contains(where: \.committed)
+                        ? InvoiceModel.splitSummary(payment.splits, sources: data.costs.sources) : nil
+                })
         }
+        live.invoice = costInvoice.flatMap(invoiceLive)
+        live.pay = payLive
         return live
+    }
+
+    // MARK: - docs/rechnungen.md
+
+    /// Dokumente: an invoice without viewer or file opens screen 70 when costs are shown; an invoice assigned to an
+    /// installment ends its meta in „bezahlt“ or „offen“ from that installment (RE-I15).
+    private var documentsModel: DocumentsModel {
+        var model = data.documents
+        guard showsCosts else { return model }
+        let linked = Dictionary(
+            data.costs.trades.flatMap(\.payments).compactMap { p in p.documentId.map { ($0, p.paid) } }, uniquingKeysWith: { a, _ in a })
+        model.rows = model.rows.map { row in
+            guard row.kind == .invoice else { return row }
+            return DocumentsModel.Row(
+                id: row.id, kind: row.kind, title: row.title, meta: linked[row.id].map { Self.invoiceMeta(row.meta, paid: $0) } ?? row.meta,
+                amount: row.amount, target: row.target ?? .invoice(documentId: row.id), firm: row.firm)
+        }
+        return model
+    }
+
+    /// `meta` with its last part „offen“ / „bezahlt“ replaced, or the status added.
+    static func invoiceMeta(_ meta: String, paid: Bool) -> String {
+        var parts = meta.components(separatedBy: " · ")
+        if let last = parts.last, [CostCopy.statusOpen, CostCopy.statusPaid].contains(last) { parts.removeLast() }
+        return (parts.filter { !$0.isEmpty } + [paid ? CostCopy.statusPaid : CostCopy.statusOpen]).joined(separator: " · ")
+    }
+
+    /// Screen 70: the invoice with its trade; the saved assignment, else what the PDF said and the preselection.
+    private func invoiceLive(_ id: String) -> InvoiceLive? {
+        guard let details = data.documentDetails[id] else { return nil }
+        let trade = details.tradeId.flatMap { tradeId in data.costs.trades.first { $0.tradeId == tradeId } }
+        let linked = trade?.payments.first { $0.documentId == id }
+        let read = invoiceRead[id]
+        let readCents = read?.amount.map { CostModel.cents($0) }
+        let cents = linked?.invoiceCents ?? readCents ?? CostModel.parseInput(details.amount)
+        let target: InvoiceTarget = linked.map { $0.title == CostCopy.finalPayment ? .final : .payment($0.id) }
+            ?? InvoiceModel.preselect(trade: trade, documentId: id, invoiceCents: cents, final: read?.invoiceFinal ?? false)
+        return InvoiceLive(
+            documentId: id, title: invoiceTitle(id),
+            tradeName: details.tradeId.flatMap { data.tradeNames[$0] } ?? "", trade: trade,
+            draft: InvoiceDraft(amount: cents.map(CostModel.field) ?? "", target: target),
+            fromPdf: linked == nil && readCents != nil, readFirm: read?.firm)
+    }
+
+    /// The heading of 70/71 (RE-I9): „Rechnung RE-2026-0412“ when the PDF named its number, else the document's title
+    /// (an import's file name) with a capital first letter, „Rechnung“ for an unnamed one.
+    private func invoiceTitle(_ id: String) -> String {
+        if let number = invoiceRead[id]?.invoiceNumber { return CostCopy.invoiceNumbered(number) }
+        let title = data.routeTitles.title(.document(id: id))
+        guard !title.isEmpty, title != id, title != "Dokument" else { return CostCopy.invoiceKind }
+        return title.prefix(1).uppercased() + title.dropFirst()
+    }
+
+    /// The installment 71 pays: the invoice's target, else the one of screen 62.
+    private var payPayment: (trade: TradeCost, payment: PaymentRecord?)? {
+        if let draft = invoicePayDraft, let id = costInvoice, let invoice = invoiceLive(id), let trade = invoice.trade {
+            let payment: PaymentRecord? = switch draft.target {
+            case let .payment(paymentId): trade.payments.first { $0.id == paymentId }
+            case .final: trade.payments.first { $0.documentId == id && $0.title == CostCopy.finalPayment }
+            case .new: trade.payments.first { $0.documentId == id }
+            }
+            return (trade, payment)
+        }
+        guard let trade = costTrade.flatMap({ id in data.costs.trades.first { $0.tradeId == id } }) else { return nil }
+        return (trade, costPayment.flatMap { id in trade.payments.first { $0.id == id } })
+    }
+
+    /// Screen 71: the amount, the committed sources with their prefill, and the date.
+    private var payLive: PayLive? {
+        guard let (trade, payment) = payPayment else { return nil }
+        let cents: Int64
+        let title: String
+        if let draft = invoicePayDraft, let id = costInvoice {
+            cents = InvoiceModel.payCents(trade: trade, target: draft.target, invoiceCents: CostModel.parseInput(draft.amount) ?? 0)
+            title = invoiceTitle(id)
+        } else if let payment {
+            cents = payment.paidCents(trade.awardCents)
+            title = payment.title
+        } else {
+            return nil
+        }
+        return PayLive(
+            title: title, cents: cents,
+            paidAt: payment?.paidAt.map(CostModel.date) ?? PaymentDraft.new(today: Date()).paidAt,
+            sources: InvoiceModel.splitSources(summary: data.costs, cents: cents, payment: payment),
+            paid: invoicePayDraft == nil && payment?.paid == true)
     }
 
     /// Under „Endpreis eintragen“: the sign-off it follows, else the cost overview.
@@ -685,6 +805,49 @@ struct AppShell: View {
         case .deleteFunding:
             guard let id = costFunding else { return }
             Task { if await actions.deleteFunding(id) { navigation.pop() } }
+        case let .invoiceSave(draft, pay):
+            guard let id = costInvoice, let invoice = invoiceLive(id) else { return }
+            if pay {
+                invoicePayDraft = draft
+                navigation.open(.m10(.bezahltAus))
+                return
+            }
+            let submission = InvoiceSubmission(documentId: id, title: invoice.title, trade: invoice.trade, draft: draft)
+            Task { if await actions.saveInvoice(submission) { navigation.pop() } }
+        case .paySplit:
+            invoicePayDraft = nil
+            navigation.open(.m10(.bezahltAus))
+        case let .paySave(paidAt, amounts):
+            guard let pay = payLive else { return }
+            let parts = zip(pay.sources, amounts).map { (fundingId: $0.source.id, text: $1) }
+            // The prototype's date may carry its weekday („Sa, 26.12.2026“).
+            let date = paidAt.split(separator: ",").last.map { $0.trimmingCharacters(in: .whitespaces) } ?? paidAt
+            if let draft = invoicePayDraft, let id = costInvoice, let invoice = invoiceLive(id) {
+                let submission = InvoiceSubmission(
+                    documentId: id, title: invoice.title, trade: invoice.trade, draft: draft, paidAt: date, amounts: parts)
+                Task {
+                    if await actions.saveInvoice(submission) {
+                        invoicePayDraft = nil
+                        navigation.pop()
+                        navigation.pop()
+                    }
+                }
+            } else if let payment = payPayment?.payment {
+                Task {
+                    if await actions.savePaymentSplit(
+                        paymentId: payment.id, paidAt: date, amounts: parts, cents: pay.cents, reopen: false) {
+                        navigation.pop()
+                    }
+                }
+            }
+        case .payReopen:
+            guard let payment = payPayment?.payment else { return }
+            Task {
+                if await actions.savePaymentSplit(paymentId: payment.id, paidAt: "", amounts: [], cents: 0, reopen: true) {
+                    navigation.pop()
+                    navigation.pop()
+                }
+            }
         case let .saveFinalPrice(text):
             guard let tradeId = costTrade else { return }
             Task { if await actions.setFinalPrice(tradeId: tradeId, text: text) { closeFinalPrice() } }

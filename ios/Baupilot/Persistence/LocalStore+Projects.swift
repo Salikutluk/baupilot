@@ -68,6 +68,13 @@ protocol ProjectStoring: Sendable {
     /// docs/abschlagszahlungen.md: an installment (empty id: a new one; returns its id) and its deletion.
     func savePayment(projectId: String, payment: PaymentRecord, userId: String?) async throws -> String?
     func deletePayment(projectId: String, paymentId: String) async throws -> Bool
+    /// docs/rechnungen.md: an invoice assigned to an installment (empty id: a new one; returns its id), and the paid
+    /// date and split of an installment (`paidAt` `nil`: open again).
+    func saveInvoice(
+        projectId: String, documentId: String, payment: PaymentRecord, status: String, read: DocumentSuggestion?,
+        finalPriceCents: Int64?, today: String, userId: String?
+    ) async throws -> String?
+    func setPaymentSplit(projectId: String, paymentId: String, paidAt: String?, splits: [PaymentSplit]?) async throws -> Bool
     /// docs/eigenleistung.md: the trade as Eigenleistung with its optional material estimate, or back to normal.
     func setSelfPerformed(projectId: String, tradeId: String, selfPerformed: Bool, estimateCents: Int64?) async throws -> Bool
     /// The screens reload (a new profile photo).
@@ -246,6 +253,23 @@ struct LocalProjects: ProjectStoring {
 
     func deletePayment(projectId: String, paymentId: String) async throws -> Bool {
         try await store.deletePayment(projectId: projectId, paymentId: paymentId, stamp: await stamps.next())
+    }
+
+    func saveInvoice(
+        projectId: String, documentId: String, payment: PaymentRecord, status: String, read: DocumentSuggestion?,
+        finalPriceCents: Int64?, today: String, userId: String?
+    ) async throws -> String? {
+        let isNew = payment.id.isEmpty
+        var record = payment
+        if isNew { record.id = "payment_" + UUID().uuidString.lowercased().replacingOccurrences(of: "-", with: "") }
+        let stored = try await store.saveInvoice(
+            projectId: projectId, documentId: documentId, payment: record, isNew: isNew, status: status, read: read,
+            finalPriceCents: finalPriceCents, today: today, userId: userId, stamp: await stamps.next())
+        return stored ? record.id : nil
+    }
+
+    func setPaymentSplit(projectId: String, paymentId: String, paidAt: String?, splits: [PaymentSplit]?) async throws -> Bool {
+        try await store.setPaymentSplit(projectId: projectId, paymentId: paymentId, paidAt: paidAt, splits: splits, stamp: await stamps.next())
     }
 
     /// docs/finanzierung.md: a new source gets `funding_<uuid>`; returns the id, `nil` when an edited one is gone.

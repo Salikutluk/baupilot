@@ -255,6 +255,9 @@ object RootToasts {
     const val PERCENT_INVALID = "Bitte einen Anteil eingeben, z. B. 30 %."
     const val PAYMENT_SAVED = "Abschlag gesichert."
     const val PAYMENT_DELETED = "Abschlag gelöscht."
+    const val INVOICE_SAVED = "Rechnung gesichert."
+    const val PAID_SAVED = "Bezahlt gesichert."
+    const val MARKED_OPEN = "Als offen markiert."
     // docs/eigenleistung.md (EL-A3)
     const val SELF_SAVED = "Eigenleistung gesichert."
     const val SELF_REMOVED = "Eigenleistung aufgehoben."
@@ -945,6 +948,26 @@ class RootActions(
         startOnMain {
             if (work.await() is CaptureResult.Ok) {
                 environment.toast(RootToasts.PAYMENT_DELETED)
+                onDone()
+            }
+        }
+    }
+
+    override fun readInvoice(documentId: String): DocumentSuggestion? = suggestions[documentId]
+
+    override fun saveInvoice(save: de.baupilot.data.InvoiceSave, onDone: () -> Unit) {
+        if (!mayEditCosts()) return
+        val paidAt = if (save.paid != true) null else de.baupilot.data.CostModel.isoDate(save.paidAt.orEmpty()) ?: return environment.toast(RootToasts.EXPENSE_DATE_INVALID)
+        val work = writeAsync { services.repository.saveInvoice(save.copy(paidAt = paidAt), services.auth.cachedUserId) }
+        startOnMain {
+            if (work.await() is CaptureResult.Ok) {
+                environment.toast(
+                    when (save.paid) {
+                        true -> RootToasts.PAID_SAVED
+                        false -> RootToasts.MARKED_OPEN
+                        null -> RootToasts.INVOICE_SAVED
+                    },
+                )
                 onDone()
             }
         }

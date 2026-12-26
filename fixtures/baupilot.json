@@ -3302,7 +3302,11 @@
         "tradeId": "windows",
         "title": "Material geliefert",
         "percentBp": 4000,
-        "paidAt": "2026-11-28"
+        "paidAt": "2026-11-28",
+        "splits": [
+          { "fundingId": "fund-own", "cents": 736000 },
+          { "fundingId": "fund-sparkasse", "cents": 736000 }
+        ]
       },
       {
         "id": "pay-windows-3",

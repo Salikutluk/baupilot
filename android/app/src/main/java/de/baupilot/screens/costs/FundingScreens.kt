@@ -91,14 +91,16 @@ fun FundingScreen(
                             Text14(Copy.groups(funding.ownCents, funding.loanCents, funding.otherCents), Tokens.muted)
                         }
                         Column {
-                            listOf(
-                                Triple(Copy.PLANNED, funding.plannedCents, "planned"),
-                                Triple(Copy.NOT_DRAWN, funding.notDrawnCents, "notDrawn"),
-                                Triple(Copy.OWN_LEFT, funding.ownLeftCents, "ownLeft"),
-                            ).forEach { (label, cents, tag) ->
+                            listOfNotNull(
+                                Triple(Copy.PLANNED, CostModel.sum(funding.plannedCents), "planned"),
+                                Triple(Copy.NOT_DRAWN, CostModel.sum(funding.notDrawnCents), "notDrawn"),
+                                Triple(Copy.OWN_LEFT, CostModel.sum(funding.ownLeftCents), "ownLeft"),
+                                // docs/rechnungen.md: once a split payment used own money instead of a loan with a rate.
+                                funding.savedInterestCents?.takeIf { it > 0 }?.let { Triple(Copy.SAVED_INTEREST, Copy.perYear(CostModel.sum(it)), "savedInterest") },
+                            ).forEach { (label, value, tag) ->
                                 Row(Modifier.fillMaxWidth().heightIn(min = 28.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                                     Text14(label, Tokens.text, Modifier.weight(1f))
-                                    Text14(CostModel.sum(cents), Tokens.text, Modifier.testTag("funding.$tag"))
+                                    Text14(value, Tokens.text, Modifier.testTag("funding.$tag"))
                                 }
                             }
                         }
@@ -109,7 +111,7 @@ fun FundingScreen(
                 }
                 Column {
                     SectionHeader(Copy.SOURCES, SectionHeaderStyle.Overview(), Modifier.height(40.dp))
-                    sources.forEach { source -> SourceRow(source, onSource) }
+                    funding.shown(sources).forEach { source -> SourceRow(source, onSource) }
                 }
                 Note(Copy.FUNDING_HINT, BaupilotIcon.Info)
                 Text14(Copy.BUDGET_NOTE, Tokens.muted, Modifier.padding(horizontal = 16.dp))

@@ -51,7 +51,8 @@ struct RootView: View {
         }
         #if DEBUG
         .overlay(alignment: .topLeading) {
-            if let probe = services?.probeActions {
+            // `-BaupilotProbeQuiet`: manual checks and screenshots without the log (docs/rechnungen.md RE-I6).
+            if let probe = services?.probeActions, !ProcessInfo.processInfo.arguments.contains("-BaupilotProbeQuiet") {
                 Text(probe.probeLog)
                     .font(.system(size: 8))
                     .allowsHitTesting(false)

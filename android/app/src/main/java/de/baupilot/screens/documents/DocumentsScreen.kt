@@ -113,7 +113,8 @@ fun DocumentsScreen(
             // M10 A-P5 (live only): the hint opens its invoice when it has a viewer or a file, else the „Rechnungen“ filter.
             onClick = if (searchable) {
                 {
-                    val target = model.rows.firstOrNull { it.id == banner.documentId }?.target
+                    // docs/rechnungen.md: an invoice without viewer or file keeps the filter (its row opens „Rechnung prüfen“).
+                    val target = model.rows.firstOrNull { it.id == banner.documentId }?.target?.takeIf { it !is AppRoute.Invoice }
                     if (target != null) {
                         onOpen(target)
                     } else {

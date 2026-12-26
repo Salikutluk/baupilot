@@ -68,6 +68,8 @@
 | 62 | Abschlag | prototype/IosAbschlag.dc.html | prototype/AndAbschlag.dc.html | reference/{ios,android}/Abschlag_{light,dark}.png | `trade/{id}/payments/new` | M10 |
 | 63 | Gewerk hinzufügen | prototype/IosGewerkHinzufuegen.dc.html | prototype/AndGewerkHinzufuegen.dc.html | reference/{ios,android}/GewerkHinzufuegen_{light,dark}.png | `trade/new` | M10 |
 | 64 | Geldquelle | prototype/IosGeldquelle.dc.html | prototype/AndGeldquelle.dc.html | reference/{ios,android}/Geldquelle_{light,dark}.png | `costs/budget/new` | M10 |
+| 70 | Rechnung prüfen | prototype/IosRechnungPruefen.dc.html | prototype/AndRechnungPruefen.dc.html | reference/{ios,android}/RechnungPruefen_{light,dark}.png | `document/{id}/invoice` | M10 |
+| 71 | Bezahlt aus | prototype/IosBezahltAus.dc.html | prototype/AndBezahltAus.dc.html | reference/{ios,android}/BezahltAus_{light,dark}.png | `document/{id}/invoice/pay` | M10 |
 
 Dunkel-Varianten (`*Dark.dc.html`) sind Hüllen: derselbe Screen mit `dark = true`.
 

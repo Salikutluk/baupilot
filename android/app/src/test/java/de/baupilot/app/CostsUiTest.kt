@@ -176,6 +176,33 @@ class CostsUiTest {
         assertEquals(before.paidCents, summary().paidCents)
     }
 
+    /** docs/rechnungen.md: Dokumente → the demo invoice → „Rechnung prüfen“ → „Bezahlt aus“ 50/50, then Finanzierung counts it. */
+    @Test
+    fun demoInvoiceIsCheckedAndPaidFromTwoSources() {
+        runBlocking { repository.ensureSeeded() }
+        tap("login.submit")
+        tap("tab.documents")
+        tap("documents.row.doc-invoice-windows-2")
+        await { exists("screen.invoice") && shows("7.360 € mehr als vereinbart (30 % = 11.040 €)") && exists("invoice.hint") }
+        tap("invoice.paid")
+        await { exists("screen.paidFrom") && shows("noch 54.840 € übrig") }
+        // Prefilled with own money; changed by hand to 50/50 like the prototype.
+        type("pay.value.fund-own", "9.200")
+        await { shows("Noch 9.200 € verteilen") }
+        type("pay.value.fund-sparkasse", "9.200 €")
+        await { shows("18.400 € von 18.400 €") && shows("spart ca. 317 € Zinsen im Jahr") }
+        type("pay.paidAt", "26.12.2026")
+        tap("pay.save")
+        await { !exists("screen.paidFrom") && !exists("screen.invoice") }
+        assertEquals(RootToasts.PAID_SAVED, ShadowToast.getTextOfLatestToast())
+        val paid = runBlocking { repository.costInputs() }.payments.single { it.id == "pay-windows-3" }
+        assertEquals("2026-12-26", paid.paidAt)
+        assertEquals("doc-invoice-windows-2" to 1840000L, paid.documentId to paid.invoiceCents)
+        val f = summary().funding()
+        assertEquals("425.440 €", CostModel.sum(f.notDrawnCents))
+        assertEquals(25392L + 31740L, f.savedInterestCents)
+    }
+
     /** docs/eigenleistung.md: Gewerk-Menü → Eigenleistung with an estimate, then „Material hinzufügen“ with the trade chosen. */
     @Test
     fun selfPerformedTradeCountsItsMaterial() {

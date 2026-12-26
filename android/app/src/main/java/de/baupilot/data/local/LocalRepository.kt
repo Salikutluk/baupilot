@@ -929,6 +929,8 @@ class LocalRepository(
             )
             // Percent and fixed amount exclude each other; a cleared field is written as null so the merge clears it.
             for (key in listOf("percentBp", "amountCents", "paidAt")) if (changes[key] == null) changes[key] = JsonNull
+            // docs/rechnungen.md: an installment marked open again was paid from nothing.
+            if (payment.paidAt == null) changes["splits"] = JsonNull
             if (row == null && userId != null) changes["createdBy"] = JsonPrimitive(userId)
             val rowId = row?.id ?: id
             put(SyncTable.Payments, rowId, projectId, changes, nextSortKey(SyncTable.Payments, projectId))
@@ -940,6 +942,110 @@ class LocalRepository(
         onOutboxChanged()
         CaptureResult.Ok(id)
     }
+
+    /**
+     * docs/rechnungen.md: screens 70/71 in one transaction. Assigns the invoice [InvoiceSave.documentId] to the target
+     * installment (a new fixed one for „Neuer Abschlag“, the „Schlusszahlung“ for a final invoice) and unlinks it from any
+     * other; marks it paid or open with its splits; sets the document's status („offen“/„bezahlt“), the read invoice
+     * fields (only where none are stored) and, for a paid final invoice, the trade's final price.
+     */
+    suspend fun saveInvoice(save: de.baupilot.data.InvoiceSave, userId: String?): CaptureResult = refusable {
+        val projectId = activeProjectId()
+        val today = now().toString()
+        var paymentId = ""
+        val saved = transaction {
+            requireProject(projectId)
+            val payments = db.records().list(SyncTable.Payments.id, projectId).filterNot { it.deleted }
+                .map { it to Converters.stringToFields(it.fields) }
+            val linked = save.documentId?.let { doc -> payments.filter { it.second["documentId"].asContent() == doc } }.orEmpty()
+            fun JsonElement?.isNull() = this == null || this is JsonNull
+            val target = when (val t = save.target) {
+                is de.baupilot.data.InvoiceTarget.Payment -> payments.firstOrNull { it.second["id"].asContent() == t.id } ?: return@transaction false
+                // A new or final invoice saved again keeps its own fixed installment.
+                de.baupilot.data.InvoiceTarget.Final -> linked.firstOrNull { it.second["title"].asContent() == FINAL_PAYMENT_TITLE }
+                de.baupilot.data.InvoiceTarget.New -> linked.firstOrNull { it.second["percentBp"].isNull() && it.second["title"].asContent() == save.title.ifBlank { "Rechnung" } }
+            }
+            val id = target?.second?.get("id").asContent() ?: newId("payment_")
+            paymentId = id
+            val rowId = target?.first?.id ?: id
+            for ((row, _) in linked) {
+                if (row.id == rowId) continue
+                // RE-A13: the installment it leaves was paid through this invoice, so it is open again, without a split.
+                put(
+                    SyncTable.Payments, row.id, projectId,
+                    mapOf("documentId" to JsonNull, "invoiceCents" to JsonNull, "splits" to JsonNull, "paidAt" to JsonNull),
+                )
+                enqueueUpsert(SyncTable.Payments, row.id, projectId)
+            }
+            val changes = LinkedHashMap<String, JsonElement>()
+            if (target == null) {
+                changes["id"] = JsonPrimitive(id)
+                changes["tradeId"] = JsonPrimitive(save.tradeId)
+                changes["title"] = JsonPrimitive(if (save.target == de.baupilot.data.InvoiceTarget.Final) FINAL_PAYMENT_TITLE else save.title.ifBlank { "Rechnung" }.take(255))
+                changes["percentBp"] = JsonNull
+                if (userId != null) changes["createdBy"] = JsonPrimitive(userId)
+            }
+            val fixed = save.target !is de.baupilot.data.InvoiceTarget.Payment
+            val amount = if (save.target == de.baupilot.data.InvoiceTarget.Final) save.restCents else save.invoiceCents
+            if (fixed && amount != null) changes["amountCents"] = JsonPrimitive(amount)
+            if (save.documentId != null) changes["documentId"] = JsonPrimitive(save.documentId)
+            if (amount != null) changes["invoiceCents"] = JsonPrimitive(amount)
+            when (save.paid) {
+                true -> {
+                    changes["paidAt"] = JsonPrimitive(save.paidAt ?: today)
+                    changes["splits"] = save.splits?.let { FixtureJson.encodeToJsonElement(kotlinx.serialization.builtins.ListSerializer(de.baupilot.data.PaymentSplit.serializer()), it) } ?: JsonNull
+                }
+                false -> {
+                    changes["paidAt"] = JsonNull
+                    changes["splits"] = JsonNull
+                }
+                null -> Unit
+            }
+            put(SyncTable.Payments, rowId, projectId, changes, nextSortKey(SyncTable.Payments, projectId))
+            enqueueUpsert(SyncTable.Payments, rowId, projectId)
+            val nowPaid = when (save.paid) {
+                null -> target?.second?.get("paidAt").asContent() != null
+                else -> save.paid
+            }
+            val documentId = save.documentId ?: target?.second?.get("documentId").asContent()
+            documentId?.let { db.records().get(SyncTable.Documents.id, it) }?.takeIf { !it.deleted && it.projectId == projectId }?.let { doc ->
+                val stored = Converters.stringToFields(doc.fields)
+                val docChanges = LinkedHashMap<String, JsonElement>()
+                docChanges["statusLabel"] = JsonPrimitive(if (nowPaid) INVOICE_PAID else INVOICE_OPEN)
+                if (save.documentId != null) {
+                    docChanges["invoiceFinal"] = JsonPrimitive(save.target == de.baupilot.data.InvoiceTarget.Final)
+                    save.invoiceCents?.let { docChanges["amount"] = JsonPrimitive(Money.format(java.math.BigDecimal.valueOf(it, 2))) }
+                    save.read?.invoiceNumber?.takeIf { stored["invoiceNumber"].isNull() }?.let { docChanges["invoiceNumber"] = JsonPrimitive(it.take(64)) }
+                    save.read?.invoiceDate?.takeIf { stored["invoiceDate"].isNull() }?.let { docChanges["invoiceDate"] = JsonPrimitive(it) }
+                }
+                put(SyncTable.Documents, doc.id, projectId, docChanges)
+                enqueueUpsert(SyncTable.Documents, doc.id, projectId)
+            }
+            // A paid final invoice is the trade's final price (docs/kosten-endpreis.md); marked open again it is removed.
+            if (save.target == de.baupilot.data.InvoiceTarget.Final && save.paid != null) {
+                tradeRow(projectId, save.tradeId)?.let { trade ->
+                    val price = save.invoiceCents?.takeIf { save.paid }
+                    put(
+                        SyncTable.Trades, trade.id, projectId,
+                        mapOf("finalPriceCents" to (price?.let(::JsonPrimitive) ?: JsonNull), "finalPriceAt" to (if (price == null) JsonNull else JsonPrimitive(today))),
+                    )
+                    enqueueUpsert(SyncTable.Trades, trade.id, projectId)
+                }
+            }
+            bumpDataVersion()
+            true
+        }
+        if (!saved) return@refusable CaptureResult.Refused(CaptureRefusal.UnknownProject)
+        onOutboxChanged()
+        CaptureResult.Ok(paymentId)
+    }
+
+    /** docs/rechnungen.md: ids of the documents stored as final invoices (`invoiceFinal`). */
+    override suspend fun finalInvoices(): Set<String> =
+        storage { db.records().list(SyncTable.Documents.id, activeProjectId()) }
+            .filter { !it.deleted && (Converters.stringToFields(it.fields)["invoiceFinal"] as? JsonPrimitive)?.booleanOrNull == true }
+            .map { it.id }
+            .toSet()
 
     /** „Löschen“ on an installment: its record becomes a tombstone and is queued. */
     suspend fun deletePayment(paymentId: String): CaptureResult = refusable {
@@ -2126,6 +2232,11 @@ class LocalRepository(
         const val STATE_DECLINED = "declined"
         const val STATE_OPEN = "open"
         const val FIRM_MAX = 128
+
+        /** docs/rechnungen.md: the installment of a final invoice and the document states screens 70/71 set. */
+        const val FINAL_PAYMENT_TITLE = "Schlusszahlung"
+        const val INVOICE_OPEN = "offen"
+        const val INVOICE_PAID = "bezahlt"
         val MAIL_KINDS = setOf("defect-reminder", "offer-reminder", "award")
         const val PREF_PREFIX = "pref:"
         const val ORIGIN_IMPORT = "import"

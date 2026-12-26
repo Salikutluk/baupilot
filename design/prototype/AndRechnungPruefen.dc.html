@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Baupilot Android – Rechnung prüfen</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#9C4300}a:hover{color:#753400}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; position: relative; box-sizing: border-box; background: {{t.bg}}; color: {{t.text}}; font-family: Roboto, system-ui, sans-serif; overflow: hidden">
+  <header style="height: 64px; margin-top: 32px; padding: 0 4px; display: flex; align-items: center; gap: 4px">
+    <a href="AndDokViewer.dc.html" aria-label="Schließen" style="width: 48px; height: 48px; display: flex; align-items: center; justify-content: center; color: {{t.text}}"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"></path></svg></a>
+    <span style="flex: 1; font-size: 22px">Rechnung prüfen</span>
+  </header>
+  <div style="padding: 0 16px; display: flex; flex-direction: column; gap: 16px">
+    <div style="display: flex; flex-direction: column; gap: 2px">
+      <span style="font-size: 16px; font-weight: 500">2. Abschlagsrechnung</span>
+      <span style="font-size: 14px; color: {{t.muted}}">Fenster &amp; Türen · Fensterbau Weber</span>
+    </div>
+    <div style="position: relative; margin-top: 8px">
+      <span style="position: absolute; left: 12px; top: -8px; padding: 0 4px; background: {{t.bg}}; font-size: 12px; color: {{t.muted}}">Rechnungsbetrag (brutto)</span>
+      <div style="height: 56px; padding: 0 16px; display: flex; align-items: center; box-sizing: border-box; border-radius: 4px; border: 1px solid {{t.outline}}; color: {{t.text}}; font-size: 16px">18.400 €</div>
+      <span style="display: block; padding: 4px 16px 0; font-size: 12px; color: {{t.muted}}">Aus dem PDF übernommen. Bitte kurz prüfen.</span>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 8px">
+      <span style="font-size: 14px; font-weight: 500; color: {{t.primary}}">Gehört zu</span>
+      <div style="display: flex; gap: 8px; flex-wrap: wrap">
+        <sc-for list="{{chips}}" as="c" hint-placeholder-count="3">
+          <span style="height: 32px; box-sizing: border-box; padding: 0 12px; border-radius: 8px; border: {{c.border}}; background: {{c.bg}}; color: {{c.fg}}; font-size: 14px; font-weight: 500; display: flex; align-items: center">{{c.label}}</span>
+        </sc-for>
+      </div>
+    </div>
+    <section style="background: {{t.surfaceContainer}}; border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 12px">
+      <span style="font-size: 14px; font-weight: 500">Prüfung</span>
+      <sc-for list="{{checks}}" as="k" hint-placeholder-count="3">
+        <div style="display: flex; align-items: flex-start; gap: 12px; color: {{k.color}}">
+          <sc-if value="{{k.ok}}" hint-placeholder-val="{{ true }}"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M22 11.1V12a10 10 0 1 1-5.9-9.1M22 4L12 14l-3-3"></path></svg></sc-if>
+          <sc-if value="{{!k.ok}}" hint-placeholder-val="{{ false }}"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M12 9v4M12 17h0.01M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"></path></svg></sc-if>
+          <span style="font-size: 14px; line-height: 20px; color: {{t.text}}">{{k.text}}</span>
+        </div>
+      </sc-for>
+    </section>
+    <div style="display: flex; align-items: flex-start; gap: 12px; padding: 16px; border-radius: 12px; background: {{t.warnBg}}; color: {{t.warnFg}}">
+      <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M12 16v-4M12 8h0.01M12 22a10 10 0 1 0 0-20a10 10 0 0 0 0 20z"></path></svg>
+      <span style="font-size: 14px; line-height: 1.43">Nachtrag vereinbart? Sonst beim Handwerker nachfragen, bevor Sie zahlen.</span>
+    </div>
+  </div>
+  <div style="position: absolute; left: 0; right: 0; bottom: 0; padding: 8px 16px 24px; display: flex; flex-direction: column; background: {{t.bg}}">
+    <a href="AndBezahltAus.dc.html" style="height: 48px; border-radius: 24px; background: {{t.primary}}; color: {{t.onPrimary}}; display: flex; align-items: center; justify-content: center; text-decoration: none; font-size: 14px; font-weight: 500">Als bezahlt markieren</a>
+    <a href="AndDokViewer.dc.html" style="height: 48px; display: flex; align-items: center; justify-content: center; text-decoration: none; font-size: 14px; font-weight: 500; color: {{t.primary}}">Nur sichern</a>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":false},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const d = this.props.dark ?? false;
+    const t = d
+      ? { bg: '#16130F', text: '#ECE0D8', muted: '#D7C3B8', outline: '#A08D83', outlineVariant: '#52443C', divider: '#3A332E', primary: '#FFB68E', onPrimary: '#532200', primaryContainer: '#753400', onPrimaryContainer: '#FFDBCA', secondaryContainer: '#5C4032', onSecondaryContainer: '#FFDBCA', surfaceContainer: '#231F1B', surfaceContainerHigh: '#2E2925', surfaceContainerLow: '#1E1A17', offTrack: '#38302B', track: '#3D1A00', error: '#FFB4AB', okBg: '#1F3A22', okFg: '#A6F0A6', infoBg: '#1E3150', infoFg: '#C7DBFF', warnBg: '#3D3110', warnFg: '#F5D27A' }
+      : { bg: '#FFF8F5', text: '#221A15', muted: '#52443C', outline: '#85736A', outlineVariant: '#D7C3B8', divider: '#E4D7CF', primary: '#9C4300', onPrimary: '#FFFFFF', primaryContainer: '#FFDBCA', onPrimaryContainer: '#331200', secondaryContainer: '#FFDBCA', onSecondaryContainer: '#2B160B', surfaceContainer: '#F7ECE6', surfaceContainerHigh: '#F1E6DF', surfaceContainerLow: '#FCF1EC', offTrack: '#F2E3DA', track: '#F5B892', error: '#BA1A1A', okBg: '#D7F5D3', okFg: '#14501C', infoBg: '#DCE6FF', infoFg: '#163C7A', warnBg: '#FCEBC0', warnFg: '#5C3F00' };
+    const chips = ['Nach Abnahme · 11.040 €', 'Schlussrechnung', 'Neuer Abschlag'];
+    const checks = [
+      { ok: true, text: 'Firma wie im Auftrag' },
+      { ok: false, text: '7.360 € mehr als vereinbart (30 % = 11.040 €)' },
+      { ok: false, text: 'Abgerechnet mit dieser Rechnung: 44.160 € von 36.800 € Auftrag (120 %)' }
+    ];
+    return {
+      t,
+      chips: chips.map((label, i) => i === 0
+        ? { label, bg: t.secondaryContainer, fg: t.onSecondaryContainer, border: '0', weight: 500 }
+        : { label, bg: 'transparent', fg: t.text, border: '1px solid ' + t.outline, weight: 500 }),
+      checks: checks.map((k) => ({ ...k, color: k.ok ? t.okFg : t.warnFg }))
+    };
+  }
+}
+</script>
+</body>
+</html>

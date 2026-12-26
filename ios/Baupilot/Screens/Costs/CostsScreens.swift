@@ -17,6 +17,9 @@ struct CostsLive {
     /// docs/abschlagszahlungen.md: the trade of „Abschläge“ and the „Abschlag“ being edited or added.
     var paymentsTrade: TradeCost?
     var payment: PaymentLive?
+    /// docs/rechnungen.md: screen 70's invoice and screen 71's payment.
+    var invoice: InvoiceLive?
+    var pay: PayLive?
     /// The Übersicht row is shown (lead roles, real data; KO-D2).
     var shown = false
 }
@@ -242,14 +245,79 @@ enum CostCopy {
     static let fieldInterest = "Zinssatz"
     static let fieldFree = "Bereitstellungszinsfrei bis"
     static let sourceNote = "Geplantes Geld zählt nicht zum Puffer. Banken zahlen Darlehen meist erst aus, wenn das Eigenkapital verbaut ist."
-    /// „Zugesagt · 3,45 % · 120.000 € ausgezahlt“, „Geplant“.
-    static func sourceSub(_ source: FundingRecord) -> String {
+    /// „Zugesagt · 3,45 % · 120.000 € ausgezahlt“, „Geplant“. `drawn`: docs/rechnungen.md, the hand-entered amount
+    /// plus the loan's parts of paid installments (default: the hand-entered amount only).
+    static func sourceSub(_ source: FundingRecord, drawn: Int64? = nil) -> String {
         var parts = [source.committed ? committed : planned]
         if source.isLoan {
             if let bp = source.interestBp { parts.append(CostModel.percent(bp)) }
-            if let drawn = source.drawnCents, drawn > 0 { parts.append("\(CostModel.sum(drawn)) ausgezahlt") }
+            if let drawn = drawn ?? source.drawnCents, drawn > 0 { parts.append("\(CostModel.sum(drawn)) ausgezahlt") }
         }
         return parts.joined(separator: " · ")
+    }
+
+    // docs/rechnungen.md: screen 70 (IosRechnungPruefen), 71 (IosBezahltAus), 56, 61, 62.
+    static let interestSaved = "Zinsen gespart (geschätzt)"
+    static func interestSavedValue(_ amount: String) -> String { "\(amount) im Jahr" }
+    static let invoiceTitle = "Rechnung prüfen"
+    static let invoiceKind = "Rechnung"
+    static func invoiceNumbered(_ number: String) -> String { "Rechnung \(number)" }
+    static let invoiceAmount = "Rechnungsbetrag (brutto)"
+    static let invoiceFromPdf = "Aus dem PDF übernommen. Bitte kurz prüfen."
+    static let invoiceBelongs = "Gehört zu"
+    static let invoiceCheck = "Prüfung"
+    static func invoiceChip(_ title: String, _ amount: String) -> String { "\(title) · \(amount)" }
+    static let invoiceFinal = "Schlussrechnung"
+    static let invoiceNew = "Neuer Abschlag"
+    static let invoiceNoAward = "Für dieses Gewerk ist noch kein Angebot beauftragt."
+    static let invoiceFirmOk = "Firma wie im Auftrag"
+    static func invoiceFirmOff(_ read: String, _ firm: String) -> String { "Firma weicht ab: \(read) statt \(firm)" }
+    static func invoiceAsAgreed(_ agreed: String) -> String { "Wie vereinbart: \(agreed)" }
+    static func invoiceOff(_ delta: String, more: Bool, agreed: String) -> String {
+        "\(delta) \(more ? "mehr" : "weniger") als vereinbart (\(agreed))"
+    }
+    static func invoiceBilled(_ billed: String, _ award: String, _ percent: Int64) -> String {
+        "Abgerechnet mit dieser Rechnung: \(billed) von \(award) Auftrag (\(percent) %)"
+    }
+    static func invoiceFinalAsOffer(_ price: String) -> String { "Endpreis \(price) wie im Angebot" }
+    static func invoiceFinalOff(_ price: String, _ delta: String, more: Bool, percent: String) -> String {
+        "Endpreis \(price) · \(delta) \(more ? "mehr" : "weniger") als das Angebot (\(percent))"
+    }
+    /// Tenths of a percent with sign: 31 → „+3,1 %“, negative „−2,0 %“.
+    static func signedTenths(_ tenths: Int64, negative: Bool) -> String {
+        "\(negative ? "−" : "+")\(tenths / 10),\(tenths % 10) %"
+    }
+    static func invoiceFinalRest(_ count: Int, _ paid: String, _ rest: String) -> String {
+        "Schon bezahlt (\(count) \(count == 1 ? "Abschlag" : "Abschläge")) \(paid) · Noch zu zahlen \(rest)"
+    }
+    static let invoiceHint = "Nachtrag vereinbart? Sonst beim Handwerker nachfragen, bevor Sie zahlen."
+    static let invoiceMarkPaid = "Als bezahlt markieren"
+    static let invoiceSaveOnly = "Nur sichern"
+    static let invoiceUnreadable = "Bitte den Rechnungsbetrag eingeben, z. B. 18.400 €."
+    static let invoiceSaved = "Rechnung gesichert."
+    static let statusPaid = "bezahlt"
+    static let statusOpen = "offen"
+    static let payTitle = "Bezahlt aus"
+    static func paySubtitle(_ title: String, _ amount: String) -> String { "\(title) · \(amount)" }
+    static let paySave = "Bezahlt sichern"
+    static let payReopen = "Als offen markieren"
+    static let payNoSources = "Geldquellen tragen Sie unter Kosten → Finanzierung ein."
+    static func ownLeftSub(_ amount: String) -> String { "noch \(amount) übrig" }
+    static func loanLeftSub(_ amount: String) -> String { "noch \(amount) abrufbar" }
+    static let distributed = "Verteilt"
+    static func distributedOf(_ part: String, _ total: String) -> String { "\(part) von \(total)" }
+    static func distributeRest(_ amount: String) -> String { "Noch \(amount) verteilen" }
+    static func distributeOver(_ amount: String) -> String { "\(amount) zu viel verteilt" }
+    static func saving(_ own: String, _ saved: String, _ loan: String, _ rate: String) -> String {
+        "\(own) aus Eigenkapital statt Darlehen: spart ca. \(saved) Zinsen im Jahr (\(loan), \(rate))."
+    }
+    static let notSplit = "Nicht aufgeteilt"
+    static let paidFrom = "Bezahlt aus"
+    static let paySaved = "Zahlung gesichert."
+    static let payUnbalanced = "Bitte den ganzen Betrag auf die Geldquellen verteilen."
+    /// docs/rechnungen.md screen 61: „40 % · bezahlt am 28.11.2026 · Eigenkapital + Darlehen · Rechnung 18.400 €“.
+    static func paymentSub(_ share: String, _ paidAt: String?, groups: String?, invoice: String?) -> String {
+        ([paymentSub(share, paidAt)] + [groups, invoice.map { "Rechnung \($0)" }].compactMap { $0 }).joined(separator: " · ")
     }
 }
 
@@ -274,6 +342,12 @@ enum CostAction: Equatable {
     case addFunding
     case saveFunding(FundingDraft)
     case deleteFunding
+    /// docs/rechnungen.md: screen 70's „Als bezahlt markieren“ / „Nur sichern“, screen 62's „Bezahlt aus“, screen 71's
+    /// „Bezahlt sichern“ (date text and one amount text per committed source) and „Als offen markieren“.
+    case invoiceSave(InvoiceDraft, pay: Bool)
+    case paySplit
+    case paySave(paidAt: String, amounts: [String])
+    case payReopen
 }
 
 // MARK: - Kosten (IosKosten.dc.html, screen 53)

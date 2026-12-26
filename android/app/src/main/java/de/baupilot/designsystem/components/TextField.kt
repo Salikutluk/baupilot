@@ -18,7 +18,9 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextMotion
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
@@ -59,20 +61,25 @@ fun BaupilotOutlinedTextField(
     placeholderColor: ColorToken = Tokens.placeholder,
     /** The trailing icon's tint; AndGewerkHinzufuegen:37 draws its menu arrow in `text`. */
     trailingColor: ColorToken = Tokens.muted,
+    /** AndBezahltAus:39: the 48 high amount field per Geldquelle, padding 0 12, right-aligned, without a floating label. */
+    minHeight: Dp = 56.dp,
+    horizontalPadding: Dp = 16.dp,
+    textAlign: TextAlign = TextAlign.Start,
+    floatingLabel: Boolean = true,
 ) {
     val focused = look == FieldLook.Focused
     val shape = RoundedCornerShape(4.dp)
-    Box(modifier.heightIn(min = 56.dp)) {
+    Box(modifier.heightIn(min = minHeight)) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(min = 56.dp)
+                .heightIn(min = minHeight)
                 .border(
                     width = if (focused) 2.dp else 1.dp,
                     color = (if (focused) Tokens.primary else Tokens.outline).color(),
                     shape = shape,
                 )
-                .padding(start = 16.dp, end = if (trailingIcon != null) (if (focused) 50.dp else 49.dp) else 16.dp),
+                .padding(start = horizontalPadding, end = if (trailingIcon != null) (if (focused) 50.dp else 49.dp) else horizontalPadding),
             contentAlignment = Alignment.CenterStart,
         ) {
             BasicTextField(
@@ -84,6 +91,7 @@ fun BaupilotOutlinedTextField(
                     color = textColor.color(),
                     fontSize = 16.sp,
                     fontFamily = Roboto,
+                    textAlign = textAlign,
                     platformStyle = PlatformTextStyle(includeFontPadding = false),
                     textMotion = TextMotion.Animated,
                 ),
@@ -101,7 +109,7 @@ fun BaupilotOutlinedTextField(
                 Icon(trailingIcon, 24.dp, trailingColor.color())
             }
         }
-        Box(
+        if (floatingLabel) Box(
             Modifier
                 .offset(x = 12.dp, y = (-8).dp)
                 .background(notch.color())

@@ -183,6 +183,12 @@ interface AppActions {
     /** „Löschen“ on an installment. */
     fun deletePayment(id: String, onDone: () -> Unit) = Unit
 
+    /** docs/rechnungen.md (RE-D10): what this run read from the invoice's PDF (the import's [readDocument]); else `null`. */
+    fun readInvoice(documentId: String): de.baupilot.data.DocumentSuggestion? = null
+
+    /** docs/rechnungen.md: screens 70/71 („Nur sichern“, „Bezahlt sichern“, „Als offen markieren“); [save] carries the date as typed. */
+    fun saveInvoice(save: de.baupilot.data.InvoiceSave, onDone: () -> Unit) = Unit
+
     /** docs/eigenleistung.md „Eigenleistung → Sichern“: the switch and the optional estimate (a German amount or empty). */
     fun saveSelfPerformed(tradeId: String, self: Boolean, estimate: String, onDone: () -> Unit) = Unit
 

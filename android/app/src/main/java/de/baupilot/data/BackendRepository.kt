@@ -53,6 +53,9 @@ interface BackendRepository {
 
     /** docs/kosten-endpreis.md: what the cost overview is computed from. */
     suspend fun costInputs(): CostInputs
+
+    /** docs/rechnungen.md: ids of the documents stored as final invoices; none for the fixture. */
+    suspend fun finalInvoices(): Set<String> = emptySet()
 }
 
 /** M10 N4: what „Profil bearbeiten“ stores on the device. */

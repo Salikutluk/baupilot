@@ -249,6 +249,28 @@ data class DocumentRow(
     val firm: String? = null,
 )
 
+/**
+ * RE-A14: an invoice assigned to an installment ends its meta in „bezahlt“ or „offen“ from that installment; the
+ * other rows stay as they are.
+ */
+fun DocumentsModel.withInvoiceStatus(costs: de.baupilot.data.CostSummary?): DocumentsModel {
+    val linked = costs?.trades.orEmpty().flatMap { it.payments }.mapNotNull { p -> p.documentId?.let { it to p.paid } }.toMap()
+    if (linked.isEmpty()) return this
+    return copy(rows = rows.map { row ->
+        val paid = linked[row.id]
+        if (row.kind != DocumentKind.Invoice || paid == null) row else row.copy(meta = invoiceMeta(row.meta, paid))
+    })
+}
+
+/** [meta] with its last part „offen“ / „bezahlt“ replaced, or the status added. */
+fun invoiceMeta(meta: String, paid: Boolean): String {
+    // The words `LocalRepository.saveInvoice` writes as the document's statusLabel.
+    val open = "offen"
+    val done = "bezahlt"
+    val parts = meta.split(" · ").filter { it.isNotEmpty() }.let { if (it.lastOrNull() in setOf(open, done)) it.dropLast(1) else it }
+    return (parts + (if (paid) done else open)).joinToString(" · ")
+}
+
 data class DocumentsModel(
     val countBadge: String,
     val addLabel: String,
@@ -353,6 +375,8 @@ data class AppData(
     val appearance: String = de.baupilot.data.APPEARANCE_SYSTEM,
     /** What is stored about each document, for the form that files it. */
     val documentDetails: Map<String, DocumentDetails> = emptyMap(),
+    /** docs/rechnungen.md: the documents stored as final invoices. */
+    val finalInvoices: Set<String> = emptySet(),
     /** The trade ids by phase. */
     val tradeOrder: List<String> = emptyList(),
     /** Created project: the inspection per trade and the defect form per step; empty for the demo project. */
@@ -533,11 +557,14 @@ data class AppData(
             val comparisonList = trades.mapNotNull { repository.comparison(it.id) }
             val withViewer = documentItems.items.filter { it.viewer != null }.map { it.id }.toSet()
             val withFile = repository.documentFiles()
+            val invoices = documentItems.items.filter { it.kind == "invoice" }.map { it.id }.toSet()
             // W9: the drawn page of the fixture, else the real PDF; a document with neither has no link.
             fun documentTarget(documentId: String?): AppRoute? = when (documentId) {
                 null -> null
                 in withViewer -> AppRoute.Document(documentId)
                 in withFile -> AppRoute.Pdf(PdfSource.Document, documentId)
+                // docs/rechnungen.md (RE-D7): an invoice without a file (the demo's) opens „Rechnung prüfen“ itself.
+                in invoices -> AppRoute.Invoice(documentId)
                 else -> null
             }
 
@@ -750,6 +777,7 @@ data class AppData(
                 doneTrades = trades.filter { it.scheduleState == PlanShift.DONE }.map { it.id }.toSet(),
                 followers = trades.associate { t -> t.id to PlanShift.followers(trades, t.id).map { it.name } },
                 costs = costs,
+                finalInvoices = repository.finalInvoices(),
                 realProject = real != null,
                 selfTrades = costs.trades.filter { it.kind == de.baupilot.data.CostKind.Self }.mapNotNull { cost ->
                     val trade = trades.firstOrNull { it.id == cost.tradeId } ?: return@mapNotNull null

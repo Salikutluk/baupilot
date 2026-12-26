@@ -2,6 +2,7 @@ package de.baupilot.snapshot
 
 import de.baupilot.app.AppNavigationState
 import de.baupilot.app.AppRoute
+import de.baupilot.data.InvoiceTarget
 import de.baupilot.app.AppTab
 import de.baupilot.app.NavigationTarget
 import de.baupilot.screens.profile.SettingsPage
@@ -63,6 +64,8 @@ object ScreenCatalog {
             .open(AppRoute.InspectionRoom("painting", "living")),
     )
 
+    private val INVOICE = AppNavigationState().logIn().select(AppTab.Documents).open(AppRoute.Invoice("doc-invoice-windows-2"))
+
     /** M10 screens (design/screens.md rows 35 ff.), snapshotted against app goldens (CLAUDE.md, M10-D5). */
     private val OWN_POINT = AppNavigationState().logIn().select(AppTab.Inspections).open(AppRoute.Inspection("windows"))
         .open(AppRoute.SignOff("windows")).open(AppRoute.OwnPoint("windows", "op_demo_rollladen"))
@@ -110,6 +113,9 @@ object ScreenCatalog {
         "GewerkHinzufuegen" to AppNavigationState().logIn().select(AppTab.Schedule).open(AppRoute.TradeNew),
         // docs/finanzierung.md: a new Geldquelle from „Finanzierung“ with the prototype's sample (Sparkasse Baudarlehen).
         "Geldquelle" to AppNavigationState().logIn().open(AppRoute.Costs).open(AppRoute.CostBudget).open(AppRoute.FundingSource()),
+        // docs/rechnungen.md: the demo invoice „2. Abschlagsrechnung“ from Dokumente, then „Als bezahlt markieren“ (Nach Abnahme, 18.400 €).
+        "RechnungPruefen" to INVOICE,
+        "BezahltAus" to INVOICE.open(AppRoute.InvoicePay("doc-invoice-windows-2", InvoiceTarget.Payment("pay-windows-3"), 1_840_000)),
     )
 
     /** Screens of rows 1–34 whose snapshot follows M10-D5 since docs/eigene-pruefpunkte.md changed them (EP-A1). */

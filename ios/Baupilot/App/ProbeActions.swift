@@ -137,8 +137,14 @@ struct ProbePhotoSource: PhotoSource {
 /// The document picker of the probe mode: a minimal PDF at once, nothing is presented.
 @MainActor
 struct ProbeDocumentSource: DocumentSource {
-    /// One blank A4 page, so the PDF viewer (W9) has a page to show.
+    /// One blank A4 page, so the PDF viewer (W9) has a page to show; `-BaupilotProbePdf <path>` picks that file instead
+    /// (manual checks of the PDF reader, docs/rechnungen.md).
     func pick() async -> PickedDocument? {
+        let arguments = ProcessInfo.processInfo.arguments
+        if let flag = arguments.firstIndex(of: "-BaupilotProbePdf"), arguments.indices.contains(flag + 1),
+           let data = FileManager.default.contents(atPath: arguments[flag + 1]) {
+            return PickedDocument(name: (arguments[flag + 1] as NSString).lastPathComponent, data: data)
+        }
         let data = UIGraphicsPDFRenderer(bounds: CGRect(x: 0, y: 0, width: 595, height: 842)).pdfData { $0.beginPage() }
         return PickedDocument(name: "probe.pdf", data: data)
     }
@@ -250,6 +256,8 @@ final class ProbeActions: AppActions {
         append("signoff \(inspectionId) \(Self.id(of: "signoff", in: tap.events(since: mark)) ?? "refused")")
         return ok
     }
+
+    func readDocument(_ id: String) async -> DocumentSuggestion? { await inner.readDocument(id) }
 
     func importDocument(tradeId: String?, kind: String) async -> String? {
         let mark = tap.eventCount
@@ -413,6 +421,18 @@ final class ProbeActions: AppActions {
     func deletePayment(_ id: String) async -> Bool {
         let ok = await inner.deletePayment(id)
         append("paymentDelete \(ok ? "ok" : "refused")")
+        return ok
+    }
+
+    func saveInvoice(_ submission: InvoiceSubmission) async -> Bool {
+        let ok = await inner.saveInvoice(submission)
+        append("invoice \(submission.documentId) \(ok ? "ok" : "refused")")
+        return ok
+    }
+
+    func savePaymentSplit(paymentId: String, paidAt: String, amounts: [(fundingId: String, text: String)], cents: Int64, reopen: Bool) async -> Bool {
+        let ok = await inner.savePaymentSplit(paymentId: paymentId, paidAt: paidAt, amounts: amounts, cents: cents, reopen: reopen)
+        append("paySplit \(paymentId) \(ok ? "ok" : "refused")")
         return ok
     }
 

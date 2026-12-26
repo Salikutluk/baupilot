@@ -6,8 +6,15 @@ import java.math.BigDecimal
  * Firm and gross price read from the text of an imported offer, so „Zuordnen“ starts filled in
  * (docs/angebot-auslesen.md). Both are guesses the user can still change; what cannot be found stays `null`.
  */
-data class DocumentSuggestion(val firm: String? = null, val amount: BigDecimal? = null) {
-    val isEmpty: Boolean get() = firm == null && amount == null
+data class DocumentSuggestion(
+    val firm: String? = null,
+    val amount: BigDecimal? = null,
+    /** docs/rechnungen.md: an invoice's number, its date (ISO) and whether it says „Schlussrechnung“. */
+    val invoiceNumber: String? = null,
+    val invoiceDate: String? = null,
+    val final: Boolean = false,
+) {
+    val isEmpty: Boolean get() = firm == null && amount == null && invoiceNumber == null && invoiceDate == null && !final
 
     /** Fills the empty firm and amount of [details]; what the user or an earlier save wrote stays. */
     fun filling(details: DocumentDetails): DocumentDetails = details.copy(
@@ -33,7 +40,48 @@ object OfferTextReader {
         return DocumentSuggestion(
             byPage.firstOrNull()?.let(::firm) ?: firm(all),
             price(all)?.let { BigDecimal.valueOf(it, 2) },
+            invoiceNumber(all),
+            invoiceDate(all),
+            all.any { it.lowercase().replace(" ", "").contains("schlussrechnung") },
         )
+    }
+
+    // invoice (docs/rechnungen.md)
+
+    /** „Rechnungsnummer: 2026-118“, „Rechnung Nr. R-4711“, „Rechnungs-Nr.: 118/26“; the value may stand on the next line. */
+    private val NUMBER_LABEL = Regex("""(?i)\b(rechnungs-?\s?nummer|rechnungs-?\s?nr\.?|rechnung\s+nr\.?|re-?nr\.?)\s*[:.]?\s*""")
+    private val NUMBER_VALUE = Regex("""^([A-Za-z]{0,4}[-/]?\d[\w\-/.]{0,30})""")
+
+    fun invoiceNumber(lines: List<String>): String? {
+        lines.forEachIndexed { index, line ->
+            val label = NUMBER_LABEL.find(line) ?: return@forEachIndexed
+            val after = line.substring(label.range.last + 1).trim()
+            val value = NUMBER_VALUE.find(after) ?: lines.getOrNull(index + 1)?.trim()?.let { NUMBER_VALUE.find(it) }
+            value?.let { return it.groupValues[1].trimEnd('.', '/', '-') }
+        }
+        return null
+    }
+
+    private val DATE = Regex("""(\d{1,2})\.\s?(\d{1,2})\.\s?(\d{4}|\d{2})(?!\d)""")
+    private val INVOICE_DATE_LABEL = Regex("""(?i)rechnungsdatum""")
+    private val DATE_LABEL = Regex("""(?i)\bdatum\b""")
+
+    /** „Rechnungsdatum 08.12.2026“ wins over „Datum: 8.12.26“; ISO `yyyy-MM-dd`, `null` when none is readable. */
+    fun invoiceDate(lines: List<String>): String? = listOf(INVOICE_DATE_LABEL, DATE_LABEL).firstNotNullOfOrNull { label ->
+        lines.withIndex().firstNotNullOfOrNull { (index, line) ->
+            val found = label.find(line) ?: return@firstNotNullOfOrNull null
+            (DATE.find(line, found.range.last + 1) ?: lines.getOrNull(index + 1)?.let { DATE.find(it) })?.let(::iso)
+        }
+    }
+
+    private fun iso(match: MatchResult): String? {
+        val (d, m, y) = match.destructured
+        val year = if (y.length == 2) "20$y" else y
+        return try {
+            java.time.LocalDate.of(year.toInt(), m.toInt(), d.toInt()).toString()
+        } catch (e: java.time.DateTimeException) {
+            null
+        }
     }
 
     // price

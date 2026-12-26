@@ -33,6 +33,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import de.baupilot.data.CostKind
 import de.baupilot.data.CostModel
+import de.baupilot.data.FundingRecord
 import de.baupilot.data.PaymentRecord
 import de.baupilot.data.TradeCost
 import de.baupilot.designsystem.BaupilotIcon
@@ -75,6 +76,8 @@ fun PaymentsScreen(
     onPayment: ((String) -> Unit)? = null,
     onFinalPrice: (() -> Unit)? = null,
     onAdd: (() -> Unit)? = null,
+    /** docs/rechnungen.md: the Geldquellen, to name the groups a split payment came from. */
+    sources: List<FundingRecord> = emptyList(),
 ) {
     val award = trade.awardCents
     val paid = trade.paidInstallmentsCents
@@ -114,7 +117,7 @@ fun PaymentsScreen(
                         SectionHeader(Copy.PAYMENTS, SectionHeaderStyle.Overview(), Modifier.weight(1f))
                         Text14(Copy.planned(wholePercent(trade.plannedBp)), Tokens.muted, Modifier.testTag("payments.planned"))
                     }
-                    trade.payments.forEach { payment -> PaymentRow(payment, award, onPayment) }
+                    trade.payments.forEach { payment -> PaymentRow(payment, award, onPayment, sources) }
                 }
                 // The final price row sits 8 under the list (AndAbschlaege:57, margin-top -8 in a 16 gap).
                 Column(
@@ -157,8 +160,23 @@ internal fun Modifier.layoutUp(dp: Int): Modifier = this.then(
     },
 )
 
+/** docs/rechnungen.md, screen 61: „Eigenkapital + Darlehen“ for the groups of a split (in this order), `null` without one. */
+fun splitGroups(payment: PaymentRecord, sources: List<FundingRecord>): String? {
+    val kinds = payment.splits.orEmpty().filter { it.cents > 0 }.mapNotNull { s -> sources.firstOrNull { it.id == s.fundingId } }
+    return listOf(
+        Copy.GROUP_OWN to kinds.any { it.kind == FundingRecord.OWN },
+        Copy.GROUP_LOAN to kinds.any { it.isLoan },
+        Copy.GROUP_OTHER to kinds.any { !it.isLoan && it.kind != FundingRecord.OWN },
+    ).filter { it.second }.map { it.first }.takeIf { it.isNotEmpty() }?.joinToString(" + ")
+}
+
+/** docs/rechnungen.md, screen 62: „Eigenkapital 7.360 € · Sparkasse 7.360 €“ (first word of each source), `null` without a split. */
+fun splitSummary(payment: PaymentRecord, sources: List<FundingRecord>): String? = payment.splits.orEmpty().filter { it.cents > 0 }
+    .map { s -> (sources.firstOrNull { it.id == s.fundingId }?.title?.substringBefore(' ') ?: s.fundingId) + " " + CostModel.amount(s.cents) }
+    .takeIf { it.isNotEmpty() }?.joinToString(" · ")
+
 @Composable
-private fun PaymentRow(payment: PaymentRecord, award: Long?, onPayment: ((String) -> Unit)?) {
+private fun PaymentRow(payment: PaymentRecord, award: Long?, onPayment: ((String) -> Unit)?, sources: List<FundingRecord>) {
     val share = payment.percentBp?.let(CostModel::percent) ?: Copy.FIXED_SHARE
     Row(
         Modifier.fillMaxWidth().heightIn(min = 64.dp).testTag("payments.row.${payment.id}")
@@ -176,7 +194,16 @@ private fun PaymentRow(payment: PaymentRecord, award: Long?, onPayment: ((String
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             BaupilotText(text = payment.title, size = 16.sp, color = Tokens.text)
-            Text14(Copy.paymentSub(share, payment.paidAt?.let(CostModel::date)), Tokens.muted)
+            val sub = listOfNotNull(
+                Copy.paymentSub(share, payment.paidAt?.let(CostModel::date)),
+                splitGroups(payment, sources).takeIf { payment.paid },
+                payment.invoiceCents?.let { Copy.invoiceSub(CostModel.amount(it)) },
+            ).joinToString(" · ")
+            val deviates = payment.invoiceCents?.let { Math.abs(it - payment.cents(award)) > de.baupilot.data.InvoiceModel.TOLERANCE_CENTS } == true
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text14(sub, Tokens.muted, Modifier.weight(1f, fill = false))
+                if (deviates) Icon(BaupilotIcon.AlertTriangleW22, 16.dp, Tokens.warnFg.color(), modifier = Modifier.testTag("payments.deviates.${payment.id}"))
+            }
         }
         BaupilotText(
             text = CostModel.sum(payment.cents(award)), size = 16.sp, maxLines = 1,
@@ -215,6 +242,9 @@ fun PaymentScreen(
     onClose: () -> Unit = {},
     onSave: ((PaymentDraft) -> Unit)? = null,
     onDelete: (() -> Unit)? = null,
+    /** docs/rechnungen.md (RE-D9): the „Bezahlt aus“ summary of a paid installment of a project with Geldquellen; opens screen 71. */
+    paidFrom: String? = null,
+    onPaidFrom: (() -> Unit)? = null,
 ) {
     var title by rememberSaveable(initial) { mutableStateOf(initial.title) }
     var fixed by rememberSaveable(initial) { mutableStateOf(initial.fixed) }
@@ -279,8 +309,24 @@ fun PaymentScreen(
                 if (paid) {
                     Box(Modifier.padding(horizontal = 16.dp)) { Field(Copy.PAID_AT, paidAt, { paidAt = it }, "payment.paidAt") }
                 }
+                if (paid && paidFrom != null) {
+                    Row(
+                        Modifier.fillMaxWidth().heightIn(min = 72.dp).testTag("payment.paidFrom")
+                            .then(if (onPaidFrom != null) Modifier.clickable(onClick = onPaidFrom) else Modifier)
+                            .padding(horizontal = 16.dp, vertical = 8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(16.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            BaupilotText(text = Copy.PAID_FROM, size = 16.sp, color = Tokens.text)
+                            Text14(paidFrom, Tokens.muted)
+                        }
+                        Icon(BaupilotIcon.ChevronRight, 24.dp, Tokens.muted.color())
+                    }
+                }
             }
-            Note(Copy.PAYMENT_NOTE, BaupilotIcon.Info, modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 24.dp))
+            // AndAbschlag:70: the note sits 16 under the „Bezahlt aus“ row, else 24 under the section.
+            Note(Copy.PAYMENT_NOTE, BaupilotIcon.Info, modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = if (paid && paidFrom != null) 16.dp else 24.dp))
             if (onDelete != null) {
                 TextButton(Copy.DELETE, Modifier.padding(start = 4.dp, top = 8.dp).testTag("payment.delete"), color = Tokens.error, onClick = onDelete)
             }

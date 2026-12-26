@@ -160,6 +160,10 @@ object SyncSchema {
                 "sizeBytes" to ColumnKind.Long_,
                 "origin" to ColumnKind.Text(16),
                 "importedAt" to TIMESTAMP,
+                // docs/rechnungen.md: what was read from an invoice.
+                "invoiceNumber" to ColumnKind.Text(64),
+                "invoiceDate" to ColumnKind.Text(10),
+                "invoiceFinal" to ColumnKind.Bool,
             ),
         ),
         TableSpec(
@@ -328,6 +332,10 @@ object SyncSchema {
                 "percentBp" to ColumnKind.Long_,
                 "amountCents" to ColumnKind.Long_,
                 "paidAt" to ColumnKind.Text(10),
+                // docs/rechnungen.md: the assigned invoice and the split over the Geldquellen (JSON text).
+                "documentId" to ID,
+                "invoiceCents" to ColumnKind.Long_,
+                "splits" to LONG_TEXT,
             ),
             extraFields = linkedMapOf("createdBy" to ID),
         ),

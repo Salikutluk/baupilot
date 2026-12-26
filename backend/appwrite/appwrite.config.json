@@ -834,6 +834,26 @@
           "size": 40,
           "required": false,
           "array": false
+        },
+        {
+          "key": "invoiceNumber",
+          "type": "varchar",
+          "required": false,
+          "array": false,
+          "size": 64
+        },
+        {
+          "key": "invoiceDate",
+          "type": "varchar",
+          "required": false,
+          "array": false,
+          "size": 10
+        },
+        {
+          "key": "invoiceFinal",
+          "type": "boolean",
+          "required": false,
+          "array": false
         }
       ],
       "indexes": [
@@ -2135,6 +2155,25 @@
           "required": false,
           "array": false,
           "size": 64
+        },
+        {
+          "key": "documentId",
+          "type": "varchar",
+          "required": false,
+          "array": false,
+          "size": 64
+        },
+        {
+          "key": "invoiceCents",
+          "type": "integer",
+          "required": false,
+          "array": false
+        },
+        {
+          "key": "splits",
+          "type": "longtext",
+          "required": false,
+          "array": false
         }
       ],
       "indexes": [
