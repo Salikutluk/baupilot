@@ -25,6 +25,8 @@ enum M10Screen: String, CaseIterable, Sendable {
     case hausFragen, zeitplanVorschau
     /// Screen 67 (docs/ux-review-onboarding.md OB-41a): „Ihr Plan steht“ after „Zeitplan übernehmen“.
     case planSteht
+    /// Screens 71–72 (docs/rechnungen.md): „Rechnung prüfen“ and „Bezahlt aus“.
+    case rechnungPruefen, bezahltAus
 
     /// The reference name (design/screens.md).
     var name: String { rawValue.prefix(1).uppercased() + rawValue.dropFirst() }
@@ -44,6 +46,7 @@ enum M10Screen: String, CaseIterable, Sendable {
         .abschlaege: "Fenster & Türen", .abschlag: "Abschlag", .gewerkHinzufuegen: "Neues Gewerk",
         .geldquelle: "Geldquelle",
         .hausFragen: "Fragen", .zeitplanVorschau: "Ihr Zeitplan", .planSteht: "Ihr Plan steht",
+        .rechnungPruefen: "Rechnung prüfen", .bezahltAus: "Bezahlt aus",
     ]
 }
 
@@ -1020,9 +1023,23 @@ struct M10ScreenView: View {
             FundingSourceScreen(live: live?.costs?.funding, onAction: { onAction(.cost($0)) })
         case .abschlaege:
             if let costs = live?.costs {
-                if let trade = costs.paymentsTrade { PaymentsScreen(trade: trade, onAction: { onAction(.cost($0)) }) }
+                if let trade = costs.paymentsTrade {
+                    PaymentsScreen(trade: trade, sources: costs.summary.sources, onAction: { onAction(.cost($0)) })
+                }
             } else {
-                PaymentsScreen(trade: .paymentsSample)
+                PaymentsScreen(trade: .paymentsSample, sources: FundingRecord.demo)
+            }
+        case .rechnungPruefen:
+            if let costs = live?.costs {
+                if let invoice = costs.invoice { InvoiceScreen(live: invoice, onAction: { onAction(.cost($0)) }) }
+            } else {
+                InvoiceScreen(live: nil)
+            }
+        case .bezahltAus:
+            if let costs = live?.costs {
+                if let pay = costs.pay { PayScreen(live: pay, onAction: { onAction(.cost($0)) }) }
+            } else {
+                PayScreen(live: nil)
             }
         case .abschlag:
             PaymentScreen(live: live?.costs?.payment, onAction: { onAction(.cost($0)) })

@@ -74,6 +74,8 @@
 | 68 | Zeitplan · Balken | prototype/IosZeitplanBalken.dc.html | prototype/AndZeitplanBalken.dc.html | reference/{ios,android}/ZeitplanBalken_{light,dark}.png | `schedule?view=bars` | UX-D |
 | 69 | Protokoll prüfen | prototype/IosProtokollPruefen.dc.html | prototype/AndProtokollPruefen.dc.html | reference/{ios,android}/ProtokollPruefen_{light,dark}.png | `inspection/{trade}/review` | UX-F |
 | 70 | E-Mail-Vorschau | prototype/IosMailVorschau.dc.html | prototype/AndMailVorschau.dc.html | reference/{ios,android}/MailVorschau_{light,dark}.png | `mail/preview` (Blatt) | UX-G |
+| 71 | Rechnung prüfen | prototype/IosRechnungPruefen.dc.html | prototype/AndRechnungPruefen.dc.html | reference/{ios,android}/RechnungPruefen_{light,dark}.png | `document/{id}/invoice` | M10 |
+| 72 | Bezahlt aus | prototype/IosBezahltAus.dc.html | prototype/AndBezahltAus.dc.html | reference/{ios,android}/BezahltAus_{light,dark}.png | `document/{id}/invoice/pay` | M10 |
 
 Dunkel-Varianten (`*Dark.dc.html`) sind Hüllen: derselbe Screen mit `dark = true`.
 

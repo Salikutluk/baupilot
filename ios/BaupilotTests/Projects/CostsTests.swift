@@ -255,6 +255,37 @@ final class CostsTests: XCTestCase {
         XCTAssertFalse(gone)
     }
 
+    /// RE-I14: an invoice moved to another installment leaves the old one open, without link and split.
+    func testMovingAnInvoiceOpensTheInstallmentItLeaves() async throws {
+        let (_, projects, repository) = try await created()
+        let first = PaymentRecord(
+            id: "", tradeId: "windows", title: "Anzahlung", percentBp: 3000, paidAt: "2026-12-18", documentId: "doc1",
+            invoiceCents: 1_000_000, splits: [PaymentSplit(fundingId: "own", cents: 500_000), PaymentSplit(fundingId: "bank", cents: 500_000)])
+        let firstSaved = try await projects.saveInvoice(
+            projectId: pid, documentId: "doc1", payment: first, status: CostCopy.statusPaid, read: nil, finalPriceCents: nil,
+            today: "2026-12-18", userId: "user")
+        let firstId = try XCTUnwrap(firstSaved)
+        let moved = PaymentRecord(id: "", tradeId: "windows", title: "Nachtrag", amountCents: 1_000_000, documentId: "doc1", invoiceCents: 1_000_000)
+        let movedSaved = try await projects.saveInvoice(
+            projectId: pid, documentId: "doc1", payment: moved, status: CostCopy.statusOpen, read: nil, finalPriceCents: nil,
+            today: "2026-12-18", userId: "user")
+        let movedId = try XCTUnwrap(movedSaved)
+        let payments = try await repository.costInputs().payments
+        let left = try XCTUnwrap(payments.first { $0.id == firstId })
+        XCTAssertNil(left.paidAt)
+        XCTAssertNil(left.documentId)
+        XCTAssertNil(left.invoiceCents)
+        XCTAssertFalse(left.isSplit)
+        XCTAssertEqual(payments.first { $0.id == movedId }?.documentId, "doc1")
+    }
+
+    /// RE-I15: the Dokumente meta of an assigned invoice ends in its status.
+    func testInvoiceMetaShowsTheStatus() {
+        XCTAssertEqual(AppShell.invoiceMeta("Fenster & Türen · 08.12. · offen", paid: true), "Fenster & Türen · 08.12. · bezahlt")
+        XCTAssertEqual(AppShell.invoiceMeta("PDF · 18.12.2026", paid: false), "PDF · 18.12.2026 · offen")
+        XCTAssertEqual(AppShell.invoiceMeta("", paid: true), "bezahlt")
+    }
+
     // MARK: - docs/finanzierung.md
 
     private func source(
@@ -263,7 +294,7 @@ final class CostsTests: XCTestCase {
         FundingRecord(id: title, kind: kind.rawValue, title: title, amountCents: cents, committed: committed, drawnCents: drawn, freeUntil: free)
     }
 
-    /// IosKosten / IosBudget: 692.000 € zugesagt, 20.000 € geplant, 442.000 € not drawn, 47.480 € own money left.
+    /// IosKosten / IosBudget: 692.000 € zugesagt, 20.000 € geplant, 434.640 € not drawn, 54.840 € own money left (RE-D7).
     func testFundingOfTheDemo() async throws {
         let (_, _, repository) = try await seeded()
         for inputs in [try await MockRepository.bundled().costInputs(), try await repository.costInputs()] {
@@ -275,12 +306,12 @@ final class CostsTests: XCTestCase {
             XCTAssertEqual(summary.bufferCents.map(CostModel.sum), "405.052 €")
             XCTAssertEqual(summary.withPlannedCents.map(CostModel.sum), "425.052 €")
             XCTAssertEqual(CostModel.sum(summary.plannedCents), "20.000 €")
-            XCTAssertEqual(CostModel.sum(summary.notDrawnCents), "442.000 €")
-            XCTAssertEqual(CostModel.sum(summary.ownLeftCents), "47.480 €")
+            XCTAssertEqual(CostModel.sum(summary.notDrawnCents), "434.640 €")
+            XCTAssertEqual(CostModel.sum(summary.ownLeftCents), "54.840 €")
             XCTAssertEqual(summary.interestWarnings, ["Ab 15.02.2027 Bereitstellungszinsen für Sparkasse Baudarlehen"])
             XCTAssertFalse(summary.reserveLow)
             XCTAssertFalse(summary.loanNext)
-            XCTAssertEqual(summary.sources.map(CostCopy.sourceSub), ["Zugesagt", "Zugesagt · 3,45 %", "Zugesagt · 1,1 %", "Geplant"])
+            XCTAssertEqual(summary.sources.map { CostCopy.sourceSub($0) }, ["Zugesagt", "Zugesagt · 3,45 %", "Zugesagt · 1,1 %", "Geplant"])
         }
     }
 

@@ -149,8 +149,11 @@ class CostModelTest {
         assertEquals(listOf("Eigenkapital", "Sparkasse Baudarlehen", "KfW 297", "Eltern"), summary.sources.map { it.title })
         assertEquals("692.000 €", CostModel.sum(f.committedCents))
         assertEquals("20.000 €", CostModel.sum(f.plannedCents))
-        assertEquals("442.000 €", CostModel.sum(f.notDrawnCents))
-        assertEquals("47.480 €", CostModel.sum(f.ownLeftCents))
+        // docs/rechnungen.md (RE-D7): „Material geliefert“ was paid 7.360 € own money + 7.360 € Sparkasse.
+        assertEquals("434.640 €", CostModel.sum(f.notDrawnCents))
+        assertEquals("54.840 €", CostModel.sum(f.ownLeftCents))
+        assertEquals("254 € im Jahr", de.baupilot.screens.ScreenCopy.Costs.perYear(CostModel.sum(f.savedInterestCents!!)))
+        assertEquals("Zugesagt · 3,45 % · 7.360 € ausgezahlt", de.baupilot.screens.ScreenCopy.Costs.sourceSub(f.shown(summary.sources)[1]))
         assertEquals("405.052 €", CostModel.sum(f.bufferCents))
         assertEquals("425.052 €", CostModel.sum(f.withPlannedCents!!))
         assertEquals(listOf(InterestWarning("Sparkasse Baudarlehen", "2027-02-15", started = false)), f.warnings)
@@ -159,6 +162,103 @@ class CostModelTest {
         assertEquals("Eigenkapital 250.000 € · Darlehen 442.000 €", de.baupilot.screens.ScreenCopy.Costs.groups(f.ownCents, f.loanCents, f.otherCents))
         assertEquals("Zugesagt · 3,45 %", de.baupilot.screens.ScreenCopy.Costs.sourceSub(summary.sources[1]))
         assertEquals("Geplant", de.baupilot.screens.ScreenCopy.Costs.sourceSub(summary.sources[3]))
+    }
+
+    // ---- docs/rechnungen.md ----
+
+    private val windows get() = trade("windows")
+    private val doc = "doc-invoice-windows-2"
+
+    @Test
+    fun demoInvoiceChecksLikeThePrototype() {
+        assertEquals(
+            listOf(InvoiceTarget.Payment("pay-windows-3"), InvoiceTarget.Final, InvoiceTarget.New),
+            InvoiceModel.targets(windows, doc),
+        )
+        val target = InvoiceModel.preselect(windows, doc, 1840000, final = false)
+        assertEquals(InvoiceTarget.Payment("pay-windows-3"), target)
+        assertEquals(
+            listOf(
+                InvoiceCheckRow(true, "Firma wie im Auftrag"),
+                InvoiceCheckRow(false, "7.360 € mehr als vereinbart (30 % = 11.040 €)"),
+                InvoiceCheckRow(false, "Abgerechnet mit dieser Rechnung: 44.160 € von 36.800 € Auftrag (120 %)"),
+            ),
+            InvoiceModel.checks(windows, doc, target, 1840000, "Fensterbau Weber"),
+        )
+        // Exactly as agreed (within 1 €), less, another firm, no firm read.
+        assertEquals(
+            listOf(InvoiceCheckRow(false, "Firma weicht ab: Holzbau Becker statt Fensterbau Weber"), InvoiceCheckRow(true, "Wie vereinbart: 30 % = 11.040 €"), InvoiceCheckRow(true, "Abgerechnet mit dieser Rechnung: 36.800 € von 36.800 € Auftrag (100 %)")),
+            InvoiceModel.checks(windows, doc, target, 1104040, "Holzbau Becker"),
+        )
+        assertEquals("1.040 € weniger als vereinbart (30 % = 11.040 €)", InvoiceModel.checks(windows, doc, target, 1000000, null)[0].text)
+        assertTrue(InvoiceModel.sameFirm("FENSTERBAU  weber GmbH", "Fensterbau Weber"))
+    }
+
+    @Test
+    fun finalInvoiceShowsPriceAndRest() {
+        assertEquals(InvoiceTarget.Final, InvoiceModel.preselect(windows, doc, 3795000, final = true))
+        assertEquals(
+            listOf(
+                InvoiceCheckRow(false, "Endpreis 37.950 € · 1.150 € mehr als das Angebot (+3,1 %)"),
+                InvoiceCheckRow(true, "Schon bezahlt (2 Abschläge) 25.760 € · Noch zu zahlen 12.190 €"),
+            ),
+            InvoiceModel.checks(windows, doc, InvoiceTarget.Final, 3795000, null),
+        )
+        assertEquals("Endpreis 35.000 € · 1.800 € weniger als das Angebot (−4,9 %)", InvoiceModel.checks(windows, doc, InvoiceTarget.Final, 3500000, null)[0].text)
+        assertEquals("Endpreis 36.800 € wie im Angebot", InvoiceModel.checks(windows, doc, InvoiceTarget.Final, 3680000, null)[0].text)
+        // Never below 0.
+        assertEquals("Schon bezahlt (2 Abschläge) 25.760 € · Noch zu zahlen 0 €", InvoiceModel.checks(windows, doc, InvoiceTarget.Final, 100000, null)[1].text)
+    }
+
+    @Test
+    fun fixedAmountNewAndUnawardedInvoices() {
+        val fixed = windows.copy(payments = windows.payments.map { if (it.id == "pay-windows-3") it.copy(percentBp = null, amountCents = 1104000) else it })
+        assertEquals("Wie vereinbart: 11.040 €", InvoiceModel.checks(fixed, doc, InvoiceTarget.Payment("pay-windows-3"), 1104000, null)[0].text)
+        assertEquals("7.360 € mehr als vereinbart (11.040 €)", InvoiceModel.checks(fixed, doc, InvoiceTarget.Payment("pay-windows-3"), 1840000, null)[0].text)
+        assertEquals(listOf("Abgerechnet mit dieser Rechnung: 44.160 € von 36.800 € Auftrag (120 %)"), InvoiceModel.checks(windows, doc, InvoiceTarget.New, 1840000, null).map { it.text })
+        // Linked to a paid installment: it is a chip and preselected, and does not count twice.
+        val linked = windows.copy(payments = windows.payments.map { if (it.id == "pay-windows-2") it.copy(documentId = doc, invoiceCents = 1840000) else it })
+        assertEquals(InvoiceTarget.Payment("pay-windows-2"), InvoiceModel.preselect(linked, doc, 1840000, final = false))
+        assertTrue(InvoiceTarget.Payment("pay-windows-2") in InvoiceModel.targets(linked, doc))
+        assertEquals("Abgerechnet mit dieser Rechnung: 29.440 € von 36.800 € Auftrag (80 %)", InvoiceModel.checks(linked, doc, InvoiceTarget.Payment("pay-windows-2"), 1840000, null)[1].text)
+        // The invoice counts as paid: Bisher bezahlt uses it instead of 40 %.
+        assertEquals(1104000L + 1840000L, linked.paidInstallmentsCents)
+
+        val screed = trade("screed")
+        assertEquals(listOf(InvoiceTarget.New), InvoiceModel.targets(screed, doc))
+        assertEquals(InvoiceTarget.New, InvoiceModel.preselect(screed, doc, 100, final = true))
+        assertEquals(listOf(InvoiceCheckRow(false, "Für dieses Gewerk ist noch kein Angebot beauftragt.")), InvoiceModel.checks(screed, doc, InvoiceTarget.New, 100, "X"))
+    }
+
+    @Test
+    fun splitPrefillOwnFirstThenTheLargestLoan() {
+        val f = summary.funding(today)
+        val paid = summary.paidPayments
+        val unsplit = summary.paidCents - paid.filter { it.splits.isNotEmpty() }.sumOf { it.cents }
+        val rows = InvoiceModel.splitSources(summary.sources, f, paid, unsplit)
+        // AndBezahltAus: „noch 54.840 € übrig“ (54.839,65 € with the expenses' cents), „noch 372.640 € abrufbar“.
+        assertEquals(listOf("Eigenkapital" to "54.840 €", "Sparkasse Baudarlehen" to "372.640 €", "KfW 297" to "62.000 €"), rows.map { it.source.title to CostModel.sum(it.leftCents) })
+        assertEquals(mapOf("fund-own" to 1840000L, "fund-sparkasse" to 0L, "fund-kfw" to 0L), InvoiceModel.prefill(rows, 1840000))
+        assertEquals(mapOf("fund-own" to 5483965L, "fund-sparkasse" to 1000035L, "fund-kfw" to 0L), InvoiceModel.prefill(rows, 6484000))
+        // The prototype's 50/50: 9.200 € own money instead of the Sparkasse saves 317 € a year.
+        val saving = InvoiceModel.saving(rows, mapOf("fund-own" to 920000L, "fund-sparkasse" to 920000L))!!
+        assertEquals(Triple(920000L, "317 €", "Sparkasse Baudarlehen"), Triple(saving.ownCents, CostModel.sum(saving.cents), saving.loan.title))
+        assertNull(InvoiceModel.saving(rows, mapOf("fund-own" to 1840000L)))
+        assertNull(InvoiceModel.saving(rows, mapOf("fund-sparkasse" to 1840000L)))
+    }
+
+    @Test
+    fun splitsMoveLoanAndOwnMoney() {
+        val sources = listOf(source("own", 100_000), source("loan", 500_000, drawn = 1_000).copy(interestBp = 400), source("kfw", 50_000).copy(interestBp = 100))
+        val payment = PaymentRecord("p", "t", "x", amountCents = 30_000, paidAt = "2026-01-01", splits = listOf(PaymentSplit("own", 10_000), PaymentSplit("loan", 15_000), PaymentSplit("kfw", 5_000)))
+        val unsplit = PaymentRecord("q", "t", "y", amountCents = 20_000, paidAt = "2026-01-01")
+        val f = CostModel.funding(sources, 50_000, 0, today, listOf(PaidPayment(payment, 30_000), PaidPayment(unsplit, 20_000)))
+        assertEquals(mapOf("loan" to 16_000L, "kfw" to 5_000L), f.drawnCents)
+        assertEquals(500_000L - 16_000 + 50_000 - 5_000, f.notDrawnCents)
+        assertEquals(100_000L - 10_000 - 20_000, f.ownLeftCents)
+        // The highest rate of the loans in the split: 10.000 × 4 %.
+        assertEquals(400L, f.savedInterestCents)
+        assertNull(CostModel.funding(sources, 20_000, 0, today, listOf(PaidPayment(unsplit, 20_000))).savedInterestCents)
     }
 
     @Test

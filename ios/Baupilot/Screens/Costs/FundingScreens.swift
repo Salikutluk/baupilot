@@ -118,14 +118,10 @@ struct FundingScreen: View {
                 }
             }
             VStack(spacing: 0) {
-                ForEach(Array([
-                    (CostCopy.planned, summary.plannedCents, "funding.planned"),
-                    (CostCopy.notDrawn, summary.notDrawnCents, "funding.notDrawn"),
-                    (CostCopy.ownLeft, summary.ownLeftCents, "funding.ownLeft"),
-                ].enumerated()), id: \.offset) { _, item in
+                ForEach(Array(cardRows.enumerated()), id: \.offset) { _, item in
                     HStack(spacing: 8) {
                         Text(item.0).interText(15, .regular).frame(maxWidth: .infinity, alignment: .leading)
-                        Text(CostModel.sum(item.1)).interText(15, .semibold).accessibilityIdentifier(item.2)
+                        Text(item.1).interText(15, .semibold).accessibilityIdentifier(item.2)
                     }
                     .frame(minHeight: 26)
                     .accessibilityElement(children: .combine)
@@ -137,13 +133,27 @@ struct FundingScreen: View {
         .background(Tokens.surface.color, in: RoundedRectangle(cornerRadius: 18))
     }
 
+    /// Label, value and identifier of the card rows; docs/rechnungen.md adds „Zinsen gespart (geschätzt)“ once a split
+    /// saves interest.
+    private var cardRows: [(String, String, String)] {
+        var rows = [
+            (CostCopy.planned, CostModel.sum(summary.plannedCents), "funding.planned"),
+            (CostCopy.notDrawn, CostModel.sum(summary.notDrawnCents), "funding.notDrawn"),
+            (CostCopy.ownLeft, CostModel.sum(summary.ownLeftCents), "funding.ownLeft"),
+        ]
+        if let saved = summary.interestSavedCents, saved > 0 {
+            rows.append((CostCopy.interestSaved, CostCopy.interestSavedValue(CostModel.sum(saved)), "funding.saved"))
+        }
+        return rows
+    }
+
     private func row(_ source: FundingRecord, divider: Bool) -> some View {
         Button { onAction(.funding(source.id)) } label: {
             HStack(spacing: 10) {
                 Icon((FundingKind(rawValue: source.kind) ?? .other).icon, size: 22, color: Tokens.accent.color)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(source.title).interText(16, .semibold, lines: .greedy)
-                    Text(CostCopy.sourceSub(source)).interText(13, .regular, lines: .greedy).foregroundStyle(Tokens.muted.color)
+                    Text(CostCopy.sourceSub(source, drawn: summary.drawnCents(of: source))).interText(13, .regular, lines: .greedy).foregroundStyle(Tokens.muted.color)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 Text(CostModel.sum(source.amountCents)).interText(15, .semibold)

@@ -207,6 +207,8 @@ enum SyncSchema {
             [
                 Column("id", id), Column("tradeId", id), Column("title", .text(255)), Column("percentBp", .long),
                 Column("amountCents", .long), Column("paidAt", .text(10)),
+                // docs/rechnungen.md: the assigned invoice, its amount (cents) and the split over the Geldquellen (JSON).
+                Column("documentId", id), Column("invoiceCents", .long), Column("splits", longText),
             ]
         case .funding:
             [
@@ -226,6 +228,10 @@ enum SyncSchema {
                 Column("sizeBytes", .long),
                 Column("origin", .text(16)),
                 Column("importedAt", timestamp),
+                // docs/rechnungen.md: what was read from an invoice PDF.
+                Column("invoiceNumber", .text(64)),
+                Column("invoiceDate", .text(10)),
+                Column("invoiceFinal", .bool),
             ]
         case .inspections:
             [

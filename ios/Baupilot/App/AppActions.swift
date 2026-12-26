@@ -158,6 +158,21 @@ protocol AppActions: Sendable {
     /// docs/ux-review-feedback.md FB-17: network, waiting changes and the last sync; `nil` without a backend (demo,
     /// snapshots, a build without Appwrite ids). The shell asks only in a real project.
     func syncStatus() async -> SyncStatus?
+    /// docs/rechnungen.md screen 71/72: assigns the invoice (and with `pay` marks it paid with its split); screen 72
+    /// from „Abschlag“: the paid date and split of an installment (`reopen`: open again). `true` once stored.
+    func saveInvoice(_ submission: InvoiceSubmission) async -> Bool
+    func savePaymentSplit(paymentId: String, paidAt: String, amounts: [(fundingId: String, text: String)], cents: Int64, reopen: Bool) async -> Bool
+}
+
+/// docs/rechnungen.md: what „Als bezahlt markieren → Bezahlt sichern“ or „Nur sichern“ hands over.
+struct InvoiceSubmission: Sendable {
+    var documentId: String
+    var title: String
+    var trade: TradeCost?
+    var draft: InvoiceDraft
+    /// „Bezahlt sichern“: the date text and the amount text per committed source; `nil`: „Nur sichern“.
+    var paidAt: String?
+    var amounts: [(fundingId: String, text: String)] = []
 }
 
 extension AppActions {
@@ -229,6 +244,8 @@ extension AppActions {
     func deleteOwnPoint(tradeId: String, pointId: String) async -> Bool { false }
     func savePayment(tradeId: String, id: String?, draft: PaymentDraft) async -> Bool { false }
     func deletePayment(_ id: String) async -> Bool { false }
+    func saveInvoice(_ submission: InvoiceSubmission) async -> Bool { false }
+    func savePaymentSplit(paymentId: String, paidAt: String, amounts: [(fundingId: String, text: String)], cents: Int64, reopen: Bool) async -> Bool { false }
     func syncStatus() async -> SyncStatus? { nil }
 
     func passStep(route: AppRoute) async -> Bool {

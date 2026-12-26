@@ -2,6 +2,7 @@ package de.baupilot.snapshot
 
 import de.baupilot.app.AppNavigationState
 import de.baupilot.app.AppRoute
+import de.baupilot.data.InvoiceTarget
 import de.baupilot.app.AppTab
 import de.baupilot.app.FirmMail
 import de.baupilot.app.MailPreview
@@ -64,6 +65,8 @@ object ScreenCatalog {
         "MaRaum" to AppNavigationState().logIn().select(AppTab.Inspections).open(AppRoute.Inspection("painting"))
             .open(AppRoute.InspectionRoom("painting", "living")),
     )
+
+    private val INVOICE = AppNavigationState().logIn().select(AppTab.Documents).open(AppRoute.Invoice("doc-invoice-windows-2"))
 
     /** M10 screens (design/screens.md rows 35 ff.), snapshotted against app goldens (CLAUDE.md, M10-D5). */
     private val OWN_POINT = AppNavigationState().logIn().select(AppTab.Inspections).open(AppRoute.Inspection("windows"))
@@ -129,6 +132,9 @@ object ScreenCatalog {
             .open(AppRoute.SignOff("windows")).open(AppRoute.SignOffReview("windows")),
         // docs/ux-review-rollen.md MA-23: „Erinnern“ on F2 · Flügel fällt zu, to Fensterbau Weber GmbH (fixtures).
         "MailVorschau" to AppNavigationState().logIn().go(NavigationTarget.Defects).open(AppRoute.Mail(MAIL_SAMPLE)),
+        // docs/rechnungen.md: the demo invoice „2. Abschlagsrechnung“ from Dokumente, then „Als bezahlt markieren“ (Nach Abnahme, 18.400 €).
+        "RechnungPruefen" to INVOICE,
+        "BezahltAus" to INVOICE.open(AppRoute.InvoicePay("doc-invoice-windows-2", InvoiceTarget.Payment("pay-windows-3"), 1_840_000)),
     )
 
     /** Screens of rows 1–34 whose snapshot follows M10-D5 since docs/eigene-pruefpunkte.md changed them (EP-A1). */
