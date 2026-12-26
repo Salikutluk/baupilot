@@ -41,7 +41,7 @@ Weitere Einstiege: Antippen einer Rechnung in „Dokumente“ → Dokumentansich
 - `payments`: neue Spalten `documentId` (varchar, optional), `invoiceCents` (integer, optional), `splits` (longtext, optional, JSON `[{"fundingId":"…","cents":500000}]`).
 - `documents`: neue Spalten `invoiceNumber`, `invoiceDate` (varchar, optional), `invoiceFinal` (boolean, optional) für das Ausgelesene; `statusLabel` „offen“/„bezahlt“ wird beim Sichern gesetzt.
 - Rechte unverändert (payments lead-only). Merge deployt die Spalten. Bis dahin lehnt der Server unbekannte Spalten ab (400) wie bei FI-D6: die Daten bleiben auf dem Gerät, jedes Sichern reiht die Zeilen erneut ein.
-- Demo-Projekt: „2. Abschlagsrechnung“ (Fenster & Türen, 18.400 €) gehört zum offenen Abschlag „Nach Abnahme“? Nein: zu „Material geliefert“ (40 % = 14.720 €), bezahlt am 28.11.2026, Rechnung 18.400 €, Aufteilung Eigenkapital 9.200 € + Sparkasse Baudarlehen 9.200 €. Zeigt damit die Warnung „3.680 € mehr als vereinbart“ und die Ersparnis.
+- Demo-Projekt: „2. Abschlagsrechnung“ (Fenster & Türen, 18.400 €) gehört zum Abschlag „Material geliefert“ (40 % = 14.720 €), bezahlt am 28.11.2026, Rechnung 18.400 €, Aufteilung Eigenkapital 9.200 € + Sparkasse Baudarlehen 9.200 €. Zeigt damit die Warnung „3.680 € mehr als vereinbart“ und die Ersparnis.
 
 ## Bewusst nicht (später möglich)
 
