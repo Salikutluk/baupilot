@@ -4,15 +4,15 @@ import XCTest
 final class RemoteErrorTests: XCTestCase {
     func testStatusTable() {
         let table: [(Int?, RemoteError)] = [
-            (nil, .transient),
+            (nil, .offline),
             (401, .auth),
             (403, .forbidden),
             (404, .permanent("HTTP 404")),
             (409, .conflict),
-            (408, .transient),
+            (408, .unavailable),
             (429, .transient),
-            (500, .transient),
-            (503, .transient),
+            (500, .unavailable),
+            (503, .unavailable),
             (400, .permanent("HTTP 400")),
             (413, .permanent("HTTP 413")),
             (422, .permanent("HTTP 422")),

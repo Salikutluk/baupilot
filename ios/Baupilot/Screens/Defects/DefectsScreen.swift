@@ -34,6 +34,12 @@ struct DefectsScreen: View {
                 ForEach(model.cards, id: \.id) { card in
                     defectCard(card)
                 }
+                // docs/ux-review-feedback.md FB-19d; the „Behobene Mängel“ row stays below.
+                if model.cards.isEmpty {
+                    EmptyState(
+                        ScreenCopy.Empty.defects, action: ScreenCopy.Empty.defectsAction, identifier: "defects.empty",
+                        onAction: { onAction(.selectView(.trades)) })
+                }
                 // IosAbnMaengel:47-54: the link row in a 14-radius card, padding 0 14.
                 Card(style: .row, padding: EdgeInsets(top: 0, leading: 14, bottom: 0, trailing: 14)) {
                     CountLinkRow(
@@ -47,7 +53,7 @@ struct DefectsScreen: View {
         }
     }
 
-    /// IosAbnMaengel:30-45. A late card has the red 1 pt border; the buttons sit on the meta row's trailing side.
+    /// IosAbnMaengel:30-45. A late card has the red 1 pt border; the buttons sit in a trailing row below the meta line.
     private func defectCard(_ card: DefectCard) -> some View {
         let late = card.urgency == .late
         return Card(
@@ -65,20 +71,20 @@ struct DefectsScreen: View {
                 Text(card.title)
                     .interText(16, .semibold)
                     .foregroundStyle(Tokens.text.color)
-                HStack {
-                    Text(card.meta)
-                        .interText(13, .regular)
-                        .foregroundStyle(Tokens.muted.color)
-                    Spacer(minLength: 0)
-                    if card.showsActions {
-                        HStack(spacing: 8) {
-                            PillButton(
-                                model.remindLabel, style: .outline(border: Tokens.border.abnMaengel),
-                                action: live ? { onAction(.remind(card.id)) } : nil)
-                            .accessibilityIdentifier("ph.AbnMaengel.remind.\(card.id)")
-                            PillButton(model.resolveLabel, style: .filled, action: live ? { onAction(.resolve(card.id)) } : nil)
-                                .accessibilityIdentifier("ph.AbnMaengel.resolve.\(card.id)")
-                        }
+                Text(card.meta)
+                    .interText(13, .regular)
+                    .foregroundStyle(Tokens.muted.color)
+                // UX-3: „Als behoben markieren“ does not fit beside the meta line; the buttons wrap to their own
+                // trailing row (IosAbnMaengel: `flex-wrap`, `row-gap: 8px`, `margin-left: auto`).
+                if card.showsActions {
+                    HStack(spacing: 8) {
+                        Spacer(minLength: 0)
+                        PillButton(
+                            model.remindLabel, style: .outline(border: Tokens.border.abnMaengel),
+                            action: live ? { onAction(.remind(card.id)) } : nil)
+                        .accessibilityIdentifier("ph.AbnMaengel.remind.\(card.id)")
+                        PillButton(model.resolveLabel, style: .filled, action: live ? { onAction(.resolve(card.id)) } : nil)
+                            .accessibilityIdentifier("ph.AbnMaengel.resolve.\(card.id)")
                     }
                 }
             }

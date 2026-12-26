@@ -45,13 +45,20 @@ import de.baupilot.screens.ScreenCopy
 sealed interface HomeAction {
     data object OpenNotifications : HomeAction
     data class OpenTrade(val id: String) : HomeAction
-    data object OpenDocumentsTab : HomeAction
+    /** UX-7: the tile's document kind (`null`: all). */
+    data class OpenDocuments(val kind: String?) : HomeAction
+
+    /** UX-6: „Alle“ next to „Als Nächstes benötigt“ opens the Zeitplan, as on iOS. */
+    data object OpenSchedule : HomeAction
+
+    /** UX-6: the „Dokument“ FAB starts the document import, as „Hochladen“ on Dokumente. */
+    data object ImportDocument : HomeAction
 }
 
 /**
  * Übersicht (AndHome.dc.html): bell in the bar, phase card, the three trade rows, the 2 x 2 document grid and the
- * "Dokument" FAB. "Alle" and the FAB are placeholders without action. Trade rows open the trade, the bell opens
- * the notifications, the tiles switch to the documents tab.
+ * "Dokument" FAB. Trade rows open the trade, the bell opens the notifications, "Alle" the Zeitplan, each tile the
+ * documents tab filtered to its kind (UX-6, UX-7); the FAB imports a document.
  */
 @Composable
 fun HomeScreen(
@@ -59,6 +66,9 @@ fun HomeScreen(
     onAction: (HomeAction) -> Unit,
     /** docs/kosten-endpreis.md (KO-D2): the „Kosten“ row of the phase card, only in the running app for bauherr/architekt. */
     onCosts: (() -> Unit)? = null,
+    /** MA-21a (real projects only): „Heute wichtig“ above everything; empty shows no card. */
+    important: List<de.baupilot.app.ImportantItem> = emptyList(),
+    onImportant: (de.baupilot.app.NavigationTarget) -> Unit = {},
 ) {
     TabScreenScaffold(
         topBar = {
@@ -83,12 +93,14 @@ fun HomeScreen(
                 label = ScreenCopy.Home.DOCUMENT_FAB,
                 icon = FabIcon.Plus,
                 modifier = Modifier.testTag("ph.Home.dokument"),
+                onClick = { onAction(HomeAction.ImportDocument) },
             )
         },
     ) {
+        if (important.isNotEmpty()) ImportantCard(important, onImportant)
         PhaseCard(model, onCosts)
         Column {
-            SectionHeader(ScreenCopy.Home.NEXT_NEEDED, SectionHeaderStyle.Overview(SectionLink(ScreenCopy.Home.ALL, testTag = "ph.Home.alle")))
+            SectionHeader(ScreenCopy.Home.NEXT_NEEDED, SectionHeaderStyle.Overview(SectionLink(ScreenCopy.Home.ALL, { onAction(HomeAction.OpenSchedule) }, testTag = "ph.Home.alle")))
             // M10 A-P8: a real project without asks shows one muted line.
             if (model.trades.isEmpty()) {
                 BaupilotListItem(
@@ -122,13 +134,36 @@ fun HomeScreen(
                                 doc.icon,
                                 doc.label,
                                 doc.count,
-                                onClick = { onAction(HomeAction.OpenDocumentsTab) },
+                                onClick = { onAction(HomeAction.OpenDocuments(doc.kind)) },
                                 modifier = Modifier.testTag("home.doc.${rowIndex * 2 + column}"),
                             )
                         }
                     }
                 }
             }
+        }
+    }
+}
+
+/** MA-21a: a card with the title and one 48-high row per entry (chevron), each opening its target. */
+@Composable
+private fun ImportantCard(items: List<de.baupilot.app.ImportantItem>, onOpen: (de.baupilot.app.NavigationTarget) -> Unit) {
+    BaupilotCard(modifier = Modifier.fillMaxWidth().testTag("home.important"), padding = PaddingValues(vertical = 8.dp)) {
+        BaupilotText(
+            text = de.baupilot.app.TodayImportant.TITLE,
+            size = 14.sp,
+            weight = 500,
+            color = Tokens.primary,
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+        )
+        items.forEachIndexed { index, item ->
+            BaupilotListItem(
+                title = item.text,
+                trailing = null,
+                minHeight = ListItemHeight.H48,
+                onClick = { onOpen(item.target) },
+                modifier = Modifier.testTag("home.important.$index"),
+            )
         }
     }
 }

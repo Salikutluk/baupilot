@@ -13,6 +13,11 @@ struct BackendConfig: Equatable, Sendable {
     var resetURL: URL?
     /// M10 S1: the deployed invitation page (`backend/appwrite/sites/invite`); `nil` when not set.
     var inviteURL: URL?
+    /// UX-1: „Mit Apple anmelden“ shows only with `BAUPILOT_APPLE_SIGNIN = YES`; the 412 check stays the second guard.
+    var appleSignIn = false
+
+    /// The flag of the running app.
+    static let appleSignInEnabled = fromInfoPlist().appleSignIn
 
     static func fromInfoPlist(_ bundle: Bundle = .main) -> BackendConfig {
         from(info: bundle.infoDictionary ?? [:])
@@ -23,7 +28,8 @@ struct BackendConfig: Equatable, Sendable {
             projectId: value(info["BaupilotAppwriteProjectId"]),
             apnsProviderId: value(info["BaupilotApnsProviderId"]) ?? defaultApnsProviderId,
             resetURL: value(info["BaupilotAppwriteResetUrl"]).flatMap(URL.init(string:)),
-            inviteURL: value(info["BaupilotAppwriteInviteUrl"]).flatMap(URL.init(string:))
+            inviteURL: value(info["BaupilotAppwriteInviteUrl"]).flatMap(URL.init(string:)),
+            appleSignIn: ["YES", "TRUE", "1"].contains(value(info["BaupilotAppleSignIn"])?.uppercased() ?? "")
         )
     }
 

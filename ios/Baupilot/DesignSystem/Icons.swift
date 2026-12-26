@@ -35,6 +35,7 @@ public enum BaupilotIcon: String, CaseIterable {
     case chevronRightW22 = "ic_chevron_right_w22"
     case chevronRightW24 = "ic_chevron_right_w24"
     case circleCheckW22 = "ic_circle_check_w22"
+    case circleDashed = "ic_circle_dashed"
     case clipboardCheck = "ic_clipboard_check"
     case clipboardW22 = "ic_clipboard_w22"
     case clock = "ic_clock"

@@ -58,7 +58,7 @@ Goldens gegen die Vorlage (mittlere Kanalabweichung):
 |---|---|---|
 | Kosten (53) | 0,966 % | 0,895 % |
 | Budget/Finanzierung (56) | 0,751 % | 0,737 % |
-| Geldquelle (64) | 1,347 % | 1,298 % |
+| Geldquelle (64) | 1,35 % | 1,30 % |
 
 Seite-an-Seite: docs/finanzierung/Kosten_android.png, Budget_android.png, Geldquelle_android.png.
 
@@ -79,8 +79,18 @@ Goldens gegen die Vorlage (mittlere Kanalabweichung, `M10SnapshotTests`):
 
 | Screen | hell | dunkel | Seite an Seite |
 |---|---|---|---|
-| Kosten (53) | 1,24 % | 1,13 % | [Kosten_ios.png](finanzierung/Kosten_ios.png) |
+| Kosten (53) | 1,23 % | 1,11 % | [Kosten_ios.png](finanzierung/Kosten_ios.png) |
 | Finanzierung (56, Budget) | 1,29 % | 1,21 % | [Budget_ios.png](finanzierung/Budget_ios.png) |
 | Geldquelle (64) | 1,41 % | 1,42 % | [Geldquelle_ios.png](finanzierung/Geldquelle_ios.png) |
 
 Aufgenommen auf iPhone 15, iOS 26.2 (wie docs/snapshot-goldens.md). Seite-an-Seite-Bilder: App hell | Vorlage hell | App dunkel | Vorlage dunkel.
+
+## Merge mit main (UX-Review C–G, 26.12.2026)
+
+| # | Entscheidung |
+|---|---|
+| FI-M1 | Kosten (53) behält beides: Leerzustand FB-19e (`isEmpty` zählt jetzt die Geldquellen statt der Budget-Zeile), Zeile „Optional, nicht eingerechnet …“ (OB-40) unter der Prognose, deckende Leiste `barSolid`, dazu Finanzierungskarte, Zins- und Reserve-Hinweise. Vorlage IosKosten zusammengeführt, Referenzen neu gerendert (das Demo hat keine optionalen Gewerke, das Bild ändert sich nur durch `barSolid`). |
+| FI-M2 | Das alte Drei-Felder-Budget mit seiner Feldprüfung (FB-18 auf main) entfällt wie in FI-I1. FB-18a nennt „Geldquelle“: Formular 64 bekommt daher „Bezeichnung *“ und „Betrag *“, Fehler am Feld („Bitte geben Sie eine Bezeichnung ein.“, Betragsregeln wie überall) und „Bereits ausgezahlt“ wird als Betrag geprüft; Zinssatz und „Frei bis“ behalten ihre bisherige Meldung. Vorlagen And/IosGeldquelle mit Stern, Referenzen und Goldens neu. |
+| FI-M3 | iOS: „Geldquelle gesichert.“ / „Geldquelle gelöscht.“ sind Toasts (UX-4), wie auf Android schon. |
+| FI-M4 | Screens 65–70 von main bleiben, 64 bleibt „Geldquelle“; Zähler in ScreenCatalogTest (36) und DebugScreensTests (31) angepasst. |
+

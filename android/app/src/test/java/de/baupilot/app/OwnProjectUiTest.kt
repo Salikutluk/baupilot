@@ -4,6 +4,8 @@ import android.os.Looper
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.hasAnyDescendant
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
@@ -94,7 +96,8 @@ class OwnProjectUiTest {
         await { exists("project.inspection.pit") && shows("1 Mangel") }
         tap("project.inspection.sign")
         await { exists("sign.owner") }
-        assertFalse(exists("sign.craftsman"))
+        // MA-16a: a real project shows the craftsman's own (empty) drawing surface instead of the demo's sample.
+        assertTrue(exists("sign.craftsman"))
         rule.onNodeWithTag("sign.owner").performTouchInput {
             down(Offset(width * 0.2f, height * 0.5f))
             moveTo(Offset(width * 0.5f, height * 0.6f))
@@ -102,6 +105,11 @@ class OwnProjectUiTest {
             up()
         }
         tap("sign.finish")
+        // MA-16b: „Protokoll prüfen“ comes first: the owner signed, the craftsman not.
+        await { exists("review.owner") }
+        assertTrue(rule.onAllNodes(hasTestTag("review.owner") and hasAnyDescendant(hasText("vorhanden"))).fetchSemanticsNodes().isNotEmpty())
+        assertTrue(rule.onAllNodes(hasTestTag("review.craftsman") and hasAnyDescendant(hasText("fehlt"))).fetchSemanticsNodes().isNotEmpty())
+        tap("review.finish")
         // docs/kosten-endpreis.md (KO-A6): the final price sheet follows; „Später eintragen“ closes it onto the inspection.
         await { exists("costs.finalPrice") }
         tap("costs.finalPrice.later")

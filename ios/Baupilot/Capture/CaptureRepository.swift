@@ -67,6 +67,11 @@ protocol CaptureRepository: Sendable {
     func saveSignOff(
         projectId: String, inspectionId: String, strokes: SignatureStrokes, protocol: ExportedProtocol
     ) async throws -> String
+    /// MA-16a: with the craftsman's strokes a second signatures row (role `craftsman`); empty or `nil` writes none.
+    func saveSignOff(
+        projectId: String, inspectionId: String, strokes: SignatureStrokes, craftsman: SignatureStrokes?,
+        protocol: ExportedProtocol
+    ) async throws -> String
 
     func ensureMember(projectId: String, userId: String, role: String) async throws
 
@@ -74,8 +79,9 @@ protocol CaptureRepository: Sendable {
 
     // MARK: M9 actions (one transaction each)
 
-    /// W4: the defect becomes `resolved` (`resolvedAt`, `resolvedBy`) and leaves the open list.
-    func resolveDefect(projectId: String, defectId: String, userId: String?) async throws
+    /// W4: the defect becomes `resolved` (`resolvedAt`, `resolvedBy`) and leaves the open list. `at` (MA-22c, „Behoben
+    /// am“) is the stored time; `nil` is now.
+    func resolveDefect(projectId: String, defectId: String, userId: String?, at: Date?) async throws
 
     /// W5/W7: an `outgoing` row for `firm-mail` (kind `defect-reminder`, `offer-reminder` or `award`); returns its id.
     func queueMail(projectId: String, kind: String, refId: String, firmId: String, userId: String?) async throws -> String
@@ -106,7 +112,16 @@ protocol CaptureRepository: Sendable {
 
 /// M9 actions are optional for test doubles: a repository that does not implement them refuses.
 extension CaptureRepository {
-    func resolveDefect(projectId: String, defectId: String, userId: String?) async throws { throw CaptureError.io("unsupported") }
+    func resolveDefect(projectId: String, defectId: String, userId: String?, at: Date?) async throws { throw CaptureError.io("unsupported") }
+    func saveSignOff(
+        projectId: String, inspectionId: String, strokes: SignatureStrokes, craftsman: SignatureStrokes?,
+        protocol: ExportedProtocol
+    ) async throws -> String {
+        try await saveSignOff(projectId: projectId, inspectionId: inspectionId, strokes: strokes, protocol: `protocol`)
+    }
+    func resolveDefect(projectId: String, defectId: String, userId: String?) async throws {
+        try await resolveDefect(projectId: projectId, defectId: defectId, userId: userId, at: nil)
+    }
     func queueMail(projectId: String, kind: String, refId: String, firmId: String, userId: String?) async throws -> String {
         throw CaptureError.io("unsupported")
     }

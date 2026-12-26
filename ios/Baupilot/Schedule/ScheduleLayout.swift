@@ -14,6 +14,8 @@ public struct ScheduleRowLayout: Equatable, Sendable {
     public let barWidth: CGFloat
     /// Unsnapped diamond centre; nil = no diamond.
     public let diamondCenterX: CGFloat?
+    /// docs/haus-fragen.md: an optional trade draws a dashed outline instead of a filled bar.
+    public var optional = false
 
     /// D22: box edges are drawn on whole points.
     public var drawX: CGFloat { ScheduleLayout.snap(barX) }
@@ -57,7 +59,7 @@ public struct ScheduleLayout: Equatable, Sendable {
         (x * 10_000).rounded(.toNearestOrAwayFromZero) / 10_000
     }
 
-    static func make(trades: [Trade], schedule: Schedule, chartWidth: CGFloat) -> ScheduleLayout {
+    static func make(trades: [Trade], schedule: Schedule, chartWidth: CGFloat, optional: Set<String> = []) -> ScheduleLayout {
         let span = Double(schedule.spanMonths)
         let today = schedule.todayMonth
         let track = Double(chartWidth) - originX
@@ -85,7 +87,8 @@ public struct ScheduleLayout: Equatable, Sendable {
                 state: state,
                 barX: CGFloat(x(a)),
                 barWidth: CGFloat(max(pct(b - a) / 100 * track, minBarWidth)),
-                diamondCenterX: showsDiamond ? CGFloat(x(max(askAt, 0))) : nil)
+                diamondCenterX: showsDiamond ? CGFloat(x(max(askAt, 0))) : nil,
+                optional: optional.contains(trade.id))
         }
 
         return ScheduleLayout(

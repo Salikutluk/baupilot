@@ -32,6 +32,8 @@ import de.baupilot.designsystem.components.FilledButton
 import de.baupilot.designsystem.components.FilledContainer
 import de.baupilot.designsystem.components.Nav
 import de.baupilot.designsystem.components.TextButton
+import de.baupilot.designsystem.components.rememberFieldChecks
+import de.baupilot.screens.FieldRules
 import de.baupilot.screens.ScreenCopy.Registrieren as Copy
 
 /**
@@ -51,19 +53,33 @@ fun RegisterScreen(
     var email by rememberSaveable { mutableStateOf(if (sample) Copy.EMAIL_VALUE else "") }
     var password by rememberSaveable { mutableStateOf(if (sample) Copy.PASSWORD_VALUE else "") }
     var agreed by rememberSaveable { mutableStateOf(sample) }
+    val checks = rememberFieldChecks(4)
+    // FB-18: the existing checks at the fields; one of the two names is enough (shown under „Vorname“).
+    fun errors() = listOf(
+        FieldRules.NAME.takeIf { first.isBlank() && last.isBlank() }, null,
+        FieldRules.email(email), FieldRules.password(password),
+    )
     Frame("screen.register") {
         BaupilotTopAppBar(title = Copy.TITLE, padding = BarPadding.Modal, navigation = Nav.Close(onClick = onClose))
         Body(Modifier.weight(1f)) {
             BaupilotText(text = Copy.INTRO, size = 14.sp, color = Tokens.muted, lineHeight = 20.sp)
-            Field(Copy.FIRST_NAME, first, { first = it }, "register.first")
-            Field(Copy.LAST_NAME, last, { last = it }, "register.last")
-            Field(Copy.EMAIL, email, { email = it }, "register.email")
+            val errors = errors()
+            Field(Copy.FIRST_NAME, first, { first = it }, "register.first", error = checks.shown(0, errors[0]), check = checks.field(0))
+            Field(Copy.LAST_NAME, last, { last = it }, "register.last", check = checks.field(1))
+            Field(Copy.EMAIL, email, { email = it }, "register.email", required = true, error = checks.shown(2, errors[2]), check = checks.field(2))
             Column {
-                Field(Copy.PASSWORD, password, { password = it }, "register.password", isPassword = true)
-                BaupilotText(
-                    text = Copy.PASSWORD_HINT, size = 12.sp, color = Tokens.muted,
-                    modifier = Modifier.padding(start = 16.dp, top = 4.dp),
+                val passwordError = checks.shown(3, errors[3])
+                Field(
+                    Copy.PASSWORD, password, { password = it }, "register.password", isPassword = true,
+                    required = true, error = passwordError, check = checks.field(3),
                 )
+                // The error is the rule as a sentence; it takes the hint's place.
+                if (passwordError == null) {
+                    BaupilotText(
+                        text = Copy.PASSWORD_HINT, size = 12.sp, color = Tokens.muted,
+                        modifier = Modifier.padding(start = 16.dp, top = 4.dp),
+                    )
+                }
             }
             // `margin-left: -12px`: the 48 touch box starts left of the fields so the 18 box lines up with them + 3.
             Row(
@@ -88,7 +104,11 @@ fun RegisterScreen(
         ) {
             FilledButton(
                 Copy.SUBMIT, ButtonSize.Regular, FilledContainer.Primary, Modifier.fillMaxWidth().testTag("register.submit"),
-                onClick = onRegister?.takeIf { agreed }?.let { register -> { register(first, last, email, password) } },
+                onClick = onRegister?.takeIf { agreed }?.let { register ->
+                    {
+                        if (checks.submit(errors())) register(first, last, email, password)
+                    }
+                },
             )
             TextButton(Copy.HAVE_ACCOUNT, onClick = onClose, modifier = Modifier.fillMaxWidth().testTag("register.login"))
         }

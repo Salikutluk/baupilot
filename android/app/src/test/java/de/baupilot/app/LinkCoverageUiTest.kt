@@ -7,7 +7,9 @@ import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.assertIsSelected
 import de.baupilot.snapshot.ScreenCatalog
+import de.baupilot.snapshot.TestAppData
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -203,10 +205,14 @@ class LinkCoverageUiTest {
     @Test
     fun homeDocumentTilesOpenDocuments() {
         startAt("Home")
+        val data = TestAppData.load()
         (0..3).forEach { index ->
             scrollAndTap("home.doc.$index")
             awaitScreen("screen.documents")
             assertAbsent("screen.home")
+            // UX-7: the tile's category is the selected chip.
+            val kind = requireNotNull(data.home.docs[index].kind)
+            rule.onNodeWithTag("documents.filter.$kind").assertIsSelected()
             tap("tab.home")
             awaitScreen("screen.home")
         }

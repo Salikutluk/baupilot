@@ -5,7 +5,10 @@ final class AppAlertTests: XCTestCase {
     func testEveryTextIsByteEqualToTheTable() {
         let expected: [(AppAlert, String)] = [
             (.loginInvalidCredentials, "Anmeldung fehlgeschlagen. E-Mail und Passwort prüfen."),
-            (.loginOffline, "Keine Verbindung. Die Anmeldung braucht Internet."),
+            (.offline, "Keine Internetverbindung. Prüfen Sie Ihr Netz und versuchen Sie es erneut."),
+            (.serverDown, "Der Server antwortet gerade nicht. Versuchen Sie es in ein paar Minuten erneut."),
+            (.forbidden, "Dafür fehlt Ihnen die Berechtigung. Fragen Sie den Bauherrn."),
+            (.sessionExpired, "Ihre Anmeldung ist abgelaufen. Bitte melden Sie sich erneut an."),
             (.loginRateLimited, "Zu viele Versuche. Bitte später erneut versuchen."),
             (.loginNotConfigured, "Backend nicht eingerichtet."),
             (.loginUnknown, "Anmeldung fehlgeschlagen."),
@@ -77,6 +80,9 @@ final class AppAlertTests: XCTestCase {
             (.tradeDuplicate, "Ein Gewerk mit diesem Namen gibt es in diesem Bauvorhaben schon."),
             (.tradeAdded, "Gewerk hinzugefügt."),
             (.tradeRestored, "Gewerk mit allen Daten zurückgeholt."),
+            (.tradeOptionalForbidden, "Optionale Gewerke festlegen können Bauherr und Bauleitung."),
+            (.tradeOptional, "Als optional markiert."),
+            (.tradeFixed, "Fest eingeplant."),
         ]
         XCTAssertEqual(Set(expected.map(\.0)), Set(AppAlert.allCases))
         for (alert, text) in expected {
@@ -87,7 +93,8 @@ final class AppAlertTests: XCTestCase {
 
     func testLoginErrorsMapToTheirAlert() {
         XCTAssertEqual(AppAlert.login(.invalidCredentials), .loginInvalidCredentials)
-        XCTAssertEqual(AppAlert.login(.offline), .loginOffline)
+        XCTAssertEqual(AppAlert.login(.offline), .offline)
+        XCTAssertEqual(AppAlert.login(.serverDown), .serverDown)
         XCTAssertEqual(AppAlert.login(.rateLimited), .loginRateLimited)
         XCTAssertEqual(AppAlert.login(.notConfigured), .loginNotConfigured)
         XCTAssertEqual(AppAlert.login(.unknown), .loginUnknown)

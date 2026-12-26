@@ -146,6 +146,8 @@ data class CostInputs(
     val funding: List<FundingRecord> = emptyList(),
     /** For the ids of legacy sources (`<projectId>.funding-own` …). */
     val projectId: String = "",
+    /** docs/haus-fragen.md: optional trades stay out of the overview and the forecast. */
+    val optionalTrades: Set<String> = emptySet(),
 )
 
 /** How a trade counts in the overview (docs/kosten-endpreis.md, Rechenregeln). */
@@ -203,6 +205,8 @@ data class CostSummary(
     /** docs/eigenleistung.md „Eigenleistung, Material offen“: Σ max(0, estimate − material). */
     val selfOpenCents: Long = 0,
     val legacy: Boolean = false,
+    /** docs/ux-review-onboarding.md OB-40: the optional trades (name, cheapest priced offer), in phase order. */
+    val optional: List<Pair<String, Long?>> = emptyList(),
 ) {
     val forecastCents: Long get() = paidCents + openCents + cheapestCents + selfOpenCents
     val hasSelf: Boolean get() = trades.any { it.kind == CostKind.Self }
@@ -215,6 +219,11 @@ data class CostSummary(
         val EMPTY = CostSummary(emptyList(), emptyList(), 0, 0, 0, emptyList(), 0)
     }
 
+    /** docs/ux-review-feedback.md FB-19e: no budget, no priced offer or price, no installment and no expense. */
+    val isEmpty: Boolean
+        get() = sources.sumOf { it.amountCents } == 0L && expenses.isEmpty() &&
+            trades.all { it.kind == CostKind.Missing && it.payments.isEmpty() }
+
     /** Names of the trades without any priced offer and without a final price, in phase order. */
     val missing: List<String> get() = trades.filter { it.kind == CostKind.Missing }.map { it.name }
 }
@@ -222,7 +231,7 @@ data class CostSummary(
 /** docs/kosten-endpreis.md: the pure cost rules. */
 object CostModel {
     fun summary(inputs: CostInputs): CostSummary {
-        val trades = inputs.trades.sortedBy { it.phase }.map { trade(it, inputs) }
+        val trades = inputs.trades.filter { it.id !in inputs.optionalTrades }.sortedBy { it.phase }.map { trade(it, inputs) }
         val final = trades.filter { it.kind == CostKind.Paid }
         return CostSummary(
             trades = trades,
@@ -235,6 +244,9 @@ object CostModel {
             sources = inputs.funding.ifEmpty { legacyFunding(inputs.budget, inputs.projectId) },
             extraCents = final.sumOf { it.deltaCents ?: 0 },
             selfOpenCents = trades.sumOf { it.materialOpenCents },
+            optional = inputs.trades.filter { it.id in inputs.optionalTrades }.sortedBy { it.phase }.map { trade ->
+                trade.name to inputs.offers.filter { it.tradeId == trade.id }.mapNotNull { cents(it.price) }.minOrNull()
+            },
             legacy = inputs.funding.isEmpty() && legacyFunding(inputs.budget, inputs.projectId).isNotEmpty(),
         )
     }

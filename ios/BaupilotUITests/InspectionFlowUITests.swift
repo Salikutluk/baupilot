@@ -74,6 +74,10 @@ final class InspectionFlowUITests: XCTestCase {
         XCTAssertEqual(owner.value as? String, "unterschrieben")
         XCTAssertFalse(placeholder.exists)
         tap("sign.finish")
+        // MA-16b: „Protokoll prüfen“ comes first; „Verbindlich abschließen“ signs.
+        expectScreen("screen.inspection.windows.review")
+        XCTAssertTrue(element("review.signature.1").label.contains("vorhanden"))
+        tap("review.finish")
         expectScreen("screen.inspections")
         expectScreen("inspections.view.defects")
         let card = element("defect.defect-window-f2")

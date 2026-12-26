@@ -204,7 +204,8 @@ final class AppwriteAuth: AuthGateway {
 
     // MARK: - transport
 
-    private struct Failure: Error {
+    /// Internal for `FailureTexts` (FB-18d): the status and type of a refused account request.
+    struct Failure: Error {
         let status: Int?
         let type: String?
         let offline: Bool

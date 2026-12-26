@@ -1,5 +1,7 @@
 package de.baupilot.screens.costs
 
+import de.baupilot.designsystem.components.rememberFieldChecks
+import de.baupilot.screens.FieldRules
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -35,6 +37,7 @@ import de.baupilot.data.CostKind
 import de.baupilot.data.CostModel
 import de.baupilot.data.PaymentRecord
 import de.baupilot.data.TradeCost
+import de.baupilot.screens.BaupilotDateField
 import de.baupilot.designsystem.BaupilotIcon
 import de.baupilot.designsystem.BaupilotText
 import de.baupilot.designsystem.Icon
@@ -226,16 +229,27 @@ fun PaymentScreen(
         percentBp = if (fixed) null else CostModel.parsePercent(value),
         amountCents = if (fixed) CostModel.parseInput(value) else null,
     )
+    // FB-18: what for, the share or amount, and the date once paid (RootActions.savePayment).
+    val checks = rememberFieldChecks(3)
+    fun errors() = listOf(
+        FieldRules.required(title, FieldRules.PAYMENT_TITLE),
+        if (fixed) FieldRules.amount(value) else FieldRules.share(value),
+        if (paid) FieldRules.date(paidAt) else null,
+    )
     Frame("screen.payment") {
         BaupilotTopAppBar(
             title = Copy.PAYMENT_TITLE, padding = BarPadding.Modal, navigation = Nav.Close(onClick = onClose),
             actions = listOf(
-                Action.Text(Copy.SAVE, testTag = "payment.save", onClick = onSave?.let { save -> { save(PaymentDraft(title, fixed, value, paid, paidAt)) } }),
+                Action.Text(
+                    Copy.SAVE, testTag = "payment.save",
+                    onClick = onSave?.let { save -> { if (checks.submit(errors())) save(PaymentDraft(title, fixed, value, paid, paidAt)) } },
+                ),
             ),
         )
         Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())) {
             Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                Field(Copy.PAYMENT_FIELD, title, { title = it }, "payment.title")
+                val errors = errors()
+                Field(Copy.PAYMENT_FIELD, title, { title = it }, "payment.title", required = true, error = checks.shown(0, errors[0]), check = checks.field(0))
                 // The chips sit 12 under the field (AndAbschlag:29, margin-top -4 in a 16 gap).
                 FlowRow(Modifier.layoutUp(4), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Copy.PAYMENT_CHIPS.forEachIndexed { index, chip ->
@@ -248,7 +262,10 @@ fun PaymentScreen(
                     selectedIcon = BaupilotIcon.CheckW24,
                 )
                 Column {
-                    Field(if (fixed) Copy.FIELD_AMOUNT else Copy.FIELD_SHARE, value, { value = it }, "payment.value")
+                    Field(
+                        if (fixed) Copy.FIELD_AMOUNT else Copy.FIELD_SHARE, value, { value = it }, "payment.value",
+                        required = true, error = checks.shown(1, errors[1]), check = checks.field(1),
+                    )
                     if (awardCents != null) {
                         val converted = if (fixed) record.amountCents?.let { wholePercent(record.shareBp(awardCents)) } else record.percentBp?.let { CostModel.sum(record.cents(awardCents)) }
                         converted?.let {
@@ -277,7 +294,12 @@ fun PaymentScreen(
                     BaupilotSwitch(checked = paid, contentDescription = Copy.PAID_SWITCH, onCheckedChange = { paid = it }, modifier = Modifier.testTag("payment.paid"))
                 }
                 if (paid) {
-                    Box(Modifier.padding(horizontal = 16.dp)) { Field(Copy.PAID_AT, paidAt, { paidAt = it }, "payment.paidAt") }
+                    Box(Modifier.padding(horizontal = 16.dp)) {
+                        BaupilotDateField(
+                            Copy.PAID_AT, paidAt, { paidAt = it }, "payment.paidAt", Modifier.fillMaxWidth().padding(top = 8.dp),
+                            required = true, error = checks.shown(2, errors()[2]), fieldModifier = checks.field(2),
+                        )
+                    }
                 }
             }
             Note(Copy.PAYMENT_NOTE, BaupilotIcon.Info, modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 24.dp))

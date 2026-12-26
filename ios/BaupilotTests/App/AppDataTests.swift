@@ -246,6 +246,15 @@ final class AppDataTests: XCTestCase {
         }
     }
 
+    /// UX-7: each Home tile opens the Dokumente filter of its category; an unknown one shows all.
+    func testHomeDocumentTilesPickTheirFilter() async throws {
+        let data = try await loaded()
+        let picked = data.home.docs.map { data.documents.filters[data.documents.filterIndex(category: $0.label)].kind }
+        XCTAssertEqual(picked, [.offer, .contract, .invoice, .plan])
+        XCTAssertEqual(data.documents.filterIndex(category: "Alle"), 0)
+        XCTAssertEqual(data.documents.filterIndex(category: "Fotos"), 0)
+    }
+
     func testDocumentsFiltersMapToKinds() async throws {
         let documents = try await loaded().documents
         XCTAssertEqual(documents.filters.map(\.text), ["Alle 26", "Angebote 7", "Verträge 3", "Rechnungen 4", "Pläne 12"])
@@ -477,7 +486,7 @@ final class AppDataTests: XCTestCase {
         XCTAssertEqual(board.cards[2].title, "F2 · Flügel fällt zu")
         XCTAssertEqual(board.cards[2].meta, "Frist 15.01.2027 · 2 Fotos")
         XCTAssertEqual(board.remindLabel, "Erinnern")
-        XCTAssertEqual(board.resolveLabel, "Behoben?")
+        XCTAssertEqual(board.resolveLabel, "Als behoben markieren")
         XCTAssertEqual(board.resolvedLabel, "Behobene Mängel")
         XCTAssertEqual(board.resolvedCount, "3")
     }

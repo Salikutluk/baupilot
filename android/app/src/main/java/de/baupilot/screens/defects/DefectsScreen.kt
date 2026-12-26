@@ -1,5 +1,7 @@
 package de.baupilot.screens.defects
 
+import de.baupilot.designsystem.components.EmptyState
+import de.baupilot.screens.ScreenCopy
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -98,6 +100,13 @@ fun DefectsScreen(
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             model.cards.forEach { card -> DefectCardView(card, model, onAction) }
+            // docs/ux-review-feedback.md FB-19d.
+            if (model.cards.isEmpty()) {
+                EmptyState(
+                    ScreenCopy.Empty.DEFECTS, ScreenCopy.Empty.DEFECTS_ACTION, { onAction(DefectsAction.SelectView(InspectionsView.Trades)) },
+                    Modifier.testTag("defects.empty"), actionTag = "defects.empty.action",
+                )
+            }
             BaupilotListItem(
                 title = model.resolvedLabel,
                 leading = Leading.Icon(BaupilotIcon.CheckW26, Tokens.okFg),

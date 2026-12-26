@@ -43,22 +43,26 @@ a{color:#C2410C}a:hover{color:#9A3412}
   </form>
   <div style="display: flex; flex-direction: column; gap: 12px; margin-top: auto">
     <a href="AndHome.dc.html" style="height: 48px; border-radius: 24px; background: {{t.primary}}; color: {{t.onPrimary}}; display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 500; letter-spacing: 0.1px; text-decoration: none">Anmelden</a>
-    <button type="button" style="height: 48px; border-radius: 24px; border: 1px solid {{t.outline}}; background: transparent; color: {{t.text}}; display: flex; align-items: center; justify-content: center; gap: 10px; font: inherit; font-size: 15px; font-weight: 500">
-      <span aria-hidden="true" style="width: 20px; height: 20px; border-radius: 10px; border: 2px solid {{t.muted}}; box-sizing: border-box; font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center; color: {{t.muted}}">G</span>
-      Mit Google anmelden
-    </button>
-    <a href="#" style="height: 44px; border-radius: 22px; display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 500; color: {{t.primary}}; text-decoration: none">Neues Bauvorhaben anlegen</a>
+    <sc-if value="{{googleSignIn}}" hint-placeholder-val="{{ false }}">
+      <button type="button" style="height: 48px; border-radius: 24px; border: 1px solid {{t.outline}}; background: transparent; color: {{t.text}}; display: flex; align-items: center; justify-content: center; gap: 10px; font: inherit; font-size: 15px; font-weight: 500">
+        <span aria-hidden="true" style="width: 20px; height: 20px; border-radius: 10px; border: 2px solid {{t.muted}}; box-sizing: border-box; font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center; color: {{t.muted}}">G</span>
+        Mit Google anmelden
+      </button>
+    </sc-if>
+    <a href="AndRegistrieren.dc.html" style="height: 44px; border-radius: 22px; display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 500; color: {{t.primary}}; text-decoration: none">Konto erstellen</a>
   </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":false},"$preview":{"width":390,"height":844}}'>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":false},"googleSignIn":{"editor":"boolean","default":false},"$preview":{"width":390,"height":844}}'>
 class Component extends DCLogic {
   renderVals() {
     const d = this.props.dark ?? false;
     const t = d
       ? { bg: '#16130F', text: '#ECE0D8', muted: '#D7C3B8', outline: '#A08D83', primary: '#FFB68E', onPrimary: '#532200', primaryContainer: '#753400', onPrimaryContainer: '#FFDBCA' }
       : { bg: '#FFF8F5', text: '#221A15', muted: '#52443C', outline: '#85736A', primary: '#9C4300', onPrimary: '#FFFFFF', primaryContainer: '#FFDBCA', onPrimaryContainer: '#331200' };
-    return { t, chips: ['Zeitplan', 'Angebote', 'Dokumente'] };
+    // UX-1: the Google button only when the build turns the provider on (baupilot.googleSignIn).
+    const googleSignIn = this.props.googleSignIn ?? false;
+    return { t, googleSignIn, chips: ['Zeitplan', 'Angebote', 'Dokumente'] };
   }
 }
 </script>

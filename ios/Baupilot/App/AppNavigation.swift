@@ -11,6 +11,8 @@ enum AppRoute: Hashable, Sendable {
     case inspectionStep(tradeId: String, elementId: String, step: Int)
     case newDefect
     case signOff(inspectionId: String)
+    /// docs/ux-review-maengel.md MA-16b, screen 69: „Protokoll prüfen“ above the sign-off.
+    case signOffReview(inspectionId: String)
     case inspectionCheck(tradeId: String, check: String)
     case inspectionRoom(tradeId: String, roomId: String)
     case inspectionCheckItem(tradeId: String, check: String, item: String)
@@ -41,6 +43,8 @@ struct AppNavigation: Equatable, Sendable {
     var selectedTab: AppTab = .home
     var paths: [AppTab: [AppRoute]] = [:]
     var inspectionsView: InspectionsView = .trades
+    /// docs/ux-review-zeitplan.md ZP-1: „Balken“ instead of the list, for the session (not saved).
+    var scheduleBars = false
     /// „Konto erstellen“ (screen 51) over the login.
     var registering = false
 

@@ -20,6 +20,9 @@ struct ProjectMember: Equatable, Sendable {
     let email: String
     let role: ProjectRole?
     let pending: Bool
+    /// docs/ux-review-rollen.md RO-24d: the team `owner` (who created the project) and the member's user id.
+    var owner = false
+    var userId = ""
 }
 
 /// The parameters of an invitation link (`baupilot://invite?teamId=…&membershipId=…&userId=…&secret=…`, from
@@ -117,7 +120,8 @@ final class ProjectService: ProjectServicing {
             let confirmed: Bool = if case .bool(true)? = m["confirm"] { true } else { false }
             return ProjectMember(
                 name: text("userName").isEmpty ? text("userEmail") : text("userName"), email: text("userEmail"),
-                role: roles.lazy.compactMap(ProjectRole.init(rawValue:)).first, pending: !confirmed)
+                role: roles.lazy.compactMap(ProjectRole.init(rawValue:)).first, pending: !confirmed,
+                owner: roles.contains("owner"), userId: text("userId"))
         }
     }
 

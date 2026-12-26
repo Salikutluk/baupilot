@@ -133,7 +133,6 @@ private fun ColumnScope.Account(onPassword: (() -> Unit)?, onDelete: (() -> Unit
         listOf(
             Row(Copy.KONTO_EMAIL, "max@beispiel.de", BaupilotIcon.Mail),
             Row(Copy.KONTO_PASSWORD, icon = BaupilotIcon.Padlock, onClick = onPassword),
-            Row(Copy.KONTO_GOOGLE, Copy.KONTO_GOOGLE_SUB, BaupilotIcon.Clock),
         ),
     )
     Section(null, listOf(Row(Copy.KONTO_DELETE, icon = BaupilotIcon.Trash, color = Tokens.error, onClick = onDelete)))

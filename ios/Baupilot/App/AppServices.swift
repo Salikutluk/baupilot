@@ -149,6 +149,16 @@ final class AppServices {
         }
     }
 
+    /// DEBUG probe: `-BaupilotRole <bauherr|architekt|handwerker>` signs the probe in with that role (RO-24 UI tests).
+    private static var probeUser: AuthUser? {
+        #if DEBUG
+        UserDefaults.standard.string(forKey: "BaupilotRole").flatMap(Role.init(rawValue:))
+            .map { AuthUser(id: ProbeMembers.userId, role: $0) }
+        #else
+        nil
+        #endif
+    }
+
     private static func bundledFixture(_ bundle: Bundle) -> Data {
         guard let url = bundle.url(forResource: "baupilot", withExtension: "json"),
               let data = try? Data(contentsOf: url) else {
@@ -211,8 +221,10 @@ final class AppServices {
             clock = { Date() }
         }
         // M10 N1 (I-D32): the live app lays the provisional inspection content over the fixture; demo and snapshots do not.
+        // OB-35b/e: the probe and the UI tests start without the card flags and drafts of an earlier run.
         let repository = LocalRepository(
-            store: store, fixture: fixture, clock: clock, avatarURL: files.avatarURL, n1: n1, files: files)
+            store: store, fixture: fixture, clock: clock, avatarURL: files.avatarURL, n1: n1, files: files,
+            hausPrefs: isProbe || inMemory ? .probe(keep: ProcessInfo.processInfo.arguments.contains("-BaupilotKeepHausPrefs")) : .shared)
         let stamps = await stampClock(store)
         let configured = config.projectId != nil && !isProbe
         let urlSession = AppwriteHTTP.makeSession()
@@ -220,7 +232,7 @@ final class AppServices {
         let gateway: RemoteGateway? = configured ? AppwriteGateway(http: http) : nil
         let session = SessionState()
         let selected: AuthGateway = isProbe
-            ? DemoAuth()
+            ? DemoAuth(cached: probeUser)
             : AuthSelector.select(config: config, isDebug: isDebug, state: store, session: urlSession)
         if let cached = await selected.cachedUser() { session.set(userId: cached.id, role: cached.role?.rawValue) }
         let engine = SyncEngine(
@@ -273,10 +285,25 @@ final class AppServices {
         rootActions.resetURL = config.resetURL
         rootActions.inviteURL = config.inviteURL
         rootActions.projects = configured ? ProjectService(http: http) : NoProjectService()
+        #if DEBUG
+        if isProbe, let members = ProbeMembers.fromDefaults() { rootActions.projects = members }
+        #endif
         rootActions.projectStore = LocalProjects(store: store, stamps: stamps, fixture: fixture)
         // M9 W3: the UI tests' in-memory store plans no notification (no permission prompt in the run).
         if inMemory { rootActions.scheduleReminder = { _, _, _ in } }
         rootActions.outboxCount = { (try? await store.outbox().count) ?? 0 }
+        // docs/ux-review-feedback.md FB-17: only with a backend. The UI tests' probe asks for it with
+        // `-BaupilotSyncStatus` (and `-BaupilotOffline` for a device without network).
+        let arguments = ProcessInfo.processInfo.arguments
+        if configured || (isProbe && arguments.contains("-BaupilotSyncStatus")) {
+            let network = NetworkState()
+            let offline = isProbe && arguments.contains("-BaupilotOffline")
+            rootActions.syncSource = {
+                SyncStatus(
+                    offline: offline || !network.online, pending: (try? await store.pendingCount()) ?? 0,
+                    lastSyncAt: await store.lastSyncAt())
+            }
+        }
         rootActions.wipe = {
             try await store.wipe(fixture: seedsDemo ? fixture : nil)
             files.deleteAll()

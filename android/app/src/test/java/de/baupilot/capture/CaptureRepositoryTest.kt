@@ -446,6 +446,28 @@ class CaptureRepositoryTest {
     }
 
     @Test
+    fun resolveDefectStoresTheChosenDayOrTheMomentForToday() = runTest {
+        // docs/ux-review-maengel.md MA-22c: an earlier day at noon (Europe/Berlin), today the moment itself.
+        assertEquals(CaptureResult.Ok("defect-window-f2"), repo.resolveDefect("defect-window-f2", null, LocalDate.of(2026, 12, 15)))
+        assertEquals("2026-12-15T11:00:00Z", fieldsOf("defects", "defect-window-f2").getValue("resolvedAt").jsonPrimitive.content)
+        val other = repo.defects().first().id
+        repo.resolveDefect(other, null, LocalDate.of(2026, 12, 18))
+        assertEquals("2026-12-18T09:30:00Z", fieldsOf("defects", other).getValue("resolvedAt").jsonPrimitive.content)
+    }
+
+    @Test
+    fun signOffWithTheCraftsmanStoresASecondSignature() = runTest {
+        // MA-16a: the craftsman's drawing becomes a `signatures` row with role `craftsman`; the schema is unchanged.
+        val capture = SignOffCapture("windows", "Max Muster", strokes(), "Fensterbau Weber", strokes())
+        assertEquals(CaptureResult.Ok(exported().doc.protocolId), repo.saveSignOff(capture, exported()))
+        val rows = db.records().list("signatures", project).map { fieldsOf("signatures", it.id) }
+        assertEquals(setOf("owner", "craftsman"), rows.map { it.getValue("role").jsonPrimitive.content }.toSet())
+        val craftsman = rows.single { it.getValue("role").jsonPrimitive.content == "craftsman" }
+        assertEquals("Fensterbau Weber", craftsman.getValue("name").jsonPrimitive.content)
+        assertEquals(2, opSummary().count { it.startsWith("UPSERT signatures/") })
+    }
+
+    @Test
     fun signOffWritesSignatureProtocolInspectionAndFourOps() = runTest {
         val protocol = exported()
         val result = repo.saveSignOff(SignOffCapture("windows", "Max Muster", strokes()), protocol)

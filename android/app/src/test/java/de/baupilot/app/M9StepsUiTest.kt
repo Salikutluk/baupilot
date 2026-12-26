@@ -185,9 +185,10 @@ class M9StepsUiTest {
     }
 
     @Test
-    fun w19GoogleSignsIn() {
-        tap("ph.Login.apple")
-        await { exists("screen.home") }
+    fun w19GoogleIsHiddenWithoutTheBuildFlag() {
+        // UX-1: the test build has `baupilot.googleSignIn` off; LoginGoogleFlagTest covers the button with the flag on.
+        await { exists("login.submit") }
+        assertFalse(exists("ph.Login.apple"))
     }
 
     @Test

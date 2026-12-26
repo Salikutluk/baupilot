@@ -61,7 +61,10 @@ struct EsEbenheitScreen: View {
                     ValueStepper(
                         label: model.stepperAccessibilityNoun, value: flatness.gapText, valueMinWidth: 64,
                         valueSize: 17, onDecrement: { flatness.decrement() }, onIncrement: { flatness.increment() },
-                        identifiers: (dec: "flatness.gap.decrement", value: "flatness.gap.value", inc: "flatness.gap.increment"))
+                        identifiers: (dec: "flatness.gap.decrement", value: "flatness.gap.value", inc: "flatness.gap.increment"),
+                        entry: StepperEntry(text: "\(flatness.gap)", decimal: false) { text in
+                            if let mm = StepperEntry.whole(text) { flatness.setGap(mm) }
+                        })
                 }
                 AlertBanner(
                     icon: nil, title: flatness.resultText, subtitle: nil,

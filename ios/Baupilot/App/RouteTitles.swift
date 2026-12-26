@@ -33,6 +33,7 @@ struct RouteTitles: Sendable, Equatable {
         case let .inspectionStep(_, elementId, _): return stepTitles[route] ?? elementId
         case .newDefect: return newDefectTitle
         case let .signOff(inspectionId): return signOffTitles[inspectionId] ?? inspectionId
+        case .signOffReview: return ProtocolReviewModel.title
         case let .inspectionCheck(_, check): return checkTitles[route] ?? check
         case let .inspectionRoom(_, roomId): return checkTitles[route] ?? roomId
         case let .inspectionCheckItem(_, check, _): return checkTitles[route] ?? check

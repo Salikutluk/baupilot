@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// Rotated square marker of the schedule: 10 pt in the ask rows, 8 pt in the legend and the chart.
-/// The optional outline is a 2 pt ring drawn outside the square (CSS `outline`, IosZeitplan:62).
+/// The optional outline is a 2 pt ring drawn outside the square (CSS `outline`, IosZeitplanBalken:71).
 public struct DiamondMarker: View {
     public enum Size {
         case s10, s8

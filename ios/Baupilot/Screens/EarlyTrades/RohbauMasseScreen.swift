@@ -108,7 +108,10 @@ struct RohbauMasseScreen: View {
                 identifiers: (
                     dec: "measure.\(key).decrement", value: "measure.\(key).value",
                     inc: "measure.\(key).increment"
-                ))
+                ),
+                entry: StepperEntry(text: measure.valueText(dimension.key), decimal: false) { text in
+                    if let value = StepperEntry.whole(text) { measure.setValue(dimension.key, value) }
+                })
         }
     }
 

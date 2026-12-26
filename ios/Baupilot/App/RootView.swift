@@ -22,6 +22,25 @@ struct RootView: View {
         #endif
     }
 
+    /// Errors and must-read messages: an alert with „OK“.
+    private var alertShown: Binding<Bool> {
+        Binding(
+            get: { services?.rootActions?.alert.map { !$0.isToast } ?? false },
+            set: { if !$0 { services?.rootActions?.alert = nil } })
+    }
+
+    /// UX-4: success messages; the toast clears them after about 3 s.
+    private var toastText: Binding<String?> {
+        Binding(
+            get: {
+                guard let alert = services?.rootActions?.alert, alert.isToast else { return nil }
+                return alert.text
+            },
+            set: { text in
+                if text == nil, services?.rootActions?.alert?.isToast == true { services?.rootActions?.alert = nil }
+            })
+    }
+
     var body: some View {
         ZStack {
             Tokens.bg.color.ignoresSafeArea()
@@ -43,12 +62,12 @@ struct RootView: View {
         }
         .alert(
             services?.rootActions?.alert?.text ?? "",
-            isPresented: Binding(
-                get: { services?.rootActions?.alert != nil },
-                set: { if !$0 { services?.rootActions?.alert = nil } })
+            isPresented: alertShown
         ) {
             Button("OK") {}
         }
+        // UX-4: success messages as a toast.
+        .toast(toastText)
         #if DEBUG
         .overlay(alignment: .topLeading) {
             if let probe = services?.probeActions {

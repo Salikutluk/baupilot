@@ -303,6 +303,13 @@
           "size": 32,
           "required": false,
           "array": false
+        },
+        {
+          "key": "basement",
+          "type": "varchar",
+          "size": 8,
+          "required": false,
+          "array": false
         }
       ],
       "indexes": [
@@ -555,6 +562,13 @@
           "type": "integer",
           "required": false,
           "array": false
+        },
+        {
+          "key": "optional",
+          "type": "boolean",
+          "required": false,
+          "array": false,
+          "default": false
         }
       ],
       "indexes": [

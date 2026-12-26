@@ -50,7 +50,13 @@ private struct NoProjectView: View {
             M10ScreenView(screen: .projektAnlegen, live: M10ProjectsLive()) { action in
                 switch action {
                 case let .createProject(project):
-                    Task { if await actions.createProject(project) { creating = false } }
+                    // docs/haus-fragen.md: the questions (screen 65) show once the reload brings the tabs.
+                    Task {
+                        if await actions.createProject(project) {
+                            creating = false
+                            navigation.open(.m10(.hausFragen))
+                        }
+                    }
                 default:
                     creating = false
                 }

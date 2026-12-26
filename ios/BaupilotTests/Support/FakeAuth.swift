@@ -48,7 +48,10 @@ final class FakeAuth: AuthGateway, @unchecked Sendable {
         shared?.add("auth.logOut")
     }
 
-    func cachedUser() async -> AuthUser? { nil }
+    /// The signed-in user a role check reads (`nil`: none, the server decides).
+    private var cached: AuthUser?
+    func setCached(_ user: AuthUser?) { lock.withLock { cached = user } }
+    func cachedUser() async -> AuthUser? { lock.withLock { cached } }
 
     private func answer(_ call: String) async throws -> AuthUser {
         let hold = lock.withLock { () -> Bool in

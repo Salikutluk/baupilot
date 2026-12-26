@@ -33,7 +33,15 @@ enum class ProjectRole(val id: String, val label: String) {
 }
 
 /** A person of a project team; [pending] until they accept the invitation. */
-data class ProjectMember(val name: String, val email: String, val role: ProjectRole?, val pending: Boolean)
+data class ProjectMember(
+    val name: String,
+    val email: String,
+    val role: ProjectRole?,
+    val pending: Boolean,
+    /** docs/ux-review-rollen.md RO-24d: the team `owner` (who created the project) and the member's user id. */
+    val owner: Boolean = false,
+    val userId: String = "",
+)
 
 /**
  * The parameters of an invitation link (`baupilot://invite?teamId=…&membershipId=…&userId=…&secret=…`, from the
@@ -118,6 +126,8 @@ class AppwriteProjects(client: Client) : ProjectService {
                 email = m.userEmail,
                 role = m.roles.firstNotNullOfOrNull { ProjectRole.of(it) },
                 pending = !m.confirm,
+                owner = "owner" in m.roles,
+                userId = m.userId,
             )
         }
 

@@ -59,6 +59,8 @@ actor SyncEngine {
     private let files: FileStore
     private let queries: PullQueryBuilder
     private let pageSize: Int
+    /// docs/ux-review-feedback.md FB-17a: the time of a completed drain, kept as `StateKey.lastSyncAt`.
+    private let now: @Sendable () -> Date
     private var busy = false
     private var waiters: [CheckedContinuation<Void, Never>] = []
 
@@ -69,7 +71,8 @@ actor SyncEngine {
         clock: StampClock,
         files: FileStore,
         queries: PullQueryBuilder,
-        pageSize: Int = 100
+        pageSize: Int = 100,
+        now: @escaping @Sendable () -> Date = { Date() }
     ) {
         self.store = store
         self.gateway = gateway
@@ -78,6 +81,7 @@ actor SyncEngine {
         self.files = files
         self.queries = queries
         self.pageSize = pageSize
+        self.now = now
     }
 
     func drain() async -> DrainOutcome {
@@ -94,6 +98,7 @@ actor SyncEngine {
                 if round == Self.maxRounds { break }
                 if try await store.head() == nil { break }
             }
+            try? await store.setState(StateKey.lastSyncAt, String(Int64(now().timeIntervalSince1970 * 1000)))
             return .done(pushed: counts.pushed, pulled: counts.pulled, failed: counts.failed, parked: counts.parked)
         } catch let stop as Stop {
             return stop.outcome
@@ -199,7 +204,7 @@ actor SyncEngine {
                 counts.pushed += 1
             } catch let error as RemoteError {
                 switch error {
-                case .transient:
+                case .offline, .unavailable, .transient:
                     throw Stop(outcome: .retry)
                 case .auth:
                     throw await authRequired()
@@ -334,7 +339,7 @@ actor SyncEngine {
             return try await block()
         } catch let error as RemoteError {
             switch error {
-            case .transient: throw Stop(outcome: .retry)
+            case .offline, .unavailable, .transient: throw Stop(outcome: .retry)
             case .auth: throw await authRequired()
             default:
                 Self.log.warning("Skipping after \(error.summary, privacy: .public)")

@@ -53,7 +53,10 @@ enum class DefectUrgency(val key: String) {
     }
 }
 
-/** `showsActions` is true for urgency `late` only (the late card carries the two buttons). */
+/**
+ * `showsActions` is true for urgency `late` only in the demo (the late card carries the two buttons); in a real
+ * project every open card carries them (MA-22b).
+ */
 data class DefectCard(
     val id: String,
     val trade: String,
@@ -208,7 +211,11 @@ data class SignOffModel(
     val craftsmanSample: Boolean = true,
     /** docs/eigene-pruefpunkte.md: the trade's saved own points, listed under „Eigene Prüfpunkte“. */
     val ownPoints: List<OwnPoint> = emptyList(),
-)
+    /** MA-16b: a real project's „12 von 14 geprüft“ for „Protokoll prüfen“; null (the demo, no total) uses the first tile. */
+    val checkedOf: String? = null,
+) {
+    val checked: String get() = checkedOf ?: stats.firstOrNull()?.let { "${it.value} ${it.label}" }.orEmpty()
+}
 
 // --- M5: early trades and electrical ---
 

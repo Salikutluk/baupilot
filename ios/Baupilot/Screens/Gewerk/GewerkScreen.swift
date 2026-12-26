@@ -34,16 +34,10 @@ struct GewerkScreen: View {
             steps
         } bottomBar: {
             BottomActionBar {
-                HStack(spacing: 10) {
-                    PrimaryButton(
-                        awardOfferId == nil ? model.compareLabel : ScreenCopy.Gewerk.awardLabel,
-                        action: awardOfferId == nil ? compareAction : { confirmingAward = true })
-                        .accessibilityIdentifier("trade.compare")
-                    SecondaryIconButton(
-                        icon: .plusW22, label: model.addLabel,
-                        action: { onAction(.importOffer(tradeId: model.tradeId)) })
-                        .accessibilityIdentifier("ph.Gewerk.add")
-                }
+                PrimaryButton(
+                    awardOfferId == nil ? model.compareLabel : ScreenCopy.Gewerk.awardLabel,
+                    action: awardOfferId == nil ? compareAction : { confirmingAward = true })
+                    .accessibilityIdentifier("trade.compare")
             }
         }
         .accessibilityElement(children: .contain)
@@ -96,9 +90,35 @@ struct GewerkScreen: View {
                     ForEach(Array(model.offers.enumerated()), id: \.element.id) { index, offer in
                         offerRow(offer, index: index)
                     }
+                    addOfferRow
                 }
             }
         }
+    }
+
+    /// UX-11: the last row of the offers card, „Angebot hinzufügen“ in `accent` beside a 38 `aSoft` tile with the 22 plus
+    /// (IosGewerk.dc.html:74-80); it replaces the unlabelled „+“ of the action bar.
+    private var addOfferRow: some View {
+        Button(action: { onAction(.importOffer(tradeId: model.tradeId)) }) {
+            HStack(spacing: 12) {
+                Icon(.plusW22, size: 22, color: Tokens.accent.color)
+                    .frame(width: 38, height: 38)
+                    .background(Tokens.aSoft.color, in: RoundedRectangle(cornerRadius: 10))
+                Text(model.addLabel)
+                    .interText(15, .semibold)
+                    .foregroundStyle(Tokens.accent.color)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            // CSS: 1 pt `border-top` + 12 padding = 13. The offer rows above sit 3 pt lower here than Chrome draws them
+            // (fact strip and list rows are tuned to the canvas renders), so the row starts at 10 to land where the
+            // rendered design (IosGewerk, IosPlanAnpassen) draws its text (UX-I5).
+            .padding(EdgeInsets(top: 10, leading: 14, bottom: 12, trailing: 14))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .overlay(alignment: .top) { Rectangle().fill(Tokens.border.color).frame(height: 1) }
+        .accessibilityLabel(model.addLabel)
+        .accessibilityIdentifier("ph.Gewerk.add")
     }
 
     private func offerRow(_ offer: GewerkModel.OfferRow, index: Int) -> some View {
