@@ -43,6 +43,8 @@ Sichtbar geändert im Demo: die Mangelkarten (MA-22b) und, falls im Demo erreich
 - MA-16b: „Verbindlich abschließen“ ist nie deaktiviert; fehlt die Bauherren-Unterschrift, erscheint der heutige Hinweis und der Schritt bleibt offen.
 - MA-21a: „Abnahme fällig“ = Abnahme mit Status `today` (es gibt kein eigenes Fälligkeitsdatum). „Abschlag fällig“ entfällt: Abschläge haben kein Fälligkeitsdatum.
 
+- MA-16b: „Protokoll prüfen“ ist kein Link-Ziel (die Unterschriften liegen nur im Speicher der laufenden Sitzung); nach einem Neustart der App zeigt der Schritt „fehlt“ (Android) bzw. ist nicht direkt erreichbar (iOS).
+
 ## Offene Entscheidungen
 
 - MA-16c: Wortlaut zur Abnahme (rechtlich).

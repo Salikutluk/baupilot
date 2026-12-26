@@ -15,6 +15,12 @@ struct AppShell: View {
     @State private var replan: PlanStep.Replan?
     /// M10 N5: the template text chosen in „Vorlagen“ for the next new defect.
     @State private var templateText: String?
+    /// MA-16b: the strokes and target of the sign-off under „Protokoll prüfen“.
+    @State private var reviewStrokes: (SignatureStrokes, SignatureStrokes, NavigationTarget)?
+    /// MA-22a: the choices of „Vorlage einfügen“ for the open defect form.
+    @State private var defectTemplates: [(String, String)] = []
+    /// MA-22c: the defect of „Mangel als behoben markieren?“.
+    @State private var resolving: String?
     /// The photos taken for the open defect form (their files, for the thumbnails).
     @State private var draftFiles: [URL] = []
     /// docs/eigene-pruefpunkte.md: the own point whose „Mangel“ opened the defect form (title and text).
@@ -46,6 +52,8 @@ struct AppShell: View {
     /// docs/abschlagszahlungen.md: the installment „Abschlag“ edits (`nil`: a new one).
     @State private var costPayment: String?
     @State private var finishTarget: NavigationTarget?
+    /// docs/ux-review-feedback.md FB-17: the sync status of a real project with a backend; `nil` otherwise.
+    @State private var syncStatus: SyncStatus?
 
     init(navigation: Binding<AppNavigation>, data: AppData) {
         _navigation = navigation
@@ -68,11 +76,25 @@ struct AppShell: View {
             if navigation.showsTabBar {
                 TabBar(
                     selected: Self.barTab(navigation.selectedTab), border: tabBarBorder,
+                    badges: TodayImportant.badgeText(data.inspectionsBadge).map {
+                        [.inspections: ($0, TodayImportant.badgeLabel(data.inspectionsBadge))]
+                    } ?? [:],
                     onSelect: { navigation.select(Self.appTab($0)) })
             }
         }
         .ignoresSafeArea()
         .task(id: data.realProject) { showsCosts = await actions.showsCosts() }
+        // FB-17: read once a second while shown (one store count); the demo and the snapshots never ask.
+        .task(id: data.realProject) {
+            guard actions.live, data.realProject else {
+                syncStatus = nil
+                return
+            }
+            while !Task.isCancelled {
+                syncStatus = await actions.syncStatus()
+                try? await Task.sleep(for: .seconds(1))
+            }
+        }
         .onChange(of: navigation) { _, new in
             actions.navigationChanged(new)
             if !new.path(for: new.selectedTab).contains(.newDefect) { draftFiles = [] }
@@ -122,6 +144,16 @@ struct AppShell: View {
                 templateTitle = ""
                 templateBody = ""
             }
+        }
+        .sheet(isPresented: Binding(get: { resolving != nil }, set: { if !$0 { resolving = nil } })) {
+            ResolveDefectSheet(
+                title: data.defectsBoard.cards.first { $0.id == resolving }?.title ?? "", now: data.now,
+                onConfirm: { day in
+                    guard let id = resolving else { return }
+                    resolving = nil
+                    run { await $0.resolveDefect(id, on: day) }
+                },
+                onCancel: { resolving = nil })
         }
         .sheet(item: $filing) { draft in
             DocumentDetailsSheet(
@@ -176,6 +208,7 @@ struct AppShell: View {
     private func stack(for tab: AppTab) -> some View {
         NavigationStack(path: pathBinding(for: tab)) {
             root(for: tab)
+                .modifier(SyncBannerSlot(text: syncStatus?.banner, offline: syncStatus?.offline ?? false))
                 .toolbar(.hidden, for: .navigationBar)
                 .navigationDestination(for: AppRoute.self) { route in
                     destination(route, from: tab)
@@ -196,14 +229,20 @@ struct AppShell: View {
         case .home:
             HomeScreen(
                 model: data.home, onAction: handle,
-                costsLabel: showsCosts ? CostCopy.paidLabel(data.costs.paidCents) : nil)
+                costsLabel: showsCosts ? CostCopy.paidLabel(data.costs.paidCents) : nil,
+                important: data.important.map(\.text),
+                onImportant: { index in if let item = data.important[safe: index] { navigation.go(item.target) } })
         case .schedule:
             ScheduleScreen(
                 model: data.schedule, onAction: handle, canAdd: actions.live && data.realProject,
                 // OB-35a/b: like the costs, Bauherr and Architekt (or an unknown role) only.
-                showsHausCard: actions.live && data.realProject && data.showsHausCard && showsCosts)
+                showsHausCard: actions.live && data.realProject && data.showsHausCard && showsCosts,
+                showsBars: navigation.scheduleBars)
         case .profile:
-            ProfileScreen(model: profileModel, toggles: $profileToggles, onAction: handle, onM10: openM10)
+            ProfileScreen(
+                model: profileModel, toggles: $profileToggles, onAction: handle, onM10: openM10,
+                // FB-17a: as fresh as the last drawing of the Profil.
+                syncLine: syncStatus.map { SyncText.lastSync($0.lastSyncAt, now: Date()) })
         case .documents:
             DocumentsScreen(model: data.documents, filter: $documentsFilter, onAction: handle, live: actions.live, onM10: openM10)
         case .inspections:
@@ -277,7 +316,12 @@ struct AppShell: View {
                     .accessibilityIdentifier("screen.inspection.\(tradeId).\(elementId).step.\(step)")
             }
         case .newDefect:
-            DefectFormScreen(model: templatedDefectForm, onAction: handle)
+            DefectFormScreen(model: templatedDefectForm, templates: actions.live ? defectTemplates : nil, onAction: handle)
+                .task {
+                    let model = templatedDefectForm
+                    defectTemplates = await actions.defectTemplates(
+                        tradeId: model.tradeId, tradeName: data.tradeNames[model.tradeId] ?? model.tradeId)
+                }
         case let .ownPoint(tradeId, pointId):
             let model = ownPointModel(tradeId: tradeId, pointId: pointId)
             OwnPointScreen(
@@ -285,6 +329,18 @@ struct AppShell: View {
                 takePhoto: { [actions] in await actions.takeDraftPhoto(ownPoint: true) })
             // Saved (after „Mangel“), the point's photos come from the store: the screen starts over without its drafts.
             .id("\(pointId).\(model.saved).\(model.photoFiles.count)")
+        case let .signOffReview(inspectionId):
+            if let model = data.signOffs[inspectionId] {
+                ProtocolReviewScreen(
+                    model: ProtocolReviewModel(
+                        signOff: model, tradeName: data.tradeNames[inspectionId] ?? inspectionId,
+                        today: DateEntry.day(removable: false).text(data.now),
+                        owner: reviewStrokes.map { !$0.0.isEmpty } ?? false,
+                        craftsman: reviewStrokes.map { !$0.1.isEmpty } ?? false),
+                    backLabel: backLabel, onBack: onBack, onFinish: { finishReview(inspectionId: inspectionId) })
+            } else {
+                PlaceholderScreen(title: data.routeTitles.title(route), presentation: fallback)
+            }
         case let .signOff(inspectionId):
             if let model = data.signOffs[inspectionId] {
                 SignOffScreen(
@@ -827,6 +883,7 @@ struct AppShell: View {
         case .addTrade: openM10(.gewerkHinzufuegen)
         case .answerQuestions: openM10(.hausFragen)
         case .dismissQuestions: run { await $0.dismissHausCard() }
+        case let .showBars(bars): navigation.scheduleBars = bars
         }
     }
 
@@ -901,7 +958,8 @@ struct AppShell: View {
         switch action {
         case let .selectView(view): navigation.selectInspectionsView(view)
         case let .remind(id): run { await $0.remindDefect(id) }
-        case let .resolve(id): run { await $0.resolveDefect(id) }
+        // MA-22c: the question first; the defect is resolved on the chosen day.
+        case let .resolve(id): resolving = id
         }
     }
 
@@ -999,24 +1057,35 @@ struct AppShell: View {
         switch action {
         case let .ownPoint(route):
             navigation.push(route)
-        case let .finish(target, strokes):
-            let actions = actions
-            let navigation = $navigation
-            // KO-A6: in a real project the lead roles enter the final price first.
-            // docs/eigenleistung.md: an Eigenleistung has no final price.
-            let asksPrice = showsCosts && data.realProject
-                && data.costs.trades.contains { $0.tradeId == inspectionId && $0.kind != .selfPerformed }
-            Task {
-                if asksPrice {
-                    guard await actions.finishSignOff(inspectionId: inspectionId, strokes: strokes) else { return }
-                    finishTarget = target
-                    costTrade = inspectionId
-                    navigation.wrappedValue.open(.m10(.endpreis))
-                } else {
-                    await AppShellRouting.finishSignOff(
-                        inspectionId: inspectionId, target: target, strokes: strokes, actions: actions,
-                        navigation: navigation)
-                }
+        case let .finish(target, strokes, craftsman):
+            reviewStrokes = (strokes, craftsman, target)
+            navigation.push(.signOffReview(inspectionId: inspectionId))
+        }
+    }
+
+    /// MA-16b: „Verbindlich abschließen“ signs with the strokes of the sign-off below; a refusal (no owner signature)
+    /// keeps the review open with the alert.
+    private func finishReview(inspectionId: String) {
+        guard let (strokes, craftsman, target) = reviewStrokes else { return }
+        let actions = actions
+        let navigation = $navigation
+        // KO-A6: in a real project the lead roles enter the final price first.
+        // docs/eigenleistung.md: an Eigenleistung has no final price.
+        let asksPrice = showsCosts && data.realProject
+            && data.costs.trades.contains { $0.tradeId == inspectionId && $0.kind != .selfPerformed }
+        Task {
+            if asksPrice {
+                guard await actions.finishSignOff(inspectionId: inspectionId, strokes: strokes, craftsman: craftsman)
+                else { return }
+                reviewStrokes = nil
+                navigation.wrappedValue.pop()
+                finishTarget = target
+                costTrade = inspectionId
+                navigation.wrappedValue.open(.m10(.endpreis))
+            } else {
+                await AppShellRouting.finishSignOff(
+                    inspectionId: inspectionId, target: target, strokes: strokes, craftsman: craftsman,
+                    actions: actions, navigation: navigation)
             }
         }
     }
@@ -1107,5 +1176,33 @@ private extension View {
     @ViewBuilder
     func hiddenUnless(_ visible: Bool) -> some View {
         if visible { self } else { hidden() }
+    }
+}
+
+/// docs/ux-review-feedback.md FB-17b: the `SyncBanner` over a tab's root. It colours the status bar too and moves the
+/// screen down, so the title starts 8 pt under it.
+private struct SyncBannerSlot: ViewModifier {
+    let text: String?
+    let offline: Bool
+    @State private var height: CGFloat = 0
+
+    private var statusBar: CGFloat {
+        UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.keyWindow }.first?.safeAreaInsets.top
+            ?? Tokens.Layout.topInsetDetail
+    }
+
+    func body(content: Content) -> some View {
+        if let text {
+            ZStack(alignment: .top) {
+                content.padding(.top, max(0, statusBar + height + 8 - Tokens.Layout.topInsetLargeTitle))
+                SyncBanner(text, offline: offline)
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
+                    .padding(.top, statusBar)
+                    .background((offline ? Tokens.wSoft : Tokens.iSoft).color)
+            }
+            .ignoresSafeArea()
+        } else {
+            content
+        }
     }
 }

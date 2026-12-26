@@ -275,20 +275,31 @@ struct M10Field: View {
     var inset: CGFloat = 14
     /// UX-5 (live): the field opens the system date picker instead of the keyboard; look and text stay.
     var date: DateEntry?
+    /// docs/ux-review-feedback.md FB-18a/b: „ *“ after the label, and the error under the field (it replaces the hint).
+    var required = false
+    var error: String?
+    /// FB-18b (live): the form's focus; the field is focused while it equals `identifier`.
+    var focus: FocusState<String?>.Binding?
 
     var body: some View {
         VStack(alignment: .leading, spacing: labelSpacing) {
-            Text(label).interText(13, .semibold).foregroundStyle(Tokens.muted.color)
+            Text(FieldMark.label(label, required: required)).interText(13, .semibold).foregroundStyle(Tokens.muted.color)
+                .accessibilityLabel(label)
             if let text, let date {
                 DateEntryButton(title: label, entry: date, text: text, identifier: identifier ?? label) {
                     let empty = text.wrappedValue.isEmpty
                     box(Text(empty ? (prompt ?? "") : text.wrappedValue).interText(16, .regular)
                         .foregroundStyle((empty ? Tokens.muted : Tokens.text).color))
                 }
+                .accessibilityHint(error ?? "")
             } else {
                 box(field)
             }
-            if let hint { Text(hint).interText(13, .regular).foregroundStyle(Tokens.muted.color) }
+            if let error {
+                FieldError(error)
+            } else if let hint {
+                Text(hint).interText(13, .regular).foregroundStyle(Tokens.muted.color)
+            }
         }
         .accessibilityElement(children: text == nil ? .combine : .contain)
     }
@@ -298,17 +309,27 @@ struct M10Field: View {
             .padding(.horizontal, inset)
             .frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
             .background(Tokens.surface.color, in: RoundedRectangle(cornerRadius: 12))
-            .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(border.color, lineWidth: 1))
+            .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(FieldMark.border(border, error: error).color, lineWidth: 1))
     }
 
     @ViewBuilder
     private var field: some View {
+        if let focus, let identifier {
+            input.focused(focus, equals: identifier)
+        } else {
+            input
+        }
+    }
+
+    @ViewBuilder
+    private var input: some View {
                 if let text, secure {
                     SecureField("", text: text)
                         .textContentType(.password)
                         .font(.inter(16, .regular))
                         .foregroundStyle(Tokens.text.color)
                         .accessibilityLabel(label)
+                        .accessibilityHint(error ?? "")
                         .accessibilityIdentifier(identifier ?? label)
                 } else if let text {
                     TextField("", text: text, prompt: prompt.map { Text($0).foregroundStyle(Tokens.muted.color) })
@@ -317,6 +338,7 @@ struct M10Field: View {
                         .autocorrectionDisabled()
                         .textInputAutocapitalization(identifier == "invite.email" || identifier == "trade.firm.2" || identifier == "register.email" ? .never : .sentences)
                         .accessibilityLabel(label)
+                        .accessibilityHint(error ?? "")
                         .accessibilityIdentifier(identifier ?? label)
                 } else {
                     Text(value).interText(16, .regular).foregroundStyle((muted ? Tokens.muted : Tokens.text).color)
@@ -460,6 +482,9 @@ struct M10ScreenView: View {
     @State private var pickingPhoto = false
     @State private var password = ""
     @State private var agreed = false
+    /// docs/ux-review-feedback.md FB-18b: the focused field and which errors show.
+    @FocusState private var focused: String?
+    @State private var checks = FieldChecks()
 
     private var back: () -> Void { { onAction(.back) } }
 
@@ -471,7 +496,29 @@ struct M10ScreenView: View {
         BackBar(label: label, action: back, trailing: trailing)
     }
 
+    /// FB-18b: „Sichern“ shows every error and focuses the first faulty field; nothing is saved then.
+    private func check(_ errors: FieldErrors, then act: () -> Void) {
+        checks.check(errors, focus: { focused = $0 }, then: act)
+    }
+
+    private func shown(_ id: String, _ errors: FieldErrors) -> String? { live == nil ? nil : checks.error(id, in: errors) }
+
+    private var projectErrors: FieldErrors { [("project.new.name", FieldRules.required(name, FieldRules.Copy.projectName))] }
+    private var inviteErrors: FieldErrors { [("invite.email", FieldRules.email(email))] }
+    private var firmErrors: FieldErrors {
+        [("trade.firm.0", FieldRules.required(name, FieldRules.Copy.firmName)), ("trade.firm.2", FieldRules.email(email, optional: true))]
+    }
+    private var registerErrors: FieldErrors {
+        [("register.first", FieldRules.name(first: name, last: address)), ("register.email", FieldRules.email(email)),
+         ("register.password", FieldRules.password(password))]
+    }
+
     var body: some View {
+        content.onChange(of: focused) { old, _ in checks.leave(old) }
+    }
+
+    @ViewBuilder
+    private var content: some View {
         switch screen {
         case .projektAnlegen:
             M10Frame(screen: screen) {
@@ -479,18 +526,22 @@ struct M10ScreenView: View {
                     BackBar.modal(
                         cancel: "Abbrechen", title: "Bauvorhaben", confirm: "Anlegen", onCancel: back,
                         onConfirm: {
-                            onAction(.createProject(NewProject(
-                                name: name, address: address, constructionStart: start,
-                                construction: ["Massiv", "Holz", "Fertighaus"][build])))
+                            check(projectErrors) {
+                                onAction(.createProject(NewProject(
+                                    name: name, address: address, constructionStart: start,
+                                    construction: ["Massiv", "Holz", "Fertighaus"][build])))
+                            }
                         },
                         cancelIdentifier: "m10.cancel", confirmIdentifier: "project.new.create")
-                    M10Field(label: "Name", value: "", text: $name, identifier: "project.new.name")
+                    M10Field(
+                        label: "Name", value: "", text: $name, identifier: "project.new.name", required: true,
+                        error: shown("project.new.name", projectErrors), focus: $focused)
                     M10Field(label: "Adresse", value: "", text: $address, identifier: "project.new.address")
                     M10Field(label: "Baubeginn", value: "", text: $start, identifier: "project.new.start", date: .month(removable: true))
                     M10Segments(label: "Bauweise", options: ["Massiv", "Holz", "Fertighaus"], selected: 0) { build = $0 }
                 } else {
                     modal("Abbrechen", "Bauvorhaben", "Anlegen")
-                    M10Field(label: "Name", value: "Einfamilienhaus Musterweg 12")
+                    M10Field(label: "Name", value: "Einfamilienhaus Musterweg 12", required: true)
                     M10Field(label: "Adresse", value: "Musterweg 12, 12345 Musterstadt")
                     M10Field(label: "Baubeginn", value: "März 2026")
                     M10Segments(label: "Bauweise", options: ["Massiv", "Holz", "Fertighaus"], selected: 0)
@@ -529,9 +580,11 @@ struct M10ScreenView: View {
                 if let live {
                     BackBar.modal(
                         cancel: "Abbrechen", title: "Beteiligte einladen", confirm: "Senden", onCancel: back,
-                        onConfirm: { onAction(.invite(email: email, role: role)) },
+                        onConfirm: { check(inviteErrors) { onAction(.invite(email: email, role: role)) } },
                         cancelIdentifier: "m10.cancel", confirmIdentifier: "invite.send")
-                    M10Field(label: "E-Mail", value: "", text: $email, identifier: "invite.email")
+                    M10Field(
+                        label: "E-Mail", value: "", text: $email, identifier: "invite.email", required: true,
+                        error: shown("invite.email", inviteErrors), focus: $focused)
                     M10Segments(label: "Rolle", options: ["Bauherr", "Bauleitung", "Handwerker"], selected: 2) { role = $0 }
                     M10Note(text: "Die Einladung kommt per E-Mail. Mit dem Link tritt die Person dem Bauvorhaben bei und sieht nur dessen Daten.", icon: .mail)
                     if !live.members.isEmpty {
@@ -542,7 +595,7 @@ struct M10ScreenView: View {
                     }
                 } else {
                     modal("Abbrechen", "Beteiligte einladen", "Senden")
-                    M10Field(label: "E-Mail", value: "anna.berger@example.com")
+                    M10Field(label: "E-Mail", value: "anna.berger@example.com", required: true)
                     M10Segments(label: "Rolle", options: ["Bauherr", "Bauleitung", "Handwerker"], selected: 1)
                     M10Note(text: "Die Einladung kommt per E-Mail. Mit dem Link tritt die Person dem Bauvorhaben bei und sieht nur dessen Daten.", icon: .mail)
                     M10Section(title: "Beteiligte · Musterweg 12", rows: [
@@ -822,15 +875,21 @@ struct M10ScreenView: View {
                 if live != nil {
                     BackBar.modal(
                         cancel: "Abbrechen", title: "Firma hinzufügen", confirm: "Sichern", onCancel: back,
-                        onConfirm: { onAction(.addFirm(name: name, email: email, phone: phone, contact: contact, trade: trade)) },
+                        onConfirm: {
+                            check(firmErrors) { onAction(.addFirm(name: name, email: email, phone: phone, contact: contact, trade: trade)) }
+                        },
                         cancelIdentifier: "m10.cancel", confirmIdentifier: "trade.firm.save")
-                    M10Field(label: "Firma", value: "", text: $name, identifier: "trade.firm.0")
-                    M10Field(label: "Ansprechpartner", value: "", text: $contact, identifier: "trade.firm.1")
-                    M10Field(label: "E-Mail", value: "", text: $email, identifier: "trade.firm.2")
+                    M10Field(
+                        label: "Firma", value: "", text: $name, identifier: "trade.firm.0", required: true,
+                        error: shown("trade.firm.0", firmErrors), focus: $focused)
+                    M10Field(label: "Ansprechpartner", value: "", text: $contact, identifier: "trade.firm.1", focus: $focused)
+                    M10Field(
+                        label: "E-Mail", value: "", text: $email, identifier: "trade.firm.2", error: shown("trade.firm.2", firmErrors),
+                        focus: $focused)
                     M10Field(label: "Telefon", value: "", text: $phone, identifier: "trade.firm.3")
                 } else {
                     modal("Abbrechen", "Firma hinzufügen", "Sichern")
-                    M10Field(label: "Firma", value: "Estrichbau Wagner GmbH")
+                    M10Field(label: "Firma", value: "Estrichbau Wagner GmbH", required: true)
                     M10Field(label: "Ansprechpartner", value: "Thomas Wagner")
                     M10Field(label: "E-Mail", value: "angebote@wagner-estrich.example")
                     M10Field(label: "Telefon", value: "+49 30 1234567")
@@ -849,15 +908,22 @@ struct M10ScreenView: View {
                     .interText(15, .regular, lineHeight: .factor(1.45), lines: .greedy)
                     .foregroundStyle(Tokens.muted.color)
                 if live != nil {
-                    M10Field(label: "Vorname", value: "", text: $name, identifier: "register.first")
-                    M10Field(label: "Nachname", value: "", text: $address, identifier: "register.last")
-                    M10Field(label: "E-Mail", value: "", text: $email, identifier: "register.email")
-                    M10Field(label: "Passwort", value: "", text: $password, identifier: "register.password", secure: true, hint: "Mindestens 8 Zeichen")
+                    M10Field(
+                        label: "Vorname", value: "", text: $name, identifier: "register.first",
+                        error: shown("register.first", registerErrors), focus: $focused)
+                    M10Field(label: "Nachname", value: "", text: $address, identifier: "register.last", focus: $focused)
+                    M10Field(
+                        label: "E-Mail", value: "", text: $email, identifier: "register.email", required: true,
+                        error: shown("register.email", registerErrors), focus: $focused)
+                    M10Field(
+                        label: "Passwort", value: "", text: $password, identifier: "register.password", secure: true,
+                        hint: "Mindestens 8 Zeichen", required: true, error: shown("register.password", registerErrors),
+                        focus: $focused)
                 } else {
                     M10Field(label: "Vorname", value: "Max")
                     M10Field(label: "Nachname", value: "Mustermann")
-                    M10Field(label: "E-Mail", value: "max@beispiel.de")
-                    M10Field(label: "Passwort", value: "••••••••", hint: "Mindestens 8 Zeichen")
+                    M10Field(label: "E-Mail", value: "max@beispiel.de", required: true)
+                    M10Field(label: "Passwort", value: "••••••••", hint: "Mindestens 8 Zeichen", required: true)
                 }
                 // „Datenschutzerklärung“ is a placeholder link until a privacy URL exists (user decision of 06.12.2026).
                 HStack(alignment: .top, spacing: 12) {
@@ -874,7 +940,11 @@ struct M10ScreenView: View {
             } bottom: {
                 VStack(spacing: 4) {
                     Button {
-                        if live != nil, agreed { onAction(.register(first: name, last: address, email: email, password: password)) }
+                        if live != nil {
+                            check(registerErrors) {
+                                if agreed { onAction(.register(first: name, last: address, email: email, password: password)) }
+                            }
+                        }
                     } label: {
                         Text("Konto erstellen").interText(17, .semibold).foregroundStyle(Tokens.onAccent.color)
                             .frame(maxWidth: .infinity, minHeight: 50)

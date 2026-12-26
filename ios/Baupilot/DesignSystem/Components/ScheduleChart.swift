@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Colour key above the chart: squares for the bar states, a diamond for "Anfragen" (IosZeitplan:38-43).
+/// Colour key above the chart: squares for the bar states, a diamond for "Anfragen" (IosZeitplanBalken:45-51).
 public struct ScheduleLegend: View {
     public enum Item {
         case square(String, ColorToken)
@@ -66,7 +66,7 @@ public struct ScheduleChart: View {
         static let labelPadding: CGFloat = 4
     }
 
-    /// docs/haus-fragen.md: the dashed outline of an optional trade (IosZeitplan:65 `1.5px dashed muted`).
+    /// docs/haus-fragen.md: the dashed outline of an optional trade (IosZeitplanBalken:116 `1.5px dashed muted`).
     static let dash = StrokeStyle(lineWidth: 1.5, dash: [3, 3])
 
     private let layout: ScheduleLayout

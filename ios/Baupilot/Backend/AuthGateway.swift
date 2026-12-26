@@ -25,12 +25,16 @@ enum AuthError: Error, Equatable, Sendable {
     case invalidRegistration
     /// Apple/Google sign-in is switched off on the server (412 `project_provider_disabled`).
     case providerDisabled
+    /// docs/ux-review-feedback.md FB-18d: the server does not answer (408, 5xx).
+    case serverDown
 
     /// A response status of a refused login; no status (an unparseable response) is `.unknown`.
     static func from(status: Int?) -> AuthError {
         switch status {
         case 400, 401: .invalidCredentials
         case 429: .rateLimited
+        case 408: .serverDown
+        case let status? where status >= 500: .serverDown
         default: .unknown
         }
     }

@@ -2,6 +2,12 @@ import Foundation
 
 /// How a remote failure is handled. Ported from Android's `sync/RemoteErrors.kt`.
 enum RemoteError: Error, Equatable, Sendable {
+    /// docs/ux-review-feedback.md FB-18d: the three retryable kinds are told apart only for the texts (`FailureTexts`);
+    /// the sync treats them alike. No status (a network failure).
+    case offline
+    /// 408 and 5xx: the server does not answer.
+    case unavailable
+    /// 429 and a misconfigured 404.
     case transient
     case auth
     case forbidden
@@ -15,12 +21,13 @@ enum RemoteError: Error, Equatable, Sendable {
         "storage_bucket_not_found", "bucket_not_found",
     ]
 
-    /// No status (a network failure) is transient; so are 408, 429 and 5xx. Any other 4xx is permanent.
+    /// No status (a network failure) is `.offline`, 408 and 5xx `.unavailable`, 429 `.transient`; all three are retried.
+    /// Any other 4xx is permanent.
     /// `type` is the Appwrite error type: a 404 is `.notFound` only for `row_not_found` (any other 404 must never be
     /// taken for "the row is gone"), and a 401 `user_unauthorized` is a missing permission (`.forbidden`), not an
     /// expired session. `message` only fills the text of a `.permanent`.
     static func classify(status: Int?, type: String?, message: String? = nil) -> RemoteError {
-        guard let status else { return .transient }
+        guard let status else { return .offline }
         switch status {
         case 401:
             return type == "user_unauthorized" ? .forbidden : .auth
@@ -32,7 +39,9 @@ enum RemoteError: Error, Equatable, Sendable {
             return .permanent(message ?? type ?? "HTTP 404")
         case 409:
             return .conflict
-        case 408, 429, 500...:
+        case 408, 500...:
+            return .unavailable
+        case 429:
             return .transient
         default:
             return .permanent(message ?? type ?? "HTTP \(status)")
@@ -42,6 +51,8 @@ enum RemoteError: Error, Equatable, Sendable {
     /// The text stored with a dead-lettered op.
     var summary: String {
         switch self {
+        case .offline: "offline"
+        case .unavailable: "unavailable"
         case .transient: "transient"
         case .auth: "auth"
         case .forbidden: "forbidden"

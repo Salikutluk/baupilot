@@ -70,8 +70,15 @@ final class ProbeCaptureTap: CaptureRepository, @unchecked Sendable {
     func saveSignOff(
         projectId: String, inspectionId: String, strokes: SignatureStrokes, protocol: ExportedProtocol
     ) async throws -> String {
+        try await saveSignOff(projectId: projectId, inspectionId: inspectionId, strokes: strokes, craftsman: nil, protocol: `protocol`)
+    }
+
+    func saveSignOff(
+        projectId: String, inspectionId: String, strokes: SignatureStrokes, craftsman: SignatureStrokes?,
+        protocol: ExportedProtocol
+    ) async throws -> String {
         let id = try await inner.saveSignOff(
-            projectId: projectId, inspectionId: inspectionId, strokes: strokes, protocol: `protocol`)
+            projectId: projectId, inspectionId: inspectionId, strokes: strokes, craftsman: craftsman, protocol: `protocol`)
         note("signoff:\(id)")
         return id
     }
@@ -84,8 +91,8 @@ final class ProbeCaptureTap: CaptureRepository, @unchecked Sendable {
         try await inner.deleteProject(projectId: projectId)
     }
 
-    func resolveDefect(projectId: String, defectId: String, userId: String?) async throws {
-        try await inner.resolveDefect(projectId: projectId, defectId: defectId, userId: userId)
+    func resolveDefect(projectId: String, defectId: String, userId: String?, at: Date?) async throws {
+        try await inner.resolveDefect(projectId: projectId, defectId: defectId, userId: userId, at: at)
         note("resolve:\(defectId)")
     }
 
@@ -167,6 +174,10 @@ final class ProbeActions: AppActions {
         }
     }
 
+    func defectTemplates(tradeId: String, tradeName: String) async -> [(String, String)] {
+        await inner.defectTemplates(tradeId: tradeId, tradeName: tradeName)
+    }
+
     func logIn(email: String, password: String) async -> Bool {
         let ok = await inner.logIn(email: email, password: password)
         append("login \(ok ? "ok" : "refused")")
@@ -245,8 +256,12 @@ final class ProbeActions: AppActions {
     }
 
     func finishSignOff(inspectionId: String, strokes: SignatureStrokes) async -> Bool {
+        await finishSignOff(inspectionId: inspectionId, strokes: strokes, craftsman: nil)
+    }
+
+    func finishSignOff(inspectionId: String, strokes: SignatureStrokes, craftsman: SignatureStrokes?) async -> Bool {
         let mark = tap.eventCount
-        let ok = await inner.finishSignOff(inspectionId: inspectionId, strokes: strokes)
+        let ok = await inner.finishSignOff(inspectionId: inspectionId, strokes: strokes, craftsman: craftsman)
         append("signoff \(inspectionId) \(Self.id(of: "signoff", in: tap.events(since: mark)) ?? "refused")")
         return ok
     }
@@ -273,9 +288,9 @@ final class ProbeActions: AppActions {
         append("pref \(key) \(on)")
     }
 
-    func resolveDefect(_ defectId: String) async {
+    func resolveDefect(_ defectId: String, on day: Date?) async {
         let mark = tap.eventCount
-        await inner.resolveDefect(defectId)
+        await inner.resolveDefect(defectId, on: day)
         append("resolve \(Self.id(of: "resolve", in: tap.events(since: mark)) ?? "refused")")
     }
 
@@ -367,6 +382,7 @@ final class ProbeActions: AppActions {
     }
 
     func showsCosts() async -> Bool { await inner.showsCosts() }
+    func syncStatus() async -> SyncStatus? { await inner.syncStatus() }
 
     func setFinalPrice(tradeId: String, text: String) async -> Bool {
         let ok = await inner.setFinalPrice(tradeId: tradeId, text: text)

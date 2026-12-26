@@ -205,9 +205,12 @@ struct SignOffModel: Sendable, Equatable {
     let signatureLabel: String
     let finishLabel: String
     let note: String
-    /// `false` hides the craftsman's card: nobody but the owner signs in the app.
+    /// `true` shows the prototype's signed craftsman card; `false` (real projects) an optional pad for the craftsman
+    /// (MA-16a).
     var craftsmanSample = true
     var finishTarget: NavigationTarget = .defects
+    /// MA-16b (real projects): the number of check steps, for „12 von 14 geprüft“.
+    var checkedTotal: Int?
     /// docs/eigene-pruefpunkte.md: the trade's own points („Eigene Prüfpunkte“).
     var ownPoints: [OwnPointRow] = []
 }
@@ -273,5 +276,34 @@ struct MeasureCheckModel: Sendable, Equatable {
 
     func subtitle(tolerance: Int) -> String {
         String(format: ScreenCopy.RohbauMasse.subtitleFormat, tolerance)
+    }
+}
+
+/// docs/ux-review-maengel.md MA-22c: „Behoben am“ of „Als behoben markieren“.
+enum DefectResolve {
+    static let title = "Mangel als behoben markieren?"
+    static let dateLabel = "Behoben am"
+    static let confirm = "Als behoben markieren"
+    static let cancel = "Abbrechen"
+    static let future = "Bitte wählen Sie ein Datum bis heute."
+
+    private static var berlin: Calendar {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "Europe/Berlin") ?? .current
+        return calendar
+    }
+
+    /// True when `day` lies after today (Europe/Berlin).
+    static func isFuture(_ day: Date, now: Date) -> Bool {
+        berlin.startOfDay(for: day) > berlin.startOfDay(for: now)
+    }
+
+    /// The stored time: today is `nil` (now, as before), an earlier day 12:00 Europe/Berlin of that day.
+    static func time(day: Date, now: Date) -> Date? {
+        let calendar = berlin
+        if calendar.isDate(day, inSameDayAs: now) { return nil }
+        var parts = calendar.dateComponents([.year, .month, .day], from: day)
+        parts.hour = 12
+        return calendar.date(from: parts)
     }
 }
