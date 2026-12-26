@@ -69,7 +69,8 @@ final class CostsUITests: XCTestCase {
         addFunding(kind: nil, amount: "442.000")
         XCTAssertTrue(element("funding.committed").label.contains("692.000 €"))
         XCTAssertTrue(label("Eigenkapital 250.000 € · Darlehen 442.000 €").exists)
-        app.buttons["Kosten"].firstMatch.tap()
+        // A coordinate tap like `tap(_:)`: the probe log overlay lies over the back button and makes it „not hittable“.
+        tap("nav.back")
         XCTAssertTrue(label("676.578 €").waitForExistence(timeout: 10))
     }
 
