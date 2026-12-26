@@ -77,12 +77,16 @@ final class M8ActionsUITests: XCTestCase {
         XCTAssertTrue(element("screen.inspection.windows.F8.step.4").waitForExistence(timeout: 10))
     }
 
-    /// Finishing the sign-off without a signature raises the alert and stays on the sign-off screen.
+    /// Finishing the sign-off without a signature raises the alert and stays on „Protokoll prüfen“ (MA-16b: never
+    /// disabled).
     func testSignOffWithoutSignatureShowsAlert() {
         launchProbe(screen: "AbnSignatur")
-        let screen = "screen.inspection.windows.sign"
-        XCTAssertTrue(element(screen).waitForExistence(timeout: 10))
+        XCTAssertTrue(element("screen.inspection.windows.sign").waitForExistence(timeout: 10))
         tap("sign.finish")
+        let screen = "screen.inspection.windows.review"
+        XCTAssertTrue(element(screen).waitForExistence(timeout: 10))
+        XCTAssertTrue(element("review.signature.1").label.contains("fehlt"))
+        tap("review.finish")
         XCTAssertTrue(app.alerts.staticTexts["Bitte zuerst unterschreiben."].waitForExistence(timeout: 5))
         app.alerts.buttons["OK"].tap()
         XCTAssertTrue(element(screen).exists)

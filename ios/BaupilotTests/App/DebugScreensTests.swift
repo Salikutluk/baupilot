@@ -4,7 +4,7 @@ import XCTest
 @MainActor
 final class DebugScreensTests: XCTestCase {
     /// Screen names in design/screens.md order; `m10` picks the rows 35 ff. (milestone M10, CLAUDE.md M10-D5, and the UX
-    /// review's „UX-*“ rows 67 and 68, like scripts/lib/screens.mjs).
+    /// review's „UX-*“ rows 67 ff., like scripts/lib/screens.mjs).
     private func screensMdNames(m10: Bool = false) throws -> [String] {
         let url = ReferenceSnapshot.repoRootURL.appendingPathComponent("design/screens.md")
         let lines = try String(contentsOf: url, encoding: .utf8).split(separator: "\n").map(String.init)
@@ -36,8 +36,11 @@ final class DebugScreensTests: XCTestCase {
     /// the M10 screens, in order.
     func testM10ScreensAreScreensMdRows() throws {
         // Rows 59/60 (docs/eigene-pruefpunkte.md) are DebugScreens.extra, snapshotted by OwnPointSnapshotTests; row 68
-        // (docs/ux-review-zeitplan.md) is the Zeitplan tab as „Balken“, snapshotted by ZeitplanSnapshotTests.
-        let rows = try screensMdNames(m10: true).filter { !["EigenerPruefpunkt", "FotoQuelle", "ZeitplanBalken"].contains($0) }
+        // (docs/ux-review-zeitplan.md) is the Zeitplan tab as „Balken“, snapshotted by ZeitplanSnapshotTests; row 69
+        // (docs/ux-review-maengel.md) is DebugScreens.extra, snapshotted by ProtocolReviewSnapshotTests.
+        let rows = try screensMdNames(m10: true).filter {
+            !["EigenerPruefpunkt", "FotoQuelle", "ZeitplanBalken", "ProtokollPruefen"].contains($0)
+        }
         XCTAssertEqual(rows.count, 30)
         XCTAssertEqual(M10Screen.allCases.map(\.name), rows)
     }

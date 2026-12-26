@@ -40,11 +40,17 @@ public struct TabBar: View {
 
     private let selected: Tab
     private let border: ColorToken
+    private let badges: [Tab: (text: String, label: String)]
     private let onSelect: (Tab) -> Void
 
-    public init(selected: Tab, border: ColorToken = Tokens.border.core, onSelect: @escaping (Tab) -> Void) {
+    /// `badges` (docs/ux-review-maengel.md MA-21b): a count on a tab's icon and the tab's spoken label.
+    public init(
+        selected: Tab, border: ColorToken = Tokens.border.core, badges: [Tab: (text: String, label: String)] = [:],
+        onSelect: @escaping (Tab) -> Void
+    ) {
         self.selected = selected
         self.border = border
+        self.badges = badges
         self.onSelect = onSelect
     }
 
@@ -75,6 +81,17 @@ public struct TabBar: View {
         return Button(action: { onSelect(tab) }) {
             VStack(spacing: 4) {
                 Icon(tab.icon, size: 24, color: color)
+                    .overlay(alignment: .topTrailing) {
+                        if let badge = badges[tab] {
+                            // An 18 pt `danger` pill, 11/700 `onAccent`, its leading edge 6 pt past the icon's centre.
+                            Text(badge.text).interText(11, .bold).foregroundStyle(Tokens.onAccent.color)
+                                .padding(.horizontal, 5)
+                                .frame(minWidth: 18, minHeight: 18)
+                                .background(Tokens.danger.color, in: Capsule())
+                                .fixedSize()
+                                .offset(x: 12, y: -4)
+                        }
+                    }
                 Text(tab.title)
                     .interText(10, .semibold)
                     .foregroundStyle(color)
@@ -83,7 +100,7 @@ public struct TabBar: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(tab.title)
+        .accessibilityLabel(badges[tab]?.label ?? tab.title)
         .accessibilityIdentifier(tab.identifier)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }

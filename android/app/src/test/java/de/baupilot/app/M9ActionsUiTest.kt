@@ -122,6 +122,8 @@ class M9ActionsUiTest {
     fun w4ResolveMarksTheDefectResolvedAndItLeavesTheList() {
         openDefects()
         tap("ph.AbnMaengel.resolve.defect-shell-crack")
+        // MA-22c: the confirmation with „Behoben am“ (today).
+        tap("resolve.confirm")
         await { !exists("defect.defect-shell-crack") }
         assertEquals("resolved", field(SyncTable.Defects, "defect-shell-crack", "status"))
         assertNotNull(field(SyncTable.Defects, "defect-shell-crack", "resolvedAt"))

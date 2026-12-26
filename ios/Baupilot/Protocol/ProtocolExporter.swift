@@ -22,7 +22,7 @@ enum ProtocolExporter {
     /// the PDF shows up to 4 of them per point as thumbnails.
     static func export(
         signOff: SignOffModel, project: Project, tradeName: String, strokes: SignatureStrokes,
-        clock: WallClock, files: FileStore, ownPoints: [OwnPoint] = []
+        clock: WallClock, files: FileStore, ownPoints: [OwnPoint] = [], craftsman: SignatureStrokes? = nil
     ) throws -> ExportedProtocol {
         guard !strokes.isEmpty else { throw ProtocolExportError.missingOwnerSignature }
 
@@ -35,10 +35,11 @@ enum ProtocolExporter {
         let ownerBlock = SignatureBlock(
             role: "owner", name: signOff.ownerName, label: signOff.ownerLabel,
             strokes: strokesDTO(strokes), signedAt: createdLocal)
-        // D18: the craftsman is text only; no strokes are claimed for a signature that was not captured.
+        // D18: without a captured craftsman signature the block is text only. MA-16a: a captured one has its strokes.
+        let signedCraftsman = craftsman.flatMap { $0.isEmpty ? nil : $0 }
         let craftsmanBlock = SignatureBlock(
-            role: "craftsman", name: signOff.craftsmanName, label: signOff.craftsmanLabel, strokes: nil,
-            signedAt: nil)
+            role: "craftsman", name: signOff.craftsmanName, label: signOff.craftsmanLabel,
+            strokes: signedCraftsman.map(strokesDTO), signedAt: signedCraftsman == nil ? nil : createdLocal)
         var images: [String: ProtocolImage] = [:]
         let points = ownPoints.map { point in
             let photos = point.photoFiles.compactMap { $0 }.compactMap { url -> String? in

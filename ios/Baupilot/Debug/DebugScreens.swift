@@ -44,10 +44,11 @@ enum DebugScreens {
     ]
 
     /// Screens beyond the 34 (docs/eigene-pruefpunkte.md): screen 59 with the demo's own point, above screen 14; screen 68
-    /// (docs/ux-review-zeitplan.md ZP-6): the Zeitplan as „Balken“.
+    /// (docs/ux-review-zeitplan.md ZP-6): the Zeitplan as „Balken“; screen 69 (docs/ux-review-maengel.md MA-16b): Protokoll prüfen.
     static let extra: [(name: String, navigation: AppNavigation)] = [
         (name: "EigenerPruefpunkt", navigation: eigenerPruefpunkt),
         (name: "ZeitplanBalken", navigation: zeitplanBalken),
+        (name: "ProtokollPruefen", navigation: protokollPruefen),
     ]
 
     private static var zeitplanBalken: AppNavigation {
@@ -63,6 +64,13 @@ enum DebugScreens {
     private static var eigenerPruefpunkt: AppNavigation {
         var navigation = abnSignatur
         navigation.push(.ownPoint(tradeId: "windows", pointId: "op_demo_rollladen"))
+        return navigation
+    }
+
+    /// docs/ux-review-maengel.md screen 69: „Protokoll prüfen“ above screen 14, the owner not signed yet.
+    private static var protokollPruefen: AppNavigation {
+        var navigation = abnSignatur
+        navigation.push(.signOffReview(inspectionId: "windows"))
         return navigation
     }
 

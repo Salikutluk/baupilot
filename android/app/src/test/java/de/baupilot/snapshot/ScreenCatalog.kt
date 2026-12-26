@@ -115,6 +115,9 @@ object ScreenCatalog {
         "PlanSteht" to AppNavigationState().logIn().open(AppRoute.HouseDone()),
         // docs/ux-review-zeitplan.md: the former Zeitplan chart under „Liste | Balken“ (`schedule?view=bars`, screen 68).
         "ZeitplanBalken" to AppNavigationState().logIn().select(AppTab.Schedule).copy(scheduleBars = true),
+        // docs/ux-review-maengel.md MA-16b: „Protokoll prüfen“ after „Protokoll abschließen“ (Fenster & Türen, not signed yet).
+        "ProtokollPruefen" to AppNavigationState().logIn().select(AppTab.Inspections).open(AppRoute.Inspection("windows"))
+            .open(AppRoute.SignOff("windows")).open(AppRoute.SignOffReview("windows")),
     )
 
     /** Screens of rows 1–34 whose snapshot follows M10-D5 since docs/eigene-pruefpunkte.md changed them (EP-A1). */

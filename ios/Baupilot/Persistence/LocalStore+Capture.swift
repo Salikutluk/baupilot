@@ -89,6 +89,8 @@ struct SignOffWrite: Sendable {
     let stamp: FieldStamp
     /// Created project: the inspection record to write when the trade has none yet.
     var newInspection: [String: WireJSON] = [:]
+    /// MA-16a: the craftsman's signature row, when one was captured.
+    var craftsman: (signatureId: String, name: String, strokes: StrokesDTO)?
 }
 
 struct DiscardedPhoto: Sendable, Equatable {
@@ -305,6 +307,21 @@ extension LocalStore {
                 stamp: sign.stamp,
                 sortKey: try nextSortKeyInTransaction(table: .signatures, projectId: projectId)
             )
+            if let craftsman = sign.craftsman {
+                try putInTransaction(
+                    table: .signatures, id: craftsman.signatureId, projectId: projectId,
+                    changes: [
+                        "inspectionId": .string(sign.inspectionId),
+                        "role": .string("craftsman"),
+                        "name": .string(craftsman.name),
+                        "strokes": craftsman.strokes.wire(),
+                        "signedAt": .string(sign.createdAt),
+                    ],
+                    stamp: sign.stamp,
+                    sortKey: try nextSortKeyInTransaction(table: .signatures, projectId: projectId)
+                )
+                try enqueueUpsertInTransaction(table: .signatures, rowId: craftsman.signatureId, projectId: projectId)
+            }
             try putInTransaction(
                 table: .protocols, id: sign.protocolId, projectId: projectId,
                 changes: [
@@ -718,6 +735,22 @@ final class LocalCaptureRepository: CaptureRepository {
     func saveSignOff(
         projectId: String, inspectionId: String, strokes: SignatureStrokes, protocol exported: ExportedProtocol
     ) async throws -> String {
+        try await saveSignOff(projectId: projectId, inspectionId: inspectionId, strokes: strokes, craftsman: nil, protocol: exported)
+    }
+
+    private static func dto(_ strokes: SignatureStrokes) -> StrokesDTO {
+        StrokesDTO(
+            w: ProtocolExporter.shortDouble(strokes.bounds.width),
+            h: ProtocolExporter.shortDouble(strokes.bounds.height),
+            strokes: strokes.strokes.map { stroke in
+                stroke.flatMap { [ProtocolExporter.shortDouble($0.x), ProtocolExporter.shortDouble($0.y)] }
+            })
+    }
+
+    func saveSignOff(
+        projectId: String, inspectionId: String, strokes: SignatureStrokes, craftsman: SignatureStrokes?,
+        protocol exported: ExportedProtocol
+    ) async throws -> String {
         let doc = exported.doc
         let stamp = await stamps.next()
         let signatureId = makeId("sg_")
@@ -728,13 +761,7 @@ final class LocalCaptureRepository: CaptureRepository {
                     SignOffWrite(
                         projectId: projectId, inspectionId: inspectionId, signatureId: signatureId,
                         signerName: doc.signatures.first { $0.role == "owner" }?.name ?? "",
-                        strokes: StrokesDTO(
-                            w: ProtocolExporter.shortDouble(strokes.bounds.width),
-                            h: ProtocolExporter.shortDouble(strokes.bounds.height),
-                            strokes: strokes.strokes.map { stroke in
-                                stroke.flatMap { [ProtocolExporter.shortDouble($0.x), ProtocolExporter.shortDouble($0.y)] }
-                            }
-                        ),
+                        strokes: Self.dto(strokes),
                         protocolId: doc.protocolId, fileSha256: exported.fileSha256,
                         contentSha256: exported.contentSha256, contentJson: exported.contentJson,
                         createdAt: doc.createdAt, path: try Self.relative(exported.fileURL, to: files.root), stamp: stamp,
@@ -745,7 +772,10 @@ final class LocalCaptureRepository: CaptureRepository {
                                     + (doc.defects.isEmpty ? "" : " · \(LiveStatus.defectLabel(doc.defects.count)) offen")),
                             "status": .string(doc.defects.isEmpty ? "accepted" : "reserved"),
                             "route": .string("inspection/\(doc.tradeId)"),
-                        ]
+                        ],
+                        craftsman: craftsman.flatMap { $0.isEmpty ? nil : $0 }.map {
+                            (makeId("sg_"), doc.signatures.first { $0.role == "craftsman" }?.name ?? "", Self.dto($0))
+                        }
                     ),
                     hook: beforeCommit
                 )
@@ -779,8 +809,8 @@ final class LocalCaptureRepository: CaptureRepository {
 
     private static let mailKinds: Set<String> = ["defect-reminder", "offer-reminder", "award"]
 
-    func resolveDefect(projectId: String, defectId: String, userId: String?) async throws {
-        var changes: [String: WireJSON] = ["status": .string("resolved"), "resolvedAt": .string(Self.iso(now()))]
+    func resolveDefect(projectId: String, defectId: String, userId: String?, at: Date?) async throws {
+        var changes: [String: WireJSON] = ["status": .string("resolved"), "resolvedAt": .string(Self.iso(at ?? now()))]
         if let userId { changes["resolvedBy"] = .string(userId) }
         let stamp = await stamps.next()
         try await mapped {

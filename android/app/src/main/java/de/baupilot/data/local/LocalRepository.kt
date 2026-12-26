@@ -1471,6 +1471,9 @@ class LocalRepository(
             val projectId = doc.projectId
             val path = files.relative(protocol.file)
             val signatureId = newId("sg_")
+            // MA-16a: the craftsman's signature, when they signed on this device.
+            val craftsman = capture.craftsmanCapture()
+            val craftsmanId = newId("sg_")
             var existingProtocol: String? = null
             val known = transaction {
                 // A created project's inspection has the id `<projectId>.<tradeId>` (like its trades) and starts with its sign-off.
@@ -1511,6 +1514,19 @@ class LocalRepository(
                         "signedAt" to JsonPrimitive(doc.createdAt),
                     ),
                 )
+                craftsman?.let { signer ->
+                    put(
+                        SyncTable.Signatures, craftsmanId, projectId,
+                        mapOf(
+                            "inspectionId" to JsonPrimitive(capture.inspectionId),
+                            "role" to JsonPrimitive("craftsman"),
+                            "name" to JsonPrimitive(signer.signerName),
+                            "strokes" to strokesJson(signer),
+                            "signedAt" to JsonPrimitive(doc.createdAt),
+                        ),
+                    )
+                    enqueueUpsert(SyncTable.Signatures, craftsmanId, projectId)
+                }
                 put(
                     SyncTable.Protocols, doc.protocolId, projectId,
                     mapOf(
@@ -1608,9 +1624,10 @@ class LocalRepository(
         return true
     }
 
-    override suspend fun resolveDefect(defectId: String, userId: String?): CaptureResult = refusable {
+    override suspend fun resolveDefect(defectId: String, userId: String?, on: LocalDate?): CaptureResult = refusable {
         val projectId = activeProjectId()
-        val now = clock.instant().toString()
+        // MA-22c: an earlier „Behoben am“ is stored at noon of that day (Europe/Berlin); today keeps the moment.
+        val now = (if (on == null || on == now()) clock.instant() else on.atTime(12, 0).atZone(BERLIN).toInstant()).toString()
         val known = transaction {
             requireProject(projectId)
             val row = db.records().get(SyncTable.Defects.id, defectId)
