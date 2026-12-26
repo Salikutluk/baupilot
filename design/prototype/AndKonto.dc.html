@@ -88,8 +88,7 @@ class Component extends DCLogic {
       checked: o.toggle ? 'true' : 'false', track: o.toggle ? t.primary : t.offTrack, trackBorder: o.toggle ? t.primary : t.outline,
       align: o.toggle ? 'flex-end' : 'flex-start', thumb: o.toggle ? '24px' : '16px', thumbColor: o.toggle ? t.onPrimary : t.outline });
     const rows = (rs, lines) => rs.map((r, i) => ({ ...r, divider: lines && i ? '1px solid ' + t.divider : '0' }));
-    const login = rows([row('E-Mail', { sub: 'max@beispiel.de', icon: 'M4 6h16v12H4zM4 7l8 6 8-6' }), row('Passwort ändern', { icon: 'M6 11h12v10H6zM8 11V7a4 4 0 0 1 8 0v4' }),
-      row('Mit Google anmelden', { sub: 'Verbunden', icon: 'M12 6v6l4 2M12 22a10 10 0 1 0 0-20a10 10 0 0 0 0 20z' })], false);
+    const login = rows([row('E-Mail', { sub: 'max@beispiel.de', icon: 'M4 6h16v12H4zM4 7l8 6 8-6' }), row('Passwort ändern', { icon: 'M6 11h12v10H6zM8 11V7a4 4 0 0 1 8 0v4' })], false);
     const danger = rows([row('Konto löschen', { icon: 'M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3', color: t.error })], false);
     return { t, login, danger };
   }

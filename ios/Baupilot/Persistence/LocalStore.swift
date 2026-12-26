@@ -225,6 +225,17 @@ actor LocalStore {
         return try modelContext.fetch(descriptor).first?.op()
     }
 
+    /// FB-17b: the ops waiting to be sent; failed and parked ones are not counted.
+    func pendingCount() throws -> Int {
+        let pending = OutboxState.pending.rawValue
+        return try modelContext.fetchCount(FetchDescriptor<OutboxEntity>(predicate: #Predicate { $0.state == pending }))
+    }
+
+    /// FB-17a: the time of the last completed drain.
+    func lastSyncAt() -> Date? {
+        state(StateKey.lastSyncAt).flatMap(Int64.init).map { Date(timeIntervalSince1970: Double($0) / 1000) }
+    }
+
     func lastSeq() throws -> Int64 {
         try lastSeqInTransaction()
     }

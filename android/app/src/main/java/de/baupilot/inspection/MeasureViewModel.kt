@@ -28,6 +28,9 @@ data class MeasureViewModel(
      */
     fun decrement(d: MeasureDimension): MeasureViewModel = moved(d, -step)
 
+    /** UX-12: a typed value; like the stepper there is no upper bound and nothing below 0. */
+    fun withValue(d: MeasureDimension, value: Int): MeasureViewModel = moved(d, value.coerceAtLeast(0) - actual(d))
+
     /** Sign, absolute difference, space, unit: `+` above target, `−` below, `±` on target. */
     fun diffText(d: MeasureDimension): String {
         val diff = diff(d)

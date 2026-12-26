@@ -53,6 +53,6 @@ des Prototyps, CoreText zeichnet dieselben Glyphen mit anderen Kanten. Layout, F
 | SanUebersicht | 0.56 | 0.51 |
 | Vergleich | 0.60 | 0.55 |
 | Zimmerer | 0.60 | 0.55 |
-| Zeitplan | 1.49 | 1.48 |
+| Zeitplan | 1.05 | 1.00 |
 
-Höchster Wert: Zeitplan 1,49 % (seit docs/gewerke-verwalten.md bereits als Golden geführt).
+Höchster Wert: SanBad und Zeitplan 1,05 %. Zeitplan seit docs/ux-review-zeitplan.md als Liste (vorher 1,49 / 1,48 % als Balken; die Balken sind jetzt Screen 68, siehe docs/ux-review-zeitplan/ios.md).

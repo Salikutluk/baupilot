@@ -33,12 +33,12 @@ a{color:#C2410C}a:hover{color:#9A3412}
           <span style="font-size: 12px; font-weight: 700; padding: 4px 8px; border-radius: 7px; background: {{m.bg}}; color: {{m.fg}}">{{m.due}}</span>
         </div>
         <span style="font-size: 16px; font-weight: 600">{{m.title}}</span>
-        <div style="display: flex; justify-content: space-between; align-items: center; font-size: 13px; color: {{t.muted}}">
+        <div style="display: flex; flex-wrap: wrap; row-gap: 8px; justify-content: space-between; align-items: center; font-size: 13px; color: {{t.muted}}">
           <span>{{m.meta}}</span>
           <sc-if value="{{m.late}}" hint-placeholder-val="{{ false }}">
-            <span style="display: flex; gap: 8px">
+            <span style="display: flex; gap: 8px; margin-left: auto">
               <button type="button" style="height: 44px; padding: 0 14px; border-radius: 22px; border: 1px solid {{t.border}}; background: transparent; color: {{t.text}}; font: inherit; font-size: 13px; font-weight: 600">Erinnern</button>
-              <button type="button" style="height: 44px; padding: 0 14px; border-radius: 22px; border: 0; background: {{t.accent}}; color: {{t.onAccent}}; font: inherit; font-size: 13px; font-weight: 600">Behoben?</button>
+              <button type="button" style="height: 44px; padding: 0 14px; border-radius: 22px; border: 0; background: {{t.accent}}; color: {{t.onAccent}}; font: inherit; font-size: 13px; font-weight: 600">Als behoben markieren</button>
             </span>
           </sc-if>
         </div>

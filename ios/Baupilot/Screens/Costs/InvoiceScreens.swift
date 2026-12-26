@@ -1,15 +1,15 @@
 import SwiftUI
 
-// docs/rechnungen.md: screen 70 „Rechnung prüfen“ (IosRechnungPruefen.dc.html) and 71 „Bezahlt aus“
+// docs/rechnungen.md: screen 71 „Rechnung prüfen“ (IosRechnungPruefen.dc.html) and 72 „Bezahlt aus“
 // (IosBezahltAus.dc.html).
 
-/// What screen 70 holds: the amount as typed and the chosen „Gehört zu“.
+/// What screen 71 holds: the amount as typed and the chosen „Gehört zu“.
 struct InvoiceDraft: Equatable, Sendable {
     var amount = ""
     var target = InvoiceTarget.new
 }
 
-/// Screen 70 in the app: the invoice document, its trade (with installments and award) and what the PDF said.
+/// Screen 71 in the app: the invoice document, its trade (with installments and award) and what the PDF said.
 struct InvoiceLive {
     var documentId: String
     var title: String
@@ -58,7 +58,7 @@ extension FundingRecord {
     ]
 }
 
-/// The modal header of 70/71: „Abbrechen“ left, the title centred, nothing right.
+/// The modal header of 71/72: „Abbrechen“ left, the title centred, nothing right.
 private struct InvoiceHeader: View {
     let title: String
     let onCancel: () -> Void
@@ -79,7 +79,7 @@ private struct InvoiceHeader: View {
     }
 }
 
-/// The bottom bar of 70/71: the accent button and a text button below.
+/// The bottom bar of 71/72: the accent button and a text button below.
 private struct InvoiceBar: View {
     let primary: String
     let secondary: String
@@ -111,7 +111,7 @@ private struct InvoiceBar: View {
     }
 }
 
-// MARK: - Rechnung prüfen (screen 70)
+// MARK: - Rechnung prüfen (screen 71)
 
 struct InvoiceScreen: View {
     /// `nil`: the prototype's sample (snapshots).
@@ -215,7 +215,7 @@ struct InvoiceScreen: View {
     }
 }
 
-// MARK: - Bezahlt aus (screen 71)
+// MARK: - Bezahlt aus (screen 72)
 
 struct PayScreen: View {
     /// `nil`: the prototype's sample (snapshots).

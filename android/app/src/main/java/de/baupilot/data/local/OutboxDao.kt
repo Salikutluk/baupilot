@@ -4,6 +4,7 @@ import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.Query
 import androidx.room.Transaction
+import kotlinx.coroutines.flow.Flow
 
 @Dao
 abstract class OutboxDao {
@@ -46,6 +47,10 @@ abstract class OutboxDao {
 
     @Query("SELECT * FROM outbox ORDER BY seq")
     abstract suspend fun all(): List<OutboxEntity>
+
+    /** docs/ux-review-feedback.md FB-17b: the changes still to be sent (not the dead letters, not the parked ones). */
+    @Query("SELECT COUNT(*) FROM outbox WHERE state = 'PENDING'")
+    abstract fun observePending(): Flow<Int>
 
     @Query("DELETE FROM outbox WHERE seq = :seq")
     abstract suspend fun deleteBySeq(seq: Long)

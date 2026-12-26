@@ -1,5 +1,7 @@
 package de.baupilot.screens.documents
 
+import de.baupilot.designsystem.components.EmptyState
+import de.baupilot.screens.ScreenCopy
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -10,6 +12,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -60,9 +63,13 @@ fun DocumentsScreen(
     searchable: Boolean = false,
     /** M10 N8: „Nach Gewerk“. */
     onByTrade: (() -> Unit)? = null,
+    /** UX-7: open with the chip of this document kind (a Übersicht tile); `null` or unknown: [DocumentsModel.initialFilter]. */
+    kind: String? = null,
 ) {
     var query by rememberSaveable { mutableStateOf("") }
-    var filter by rememberSaveable { mutableIntStateOf(model.initialFilter) }
+    var filter by rememberSaveable { mutableIntStateOf(model.filterOf(kind)) }
+    // The tab's saved state is restored on return; a tile's kind still wins over it.
+    LaunchedEffect(kind) { if (kind != null) filter = model.filterOf(kind) }
 
     TabScreenScaffold(
         topBar = { Spacer(Modifier.height(32.dp)) },
@@ -134,6 +141,18 @@ fun DocumentsScreen(
         )
         Column(Modifier.bleedHorizontally(16.dp)) {
             model.rows(filter, if (searchable) query else "").forEach { row -> DocumentListRow(row, onOpen) }
+        }
+        // docs/ux-review-feedback.md FB-19b: no document at all, or none of the chosen kind (a search is left alone).
+        when {
+            model.rows.isEmpty() -> EmptyState(
+                ScreenCopy.Empty.DOCUMENTS, ScreenCopy.Empty.DOCUMENTS_ACTION, { onImport(null) },
+                Modifier.testTag("documents.empty"), actionTag = "documents.empty.action",
+            )
+            model.filters.getOrNull(filter)?.kind != null && model.rows(filter).isEmpty() -> EmptyState(
+                ScreenCopy.Empty.FILTER, ScreenCopy.Empty.FILTER_ACTION,
+                { filter = model.filters.indexOfFirst { it.kind == null }.coerceAtLeast(0) },
+                Modifier.testTag("documents.empty"), actionTag = "documents.empty.action",
+            )
         }
     }
 }

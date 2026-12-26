@@ -2466,7 +2466,7 @@
         "submit": "Anmelden",
         "social": "Mit Apple anmelden",
         "newHere": "Neu hier?",
-        "create": "Bauvorhaben anlegen"
+        "create": "Konto erstellen"
       },
       "android": {
         "chips": [
@@ -2482,7 +2482,7 @@
         "forgot": "Passwort vergessen?",
         "submit": "Anmelden",
         "social": "Mit Google anmelden",
-        "create": "Neues Bauvorhaben anlegen"
+        "create": "Konto erstellen"
       }
     },
     "Home": {
@@ -2875,20 +2875,7 @@
         ]
       },
       "android": {
-        "tabs": [
-          {
-            "label": "Angebote (3)",
-            "selected": true
-          },
-          {
-            "label": "Termine",
-            "selected": false
-          },
-          {
-            "label": "Notizen",
-            "selected": false
-          }
-        ]
+        "offersLabel": "Angebote (3)"
       }
     },
     "Dokumente": {

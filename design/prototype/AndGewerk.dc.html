@@ -41,14 +41,7 @@ a{color:#9C4300}a:hover{color:#753400}
       </sc-for>
     </div>
 
-    <div role="tablist" aria-label="Bereiche" style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-bottom: 1px solid {{t.divider}}">
-      <sc-for list="{{tabs}}" as="tb" hint-placeholder-count="3">
-        <button type="button" role="tab" aria-selected="{{tb.selected}}" style="height: 48px; border: 0; background: transparent; font: inherit; font-size: 14px; font-weight: 500; color: {{tb.color}}; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 12px; padding: 0">
-          {{tb.label}}
-          <span style="width: 56px; height: 3px; border-radius: 3px 3px 0 0; background: {{tb.bar}}"></span>
-        </button>
-      </sc-for>
-    </div>
+    <h2 style="margin: 0; font-size: 16px; font-weight: 500; color: {{t.primary}}; height: 32px; display: flex; align-items: center">{{offersLabel}}</h2>
 
     <div style="display: flex; flex-direction: column; gap: 8px">
       <sc-for list="{{offers}}" as="o" hint-placeholder-count="3">
@@ -68,11 +61,12 @@ a{color:#9C4300}a:hover{color:#753400}
     </div>
   </div>
 
-  <div style="position: absolute; left: 0; right: 0; bottom: 0; box-sizing: border-box; padding: 12px 16px 24px; background: {{t.surfaceContainer}}; display: flex; gap: 12px; align-items: center">
-    <button type="button" aria-label="Dokument hinzufügen" style="width: 56px; height: 56px; border-radius: 16px; border: 0; background: {{t.secondaryContainer}}; color: {{t.onSecondaryContainer}}; display: flex; align-items: center; justify-content: center">
-      <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.4 11.1l-9.2 9.2a6 6 0 0 1-8.5-8.5l9.2-9.2a4 4 0 0 1 5.7 5.7l-9.2 9.2a2 2 0 0 1-2.8-2.8l8.5-8.5"></path></svg>
+  <div style="position: absolute; left: 0; right: 0; bottom: 0; box-sizing: border-box; padding: 12px 16px 24px; background: {{t.surfaceContainer}}; display: flex; flex-direction: column; gap: 8px">
+    <button type="button" style="height: 48px; border-radius: 24px; border: 0; background: {{t.secondaryContainer}}; color: {{t.onSecondaryContainer}}; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 0; font: inherit; font-size: 15px; font-weight: 500">
+      <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.4 11.1l-9.2 9.2a6 6 0 0 1-8.5-8.5l9.2-9.2a4 4 0 0 1 5.7 5.7l-9.2 9.2a2 2 0 0 1-2.8-2.8l8.5-8.5"></path></svg>
+      Angebot hinzufügen
     </button>
-    <a href="AndVergleich.dc.html" style="flex: 1; height: 48px; border-radius: 24px; background: {{t.primary}}; color: {{t.onPrimary}}; display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 500; text-decoration: none">Angebote vergleichen</a>
+    <a href="AndVergleich.dc.html" style="height: 48px; border-radius: 24px; background: {{t.primary}}; color: {{t.onPrimary}}; display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 500; text-decoration: none">Angebote vergleichen</a>
   </div>
 </div>
 </x-dc>
@@ -83,7 +77,6 @@ class Component extends DCLogic {
     const t = d
       ? { bg: '#16130F', text: '#ECE0D8', muted: '#D7C3B8', outline: '#A08D83', divider: '#3A332E', primary: '#FFB68E', onPrimary: '#532200', secondaryContainer: '#5C4032', onSecondaryContainer: '#FFDBCA', surfaceContainer: '#231F1B', okFg: '#A6F0A6', okBg: '#1A2C1C', okBorder: '#4E8A52' }
       : { bg: '#FFF8F5', text: '#221A15', muted: '#52443C', outline: '#85736A', divider: '#E4D7CF', primary: '#9C4300', onPrimary: '#FFFFFF', secondaryContainer: '#FFDBCA', onSecondaryContainer: '#2B160B', surfaceContainer: '#F7ECE6', okFg: '#14501C', okBg: '#EEF9EC', okBorder: '#7DBF84' };
-    const tab = (label, on) => ({ label, selected: on ? 'true' : 'false', color: on ? t.primary : t.muted, bar: on ? t.primary : 'transparent' });
     const offers = [
       { firm: 'Estrichbau Wagner', meta: 'PDF · 10.12.2026', price: '9.800 €', best: true },
       { firm: 'Fließestrich Hahn', meta: 'PDF · 14.12.2026', price: '10.450 €', best: false },
@@ -97,7 +90,7 @@ class Component extends DCLogic {
         { label: 'Angebotsfrist', value: '15.01.2027', icon: 'M12 6v6l4 2M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20z' },
         { label: 'Wartet auf', value: 'Installateur', icon: 'M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7' }
       ],
-      tabs: [tab('Angebote (3)', true), tab('Termine', false), tab('Notizen', false)]
+      offersLabel: 'Angebote (3)'
     };
   }
 }

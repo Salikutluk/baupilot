@@ -79,6 +79,22 @@ final class ProjectsTests: XCTestCase {
         XCTAssertEqual(known, "1")
     }
 
+    /// UX-5: an existing Baubeginn the month picker cannot read („bald“) stays as it is and gives a Zeitplan without
+    /// axis or today line; the picker opens on this month.
+    func testAnUnreadableBaubeginnGivesNoAxis() async throws {
+        let (_, projects, repository) = try await seeded()
+        let soon = NewProject(name: draft.name, address: draft.address, constructionStart: "bald", construction: "Holz")
+        try await projects.create(
+            projectId: "pnew", project: soon, userId: "user", role: "bauherr",
+            owner: AccountInfo(name: "Erika Beispiel", email: "erika@example.com"))
+        let data = try await AppData.load(from: repository)
+        XCTAssertEqual(data.home.constructionLabel, "Baubeginn bald")
+        XCTAssertEqual(data.schedule.layout.rows.count, 11)
+        XCTAssertTrue(data.schedule.layout.monthLabels.isEmpty)
+        XCTAssertFalse(data.schedule.layout.showsToday)
+        XCTAssertNil(DateEntry.month(removable: true).date("bald"))
+    }
+
     /// M10 A-P8: a created project shows its own data only; switching back shows the demo project unchanged.
     func testANewProjectShowsNoDemoData() async throws {
         let (_, projects, repository) = try await seeded()
@@ -128,7 +144,9 @@ final class ProjectsTests: XCTestCase {
         XCTAssertEqual(data.profile.initials, "EB")
         XCTAssertEqual(data.profile.contact, "erika@example.com · Bauherr")
         let bauvorhaben = try XCTUnwrap(data.profile.groups.first { $0.title == "Bauvorhaben" })
-        XCTAssertEqual(bauvorhaben.rows.map(\.value), ["Lindenweg 3, 12345 Musterstadt", "Mai 2027", ""])
+        XCTAssertEqual(bauvorhaben.rows.map(\.value), ["Lindenweg 3, 12345 Musterstadt", "Mai 2027", "", nil])
+        // docs/ux-review-onboarding.md OB-35c: the questions again, last in the group.
+        XCTAssertEqual(bauvorhaben.rows.last?.label, "Fragen zum Bauvorhaben")
 
         try await projects.setActive("musterweg-12")
         let back = try await AppData.load(from: repository)

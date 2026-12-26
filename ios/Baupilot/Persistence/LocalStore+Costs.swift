@@ -91,7 +91,7 @@ extension LocalStore {
         }
     }
 
-    /// docs/rechnungen.md screen 70/71: assigns the invoice `documentId` to `payment` (written whole: invoice, paid,
+    /// docs/rechnungen.md screen 71/71: assigns the invoice `documentId` to `payment` (written whole: invoice, paid,
     /// split; a new one gets `createdBy`) and takes it off any other installment; writes the document's status and
     /// what was read from its PDF; with `finalPriceCents` (Schlussrechnung) also the trade's final price. Everything
     /// touched is queued. `false` when an edited installment or the trade is gone.
@@ -139,7 +139,7 @@ extension LocalStore {
         }
     }
 
-    /// docs/rechnungen.md screen 71 from „Abschlag“: the installment's paid date and split (`paidAt` `nil`: open
+    /// docs/rechnungen.md screen 72 from „Abschlag“: the installment's paid date and split (`paidAt` `nil`: open
     /// again, split cleared); an assigned invoice document gets the matching status. `false` when it is gone.
     func setPaymentSplit(projectId: String, paymentId: String, paidAt: String?, splits: [PaymentSplit]?, stamp: FieldStamp) throws -> Bool {
         try write {

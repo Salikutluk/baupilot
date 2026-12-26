@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Baupilot Android – Protokoll prüfen</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#9C4300}a:hover{color:#753400}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; position: relative; box-sizing: border-box; background: {{t.bg}}; color: {{t.text}}; font-family: Roboto, system-ui, sans-serif; overflow: hidden">
+  <header style="height: 64px; margin-top: 32px; padding: 0 4px; display: flex; align-items: center; gap: 4px">
+    <a href="AndAbnSignatur.dc.html" aria-label="Zurück" style="width: 48px; height: 48px; border-radius: 24px; color: {{t.text}}; display: flex; align-items: center; justify-content: center">
+      <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"></path></svg>
+    </a>
+    <div style="flex: 1; display: flex; flex-direction: column">
+      <span style="font-size: 20px">Protokoll prüfen</span>
+      <span style="font-size: 13px; color: {{t.muted}}">Fenster &amp; Türen · 18.12.2026</span>
+    </div>
+  </header>
+
+  <div style="padding: 8px 16px 0; display: flex; flex-direction: column; gap: 14px">
+    <div style="display: flex; flex-direction: column">
+      <h2 style="margin: 0; padding: 4px 0; font-size: 14px; font-weight: 500; color: {{t.primary}}">Prüfpunkte</h2>
+      <div style="display: flex; align-items: center; gap: 16px; min-height: 56px">
+        <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="{{t.okFg}}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"></path></svg>
+        <div style="flex: 1; display: flex; flex-direction: column; gap: 2px">
+          <span style="font-size: 16px">{{checked}}</span>
+          <span style="font-size: 14px; color: {{t.muted}}">{{result}}</span>
+        </div>
+      </div>
+    </div>
+
+    <div style="display: flex; flex-direction: column">
+      <h2 style="margin: 0; padding: 4px 0; font-size: 14px; font-weight: 500; color: {{t.primary}}">Offene Mängel ({{defects.length}})</h2>
+      <sc-for list="{{defects}}" as="m" hint-placeholder-count="2">
+        <div style="display: flex; align-items: center; gap: 16px; min-height: 56px">
+          <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="{{t.err}}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4M12 17h.01M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"></path></svg>
+          <div style="flex: 1; display: flex; flex-direction: column; gap: 2px">
+            <span style="font-size: 16px">{{m.title}}</span>
+            <span style="font-size: 14px; color: {{t.muted}}">{{m.meta}}</span>
+          </div>
+          <span style="font-size: 13px; font-weight: 500; color: {{t.muted}}">bis {{m.due}}</span>
+        </div>
+      </sc-for>
+    </div>
+
+    <div style="display: flex; flex-direction: column">
+      <h2 style="margin: 0; padding: 4px 0; font-size: 14px; font-weight: 500; color: {{t.primary}}">Unterschriften</h2>
+      <sc-for list="{{signatures}}" as="s" hint-placeholder-count="2">
+        <div style="display: flex; align-items: center; gap: 16px; min-height: 56px">
+          <div style="flex: 1; display: flex; flex-direction: column; gap: 2px">
+            <span style="font-size: 16px">{{s.role}}</span>
+            <span style="font-size: 14px; color: {{t.muted}}">{{s.name}}</span>
+          </div>
+          <span style="font-size: 12px; font-weight: 500; padding: 4px 8px; border-radius: 8px; background: {{s.bg}}; color: {{s.fg}}">{{s.state}}</span>
+        </div>
+      </sc-for>
+    </div>
+  </div>
+
+  <div style="position: absolute; left: 0; right: 0; bottom: 0; box-sizing: border-box; padding: 12px 16px 24px; background: {{t.surfaceContainer}}; display: flex; flex-direction: column; gap: 8px">
+    <a href="AndAbnMaengel.dc.html" style="height: 48px; border-radius: 24px; background: {{t.primary}}; color: {{t.onPrimary}}; display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 500; text-decoration: none">Verbindlich abschließen</a>
+    <a href="AndAbnSignatur.dc.html" style="height: 48px; box-sizing: border-box; border-radius: 24px; border: 1px solid {{t.outline}}; color: {{t.primary}}; display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 500; text-decoration: none">Zurück</a>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":false},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const d = this.props.dark ?? false;
+    const t = d
+      ? { bg: '#16130F', text: '#ECE0D8', muted: '#D7C3B8', outline: '#A08D83', primary: '#FFB68E', onPrimary: '#532200', surfaceContainer: '#231F1B', err: '#FFB4AB', okBg: '#1F3A22', okFg: '#A6F0A6', errBg: '#5C1B16', errFg: '#FFDAD6' }
+      : { bg: '#FFF8F5', text: '#221A15', muted: '#52443C', outline: '#85736A', primary: '#9C4300', onPrimary: '#FFFFFF', surfaceContainer: '#F7ECE6', err: '#BA1A1A', okBg: '#D7F5D3', okFg: '#14501C', errBg: '#FFDAD6', errFg: '#410002' };
+    return {
+      t,
+      checked: '13 geprüft',
+      result: '12 in Ordnung · 1 Mangel',
+      defects: [
+        { title: 'F2 · Flügel fällt zu', meta: 'Mittel · 2 Fotos', due: '15.01.' }
+      ],
+      signatures: [
+        { role: 'Handwerker', name: 'Fensterbau Weber', state: 'vorhanden', bg: t.okBg, fg: t.okFg },
+        { role: 'Bauherr', name: 'Max Mustermann', state: 'fehlt', bg: t.errBg, fg: t.errFg }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

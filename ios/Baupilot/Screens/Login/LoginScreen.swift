@@ -2,7 +2,7 @@ import SwiftUI
 
 enum LoginAction {
     case submit(email: String, password: String), apple
-    /// „Bauvorhaben anlegen“ opens „Konto erstellen“ (live only; user decision of 06.12.2026).
+    /// „Konto erstellen“ opens „Konto erstellen“ (live only; user decision of 06.12.2026).
     case create
 }
 
@@ -10,6 +10,8 @@ enum LoginAction {
 struct LoginScreen: View {
     let model: LoginModel
     let onAction: (LoginAction) -> Void
+    /// UX-1: „Mit Apple anmelden“ only when the build turns it on.
+    var appleSignIn = BackendConfig.appleSignInEnabled
 
     @State private var email = ""
     @State private var password = ""
@@ -130,8 +132,10 @@ struct LoginScreen: View {
                 model.submit, height: .tall,
                 action: { onAction(.submit(email: email, password: password)) })
                 .accessibilityIdentifier("login.submit")
-            InvertedButton(model.social, icon: .apple, action: { onAction(.apple) })
-                .accessibilityIdentifier("ph.Login.apple")
+            if appleSignIn {
+                InvertedButton(model.social, icon: .apple, action: { onAction(.apple) })
+                    .accessibilityIdentifier("ph.Login.apple")
+            }
             newHere
         }
     }

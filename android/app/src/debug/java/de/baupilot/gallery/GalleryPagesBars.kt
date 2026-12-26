@@ -73,4 +73,13 @@ internal fun BarsMorePage() {
         titleStyle = TitleStyle.Detail,
         actions = listOf(Action.Text("Sichern", height = 40)),
     )
+    Caption("TopAppBar · Textnavigation ohne Titel (Fragen zum Bauvorhaben, UX-34)")
+    BaupilotTopAppBar(
+        title = "",
+        padding = BarPadding.Nav,
+        navigation = Nav.Text("Später"),
+        actions = listOf(Action.Text("Überspringen", height = 48)),
+    )
+    Caption("NavigationBar · Abnahmen mit Fällig-Badge (MA-21b)")
+    BaupilotNavigationBar(selected = Tab.Overview, onSelect = {}, badges = mapOf(Tab.Acceptance to ("9+" to "Abnahmen, 12 fällig")))
 }

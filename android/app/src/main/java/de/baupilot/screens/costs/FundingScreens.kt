@@ -40,6 +40,8 @@ import de.baupilot.designsystem.components.BaupilotTopAppBar
 import de.baupilot.designsystem.components.ExtendedFab
 import de.baupilot.designsystem.components.FabIcon
 import de.baupilot.designsystem.components.FilterChip
+import de.baupilot.designsystem.components.rememberFieldChecks
+import de.baupilot.screens.FieldRules
 import de.baupilot.designsystem.components.InfoCallout
 import de.baupilot.designsystem.components.Nav
 import de.baupilot.designsystem.components.SectionHeader
@@ -188,10 +190,17 @@ fun FundingSourceScreen(
     var interest by remember(initial) { mutableStateOf(initial.interest) }
     var freeUntil by remember(initial) { mutableStateOf(initial.freeUntil) }
     val draft = FundingDraft(kind, title, amount, committed, drawn, interest, freeUntil)
+    // docs/ux-review-feedback.md FB-18: „Bezeichnung“ and „Betrag“ are required; „Abgerufen“ (loans) must be an amount.
+    val checks = rememberFieldChecks(3)
+    fun errors() = listOf(
+        FieldRules.required(title, FieldRules.SOURCE_TITLE),
+        FieldRules.amount(amount),
+        if (draft.isLoan) FieldRules.amount(drawn, optional = true) else null,
+    )
     Frame("screen.fundingSource") {
         BaupilotTopAppBar(
             title = Copy.SOURCE_TITLE, padding = BarPadding.Modal, navigation = Nav.Close(onClick = onClose),
-            actions = listOf(Action.Text(Copy.SAVE, testTag = "funding.save", onClick = onSave?.let { save -> { save(draft) } })),
+            actions = listOf(Action.Text(Copy.SAVE, testTag = "funding.save", onClick = onSave?.let { save -> { if (checks.submit(errors())) save(draft) } })),
         )
         Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())) {
             Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -200,14 +209,15 @@ fun FundingSourceScreen(
                         FilterChip(label, selected = kind == key, onClick = { kind = key }, modifier = Modifier.testTag("funding.kind.$key"))
                     }
                 }
-                Field(Copy.FIELD_SOURCE, title, { title = it }, "funding.title")
+                val errors = errors()
+                Field(Copy.FIELD_SOURCE, title, { title = it }, "funding.title", required = true, error = checks.shown(0, errors[0]), check = checks.field(0))
                 // The suggestions sit 12 under the field (AndGeldquelle:30, margin-top -4 in a 16 gap).
                 FlowRow(Modifier.layoutUp(4), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Copy.SUGGESTIONS[kind].orEmpty().forEachIndexed { index, chip ->
                         FilterChip(chip, selected = title == chip, onClick = { title = chip }, modifier = Modifier.testTag("funding.chip.$index"))
                     }
                 }
-                Field(Copy.FIELD_AMOUNT, amount, { amount = it }, "funding.amount")
+                Field(Copy.FIELD_AMOUNT, amount, { amount = it }, "funding.amount", required = true, error = checks.shown(1, errors[1]), check = checks.field(1))
                 SegmentedButtons(
                     items = listOf(Copy.COMMITTED, Copy.PLANNED), selectedIndex = if (committed) 0 else 1, selectedPrefix = "",
                     identifiers = listOf("funding.committed", "funding.planned"), onSelect = { committed = it == 0 },
@@ -219,7 +229,9 @@ fun FundingSourceScreen(
                             BaupilotOutlinedTextField(
                                 label = label, value = value, placeholder = "",
                                 onValueChange = { if (tag == "drawn") drawn = it else interest = it },
-                                modifier = Modifier.weight(1f).padding(top = 8.dp), fieldModifier = Modifier.testTag("funding.$tag"),
+                                modifier = Modifier.weight(1f).padding(top = 8.dp),
+                                fieldModifier = Modifier.testTag("funding.$tag").then(if (tag == "drawn") checks.field(2) else Modifier),
+                                error = if (tag == "drawn") checks.shown(2, errors[2]) else null,
                             )
                         }
                     }

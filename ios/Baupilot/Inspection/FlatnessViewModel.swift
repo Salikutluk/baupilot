@@ -37,6 +37,11 @@ struct FlatnessViewModel: Equatable {
         gap = Swift.min(gapMax, gap + gapStep)
     }
 
+    /// UX-12: a typed gap, clamped to `gapMin...gapMax`.
+    mutating func setGap(_ mm: Int) {
+        gap = Swift.min(Swift.max(mm, gapMin), gapMax)
+    }
+
     /// Appends the current gap and keeps it (prototype `points.concat([gap])`).
     mutating func save() {
         points.append(gap)

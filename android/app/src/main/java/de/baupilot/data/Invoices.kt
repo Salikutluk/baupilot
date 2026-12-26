@@ -3,7 +3,7 @@ package de.baupilot.data
 import java.math.BigDecimal
 import java.math.RoundingMode
 
-/** docs/rechnungen.md, screen 70 „Gehört zu“: an open (or the already linked) installment, the final invoice or a new installment. */
+/** docs/rechnungen.md, screen 71 „Gehört zu“: an open (or the already linked) installment, the final invoice or a new installment. */
 sealed interface InvoiceTarget {
     data class Payment(val id: String) : InvoiceTarget
     data object Final : InvoiceTarget
@@ -13,7 +13,7 @@ sealed interface InvoiceTarget {
 /** One line of the card „Prüfung“: a green tick ([ok]) or a yellow warning. */
 data class InvoiceCheckRow(val ok: Boolean, val text: String)
 
-/** One Geldquelle row of screen 71 with what is left of it before this payment. */
+/** One Geldquelle row of screen 72 with what is left of it before this payment. */
 data class SplitSource(val source: FundingRecord, val leftCents: Long)
 
 /** „{own} aus Eigenkapital statt Darlehen: spart ca. {cents} …“ for the loan [loan]. */
@@ -126,7 +126,7 @@ object InvoiceModel {
         return values
     }
 
-    /** The green card of screen 71: own money next to a loan part with a rate (the highest rate of the loan parts). */
+    /** The green card of screen 72: own money next to a loan part with a rate (the highest rate of the loan parts). */
     fun saving(rows: List<SplitSource>, values: Map<String, Long>): SplitSaving? {
         val own = rows.filterNot { it.source.isLoan }.sumOf { values[it.source.id] ?: 0 }
         val loan = rows.filter { it.source.isLoan && (values[it.source.id] ?: 0) > 0 && it.source.interestBp != null }
@@ -136,7 +136,7 @@ object InvoiceModel {
     }
 }
 
-/** docs/rechnungen.md: the texts of screen 70 (word for word from AndRechnungPruefen.dc.html and the spec). */
+/** docs/rechnungen.md: the texts of screen 71 (word for word from AndRechnungPruefen.dc.html and the spec). */
 object InvoiceTexts {
     const val NO_AWARD = "Für dieses Gewerk ist noch kein Angebot beauftragt."
     const val FIRM_OK = "Firma wie im Auftrag"
@@ -152,9 +152,9 @@ object InvoiceTexts {
 }
 
 /**
- * What screens 70/71 save (LocalRepository.saveInvoice). [paid] `null` keeps the paid state („Nur sichern“), `true`
+ * What screens 71/72 save (LocalRepository.saveInvoice). [paid] `null` keeps the paid state („Nur sichern“), `true`
  * marks it paid on [paidAt] with [splits], `false` marks it open again (clears date and splits). [invoiceCents] `null`
- * keeps the assigned amount (screen 71 from „Abschlag“). [restCents]: the Schlusszahlung of a final invoice.
+ * keeps the assigned amount (screen 72 from „Abschlag“). [restCents]: the Schlusszahlung of a final invoice.
  */
 data class InvoiceSave(
     val tradeId: String,

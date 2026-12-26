@@ -129,7 +129,7 @@ class CostWritesTest {
         assertTrue(repo.deletePayment("gibt-es-nicht") is CaptureResult.Refused)
     }
 
-    /** docs/rechnungen.md: screens 70/71 assign an invoice, mark it paid with a split, move it and mark it open again. */
+    /** docs/rechnungen.md: screens 71/72 assign an invoice, mark it paid with a split, move it and mark it open again. */
     @Test
     fun invoicesAreAssignedPaidAndMoved() = runTest {
         val doc = (repo.importDocument(pdf, de.baupilot.capture.ImportRequest("windows", "invoice")) as CaptureResult.Ok).id

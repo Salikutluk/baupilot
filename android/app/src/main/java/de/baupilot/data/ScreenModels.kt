@@ -76,12 +76,9 @@ data class ProfilGroupText(val title: String, val rows: List<ProfilRowText>, val
 @Serializable
 data class ProfilScreenText(val groups: List<ProfilGroupText>, val tabs: List<TabText>)
 
-@Serializable
-data class SelectableTabText(val label: String, val selected: Boolean)
-
 /** Mirror of `screens.Gewerk.android`. */
 @Serializable
-data class GewerkScreenText(val tabs: List<SelectableTabText>)
+data class GewerkScreenText(val offersLabel: String)
 
 @Serializable
 data class FilterChipText(val text: String, val selected: Boolean)

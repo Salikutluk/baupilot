@@ -30,6 +30,9 @@ data class FlatnessViewModel(
 
     fun decrement(): FlatnessViewModel = copy(gap = (gap - gapStep).coerceAtLeast(gapMin))
 
+    /** UX-12: a typed gap, clamped to [gapMin]..[gapMax]. */
+    fun withGap(mm: Int): FlatnessViewModel = copy(gap = mm.coerceIn(gapMin, gapMax))
+
     /** Appends the current gap as a point and keeps the gap (the prototype's `points.concat([gap])`). */
     fun save(): FlatnessViewModel = copy(points = points + gap)
 

@@ -1,0 +1,81 @@
+package de.baupilot.app
+
+import android.content.Context
+import android.net.ConnectivityManager
+import android.net.Network
+import android.net.NetworkCapabilities
+import androidx.compose.runtime.compositionLocalOf
+import java.time.Duration
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+
+/**
+ * docs/ux-review-feedback.md FB-17: what the app shows of the sync, from what it already knows: the device's network,
+ * the outbox's waiting changes and the time of the last completed drain. The protocol is unchanged (FB-17c).
+ */
+data class SyncStatus(val offline: Boolean, val pending: Int, val lastSyncAt: Long?, val clock: java.time.Clock) {
+    val banner: String? get() = SyncText.banner(offline, pending)
+
+    /** Read when shown: the Profil line is as fresh as its last composition. */
+    val lastSync: String get() = SyncText.lastSync(lastSyncAt, clock.millis())
+}
+
+/** Provided by the root only in a real project with a backend; null in the demo, the snapshots and the gallery. */
+val LocalSyncStatus = compositionLocalOf<SyncStatus?> { null }
+
+object SyncText {
+    const val NEVER = "Noch nicht synchronisiert"
+    private const val LAST = "Zuletzt synchronisiert"
+    private const val OFFLINE = "Offline."
+    private const val WHEN_ONLINE = "sobald Sie wieder Netz haben."
+    private val DAY: DateTimeFormatter = DateTimeFormatter.ofPattern("dd.MM.")
+    private val TIME: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm")
+
+    private fun changes(count: Int) = if (count == 1) "1 Änderung wird gesendet" else "$count Änderungen werden gesendet"
+
+    /** FB-17b: the banner text, or null when it is not shown (online and nothing waiting). */
+    fun banner(offline: Boolean, pending: Int): String? = when {
+        offline && pending > 0 -> "$OFFLINE ${changes(pending)}, $WHEN_ONLINE"
+        offline -> "$OFFLINE Änderungen werden gesendet, $WHEN_ONLINE"
+        pending > 0 -> "${changes(pending)} …"
+        else -> null
+    }
+
+    /** FB-17a: „gerade eben“ under a minute, minutes under an hour, hours under a day, else day and time. */
+    fun lastSync(at: Long?, now: Long, zone: ZoneId = ZoneId.systemDefault()): String {
+        if (at == null) return NEVER
+        val ago = Duration.ofMillis(maxOf(0L, now - at))
+        return when {
+            ago.toMinutes() < 1 -> "$LAST gerade eben"
+            ago.toHours() < 1 -> "$LAST vor ${ago.toMinutes()} Min."
+            ago.toDays() < 1 -> "$LAST vor ${ago.toHours()} Std."
+            else -> Instant.ofEpochMilli(at).atZone(zone).let { "$LAST am ${DAY.format(it)} um ${TIME.format(it)}" }
+        }
+    }
+}
+
+/** The device's network as the platform reports it: true while the default network has internet. */
+object NetworkStatus {
+    fun online(context: Context): Flow<Boolean> = callbackFlow {
+        val manager = context.getSystemService(ConnectivityManager::class.java)
+        fun current() = manager.getNetworkCapabilities(manager.activeNetwork)
+            ?.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) == true
+        val callback = object : ConnectivityManager.NetworkCallback() {
+            override fun onAvailable(network: Network) {
+                trySend(true)
+            }
+
+            override fun onLost(network: Network) {
+                trySend(false)
+            }
+        }
+        trySend(current())
+        manager.registerDefaultNetworkCallback(callback)
+        awaitClose { manager.unregisterNetworkCallback(callback) }
+    }.distinctUntilChanged()
+}

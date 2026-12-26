@@ -114,7 +114,7 @@ class Component extends DCLogic {
       isToggle: o.toggle !== undefined, checked: o.toggle ? 'true' : 'false', track: o.toggle ? t.on : t.off, align: o.toggle ? 'flex-end' : 'flex-start',
       color: o.color || t.text, weight: o.weight || '400' });
     const rows = (rs) => rs.map((r, i) => ({ ...r, divider: i ? line : '0' }));
-    const login = rows([row('E-Mail', { value: 'max@beispiel.de' }), row('Passwort ändern'), row('Mit Apple anmelden', { value: 'Verbunden', link: false })]);
+    const login = rows([row('E-Mail', { value: 'max@beispiel.de' }), row('Passwort ändern')]);
     const danger = rows([row('Konto löschen', { color: t.danger, link: false })]);
     return { t, login, danger };
   }

@@ -49,6 +49,12 @@ protocol ProjectStoring: Sendable {
     /// The suggestions: deleted trades first, then the fixture's standard trades the project lacks, then the extra ones.
     func tradeSuggestions(projectId: String) async throws -> [String]
     func addTrade(projectId: String, name: String, after: String?, start: String?, end: String?) async throws -> LocalStore.AddTradeResult
+    /// docs/haus-fragen.md: the plan the answers make of the project's trades, „Zeitplan übernehmen“, the Gewerk-Menü
+    /// row „Als optional markieren“ / „Fest einplanen“.
+    func hausPlan(projectId: String, answers: HausAnswers) async throws -> HausPlan
+    /// OB-36/OB-41a: `nil` when not stored; else the trade „Ihr Plan steht“ offers.
+    func applyHausPlan(projectId: String, answers: HausAnswers) async throws -> HausApplied?
+    func setTradeOptional(projectId: String, tradeId: String, optional: Bool) async throws -> Bool
     /// M10 data (decision 2): trade dates, own templates (newest last) and the ZIP rows of every table.
     func tradeDates(projectId: String, tradeId: String) async throws -> TradeDates?
     func saveTradeDates(projectId: String, tradeId: String, dates: TradeDates) async throws -> PlanResult
@@ -56,7 +62,7 @@ protocol ProjectStoring: Sendable {
     func markTradeDone(projectId: String, tradeId: String, today: Date) async throws -> PlanResult
     func reopenTrade(projectId: String, tradeId: String, today: Date) async throws -> Bool
     func shiftTrades(projectId: String, tradeIds: Set<String>, days: Int) async throws -> Bool
-    func templates(projectId: String) async throws -> [(title: String, text: String)]
+    func templates(projectId: String) async throws -> [(title: String, text: String, tradeId: String)]
     func addTemplate(projectId: String, title: String, text: String) async throws
     func exportTables(projectId: String) async throws -> [String: [[String: WireJSON]]]
     /// docs/kosten-endpreis.md: Endpreis (`nil` clears it), Ausgaben (empty id: a new one; returns its id) and Budget.
@@ -178,6 +184,23 @@ struct LocalProjects: ProjectStoring {
             projectId: projectId, newId: id, name: name, after: after, start: start, end: end, stamp: await stamps.next())
     }
 
+    func hausPlan(projectId: String, answers: HausAnswers) async throws -> HausPlan {
+        HausPlan.make(
+            answers, trades: try await store.planTrades(projectId: projectId),
+            protected: try await store.protectedTrades(projectId: projectId),
+            startMonth: try await store.constructionStartMonth(projectId: projectId))
+    }
+
+    func applyHausPlan(projectId: String, answers: HausAnswers) async throws -> HausApplied? {
+        let plan = try await hausPlan(projectId: projectId, answers: answers)
+        return try await store.applyHausPlan(
+            projectId: projectId, plan: plan, basement: answers.basementValue, running: plan.running(answers), stamp: await stamps.next())
+    }
+
+    func setTradeOptional(projectId: String, tradeId: String, optional: Bool) async throws -> Bool {
+        try await store.setTradeOptional(projectId: projectId, tradeId: tradeId, optional: optional, stamp: await stamps.next())
+    }
+
     func addFirm(projectId: String, name: String, email: String, phone: String, contact: String, tradeId: String) async throws {
         let id = "firm_" + UUID().uuidString.lowercased().replacingOccurrences(of: "-", with: "")
         try await store.addFirm(
@@ -210,11 +233,12 @@ struct LocalProjects: ProjectStoring {
         try await store.shiftTrades(projectId: projectId, tradeIds: tradeIds, days: days, stamp: await stamps.next())
     }
 
-    func templates(projectId: String) async throws -> [(title: String, text: String)] {
+    func templates(projectId: String) async throws -> [(title: String, text: String, tradeId: String)] {
         try await store.records(projectId: projectId, table: .templates).filter { !$0.deleted }.sorted { $0.sortKey < $1.sortKey }
             .compactMap { record in
                 guard case let .string(title)? = record.fields["title"], case let .string(text)? = record.fields["text"] else { return nil }
-                return (title, text)
+                guard case let .string(tradeId)? = record.fields["tradeId"] else { return (title, text, "") }
+                return (title, text, tradeId)
             }
     }
 

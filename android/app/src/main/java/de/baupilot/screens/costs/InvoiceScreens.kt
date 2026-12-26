@@ -75,7 +75,7 @@ fun TradeCost?.targetLabel(target: InvoiceTarget): String = when (target) {
     InvoiceTarget.New -> Copy.NEW_PAYMENT
 }
 
-/** „Rechnung prüfen“ (AndRechnungPruefen.dc.html, screen 70). Both buttons get the chosen target and the amount. */
+/** „Rechnung prüfen“ (AndRechnungPruefen.dc.html, screen 71). Both buttons get the chosen target and the amount. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun InvoiceCheckScreen(
@@ -180,7 +180,7 @@ data class PayModel(
     val paid: Boolean,
 )
 
-/** „Bezahlt aus“ (AndBezahltAus.dc.html, screen 71). [onSave] gets the date text and the cents per Geldquelle. */
+/** „Bezahlt aus“ (AndBezahltAus.dc.html, screen 72). [onSave] gets the date text and the cents per Geldquelle. */
 @Composable
 fun PaidFromScreen(
     model: PayModel,

@@ -16,7 +16,7 @@ struct PdfScreen: View {
     let onShare: () -> Void
     /// What the document is filed under („Angebot · Estrich · 9.800 €“); a tap changes it. `nil` for a protocol.
     var filing: (text: String, action: () -> Void)?
-    /// docs/rechnungen.md: „Rechnung prüfen“ for an invoice (opens screen 70); `nil` otherwise.
+    /// docs/rechnungen.md: „Rechnung prüfen“ for an invoice (opens screen 71); `nil` otherwise.
     var checkInvoice: (() -> Void)?
 
     @State private var document: PDFDocument?

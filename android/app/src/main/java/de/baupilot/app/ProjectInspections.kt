@@ -15,6 +15,10 @@ import kotlinx.serialization.json.Json
 /** The check lists of a created project (`fixtures/project-checklists.json`): per trade its checks with their steps. */
 @Serializable
 data class ProjectChecklists(val trades: Map<String, List<Check>>) {
+    /** docs/haus-fragen.md: `projects.basement` „no“ drops the Rohbau check Kellerabdichtung. */
+    fun withoutBasement(): ProjectChecklists =
+        copy(trades = trades.mapValues { (trade, checks) -> if (trade == "shell") checks.filter { it.id != "basementSealing" } else checks })
+
     @Serializable
     data class Step(val label: String, val text: String)
 
@@ -239,6 +243,7 @@ internal class ProjectInspections(
                 note = "Das Protokoll wird als PDF gespeichert",
                 finishTarget = NavigationTarget.Push(AppRoute.Inspection(trade.id)),
                 craftsmanSample = false,
+                checkedOf = checked(done, all.size),
             )
         }
         return out

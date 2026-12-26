@@ -118,13 +118,13 @@ final class AppwriteGatewayTests: XCTestCase {
         }
     }
 
-    func testNetworkFailureIsTransient() async {
+    func testNetworkFailureIsOffline() async {
         let (_, gateway, _) = make { _ in .failure(.notConnectedToInternet) }
         do {
             _ = try await gateway.getRow(table: .trades, id: "r1")
             XCTFail("expected a throw")
         } catch {
-            XCTAssertEqual(error as? RemoteError, .transient)
+            XCTAssertEqual(error as? RemoteError, .offline)
         }
     }
 

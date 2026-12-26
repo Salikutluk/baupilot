@@ -89,11 +89,22 @@ struct DocumentsScreen: View {
             SectionHeader(
                 model.recentLabel,
                 style: .title(link: SectionHeader.Link(title: model.byTradeLabel, action: onM10.map { open in { open(.dokumenteNachGewerk) } }, identifier: "ph.Dokumente.bytrade")))
-            Card(padding: EdgeInsets()) {
-                VStack(spacing: 0) {
-                    let rows = model.rows(filter: filter, query: live ? query : "")
-                    ForEach(Array(rows.enumerated()), id: \.element.id) { index, item in
-                        row(item, index: index)
+            // docs/ux-review-feedback.md FB-19b: no document at all, or none of the chosen kind (a search is left alone).
+            if model.rows.isEmpty {
+                EmptyState(
+                    ScreenCopy.Empty.documents, action: ScreenCopy.Empty.documentsAction, identifier: "documents.empty",
+                    onAction: { onAction(.importDocument(kind: importKind)) })
+            } else if model.filters[safe: filter]?.kind != nil, model.rows(filter: filter).isEmpty {
+                EmptyState(
+                    ScreenCopy.Empty.filter, action: ScreenCopy.Empty.filterAction, identifier: "documents.empty",
+                    onAction: { filter = model.filters.firstIndex { $0.kind == nil } ?? 0 })
+            } else {
+                Card(padding: EdgeInsets()) {
+                    VStack(spacing: 0) {
+                        let rows = model.rows(filter: filter, query: live ? query : "")
+                        ForEach(Array(rows.enumerated()), id: \.element.id) { index, item in
+                            row(item, index: index)
+                        }
                     }
                 }
             }

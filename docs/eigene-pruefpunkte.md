@@ -57,7 +57,7 @@ Bilder: App hell, Vorlage hell, App dunkel, Vorlage dunkel (halbe Größe). Endp
 | # | Entscheidung |
 |---|---|
 | EP-I1 | Foto-Quelle (Screen 60) ist ein eigenes Aktionsblatt über der ganzen App (`ActionSheet` im Design-System), kein `confirmationDialog`: so sieht es aus wie der Prototyp, und App und Snapshot zeigen dieselbe Ansicht. Ohne Kamera (Simulator) öffnet sofort „Aus Fotos wählen“. Die Auswahl ist `PhotosPicker` (keine Fotos-Erlaubnis nötig), das Foto wird wie Kamerafotos als JPEG ohne Metadaten gespeichert. |
-| EP-I2 | Kamera-Erlaubnis: beim ersten Mal fragt das System; abgelehnt oder gesperrt zeigt „Kein Zugriff auf die Kamera. Du kannst ihn in den Einstellungen erlauben.“ mit „Einstellungen“ (öffnet die App-Einstellungen) und „Abbrechen“. `AppAlert.noCamera` entfällt. |
+| EP-I2 | Kamera-Erlaubnis: beim ersten Mal fragt das System; abgelehnt oder gesperrt zeigt „Kein Zugriff auf die Kamera. Sie können ihn in den Einstellungen erlauben.“ (Sie-Form seit UX-3) mit „Einstellungen“ (öffnet die App-Einstellungen) und „Abbrechen“. `AppAlert.noCamera` entfällt. |
 | EP-I3 | Leere Bezeichnung: die Knöpfe bleiben aktiv, das Tippen zeigt „Bitte eingeben, was geprüft wurde.“ (kein ausgegrauter Zustand, den der Prototyp nicht hat). Bezeichnung max. 120, Beschreibung max. 1.000 Zeichen (Eingabe wird abgeschnitten). |
 | EP-I4 | Fotos eines neuen Punkts sind Entwurfsfotos mit eigener Entwurfs-ID je Besuch von Screen 59; „In Ordnung“/„Mangel“ hängt sie in derselben Transaktion an den Schritt und reiht sie zum Hochladen ein. Verlassen ohne Speichern verwirft sie. |
 | EP-I5 | Ein Punkt mit „Mangel“ zeigt in der Liste denselben 22-pt-Kreis in `err` mit Ausrufezeichen (der Prototyp zeigt nur den grünen Haken). |

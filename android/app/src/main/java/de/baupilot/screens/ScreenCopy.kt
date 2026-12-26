@@ -31,6 +31,20 @@ object ScreenCopy {
     }
 
     /** M10 A-P8: texts a real project builds from its own record. */
+    /** docs/ux-review-feedback.md FB-19b–e: the empty lists of a real project (the demo has content everywhere). */
+    object Empty {
+        const val DOCUMENTS = "Hier erscheinen Angebote, Rechnungen, Pläne und Fotos zu Ihrem Bauvorhaben."
+        const val DOCUMENTS_ACTION = "Erstes Dokument hinzufügen"
+        const val FILTER = "Keine Dokumente in dieser Kategorie."
+        const val FILTER_ACTION = "Alle Dokumente zeigen"
+        const val NOTIFICATIONS = "Hier erscheinen Hinweise zu Terminen, Abnahmen und Nachrichten Ihrer Handwerker."
+        const val NOTIFICATIONS_ACTION = "Zum Zeitplan"
+        const val DEFECTS = "Keine offenen Mängel. Mängel, die Sie bei einer Abnahme erfassen, erscheinen hier."
+        const val DEFECTS_ACTION = "Zu den Abnahmen"
+        const val COSTS = "Hier sehen Sie Budget, Angebote und Zahlungen. Legen Sie zuerst eine Geldquelle an."
+        const val COSTS_ACTION = "Geldquelle hinzufügen"
+    }
+
     object RealProject {
         const val SCHEDULE_ARIA = "Zeitplan aller Gewerke"
         const val PROFILE_GROUP = "Bauvorhaben"
@@ -50,13 +64,13 @@ object ScreenCopy {
         /** AndHome.dc.html:44 */
         const val NEXT_NEEDED = "Als Nächstes benötigt"
 
-        /** AndHome.dc.html:45 (placeholder link, no action) */
+        /** AndHome.dc.html:45; UX-6: opens the Zeitplan */
         const val ALL = "Alle"
 
         /** AndHome.dc.html:60 */
         const val DOCUMENTS = "Dokumente"
 
-        /** AndHome.dc.html:75 (placeholder link, no action) */
+        /** AndHome.dc.html:75; UX-6: imports a document */
         const val DOCUMENT_FAB = "Dokument"
 
         /**
@@ -78,6 +92,13 @@ object ScreenCopy {
         /** AndZeitplan.dc.html:25 */
         const val ASK_HEADING = "Jetzt Handwerker anfragen"
 
+        /** docs/ux-review-zeitplan.md ZP-1 (AndZeitplan.dc.html:29, 31). */
+        const val VIEW_LIST = "Liste"
+        const val VIEW_BARS = "Balken"
+
+        /** ZP-7: the action of a list row. */
+        const val OPEN_TRADE = "Öffnet die Gewerk-Seite"
+
         /** AndZeitplan.dc.html:39 */
         const val LEGEND_DONE = "Erledigt"
 
@@ -86,6 +107,8 @@ object ScreenCopy {
 
         /** AndZeitplan.dc.html:41 */
         const val LEGEND_PLANNED = "Geplant"
+        /** docs/haus-fragen.md: only when the plan has an optional trade. */
+        const val LEGEND_OPTIONAL = "Optional"
 
         /** AndZeitplan.dc.html:42 */
         const val LEGEND_ASK = "Anfragen"
@@ -104,14 +127,14 @@ object ScreenCopy {
         /** A real project with a single offer: the compare button awards it instead (no prototype copy). */
         const val AWARD = "Angebot beauftragen"
 
-        /** AndGewerk.dc.html:72 (aria-label of the attach button) */
-        const val ADD = "Dokument hinzufügen"
+        /** AndGewerk.dc.html:59, UX-11: the attach button, visible and as its label. */
+        const val ADD = "Angebot hinzufügen"
+
+        /** AndGewerk.dc.html:44, UX-6: the header over the offers of a real project (the demo's comes from the fixture). */
+        fun offers(count: Int) = "Angebote ($count)"
 
         /** AndGewerk.dc.html:23 (aria-label of the overflow button) */
         const val MORE = "Weitere Optionen"
-
-        /** AndGewerk.dc.html:44 (aria-label of the tab list) */
-        const val TABS = "Bereiche"
 
         /** Fact icons by position: calendar, clock, link (AndGewerk.dc.html:96-98). */
         val FACT_ICONS = listOf(BaupilotIcon.Calendar, BaupilotIcon.Clock, BaupilotIcon.Link)
@@ -224,8 +247,6 @@ object ScreenCopy {
         const val KONTO_LOGIN = "Anmeldung"
         const val KONTO_EMAIL = "E-Mail"
         const val KONTO_PASSWORD = "Passwort ändern"
-        const val KONTO_GOOGLE = "Mit Google anmelden"
-        const val KONTO_GOOGLE_SUB = "Verbunden"
         const val KONTO_DELETE = "Konto löschen"
         const val KONTO_NOTE = "Beim Löschen gehen Ihr Konto und alle Bauvorhaben, die nur Sie verwalten, verloren."
 
@@ -260,11 +281,12 @@ object ScreenCopy {
         const val HELP_GUIDES = "Anleitungen zu den Prüfungen"
         const val HELP_FAQ = "Häufige Fragen"
         const val HELP_CONTACT = "Kontakt"
-        const val HELP_CONTACT_SUB = "hilfe@baupilot.example"
+        /** UX-2: the one support address (confirmation by the user open). */
+        const val HELP_CONTACT_SUB = "hilfe@mybaupilot.app"
         const val HELP_LEGAL = "Rechtliches"
         const val HELP_PRIVACY = "Datenschutz"
         const val HELP_IMPRINT = "Impressum"
-        const val HELP_NOTE = "Baupilot 1.0 (M10) · Prüfinhalte nach DIN und VOB/C, fachlich geprüft am …"
+        const val HELP_NOTE = "Baupilot 1.0 (M10) · Prüfinhalte nach DIN und VOB/C"
     }
 
     /** M10 N3/S4: projects (AndProjektAnlegen, AndProjektWechseln, AndMitgliedEinladen, AndLeerzustand .dc.html). */
@@ -297,9 +319,13 @@ object ScreenCopy {
         const val ADDRESS_VALUE = "Musterweg 12, 12345 Musterstadt"
         const val START = "Baubeginn"
         const val START_VALUE = "März 2026"
+
+        /** UX-5: the month names of the Baubeginn dialog (not in the prototype); the field keeps „März 2026“. */
+        val MONTHS = listOf("Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember")
         const val BUILD = "Bauweise"
         val BUILD_OPTIONS = listOf("Massiv", "Holz", "Fertighaus")
-        const val CREATE_NOTE = "Sie legen das Bauvorhaben als Bauherr an. Danach laden Sie Bauleitung und Handwerker ein."
+        /** docs/ux-review-onboarding.md OB-41b. */
+        const val CREATE_NOTE = "Sie legen das Bauvorhaben als Bauherr an. Danach passen Sie den Zeitplan an Ihr Haus an."
 
         const val LIST_TITLE = "Bauvorhaben"
         const val MINE = "Meine Bauvorhaben"
@@ -320,6 +346,13 @@ object ScreenCopy {
         const val EMAIL_VALUE = "anna.berger@example.com"
         const val ROLE = "Rolle"
         val ROLES = listOf("Bauherr", "Bauleitung", "Handwerker")
+
+        /** docs/ux-review-rollen.md RO-24f: what the chosen role of [ROLES] may do. */
+        val ROLE_LINES = listOf(
+            "Plant mit Ihnen Gewerke, Kosten und Budget.",
+            "Plant Gewerke und Termine, trägt Kosten und Angebote ein.",
+            "Sieht Zeitplan, Dokumente und Mängel, aber keine Kosten.",
+        )
         const val INVITE_NOTE = "Die Einladung kommt per E-Mail. Mit dem Link tritt die Person dem Bauvorhaben bei und sieht nur dessen Daten."
         const val MEMBERS = "Beteiligte · Musterweg 12"
         val MEMBER_ROWS = listOf(
@@ -333,6 +366,112 @@ object ScreenCopy {
         const val EMPTY_TITLE = "Noch kein Bauvorhaben"
         const val EMPTY_TEXT = "Legen Sie Ihr Bauvorhaben an oder öffnen Sie den Link aus einer Einladung per E-Mail."
         const val SIGN_OUT = "Abmelden"
+    }
+
+    /** docs/haus-fragen.md: AndHausFragen.dc.html (screen 65) and AndZeitplanVorschau.dc.html (screen 66). */
+    object HouseQuestions {
+        /** UX-34: the leading control on question 1 (it leaves the flow, like „Überspringen“). */
+        const val LATER = "Später"
+        const val SKIP = "Überspringen"
+        fun progress(step: Int, total: Int) = "Frage $step von $total"
+        const val NEXT = "Weiter"
+        const val SHOW_PLAN = "Zeitplan ansehen"
+
+        class Question(val title: String, val sub: String, val options: List<Pair<String, String>>)
+
+        val QUESTIONS = listOf(
+            Question(
+                "Bekommt Ihr Haus einen Keller?", "Danach richten wir Zeitplan und Abnahmen aus. Sie können alles später ändern.",
+                listOf(
+                    "Ja, mit Keller" to "Erdarbeiten für die Baugrube und Prüfung der Kellerabdichtung",
+                    "Nein, auf Bodenplatte" to "Keine Kellerabdichtung zu prüfen",
+                    "Noch offen" to "Kellerabdichtung bleibt vorerst in den Abnahmen",
+                ),
+            ),
+            Question(
+                "Vergeben Sie die Erdarbeiten an eine eigene Firma?",
+                "Zum Beispiel Mutterboden abtragen oder Aushub für Bodenplatte und Leitungen.",
+                listOf(
+                    "Ja, eigene Firma" to "Erdarbeiten bleiben im Zeitplan",
+                    "Nein, macht die Rohbaufirma mit" to "Erdarbeiten fallen weg, der Rohbau rückt nach vorn",
+                    "Weiß ich noch nicht" to "Erdarbeiten bleiben als optional im Zeitplan",
+                ),
+            ),
+            Question(
+                "Welche Dachform ist geplant?", "Ein Steildach braucht Zimmerer und Dachdecker, ein Flachdach nur den Dachdecker.",
+                listOf(
+                    "Steildach" to "Satteldach, Walmdach, Pultdach: Zimmerer und Dachdecker",
+                    "Flachdach" to "Zimmerer fällt weg, der Dachdecker dichtet ab",
+                    "Noch offen" to "Zimmerer bleibt als optional im Zeitplan",
+                ),
+            ),
+            Question(
+                "Planen Sie eine Photovoltaik-Anlage?", "Sie kommt nach dem Dachdecker in den Zeitplan.",
+                listOf(
+                    "Ja" to "Photovoltaik kommt fest in den Zeitplan",
+                    "Nein" to "Kein Gewerk Photovoltaik",
+                    "Vielleicht später" to "Photovoltaik kommt als optional in den Zeitplan",
+                ),
+            ),
+            Question(
+                "Was gehört noch dazu?",
+                "Optionale Gewerke stehen im Zeitplan, zählen aber erst mit, wenn Sie sie fest einplanen.",
+                emptyList(),
+            ),
+        )
+
+        /** Question 5: the subtitle per row of [de.baupilot.app.HouseQuestions.EXTRAS]. */
+        val EXTRA_SUBS = listOf("Garten, Einfahrt, Terrasse", "Parkett, Vinyl, Teppich", "Dachausbau, Vorwände", "Montage der Küche", "Innentreppe")
+        val SEGMENTS = listOf("Ja", "Vielleicht", "Nein")
+
+        /** The prototype's sample (renderVals): question 1 with „Nein, auf Bodenplatte“. */
+        const val SAMPLE_STEP = 1
+        const val SAMPLE_PICK = 1
+
+        const val PLAN_TITLE = "Ihr Zeitplan"
+        fun planSub(trades: Int, optional: Int) = if (optional == 0) "$trades Gewerke" else "$trades Gewerke · davon $optional optional"
+        const val OPTIONAL = "Optional"
+        const val REMOVED = "Nicht im Zeitplan"
+        const val PLAN_NOTE = "Optionale Gewerke zählen erst mit, wenn Sie sie fest einplanen. Alles lässt sich später im Zeitplan ändern."
+        const val APPLY = "Zeitplan übernehmen"
+
+        /** UX-33: the button while the plan is written (inert, 40 %). */
+        const val APPLYING = "Zeitplan wird übernommen …"
+
+        /** UX-33: „Zeitplan übernehmen“ failed (the write was refused or threw). */
+        const val APPLY_FAILED = "Der Zeitplan konnte nicht übernommen werden."
+        const val RETRY = "Erneut versuchen"
+
+        /** docs/ux-review-onboarding.md OB-36: question 6 (no subtitle in the spec). */
+        const val PROGRESS_TITLE = "Wie weit sind Sie?"
+        const val NOT_BEGUN = "Wir haben noch nicht begonnen"
+        const val RUNNING_NOW = "Aktuell läuft:"
+
+        /** OB-39: the choice per row of screen 66 and „+ Gewerk“. */
+        const val CHOOSE_FIXED = "Fest einplanen"
+        const val CHOOSE_OPTIONAL = "Optional"
+        const val CHOOSE_EXCLUDED = "Nicht einplanen"
+        const val CANCEL = "Abbrechen"
+        const val ADD_TRADE = "+ Gewerk"
+
+        /** OB-35a: the Zeitplan card. */
+        const val CARD_TITLE = "Zeitplan an Ihr Haus anpassen"
+        const val CARD_TEXT = "Ein paar Fragen zu Keller, Dach und Ausbau. Danach passt der Plan zu Ihrem Haus."
+        const val CARD_ANSWER = "Fragen beantworten"
+        const val CARD_DISMISS = "Nicht mehr anzeigen"
+
+        /** OB-35c: the Profil row in the project's group. */
+        const val PROFILE_ROW = "Fragen zum Bauvorhaben"
+
+        /** OB-41a: screen 67 „Ihr Plan steht“ (AndPlanSteht.dc.html). */
+        const val DONE_TITLE = "Ihr Plan steht"
+        const val DONE_TEXT = "Als Nächstes holen Sie Angebote für das erste offene Gewerk ein."
+        const val DONE_ALL = "Alle Gewerke sind erledigt."
+        fun doneOffers(trade: String) = "Angebote für $trade einholen"
+        const val DONE_HOME = "Zur Übersicht"
+
+        /** The prototype's sample of screen 67 (first open trade of the sample plan). */
+        const val DONE_SAMPLE = "Rohbau"
     }
 
     /** docs/gewerke-verwalten.md „Gewerk hinzufügen“ (AndGewerkHinzufuegen.dc.html, screen 63) and the Zeitplan „+“. */
@@ -394,7 +533,7 @@ object ScreenCopy {
             "Öffnungsbegrenzer und Griff" to "Griff fest, Kippstellung rastet ein.",
             "Foto und Ergebnis" to "Ein Foto je Element; Mängel mit Frist erfassen.",
         )
-        const val GUIDE_NOTE = "Prüfinhalte nach gängiger Praxis entworfen; fachlich geprüft am …"
+        const val GUIDE_NOTE = "Prüfinhalte nach gängiger Praxis entworfen."
 
         const val BY_TRADE = "Nach Gewerk"
         const val BY_TRADE_SUB = "26 Dokumente in 11 Gewerken"
@@ -412,6 +551,9 @@ object ScreenCopy {
         /** docs/eigenleistung.md: second row, „bearbeiten“ once the trade is an Eigenleistung. */
         const val MENU_SELF = "Als Eigenleistung markieren"
         const val MENU_SELF_EDIT = "Eigenleistung bearbeiten"
+        /** docs/haus-fragen.md: third row, „Fest einplanen“ for an optional trade. */
+        const val MENU_OPTIONAL = "Als optional markieren"
+        const val MENU_FIXED = "Fest einplanen"
         const val MENU_DATES = "Termine bearbeiten"
         const val MENU_FIRM = "Firma hinzufügen"
         const val MENU_DELETE = "Gewerk löschen"
@@ -455,6 +597,9 @@ object ScreenCopy {
 
         /** AndAbnMaengel.dc.html:40 (placeholder, no action) */
         const val RESOLVE = "Behoben prüfen"
+
+        /** docs/ux-review-maengel.md MA-22b: a real project's label, on every open card (the demo keeps row 15) */
+        const val RESOLVE_LIVE = "Als behoben markieren"
 
         /** AndAbnMaengel.dc.html:47 (placeholder row, no action) */
         const val RESOLVED = "Behobene Mängel"
@@ -857,6 +1002,10 @@ object ScreenCopy {
         const val OPEN = "Beauftragt, noch offen"
         const val CHEAPEST = "Günstigste Angebote"
         const val FORECAST = "Prognose gesamt"
+
+        /** docs/ux-review-onboarding.md OB-40: „Optional, nicht eingerechnet: Photovoltaik ab 12.400 €, Küche“. */
+        fun optionalLine(trades: List<Pair<String, String?>>): String =
+            "Optional, nicht eingerechnet: " + trades.joinToString(", ") { (name, from) -> if (from == null) name else "$name ab $from" }
         const val BUFFER = "Puffer"
         const val TRADES = "Gewerke"
         const val EXPENSES = "Weitere Ausgaben"
@@ -1027,7 +1176,7 @@ object ScreenCopy {
         fun alreadyPaid(count: Int) = "Schon bezahlt ($count ${if (count == 1) "Abschlag" else "Abschläge"})"
         const val FINAL_PAYMENT = "Schlusszahlung"
 
-        // docs/rechnungen.md: screen 56 (AndBudget), 61/62 changes, 70 (AndRechnungPruefen), 71 (AndBezahltAus).
+        // docs/rechnungen.md: screen 56 (AndBudget), 61/62 changes, 71 (AndRechnungPruefen), 72 (AndBezahltAus).
         const val SAVED_INTEREST = "Zinsen gespart (geschätzt)"
         fun perYear(amount: String) = "$amount im Jahr"
         /** Screen 61: the split's groups („Eigenkapital + Darlehen“) and the assigned invoice. */
@@ -1062,9 +1211,9 @@ object ScreenCopy {
         const val SAVE_PAID = "Bezahlt sichern"
         const val CANCEL = "Abbrechen"
         const val MARK_OPEN = "Als offen markieren"
-        /** What screen 71 counts as today in the snapshots (prototype 71: 26.12.2026). */
+        /** What screen 72 counts as today in the snapshots (prototype 72: 26.12.2026). */
         val PAY_SAMPLE_TODAY: java.time.LocalDate = java.time.LocalDate.of(2026, 12, 26)
-        /** The firm the 70 snapshot shows as read from the demo invoice's PDF (RE-D10). */
+        /** The firm the 71 snapshot shows as read from the demo invoice's PDF (RE-D10). */
         const val INVOICE_SAMPLE_FIRM = "Fensterbau Weber"
     }
 }

@@ -216,6 +216,9 @@ struct CostSummary: Equatable, Sendable {
     /// docs/rechnungen.md: the paid installments that count as „Bezahlt“ (open trades, awarded) with their paid amount.
     var paidPayments: [PaidPayment] = []
 
+    /// docs/ux-review-onboarding.md OB-40: the optional trades (not in the forecast) by phase, with their cheapest offer.
+    var optional: [OptionalCost] = []
+
     var forecastCents: Int64 { paidCents + openCents + cheapestCents + selfOpenCents }
     var hasSelf: Bool { trades.contains { $0.kind == .selfPerformed } }
     /// Zugesagt − Prognose; `nil` without any Geldquelle. Negative: „Finanzierungslücke“.
@@ -244,7 +247,7 @@ struct CostSummary: Equatable, Sendable {
         let ownSplit = own.reduce(0) { $0 + (splitCentsBySource[$1.id] ?? 0) }
         return max(0, own.reduce(0) { $0 + $1.amountCents } - ownSplit - (paidCents - splitPaid))
     }
-    /// What is left of one non-loan source (screen 71 „noch … übrig“): its amount minus its split parts, and the
+    /// What is left of one non-loan source (screen 72 „noch … übrig“): its amount minus its split parts, and the
     /// unsplit payments taken from the non-loan sources in list order.
     func ownLeftCents(of source: FundingRecord) -> Int64 {
         let own = sources.filter { $0.committed && !$0.isLoan }
@@ -290,12 +293,29 @@ struct CostSummary: Equatable, Sendable {
         ].filter { $0.1 > 0 }.map { "\($0.0) \(CostModel.sum($0.1))" }.joined(separator: " · ")
     }
     var missing: [String] { trades.filter { $0.kind == .missing }.map(\.name) }
+    /// docs/ux-review-feedback.md FB-19e: no budget, no priced offer or price, no installment and no expense.
+    var isEmpty: Bool {
+        (budget?.totalCents ?? 0) == 0 && expenses.isEmpty && trades.allSatisfy { $0.kind == .missing && $0.payments.isEmpty }
+    }
 
     static let empty = CostSummary(trades: [], expenses: [], paidCents: 0, openCents: 0, cheapestCents: 0, budget: nil, extraCents: 0)
 }
 
+/// OB-40: an optional trade and its cheapest priced offer (`nil`: none).
+struct OptionalCost: Equatable, Sendable {
+    let name: String
+    let cheapestCents: Int64?
+}
+
 /// docs/kosten-endpreis.md: the pure cost rules (Android `CostModel`).
 enum CostModel {
+    /// OB-40: the trades of `inputs` in `ids` by phase, with their cheapest priced offer.
+    static func optional(_ inputs: CostInputs, ids: Set<String>) -> [OptionalCost] {
+        inputs.trades.filter { ids.contains($0.id) }.sorted { $0.phase < $1.phase }.map { trade in
+            OptionalCost(name: trade.name, cheapestCents: inputs.offers.filter { $0.tradeId == trade.id }.compactMap { cents($0.price) }.min())
+        }
+    }
+
     static func summary(_ inputs: CostInputs) -> CostSummary {
         let trades = inputs.trades.sorted { $0.phase < $1.phase }.map { trade($0, inputs) }
         let final = trades.filter { $0.kind == .paid }

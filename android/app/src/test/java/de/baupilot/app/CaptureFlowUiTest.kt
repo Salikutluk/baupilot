@@ -366,9 +366,13 @@ class CaptureFlowUiTest {
 
         tap("sign.finish")
 
+        // MA-16b: „Protokoll prüfen“ comes first.
+
+        tap("review.finish")
+
         awaitToast(RootToasts.EMPTY_SIGNATURE)
         rule.waitForIdle()
-        awaitScreen("screen.inspection.windows.sign")
+        awaitScreen("screen.inspection.windows.review")
         assertEquals(protocols, protocolRows())
         assertEquals(0L, count("SELECT COUNT(*) FROM records WHERE tableId = 'signatures'"))
         assertEquals(ops, outboxRows())
@@ -380,6 +384,10 @@ class CaptureFlowUiTest {
         drawOnOwnerTile()
 
         tap("sign.finish")
+
+        // MA-16b: „Protokoll prüfen“ comes first.
+
+        tap("review.finish")
 
         awaitScreen("screen.inspections")
         awaitScreen("inspections.view.defects")

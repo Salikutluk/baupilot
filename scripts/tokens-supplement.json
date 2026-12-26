@@ -35,7 +35,8 @@
       "ownPhoto2Top": { "light": "#C9C1B4", "dark": "#C9C1B4", "source": "IosEigenerPruefpunkt.dc.html:42" },
       "ownPhoto2Mid": { "light": "#938A7C", "dark": "#938A7C", "source": "IosEigenerPruefpunkt.dc.html:42" },
       "ownPhoto2Bottom": { "light": "#6E665B", "dark": "#6E665B", "source": "IosEigenerPruefpunkt.dc.html:42" },
-      "ownPhotoSlat": { "light": "#D9DEE2", "dark": "#D9DEE2", "source": "IosEigenerPruefpunkt.dc.html:41" }
+      "ownPhotoSlat": { "light": "#D9DEE2", "dark": "#D9DEE2", "source": "IosEigenerPruefpunkt.dc.html:41" },
+      "barSolid": { "light": "#FFFFFF", "dark": "#17191C", "source": "IosKosten.dc.html:116 (UX-10: opaque bottom bar)" }
     }
   },
   "android": {

@@ -36,6 +36,8 @@ struct DocumentDetailsSheet: View {
     var read: (() async -> DocumentSuggestion?)? = nil
     let onCancel: () -> Void
     let onSave: (DocumentDraft) -> Void
+    /// docs/ux-review-rollen.md RO-24b: a Handwerker sees the offer price read-only, with the quiet line under it.
+    var priceLocked = false
     @State private var showsPriceError = false
 
     private var isOffer: Bool { draft.details.kind == DocumentKind.offer.rawValue }
@@ -108,9 +110,12 @@ struct DocumentDetailsSheet: View {
             M10Field(label: "Firma", value: "", text: $draft.details.firm, identifier: "document.details.firm")
         }
         if hasAmount {
+            let locked = priceLocked && isOffer
             M10Field(
                 label: isOffer ? "Preis brutto" : "Betrag brutto", value: "", text: $draft.details.amount,
-                identifier: "document.details.amount", hint: "Zum Beispiel 9.800 €")
+                identifier: "document.details.amount", hint: locked ? nil : "Zum Beispiel 9.800 €")
+            .locked(locked)
+            if locked { QuietLine(ScreenCopy.Roles.offerPrice, identifier: "document.details.price.locked") }
         }
         if draft.readFromDocument, hasAmount {
             Text(Self.readNote)

@@ -18,6 +18,7 @@ import de.baupilot.data.DocumentDetails
 import de.baupilot.data.Money
 import de.baupilot.designsystem.Tokens
 import de.baupilot.designsystem.components.Action
+import de.baupilot.designsystem.components.locked
 import de.baupilot.designsystem.components.BarPadding
 import de.baupilot.designsystem.components.BaupilotListItem
 import de.baupilot.designsystem.BaupilotText
@@ -64,6 +65,8 @@ fun DocumentDetailsScreen(
     read: (suspend () -> DocumentSuggestion?)? = null,
     onClose: () -> Unit,
     onSave: (DocumentDetails) -> Unit,
+    /** docs/ux-review-rollen.md RO-24b: the role may not enter an offer's price; the field is locked with this line. */
+    offerLocked: String? = null,
 ) {
     var kind by rememberSaveable { mutableStateOf(details.kind) }
     var tradeId by rememberSaveable { mutableStateOf(details.tradeId) }
@@ -130,7 +133,11 @@ fun DocumentDetailsScreen(
             }
             if (isOffer) Field("Firma", firm, { firm = it }, "document.details.firm")
             if (hasAmount) {
-                Field(if (isOffer) "Preis brutto" else "Betrag brutto", amount, { amount = it }, "document.details.amount")
+                val priceLocked = isOffer && offerLocked != null
+                Field(
+                    if (isOffer) "Preis brutto" else "Betrag brutto", amount, { amount = it }, "document.details.amount",
+                    readOnly = priceLocked, modifier = Modifier.locked(priceLocked),
+                )
             }
             // docs/angebot-auslesen.md: firm and/or price came from the PDF's text.
             if (readFromDocument && hasAmount) {
@@ -144,6 +151,7 @@ fun DocumentDetailsScreen(
             }
             BaupilotText(
                 text = if (priceError) "Bitte einen Betrag wie 9.800 oder 9.800,50 eingeben."
+                else if (isOffer && offerLocked != null) offerLocked
                 else if (isOffer) "Ab zwei Angeboten mit Preis können Sie die Angebote eines Gewerks vergleichen." else "",
                 size = 14.sp,
                 lineHeight = 20.sp,

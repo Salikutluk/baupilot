@@ -179,6 +179,17 @@ struct FundingSourceScreen: View {
     var onAction: (CostAction) -> Void = { _ in }
 
     @State private var draft: FundingDraft
+    /// docs/ux-review-feedback.md FB-18: „Bezeichnung“ and „Betrag“ are required; „Abgerufen“ (loans) must be an amount.
+    @FocusState private var focused: String?
+    @State private var checks = FieldChecks()
+
+    private var errors: FieldErrors {
+        [("funding.title", FieldRules.required(draft.title, FieldRules.Copy.sourceTitle)),
+         ("funding.amount", FieldRules.amount(draft.amount)),
+         ("funding.drawn", draft.kind.isLoan ? FieldRules.amount(draft.drawn, optional: true) : nil)]
+    }
+
+    private func error(_ id: String) -> String? { live == nil ? nil : checks.error(id, in: errors) }
 
     init(live: FundingLive?, onAction: @escaping (CostAction) -> Void = { _ in }) {
         self.live = live
@@ -190,7 +201,7 @@ struct FundingSourceScreen: View {
         M10Frame(screen: .geldquelle) {
             BackBar.modal(
                 cancel: CostCopy.cancel, title: CostCopy.sourceTitle, confirm: CostCopy.save, onCancel: { onAction(.back) },
-                onConfirm: live == nil ? nil : { onAction(.saveFunding(draft)) },
+                onConfirm: live == nil ? nil : { checks.check(errors, focus: { focused = $0 }) { onAction(.saveFunding(draft)) } },
                 cancelIdentifier: "m10.cancel", confirmIdentifier: "funding.save")
             VStack(alignment: .leading, spacing: 8) {
                 label(CostCopy.kind)
@@ -199,15 +210,17 @@ struct FundingSourceScreen: View {
                 }
             }
             VStack(alignment: .leading, spacing: 8) {
-                label(CostCopy.fieldName)
+                label(CostCopy.fieldName, required: true)
                 field($draft.title, label: CostCopy.fieldName, identifier: "funding.title", keyboard: .default)
+                if let error = error("funding.title") { FieldError(error) }
                 chips(draft.kind.suggestions, selected: draft.title, prefix: "funding.chip") { index in
                     draft.title = draft.kind.suggestions[index]
                 }
             }
             VStack(alignment: .leading, spacing: 8) {
-                label(CostCopy.fieldAmount)
+                label(CostCopy.fieldAmount, required: true)
                 field($draft.amount, label: CostCopy.fieldAmount, identifier: "funding.amount", keyboard: .decimalPad)
+                if let error = error("funding.amount") { FieldError(error) }
                 SegmentedControl(
                     segments: [CostCopy.committed, CostCopy.planned], selection: draft.committed ? 0 : 1, height: .medium,
                     background: .seg, accessibilityLabel: CostCopy.commitAs,
@@ -222,8 +235,10 @@ struct FundingSourceScreen: View {
                 }
                 .background(Tokens.surface.color, in: RoundedRectangle(cornerRadius: 16))
                 .clipShape(RoundedRectangle(cornerRadius: 16))
+                if let error = error("funding.drawn") { FieldError(error).padding(.top, -8) }
             }
             M10Note(text: CostCopy.sourceNote)
+                .onChange(of: focused) { old, _ in checks.leave(old) }
             if live?.editing == true {
                 Button { onAction(.deleteFunding) } label: {
                     Text(CostCopy.delete).interText(17, .regular).foregroundStyle(Tokens.danger.color)
@@ -235,8 +250,10 @@ struct FundingSourceScreen: View {
         }
     }
 
-    private func label(_ text: String) -> some View {
-        Text(text).interText(13, .semibold).browserLineBox(13).foregroundStyle(Tokens.muted.color)
+    /// FB-18a: a required field's label carries „ *“.
+    private func label(_ text: String, required: Bool = false) -> some View {
+        Text(FieldMark.label(text, required: required)).interText(13, .semibold).browserLineBox(13).foregroundStyle(Tokens.muted.color)
+            .accessibilityLabel(text)
     }
 
     /// The chips of IosGeldquelle (as IosAbschlag): 34 high, the selected one in `aSoft`.
@@ -269,7 +286,9 @@ struct FundingSourceScreen: View {
                     .font(.inter(16, .regular))
                     .keyboardType(keyboard)
                     .autocorrectionDisabled()
+                    .focused($focused, equals: identifier)
                     .accessibilityLabel(label)
+                    .accessibilityHint(error(identifier) ?? "")
                     .accessibilityIdentifier(identifier)
             } else {
                 Text(text.wrappedValue).interText(16, .regular)
@@ -280,7 +299,7 @@ struct FundingSourceScreen: View {
         .padding(.horizontal, 15)
         .frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
         .background(Tokens.surface.color, in: RoundedRectangle(cornerRadius: 12))
-        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.border.color, lineWidth: 1))
+        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(FieldMark.border(Tokens.border.core, error: error(identifier)).color, lineWidth: 1))
     }
 
     private func loanRow(
@@ -294,7 +313,9 @@ struct FundingSourceScreen: View {
                     .foregroundStyle(Tokens.muted.color)
                     .multilineTextAlignment(.trailing)
                     .keyboardType(keyboard)
+                    .focused($focused, equals: identifier)
                     .accessibilityLabel(title)
+                    .accessibilityHint(error(identifier) ?? "")
                     .accessibilityIdentifier(identifier)
             } else {
                 Text(text.wrappedValue).interText(15, .regular).foregroundStyle(Tokens.muted.color)

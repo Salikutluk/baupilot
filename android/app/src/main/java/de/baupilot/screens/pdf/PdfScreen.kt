@@ -68,7 +68,7 @@ fun PdfScreen(
     onShare: () -> Unit,
     /** A document's kind, trade and amount with the action that changes them. */
     filing: Pair<String, () -> Unit>? = null,
-    /** docs/rechnungen.md: „Rechnung prüfen“ (screen 70) for an invoice. */
+    /** docs/rechnungen.md: „Rechnung prüfen“ (screen 71) for an invoice. */
     onInvoice: (() -> Unit)? = null,
 ) {
     var file by remember(route) { mutableStateOf<File?>(null) }

@@ -90,6 +90,8 @@ struct ScheduleModel: Sendable {
     var awarded: [AskRow] = []
     let layout: ScheduleLayout
     let tabs: [AppTabItem]
+    /// docs/ux-review-zeitplan.md ZP-1: the list view (the default).
+    var list = ScheduleList()
 }
 
 struct ProfileModel: Sendable {
@@ -113,7 +115,7 @@ struct ProfileModel: Sendable {
     let initials: String
     let name: String
     let contact: String
-    let groups: [Group]
+    var groups: [Group]
     let tabs: [AppTabItem]
     /// M10 N4: the saved phone; the prototype's sample until the user saves one.
     var phone = "+49 170 1234567"
@@ -257,6 +259,11 @@ struct DocumentsModel: Sendable {
     let byTradeLabel: String
     var rows: [Row]
 
+    /// UX-7: the filter of a Home tile's category („Angebote“ → „Angebote 7“); „Alle“ when there is none.
+    func filterIndex(category: String) -> Int {
+        filters.firstIndex { $0.kind != nil && $0.text.hasPrefix(category + " ") } ?? 0
+    }
+
     /// Index 0 shows all; index i >= 1 the kind of filter i; an index out of range shows all. A non-blank `query`
     /// (M9 W1) keeps the rows whose title, firm or meta contain it, ignoring case.
     func rows(filter: Int, query: String = "") -> [Row] {
@@ -319,7 +326,7 @@ struct NotificationsModel: Sendable {
 struct AppData: Sendable {
     let login: LoginModel
     let home: HomeModel
-    let schedule: ScheduleModel
+    var schedule: ScheduleModel
     let profile: ProfileModel
     let tradeNames: [String: String]
     let routeTitles: RouteTitles
@@ -358,6 +365,11 @@ struct AppData: Sendable {
     let paintChecks: [AppRoute: PaintCheckModel]
     /// M10 A-P3: „light“, „dark“ or „system“; `RootView` applies it to every screen.
     var appearance = "system"
+    /// The repository's clock at load (MA-22c: „Behoben am“ is refused after this day).
+    var now = Date()
+    /// MA-21a/b (real projects only): „Heute wichtig“ and the Abnahmen badge.
+    var important: [ImportantItem] = []
+    var inspectionsBadge = 0
     /// M10 A-P10: the device has no project; the logged-in app shows the empty state (the rest is the fixture).
     var noProject = false
     /// What is stored about each document, for the form that files it.
@@ -376,6 +388,10 @@ struct AppData: Sendable {
     var selfTrades: [String: SelfTradeModel] = [:]
     /// M10 A-P8: a created or synced project (KO-A6: only there the sign-off asks for the final price).
     var realProject = false
+    /// docs/haus-fragen.md: the optional trades (Gewerk-Menü „Fest einplanen“).
+    var optionalTrades: Set<String> = []
+    /// docs/ux-review-onboarding.md OB-35a/b: the Zeitplan shows „Zeitplan an Ihr Haus anpassen“.
+    var showsHausCard = false
     /// docs/eigene-pruefpunkte.md: the saved own points by trade, and the street for screen 59's subtitle.
     var ownPoints: [String: [OwnPoint]] = [:]
     var projectStreet = ""
@@ -437,6 +453,7 @@ struct AppData: Sendable {
         let appearance = await repo.appearance()
         let avatar = await repo.avatar()
         // M10 A-P8: a real project shows its own record and counts instead of the prototype's texts.
+        let flags = await repo.planFlags()
         let real = await repo.isDemoProject()
             ? nil : RealProject(
                 project: project, documents: documents, trades: trades, offers: offers, awarded: await repo.awardedFirms())
@@ -455,7 +472,7 @@ struct AppData: Sendable {
         ]
         let fixtureInspections = try inspectionsModel(overview, tabs: gewerkeText.tabs, views: views)
         let defectsBoard = try defectsBoardModel(
-            defects, tabs: maengelText.tabs, views: views, resolvedCount: resolved.count)
+            defects, tabs: maengelText.tabs, views: views, resolvedCount: resolved.count, real: real != nil)
         // M9 F2: the fixture models are the baseline the captured steps are laid over.
         let (fixtureElements, stepRoute) = try elementsModel(elementsCheck)
         let step = try stepModel(
@@ -493,7 +510,7 @@ struct AppData: Sendable {
         // docs/eigene-pruefpunkte.md: the own points by trade (screen 14, the Prüfungen of a created project, screen 59).
         let ownPoints = OwnPoint.byTrade(steps)
         let own = real == nil ? nil : ProjectInspections(
-            checklists: try ProjectChecklists.bundled(), project: project, trades: trades, firms: await repo.awardedFirms(), defects: defects,
+            checklists: try ProjectChecklists.bundled().hidingBasementSealing(flags.basement == "no"), project: project, trades: trades, firms: await repo.awardedFirms(), defects: defects,
             steps: steps, overview: overview, okLabel: okLabel, defectLabel: try statusLabel("defect", in: overview.statusLabels),
             openLabel: openLabel,
             today: now.formatted(Date.VerbatimFormatStyle(
@@ -570,7 +587,8 @@ struct AppData: Sendable {
                 },
                 awarded: real?.awardedRows() ?? [],
                 layout: ScheduleLayout.make(
-                    trades: trades, schedule: real?.schedule(schedule, now: now) ?? schedule, chartWidth: chartWidth),
+                    trades: trades, schedule: real?.schedule(schedule, now: now) ?? schedule, chartWidth: chartWidth,
+                    optional: flags.optional),
                 tabs: try tabItems(zeitplanText.tabs, in: "Zeitplan")),
             profile: ProfileModel(
                 initials: saved.map { SavedProfile.initials($0.name) } ?? project.owner.initials,
@@ -587,7 +605,9 @@ struct AppData: Sendable {
                             return ProfileModel.Row(
                                 label: $0.label, value: chosen ?? real?.profileValue(group.title, $0.label) ?? $0.value, isLink: $0.isLink,
                                 isToggle: $0.isToggle, checked: key.flatMap { preferences[$0] } ?? $0.checked, prefKey: key)
-                        },
+                        } + (real != nil && group.title == ScreenCopy.RealProject.profileGroup
+                            // docs/ux-review-onboarding.md OB-35c: the questions again, in every real project.
+                            ? [ProfileModel.Row(label: HausCopy.profileRow, value: nil, isLink: true, isToggle: false, checked: nil)] : []),
                         link: group.link)
                 },
                 tabs: try tabItems(profilText.tabs, in: "Profil"),
@@ -637,6 +657,11 @@ struct AppData: Sendable {
             tileChecks: LiveValues.apply(later.tile, steps, LiveValues.tiles),
             paintChecks: LiveValues.apply(later.paint, steps, LiveValues.paint))
         data.appearance = appearance
+        data.now = now
+        if real != nil {
+            data.important = TodayImportant.items(defects: defects, rows: data.inspections.rows)
+            data.inspectionsBadge = TodayImportant.badge(defects: defects, rows: data.inspections.rows)
+        }
         data.projectInspections = own?.models() ?? [:]
         data.defectForms = own?.defectForms(form) ?? [:]
         data.documentDetails = Dictionary(documents.items.map { item in
@@ -649,8 +674,23 @@ struct AppData: Sendable {
         data.tradeOrder = trades.sorted { $0.phase < $1.phase }.map(\.id)
         data.doneTrades = Set(trades.filter { $0.scheduleState == PlanShift.done }.map(\.id))
         data.followers = Dictionary(trades.map { trade in (trade.id, PlanShift.followers(trades, of: trade.id).map(\.name)) }) { first, _ in first }
-        data.costs = CostModel.summary(try await repo.costInputs())
+        // docs/haus-fragen.md: an optional trade is not part of the forecast.
+        var costInputs = try await repo.costInputs()
+        let optionalCosts = CostModel.optional(costInputs, ids: flags.optional)
+        costInputs.trades.removeAll { flags.optional.contains($0.id) }
+        data.costs = CostModel.summary(costInputs)
+        data.costs.optional = optionalCosts
+        // ZP-2: the awarded firm per trade (demo and real project), Eigenleistung from the cost inputs.
+        let firms = Dictionary(
+            costInputs.offers.filter { costInputs.awardedOfferIds.contains($0.id) }.map { ($0.tradeId, $0.firm) },
+            uniquingKeysWith: { first, _ in first })
+        data.schedule.list = ScheduleList.make(
+            trades: trades, states: Dictionary(data.schedule.layout.rows.map { ($0.tradeId, $0.state) }, uniquingKeysWith: { a, _ in a }),
+            optional: flags.optional, selfPerformed: Set(costInputs.selfTrades.keys), firms: firms,
+            start: RealProject.month(project.constructionStart), today: real?.schedule(schedule, now: now).todayMonth ?? schedule.todayMonth)
+        data.optionalTrades = flags.optional
         data.realProject = real != nil
+        data.showsHausCard = await repo.hausCard()
         data.ownPoints = ownPoints
         data.projectStreet = project.address.split(separator: ",").first.map { $0.trimmingCharacters(in: .whitespaces) } ?? ""
         data.selfTrades = Dictionary(data.costs.trades.filter { $0.kind == .selfPerformed }.compactMap { cost in
@@ -712,7 +752,7 @@ struct AppData: Sendable {
     }
 
     private nonisolated static func defectsBoardModel(
-        _ defects: [Defect], tabs: [TabText], views: [String], resolvedCount: String
+        _ defects: [Defect], tabs: [TabText], views: [String], resolvedCount: String, real: Bool = false
     ) throws -> DefectsBoardModel {
         DefectsBoardModel(
             title: try inspectionsTitle(tabs, screen: "AbnMaengel"),
@@ -726,7 +766,8 @@ struct AppData: Sendable {
                 return DefectCard(
                     id: defect.id, trade: try iosText(defect.trade, "defects.trade"), title: defect.title,
                     dueLabel: defect.dueLabel, meta: defect.meta, urgency: urgency,
-                    showsActions: ScreenCopy.AbnMaengel.showsActions(urgency))
+                    // docs/ux-review-maengel.md MA-22b: every open card in a real project; the demo keeps row 15.
+                    showsActions: real || ScreenCopy.AbnMaengel.showsActions(urgency))
             },
             remindLabel: ScreenCopy.AbnMaengel.remindLabel,
             resolveLabel: ScreenCopy.AbnMaengel.resolveLabel,

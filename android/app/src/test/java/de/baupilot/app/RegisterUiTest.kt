@@ -3,12 +3,14 @@ package de.baupilot.app
 import android.os.Looper
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import de.baupilot.MainActivity
+import org.junit.Assert.assertNull
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -65,7 +67,12 @@ class RegisterUiTest {
         fill("kurz")
         tap("register.privacy")
         tap("register.submit")
-        await { ShadowToast.getTextOfLatestToast() == RootToasts.REGISTER_PASSWORD_SHORT }
+        // docs/ux-review-feedback.md FB-18b: the rule stands under the field, no Toast.
+        await {
+            rule.onNodeWithTag("register.password").fetchSemanticsNode().config
+                .getOrNull(androidx.compose.ui.semantics.SemanticsProperties.Error) == de.baupilot.screens.FieldRules.PASSWORD
+        }
+        assertNull(ShadowToast.getLatestToast())
     }
 
     @Test

@@ -1,7 +1,7 @@
 import XCTest
 @testable import Baupilot
 
-/// docs/rechnungen.md: the check of screen 70, the split of 71 and what the demo's Finanzierung shows.
+/// docs/rechnungen.md: the check of screen 71, the split of 72 and what the demo's Finanzierung shows.
 final class InvoicesTests: XCTestCase {
     private let trade = TradeCost.paymentsSample
 

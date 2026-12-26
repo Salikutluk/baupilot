@@ -10,12 +10,14 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -55,6 +57,8 @@ fun BaupilotNavigationBar(
     pill: ColorToken = Tokens.secondaryContainer,
     activeColor: ColorToken = Tokens.text,
     inactiveColor: ColorToken = Tokens.muted,
+    /** MA-21b: a tab's badge text („3“, „9+“) and the tab's accessibility label with it („Abnahmen, 3 fällig“). */
+    badges: Map<Tab, Pair<String, String>> = emptyMap(),
 ) {
     baupilotNavigationBarMeasured(
         selected = selected,
@@ -63,6 +67,7 @@ fun BaupilotNavigationBar(
         pill = pill,
         activeColor = activeColor,
         inactiveColor = inactiveColor,
+        badges = badges,
     )
 }
 
@@ -77,6 +82,7 @@ internal fun baupilotNavigationBarMeasured(
     pill: ColorToken = Tokens.secondaryContainer,
     activeColor: ColorToken = Tokens.text,
     inactiveColor: ColorToken = Tokens.muted,
+    badges: Map<Tab, Pair<String, String>> = emptyMap(),
 ) {
     Row(
         modifier = modifier
@@ -88,12 +94,16 @@ internal fun baupilotNavigationBarMeasured(
     ) {
         Tab.entries.forEach { tab ->
             val active = tab == selected
+            val badge = badges[tab]
             Column(
                 modifier = Modifier
                     .weight(1f)
                     .testTag(tab.testTag)
                     .clickable { onSelect(tab) }
-                    .semantics { this.selected = active },
+                    .then(
+                        if (badge == null) Modifier.semantics { this.selected = active }
+                        else Modifier.clearAndSetSemantics { this.selected = active; contentDescription = badge.second },
+                    ),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
@@ -111,6 +121,16 @@ internal fun baupilotNavigationBarMeasured(
                         size = 24.dp,
                         tint = (if (active) activeColor else inactiveColor).color(),
                     )
+                    // MA-21b: the M3 small badge spot, 16 high, over the icon's top end.
+                    if (badge != null) {
+                        Box(
+                            Modifier.align(Alignment.TopEnd).padding(end = 6.dp).widthIn(min = 16.dp).heightIn(min = 16.dp)
+                                .background(Tokens.error.color(), RoundedCornerShape(8.dp)).padding(horizontal = 4.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            BaupilotText(text = badge.first, size = 11.sp, weight = 500, color = Tokens.onError)
+                        }
+                    }
                 }
                 BaupilotText(
                     text = tab.label,

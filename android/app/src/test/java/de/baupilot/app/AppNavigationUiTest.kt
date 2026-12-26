@@ -149,15 +149,12 @@ class AppNavigationUiTest {
     }
 
     @Test
-    fun placeholderLinksHaveNoAction() {
+    fun homeAllOpensTheSchedule() {
+        // UX-6: „Alle“ next to „Als Nächstes benötigt“ opens the Zeitplan (as iOS); the FAB is in M8ActionsUiTest.
         logIn()
         rule.onNodeWithText("Alle").performClick()
         rule.waitForIdle()
-        assertEquals(true, exists("screen.home"))
-        rule.onNodeWithText("Dokument").performClick()
-        rule.waitForIdle()
-        assertEquals(true, exists("screen.home"))
-        tabScreens.drop(1).forEach { (_, screen) -> rule.onAllNodesWithTag(screen).assertCountEquals(0) }
-        rule.onAllNodesWithTag("screen.notifications").assertCountEquals(0)
+        assertEquals(true, exists("screen.schedule"))
+        rule.onAllNodesWithTag("screen.home").assertCountEquals(0)
     }
 }

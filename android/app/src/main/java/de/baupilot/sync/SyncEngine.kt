@@ -44,6 +44,8 @@ class SyncEngine(
     private val files: FileStore,
     @Suppress("unused") private val stamps: StampClock,
     private val pageSize: Int = 100,
+    /** docs/ux-review-feedback.md FB-17a: the time of a completed drain, kept as [LAST_SYNC_KEY]. */
+    private val now: () -> Long = System::currentTimeMillis,
 ) {
     private val mutex = Mutex()
 
@@ -67,6 +69,7 @@ class SyncEngine(
                 pullAll(gateway, counts, purged)
                 round++
             } while (round < MAX_ROUNDS && db.outbox().head() != null)
+            db.state().put(SyncStateEntity(LAST_SYNC_KEY, now().toString()))
             SyncOutcome.Done(counts.pushed, counts.pulled, counts.failed, counts.parked)
         } catch (stop: Stop) {
             stop.outcome
@@ -380,14 +383,16 @@ class SyncEngine(
 
     private fun cursorKey(projectId: String, table: SyncTable) = "cursor:$projectId:${table.id}"
 
-    private companion object {
-        const val TAG = "SyncEngine"
-        const val FLAG = "1"
-        const val DATA_VERSION_KEY = "dataVersion"
-        const val MAX_SEEN_KEY = "maxSeenAt"
-        const val MAX_ROUNDS = 3
-        const val OVERLAP_SECONDS = 5L
-        val BOOTSTRAP_ROLES = setOf("bauherr", "architekt")
-        val TIMESTAMP_FORMAT: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss.SSSxxx")
+    companion object {
+        /** FB-17a: epoch millis of the last completed drain (push and pull with the server); local state only. */
+        const val LAST_SYNC_KEY = "lastSyncAt"
+        private const val TAG = "SyncEngine"
+        private const val FLAG = "1"
+        private const val DATA_VERSION_KEY = "dataVersion"
+        private const val MAX_SEEN_KEY = "maxSeenAt"
+        private const val MAX_ROUNDS = 3
+        private const val OVERLAP_SECONDS = 5L
+        private val BOOTSTRAP_ROLES = setOf("bauherr", "architekt")
+        private val TIMESTAMP_FORMAT: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss.SSSxxx")
     }
 }

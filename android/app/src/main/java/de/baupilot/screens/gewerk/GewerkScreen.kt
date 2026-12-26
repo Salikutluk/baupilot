@@ -15,7 +15,6 @@ import de.baupilot.designsystem.Tokens
 import de.baupilot.designsystem.components.Action
 import de.baupilot.designsystem.components.BarPadding
 import de.baupilot.designsystem.components.BaupilotCard
-import de.baupilot.designsystem.components.BaupilotTabRow
 import de.baupilot.designsystem.components.BaupilotTopAppBar
 import de.baupilot.designsystem.components.BottomActionBar
 import de.baupilot.designsystem.components.ButtonSize
@@ -30,13 +29,15 @@ import de.baupilot.designsystem.components.StatusChipColors
 import de.baupilot.designsystem.components.TagChip
 import de.baupilot.data.DocumentDetails
 import de.baupilot.designsystem.components.TagChipStyle
-import de.baupilot.designsystem.components.TonalIconButton
+import de.baupilot.designsystem.components.SectionHeader
+import de.baupilot.designsystem.components.SectionHeaderStyle
 import de.baupilot.screens.ScreenCopy
 
 /**
  * Gewerk-Detail (AndGewerk.dc.html): back bar with overflow action, status and phase tags, the fact card, the
- * tab row and the offers, with the attach and compare actions pinned to the bottom. Offers and the compare
- * button follow their route through [onNavigate]; the attach control raises [onAttach]; the overflow control and the tabs have no action.
+ * „Angebote (n)“ header and the offers, with „Angebot hinzufügen“ above the compare action pinned to the bottom (UX-6: the
+ * tabs Termine/Notizen had no content and are gone; UX-11: the attach control is labelled). Offers and the compare
+ * button follow their route through [onNavigate]; „Angebot hinzufügen“ raises [onAttach]; „…“ raises [onMore].
  */
 @Composable
 fun GewerkScreen(
@@ -65,18 +66,29 @@ fun GewerkScreen(
         modifier = modifier.testTag("screen.trade.${model.tradeId}"),
         bottomBar = {
             BottomActionBar {
-                TonalIconButton(BaupilotIcon.Paperclip, model.addLabel, Modifier.testTag("ph.Gewerk.add"), onClick = onAttach)
+              Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilledButton(
+                    label = model.addLabel,
+                    size = ButtonSize.Regular,
+                    container = FilledContainer.Primary,
+                    icon = BaupilotIcon.Paperclip,
+                    primaryBackground = Tokens.secondaryContainer,
+                    primaryContent = Tokens.onSecondaryContainer,
+                    modifier = Modifier.testTag("ph.Gewerk.add"),
+                    onClick = onAttach,
+                )
                 FilledButton(
                     label = if (award != null) ScreenCopy.Gewerk.AWARD else model.compareLabel,
                     size = ButtonSize.Regular,
                     container = FilledContainer.Primary,
-                    modifier = Modifier.weight(1f).testTag("trade.compare"),
+                    modifier = Modifier.testTag("trade.compare"),
                     onClick = if (award != null) {
                         onAward?.let { act -> { act(award, model.awardTitle ?: ScreenCopy.Gewerk.AWARD) } }
                     } else {
                         model.compareTarget?.let { target -> { onNavigate(target) } }
                     },
                 )
+              }
             }
         },
     ) {
@@ -89,11 +101,7 @@ fun GewerkScreen(
         BaupilotCard(padding = PaddingValues(0.dp)) {
             model.facts.forEach { fact -> FactRow(fact.icon, fact.label, fact.value) }
         }
-        BaupilotTabRow(
-            tabs = model.tabs.map { it.label },
-            selectedIndex = model.tabs.indexOfFirst { it.selected },
-            contentDescription = ScreenCopy.Gewerk.TABS,
-        )
+        SectionHeader(model.offersLabel, SectionHeaderStyle.Overview())
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             model.offers.forEach { offer ->
                 OfferItem(

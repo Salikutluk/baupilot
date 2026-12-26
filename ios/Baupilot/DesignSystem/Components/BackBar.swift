@@ -14,7 +14,7 @@ public struct BackBar: View {
     }
 
     private enum Mode {
-        case back(label: String, action: (() -> Void)?, trailing: Trailing, trailingIdentifier: String?)
+        case back(label: String, chevron: Bool, action: (() -> Void)?, trailing: Trailing, trailingIdentifier: String?)
         case modal(
             cancel: String, title: String, confirm: String,
             onCancel: (() -> Void)?, onConfirm: (() -> Void)?,
@@ -23,10 +23,12 @@ public struct BackBar: View {
 
     private let mode: Mode
 
+    /// `chevron: false` draws the leading link as text only (UX-34: „Später“ leaves a flow instead of going back).
     public init(
-        label: String, action: (() -> Void)?, trailing: Trailing = .none, trailingIdentifier: String? = nil
+        label: String, chevron: Bool = true, action: (() -> Void)?, trailing: Trailing = .none,
+        trailingIdentifier: String? = nil
     ) {
-        mode = .back(label: label, action: action, trailing: trailing, trailingIdentifier: trailingIdentifier)
+        mode = .back(label: label, chevron: chevron, action: action, trailing: trailing, trailingIdentifier: trailingIdentifier)
     }
 
     private init(mode: Mode) {
@@ -51,11 +53,11 @@ public struct BackBar: View {
 
     public var body: some View {
         switch mode {
-        case let .back(label, action, trailing, trailingIdentifier):
+        case let .back(label, chevron, action, trailing, trailingIdentifier):
             HStack(spacing: 0) {
                 Button(action: { action?() }) {
                     HStack(spacing: 2) {
-                        Icon(.chevronLeftW24, size: 24, color: Tokens.accent.color)
+                        if chevron { Icon(.chevronLeftW24, size: 24, color: Tokens.accent.color) }
                         Text(label)
                             .interText(17, .regular)
                             .foregroundStyle(Tokens.accent.color)
@@ -65,7 +67,8 @@ public struct BackBar: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityIdentifier("nav.back")
-                .padding(.leading, -6)
+                // The chevron's 24 box has 6 of air on the left; plain text starts at the edge.
+                .padding(.leading, chevron ? -6 : 0)
                 Spacer(minLength: 0)
                 trailingView(trailing, identifier: trailingIdentifier)
             }

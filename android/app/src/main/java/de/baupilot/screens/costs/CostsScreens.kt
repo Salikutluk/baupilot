@@ -1,5 +1,8 @@
 package de.baupilot.screens.costs
 
+import de.baupilot.designsystem.components.EmptyState
+import de.baupilot.designsystem.components.rememberFieldChecks
+import de.baupilot.screens.FieldRules
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -43,6 +46,7 @@ import de.baupilot.data.CostSummary
 import de.baupilot.data.ExpenseRecord
 import de.baupilot.data.FundingSummary
 import de.baupilot.data.TradeCost
+import de.baupilot.screens.BaupilotDateField
 import de.baupilot.designsystem.BaupilotIcon
 import de.baupilot.designsystem.BaupilotText
 import de.baupilot.designsystem.ColorToken
@@ -111,31 +115,39 @@ fun CostsScreen(
                     .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 96.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
-                // The hint sits 12 under the card (AndKosten:56, margin-top -4 in a 16 gap).
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    BudgetCard(summary, funding, onBudget)
-                    val extra = summary.extraCents.takeIf { it != 0L }
-                    Copy.note(summary.missing, extra?.let { CostModel.sum(Math.abs(it)) }, (extra ?: 0) > 0)?.let { note ->
-                        InfoCallout(note, Modifier.testTag("costs.note"), BaupilotIcon.Info, Tokens.warnBg, Tokens.warnFg)
+                // docs/ux-review-feedback.md FB-19e: no money source, no offer and no payment yet.
+                if (summary.isEmpty) {
+                    EmptyState(
+                        de.baupilot.screens.ScreenCopy.Empty.COSTS, de.baupilot.screens.ScreenCopy.Empty.COSTS_ACTION, onBudget,
+                        Modifier.testTag("costs.empty"), actionTag = "costs.empty.action",
+                    )
+                } else {
+                    // The hint sits 12 under the card (AndKosten:56, margin-top -4 in a 16 gap).
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        BudgetCard(summary, funding, onBudget)
+                        val extra = summary.extraCents.takeIf { it != 0L }
+                        Copy.note(summary.missing, extra?.let { CostModel.sum(Math.abs(it)) }, (extra ?: 0) > 0)?.let { note ->
+                            InfoCallout(note, Modifier.testTag("costs.note"), BaupilotIcon.Info, Tokens.warnBg, Tokens.warnFg)
+                        }
+                        // docs/finanzierung.md: Bereitstellungszinsen per loan, then the reserve hint.
+                        funding?.warnings?.forEachIndexed { index, w ->
+                            InfoCallout(Copy.interest(CostModel.date(w.freeUntil), w.title, w.started), Modifier.testTag("costs.interest.$index"), BaupilotIcon.Info, Tokens.warnBg, Tokens.warnFg)
+                        }
+                        if (funding?.reserveHint == true) {
+                            InfoCallout(Copy.RESERVE, Modifier.testTag("costs.reserve"), BaupilotIcon.Info, Tokens.warnBg, Tokens.warnFg)
+                        }
                     }
-                    // docs/finanzierung.md: Bereitstellungszinsen per loan, then the reserve hint.
-                    funding?.warnings?.forEachIndexed { index, w ->
-                        InfoCallout(Copy.interest(CostModel.date(w.freeUntil), w.title, w.started), Modifier.testTag("costs.interest.$index"), BaupilotIcon.Info, Tokens.warnBg, Tokens.warnFg)
-                    }
-                    if (funding?.reserveHint == true) {
-                        InfoCallout(Copy.RESERVE, Modifier.testTag("costs.reserve"), BaupilotIcon.Info, Tokens.warnBg, Tokens.warnFg)
-                    }
-                }
-                Column {
-                    SectionHeader(Copy.TRADES, SectionHeaderStyle.Overview(), Modifier.height(40.dp))
-                    summary.trades.forEach { trade -> TradeRow(trade, onTrade) }
-                }
-                if (summary.expenses.isNotEmpty()) {
                     Column {
-                        SectionHeader(Copy.EXPENSES, SectionHeaderStyle.Overview(), Modifier.height(40.dp))
-                        // docs/eigenleistung.md: the material of an Eigenleistung names its trade.
-                        val selfNames = summary.trades.filter { it.kind == CostKind.Self }.associate { it.tradeId to it.name }
-                        summary.expenses.forEach { expense -> ExpenseRow(expense, expense.tradeId?.let(selfNames::get), onExpense) }
+                        SectionHeader(Copy.TRADES, SectionHeaderStyle.Overview(), Modifier.height(40.dp))
+                        summary.trades.forEach { trade -> TradeRow(trade, onTrade) }
+                    }
+                    if (summary.expenses.isNotEmpty()) {
+                        Column {
+                            SectionHeader(Copy.EXPENSES, SectionHeaderStyle.Overview(), Modifier.height(40.dp))
+                            // docs/eigenleistung.md: the material of an Eigenleistung names its trade.
+                            val selfNames = summary.trades.filter { it.kind == CostKind.Self }.associate { it.tradeId to it.name }
+                            summary.expenses.forEach { expense -> ExpenseRow(expense, expense.tradeId?.let(selfNames::get), onExpense) }
+                        }
                     }
                 }
             }
@@ -193,6 +205,13 @@ private fun BudgetCard(summary: CostSummary, budget: FundingSummary?, onBudget: 
                     Row(Modifier.fillMaxWidth().padding(top = 4.dp).heightIn(min = 32.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text14(Copy.FORECAST, Tokens.text, Modifier.weight(1f), weight = 700)
                         Text14(CostModel.sum(summary.forecastCents), Tokens.text, Modifier.testTag("costs.forecast"), weight = 700)
+                    }
+                    // OB-40: the optional trades the forecast leaves out; no line without one.
+                    if (summary.optional.isNotEmpty()) {
+                        Text14(
+                            Copy.optionalLine(summary.optional.map { (name, cents) -> name to cents?.let(CostModel::sum) }),
+                            Tokens.muted, Modifier.padding(bottom = 4.dp).testTag("costs.optional"),
+                        )
                     }
                 }
                 budget?.let { funding ->
@@ -296,18 +315,35 @@ fun ExpenseScreen(
     val values = remember(initial) { androidx.compose.runtime.mutableStateListOf(*initial.fields.toTypedArray()) }
     var tradeId by rememberSaveable(initial) { mutableStateOf(initial.tradeId) }
     var choosing by rememberSaveable { mutableStateOf(false) }
+    // FB-18: what, amount and date are required (RootActions.saveExpense); „Wo?“ is optional.
+    val checks = rememberFieldChecks(4)
+    fun errors() = listOf(
+        FieldRules.required(values[0], FieldRules.EXPENSE_TITLE), null, FieldRules.amount(values[2]), FieldRules.date(values[3]),
+    )
     Frame("screen.costs.expense") {
         BaupilotTopAppBar(
             title = if (editing) Copy.EXPENSE_EDIT_TITLE else Copy.EXPENSE_TITLE, padding = BarPadding.Modal,
             navigation = Nav.Close(onClick = onClose),
             actions = listOf(
-                Action.Text(Copy.SAVE, testTag = "costs.expense.save", onClick = onSave?.let { save -> { save(values.toList(), tradeId) } }),
+                Action.Text(
+                    Copy.SAVE, testTag = "costs.expense.save",
+                    onClick = onSave?.let { save -> { if (checks.submit(errors())) save(values.toList(), tradeId) } },
+                ),
             ),
         )
         Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())) {
             Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                val errors = errors()
                 listOf(Copy.FIELD_TITLE, Copy.FIELD_VENDOR, Copy.FIELD_AMOUNT, Copy.FIELD_DATE).forEachIndexed { index, label ->
-                    Field(label, values[index], { values[index] = it }, "costs.expense.$index")
+                    val error = checks.shown(index, errors[index])
+                    if (index == 3) {
+                        BaupilotDateField(
+                            label, values[index], { values[index] = it }, "costs.expense.$index", Modifier.fillMaxWidth().padding(top = 8.dp),
+                            required = true, error = error, fieldModifier = checks.field(index),
+                        )
+                    } else {
+                        Field(label, values[index], { values[index] = it }, "costs.expense.$index", required = index != 1, error = error, check = checks.field(index))
+                    }
                 }
             }
             Box(Modifier.padding(vertical = 4.dp)) {

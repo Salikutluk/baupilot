@@ -20,7 +20,7 @@ interface CaptureRepository {
     // ---- M9 actions ----
 
     /** W4: the defect becomes `resolved`; it leaves the open list. */
-    suspend fun resolveDefect(defectId: String, userId: String?): CaptureResult
+    suspend fun resolveDefect(defectId: String, userId: String?, on: java.time.LocalDate? = null): CaptureResult
 
     /** W5/W7: an `outgoing` row for `firm-mail` (kind `defect-reminder`, `offer-reminder` or `award`). */
     suspend fun queueMail(kind: String, refId: String, firmId: String, userId: String?): CaptureResult

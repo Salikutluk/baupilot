@@ -127,10 +127,14 @@ enum AppShellRouting {
     }
 
     static func finishSignOff(
-        inspectionId: String, target: NavigationTarget, strokes: SignatureStrokes, actions: any AppActions,
-        navigation: Binding<AppNavigation>
+        inspectionId: String, target: NavigationTarget, strokes: SignatureStrokes, craftsman: SignatureStrokes? = nil,
+        actions: any AppActions, navigation: Binding<AppNavigation>
     ) async {
-        guard await actions.finishSignOff(inspectionId: inspectionId, strokes: strokes) else { return }
+        guard await actions.finishSignOff(inspectionId: inspectionId, strokes: strokes, craftsman: craftsman) else { return }
+        // MA-16b: from „Protokoll prüfen“ the review leaves first, so the target opens above the sign-off as before.
+        if case .signOffReview = navigation.wrappedValue.path(for: navigation.wrappedValue.selectedTab).last {
+            navigation.wrappedValue.pop()
+        }
         navigation.wrappedValue.go(target)
     }
 

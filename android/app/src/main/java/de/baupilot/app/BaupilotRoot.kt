@@ -1,5 +1,6 @@
 package de.baupilot.app
 
+import de.baupilot.sync.SyncEngine
 import de.baupilot.data.local.NewProject
 import de.baupilot.screens.projects.ProjectCreateScreen
 import de.baupilot.screens.projects.EmptyStateScreen
@@ -190,10 +191,21 @@ fun BaupilotRoot(
         } else {
             Configuration(configuration).apply { uiMode = (uiMode and Configuration.UI_MODE_NIGHT_MASK.inv()) or night }
         }
-        CompositionLocalProvider(LocalConfiguration provides themed) {
+        // docs/ux-review-feedback.md FB-17: the sync state only in a real project with a backend (never the demo).
+        val sync = rememberSyncStatus(services, state.isLoggedIn && !noProject && loaded.realProject)
+        CompositionLocalProvider(LocalConfiguration provides themed, LocalSyncStatus provides sync) {
             BaupilotAppContent(state = state, onStateChange = change, data = loaded, actions = actions, noProject = noProject)
         }
     }
+}
+
+@Composable
+private fun rememberSyncStatus(services: AppServices, shown: Boolean): SyncStatus? {
+    if (!shown || services.remote == null) return null
+    val online by services.online.collectAsState(initial = true)
+    val pending by remember(services) { services.database.outbox().observePending() }.collectAsState(initial = 0)
+    val last by remember(services) { services.database.state().observe(SyncEngine.LAST_SYNC_KEY) }.collectAsState(initial = null)
+    return SyncStatus(offline = !online, pending = pending, lastSyncAt = last?.toLongOrNull(), clock = services.clock)
 }
 
 /** The permission is asked once the user has just logged in, only with push configured and on API 33+. */
@@ -247,7 +259,9 @@ fun BaupilotAppContent(
             ProjectCreateScreen(
                 onClose = { creating = false },
                 onCreate = { name, address, start, construction ->
-                    actions.createProject(NewProject(name, address, start, construction)) { latestChange(latestState.logIn()) }
+                    actions.createProject(NewProject(name, address, start, construction)) {
+                        latestChange(latestState.logIn().open(AppRoute.HouseQuestions))
+                    }
                 },
                 sample = false,
             )
@@ -274,6 +288,7 @@ fun BaupilotAppContent(
             onSubmit = { email, password -> actions.logIn(email, password) { latestChange(latestState.logIn()) } },
             onForgot = if (actions.live) actions::forgotPassword else null,
             onGoogle = if (actions.live) ({ actions.logInWithGoogle { latestChange(latestState.logIn()) } }) else null,
+            showGoogle = de.baupilot.BuildConfig.GOOGLE_SIGN_IN,
         )
     }
 }

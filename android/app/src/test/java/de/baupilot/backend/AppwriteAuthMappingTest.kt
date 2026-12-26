@@ -30,8 +30,16 @@ class AppwriteAuthMappingTest {
     }
 
     @Test
+    fun aSilentServerIsServerDown() {
+        // docs/ux-review-feedback.md FB-18d.
+        assertEquals(LoginRefusal.ServerDown, refusalFor(appwrite(500)))
+        assertEquals(LoginRefusal.ServerDown, refusalFor(appwrite(503)))
+        assertEquals(LoginRefusal.ServerDown, refusalFor(appwrite(408)))
+    }
+
+    @Test
     fun everythingElseIsUnknown() {
-        assertEquals(LoginRefusal.Unknown, refusalFor(appwrite(500)))
+        assertEquals(LoginRefusal.Unknown, refusalFor(appwrite(404)))
         assertEquals(LoginRefusal.Unknown, refusalFor(appwrite(null)))
         assertEquals(LoginRefusal.Unknown, refusalFor(IllegalStateException()))
     }

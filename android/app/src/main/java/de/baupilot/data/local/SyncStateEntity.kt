@@ -4,7 +4,7 @@ import androidx.room.Entity
 import androidx.room.PrimaryKey
 
 /**
- * Keys: `seededFixtureSha`, `dataVersion`, `maxSeenAt`, `known:<projectId>`,
+ * Keys: `seededFixtureSha`, `dataVersion`, `maxSeenAt`, `lastSyncAt`, `known:<projectId>`,
  * `cursor:<projectId>:<table>` (value `{updatedAt, id}`).
  */
 @Entity(tableName = "sync_state")

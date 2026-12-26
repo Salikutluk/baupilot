@@ -17,7 +17,9 @@ fun refusalFor(error: Throwable): LoginRefusal {
             return when (cause.code) {
                 401, 400 -> LoginRefusal.InvalidCredentials
                 429 -> LoginRefusal.RateLimited
-                else -> LoginRefusal.Unknown
+                // docs/ux-review-feedback.md FB-18d: a timeout or a 5xx is the server, not the credentials.
+                408 -> LoginRefusal.ServerDown
+                else -> if ((cause.code ?: 0) >= 500) LoginRefusal.ServerDown else LoginRefusal.Unknown
             }
         }
         cause = cause.cause?.takeIf { it !== cause }

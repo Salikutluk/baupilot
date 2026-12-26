@@ -1,8 +1,8 @@
 import Foundation
 
-// docs/rechnungen.md: the pure rules of screen 70 „Rechnung prüfen“ and 71 „Bezahlt aus“ (Android `InvoiceModel`).
+// docs/rechnungen.md: the pure rules of screen 71 „Rechnung prüfen“ and 72 „Bezahlt aus“ (Android `InvoiceModel`).
 
-/// What an invoice is assigned to on screen 70 („Gehört zu“).
+/// What an invoice is assigned to on screen 71 („Gehört zu“).
 enum InvoiceTarget: Equatable, Sendable {
     case payment(String)
     case final
@@ -95,7 +95,7 @@ enum InvoiceModel {
         return InvoiceCheck(ok: billed <= award + toleranceCents, text: CostCopy.invoiceBilled(CostModel.sum(billed), CostModel.sum(award), percent))
     }
 
-    /// The amount 71 distributes: the rest after the paid installments for a Schlussrechnung, else the invoice.
+    /// The amount 72 distributes: the rest after the paid installments for a Schlussrechnung, else the invoice.
     static func payCents(trade: TradeCost?, target: InvoiceTarget, invoiceCents: Int64) -> Int64 {
         guard target == .final, let trade, let award = trade.awardCents else { return invoiceCents }
         return max(0, invoiceCents - trade.payments.filter(\.paid).reduce(0) { $0 + $1.paidCents(award) })
@@ -105,7 +105,7 @@ enum InvoiceModel {
         text.lowercased().filter { $0.isLetter || $0.isNumber }
     }
 
-    // MARK: - Bezahlt aus (screen 71)
+    // MARK: - Bezahlt aus (screen 72)
 
     /// The committed sources with what each still has before `payment` (its own parts added back) and the prefill:
     /// the saved split, else own money first (Eigenkapital, then the other non-loans), the rest on the loan with the

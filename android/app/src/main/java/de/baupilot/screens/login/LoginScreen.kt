@@ -47,7 +47,7 @@ private const val CHIPS_PER_ROW = 2
 /**
  * Login (AndLogin.dc.html): padding 56 / 24 / 28, gap 24, the sign-in block pinned to the bottom.
  * E-Mail draws the focused look and Passwort the idle look, fixed (D15). "Anmelden" calls [onSubmit] with the typed email and password; the Google
- * button, "Passwort vergessen?" and "Neues Bauvorhaben anlegen" are placeholders without action.
+ * button (only with [showGoogle], UX-1), "Passwort vergessen?" and "Konto erstellen" act only through their callbacks.
  */
 @Composable
 fun LoginScreen(
@@ -56,8 +56,10 @@ fun LoginScreen(
     /** M9 W18 / W19; null keeps the control without action. */
     onForgot: (() -> Unit)? = null,
     onGoogle: (() -> Unit)? = null,
-    /** „Neues Bauvorhaben anlegen“ opens „Konto erstellen“ (live only; user decision of 06.12.2026). */
+    /** „Konto erstellen“ opens screen 51 (live only; user decision of 06.12.2026). */
     onCreate: (() -> Unit)? = null,
+    /** UX-1: the Google button only when the build turns the provider on (`BuildConfig.GOOGLE_SIGN_IN`). */
+    showGoogle: Boolean = false,
 ) {
     var email by rememberSaveable { mutableStateOf("") }
     var password by rememberSaveable { mutableStateOf("") }
@@ -131,15 +133,17 @@ fun LoginScreen(
                 onClick = { onSubmit(email, password) },
                 modifier = Modifier.testTag("login.submit"),
             )
-            // AndLogin.dc.html:45 (placeholder, no action)
-            OutlinedButton(
-                label = model.social,
-                modifier = Modifier.testTag("ph.Login.apple"),
-                contentColor = Tokens.text,
-                onClick = onGoogle,
-                leading = { GoogleMark(ScreenCopy.Login.SOCIAL_MARK) },
-            )
-            // AndLogin.dc.html:49 (placeholder link, no action)
+            // UX-1: the previous AndLogin.dc.html:45, only with the provider switched on in the build.
+            if (showGoogle) {
+                OutlinedButton(
+                    label = model.social,
+                    modifier = Modifier.testTag("ph.Login.apple"),
+                    contentColor = Tokens.text,
+                    onClick = onGoogle,
+                    leading = { GoogleMark(ScreenCopy.Login.SOCIAL_MARK) },
+                )
+            }
+            // AndLogin.dc.html:45
             TextButton(label = model.create, size = TextButtonSize.Wide44, modifier = Modifier.testTag("ph.Login.create"), onClick = onCreate)
         }
     }

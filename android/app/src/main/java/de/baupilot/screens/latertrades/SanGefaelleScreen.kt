@@ -33,7 +33,10 @@ import de.baupilot.designsystem.components.OutlinedIconButton
 import de.baupilot.designsystem.components.SlopeResult
 import de.baupilot.designsystem.components.SocketTile
 import de.baupilot.designsystem.components.SocketTileStyle
+import de.baupilot.designsystem.components.StepperEntry
 import de.baupilot.designsystem.components.StepperTags
+import de.baupilot.designsystem.components.parseTenths
+import de.baupilot.designsystem.components.tenthsText
 import de.baupilot.designsystem.components.TitleStyle
 import de.baupilot.designsystem.components.ValueStepper
 import de.baupilot.inspection.SlopeViewModel
@@ -128,6 +131,7 @@ private fun CalculatorBody(
                 value = slope.lengthText,
                 onDecrement = { onChange(slope.decrementLength()) },
                 onIncrement = { onChange(slope.incrementLength()) },
+                entry = StepperEntry(tenthsText(slope.lenDm), decimal = true) { text -> parseTenths(text)?.let { onChange(slope.withLength(it)) } },
                 tags = StepperTags("slope.length.decrement", "slope.length.value", "slope.length.increment"),
                 modifier = Modifier.weight(1f),
             )
@@ -136,6 +140,7 @@ private fun CalculatorBody(
                 value = slope.dropText,
                 onDecrement = { onChange(slope.decrementDrop()) },
                 onIncrement = { onChange(slope.incrementDrop()) },
+                entry = StepperEntry(tenthsText(slope.dropMm), decimal = true) { text -> parseTenths(text)?.let { onChange(slope.withDrop(it)) } },
                 tags = StepperTags("slope.drop.decrement", "slope.drop.value", "slope.drop.increment"),
                 modifier = Modifier.weight(1f),
             )
@@ -182,6 +187,7 @@ private fun LabelledStepper(
     value: String,
     onDecrement: () -> Unit,
     onIncrement: () -> Unit,
+    entry: StepperEntry,
     tags: StepperTags,
     modifier: Modifier = Modifier,
 ) {
@@ -194,6 +200,7 @@ private fun LabelledStepper(
             onIncrement = onIncrement,
             tags = tags,
             fillsWidth = true,
+            entry = entry,
         )
     }
 }

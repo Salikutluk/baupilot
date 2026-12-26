@@ -117,6 +117,8 @@ class InspectionFlowUiTest {
         drawOnOwnerTile()
         rule.onAllNodesWithText("Zum Unterschreiben tippen").assertCountEquals(0)
         tap("sign.finish")
+        // MA-16b: „Protokoll prüfen“ comes first.
+        tap("review.finish")
         awaitScreen("screen.inspections")
         awaitScreen("inspections.view.defects")
         rule.onNodeWithTag("defect.defect-window-f2").assertExists()

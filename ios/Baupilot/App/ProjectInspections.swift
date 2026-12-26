@@ -15,6 +15,14 @@ nonisolated struct ProjectChecklists: Decodable, Sendable {
 
     let trades: [String: [Check]]
 
+    /// docs/haus-fragen.md: without a basement („no“) the Rohbau check „Kellerabdichtung“ is left out.
+    func hidingBasementSealing(_ hide: Bool) -> ProjectChecklists {
+        guard hide else { return self }
+        var trades = trades
+        trades["shell"] = trades["shell"]?.filter { $0.id != "basementSealing" }
+        return ProjectChecklists(trades: trades)
+    }
+
     static func bundled(_ bundle: Bundle = .main) throws -> ProjectChecklists {
         guard let url = bundle.url(forResource: "project-checklists", withExtension: "json") else {
             throw RepositoryError.fixtureMissing("project-checklists")
@@ -211,7 +219,7 @@ nonisolated struct ProjectInspections: Sendable {
                 ownerPending: ScreenCopy.AbnSignatur.ownerPending, signHereLabel: ScreenCopy.AbnSignatur.signHereLabel,
                 signatureLabel: ScreenCopy.AbnSignatur.signatureLabel, finishLabel: ScreenCopy.AbnSignatur.finishLabel,
                 note: "Das Protokoll wird als PDF gespeichert", craftsmanSample: false,
-                finishTarget: .push(.inspection(tradeId: trade.id)))
+                finishTarget: .push(.inspection(tradeId: trade.id)), checkedTotal: all.count)
         }
         return out
     }
