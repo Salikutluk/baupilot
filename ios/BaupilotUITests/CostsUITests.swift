@@ -85,7 +85,8 @@ final class CostsUITests: XCTestCase {
     }
 
     /// docs/finanzierung.md: in the demo a second loan raises „Zugesagt“ and „Noch nicht abgerufen“; deleting it
-    /// restores both.
+    /// restores both. „Noch nicht abgerufen“ is 442.000 € of loans less the 7.360 € the demo's „Material geliefert“
+    /// took from the Sparkasse (docs/rechnungen.md RE-D7): 434.640 €, with 50.000 € more 484.640 €.
     func testFundingSourceIsAddedAndDeleted() {
         app.launchArguments = ["-BaupilotProbe", "-BaupilotScreen", "Home"]
         app.launch()
@@ -95,7 +96,7 @@ final class CostsUITests: XCTestCase {
         XCTAssertTrue(element("costs.buffer").label.contains("405.052 €"))
         XCTAssertTrue(element("costs.withPlanned").label.contains("425.052 €"))
         tap("costs.budget")
-        XCTAssertTrue(element("funding.notDrawn").label.contains("442.000 €"))
+        XCTAssertTrue(element("funding.notDrawn").label.contains("434.640 €"))
         tap("funding.add")
         tap("funding.chip.1")
         type("funding.amount", "50.000")
@@ -104,7 +105,7 @@ final class CostsUITests: XCTestCase {
         app.buttons["OK"].firstMatch.tap()
         XCTAssertTrue(element("funding.committed").waitForExistence(timeout: 10))
         XCTAssertTrue(element("funding.committed").label.contains("742.000 €"))
-        XCTAssertTrue(element("funding.notDrawn").label.contains("492.000 €"))
+        XCTAssertTrue(element("funding.notDrawn").label.contains("484.640 €"))
 
         let row = app.descendants(matching: .any)
             .matching(NSPredicate(format: "identifier BEGINSWITH %@", "funding.row.funding_")).firstMatch
@@ -115,6 +116,7 @@ final class CostsUITests: XCTestCase {
         app.buttons["OK"].firstMatch.tap()
         XCTAssertTrue(element("funding.committed").waitForExistence(timeout: 10))
         XCTAssertTrue(element("funding.committed").label.contains("692.000 €"))
+        XCTAssertTrue(element("funding.notDrawn").label.contains("434.640 €"))
     }
 
     /// docs/eigenleistung.md: the menu marks the trade as Eigenleistung; its material counts in Kosten.
