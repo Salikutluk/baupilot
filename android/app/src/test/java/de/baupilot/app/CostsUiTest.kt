@@ -2,6 +2,9 @@ package de.baupilot.app
 
 import android.os.Looper
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
@@ -16,6 +19,7 @@ import de.baupilot.data.local.NewProject
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -23,6 +27,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowAlertDialog
 import org.robolectric.shadows.ShadowToast
 
 /** docs/kosten-endpreis.md: Endpreis after the sign-off, an own expense and the budget, through the real [RootActions]. */
@@ -53,6 +58,25 @@ class CostsUiTest {
     private fun type(tag: String, text: String) {
         await { exists(tag) }
         rule.onNodeWithTag(tag).performTextReplacement(text)
+    }
+
+    /** UX-5: the date field's picker, day [day] of the month it shows, „OK“. */
+    private fun pickDay(tag: String, day: String) {
+        tap(tag)
+        await { exists("date.picker") }
+        rule.onNode(hasText(day, substring = true) and hasClickAction() and hasAnyAncestor(hasTestTag("date.picker"))).performClick()
+        tap("date.ok")
+    }
+
+    /** UX-8: the system confirmation before a delete; [confirm] taps „Löschen“, else „Abbrechen“. */
+    private fun answerDelete(title: String, confirm: Boolean) {
+        await { ShadowAlertDialog.getLatestAlertDialog()?.isShowing == true }
+        val dialog = ShadowAlertDialog.getLatestAlertDialog() as android.app.AlertDialog
+        assertEquals(title, shadowOf(dialog).title.toString())
+        assertEquals(RootToasts.TRADE_DELETE_CONFIRM, dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE).text.toString())
+        assertEquals("Abbrechen", dialog.getButton(android.app.AlertDialog.BUTTON_NEGATIVE).text.toString())
+        dialog.getButton(if (confirm) android.app.AlertDialog.BUTTON_POSITIVE else android.app.AlertDialog.BUTTON_NEGATIVE).performClick()
+        shadowOf(Looper.getMainLooper()).idle()
     }
 
     private fun summary() = runBlocking { CostModel.summary(repository.costInputs()) }
@@ -110,6 +134,23 @@ class CostsUiTest {
         await { exists("screen.costs") && !exists("costs.expense.save") }
         assertEquals(1538000L + 4215L, summary().paidCents)
 
+        // UX-5, UX-8: the date comes from the picker; deleting asks first, „Abbrechen“ keeps the expense.
+        val foam = runBlocking { repository.costInputs() }.expenses.single { it.title == "Bauschaum" }
+        tap("costs.expense.${foam.id}")
+        pickDay("costs.expense.3", "15")
+        tap("costs.expense.delete")
+        answerDelete(RootToasts.EXPENSE_DELETE_TITLE, confirm = false)
+        assertTrue(exists("costs.expense.save"))
+        tap("costs.expense.save")
+        await { exists("screen.costs") && !exists("costs.expense.save") }
+        assertTrue(runBlocking { repository.costInputs() }.expenses.single { it.id == foam.id }.date.endsWith("-15"))
+        tap("costs.expense.${foam.id}")
+        tap("costs.expense.delete")
+        answerDelete(RootToasts.EXPENSE_DELETE_TITLE, confirm = true)
+        await { exists("screen.costs") && !exists("costs.expense.save") }
+        assertTrue(runBlocking { repository.costInputs() }.expenses.none { it.id == foam.id })
+        assertEquals(1538000L, summary().paidCents)
+
         // Budget: 250.000 + 442.000.
         tap("costs.budget.edit")
         type("costs.budget.0", "250.000")
@@ -139,7 +180,7 @@ class CostsUiTest {
         type("payment.value", "10")
         await { shows("= 3.680 € von 36.800 € (Auftrag Fensterbau Weber)") }
         tap("payment.paid")
-        type("payment.paidAt", "18.12.2026")
+        pickDay("payment.paidAt", "18")
         tap("payment.save")
         await { exists("screen.payments") && !exists("screen.payment") }
         assertEquals(RootToasts.PAYMENT_SAVED, ShadowToast.getTextOfLatestToast())
@@ -150,9 +191,13 @@ class CostsUiTest {
         await { shows("110 % verplant") }
 
         val added = runBlocking { repository.costInputs() }.payments.single { it.title == "Geschoss fertig" }
-        assertEquals("2026-12-18", added.paidAt)
+        assertTrue(added.paidAt!!.endsWith("-18"))
         tap("payments.row.${added.id}")
         tap("payment.delete")
+        answerDelete(RootToasts.PAYMENT_DELETE_TITLE, confirm = false)
+        assertTrue(exists("screen.payment"))
+        tap("payment.delete")
+        answerDelete(RootToasts.PAYMENT_DELETE_TITLE, confirm = true)
         await { exists("screen.payments") && !exists("screen.payment") }
         assertEquals(before.paidCents, summary().paidCents)
     }

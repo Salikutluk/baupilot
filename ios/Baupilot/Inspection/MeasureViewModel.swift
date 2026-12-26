@@ -35,6 +35,11 @@ struct MeasureViewModel: Equatable {
         if next >= 0 { set(d, next) }
     }
 
+    /// UX-12: a typed value; like the stepper there is no upper bound and nothing below 0.
+    mutating func setValue(_ d: Dimension, _ v: Int) {
+        set(d, Swift.max(0, v))
+    }
+
     func diff(_ d: Dimension) -> Int {
         value(actual, d) - value(target, d)
     }

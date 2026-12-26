@@ -79,6 +79,22 @@ final class ProjectsTests: XCTestCase {
         XCTAssertEqual(known, "1")
     }
 
+    /// UX-5: an existing Baubeginn the month picker cannot read („bald“) stays as it is and gives a Zeitplan without
+    /// axis or today line; the picker opens on this month.
+    func testAnUnreadableBaubeginnGivesNoAxis() async throws {
+        let (_, projects, repository) = try await seeded()
+        let soon = NewProject(name: draft.name, address: draft.address, constructionStart: "bald", construction: "Holz")
+        try await projects.create(
+            projectId: "pnew", project: soon, userId: "user", role: "bauherr",
+            owner: AccountInfo(name: "Erika Beispiel", email: "erika@example.com"))
+        let data = try await AppData.load(from: repository)
+        XCTAssertEqual(data.home.constructionLabel, "Baubeginn bald")
+        XCTAssertEqual(data.schedule.layout.rows.count, 11)
+        XCTAssertTrue(data.schedule.layout.monthLabels.isEmpty)
+        XCTAssertFalse(data.schedule.layout.showsToday)
+        XCTAssertNil(DateEntry.month(removable: true).date("bald"))
+    }
+
     /// M10 A-P8: a created project shows its own data only; switching back shows the demo project unchanged.
     func testANewProjectShowsNoDemoData() async throws {
         let (_, projects, repository) = try await seeded()

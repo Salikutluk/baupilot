@@ -91,6 +91,17 @@ enum AppAlert: String, CaseIterable, Sendable {
 
     var text: String { rawValue }
 
+    /// UX-4: success messages show as a toast for about 3 s (and are announced); errors and messages one must read stay
+    /// alerts with „OK“.
+    var isToast: Bool { Self.toasts.contains(self) }
+
+    static let toasts: Set<AppAlert> = [
+        .reminderQueued, .awardQueued, .inviteSent, .inviteAccepted, .profileSaved, .tradeAdded, .tradeRestored,
+        .tradeOptional, .tradeFixed, .tradeDone, .planShifted, .firmSaved, .datesSaved, .templateSaved, .photoSaved,
+        .passwordChanged, .finalPriceSaved, .expenseSaved, .expenseDeleted, .budgetSaved, .selfSaved, .selfRemoved,
+        .paymentSaved, .paymentDeleted,
+    ]
+
     /// The alert of a refused login; a cancelled Apple login shows none.
     static func login(_ error: AuthError) -> AppAlert? {
         switch error {

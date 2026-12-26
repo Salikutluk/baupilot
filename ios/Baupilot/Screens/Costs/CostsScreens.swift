@@ -119,6 +119,10 @@ enum CostCopy {
     static let cancel = "Abbrechen"
     static let save = "Sichern"
     static let delete = "Löschen"
+    /// UX-8: deleting asks first.
+    static let deleteExpenseTitle = "Ausgabe löschen?"
+    static let deletePaymentTitle = "Abschlag löschen?"
+    static let deleteCancel = "Abbrechen"
     static let fieldTitle = "Was wurde gekauft?"
     static let fieldVendor = "Wo? (optional)"
     static let fieldAmount = "Betrag"
@@ -280,7 +284,7 @@ struct CostsScreen: View {
                 .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
             }
             .scrollIndicators(.hidden)
-            CostButtonBar(label: CostCopy.add, icon: .plusW24, identifier: "costs.add") { onAction(.add) }
+            CostButtonBar(label: CostCopy.add, icon: .plusW24, identifier: "costs.add", background: Tokens.barSolid) { onAction(.add) }
         }
         .foregroundStyle(Tokens.text.color)
         .ignoresSafeArea()
@@ -465,6 +469,8 @@ struct CostButtonBar: View {
     let label: String
     let icon: BaupilotIcon
     let identifier: String
+    /// UX-10: Kosten draws the bar opaque (`barSolid`), so the list does not show through.
+    var background = Tokens.bar
     let action: () -> Void
 
     var body: some View {
@@ -480,7 +486,7 @@ struct CostButtonBar: View {
         .buttonStyle(.plain)
         .accessibilityIdentifier(identifier)
         .padding(EdgeInsets(top: 12, leading: 20, bottom: 34, trailing: 20))
-        .background(Tokens.bar.color)
+        .background(background.color)
         .overlay(alignment: .top) { Rectangle().fill(Tokens.border.color).frame(height: 1) }
     }
 }
@@ -494,6 +500,7 @@ struct ExpenseScreen: View {
 
     @State private var fields: [String]
     @State private var tradeId: String?
+    @State private var confirmingDelete = false
 
     init(live: CostsLive?, onAction: @escaping (CostAction) -> Void = { _ in }) {
         self.live = live
@@ -512,7 +519,9 @@ struct ExpenseScreen: View {
                 cancelIdentifier: "m10.cancel", confirmIdentifier: "costs.expense.save")
             ForEach(0..<4, id: \.self) { index in
                 if live != nil {
-                    M10Field(label: Self.labels[index], value: "", text: $fields[index], identifier: "costs.expense.field.\(index)")
+                    M10Field(
+                        label: Self.labels[index], value: "", text: $fields[index], identifier: "costs.expense.field.\(index)",
+                        date: index == 3 ? .day(removable: false) : nil)
                 } else {
                     M10Field(label: Self.labels[index], value: fields[index])
                 }
@@ -520,13 +529,18 @@ struct ExpenseScreen: View {
             tradeRow
             M10Note(text: CostCopy.expenseNote)
             if live?.editing == true {
-                Button { onAction(.deleteExpense) } label: {
+                Button { confirmingDelete = true } label: {
                     Text(CostCopy.delete).interText(17, .regular).foregroundStyle(Tokens.danger.color)
                         .frame(maxWidth: .infinity, minHeight: 44)
                 }
                 .buttonStyle(.plain)
                 .accessibilityIdentifier("costs.expense.delete")
             }
+        }
+        .alert(CostCopy.deleteExpenseTitle, isPresented: $confirmingDelete) {
+            Button(CostCopy.delete, role: .destructive) { onAction(.deleteExpense) }
+                .accessibilityIdentifier("costs.expense.delete.confirm")
+            Button(CostCopy.deleteCancel, role: .cancel) {}
         }
     }
 

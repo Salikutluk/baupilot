@@ -298,6 +298,9 @@ object ScreenCopy {
         const val ADDRESS_VALUE = "Musterweg 12, 12345 Musterstadt"
         const val START = "Baubeginn"
         const val START_VALUE = "März 2026"
+
+        /** UX-5: the month names of the Baubeginn dialog (not in the prototype); the field keeps „März 2026“. */
+        val MONTHS = listOf("Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember")
         const val BUILD = "Bauweise"
         val BUILD_OPTIONS = listOf("Massiv", "Holz", "Fertighaus")
         const val CREATE_NOTE = "Sie legen das Bauvorhaben als Bauherr an. Danach laden Sie Bauleitung und Handwerker ein."

@@ -185,6 +185,7 @@ struct PaymentScreen: View {
     var onAction: (CostAction) -> Void = { _ in }
 
     @State private var draft: PaymentDraft
+    @State private var confirmingDelete = false
 
     init(live: PaymentLive?, onAction: @escaping (CostAction) -> Void = { _ in }) {
         self.live = live
@@ -263,13 +264,14 @@ struct PaymentScreen: View {
                     HStack(spacing: 12) {
                         Text(CostCopy.paidAt).interText(16, .regular).frame(maxWidth: .infinity, alignment: .leading)
                         if live != nil {
-                            TextField("", text: $draft.paidAt)
-                                .font(.inter(15, .regular))
-                                .foregroundStyle(Tokens.muted.color)
-                                .multilineTextAlignment(.trailing)
-                                .keyboardType(.numbersAndPunctuation)
-                                .accessibilityLabel(CostCopy.paidAt)
-                                .accessibilityIdentifier("payment.paidAt")
+                            // UX-5: the system date picker; the text keeps its look.
+                            DateEntryButton(
+                                title: CostCopy.paidAt, entry: .day(removable: false), text: $draft.paidAt,
+                                identifier: "payment.paidAt"
+                            ) {
+                                Text(draft.paidAt).interText(15, .regular).foregroundStyle(Tokens.muted.color)
+                                    .frame(minWidth: 44, minHeight: 44, alignment: .trailing)
+                            }
                         } else {
                             Text(draft.paidAt).interText(15, .regular).foregroundStyle(Tokens.muted.color)
                         }
@@ -283,13 +285,18 @@ struct PaymentScreen: View {
             .clipShape(RoundedRectangle(cornerRadius: 16))
             M10Note(text: CostCopy.paymentNote)
             if live?.editing == true {
-                Button { onAction(.deletePayment) } label: {
+                Button { confirmingDelete = true } label: {
                     Text(CostCopy.delete).interText(17, .regular).foregroundStyle(Tokens.danger.color)
                         .frame(maxWidth: .infinity, minHeight: 44)
                 }
                 .buttonStyle(.plain)
                 .accessibilityIdentifier("payment.delete")
             }
+        }
+        .alert(CostCopy.deletePaymentTitle, isPresented: $confirmingDelete) {
+            Button(CostCopy.delete, role: .destructive) { onAction(.deletePayment) }
+                .accessibilityIdentifier("payment.delete.confirm")
+            Button(CostCopy.deleteCancel, role: .cancel) {}
         }
     }
 

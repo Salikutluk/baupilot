@@ -35,6 +35,7 @@ import de.baupilot.data.CostKind
 import de.baupilot.data.CostModel
 import de.baupilot.data.PaymentRecord
 import de.baupilot.data.TradeCost
+import de.baupilot.screens.BaupilotDateField
 import de.baupilot.designsystem.BaupilotIcon
 import de.baupilot.designsystem.BaupilotText
 import de.baupilot.designsystem.Icon
@@ -277,7 +278,7 @@ fun PaymentScreen(
                     BaupilotSwitch(checked = paid, contentDescription = Copy.PAID_SWITCH, onCheckedChange = { paid = it }, modifier = Modifier.testTag("payment.paid"))
                 }
                 if (paid) {
-                    Box(Modifier.padding(horizontal = 16.dp)) { Field(Copy.PAID_AT, paidAt, { paidAt = it }, "payment.paidAt") }
+                    Box(Modifier.padding(horizontal = 16.dp)) { BaupilotDateField(Copy.PAID_AT, paidAt, { paidAt = it }, "payment.paidAt", Modifier.fillMaxWidth().padding(top = 8.dp)) }
                 }
             }
             Note(Copy.PAYMENT_NOTE, BaupilotIcon.Info, modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 24.dp))
