@@ -1,0 +1,61 @@
+# Rechnungen prüfen · Bezahlt aus mehreren Geldquellen
+
+Wunsch des Nutzers (26.12.2026): Rechnungen sollen wie Angebote ausgelesen und gegen das Angebot (den Auftrag) geprüft werden. Wird eine Rechnung als bezahlt markiert, ändern sich Kosten und Finanzierung. Eine Rechnung kann aus mehreren Geldquellen bezahlt werden, z. B. 10.000 € Rechnung: 5.000 € aus Eigenkapital und 5.000 € aus dem Bankdarlehen; für die 5.000 € Eigenkapital fallen keine Darlehenszinsen an. Das soll die App abbilden.
+
+Baut auf docs/abschlagszahlungen.md (Tabelle `payments`), docs/finanzierung.md (Tabelle `funding`, PR #100) und docs/angebot-auslesen.md (PDF lesen auf dem Gerät) auf. Branch `claude/rechnungen-pruefen` liegt auf dem Finanzierungs-Branch: erst #100 mergen.
+
+Stand: Entwurf von Claude. Der Nutzer hat am 26.12.2026 08:25 (Berlin) geschrieben „Go with your recommendations“ und den Bau ohne vorherige Design-Freigabe erlaubt; er testet den Build auf dem iPhone 16e.
+
+## Ablauf
+
+1. Rechnung importieren wie bisher (Dokumente → Dokument hinzufügen, Typ „Rechnung“, Gewerk). Wie beim Angebot liest die App das PDF auf dem Gerät: Firma, Betrag (brutto), Rechnungsnummer, Datum, und ob es eine Schlussrechnung ist („Schlussrechnung“ im Text). Danach öffnet sich direkt Screen 70 „Rechnung prüfen“ mit Spinner „PDF wird gelesen …“ (wie AA-6).
+2. Screen 70 zeigt, wozu die Rechnung gehört, und das Prüfergebnis gegen Angebot/Auftrag und Zahlungsplan. „Als bezahlt markieren“ öffnet Screen 71.
+3. Screen 71 „Bezahlt aus“: Datum, und je zugesagter Geldquelle ein Betrag. Vorbefüllt wie bei der Bank üblich: erst das übrige Eigenkapital, dann das Darlehen mit dem größten nicht abgerufenen Rest. Sichern markiert Abschlag und Dokument als bezahlt; Kosten und Finanzierung rechnen sofort neu.
+
+Weitere Einstiege: Antippen einer Rechnung in „Dokumente“ → Dokumentansicht bekommt die Aktion „Rechnung prüfen“ (öffnet 70). Screen 61 „Abschläge“: Abschlag mit Rechnung zeigt in der Unterzeile „Rechnung 18.400 €“; Screen 62 „Abschlag“ bekommt bei „Bezahlt“ eine Zeile „Bezahlt aus“ (öffnet 71), sobald das Projekt Geldquellen hat.
+
+## Screens (Entwurf)
+
+| Nr. | Screen | Route | Inhalt |
+|---|---|---|---|
+| 70 | Rechnung prüfen | `document/{id}/invoice` | Kopf „Rechnung prüfen“, Unterzeile „{Gewerk} · {Firma}“. Feld „Rechnungsbetrag (brutto)“ mit Zeile „Aus dem PDF übernommen. Bitte kurz prüfen.“ (nur wenn gelesen). „Gehört zu“: Chips mit den offenen Abschlägen des Gewerks („Material geliefert · 14.720 €“), „Schlussrechnung“, „Neuer Abschlag“. Vorauswahl: Schlussrechnung, wenn das PDF es sagt, sonst der offene Abschlag mit dem nächsten Betrag, sonst „Neuer Abschlag“ (Bezeichnung = Rechnungstitel). Karte „Prüfung“ mit Zeilen (Haken grün = passt, Warnzeichen gelb = Abweichung): „Firma wie im Auftrag“ / „Firma weicht ab: {gelesen} statt {Auftrag}“; Abschlag: „Wie vereinbart: 40 % = 14.720 €“ bzw. „3.680 € mehr als vereinbart (40 % = 14.720 €)“; Summe: „Abgerechnet mit dieser Rechnung: 47.840 € von 36.800 € Auftrag (130 %)“ (gelb über 100 %); Schlussrechnung: „Endpreis 37.950 € · 1.150 € mehr als das Angebot (+3,1 %)“, darunter „Schon bezahlt (2 Abschläge) 25.760 € · Noch zu zahlen 12.190 €“. Ohne Auftrag: Zeile „Für dieses Gewerk ist noch kein Angebot beauftragt.“ Hinweis bei Abweichung: „Nachtrag vereinbart? Sonst beim Handwerker nachfragen, bevor Sie zahlen.“ Knöpfe „Als bezahlt markieren“ (öffnet 71) und „Nur sichern“ (ordnet zu, bleibt offen). |
+| 71 | Bezahlt aus | `document/{id}/invoice/pay`, `trade/{id}/payments/{pid}/pay` | Kopf „Bezahlt aus“, Unterzeile „{Bezeichnung} · {Betrag}“. Zeile „Bezahlt am“ (heute vorbefüllt). Abschnitt „Geldquellen“: je zugesagter Geldquelle (Icon der Art, Bezeichnung, Unterzeile „noch 30.000 € übrig“ bzw. „noch 380.000 € abrufbar · 3,45 %“) ein Betragsfeld. Zeile „Verteilt 10.000 € von 10.000 €“ (rot „Noch 1.200 € verteilen“ bzw. „1.200 € zu viel verteilt“; Sichern erst bei 0). Karte (grün), wenn Eigenkapital neben einem Darlehen eingesetzt ist: „5.000 € aus Eigenkapital statt Darlehen: spart ca. 173 € Zinsen im Jahr (Sparkasse Baudarlehen, 3,45 %).“ Ohne Geldquellen: nur „Bezahlt am“ und Hinweis „Geldquellen tragen Sie unter Kosten → Finanzierung ein.“ „Bezahlt sichern“ / „Abbrechen“; bei schon bezahlt zusätzlich „Als offen markieren“. |
+| 56 | Finanzierung (geändert) | `costs/budget` | Darlehenszeile: „Zugesagt · 3,45 % · 125.000 € ausgezahlt“ zählt die Rechnungen mit. Karte „Zugesagt“ bekommt die Zeile „Zinsen gespart (geschätzt)“ „ca. 173 € im Jahr“, sobald es eine aufgeteilte Zahlung gibt. |
+| 61/62 | Abschläge / Abschlag (geändert) | wie bisher | 61: Unterzeile „40 % · bezahlt am 28.11.2026 · Eigenkapital + Darlehen“, mit Rechnung „· Rechnung 18.400 €“, Warnzeichen bei Abweichung. 62: bei „Bezahlt“ Zeile „Bezahlt aus“ mit Zusammenfassung („Eigenkapital 5.000 € · Sparkasse 5.000 €“, sonst „Nicht aufgeteilt“), öffnet 71. |
+| 13 | Dokumentansicht (Rechnung) | wie bisher | Bei `kind = invoice` Knopf „Rechnung prüfen“; Status „offen“/„bezahlt“ aus der Zuordnung. |
+
+## Rechenregeln
+
+- Erwarteter Betrag eines Abschlags wie bisher (Anteil × Auftrag oder fester Betrag). Abweichung = Rechnung − erwartet; „passt“, wenn |Abweichung| ≤ 1 € (Rundung).
+- Abgerechnet = Σ Rechnungsbeträge (sonst geplante Beträge) aller bezahlten Abschläge + diese Rechnung; Warnung über 100 % des Auftrags.
+- Schlussrechnung: Rechnungsbetrag = Endpreis (Gesamtsumme brutto, wie auf Schlussrechnungen üblich). Noch zu zahlen = Endpreis − Σ bezahlte Abschläge (nie unter 0). Wer nur den Restbetrag auf der Rechnung hat, ändert das Feld; die Zeile „Noch zu zahlen“ zeigt dann den Rest. Bezahlt sichern setzt `trades.finalPriceCents/finalPriceAt` und legt einen bezahlten Abschlag „Schlusszahlung“ mit dem Restbetrag an.
+- Bezahlt (Kosten) für einen Abschlag = Rechnungsbetrag, wenn eine Rechnung zugeordnet ist, sonst der geplante Betrag. Ohne Endpreis: Noch offen = max(0, Auftrag − Σ bezahlt). Mit Endpreis wie bisher.
+- Aufteilung: Σ Anteile = gezahlter Betrag (Pflicht zum Sichern). Vorbefüllung: Eigenkapital übrig (zuerst Eigenkapital-Quellen, dann Familie/Zuschuss/Sonstiges), Rest auf das Darlehen mit dem größten abrufbaren Rest.
+- Ausgezahlt je Darlehen = `drawnCents` (von Hand, „vor der App“) + Σ Anteile dieses Darlehens aus bezahlten Zahlungen. Noch nicht abgerufen und Bereitstellungszins-Hinweis rechnen damit.
+- Eigenkapital übrig (geschätzt) = max(0, Σ zugesagte Nicht-Darlehen − Σ Anteile auf Nicht-Darlehen − Bezahlt ohne Aufteilung). So bleibt die bisherige Schätzung für nicht aufgeteilte Zahlungen erhalten.
+- Zinsen gespart (geschätzt, pro Jahr) = Σ über aufgeteilte Zahlungen mit mindestens einem Darlehensanteil: Eigenkapital-Anteil × höchster Zinssatz der beteiligten Darlehen. Ohne Zinssatz kein Wert. Bewusst eine Faustzahl, kein Zinsrechner (FI-D4).
+- Prognose und Puffer ändern sich nur über den Rechnungsbetrag (Bezahlt statt geplant), nicht durch die Aufteilung.
+
+## Daten (Backend)
+
+- `payments`: neue Spalten `documentId` (varchar, optional), `invoiceCents` (integer, optional), `splits` (longtext, optional, JSON `[{"fundingId":"…","cents":500000}]`).
+- `documents`: neue Spalten `invoiceNumber`, `invoiceDate` (varchar, optional), `invoiceFinal` (boolean, optional) für das Ausgelesene; `statusLabel` „offen“/„bezahlt“ wird beim Sichern gesetzt.
+- Rechte unverändert (payments lead-only). Merge deployt die Spalten. Bis dahin lehnt der Server unbekannte Spalten ab (400) wie bei FI-D6: die Daten bleiben auf dem Gerät, jedes Sichern reiht die Zeilen erneut ein.
+- Demo-Projekt: „2. Abschlagsrechnung“ (Fenster & Türen, 18.400 €) gehört zum offenen Abschlag „Nach Abnahme“? Nein: zu „Material geliefert“ (40 % = 14.720 €), bezahlt am 28.11.2026, Rechnung 18.400 €, Aufteilung Eigenkapital 9.200 € + Sparkasse Baudarlehen 9.200 €. Zeigt damit die Warnung „3.680 € mehr als vereinbart“ und die Ersparnis.
+
+## Bewusst nicht (später möglich)
+
+- Aufteilung bei „Weitere Ausgaben“ (Screen 54).
+- Positionen der Rechnung einzeln gegen Angebotspositionen prüfen (nur Summen).
+- Skonto und Sicherheitseinbehalt.
+
+## Entscheidungen
+
+| # | Entscheidung | Quelle |
+|---|---|---|
+| RE-D1 | Rechnung hängt an einem Abschlag (`payments`), nicht an einer neuen Tabelle: der Zahlungsplan bleibt die eine Wahrheit für „bezahlt“. | Claudes Empfehlung |
+| RE-D2 | Aufteilung je Zahlung als JSON-Spalte `splits` statt eigener Tabelle: wenige Einträge, immer zusammen geschrieben. | Claudes Empfehlung |
+| RE-D3 | Auszahlungen der Darlehen folgen aus den Aufteilungen (plus der Hand-Angabe), damit „Noch nicht abgerufen“ ohne Doppeleingabe stimmt. | Claudes Empfehlung |
+| RE-D4 | Vorbefüllung Eigenkapital zuerst, dann Darlehen (Banken zahlen meist erst nach verbautem Eigenkapital); frei änderbar, z. B. 50/50. | Claudes Empfehlung |
+| RE-D5 | Zinsersparnis nur als Faustzahl pro Jahr. | Claudes Empfehlung, wie FI-D4 |
+| RE-D6 | Screens 70/71 und Änderungen an 13/56/61/62 nach M10-D5 (Golden aus der App, ≤ 1,5 % gegen die Vorlage, Seite-an-Seite-Bild unter docs/rechnungen/). Nummern 70/71, weil 69 die letzte auf main ist. | wie M10 |
