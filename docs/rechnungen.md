@@ -91,3 +91,33 @@ Weitere Einstiege: Antippen einer Rechnung in „Dokumente“ → Dokumentansich
 Offen: 70 hell/dunkel, 61 hell und 62 hell liegen über 1,5 %. Ursache sind Versätze von 1–3 Gerätepixeln (Kopfzeile, Chip-Zeilen, Betragsblock), die es in 61/62 schon vor der Änderung gab (1,49 % / 1,45 %); die neuen Zeilen verschieben sich mit und heben den Mittelwert knapp über die Grenze. Die Toleranz ist nicht gelockert; `testEveryGoldenIsWithinOnePointFivePercentOfItsDesign` ist für diese vier Werte rot, bis der Nutzer sie annimmt (wie I-D1) oder die Versätze behoben sind. Die Snapshot-Tests gegen die Goldens sind grün.
 
 Smoke-Test iPhone 16e (Simulator, Probe-Modus ohne Konto): [smoke_ios_70.png](rechnungen/smoke_ios_70.png) (PDF importiert, 18.400 € und Firma gelesen), [smoke_ios_71.png](rechnungen/smoke_ios_71.png) (50/50), [smoke_ios_56.png](rechnungen/smoke_ios_56.png) (Finanzierung danach: 425.440 € nicht abgerufen, 45.640 € Eigenkapital übrig, 571 € Zinsen gespart).
+
+## Android (RE-A)
+
+| # | Entscheidung |
+|---|---|
+| RE-A1 | Daten: `PaymentRecord` bekommt `documentId`, `invoiceCents`, `splits` (`List<PaymentSplit>`, auf dem Server JSON-Text über `ColumnKind.LongText`), dadurch liest Mock und Seeder die Fixture-Aufteilung direkt. `documents.invoiceNumber/invoiceDate/invoiceFinal` sind Sync-Extras (nicht im DTO, I7); `BackendRepository.finalInvoices()` liefert die als Schlussrechnung gespeicherten Dokumente. Bis zum Backend-Deploy lehnt der Server die Spalten ab (wie FI-D6); jedes Sichern reiht die Zeilen neu ein. |
+| RE-A2 | Rechenregeln in `CostModel.funding(…, paid: List<PaidPayment>)` (Ausgezahlt, Noch nicht abgerufen, Eigenkapital übrig, Zinsen gespart) und `data/Invoices.kt` (`InvoiceModel`: Chips, Vorauswahl, Prüfzeilen, Restbeträge je Geldquelle, Vorbefüllung, Ersparnis; Texte in `InvoiceTexts`). „Bezahlt“ eines Abschlags = `paidCents` (Rechnung, sonst geplant). Die Summe „Abgerechnet“ warnt erst über Auftrag + 1 € (gleiche Rundungsgrenze wie die Abschlagszeile). |
+| RE-A3 | Screen 56 zeigt die Darlehen mit `FundingSummary.shown(sources)` (ausgezahlt inkl. Aufteilungen); Screen 64 bearbeitet weiter den reinen Hand-Wert `drawnCents`, damit beim Sichern nichts doppelt zählt. |
+| RE-A4 | „Eigenkapital übrig“ je Nicht-Darlehen auf 71: die nicht aufgeteilten Zahlungen werden in Listenreihenfolge (Eigenkapital zuerst) von den Quellen abgezogen; die Summe ist der Wert von 56. Für eine schon bezahlte Zahlung rechnet 71 ohne diese Zahlung. |
+| RE-A5 | Routen: `invoice:{doc}` (70), `invoice-pay:{doc}/{p_<id>|final|new}/{cents}` (71 aus 70, Auswahl und Betrag in der Route, übersteht Prozessneustart), `payment-pay:{trade}/{pid}` (71 aus 62). Sichern auf 71 schließt 71 und 70. |
+| RE-A6 | PDF lesen: Android liest wie bisher schon im „Zuordnen“-Formular (AA-6-Spinner direkt nach dem Import). Wird dort als „Rechnung“ mit Gewerk gesichert, öffnet sich statt der Rückkehr Screen 70; der Betrag kommt aus dem gespeicherten Dokument (vom PDF nur gefüllt, nie überschrieben), Firma/Nummer/Datum/Schlussrechnung aus dem Lese-Cache dieser Sitzung (RE-D10). Nummer und Datum werden beim Sichern auf 70/71 ins Dokument geschrieben, nur wenn dort noch keine stehen. `OfferTextReader` liest zusätzlich Rechnungsnummer („Rechnungsnummer“, „Rechnungs-Nr.“, „Rechnung Nr.“, „Re-Nr.“, Wert auch in der Folgezeile), Datum („Rechnungsdatum“ vor „Datum“, nicht „Lieferdatum“) und „Schlussrechnung“ (auch gesperrt gesetzt). |
+| RE-A7 | Dokumentansicht: Importierte Rechnungen öffnen die PDF-Ansicht (Screen 7 gibt es nur für Fixture-Dokumente mit `viewer`, keines davon ist eine Rechnung); dort steht unter „Zuordnen“ die Zeile „Rechnung prüfen“ (öffnet 70). Eine Rechnung ohne Datei und ohne Viewer (die Demo-„2. Abschlagsrechnung“) öffnet 70 direkt aus der Dokumente-Liste, nur in der laufenden App (Snapshots/Platzhalter-Tests mit `AppActions.None` ohne Aktion, wie M8 D24); der Fällig-Banner filtert weiter auf „Rechnungen“ (M10 A-P5). |
+| RE-A8 | Speichern (`LocalRepository.saveInvoice`, eine Transaktion): Ziel Abschlag → `documentId`/`invoiceCents` dort, die Rechnung wird von jedem anderen Abschlag gelöst. „Neuer Abschlag“ legt einen festen Betrag mit dem Dokumenttitel an (erneutes Sichern nimmt denselben). Schlussrechnung legt „Schlusszahlung“ mit dem Rest an (`amountCents` = `invoiceCents` = Rest) – auch bei „Nur sichern“, dann offen; erst „Bezahlt sichern“ setzt `trades.finalPriceCents/finalPriceAt`, „Als offen markieren“ entfernt den Endpreis wieder. Dokument: `statusLabel` „offen“/„bezahlt“ nach dem Zustand des Abschlags, `invoiceFinal`, `amount`. Nur Bauherr/Bauleitung (gleiche Meldung wie Abschläge). |
+| RE-A9 | Screen 62: „Als offen“ (Schalter aus) löscht beim Sichern auch die Aufteilung. Die Zeile „Bezahlt aus“ erscheint nur beim Bearbeiten eines bezahlten Abschlags mit zugesagten Geldquellen; der Hinweis darunter rückt dann wie im Prototyp auf 16 (sonst wie bisher 24). Screen 61: Warnzeichen (16, `warnFg`) hinter der Unterzeile, wenn die Rechnung mehr als 1 € vom geplanten Betrag abweicht. |
+| RE-A10 | Screen 70 ohne Auftrag: Zeile mit Warnzeichen, aber ohne „Nachtrag“-Hinweis (es gibt nichts, wovon abgewichen wird). |
+| RE-A11 | Betragsfeld 71: `BaupilotOutlinedTextField` bekommt optionale Parameter (`minHeight`, `horizontalPadding`, `textAlign`, `floatingLabel`), Standardwerte unverändert, daher keine neue Galerie-Komponente. Leer = 0 €; unlesbar sperrt „Bezahlt sichern“ wie eine Abweichung. |
+| RE-A12 | Snapshots: 71 rechnet mit „heute“ = 26.12.2026 (`ScreenCopy.Costs.PAY_SAMPLE_TODAY`) und zeigt die von Hand geänderte 50/50-Aufteilung des Prototyps (Vorbefüllung mit Eigenkapital höchstens halber Betrag). 70 zeigt die Demo-Rechnung als aus dem PDF gelesen (Firma „Fensterbau Weber“, 18.400 €). |
+
+Goldens gegen die Vorlage (mittlere Kanalabweichung, `M10DesignCheckTest`):
+
+| Screen | hell | dunkel |
+|---|---|---|
+| Kosten (53, unverändert) | 0,966 % | 0,895 % |
+| Finanzierung (56, Budget) | 0,827 % | 0,809 % |
+| Abschläge (61) | 0,903 % | 0,927 % |
+| Abschlag (62) | 1,024 % | 0,988 % |
+| Rechnung prüfen (70) | 1,088 % | 1,001 % |
+| Bezahlt aus (71) | 1,134 % | 1,036 % |
+
+Seite-an-Seite (App hell | Vorlage hell | App dunkel | Vorlage dunkel): docs/rechnungen/Budget_android.png, Abschlaege_android.png, Abschlag_android.png, RechnungPruefen_android.png, BezahltAus_android.png.
