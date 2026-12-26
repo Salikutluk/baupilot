@@ -47,6 +47,7 @@ internal object PdfTexts {
     const val LOADING = "PDF wird geladen …"
     const val FAILED = "Die PDF-Datei kann nicht angezeigt werden."
     fun page(n: Int, of: Int) = "Seite $n von $of"
+    const val CHECK_INVOICE = "Rechnung prüfen"
 }
 
 /** Width the pages are rendered at, in pixels; Compose scales them to the screen width. */
@@ -67,6 +68,8 @@ fun PdfScreen(
     onShare: () -> Unit,
     /** A document's kind, trade and amount with the action that changes them. */
     filing: Pair<String, () -> Unit>? = null,
+    /** docs/rechnungen.md: „Rechnung prüfen“ (screen 70) for an invoice. */
+    onInvoice: (() -> Unit)? = null,
 ) {
     var file by remember(route) { mutableStateOf<File?>(null) }
     var pages by remember(route) { mutableStateOf<List<ImageBitmap>?>(null) }
@@ -104,6 +107,15 @@ fun PdfScreen(
                 minHeight = ListItemHeight.H56,
                 onClick = change,
                 modifier = Modifier.testTag("pdf.filing"),
+            )
+        }
+        onInvoice?.let { check ->
+            BaupilotListItem(
+                title = PdfTexts.CHECK_INVOICE,
+                trailing = Trailing.Text("Öffnen", 14.sp, Tokens.primary),
+                minHeight = ListItemHeight.H56,
+                onClick = check,
+                modifier = Modifier.testTag("pdf.invoice"),
             )
         }
         Column(

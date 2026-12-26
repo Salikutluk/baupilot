@@ -1026,5 +1026,45 @@ object ScreenCopy {
         const val PAYMENT_NOTE = "Steht so im Vertrag? Beim Rohbau z. B. je Geschoss einen Abschlag anlegen."
         fun alreadyPaid(count: Int) = "Schon bezahlt ($count ${if (count == 1) "Abschlag" else "Abschläge"})"
         const val FINAL_PAYMENT = "Schlusszahlung"
+
+        // docs/rechnungen.md: screen 56 (AndBudget), 61/62 changes, 70 (AndRechnungPruefen), 71 (AndBezahltAus).
+        const val SAVED_INTEREST = "Zinsen gespart (geschätzt)"
+        fun perYear(amount: String) = "$amount im Jahr"
+        /** Screen 61: the split's groups („Eigenkapital + Darlehen“) and the assigned invoice. */
+        const val GROUP_OWN = "Eigenkapital"
+        const val GROUP_LOAN = "Darlehen"
+        const val GROUP_OTHER = "Weitere"
+        fun invoiceSub(amount: String) = "Rechnung $amount"
+        const val PAID_FROM = "Bezahlt aus"
+        const val NOT_SPLIT = "Nicht aufgeteilt"
+        const val INVOICE_TITLE = "Rechnung prüfen"
+        const val INVOICE_AMOUNT = "Rechnungsbetrag (brutto)"
+        const val READ_NOTE = "Aus dem PDF übernommen. Bitte kurz prüfen."
+        const val BELONGS_TO = "Gehört zu"
+        fun paymentChip(title: String, amount: String) = "$title · $amount"
+        const val FINAL_INVOICE = "Schlussrechnung"
+        const val NEW_PAYMENT = "Neuer Abschlag"
+        const val CHECK = "Prüfung"
+        const val ADDENDUM = "Nachtrag vereinbart? Sonst beim Handwerker nachfragen, bevor Sie zahlen."
+        const val MARK_PAID = "Als bezahlt markieren"
+        const val SAVE_ONLY = "Nur sichern"
+        const val PAY_TITLE = "Bezahlt aus"
+        const val SOURCES_TITLE = "Geldquellen"
+        fun leftOwn(amount: String) = "noch $amount übrig"
+        fun leftLoan(amount: String) = "noch $amount abrufbar"
+        const val DISTRIBUTED = "Verteilt"
+        fun distributed(sum: String, of: String) = "$sum von $of"
+        fun toDistribute(amount: String) = "Noch $amount verteilen"
+        fun overDistributed(amount: String) = "$amount zu viel verteilt"
+        fun saving(own: String, saved: String, loan: String, rate: String) =
+            "$own aus Eigenkapital statt Darlehen: spart ca. $saved Zinsen im Jahr ($loan, $rate)."
+        const val NO_SOURCES = "Geldquellen tragen Sie unter Kosten → Finanzierung ein."
+        const val SAVE_PAID = "Bezahlt sichern"
+        const val CANCEL = "Abbrechen"
+        const val MARK_OPEN = "Als offen markieren"
+        /** What screen 71 counts as today in the snapshots (prototype 71: 26.12.2026). */
+        val PAY_SAMPLE_TODAY: java.time.LocalDate = java.time.LocalDate.of(2026, 12, 26)
+        /** The firm the 70 snapshot shows as read from the demo invoice's PDF (RE-D10). */
+        const val INVOICE_SAMPLE_FIRM = "Fensterbau Weber"
     }
 }

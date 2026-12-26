@@ -88,6 +88,18 @@ sealed interface AppRoute {
     /** „Abschlag“ (`trade/{id}/payments/new`, [id] `null`) or the edit of the installment [id] (screen 62). */
     data class Payment(val tradeId: String, val id: String? = null) : AppRoute
 
+    /** docs/rechnungen.md „Rechnung prüfen“ (`document/{id}/invoice`, screen 70). */
+    data class Invoice(val documentId: String) : AppRoute
+
+    /**
+     * „Bezahlt aus“ for an invoice (`document/{id}/invoice/pay`, screen 71): what screen 70 chose ([target]) and the
+     * invoice amount [cents].
+     */
+    data class InvoicePay(val documentId: String, val target: de.baupilot.data.InvoiceTarget, val cents: Long) : AppRoute
+
+    /** „Bezahlt aus“ of an installment (`trade/{id}/payments/{pid}/pay`, screen 71 from „Abschlag“). */
+    data class PaymentPay(val tradeId: String, val paymentId: String) : AppRoute
+
     /** „Endpreis eintragen“ (`trade/{id}/final-price`): a sheet over the route below it (Abnahme-Unterschrift or Kosten). */
     data class FinalPrice(val tradeId: String) : AppRoute
 }
@@ -268,6 +280,9 @@ data class AppNavigationState(
 
         private const val PAYMENTS_PREFIX = "payments:"
         private const val PAYMENT_PREFIX = "payment:"
+        private const val INVOICE_PREFIX = "invoice:"
+        private const val INVOICE_PAY_PREFIX = "invoice-pay:"
+        private const val PAYMENT_PAY_PREFIX = "payment-pay:"
         private const val INSPECTION_PREFIX = "inspection:"
         private const val STEP_PREFIX = "step:"
         private const val NEW_DEFECT = "defect:new"
@@ -316,6 +331,9 @@ data class AppNavigationState(
             is AppRoute.TradePayments -> PAYMENTS_PREFIX + route.tradeId
             is AppRoute.Payment -> PAYMENT_PREFIX + route.tradeId + (route.id?.let { "/$it" } ?: "")
             is AppRoute.FinalPrice -> FINAL_PRICE_PREFIX + route.tradeId
+            is AppRoute.Invoice -> INVOICE_PREFIX + route.documentId
+            is AppRoute.InvoicePay -> "$INVOICE_PAY_PREFIX${route.documentId}/${encodeTarget(route.target)}/${route.cents}"
+            is AppRoute.PaymentPay -> "$PAYMENT_PAY_PREFIX${route.tradeId}/${route.paymentId}"
             is AppRoute.OwnPoint -> "$OWN_PREFIX${route.tradeId}/${route.pointId}"
             AppRoute.PhotoSource -> PHOTO_SOURCE
         }
@@ -342,6 +360,14 @@ data class AppNavigationState(
             text.startsWith(OWN_PREFIX) -> decodePair(text, OWN_PREFIX, AppRoute::OwnPoint)
             text.startsWith(EXPENSE_FOR_PREFIX) ->
                 AppRoute.Expense(tradeId = text.removePrefix(EXPENSE_FOR_PREFIX).also { require(ID.matches(it)) { "Unknown route: $text" } })
+            text.startsWith(INVOICE_PREFIX) ->
+                AppRoute.Invoice(text.removePrefix(INVOICE_PREFIX).also { require(ID.matches(it)) { "Unknown route: $text" } })
+            text.startsWith(INVOICE_PAY_PREFIX) -> text.removePrefix(INVOICE_PAY_PREFIX).split('/').let { parts ->
+                val cents = parts.getOrNull(2)?.toLongOrNull()
+                require(parts.size == 3 && ID.matches(parts[0]) && cents != null && cents >= 0) { "Unknown route: $text" }
+                AppRoute.InvoicePay(parts[0], decodeTarget(parts[1]) ?: throw IllegalArgumentException("Unknown route: $text"), cents)
+            }
+            text.startsWith(PAYMENT_PAY_PREFIX) -> decodePair(text, PAYMENT_PAY_PREFIX, AppRoute::PaymentPay)
             text.startsWith(PAYMENTS_PREFIX) ->
                 AppRoute.TradePayments(text.removePrefix(PAYMENTS_PREFIX).also { require(ID.matches(it)) { "Unknown route: $text" } })
             text.startsWith(PAYMENT_PREFIX) -> text.removePrefix(PAYMENT_PREFIX).split('/').let { parts ->
@@ -374,6 +400,22 @@ data class AppNavigationState(
                 AppRoute.Pdf(de.baupilot.capture.PdfSource.valueOf(source), id)
             }
             else -> throw IllegalArgumentException("Unknown route: $text")
+        }
+
+        private const val TARGET_PAYMENT = "p_"
+
+        private fun encodeTarget(target: de.baupilot.data.InvoiceTarget): String = when (target) {
+            is de.baupilot.data.InvoiceTarget.Payment -> TARGET_PAYMENT + target.id
+            de.baupilot.data.InvoiceTarget.Final -> "final"
+            de.baupilot.data.InvoiceTarget.New -> "new"
+        }
+
+        private fun decodeTarget(text: String): de.baupilot.data.InvoiceTarget? = when {
+            text == "final" -> de.baupilot.data.InvoiceTarget.Final
+            text == "new" -> de.baupilot.data.InvoiceTarget.New
+            text.startsWith(TARGET_PAYMENT) && ID.matches(text.removePrefix(TARGET_PAYMENT)) ->
+                de.baupilot.data.InvoiceTarget.Payment(text.removePrefix(TARGET_PAYMENT))
+            else -> null
         }
 
         /** `<trade>/<days>/<yyyy-MM-dd>`. */

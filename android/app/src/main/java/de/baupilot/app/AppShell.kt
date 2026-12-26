@@ -99,6 +99,8 @@ import de.baupilot.screens.costs.SelfPerformedScreen
 import de.baupilot.screens.costs.PaymentDraft
 import de.baupilot.screens.costs.PaymentScreen
 import de.baupilot.screens.costs.PaymentsScreen
+import de.baupilot.screens.costs.PaidFromScreen
+import de.baupilot.screens.costs.splitSummary
 import de.baupilot.screens.costs.SelfTradeModel
 import de.baupilot.screens.costs.SelfTradeScreen
 import de.baupilot.screens.costs.estimateText
@@ -200,6 +202,9 @@ private fun providerKey(tab: AppTab, path: List<AppRoute>, view: InspectionsView
         is AppRoute.TradePayments -> "payments:${route.tradeId}"
         is AppRoute.Payment -> "payment:${route.tradeId}:${route.id ?: "new"}"
         is AppRoute.FinalPrice -> "final-price:${route.tradeId}"
+        is AppRoute.Invoice -> "invoice:${route.documentId}"
+        is AppRoute.InvoicePay -> "invoice-pay:${route.documentId}"
+        is AppRoute.PaymentPay -> "payment-pay:${route.tradeId}/${route.paymentId}"
         is AppRoute.OwnPoint -> "own:${route.tradeId}/${route.pointId}"
         AppRoute.PhotoSource -> "photo:source"
     }
@@ -691,6 +696,8 @@ private fun TabContent(
                         listOfNotNull(kind, trade, details.amount.ifEmpty { null }).joinToString(" · ") to
                             { onStateChange(state.open(AppRoute.DocumentDetails(route.id))) }
                     },
+                    onInvoice = data.documentDetails[route.id]?.takeIf { route.source == PdfSource.Document && it.kind == DocumentKind.Invoice.key }
+                        ?.let { { onStateChange(state.open(AppRoute.Invoice(route.id))) } },
                 )
             }
 
@@ -755,7 +762,12 @@ private fun TabContent(
                         onClose = onBack,
                         onSave = {
                             actions.saveDocumentDetails(route.id, it)
-                            onBack()
+                            // docs/rechnungen.md: a filed invoice is checked right away (screen 70).
+                            if (actions.live && it.kind == DocumentKind.Invoice.key && it.tradeId != null) {
+                                onStateChange(state.pop().open(AppRoute.Invoice(route.id)))
+                            } else {
+                                onBack()
+                            }
                         },
                     )
                 }
@@ -1032,6 +1044,7 @@ private fun TabContent(
                         onPayment = if (actions.live) ({ id -> onStateChange(state.open(AppRoute.Payment(route.tradeId, id))) }) else null,
                         onFinalPrice = if (actions.live) ({ onStateChange(state.open(AppRoute.FinalPrice(route.tradeId))) }) else null,
                         onAdd = { onStateChange(state.open(AppRoute.Payment(route.tradeId))) },
+                        sources = data.costs?.sources.orEmpty(),
                     )
                 }
             }
@@ -1048,7 +1061,59 @@ private fun TabContent(
                     onClose = onBack,
                     onSave = if (actions.live) ({ draft -> actions.savePayment(route.tradeId, existing?.id, draft) { latestChange(latestState.pop()) } }) else null,
                     onDelete = if (actions.live && existing != null) ({ actions.deletePayment(existing.id) { latestChange(latestState.pop()) } }) else null,
+                    // docs/rechnungen.md (RE-D9): only for a paid installment of a project with committed Geldquellen.
+                    paidFrom = existing?.takeIf { it.paid && data.costs?.sources.orEmpty().any { s -> s.committed } }
+                        ?.let { splitSummary(it, data.costs?.sources.orEmpty()) ?: ScreenCopy.Costs.NOT_SPLIT },
+                    onPaidFrom = existing?.let { { onStateChange(state.open(AppRoute.PaymentPay(route.tradeId, it.id))) } },
                 )
+            }
+
+            is AppRoute.Invoice -> InvoiceRoute(route, data, state, onStateChange, actions, onBack)
+
+            is AppRoute.InvoicePay -> {
+                val costs = data.costs ?: CostSummary.EMPTY
+                val tradeId = data.documentDetails[route.documentId]?.tradeId
+                val trade = costs.trades.firstOrNull { it.tradeId == tradeId }
+                val title = data.documents.rows.firstOrNull { it.id == route.documentId }?.title ?: route.documentId
+                val existing = trade?.payments?.firstOrNull { p ->
+                    (route.target as? de.baupilot.data.InvoiceTarget.Payment)?.id?.let { it == p.id } ?: (p.documentId == route.documentId)
+                }
+                val rest = trade?.let { finalRest(it, route.documentId, route.cents) }
+                val amount = if (route.target == de.baupilot.data.InvoiceTarget.Final) rest ?: route.cents else route.cents
+                val read = if (actions.live) actions.readInvoice(route.documentId) else null
+                fun save(paid: Boolean, date: String?, values: Map<String, Long>?) = actions.saveInvoice(
+                    de.baupilot.data.InvoiceSave(
+                        tradeId.orEmpty(), route.target, route.documentId, route.cents, title, rest, paid, date,
+                        values?.map { (id, cents) -> de.baupilot.data.PaymentSplit(id, cents) }?.takeIf { it.isNotEmpty() }, read,
+                    ),
+                ) { latestChange(latestState.pop().pop()) }
+                PaidFromScreen(
+                    model = payModel(costs, "$title · ${CostModel.amount(amount)}", amount, existing, payToday(actions), sample = !actions.live),
+                    onClose = onBack,
+                    onSave = if (actions.live && tradeId != null) ({ date, values -> save(true, date, values) }) else null,
+                    onOpen = if (actions.live && tradeId != null) ({ save(false, null, null) }) else null,
+                )
+            }
+
+            is AppRoute.PaymentPay -> {
+                val costs = data.costs ?: CostSummary.EMPTY
+                val trade = costs.trades.firstOrNull { it.tradeId == route.tradeId }
+                val payment = trade?.payments?.firstOrNull { it.id == route.paymentId }
+                if (trade != null && payment != null) {
+                    val amount = payment.paidCents(trade.awardCents)
+                    fun save(paid: Boolean, date: String?, values: Map<String, Long>?) = actions.saveInvoice(
+                        de.baupilot.data.InvoiceSave(
+                            route.tradeId, de.baupilot.data.InvoiceTarget.Payment(payment.id), paid = paid, paidAt = date,
+                            splits = values?.map { (id, cents) -> de.baupilot.data.PaymentSplit(id, cents) }?.takeIf { it.isNotEmpty() },
+                        ),
+                    ) { latestChange(latestState.pop()) }
+                    PaidFromScreen(
+                        model = payModel(costs, "${payment.title} · ${CostModel.amount(amount)}", amount, payment, payToday(actions)),
+                        onClose = onBack,
+                        onSave = if (actions.live) ({ date, values -> save(true, date, values) }) else null,
+                        onOpen = if (actions.live) ({ save(false, null, null) }) else null,
+                    )
+                }
             }
 
             is AppRoute.FinalPrice -> {
@@ -1154,7 +1219,8 @@ private fun TabContent(
 
         AppTab.Documents -> DocumentsScreen(
             model = data.documents,
-            onOpen = { onStateChange(state.open(it)) },
+            // docs/rechnungen.md (RE-A7): the demo invoice opens „Rechnung prüfen“ only in the running app (M8 D24 placeholders).
+            onOpen = { if (actions.live || it !is AppRoute.Invoice) onStateChange(state.open(it)) },
             onImport = { kind -> onImport(null, kind ?: "plan") },
             searchable = actions.live,
             onByTrade = { onStateChange(state.open(AppRoute.DocumentsByTrade)) },
@@ -1205,6 +1271,82 @@ private fun InspectionPlaceholder(data: AppData, tradeId: String, onBack: () -> 
 /** docs/finanzierung.md (FI-D5): the running app counts from today, snapshots from the prototype's day. */
 private fun costsToday(actions: AppActions): java.time.LocalDate =
     if (actions.live) java.time.LocalDate.now() else ScreenCopy.Costs.SAMPLE_TODAY
+
+/** docs/rechnungen.md: screen 71 counts from today; the snapshots from the prototype's day (26.12.2026). */
+private fun payToday(actions: AppActions): java.time.LocalDate =
+    if (actions.live) java.time.LocalDate.now() else ScreenCopy.Costs.PAY_SAMPLE_TODAY
+
+/** A final invoice [cents] minus what the trade's other paid installments already paid, never below 0. */
+private fun finalRest(trade: de.baupilot.data.TradeCost, documentId: String, cents: Long): Long =
+    (cents - de.baupilot.data.InvoiceModel.paidBefore(trade, documentId, de.baupilot.data.InvoiceTarget.Final).sumOf { it.paidCents(trade.awardCents) })
+        .coerceAtLeast(0)
+
+/**
+ * Screen 71 for [existing] (or a new payment) of [amount]: the Geldquellen with what is left without this payment, its
+ * saved split or the prefill (RE-D11). [sample]: the prototype's state, changed by hand to 50/50.
+ */
+private fun payModel(
+    costs: CostSummary,
+    subtitle: String,
+    amount: Long,
+    existing: de.baupilot.data.PaymentRecord?,
+    today: java.time.LocalDate,
+    sample: Boolean = false,
+): de.baupilot.screens.costs.PayModel {
+    val own = costs.paidPayments.firstOrNull { it.payment.id == existing?.id }
+    val others = costs.paidPayments.filter { it.payment.id != existing?.id }
+    val paidCents = costs.paidCents - (own?.cents ?: 0)
+    val funding = CostModel.funding(costs.sources, paidCents, costs.forecastCents, today, others)
+    val unsplit = paidCents - others.filter { it.splits.isNotEmpty() }.sumOf { it.cents }
+    val rows = de.baupilot.data.InvoiceModel.splitSources(costs.sources, funding, others, unsplit)
+    val saved = existing?.splits?.filter { it.cents > 0 }?.takeIf { it.isNotEmpty() }?.associate { it.fundingId to it.cents }
+    val prefillRows = if (sample) rows.map { if (it.source.isLoan) it else it.copy(leftCents = minOf(it.leftCents, amount / 2)) } else rows
+    return de.baupilot.screens.costs.PayModel(
+        subtitle, amount, rows, saved ?: de.baupilot.data.InvoiceModel.prefill(prefillRows, amount),
+        existing?.paidAt?.let(CostModel::date) ?: CostModel.date(today.toString()), existing?.paid == true,
+    )
+}
+
+/** docs/rechnungen.md „Rechnung prüfen“ (screen 70) of the invoice [route]. */
+@Composable
+private fun InvoiceRoute(
+    route: AppRoute.Invoice,
+    data: AppData,
+    state: AppNavigationState,
+    onStateChange: (AppNavigationState) -> Unit,
+    actions: AppActions,
+    onBack: () -> Unit,
+) {
+    val details = data.documentDetails[route.documentId] ?: return
+    val tradeId = details.tradeId
+    val trade = data.costs?.trades?.firstOrNull { it.tradeId == tradeId }
+    val title = data.documents.rows.firstOrNull { it.id == route.documentId }?.title ?: route.documentId
+    val amount = CostModel.cents(details.amount)
+    // RE-D10: the firm is only known right after the import; the snapshot shows the demo invoice as read from its PDF.
+    val read = if (actions.live) actions.readInvoice(route.documentId)
+    else de.baupilot.data.DocumentSuggestion(ScreenCopy.Costs.INVOICE_SAMPLE_FIRM, amount?.let { java.math.BigDecimal.valueOf(it, 2) })
+    val model = de.baupilot.screens.costs.InvoiceScreenModel(
+        route.documentId, title,
+        listOfNotNull(tradeId?.let { data.tradeNames[it] ?: it }, trade?.offerFirm ?: read?.firm).joinToString(" · "),
+        trade, amount, read, route.documentId in data.finalInvoices,
+    )
+    de.baupilot.screens.costs.InvoiceCheckScreen(
+        model = model,
+        onClose = onBack,
+        onPaid = if (tradeId != null) ({ target, cents -> onStateChange(state.open(AppRoute.InvoicePay(route.documentId, target, cents))) }) else null,
+        onSave = if (actions.live && tradeId != null) {
+            { target, cents ->
+                actions.saveInvoice(
+                    de.baupilot.data.InvoiceSave(
+                        tradeId, target, route.documentId, cents, title, trade?.let { finalRest(it, route.documentId, cents) }, read = read,
+                    ),
+                ) { onBack() }
+            }
+        } else {
+            null
+        },
+    )
+}
 
 private fun costRoute(data: AppData, tradeId: String): AppRoute {
     val trade = data.costs?.trades?.firstOrNull { it.tradeId == tradeId }

@@ -353,6 +353,8 @@ data class AppData(
     val appearance: String = de.baupilot.data.APPEARANCE_SYSTEM,
     /** What is stored about each document, for the form that files it. */
     val documentDetails: Map<String, DocumentDetails> = emptyMap(),
+    /** docs/rechnungen.md: the documents stored as final invoices. */
+    val finalInvoices: Set<String> = emptySet(),
     /** The trade ids by phase. */
     val tradeOrder: List<String> = emptyList(),
     /** Created project: the inspection per trade and the defect form per step; empty for the demo project. */
@@ -533,11 +535,14 @@ data class AppData(
             val comparisonList = trades.mapNotNull { repository.comparison(it.id) }
             val withViewer = documentItems.items.filter { it.viewer != null }.map { it.id }.toSet()
             val withFile = repository.documentFiles()
+            val invoices = documentItems.items.filter { it.kind == "invoice" }.map { it.id }.toSet()
             // W9: the drawn page of the fixture, else the real PDF; a document with neither has no link.
             fun documentTarget(documentId: String?): AppRoute? = when (documentId) {
                 null -> null
                 in withViewer -> AppRoute.Document(documentId)
                 in withFile -> AppRoute.Pdf(PdfSource.Document, documentId)
+                // docs/rechnungen.md (RE-D7): an invoice without a file (the demo's) opens „Rechnung prüfen“ itself.
+                in invoices -> AppRoute.Invoice(documentId)
                 else -> null
             }
 
@@ -750,6 +755,7 @@ data class AppData(
                 doneTrades = trades.filter { it.scheduleState == PlanShift.DONE }.map { it.id }.toSet(),
                 followers = trades.associate { t -> t.id to PlanShift.followers(trades, t.id).map { it.name } },
                 costs = costs,
+                finalInvoices = repository.finalInvoices(),
                 realProject = real != null,
                 selfTrades = costs.trades.filter { it.kind == de.baupilot.data.CostKind.Self }.mapNotNull { cost ->
                     val trade = trades.firstOrNull { it.id == cost.tradeId } ?: return@mapNotNull null
