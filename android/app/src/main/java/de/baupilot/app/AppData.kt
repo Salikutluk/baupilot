@@ -84,7 +84,8 @@ data class HomeTradeRow(
     val colors: StatusChipColors,
 )
 
-data class HomeDocTile(val label: String, val count: String, val icon: BaupilotIcon)
+/** [kind]: the document kind key of the tile's category (UX-7: the tile opens Dokumente filtered to it). */
+data class HomeDocTile(val label: String, val count: String, val icon: BaupilotIcon, val kind: String? = null)
 
 data class HomeModel(
     val projectLabel: String,
@@ -170,7 +171,6 @@ data class OfferRow(
     val target: AppRoute?,
 )
 
-data class GewerkTab(val label: String, val selected: Boolean)
 
 data class GewerkModel(
     val tradeId: String,
@@ -180,7 +180,8 @@ data class GewerkModel(
     val facts: List<GewerkFact>,
     val offers: List<OfferRow>,
     val bestLabel: String,
-    val tabs: List<GewerkTab>,
+    /** „Angebote (n)“ over the offers (UX-6: was the first of three tabs). */
+    val offersLabel: String,
     val compareLabel: String,
     val compareTarget: AppRoute?,
     val addLabel: String,
@@ -263,6 +264,9 @@ data class DocumentsModel(
     val byTradeLabel: String,
     val rows: List<DocumentRow>,
 ) {
+    /** UX-7: the chip of document kind [kind]; `null` or a kind without chip gives [initialFilter]. */
+    fun filterOf(kind: String?): Int = filters.indexOfFirst { it.kind?.key == kind }.takeIf { kind != null && it >= 0 } ?: initialFilter
+
     /**
      * Index 0 shows all, i >= 1 the kind of filter i; out of range shows all. A non-blank [query] (W1) keeps the rows
      * whose title, firm or meta contain it, ignoring case.
@@ -486,10 +490,12 @@ data class AppData(
                     )
                 },
                 docs = homeText.docs.mapIndexed { index, doc ->
+                    val category = homeDocuments.categories.firstOrNull { it.label == doc.label }
                     HomeDocTile(
                         doc.label,
-                        real?.let { homeDocuments.categories.firstOrNull { it.label == doc.label }?.count } ?: doc.count,
+                        real?.let { category?.count } ?: doc.count,
                         DOC_ICONS.getOrNull(index) ?: throw RepositoryException.Decoding("screens.Home.android.docs"),
+                        category?.kind,
                     )
                 },
                 tabs = homeText.tabs,
@@ -582,7 +588,7 @@ data class AppData(
                     },
                     bestLabel = ScreenCopy.Gewerk.BEST,
                     awardedFirm = real?.awarded?.get(trade.id),
-                    tabs = gewerkText.tabs.map { GewerkTab(it.label, it.selected) },
+                    offersLabel = if (real == null) gewerkText.offersLabel else ScreenCopy.Gewerk.offers(tradeOffers.size),
                     compareLabel = ScreenCopy.Gewerk.COMPARE,
                     compareTarget = if (trade.id in compareByTrade) AppRoute.Compare(trade.id) else null,
                     addLabel = ScreenCopy.Gewerk.ADD,

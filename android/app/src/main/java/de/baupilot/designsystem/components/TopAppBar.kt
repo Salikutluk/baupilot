@@ -49,6 +49,12 @@ sealed interface Nav {
         override val label: String = "Schließen",
         override val onClick: (() -> Unit)? = null,
     ) : Nav
+
+    /** UX-34: a text button in place of the arrow (14 / 500 action colour, 48 high, padding 0 12), e.g. „Später“. */
+    data class Text(
+        override val label: String,
+        override val onClick: (() -> Unit)? = null,
+    ) : Nav
 }
 
 /** Title typography of the bar. */
@@ -189,7 +195,8 @@ internal fun baupilotTopAppBarMeasured(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(padding.gap),
         ) {
-            if (navigation != null) NavButton(navigation, iconColor)
+            if (navigation is Nav.Text) TextAction(navigation.label, 48, navigation.onClick, "nav.text", actionColor)
+            else if (navigation != null) NavButton(navigation, iconColor)
             Column(Modifier.weight(1f).then(titleModifier).then(wholeDpCentered())) {
                 BaupilotText(
                     text = title,
@@ -222,20 +229,25 @@ internal fun baupilotTopAppBarMeasured(
                         }
                     }
 
-                    is Action.Text -> Box(
-                        modifier = Modifier
-                            .optionalTestTag(action.testTag)
-                            .heightIn(min = action.height.dp)
-                            .clip(RoundedCornerShape((action.height / 2).dp))
-                            .optionalClick(action.onClick)
-                            .padding(horizontal = 12.dp),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        BaupilotText(text = action.label, size = 14.sp, weight = 500, color = actionColor)
-                    }
+                    is Action.Text -> TextAction(action.label, action.height, action.onClick, action.testTag, actionColor)
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun TextAction(label: String, height: Int, onClick: (() -> Unit)?, testTag: String?, color: ColorToken) {
+    Box(
+        modifier = Modifier
+            .optionalTestTag(testTag)
+            .heightIn(min = height.dp)
+            .clip(RoundedCornerShape((height / 2).dp))
+            .optionalClick(onClick)
+            .padding(horizontal = 12.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        BaupilotText(text = label, size = 14.sp, weight = 500, color = color)
     }
 }
 

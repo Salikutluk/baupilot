@@ -120,8 +120,13 @@ data class AppNavigationState(
      * ponytail: not saved across process death, add to the Saver if users lose half-filled forms.
      */
     val registering: Boolean = false,
+    /**
+     * UX-7: the document kind the Dokumente root opens filtered to (a Übersicht tile); `null` keeps the default chip.
+     * Cleared by every tab switch. ponytail: not in [Saver], a recreation shows the chip the screen saved itself.
+     */
+    val documentsKind: String? = null,
 ) {
-    /** Login → „Neues Bauvorhaben anlegen“ opens „Konto erstellen“; only while logged out. */
+    /** Login → „Konto erstellen“ opens screen 51; only while logged out. */
     fun register(): AppNavigationState = if (isLoggedIn) this else copy(registering = true)
 
     fun closeRegister(): AppNavigationState = copy(registering = false)
@@ -136,7 +141,11 @@ data class AppNavigationState(
 
     /** Another tab: switch only. The same tab: pop to its root. */
     fun select(tab: AppTab): AppNavigationState =
-        if (tab == selectedTab) copy(paths = paths - tab) else copy(selectedTab = tab)
+        if (tab == selectedTab) copy(paths = paths - tab, documentsKind = null) else copy(selectedTab = tab, documentsKind = null)
+
+    /** UX-7: the Dokumente root filtered to [kind] (its stack cleared). */
+    fun showDocuments(kind: String?): AppNavigationState =
+        if (!isLoggedIn) this else copy(selectedTab = AppTab.Documents, paths = paths - AppTab.Documents, documentsKind = kind)
 
     fun push(route: AppRoute): AppNavigationState =
         if (!isLoggedIn) this else copy(paths = paths + (selectedTab to path(selectedTab) + route))

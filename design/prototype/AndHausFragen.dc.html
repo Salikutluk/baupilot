@@ -16,8 +16,13 @@ a{color:#9C4300}a:hover{color:#753400}
 </helmet>
 <div style="width: 390px; height: 844px; position: relative; box-sizing: border-box; background: {{t.bg}}; color: {{t.text}}; font-family: Roboto, system-ui, sans-serif; overflow: hidden">
   <header style="height: 64px; margin-top: 32px; padding: 0 4px; display: flex; align-items: center; gap: 4px">
-    <a href="AndProjektAnlegen.dc.html" aria-label="Zurück" style="width: 48px; height: 48px; display: flex; align-items: center; justify-content: center; color: {{t.text}}"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"></path></svg></a>
-    <span style="flex: 1; font-size: 22px">Ihr Bauvorhaben</span>
+    <sc-if value="{{step === 1}}" hint-placeholder-val="{{ true }}">
+      <a href="AndHome.dc.html" style="height: 48px; padding: 0 12px; display: flex; align-items: center; text-decoration: none; color: {{t.primary}}; font-size: 14px; font-weight: 500">Später</a>
+    </sc-if>
+    <sc-if value="{{step !== 1}}" hint-placeholder-val="{{ false }}">
+      <a href="#" aria-label="Zurück" style="width: 48px; height: 48px; display: flex; align-items: center; justify-content: center; color: {{t.text}}"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"></path></svg></a>
+    </sc-if>
+    <span style="flex: 1"></span>
     <a href="AndHome.dc.html" style="height: 48px; padding: 0 12px; display: flex; align-items: center; text-decoration: none; color: {{t.primary}}; font-size: 14px; font-weight: 500">Überspringen</a>
   </header>
   <div style="padding: 8px 16px 120px; display: flex; flex-direction: column; gap: 16px">
@@ -61,7 +66,7 @@ a{color:#9C4300}a:hover{color:#753400}
     </sc-if>
   </div>
   <div style="position: absolute; left: 0; right: 0; bottom: 0; padding: 12px 16px 24px; background: {{t.surfaceContainer}}; display: flex; flex-direction: column; gap: 4px">
-    <a href="{{step < total ? '#' : 'AndZeitplanVorschau.dc.html'}}" style="height: 48px; border-radius: 24px; background: {{t.primary}}; color: {{t.onPrimary}}; display: flex; align-items: center; justify-content: center; text-decoration: none; font-size: 14px; font-weight: 500">{{step < total ? 'Weiter' : 'Zeitplan ansehen'}}</a>
+    <a href="{{step < total ? '#' : 'AndZeitplanVorschau.dc.html'}}" style="height: 48px; border-radius: 24px; background: {{t.primary}}; color: {{t.onPrimary}}; display: flex; align-items: center; justify-content: center; text-decoration: none; font-size: 14px; font-weight: 500; opacity: {{q.pick < 0 && options.length ? 0.4 : 1}}">{{step < total ? 'Weiter' : 'Zeitplan ansehen'}}</a>
   </div>
 </div>
 </x-dc>
@@ -76,11 +81,11 @@ class Component extends DCLogic {
     const Q = [
       { title: 'Bekommt Ihr Haus einen Keller?', sub: 'Danach richten wir Zeitplan und Abnahmen aus. Sie können alles später ändern.', pick: 1, options: [
         ['Ja, mit Keller', 'Erdarbeiten für die Baugrube und Prüfung der Kellerabdichtung'],
-        ['Nein, auf Bodenplatte', 'Wir fragen gleich nach den Erdarbeiten'],
-        ['Noch offen', 'Wir fragen gleich nach den Erdarbeiten']] },
-      { title: 'Gibt es Erdarbeiten?', sub: 'Zum Beispiel Mutterboden abtragen oder Aushub für Bodenplatte und Leitungen. Macht das Ihre Rohbaufirma oder der Hausanbieter mit, wählen Sie „Nein“.', pick: 1, options: [
-        ['Ja', 'Erdarbeiten bleiben im Zeitplan'],
-        ['Nein', 'Erdarbeiten fallen weg, der Rohbau rückt nach vorn'],
+        ['Nein, auf Bodenplatte', 'Keine Kellerabdichtung zu prüfen'],
+        ['Noch offen', 'Kellerabdichtung bleibt vorerst in den Abnahmen']] },
+      { title: 'Vergeben Sie die Erdarbeiten an eine eigene Firma?', sub: 'Zum Beispiel Mutterboden abtragen oder Aushub für Bodenplatte und Leitungen.', pick: 1, options: [
+        ['Ja, eigene Firma', 'Erdarbeiten bleiben im Zeitplan'],
+        ['Nein, macht die Rohbaufirma mit', 'Erdarbeiten fallen weg, der Rohbau rückt nach vorn'],
         ['Weiß ich noch nicht', 'Erdarbeiten bleiben als optional im Zeitplan']] },
       { title: 'Welche Dachform ist geplant?', sub: 'Ein Steildach braucht Zimmerer und Dachdecker, ein Flachdach nur den Dachdecker.', pick: 0, options: [
         ['Steildach', 'Satteldach, Walmdach, Pultdach: Zimmerer und Dachdecker'],
@@ -93,10 +98,11 @@ class Component extends DCLogic {
       { title: 'Was gehört noch dazu?', sub: 'Optionale Gewerke stehen im Zeitplan, zählen aber erst mit, wenn Sie sie fest einplanen.', pick: -1, options: [] }
     ];
     const extras = [['Außenanlagen', 'Garten, Einfahrt, Terrasse', 0], ['Bodenleger', 'Parkett, Vinyl, Teppich', 1], ['Trockenbau', 'Dachausbau, Vorwände', 2], ['Küche', 'Montage der Küche', 2], ['Treppe', 'Innentreppe', 0]]
-      .map(([name, sub, v]) => ({ name, sub, segs: ['Ja', 'Optional', 'Nein'].map((label, i) => ({ label, on: i === v })) }));
+      .map(([name, sub, v]) => ({ name, sub, segs: ['Ja', 'Vielleicht', 'Nein'].map((label, i) => ({ label, on: i === v })) }));
     const q = Q[step - 1];
     const options = q.options.map(([label, sub], i) => ({ label, sub, on: i === q.pick }));
-    const total = 5;
+    // UX-31: only asked questions count; „Ja, mit Keller“ skips question 2.
+    const total = Q[0].pick === 0 ? 4 : 5;
     return { t, step, total, q, options, extras };
   }
 }

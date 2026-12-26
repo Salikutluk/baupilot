@@ -950,9 +950,9 @@ class RootActions(
     }
 
     /** docs/haus-fragen.md: after „Bauvorhaben anlegen“, by its creator (a Bauherr); a failed write is told and stays. */
-    override fun applyHouseAnswers(answers: HouseAnswers, onDone: () -> Unit) {
+    override fun applyHouseAnswers(answers: HouseAnswers, onDone: () -> Unit, onFailed: () -> Unit) {
         val work = writeAsync { services.repository.applyHousePlan(answers) }
-        startOnMain { if (work.await() is CaptureResult.Ok) onDone() }
+        startOnMain { if (work.await() is CaptureResult.Ok) onDone() else onFailed() }
     }
 
     /** docs/haus-fragen.md (HF-A9): lead roles only, like „Gewerk löschen“. */

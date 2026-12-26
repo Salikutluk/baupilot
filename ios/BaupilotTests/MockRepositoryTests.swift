@@ -102,7 +102,7 @@ final class MockRepositoryTests: XCTestCase {
         XCTAssertEqual(login.features.count, 3)
         XCTAssertEqual(login.social, "Mit Apple anmelden")
         XCTAssertEqual(login.newHere, "Neu hier?")
-        XCTAssertEqual(login.create, "Bauvorhaben anlegen")
+        XCTAssertEqual(login.create, "Konto erstellen")
     }
 
     func testScreenTextMissingScreenThrowsFixtureMissing() async throws {

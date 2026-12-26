@@ -276,6 +276,7 @@ fun BaupilotAppContent(
             onSubmit = { email, password -> actions.logIn(email, password) { latestChange(latestState.logIn()) } },
             onForgot = if (actions.live) actions::forgotPassword else null,
             onGoogle = if (actions.live) ({ actions.logInWithGoogle { latestChange(latestState.logIn()) } }) else null,
+            showGoogle = de.baupilot.BuildConfig.GOOGLE_SIGN_IN,
         )
     }
 }

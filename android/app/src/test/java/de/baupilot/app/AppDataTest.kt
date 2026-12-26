@@ -189,10 +189,9 @@ class AppDataTest {
     }
 
     @Test
-    fun gewerkTabsComeFromTheAndroidScreenText() = runTest {
-        val tabs = AppData.load(repository).trades.getValue("screed").tabs
-        assertEquals(listOf("Angebote (3)", "Termine", "Notizen"), tabs.map { it.label })
-        assertEquals(listOf(true, false, false), tabs.map { it.selected })
+    fun gewerkOffersHeaderComesFromTheAndroidScreenText() = runTest {
+        // UX-6: the tabs Termine/Notizen had no content; the header over the offers stays.
+        assertEquals("Angebote (3)", AppData.load(repository).trades.getValue("screed").offersLabel)
     }
 
     @Test

@@ -50,13 +50,13 @@ object ScreenCopy {
         /** AndHome.dc.html:44 */
         const val NEXT_NEEDED = "Als Nächstes benötigt"
 
-        /** AndHome.dc.html:45 (placeholder link, no action) */
+        /** AndHome.dc.html:45; UX-6: opens the Zeitplan */
         const val ALL = "Alle"
 
         /** AndHome.dc.html:60 */
         const val DOCUMENTS = "Dokumente"
 
-        /** AndHome.dc.html:75 (placeholder link, no action) */
+        /** AndHome.dc.html:75; UX-6: imports a document */
         const val DOCUMENT_FAB = "Dokument"
 
         /**
@@ -106,14 +106,14 @@ object ScreenCopy {
         /** A real project with a single offer: the compare button awards it instead (no prototype copy). */
         const val AWARD = "Angebot beauftragen"
 
-        /** AndGewerk.dc.html:72 (aria-label of the attach button) */
-        const val ADD = "Dokument hinzufügen"
+        /** AndGewerk.dc.html:59, UX-11: the attach button, visible and as its label. */
+        const val ADD = "Angebot hinzufügen"
+
+        /** AndGewerk.dc.html:44, UX-6: the header over the offers of a real project (the demo's comes from the fixture). */
+        fun offers(count: Int) = "Angebote ($count)"
 
         /** AndGewerk.dc.html:23 (aria-label of the overflow button) */
         const val MORE = "Weitere Optionen"
-
-        /** AndGewerk.dc.html:44 (aria-label of the tab list) */
-        const val TABS = "Bereiche"
 
         /** Fact icons by position: calendar, clock, link (AndGewerk.dc.html:96-98). */
         val FACT_ICONS = listOf(BaupilotIcon.Calendar, BaupilotIcon.Clock, BaupilotIcon.Link)
@@ -226,8 +226,6 @@ object ScreenCopy {
         const val KONTO_LOGIN = "Anmeldung"
         const val KONTO_EMAIL = "E-Mail"
         const val KONTO_PASSWORD = "Passwort ändern"
-        const val KONTO_GOOGLE = "Mit Google anmelden"
-        const val KONTO_GOOGLE_SUB = "Verbunden"
         const val KONTO_DELETE = "Konto löschen"
         const val KONTO_NOTE = "Beim Löschen gehen Ihr Konto und alle Bauvorhaben, die nur Sie verwalten, verloren."
 
@@ -262,11 +260,12 @@ object ScreenCopy {
         const val HELP_GUIDES = "Anleitungen zu den Prüfungen"
         const val HELP_FAQ = "Häufige Fragen"
         const val HELP_CONTACT = "Kontakt"
-        const val HELP_CONTACT_SUB = "hilfe@baupilot.example"
+        /** UX-2: the one support address (confirmation by the user open). */
+        const val HELP_CONTACT_SUB = "hilfe@mybaupilot.app"
         const val HELP_LEGAL = "Rechtliches"
         const val HELP_PRIVACY = "Datenschutz"
         const val HELP_IMPRINT = "Impressum"
-        const val HELP_NOTE = "Baupilot 1.0 (M10) · Prüfinhalte nach DIN und VOB/C, fachlich geprüft am …"
+        const val HELP_NOTE = "Baupilot 1.0 (M10) · Prüfinhalte nach DIN und VOB/C"
     }
 
     /** M10 N3/S4: projects (AndProjektAnlegen, AndProjektWechseln, AndMitgliedEinladen, AndLeerzustand .dc.html). */
@@ -339,7 +338,8 @@ object ScreenCopy {
 
     /** docs/haus-fragen.md: AndHausFragen.dc.html (screen 65) and AndZeitplanVorschau.dc.html (screen 66). */
     object HouseQuestions {
-        const val TITLE = "Ihr Bauvorhaben"
+        /** UX-34: the leading control on question 1 (it leaves the flow, like „Überspringen“). */
+        const val LATER = "Später"
         const val SKIP = "Überspringen"
         fun progress(step: Int, total: Int) = "Frage $step von $total"
         const val NEXT = "Weiter"
@@ -352,16 +352,16 @@ object ScreenCopy {
                 "Bekommt Ihr Haus einen Keller?", "Danach richten wir Zeitplan und Abnahmen aus. Sie können alles später ändern.",
                 listOf(
                     "Ja, mit Keller" to "Erdarbeiten für die Baugrube und Prüfung der Kellerabdichtung",
-                    "Nein, auf Bodenplatte" to "Wir fragen gleich nach den Erdarbeiten",
-                    "Noch offen" to "Wir fragen gleich nach den Erdarbeiten",
+                    "Nein, auf Bodenplatte" to "Keine Kellerabdichtung zu prüfen",
+                    "Noch offen" to "Kellerabdichtung bleibt vorerst in den Abnahmen",
                 ),
             ),
             Question(
-                "Gibt es Erdarbeiten?",
-                "Zum Beispiel Mutterboden abtragen oder Aushub für Bodenplatte und Leitungen. Macht das Ihre Rohbaufirma oder der Hausanbieter mit, wählen Sie „Nein“.",
+                "Vergeben Sie die Erdarbeiten an eine eigene Firma?",
+                "Zum Beispiel Mutterboden abtragen oder Aushub für Bodenplatte und Leitungen.",
                 listOf(
-                    "Ja" to "Erdarbeiten bleiben im Zeitplan",
-                    "Nein" to "Erdarbeiten fallen weg, der Rohbau rückt nach vorn",
+                    "Ja, eigene Firma" to "Erdarbeiten bleiben im Zeitplan",
+                    "Nein, macht die Rohbaufirma mit" to "Erdarbeiten fallen weg, der Rohbau rückt nach vorn",
                     "Weiß ich noch nicht" to "Erdarbeiten bleiben als optional im Zeitplan",
                 ),
             ),
@@ -390,7 +390,7 @@ object ScreenCopy {
 
         /** Question 5: the subtitle per row of [de.baupilot.app.HouseQuestions.EXTRAS]. */
         val EXTRA_SUBS = listOf("Garten, Einfahrt, Terrasse", "Parkett, Vinyl, Teppich", "Dachausbau, Vorwände", "Montage der Küche", "Innentreppe")
-        val SEGMENTS = listOf("Ja", "Optional", "Nein")
+        val SEGMENTS = listOf("Ja", "Vielleicht", "Nein")
 
         /** The prototype's sample (renderVals): question 1 with „Nein, auf Bodenplatte“. */
         const val SAMPLE_STEP = 1
@@ -402,6 +402,13 @@ object ScreenCopy {
         const val REMOVED = "Nicht im Zeitplan"
         const val PLAN_NOTE = "Optionale Gewerke zählen erst mit, wenn Sie sie fest einplanen. Alles lässt sich später im Zeitplan ändern."
         const val APPLY = "Zeitplan übernehmen"
+
+        /** UX-33: the button while the plan is written (inert, 40 %). */
+        const val APPLYING = "Zeitplan wird übernommen …"
+
+        /** UX-33: „Zeitplan übernehmen“ failed (the write was refused or threw). */
+        const val APPLY_FAILED = "Der Zeitplan konnte nicht übernommen werden."
+        const val RETRY = "Erneut versuchen"
     }
 
     /** docs/gewerke-verwalten.md „Gewerk hinzufügen“ (AndGewerkHinzufuegen.dc.html, screen 63) and the Zeitplan „+“. */
@@ -463,7 +470,7 @@ object ScreenCopy {
             "Öffnungsbegrenzer und Griff" to "Griff fest, Kippstellung rastet ein.",
             "Foto und Ergebnis" to "Ein Foto je Element; Mängel mit Frist erfassen.",
         )
-        const val GUIDE_NOTE = "Prüfinhalte nach gängiger Praxis entworfen; fachlich geprüft am …"
+        const val GUIDE_NOTE = "Prüfinhalte nach gängiger Praxis entworfen."
 
         const val BY_TRADE = "Nach Gewerk"
         const val BY_TRADE_SUB = "26 Dokumente in 11 Gewerken"

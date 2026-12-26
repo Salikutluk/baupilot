@@ -116,8 +116,11 @@ object ScreenCatalog {
     /** Screens of rows 1–34 whose snapshot follows M10-D5 since docs/eigene-pruefpunkte.md changed them (EP-A1). */
     val goldenLegacy: List<String> = listOf("AbnSignatur")
 
-    /** Rows of [all] whose design changed after M10 and that now follow M10-D5 too (docs/gewerke-verwalten.md: Zeitplan „+“). */
-    val changed: List<String> = listOf("Zeitplan")
+    /**
+     * Rows of [all] whose design changed after M10 and that now follow M10-D5 too (docs/gewerke-verwalten.md: Zeitplan „+“;
+     * docs/ux-review-fixes/android.md UX-A7: Gewerk, decision of 25.12.2026).
+     */
+    val changed: List<String> = listOf("Zeitplan", "Gewerk")
 
     fun state(name: String): AppNavigationState =
         (all + m10).firstOrNull { it.first == name }?.second ?: throw IllegalArgumentException("unknown screen $name")

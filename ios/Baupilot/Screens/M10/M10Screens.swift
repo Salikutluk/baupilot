@@ -574,7 +574,6 @@ struct M10ScreenView: View {
                 M10Section(title: "Anmeldung", rows: [
                     M10Row(label: "E-Mail", value: "max@beispiel.de"),
                     M10Row(label: "Passwort ändern", action: live == nil ? nil : { onAction(.changePassword) }, identifier: "konto.password"),
-                    M10Row(label: "Mit Apple anmelden", value: "Verbunden", link: false),
                 ])
                 M10Section(rows: [M10Row(
                     label: "Konto löschen", link: false, color: Tokens.danger,
@@ -614,10 +613,10 @@ struct M10ScreenView: View {
                 M10Title(text: "Hilfe")
                 M10Section(rows: [
                     M10Row(label: "Anleitungen zu den Prüfungen", icon: .book), M10Row(label: "Häufige Fragen", icon: .helpCircle),
-                    M10Row(label: "Kontakt", sub: "hilfe@baupilot.example", icon: .mail),
+                    M10Row(label: "Kontakt", sub: M10Copy.supportEmail, icon: .mail),
                 ])
                 M10Section(title: "Rechtliches", rows: [M10Row(label: "Datenschutz"), M10Row(label: "Impressum")])
-                M10Foot(text: "Baupilot 1.0 (M10) · Prüfinhalte nach DIN und VOB/C, fachlich geprüft am …")
+                M10Foot(text: "Baupilot 1.0 (M10) · Prüfinhalte nach DIN und VOB/C")
             }
         case .vorlagen:
             M10Frame(screen: screen) {
@@ -658,7 +657,7 @@ struct M10ScreenView: View {
                 M10Section(rows: M10Copy.guide.enumerated().map {
                     M10Row(label: $1.0, sub: $1.1, value: String($0 + 1), link: false)
                 })
-                M10Note(text: "Prüfinhalte nach gängiger Praxis entworfen; fachlich geprüft am …", tone: .warn)
+                M10Note(text: "Prüfinhalte nach gängiger Praxis entworfen", tone: .warn)
             }
         case .dokumenteNachGewerk:
             M10Frame(screen: screen) {
@@ -979,6 +978,8 @@ struct PlanDialog: View {
 enum M10Copy {
     /// „Firma hinzufügen“: the „Gewerk“ segments and their trade ids.
     static let firmTrades = [("Estrich", "screed"), ("Fliesen", "tiles"), ("Maler", "painting")]
+    /// UX-2: the one support address („Hilfe“ → „Kontakt“).
+    static let supportEmail = "hilfe@mybaupilot.app"
 
     /// „Foto ändern“: any picked image as a JPEG of at most 1024 px on its longer side; `nil` when it is no image.
     static func avatarJPEG(_ data: Data) -> Data? {

@@ -30,6 +30,28 @@ final class HausFragenTests: XCTestCase {
 
     // MARK: - the rules (pure)
 
+    /// UX-31: „Frage n von N“ counts only the questions asked.
+    func testTheCounterCountsTheQuestionsAsked() {
+        func label(_ answers: HausAnswers, _ question: Int) -> String {
+            HausCopy.progress(answers.position(of: question), of: answers.questions.count)
+        }
+        XCTAssertEqual(label(HausAnswers(), 1), "Frage 1 von 5")
+        XCTAssertEqual(label(HausAnswers(basement: 0), 1), "Frage 1 von 4")
+        XCTAssertEqual(label(HausAnswers(basement: 0), 3), "Frage 2 von 4")
+        XCTAssertEqual(label(HausAnswers(basement: 0), 5), "Frage 4 von 4")
+        XCTAssertEqual(label(HausAnswers(basement: 1), 3), "Frage 3 von 5")
+        XCTAssertEqual(label(HausAnswers(basement: 2), 5), "Frage 5 von 5")
+    }
+
+    /// UX-30, UX-34: the reworded question 2, the basement hints and the „Vielleicht“ segment; „Später“ on question 1.
+    func testTheTexts() {
+        XCTAssertEqual(HausCopy.questions[0].options.map(\.1)[1...], ["Keine Kellerabdichtung zu prüfen", "Kellerabdichtung bleibt vorerst in den Abnahmen"])
+        XCTAssertEqual(HausCopy.questions[1].title, "Vergeben Sie die Erdarbeiten an eine eigene Firma?")
+        XCTAssertEqual(HausCopy.questions[1].options.map(\.0), ["Ja, eigene Firma", "Nein, macht die Rohbaufirma mit", "Weiß ich noch nicht"])
+        XCTAssertEqual(HausCopy.segments, ["Ja", "Vielleicht", "Nein"])
+        XCTAssertEqual(HausCopy.later, "Später")
+    }
+
     func testABasementKeepsTheEarthworksAndSkipsQuestionTwo() throws {
         let answers = HausAnswers(basement: 0, earthworks: 1)
         XCTAssertEqual(answers.questions, [1, 3, 4, 5])

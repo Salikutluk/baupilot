@@ -24,6 +24,7 @@ import kotlinx.serialization.json.JsonObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import de.baupilot.screens.ScreenCopy
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -36,11 +37,14 @@ import org.robolectric.shadows.ShadowToast
 /** Live actions that record „Zeitplan übernehmen“ and then go on like [RootActions] does. */
 private class HouseActions : AppActions {
     val applied = mutableListOf<HouseAnswers>()
+
+    /** UX-33: this many applies fail before one succeeds. */
+    var failures = 0
     override val live: Boolean get() = true
 
-    override fun applyHouseAnswers(answers: HouseAnswers, onDone: () -> Unit) {
+    override fun applyHouseAnswers(answers: HouseAnswers, onDone: () -> Unit, onFailed: () -> Unit) {
         applied += answers
-        onDone()
+        if (failures-- > 0) onFailed() else onDone()
     }
 
     override fun logIn(email: String, password: String, onSuccess: () -> Unit) = onSuccess()
@@ -79,18 +83,24 @@ class HouseQuestionsUiTest {
     @Test
     fun weiterWaitsForAnAnswerAndABasementSkipsQuestionTwo() {
         start()
+        // UX-32: no title in the bar, „Weiter“ without an answer has no action.
+        assertFalse(shows("Ihr Bauvorhaben"))
+        rule.onNodeWithTag("house.next").assert(SemanticsMatcher.keyNotDefined(SemanticsActions.OnClick))
         tap("house.next")
         assertTrue("no answer, no next question", shows("Frage 1 von 5"))
         tap("house.option.0")
         tap("house.next")
-        assertTrue(shows("Frage 3 von 5"))
+        // UX-31: with a basement only four questions are asked; Dachform is the second of them.
+        assertTrue(shows("Frage 2 von 4"))
         assertTrue(shows("Welche Dachform ist geplant?"))
         tap("nav.back")
-        assertTrue(shows("Frage 1 von 5"))
+        assertTrue(shows("Frage 1 von 4"))
         tap("house.option.1")
+        assertTrue(shows("Frage 1 von 5"))
         tap("house.next")
         assertTrue(shows("Frage 2 von 5"))
-        assertTrue(shows("Gibt es Erdarbeiten?"))
+        assertTrue(shows("Vergeben Sie die Erdarbeiten an eine eigene Firma?"))
+        assertTrue(shows("Nein, macht die Rohbaufirma mit"))
     }
 
     @Test
@@ -113,6 +123,25 @@ class HouseQuestionsUiTest {
     }
 
     @Test
+    fun aFailedApplyOffersARetry() {
+        actions.failures = 1
+        start()
+        for (option in listOf(1, 1, 0, 2)) {
+            tap("house.option.$option")
+            tap("house.next")
+        }
+        tap("house.next")
+        rule.waitUntil(5_000) { exists("screen.house.plan") }
+        tap("house.apply")
+        rule.waitUntil(5_000) { exists("house.apply.failed") }
+        assertTrue(shows(ScreenCopy.HouseQuestions.APPLY_FAILED))
+        assertTrue(shows(ScreenCopy.HouseQuestions.RETRY))
+        tap("house.apply")
+        rule.waitUntil(5_000) { exists("screen.home") }
+        assertEquals(2, actions.applied.size)
+    }
+
+    @Test
     fun backFromThePlanKeepsTheAnswers() {
         start()
         for (option in listOf(0, 1, 0)) {
@@ -123,7 +152,8 @@ class HouseQuestionsUiTest {
         rule.waitUntil(5_000) { exists("screen.house.plan") }
         assertTrue(shows("Flachdach"))
         tap("nav.back")
-        rule.waitUntil(5_000) { shows("Frage 5 von 5") }
+        // UX-31: with a basement the last question is the fourth asked.
+        rule.waitUntil(5_000) { shows("Frage 4 von 4") }
     }
 
     @Test
@@ -137,9 +167,12 @@ class HouseQuestionsUiTest {
     }
 
     @Test
-    fun zurueckOnTheFirstQuestionGoesHome() {
+    fun spaeterOnTheFirstQuestionGoesHome() {
         start()
-        tap("nav.back")
+        // UX-34: question 1 has „Später“ instead of the arrow.
+        assertFalse(exists("nav.back"))
+        assertTrue(shows(ScreenCopy.HouseQuestions.LATER))
+        tap("nav.text")
         rule.waitUntil(5_000) { exists("screen.home") }
         assertTrue(actions.applied.isEmpty())
     }

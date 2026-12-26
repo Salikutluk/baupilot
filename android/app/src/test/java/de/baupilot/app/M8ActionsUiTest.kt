@@ -363,6 +363,14 @@ class M8ActionsUiTest {
     }
 
     @Test
+    fun homeFabImportsADocument() {
+        // UX-6: the Übersicht „Dokument“ FAB imports like „Hochladen“ on Dokumente with „Alle“.
+        start("Home", "screen.home")
+        tap("ph.Home.dokument")
+        assertEquals(listOf(RecordingActions.Import(null, "plan")), actions.imports)
+    }
+
+    @Test
     fun gewerkAttachImportsAnOfferForTheTrade() {
         start("Gewerk", "screen.trade.screed")
         tap("ph.Gewerk.add")

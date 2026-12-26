@@ -4,11 +4,19 @@ import SwiftUI
 /// (IosZeitplanVorschau.dc.html, screen 66).
 enum HausCopy {
     static let back = "Zurück"
+    /// UX-34: question 1 leaves the flow with „Später“ (no chevron); „Zurück“ from question 2 on.
+    static let later = "Später"
     static let skip = "Überspringen"
     static let next = "Weiter"
     static let show = "Zeitplan ansehen"
-    static let total = 5
-    static func progress(_ step: Int) -> String { "Frage \(step) von \(total)" }
+    /// UX-31: n and N count the questions asked (N = 4 after „Ja, mit Keller“, else 5).
+    static func progress(_ position: Int, of count: Int) -> String { "Frage \(position) von \(count)" }
+    /// UX-33: the message when the plan cannot be made or stored, and its retry.
+    static let planFailed = "Der Zeitplan konnte nicht erstellt werden."
+    static let applyFailed = "Der Zeitplan konnte nicht übernommen werden."
+    static let retry = "Erneut versuchen"
+    static let working = "Wird bearbeitet"
+    static let cancel = "Abbrechen"
 
     struct Question {
         let title: String
@@ -19,16 +27,15 @@ enum HausCopy {
     static let questions = [
         Question(title: "Bekommt Ihr Haus einen Keller?", sub: "Danach richten wir Zeitplan und Abnahmen aus. Sie können alles später ändern.", options: [
             ("Ja, mit Keller", "Erdarbeiten für die Baugrube und Prüfung der Kellerabdichtung"),
-            ("Nein, auf Bodenplatte", "Wir fragen gleich nach den Erdarbeiten"),
-            ("Noch offen", "Wir fragen gleich nach den Erdarbeiten"),
+            ("Nein, auf Bodenplatte", "Keine Kellerabdichtung zu prüfen"),
+            ("Noch offen", "Kellerabdichtung bleibt vorerst in den Abnahmen"),
         ]),
         Question(
-            title: "Gibt es Erdarbeiten?",
-            sub: "Zum Beispiel Mutterboden abtragen oder Aushub für Bodenplatte und Leitungen. Macht das Ihre Rohbaufirma oder der "
-                + "Hausanbieter mit, wählen Sie „Nein“.",
+            title: "Vergeben Sie die Erdarbeiten an eine eigene Firma?",
+            sub: "Zum Beispiel Mutterboden abtragen oder Aushub für Bodenplatte und Leitungen.",
             options: [
-                ("Ja", "Erdarbeiten bleiben im Zeitplan"),
-                ("Nein", "Erdarbeiten fallen weg, der Rohbau rückt nach vorn"),
+                ("Ja, eigene Firma", "Erdarbeiten bleiben im Zeitplan"),
+                ("Nein, macht die Rohbaufirma mit", "Erdarbeiten fallen weg, der Rohbau rückt nach vorn"),
                 ("Weiß ich noch nicht", "Erdarbeiten bleiben als optional im Zeitplan"),
             ]),
         Question(title: "Welche Dachform ist geplant?", sub: "Ein Steildach braucht Zimmerer und Dachdecker, ein Flachdach nur den Dachdecker.", options: [
@@ -51,7 +58,7 @@ enum HausCopy {
         ("Außenanlagen", "Garten, Einfahrt, Terrasse"), ("Bodenleger", "Parkett, Vinyl, Teppich"), ("Trockenbau", "Dachausbau, Vorwände"),
         ("Küche", "Montage der Küche"), ("Treppe", "Innentreppe"),
     ]
-    static let segments = ["Ja", "Optional", "Nein"]
+    static let segments = ["Ja", "Vielleicht", "Nein"]
 
     // Screen 66.
     static let planTitle = "Ihr Zeitplan"
@@ -83,6 +90,11 @@ struct HausFragenScreen: View {
     var onNext: (() -> Void)?
     var onBack: (() -> Void)?
     var onSkip: (() -> Void)?
+    /// UX-33: „Zeitplan ansehen“ is working (spinner, no taps).
+    var working = false
+
+    private var asked: [Int] { answers.questions }
+    private var position: Int { answers.position(of: question) }
 
     var body: some View {
         let q = HausCopy.questions[question - 1]
@@ -91,7 +103,9 @@ struct HausFragenScreen: View {
             Tokens.bg.color
             ScrollView(.vertical) {
                 VStack(alignment: .leading, spacing: 16) {
-                    BackBar(label: HausCopy.back, action: onBack, trailing: .text(HausCopy.skip, action: onSkip), trailingIdentifier: "haus.skip")
+                    BackBar(
+                        label: question == 1 ? HausCopy.later : HausCopy.back, chevron: question != 1, action: onBack,
+                        trailing: .text(HausCopy.skip, action: onSkip), trailingIdentifier: "haus.skip")
                     progress
                     VStack(alignment: .leading, spacing: 8) {
                         // Chrome breaks the title greedily („… einen / Keller?“); SwiftUI would push „einen“ down.
@@ -106,7 +120,7 @@ struct HausFragenScreen: View {
                 .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
             }
             .scrollIndicators(.hidden)
-            HausBar(label: question < HausCopy.total ? HausCopy.next : HausCopy.show, enabled: answered, action: onNext)
+            HausBar(label: position < asked.count ? HausCopy.next : HausCopy.show, enabled: answered, working: working, action: onNext)
         }
         .foregroundStyle(Tokens.text.color)
         .ignoresSafeArea()
@@ -114,30 +128,30 @@ struct HausFragenScreen: View {
         .accessibilityIdentifier(M10Screen.hausFragen.identifier)
     }
 
-    /// „Frage n von 5“ 13 600 `muted` and the 4 high `seg` track with the `accent` share.
+    /// „Frage n von N“ 13 600 `muted` and the 4 high `seg` track with the `accent` share.
     private var progress: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(HausCopy.progress(question)).interText(13, .semibold).foregroundStyle(Tokens.muted.color)
+            Text(HausCopy.progress(position, of: asked.count)).interText(13, .semibold).foregroundStyle(Tokens.muted.color)
             GeometryReader { geometry in
                 ZStack(alignment: .leading) {
                     RoundedRectangle(cornerRadius: 2).fill(Tokens.seg.color)
                     RoundedRectangle(cornerRadius: 2).fill(Tokens.accent.color)
-                        .frame(width: geometry.size.width * CGFloat(question) / CGFloat(HausCopy.total))
+                        .frame(width: geometry.size.width * CGFloat(position) / CGFloat(asked.count))
                 }
             }
             .frame(height: 4)
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(HausCopy.progress(question))
-        .accessibilityValue("\(question) von \(HausCopy.total)")
+        .accessibilityLabel(HausCopy.progress(position, of: asked.count))
+        .accessibilityValue("\(position) von \(asked.count)")
     }
 
-    /// The radio rows: min 68 high, padding 12 16, 1 `border` between; the chosen one 600 with a 20 `accent` check.
+    /// UX-32: one card per answer, 8 apart: min 68 high, radius 12, `surface`; the chosen one `aSoft` with a 2 `accent`
+    /// border, 600 and a 20 `accent` check. The border is always there (transparent), so padding 12 16 sits inside it.
     private func options(_ q: HausCopy.Question) -> some View {
-        VStack(spacing: 0) {
+        VStack(spacing: 8) {
             ForEach(Array(q.options.enumerated()), id: \.offset) { index, option in
                 let on = answers.answer(question) == index
-                if index > 0 { Rectangle().fill(Tokens.border.color).frame(height: 1) }
                 Button { onPick?(index) } label: {
                     HStack(spacing: 12) {
                         VStack(alignment: .leading, spacing: 2) {
@@ -147,22 +161,24 @@ struct HausFragenScreen: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                         Icon(.checkW26, size: 20, color: on ? Tokens.accent.color : .clear)
                     }
-                    .padding(EdgeInsets(top: 12, leading: 16, bottom: 12, trailing: 16))
-                    .frame(maxWidth: .infinity, minHeight: 68 - (index > 0 ? 1 : 0))
-                    .contentShape(Rectangle())
+                    .padding(EdgeInsets(top: 14, leading: 18, bottom: 14, trailing: 18))
+                    .frame(maxWidth: .infinity, minHeight: 68)
+                    .background((on ? Tokens.aSoft : Tokens.surface).color, in: RoundedRectangle(cornerRadius: 12))
+                    .overlay {
+                        if on { RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.accent.color, lineWidth: 2) }
+                    }
+                    .contentShape(RoundedRectangle(cornerRadius: 12))
                 }
                 .buttonStyle(.plain)
                 .accessibilityAddTraits(on ? [.isSelected] : [])
                 .accessibilityIdentifier("haus.option.\(index)")
             }
         }
-        .background(Tokens.surface.color, in: RoundedRectangle(cornerRadius: 12))
-        .clipShape(RoundedRectangle(cornerRadius: 12))
         .accessibilityElement(children: .contain)
         .accessibilityLabel(q.title)
     }
 
-    /// Question 5: per row name 17 and hint 13 `muted`, then Ja / Optional / Nein.
+    /// Question 5: per row name 17 and hint 13 `muted`, then Ja / Vielleicht / Nein.
     private var extras: some View {
         VStack(spacing: 0) {
             ForEach(Array(HausCopy.extras.enumerated()), id: \.offset) { row, extra in
@@ -209,6 +225,8 @@ struct ZeitplanVorschauScreen: View {
     let plan: HausPlan
     var onBack: (() -> Void)?
     var onApply: (() -> Void)?
+    /// UX-33: „Zeitplan übernehmen“ is working (spinner, no taps).
+    var working = false
 
     var body: some View {
         ZStack(alignment: .bottom) {
@@ -243,7 +261,7 @@ struct ZeitplanVorschauScreen: View {
                 .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
             }
             .scrollIndicators(.hidden)
-            HausBar(label: HausCopy.apply, enabled: true, action: onApply, identifier: "haus.apply")
+            HausBar(label: HausCopy.apply, enabled: true, working: working, action: onApply, identifier: "haus.apply")
         }
         .foregroundStyle(Tokens.text.color)
         .ignoresSafeArea()
@@ -281,19 +299,25 @@ struct ZeitplanVorschauScreen: View {
 private struct HausBar: View {
     let label: String
     let enabled: Bool
+    var working = false
     var action: (() -> Void)?
     var identifier = "haus.next"
 
     var body: some View {
-        Button { if enabled { action?() } } label: {
+        Button { if enabled, !working { action?() } } label: {
             Text(label).interText(17, .semibold).foregroundStyle(Tokens.onAccent.color)
+                // UX-33: while working the label gives way to a spinner of the same size.
+                .opacity(working ? 0 : 1)
+                .overlay { if working { ProgressView().tint(Tokens.onAccent.color) } }
                 .frame(maxWidth: .infinity, minHeight: 50)
                 .background(Tokens.accent.color, in: RoundedRectangle(cornerRadius: 12))
         }
         .buttonStyle(.plain)
         // A question without an answer: „Weiter“ waits (HF-I3).
         .opacity(enabled || action == nil ? 1 : 0.4)
-        .disabled(!enabled && action != nil)
+        .disabled((!enabled || working) && action != nil)
+        .accessibilityLabel(label)
+        .accessibilityValue(working ? HausCopy.working : "")
         .accessibilityIdentifier(identifier)
         .padding(EdgeInsets(top: 12, leading: 20, bottom: 34, trailing: 20))
         .background(Tokens.bar.color)
@@ -301,41 +325,69 @@ private struct HausBar: View {
     }
 }
 
-/// The live flow after „Bauvorhaben anlegen“: the questions, then screen 66; „Überspringen“, „Zurück“ on question 1 and
-/// a stored plan leave through `onDone` (Home).
+/// The live flow after „Bauvorhaben anlegen“: the questions, then screen 66; „Überspringen“, „Später“ on question 1 and
+/// a stored plan leave through `onDone` (Home). UX-33: making and storing the plan show a spinner and lock the button;
+/// a failure asks „Erneut versuchen“.
 struct HausFragenFlow: View {
     let actions: any AppActions
     let onDone: () -> Void
 
+    private enum Failure { case plan, apply }
+
     @State private var answers = HausAnswers()
     @State private var step = 0
     @State private var plan: HausPlan?
+    @State private var working = false
+    @State private var failure: Failure?
 
     var body: some View {
+        content
+            .alert(
+                failure == .apply ? HausCopy.applyFailed : HausCopy.planFailed,
+                isPresented: Binding(get: { failure != nil }, set: { if !$0 { failure = nil } })
+            ) {
+                Button(HausCopy.retry) { if failure == .apply { apply() } else { makePlan() } }
+                    .accessibilityIdentifier("haus.retry")
+                Button(HausCopy.cancel, role: .cancel) {}
+            }
+    }
+
+    @ViewBuilder
+    private var content: some View {
         let questions = answers.questions
         if let plan {
-            ZeitplanVorschauScreen(
-                plan: plan, onBack: { self.plan = nil },
-                onApply: {
-                    let actions = actions, answers = answers, done = onDone
-                    Task { if await actions.applyHausPlan(answers) { done() } }
-                })
+            ZeitplanVorschauScreen(plan: plan, onBack: { if !working { self.plan = nil } }, onApply: apply, working: working)
         } else {
             let question = questions[min(step, questions.count - 1)]
             HausFragenScreen(
                 question: question, answers: answers,
                 onPick: { answers.set(question, $0) },
                 onExtra: { answers.extras[$0] = $1 },
-                onNext: {
-                    if step + 1 < answers.questions.count {
-                        step += 1
-                    } else {
-                        let actions = actions, answers = answers
-                        Task { plan = await actions.hausPlan(answers) }
-                    }
-                },
+                onNext: { if step + 1 < answers.questions.count { step += 1 } else { makePlan() } },
                 onBack: { if step == 0 { onDone() } else { step -= 1 } },
-                onSkip: onDone)
+                onSkip: onDone, working: working)
+        }
+    }
+
+    private func makePlan() {
+        guard !working else { return }
+        working = true
+        let actions = actions, answers = answers
+        Task {
+            let made = await actions.hausPlan(answers)
+            working = false
+            if let made { plan = made } else { failure = .plan }
+        }
+    }
+
+    private func apply() {
+        guard !working else { return }
+        working = true
+        let actions = actions, answers = answers, done = onDone
+        Task {
+            let stored = await actions.applyHausPlan(answers)
+            working = false
+            if stored { done() } else { failure = .apply }
         }
     }
 }

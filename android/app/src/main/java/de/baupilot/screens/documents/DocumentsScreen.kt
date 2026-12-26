@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -60,9 +61,13 @@ fun DocumentsScreen(
     searchable: Boolean = false,
     /** M10 N8: „Nach Gewerk“. */
     onByTrade: (() -> Unit)? = null,
+    /** UX-7: open with the chip of this document kind (a Übersicht tile); `null` or unknown: [DocumentsModel.initialFilter]. */
+    kind: String? = null,
 ) {
     var query by rememberSaveable { mutableStateOf("") }
-    var filter by rememberSaveable { mutableIntStateOf(model.initialFilter) }
+    var filter by rememberSaveable { mutableIntStateOf(model.filterOf(kind)) }
+    // The tab's saved state is restored on return; a tile's kind still wins over it.
+    LaunchedEffect(kind) { if (kind != null) filter = model.filterOf(kind) }
 
     TabScreenScaffold(
         topBar = { Spacer(Modifier.height(32.dp)) },
