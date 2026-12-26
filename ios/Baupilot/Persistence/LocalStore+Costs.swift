@@ -91,6 +91,84 @@ extension LocalStore {
         }
     }
 
+    /// docs/rechnungen.md screen 70/71: assigns the invoice `documentId` to `payment` (written whole: invoice, paid,
+    /// split; a new one gets `createdBy`) and takes it off any other installment; writes the document's status and
+    /// what was read from its PDF; with `finalPriceCents` (Schlussrechnung) also the trade's final price. Everything
+    /// touched is queued. `false` when an edited installment or the trade is gone.
+    func saveInvoice(
+        projectId: String, documentId: String, payment: PaymentRecord, isNew: Bool, status: String, read: DocumentSuggestion?,
+        finalPriceCents: Int64?, today: String, userId: String?, stamp: FieldStamp
+    ) throws -> Bool {
+        try write {
+            try requireProjectInTransaction(projectId)
+            let existing = try paymentRecord(projectId: projectId, paymentId: payment.id)
+            if !isNew, existing == nil { return false }
+            for other in try records(projectId: projectId, table: .payments)
+            where !other.deleted && other.id != existing?.id && other.fields["documentId"] == .string(documentId) {
+                try putInTransaction(table: .payments, id: other.id, projectId: projectId, changes: ["documentId": .null, "invoiceCents": .null], stamp: stamp)
+                try enqueueUpsertInTransaction(table: .payments, rowId: other.id, projectId: projectId)
+            }
+            var changes = Self.paymentChanges(payment)
+            if isNew, let userId { changes["createdBy"] = .string(userId) }
+            let rowId = existing?.id ?? payment.id
+            let next = (try records(projectId: projectId, table: .payments).map(\.sortKey).max() ?? -1) + 1
+            try putInTransaction(table: .payments, id: rowId, projectId: projectId, changes: changes, stamp: stamp, sortKey: existing?.sortKey ?? next)
+            try enqueueUpsertInTransaction(table: .payments, rowId: rowId, projectId: projectId)
+            if let document = try records(projectId: projectId, table: .documents).first(where: { !$0.deleted && Self.string($0.fields["id"]) == documentId }) {
+                var fields: [String: WireJSON] = ["statusLabel": .string(status)]
+                if let read {
+                    if let number = read.invoiceNumber { fields["invoiceNumber"] = .string(number) }
+                    if let date = read.invoiceDate { fields["invoiceDate"] = .string(date) }
+                    if read.invoiceFinal { fields["invoiceFinal"] = .bool(true) }
+                }
+                try putInTransaction(table: .documents, id: document.id, projectId: projectId, changes: fields, stamp: stamp)
+                try enqueueUpsertInTransaction(table: .documents, rowId: document.id, projectId: projectId)
+            }
+            if let finalPriceCents {
+                guard let trade = try tradeRecord(projectId: projectId, tradeId: payment.tradeId) else { return false }
+                try putInTransaction(
+                    table: .trades, id: trade.id, projectId: projectId,
+                    changes: ["finalPriceCents": .int(finalPriceCents), "finalPriceAt": .string(today)], stamp: stamp)
+                try enqueueUpsertInTransaction(table: .trades, rowId: trade.id, projectId: projectId)
+            }
+            try bumpDataVersionInTransaction()
+            return true
+        }
+    }
+
+    /// docs/rechnungen.md screen 71 from „Abschlag“: the installment's paid date and split (`paidAt` `nil`: open
+    /// again, split cleared); an assigned invoice document gets the matching status. `false` when it is gone.
+    func setPaymentSplit(projectId: String, paymentId: String, paidAt: String?, splits: [PaymentSplit]?, stamp: FieldStamp) throws -> Bool {
+        try write {
+            try requireProjectInTransaction(projectId)
+            guard let record = try paymentRecord(projectId: projectId, paymentId: paymentId) else { return false }
+            try putInTransaction(
+                table: .payments, id: record.id, projectId: projectId,
+                changes: ["paidAt": paidAt.map(WireJSON.string) ?? .null, "splits": Self.splitsJSON(paidAt == nil ? nil : splits)], stamp: stamp)
+            try enqueueUpsertInTransaction(table: .payments, rowId: record.id, projectId: projectId)
+            if case let .string(documentId)? = record.fields["documentId"],
+               let document = try records(projectId: projectId, table: .documents).first(where: { !$0.deleted && Self.string($0.fields["id"]) == documentId }) {
+                try putInTransaction(
+                    table: .documents, id: document.id, projectId: projectId,
+                    changes: ["statusLabel": .string(paidAt == nil ? CostCopy.statusOpen : CostCopy.statusPaid)], stamp: stamp)
+                try enqueueUpsertInTransaction(table: .documents, rowId: document.id, projectId: projectId)
+            }
+            try bumpDataVersionInTransaction()
+            return true
+        }
+    }
+
+    private static func paymentChanges(_ payment: PaymentRecord) -> [String: WireJSON] {
+        [
+            "id": .string(payment.id), "tradeId": .string(payment.tradeId), "title": .string(payment.title),
+            "percentBp": payment.percentBp.map(WireJSON.int) ?? .null, "amountCents": payment.amountCents.map(WireJSON.int) ?? .null,
+            "paidAt": payment.paidAt.map(WireJSON.string) ?? .null,
+            "documentId": payment.documentId.map(WireJSON.string) ?? .null,
+            "invoiceCents": payment.invoiceCents.map(WireJSON.int) ?? .null,
+            "splits": splitsJSON(payment.paid ? payment.splits : nil),
+        ]
+    }
+
     /// „Abschlag löschen“: the installment becomes a tombstone and is queued.
     func deletePayment(projectId: String, paymentId: String, stamp: FieldStamp) throws -> Bool {
         try write {
@@ -228,7 +306,8 @@ extension LocalStore {
             func long(_ key: String) -> Int64? { if case let .int(v)? = record.fields[key] { v } else { nil } }
             return PaymentRecord(
                 id: id, tradeId: tradeId, title: title, percentBp: long("percentBp"), amountCents: long("amountCents"),
-                paidAt: Self.string(record.fields["paidAt"]))
+                paidAt: Self.string(record.fields["paidAt"]), documentId: Self.string(record.fields["documentId"]),
+                invoiceCents: long("invoiceCents"), splits: Self.splits(record.fields["splits"]))
         }
         let funding = try records(projectId: projectId, table: .funding).filter { !$0.deleted }.sorted { $0.sortKey < $1.sortKey }
             .compactMap { record -> FundingRecord? in
@@ -240,6 +319,21 @@ extension LocalStore {
                     interestBp: long("interestBp"), drawnCents: long("drawnCents"), freeUntil: Self.string(record.fields["freeUntil"]))
             }
         return (finals, awarded, expenses, budget, selfTrades, payments, funding)
+    }
+
+    /// docs/rechnungen.md: `payments.splits` as JSON `[{"fundingId": …, "cents": …}]`; empty or missing → null.
+    static func splitsJSON(_ splits: [PaymentSplit]?) -> WireJSON {
+        guard let splits, !splits.isEmpty else { return .null }
+        return .array(splits.map { .object(["fundingId": .string($0.fundingId), "cents": .int($0.cents)]) })
+    }
+
+    static func splits(_ value: WireJSON?) -> [PaymentSplit]? {
+        guard case let .array(items)? = value else { return nil }
+        let parts = items.compactMap { item -> PaymentSplit? in
+            guard case let .object(o) = item, case let .string(id)? = o["fundingId"], case let .int(cents)? = o["cents"] else { return nil }
+            return PaymentSplit(fundingId: id, cents: cents)
+        }
+        return parts.isEmpty ? nil : parts
     }
 
     private func paymentRecord(projectId: String, paymentId: String) throws -> SyncRecord? {

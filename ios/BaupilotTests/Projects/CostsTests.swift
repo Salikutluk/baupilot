@@ -263,7 +263,7 @@ final class CostsTests: XCTestCase {
         FundingRecord(id: title, kind: kind.rawValue, title: title, amountCents: cents, committed: committed, drawnCents: drawn, freeUntil: free)
     }
 
-    /// IosKosten / IosBudget: 692.000 € zugesagt, 20.000 € geplant, 442.000 € not drawn, 47.480 € own money left.
+    /// IosKosten / IosBudget: 692.000 € zugesagt, 20.000 € geplant, 434.640 € not drawn, 54.840 € own money left (RE-D7).
     func testFundingOfTheDemo() async throws {
         let (_, _, repository) = try await seeded()
         for inputs in [try await MockRepository.bundled().costInputs(), try await repository.costInputs()] {
@@ -275,12 +275,12 @@ final class CostsTests: XCTestCase {
             XCTAssertEqual(summary.bufferCents.map(CostModel.sum), "405.052 €")
             XCTAssertEqual(summary.withPlannedCents.map(CostModel.sum), "425.052 €")
             XCTAssertEqual(CostModel.sum(summary.plannedCents), "20.000 €")
-            XCTAssertEqual(CostModel.sum(summary.notDrawnCents), "442.000 €")
-            XCTAssertEqual(CostModel.sum(summary.ownLeftCents), "47.480 €")
+            XCTAssertEqual(CostModel.sum(summary.notDrawnCents), "434.640 €")
+            XCTAssertEqual(CostModel.sum(summary.ownLeftCents), "54.840 €")
             XCTAssertEqual(summary.interestWarnings, ["Ab 15.02.2027 Bereitstellungszinsen für Sparkasse Baudarlehen"])
             XCTAssertFalse(summary.reserveLow)
             XCTAssertFalse(summary.loanNext)
-            XCTAssertEqual(summary.sources.map(CostCopy.sourceSub), ["Zugesagt", "Zugesagt · 3,45 %", "Zugesagt · 1,1 %", "Geplant"])
+            XCTAssertEqual(summary.sources.map { CostCopy.sourceSub($0) }, ["Zugesagt", "Zugesagt · 3,45 %", "Zugesagt · 1,1 %", "Geplant"])
         }
     }
 

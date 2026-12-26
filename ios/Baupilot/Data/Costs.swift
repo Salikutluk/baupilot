@@ -28,8 +28,18 @@ struct PaymentRecord: Codable, Equatable, Sendable {
     var percentBp: Int64?
     var amountCents: Int64?
     var paidAt: String?
+    /// docs/rechnungen.md: the invoice assigned to this installment (`documents.id`) and its gross amount.
+    var documentId: String?
+    var invoiceCents: Int64?
+    /// docs/rechnungen.md: how the paid amount was split over the Geldquellen (`nil`/empty: not split).
+    var splits: [PaymentSplit]?
 
     var paid: Bool { paidAt != nil }
+
+    /// What was (or will be) paid: the invoice amount when an invoice is assigned, else the planned amount.
+    func paidCents(_ awardCents: Int64?) -> Int64 { invoiceCents ?? cents(awardCents) }
+
+    var isSplit: Bool { !(splits ?? []).isEmpty }
 
     /// The amount in cents: the share of `awardCents` (rounded to the cent) or the fixed amount; 0 without either.
     func cents(_ awardCents: Int64?) -> Int64 {
@@ -44,6 +54,12 @@ struct PaymentRecord: Codable, Equatable, Sendable {
         guard let amountCents, let awardCents, awardCents > 0 else { return 0 }
         return CostModel.divide(amountCents * 10_000, awardCents)
     }
+}
+
+/// docs/rechnungen.md: one part of a paid installment, from one Geldquelle (`payments.splits` JSON).
+struct PaymentSplit: Codable, Equatable, Sendable {
+    var fundingId: String
+    var cents: Int64
 }
 
 /// docs/finanzierung.md: one Geldquelle of the project (`funding` table), integer cents. `kind` is a `FundingKind` raw
@@ -156,8 +172,8 @@ struct TradeCost: Equatable, Sendable {
     /// The awarded offer, the base of the installments' shares.
     var awardCents: Int64? { offerAwarded ? offerCents : nil }
 
-    /// Σ of the paid installments.
-    var paidInstallmentsCents: Int64 { payments.filter(\.paid).reduce(0) { $0 + $1.cents(awardCents) } }
+    /// Σ of the paid installments (docs/rechnungen.md: the invoice amount where one is assigned).
+    var paidInstallmentsCents: Int64 { payments.filter(\.paid).reduce(0) { $0 + $1.paidCents(awardCents) } }
 
     /// „N % verplant“: Σ shares in basis points.
     var plannedBp: Int64 { payments.reduce(0) { $0 + $1.shareBp(awardCents) } }
@@ -173,6 +189,12 @@ struct TradeCost: Equatable, Sendable {
         guard kind == .paid, let cents, let offerCents else { return nil }
         return cents - offerCents
     }
+}
+
+/// A paid installment that counts as „Bezahlt“, with its paid amount (docs/rechnungen.md).
+struct PaidPayment: Equatable, Sendable {
+    let payment: PaymentRecord
+    let cents: Int64
 }
 
 struct CostSummary: Equatable, Sendable {
@@ -191,6 +213,8 @@ struct CostSummary: Equatable, Sendable {
     var sources: [FundingRecord] = []
     /// ISO day the Bereitstellungszinsen warnings count from (snapshots and tests set it).
     var today = DueLabels.isoDay(Date())
+    /// docs/rechnungen.md: the paid installments that count as „Bezahlt“ (open trades, awarded) with their paid amount.
+    var paidPayments: [PaidPayment] = []
 
     var forecastCents: Int64 { paidCents + openCents + cheapestCents + selfOpenCents }
     var hasSelf: Bool { trades.contains { $0.kind == .selfPerformed } }
@@ -204,10 +228,41 @@ struct CostSummary: Equatable, Sendable {
     /// „Geplant“: never part of the buffer.
     var plannedCents: Int64 { sources.filter { !$0.committed }.reduce(0) { $0 + $1.amountCents } }
     /// „Noch nicht abgerufen“ of the committed loans.
-    var notDrawnCents: Int64 { sources.filter { $0.committed && $0.isLoan }.reduce(0) { $0 + $1.notDrawnCents } }
-    /// „Eigenkapital übrig (geschätzt)“: committed non-loan money minus what is paid, never below 0.
+    var notDrawnCents: Int64 { sources.filter { $0.committed && $0.isLoan }.reduce(0) { $0 + notDrawnCents(of: $1) } }
+    /// docs/rechnungen.md: Σ split cents per Geldquelle over the paid installments.
+    var splitCentsBySource: [String: Int64] {
+        paidPayments.flatMap { $0.payment.splits ?? [] }.reduce(into: [:]) { $0[$1.fundingId, default: 0] += $1.cents }
+    }
+    /// docs/rechnungen.md: ausgezahlt = the hand-entered `drawnCents` + the splits of this loan.
+    func drawnCents(of source: FundingRecord) -> Int64 { (source.drawnCents ?? 0) + (splitCentsBySource[source.id] ?? 0) }
+    func notDrawnCents(of source: FundingRecord) -> Int64 { max(0, source.amountCents - drawnCents(of: source)) }
+    /// „Eigenkapital übrig (geschätzt)“: committed non-loan money minus its split parts minus what is paid without a
+    /// split, never below 0 (docs/rechnungen.md).
     var ownLeftCents: Int64 {
-        max(0, sources.filter { $0.committed && !$0.isLoan }.reduce(0) { $0 + $1.amountCents } - paidCents)
+        let own = sources.filter { $0.committed && !$0.isLoan }
+        let splitPaid = paidPayments.filter { $0.payment.isSplit }.reduce(0) { $0 + $1.cents }
+        let ownSplit = own.reduce(0) { $0 + (splitCentsBySource[$1.id] ?? 0) }
+        return max(0, own.reduce(0) { $0 + $1.amountCents } - ownSplit - (paidCents - splitPaid))
+    }
+    /// What is left of one non-loan source (screen 71 „noch … übrig“): its amount minus its split parts, and the
+    /// unsplit payments taken from the non-loan sources in list order.
+    func ownLeftCents(of source: FundingRecord) -> Int64 {
+        let own = sources.filter { $0.committed && !$0.isLoan }
+        var unsplit = paidCents - paidPayments.filter { $0.payment.isSplit }.reduce(0) { $0 + $1.cents }
+        for item in own {
+            let rest = max(0, item.amountCents - (splitCentsBySource[item.id] ?? 0))
+            let used = min(rest, max(0, unsplit))
+            unsplit -= used
+            if item.id == source.id { return rest - used }
+        }
+        return 0
+    }
+    /// docs/rechnungen.md „Zinsen gespart (geschätzt)“ per year in cents: own parts × the highest rate of the loans in
+    /// the same split; `nil` without such a split.
+    var interestSavedCents: Int64? {
+        let byId = Dictionary(sources.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+        let values = paidPayments.compactMap { CostModel.interestSaved($0.payment.splits ?? [], sources: byId) }
+        return values.isEmpty ? nil : values.reduce(0, +)
     }
     /// „Mit geplanten Mitteln“: buffer + planned, only with planned money.
     var withPlannedCents: Int64? { plannedCents > 0 ? bufferCents.map { $0 + plannedCents } : nil }
@@ -255,7 +310,19 @@ enum CostModel {
             budget: inputs.budget,
             extraCents: final.reduce(0) { $0 + ($1.deltaCents ?? 0) },
             selfOpenCents: trades.reduce(0) { $0 + $1.materialOpenCents },
-            sources: sources(funding: inputs.funding, budget: inputs.budget, projectId: inputs.projectId))
+            sources: sources(funding: inputs.funding, budget: inputs.budget, projectId: inputs.projectId),
+            paidPayments: trades.filter { $0.kind == .open }.flatMap { trade in
+                trade.payments.filter(\.paid).map { PaidPayment(payment: $0, cents: $0.paidCents(trade.awardCents)) }
+            })
+    }
+
+    /// docs/rechnungen.md: the own parts of one split × the highest rate of its loans (cents per year, rounded);
+    /// `nil` without a loan part with a rate or without own money.
+    static func interestSaved(_ splits: [PaymentSplit], sources: [String: FundingRecord]) -> Int64? {
+        let parts = splits.compactMap { s in sources[s.fundingId].map { ($0, s.cents) } }.filter { $0.1 > 0 }
+        let own = parts.filter { !$0.0.isLoan }.reduce(0) { $0 + $1.1 }
+        guard own > 0, let rate = parts.filter({ $0.0.isLoan }).compactMap({ $0.0.interestBp }).max(), rate > 0 else { return nil }
+        return divide(own * rate, 10_000)
     }
 
     /// docs/finanzierung.md: the Geldquellen, or while there are none the `budget` row's non-zero values (all committed).
@@ -348,6 +415,17 @@ enum CostModel {
 
     /// With cents, for single amounts and fields: „86,40 €“.
     static func exact(_ cents: Int64) -> String { sign(cents) + euros(abs(cents), fraction: 2) + " €" }
+
+    /// A field value: whole euros („18.400 €“), with cents only when there are any („18.437,50 €“).
+    static func field(_ cents: Int64) -> String { cents % 100 == 0 ? sum(cents) : exact(cents) }
+
+    /// A read amount (`DocumentSuggestion.amount`) in cents.
+    static func cents(_ amount: Decimal) -> Int64 {
+        var input = amount * 100
+        var rounded = Decimal()
+        NSDecimalRound(&rounded, &input, 0, .plain)
+        return (rounded as NSDecimalNumber).int64Value
+    }
 
     /// The delta badge: „+1.180 €“, „−350 €“, „±0 €“.
     static func delta(_ cents: Int64) -> String {

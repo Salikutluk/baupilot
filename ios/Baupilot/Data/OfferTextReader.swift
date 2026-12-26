@@ -6,8 +6,12 @@ import Foundation
 struct DocumentSuggestion: Equatable, Sendable {
     var firm: String?
     var amount: Decimal?
+    /// docs/rechnungen.md: what an invoice says about itself (number, ISO date, „Schlussrechnung“).
+    var invoiceNumber: String?
+    var invoiceDate: String?
+    var invoiceFinal = false
 
-    var isEmpty: Bool { firm == nil && amount == nil }
+    var isEmpty: Bool { firm == nil && amount == nil && invoiceNumber == nil && invoiceDate == nil && !invoiceFinal }
 
     /// Fills the empty firm and amount of `details`; what the user or an earlier save wrote stays.
     func filling(_ details: DocumentDetails) -> DocumentDetails {
@@ -32,8 +36,50 @@ enum OfferTextReader {
     static func suggestion(pages: [String]) -> DocumentSuggestion {
         let byPage = pages.map(lines)
         let all = byPage.flatMap { $0 }
+        let invoice = invoice(all)
         return DocumentSuggestion(
-            firm: byPage.first.flatMap(firm) ?? firm(all), amount: price(all).map { Decimal($0) / 100 })
+            firm: byPage.first.flatMap(firm) ?? firm(all), amount: price(all).map { Decimal($0) / 100 },
+            invoiceNumber: invoice.number, invoiceDate: invoice.date, invoiceFinal: invoice.final)
+    }
+
+    // MARK: - invoice (docs/rechnungen.md)
+
+    /// „Rechnungsnummer: RE-2026-0418“, „Rechnung Nr. 418“, „Rechnungs-Nr. 2026/18“.
+    private static let invoiceNumber = try! NSRegularExpression(
+        pattern: #"rechnungs?\s*-?\s*(?:nummer|nr\.?)\s*:?\s*([A-Za-z0-9][A-Za-z0-9/._-]{0,40})"#, options: .caseInsensitive)
+    private static let invoiceDate = try! NSRegularExpression(
+        pattern: #"(?:rechnungs|leistungs)?datum\s*:?\s*(\d{1,2}\.\d{1,2}\.\d{4})"#, options: .caseInsensitive)
+    private static let anyDate = try! NSRegularExpression(pattern: #"\b(\d{1,2}\.\d{1,2}\.\d{4})\b"#)
+
+    /// Number and date of an invoice and whether it is a Schlussrechnung; a „Rechnungsdatum“ wins over other dates,
+    /// else the first date on a line that names the invoice. Nothing found stays `nil`.
+    static func invoice(_ lines: [String]) -> (number: String?, date: String?, final: Bool) {
+        var number: String?
+        var date: String?
+        var final = false
+        for line in lines {
+            let lower = line.lowercased()
+            if lower.replacingOccurrences(of: " ", with: "").contains("schlussrechnung") { final = true }
+            let range = NSRange(line.startIndex..., in: line)
+            if number == nil, let match = invoiceNumber.firstMatch(in: line, range: range),
+               let value = Range(match.range(at: 1), in: line), line[value].contains(where: \.isNumber) {
+                number = String(line[value]).trimmingCharacters(in: CharacterSet(charactersIn: ".,;:"))
+            }
+            if date == nil, let match = invoiceDate.firstMatch(in: line, range: range), let value = Range(match.range(at: 1), in: line) {
+                date = CostModel.isoDate(String(line[value]))
+            }
+        }
+        if date == nil {
+            for line in lines where line.lowercased().contains("rechnung") {
+                let range = NSRange(line.startIndex..., in: line)
+                if let match = anyDate.firstMatch(in: line, range: range), let value = Range(match.range(at: 1), in: line),
+                   let iso = CostModel.isoDate(String(line[value])) {
+                    date = iso
+                    break
+                }
+            }
+        }
+        return (number, date, final)
     }
 
     private static func lines(_ text: String) -> [String] {
