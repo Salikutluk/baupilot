@@ -1,12 +1,28 @@
 package de.baupilot.app
 
 import de.baupilot.data.TradeWindow
+import java.util.Locale
+import kotlin.math.ceil
+import kotlin.math.floor
+import kotlin.math.roundToInt
 import kotlin.math.roundToLong
+
+/** docs/ux-review-onboarding.md OB-39: what the user picked for a trade of „Ihr Zeitplan“. */
+enum class PlanChoice { Fixed, Optional, Excluded }
+
+/**
+ * OB-39: the user's own choice for a trade. [included] is whether the answers had the trade in the plan when the
+ * choice was made; when a changed answer moves it in or out, the answers decide again (a choice stays for trades
+ * that are still in the plan, or still out of it).
+ */
+data class PlanOverride(val choice: PlanChoice, val included: Boolean)
 
 /**
  * docs/haus-fragen.md „Fragen zum Bauvorhaben“ (screen 65): the chosen option per question, `-1` unanswered.
  * [basement], [earthworks], [roof], [pv] index the options of questions 1–4; [extras] holds question 5 per row
- * ([HouseQuestions.EXTRAS]): 0 Ja, 1 Optional, 2 Nein.
+ * ([HouseQuestions.EXTRAS]): 0 Ja, 1 Vielleicht, 2 Nein. [progress] is question 6 (OB-36): the key of the trade that
+ * runs now, `null` „Wir haben noch nicht begonnen“. [overrides] (by trade key) and [added] (names outside the standard
+ * list and the new trades, in order) are the user's own choices on screen 66 (OB-39).
  */
 data class HouseAnswers(
     val basement: Int = -1,
@@ -14,8 +30,11 @@ data class HouseAnswers(
     val roof: Int = -1,
     val pv: Int = -1,
     val extras: List<Int> = HouseQuestions.EXTRA_DEFAULTS,
+    val progress: String? = null,
+    val overrides: Map<String, PlanOverride> = emptyMap(),
+    val added: List<String> = emptyList(),
 ) {
-    /** The answer of question [step] (1–4); question 5 has rows. */
+    /** The answer of question [step] (1–4); question 5 has rows, question 6 always has one. */
     fun of(step: Int): Int = when (step) {
         1 -> basement
         2 -> earthworks
@@ -32,36 +51,113 @@ data class HouseAnswers(
         else -> this
     }
 
-    /** For `rememberSaveable`: nine ints. */
-    fun encode(): List<Int> = listOf(basement, earthworks, roof, pv) + extras
+    /** For `rememberSaveable`: strings only. */
+    fun encode(): List<String> =
+        (listOf(basement, earthworks, roof, pv) + extras).map { it.toString() } +
+            listOf(PROGRESS + progress.orEmpty()) +
+            overrides.map { (key, o) -> "$OVERRIDE${o.choice.name}|${o.included}|$key" } +
+            added.map { ADDED + it }
 
     companion object {
+        private const val PROGRESS = "p:"
+        private const val OVERRIDE = "o:"
+        private const val ADDED = "a:"
+
         /** The answers behind the prototype's screen 66 (AndZeitplanVorschau renderVals). */
         val SAMPLE = HouseAnswers(basement = 1, earthworks = 1, roof = 0, pv = 2, extras = listOf(0, 1, 2, 2, 2))
 
-        val Saver: androidx.compose.runtime.saveable.Saver<HouseAnswers, List<Int>> =
-            androidx.compose.runtime.saveable.Saver(save = { it.encode() }, restore = { decode(it) })
+        val Saver: androidx.compose.runtime.saveable.Saver<HouseAnswers, ArrayList<String>> =
+            androidx.compose.runtime.saveable.Saver(save = { ArrayList(it.encode()) }, restore = { decode(it) })
 
-        fun decode(values: List<Int>): HouseAnswers =
-            if (values.size != 4 + HouseQuestions.EXTRA_DEFAULTS.size) HouseAnswers()
-            else HouseAnswers(values[0], values[1], values[2], values[3], values.drop(4))
+        fun decode(values: List<String>): HouseAnswers {
+            val size = 4 + HouseQuestions.EXTRA_DEFAULTS.size
+            val numbers = values.take(size).mapNotNull { it.toIntOrNull() }
+            if (numbers.size != size) return HouseAnswers()
+            val rest = values.drop(size)
+            val overrides = rest.filter { it.startsWith(OVERRIDE) }.mapNotNull { text ->
+                val parts = text.removePrefix(OVERRIDE).split('|', limit = 3)
+                val choice = PlanChoice.entries.firstOrNull { it.name == parts.getOrNull(0) } ?: return@mapNotNull null
+                val included = parts.getOrNull(1)?.toBooleanStrictOrNull() ?: return@mapNotNull null
+                val key = parts.getOrNull(2) ?: return@mapNotNull null
+                key to PlanOverride(choice, included)
+            }.toMap()
+            return HouseAnswers(
+                numbers[0], numbers[1], numbers[2], numbers[3], numbers.drop(4),
+                progress = rest.firstOrNull { it.startsWith(PROGRESS) }?.removePrefix(PROGRESS)?.takeIf { it.isNotEmpty() },
+                overrides = overrides,
+                added = rest.filter { it.startsWith(ADDED) }.map { it.removePrefix(ADDED) },
+            )
+        }
     }
 }
 
-/** One trade of a plan: a live trade ([id]) or a new one (`null`). */
-data class PlanTrade(val id: String?, val name: String, val window: TradeWindow = TradeWindow(0.0, 0.0), val optional: Boolean = false)
+/**
+ * One trade of a plan: a live trade ([id]) or a new one (`null`). [key] identifies it across answers: the standard
+ * trade's id, else its name. [kept] is the OB-35d hint („bleibt, weil …“) of a protected trade, which stays as it is;
+ * [locked] trades (protected ones and the user's own, OB-35d) offer no choice on screen 66.
+ */
+data class PlanTrade(
+    val id: String?,
+    val name: String,
+    val window: TradeWindow = TradeWindow(0.0, 0.0),
+    val optional: Boolean = false,
+    val key: String = id ?: name,
+    val kept: String? = null,
+    val locked: Boolean = kept != null,
+)
 
-/** A standard trade that leaves the plan, with the reason screen 66 shows. */
-data class RemovedTrade(val id: String, val name: String, val why: String)
+/** A trade that leaves the plan, with the reason screen 66 shows; [id] is its key, [liveId] its live trade, if any. */
+data class RemovedTrade(val id: String, val name: String, val why: String, val liveId: String? = null)
 
-/** The result of the answers: trades in order (phases 1…n), the removed ones and `projects.basement`. */
-data class HousePlan(val trades: List<PlanTrade>, val removed: List<RemovedTrade>, val basement: String) {
+/**
+ * OB-35d: a live trade of the project as the plan sees it. [reason] is the hint of a protected trade (done, firm,
+ * offers, payments, inspections or documents), `null` when the answers may change it.
+ */
+data class LiveTrade(val id: String, val name: String, val window: TradeWindow, val optional: Boolean, val reason: String? = null)
+
+/**
+ * The result of the answers: trades in order (phases 1…n), the removed ones and `projects.basement`. [start] is the
+ * Baubeginn as year·12 + month−1 (`null`: none readable, OB-38); [progress] the valid key of question 6.
+ */
+data class HousePlan(
+    val trades: List<PlanTrade>,
+    val removed: List<RemovedTrade>,
+    val basement: String,
+    val start: Int? = null,
+    val progress: String? = null,
+) {
     val optionalCount: Int get() = trades.count { it.optional }
+
+    /** OB-38: the month range (or, without a Baubeginn, the duration) of [trade]. */
+    fun range(trade: PlanTrade): String = HouseQuestions.range(trade.window, start)
+
+    /** OB-38: the line under the list; the end counts the fixed trades (optional ones count once they are fixed). */
+    val footer: String
+        get() {
+            val start = start ?: return HouseQuestions.NO_START
+            val counted = trades.filter { !it.optional }.ifEmpty { trades }
+            val end = counted.maxOfOrNull { it.window.endMonth } ?: return ""
+            return HouseQuestions.LAST_ENDS + HouseQuestions.monthName(start + HouseQuestions.lastMonth(end), long = true)
+        }
+
+    /** The trades before the running one of question 6 (OB-36: they are marked done). */
+    val before: List<PlanTrade>
+        get() = progress?.let { key -> trades.takeWhile { it.key != key } }.orEmpty()
+
+    /** OB-41a: the running trade of question 6, else the first fixed one that is not [done] (live ids). */
+    fun firstOpen(done: Set<String>): PlanTrade? =
+        progress?.let { key -> trades.firstOrNull { it.key == key } }
+            ?: trades.firstOrNull { !it.optional && (it.id == null || it.id !in done) }
 }
 
-/** docs/haus-fragen.md: the rules of the five questions (pure, shared by screen 66 and the write). */
+/** docs/haus-fragen.md: the rules of the questions (pure, shared by screen 65, screen 66 and the write). */
 object HouseQuestions {
-    const val TOTAL = 5
+    /** OB-36: question 6 „Wie weit sind Sie?“ is the last. */
+    const val TOTAL = 6
+
+    /** Question 5 („Was gehört noch dazu?“) and question 6. */
+    const val EXTRAS_STEP = 5
+    const val PROGRESS_STEP = 6
 
     private const val EARTHWORKS = "earthworks"
     private const val CARPENTRY = "carpentry"
@@ -77,10 +173,13 @@ object HouseQuestions {
 
     const val PV = "Photovoltaik"
 
+    /** The trades the answers may add (not standard trades). */
+    private val NEW_TRADES = listOf(PV) + EXTRAS.drop(1)
+
     /** HF-A4: question 2 is asked only without a sure basement. */
     fun next(step: Int, answers: HouseAnswers): Int = if (step == 1 && answers.basement == 0) 3 else step + 1
 
-    /** UX-31: the number of questions asked: 4 after „Ja, mit Keller“ (question 2 falls away), else [TOTAL]. */
+    /** UX-31, OB-36: the number of questions asked: 5 after „Ja, mit Keller“ (question 2 falls away), else [TOTAL]. */
     fun asked(answers: HouseAnswers): Int = if (answers.basement == 0) TOTAL - 1 else TOTAL
 
     /** UX-31: the position of question [step] among the asked ones (1-based). */
@@ -89,72 +188,245 @@ object HouseQuestions {
     /** The question before [step]; 0 leaves the questions. */
     fun previous(step: Int, answers: HouseAnswers): Int = if (step == 3 && answers.basement == 0) 1 else step - 1
 
-    fun plan(trades: List<PlanTrade>, answers: HouseAnswers): HousePlan {
-        val list = trades.toMutableList()
+    /** The choice the answers give the trade [key] (a standard id or a new trade's name), before the user's own. */
+    fun answerChoice(key: String, answers: HouseAnswers): PlanChoice {
+        fun row(index: Int) = when (answers.extras.getOrElse(index) { EXTRA_DEFAULTS[index] }) {
+            0 -> PlanChoice.Fixed
+            1 -> PlanChoice.Optional
+            else -> PlanChoice.Excluded
+        }
+        return when (key) {
+            EARTHWORKS -> when {
+                answers.basement == 0 -> PlanChoice.Fixed
+                answers.earthworks == 1 -> PlanChoice.Excluded
+                answers.earthworks == 2 -> PlanChoice.Optional
+                else -> PlanChoice.Fixed
+            }
+            CARPENTRY -> when (answers.roof) {
+                1 -> PlanChoice.Excluded
+                2 -> PlanChoice.Optional
+                else -> PlanChoice.Fixed
+            }
+            LANDSCAPING -> row(0)
+            PV -> when (answers.pv) {
+                0 -> PlanChoice.Fixed
+                2 -> PlanChoice.Optional
+                else -> PlanChoice.Excluded
+            }
+            in NEW_TRADES -> row(EXTRAS.indexOf(key))
+            else -> PlanChoice.Fixed
+        }
+    }
+
+    /** OB-39: the user's choice wins while the answers keep the trade where it was when it was made. */
+    fun choice(key: String, answers: HouseAnswers): PlanChoice {
+        val byAnswers = answerChoice(key, answers)
+        val own = answers.overrides[key] ?: return byAnswers
+        return if (own.included == (byAnswers != PlanChoice.Excluded)) own.choice else byAnswers
+    }
+
+    /** OB-39: [answers] with the user's [choice] for the trade [key]. */
+    fun choose(answers: HouseAnswers, key: String, choice: PlanChoice): HouseAnswers =
+        answers.copy(overrides = answers.overrides + (key to PlanOverride(choice, answerChoice(key, answers) != PlanChoice.Excluded)))
+
+    /**
+     * OB-39 „+ Gewerk“: [name] comes fixed into the plan: a standard or new trade at its place, any other name at the
+     * end. [template] is the standard list.
+     */
+    fun add(answers: HouseAnswers, name: String, template: List<PlanTrade>): HouseAnswers {
+        val standard = template.firstOrNull { it.name.equals(name, ignoreCase = true) }
+        val known = NEW_TRADES.firstOrNull { it.equals(name, ignoreCase = true) }
+        return when {
+            standard != null -> choose(answers, standard.key, PlanChoice.Fixed)
+            known != null -> choose(answers, known, PlanChoice.Fixed)
+            answers.added.any { it.equals(name, ignoreCase = true) } -> answers
+            else -> answers.copy(added = answers.added + name)
+        }
+    }
+
+    /** OB-39: the suggestions of „Gewerk hinzufügen“ ([all]) without the trades the [plan] already has. */
+    fun suggestions(all: List<String>, plan: HousePlan): List<String> {
+        val present = plan.trades.map { it.name.lowercase(Locale.GERMAN) }.toSet()
+        return all.distinctBy { it.lowercase(Locale.GERMAN) }.filter { it.lowercase(Locale.GERMAN) !in present }
+    }
+
+    /**
+     * The plan of [answers] over the standard list [template] (ids, names, windows). With [live] (the project's trades)
+     * it is the plan for that project (OB-35d): live trades are matched by id, else by name; protected ones stay as
+     * they are with their hint, the user's own trades always stay, and new trades of an earlier plan that the answers
+     * drop are removed.
+     */
+    fun plan(template: List<PlanTrade>, answers: HouseAnswers, live: List<LiveTrade>? = null, start: Int? = null): HousePlan {
+        val list = template.map { it.copy(optional = false) }.toMutableList()
         val removed = mutableListOf<RemovedTrade>()
 
-        fun remove(id: String, why: String, shift: Boolean) {
-            val index = list.indexOfFirst { it.id == id }
-            if (index < 0) return
-            val trade = list.removeAt(index)
-            removed += RemovedTrade(id, trade.name, why)
-            if (!shift) return
-            val months = trade.window.endMonth - trade.window.startMonth
-            for (i in index until list.size) {
-                val w = list[i].window
-                list[i] = list[i].copy(window = TradeWindow(month(w.startMonth - months), month(w.endMonth - months)))
+        // Standard trades: removed (HF-A6: Erdarbeiten and Zimmerer move the followers on), optional or fixed.
+        for (trade in template) {
+            val index = list.indexOfFirst { it.key == trade.key }
+            if (index < 0) continue
+            val byAnswers = answerChoice(trade.key, answers)
+            when (choice(trade.key, answers)) {
+                PlanChoice.Excluded -> {
+                    val gone = list.removeAt(index)
+                    // OB-39: a trade the user takes out moves nothing.
+                    val own = byAnswers != PlanChoice.Excluded
+                    val shifts = !own && (trade.key == EARTHWORKS || trade.key == CARPENTRY)
+                    val why = when {
+                        own -> REASON_NOT_PLANNED
+                        trade.key == EARTHWORKS -> REASON_EARTHWORKS
+                        trade.key == CARPENTRY -> REASON_FLAT_ROOF
+                        else -> REASON_NOT_PLANNED
+                    }
+                    removed += RemovedTrade(trade.key, gone.name, why)
+                    if (shifts) {
+                        val months = gone.window.endMonth - gone.window.startMonth
+                        for (i in index until list.size) {
+                            val w = list[i].window
+                            list[i] = list[i].copy(window = TradeWindow(month(w.startMonth - months), month(w.endMonth - months)))
+                        }
+                    }
+                }
+                PlanChoice.Optional -> list[index] = list[index].copy(optional = true)
+                PlanChoice.Fixed -> Unit
             }
         }
 
-        fun optional(id: String) {
-            val index = list.indexOfFirst { it.id == id }
-            if (index >= 0) list[index] = list[index].copy(optional = true)
-        }
-
-        // HF-A5: one month from the predecessor's end, right after it (or after [behind] when that follows it); pushes nothing.
-        fun add(name: String, after: String, optional: Boolean, behind: String? = null) {
-            val predecessor = list.indexOfFirst { it.id == after }
+        // HF-A7: one month from the predecessor's end, right after it (or after [behind] when that follows it); pushes nothing.
+        fun add(name: String, after: String?, optional: Boolean, behind: String? = null) {
+            val predecessor = after?.let { a -> list.indexOfFirst { it.key == a } } ?: -1
             val base = list.getOrNull(predecessor) ?: list.lastOrNull()
-            val start = base?.window?.endMonth ?: 0.0
+            val begin = base?.window?.endMonth ?: 0.0
             val follow = behind?.let { b -> list.indexOfFirst { it.id == null && it.name == b } }?.takeIf { it > predecessor }
             val at = when {
                 predecessor < 0 -> list.size
                 follow != null -> follow + 1
                 else -> predecessor + 1
             }
-            list.add(at, PlanTrade(null, name, TradeWindow(start, month(start + 1.0)), optional))
+            list.add(at, PlanTrade(null, name, TradeWindow(begin, month(begin + 1.0)), optional))
         }
 
-        if (answers.basement != 0) when (answers.earthworks) {
-            1 -> remove(EARTHWORKS, REASON_EARTHWORKS, shift = true)
-            2 -> optional(EARTHWORKS)
+        fun extra(name: String, after: String, behind: String? = null) {
+            when (choice(name, answers)) {
+                // OB-39: one the user took out stays visible under „Nicht im Zeitplan“, so it can come back.
+                PlanChoice.Excluded -> if (answerChoice(name, answers) != PlanChoice.Excluded) removed += RemovedTrade(name, name, REASON_NOT_PLANNED)
+                PlanChoice.Optional -> add(name, after, optional = true, behind = behind)
+                PlanChoice.Fixed -> add(name, after, optional = false, behind = behind)
+            }
         }
-        when (answers.roof) {
-            1 -> remove(CARPENTRY, REASON_FLAT_ROOF, shift = true)
-            2 -> optional(CARPENTRY)
+        extra(PV, ROOFING)
+        extra(EXTRAS[2], ELECTRICAL)
+        extra(EXTRAS[4], SCREED)
+        extra(EXTRAS[1], PAINTING)
+        extra(EXTRAS[3], PAINTING, behind = EXTRAS[1])
+        // OB-39: any other added name at the end, one month.
+        for (name in answers.added) {
+            if (list.none { it.name.equals(name, ignoreCase = true) }) add(name, null, optional = false)
         }
-        when (answers.extras.getOrElse(0) { 0 }) {
-            1 -> optional(LANDSCAPING)
-            2 -> remove(LANDSCAPING, REASON_NOT_PLANNED, shift = false)
-        }
-        if (answers.pv == 0 || answers.pv == 2) add(PV, ROOFING, optional = answers.pv == 2)
-        val (floor, drywall, kitchen, stairs) = (1..4).map { answers.extras.getOrElse(it) { 2 } }
-        if (drywall != 2) add(EXTRAS[2], ELECTRICAL, drywall == 1)
-        if (stairs != 2) add(EXTRAS[4], SCREED, stairs == 1)
-        if (floor != 2) add(EXTRAS[1], PAINTING, floor == 1)
-        if (kitchen != 2) add(EXTRAS[3], PAINTING, kitchen == 1, behind = EXTRAS[1])
+
         val basement = when (answers.basement) {
             0 -> "yes"
             1 -> "no"
             2 -> "open"
             else -> ""
         }
-        return HousePlan(list, removed, basement)
+        val (trades, gone) = if (live == null) list to removed else merge(list, removed, live, template)
+        val progress = answers.progress?.takeIf { key -> trades.any { it.key == key } }
+        return HousePlan(trades, gone, basement, start, progress)
+    }
+
+    /** OB-35d: the plan over a project's live trades. */
+    private fun merge(
+        list: List<PlanTrade>,
+        removed: List<RemovedTrade>,
+        live: List<LiveTrade>,
+        template: List<PlanTrade>,
+    ): Pair<List<PlanTrade>, List<RemovedTrade>> {
+        val used = mutableSetOf<String>()
+        fun match(key: String, name: String): LiveTrade? =
+            (live.firstOrNull { it.id == key && it.id !in used } ?: live.firstOrNull { it.id !in used && it.name.equals(name, ignoreCase = true) })
+                ?.also { used += it.id }
+
+        val result = list.map { trade ->
+            val found = match(trade.key, trade.name) ?: return@map trade
+            if (found.reason == null) {
+                trade.copy(id = found.id)
+            } else {
+                trade.copy(id = found.id, window = found.window, optional = found.optional, kept = found.reason, locked = true)
+            }
+        }.toMutableList()
+        val gone = mutableListOf<RemovedTrade>()
+        val stays = mutableListOf<PlanTrade>()
+        for (trade in removed) {
+            val found = match(trade.id, trade.name)
+            when {
+                found == null -> gone += trade
+                found.reason != null -> stays += PlanTrade(found.id, found.name, found.window, found.optional, key = trade.id, kept = found.reason)
+                else -> gone += trade.copy(liveId = found.id)
+            }
+        }
+        val standard = template.map { it.name.lowercase(Locale.GERMAN) }.toSet()
+        val known = NEW_TRADES.map { it.lowercase(Locale.GERMAN) }.toSet()
+        for (trade in live) {
+            if (trade.id in used) continue
+            val name = trade.name.lowercase(Locale.GERMAN)
+            val own = name !in standard && name !in known && template.none { it.key == trade.id }
+            when {
+                trade.reason != null || own -> stays += PlanTrade(trade.id, trade.name, trade.window, trade.optional, kept = trade.reason, locked = true)
+                // A new trade of an earlier plan (or a standard one) that the answers no longer have.
+                else -> gone += RemovedTrade(trade.name, trade.name, REASON_NOT_PLANNED, liveId = trade.id)
+            }
+        }
+        // Each staying trade comes right after the nearest live trade before it that is in the plan.
+        val order = live.map { it.id }
+        for (trade in stays.sortedBy { order.indexOf(it.id) }) {
+            val before = order.subList(0, order.indexOf(trade.id).coerceAtLeast(0))
+            val anchor = before.lastOrNull { id -> result.any { it.id == id } }
+            val at = anchor?.let { id -> result.indexOfFirst { it.id == id } + 1 } ?: 0
+            result.add(at, trade)
+        }
+        return result to gone
     }
 
     const val REASON_EARTHWORKS = "keine Erdarbeiten"
     const val REASON_FLAT_ROOF = "Flachdach"
     const val REASON_NOT_PLANNED = "nicht geplant"
+
+    /** OB-35d: the hints, in the order in which the first that applies is chosen. */
+    const val KEPT_DONE = "bleibt, weil es erledigt ist"
+    const val KEPT_FIRM = "bleibt, weil eine Firma beauftragt ist"
+    const val KEPT_OFFERS = "bleibt, weil bereits Angebote vorliegen"
+    const val KEPT_PAYMENTS = "bleibt, weil Zahlungen erfasst sind"
+    const val KEPT_INSPECTIONS = "bleibt, weil Abnahmen erfasst sind"
+    const val KEPT_DOCUMENTS = "bleibt, weil Dokumente vorliegen"
+
+    const val LAST_ENDS = "Letztes Gewerk endet voraussichtlich "
+    const val NO_START = "Mit einem Baubeginn zeigen wir hier Monate statt Dauern."
+
+    /** The last month a window touches (an end on a month boundary belongs to the month before). */
+    internal fun lastMonth(end: Double): Int = (ceil(end - EPSILON).toInt() - 1).coerceAtLeast(0)
+
+    internal fun monthName(index: Int, long: Boolean = false): String {
+        val names = if (long) de.baupilot.screens.ScreenCopy.Projekte.MONTHS else RealProject.MONTH_NAMES
+        return "${names[Math.floorMod(index, 12)]} ${Math.floorDiv(index, 12)}"
+    }
+
+    /** OB-38: „Mär – Apr 2027“, „Mär 2027“, „Dez 2026 – Jan 2027“; without a Baubeginn „1 Monat“, „2 Monate“. */
+    fun range(window: TradeWindow, start: Int?): String {
+        if (start == null) {
+            val months = (window.endMonth - window.startMonth).roundToInt().coerceAtLeast(1)
+            return if (months == 1) "1 Monat" else "$months Monate"
+        }
+        val from = start + floor(window.startMonth + EPSILON).toInt()
+        val to = maxOf(from, start + lastMonth(window.endMonth))
+        if (from == to) return monthName(from)
+        return if (Math.floorDiv(from, 12) == Math.floorDiv(to, 12)) {
+            "${RealProject.MONTH_NAMES[Math.floorMod(from, 12)]} – ${monthName(to)}"
+        } else {
+            "${monthName(from)} – ${monthName(to)}"
+        }
+    }
+
+    private const val EPSILON = 1e-6
 
     /** HF-A6: months to two decimals, never before the Baubeginn. */
     private fun month(value: Double): Double = (value.coerceAtLeast(0.0) * 100).roundToLong() / 100.0

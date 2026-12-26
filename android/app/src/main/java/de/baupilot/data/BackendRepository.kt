@@ -57,6 +57,19 @@ interface BackendRepository {
     /** docs/haus-fragen.md: `projects.basement` („yes“, „no“, „open“; empty: unknown). */
     suspend fun basement(): String = ""
 
+    /** docs/ux-review-onboarding.md: the standard trades the house questions start from (ids, names, windows). */
+    suspend fun planTemplate(): List<de.baupilot.app.PlanTrade> =
+        trades().sortedBy { it.phase }.map { de.baupilot.app.PlanTrade(it.id, it.name, it.window) }
+
+    /** OB-35d: a real project's live trades with the reason a protected one stays; `null` in the demo. */
+    suspend fun liveTrades(): List<de.baupilot.app.LiveTrade>? = null
+
+    /** OB-35b: the Zeitplan card „Zeitplan an Ihr Haus anpassen“ shows (real project, neither applied nor dismissed). */
+    suspend fun houseQuestionsOpen(): Boolean = false
+
+    /** docs/gewerke-verwalten.md: the deleted trades of the active project (id, name). */
+    suspend fun deletedTrades(): List<Pair<String, String>> = emptyList()
+
     /** docs/kosten-endpreis.md: what the cost overview is computed from. */
     suspend fun costInputs(): CostInputs
 }

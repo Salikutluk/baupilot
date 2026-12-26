@@ -279,6 +279,7 @@ public enum Tokens {
     public static let well = ColorToken(light: 0xE4E2DDFF, dark: 0x0B0D0FFF)
     public static let actionSheet = ColorToken(light: 0xF9F9F9F2, dark: 0x2C2C2EF2)
     public static let actionSheetSep = ColorToken(light: 0xD1D1D6FF, dark: 0x3A3A3CFF)
+    public static let barSolid = ColorToken(light: 0xFFFFFFFF, dark: 0x17191CFF)
     public static let docBrand = ColorToken(light: 0x1D4E89FF, dark: 0x1D4E89FF)
     public static let docInk = ColorToken(light: 0x2A2A2AFF, dark: 0x2A2A2AFF)
     public static let docMeta = ColorToken(light: 0x777777FF, dark: 0x777777FF)

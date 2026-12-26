@@ -35,12 +35,14 @@ final class HausFragenTests: XCTestCase {
         func label(_ answers: HausAnswers, _ question: Int) -> String {
             HausCopy.progress(answers.position(of: question), of: answers.questions.count)
         }
-        XCTAssertEqual(label(HausAnswers(), 1), "Frage 1 von 5")
-        XCTAssertEqual(label(HausAnswers(basement: 0), 1), "Frage 1 von 4")
-        XCTAssertEqual(label(HausAnswers(basement: 0), 3), "Frage 2 von 4")
-        XCTAssertEqual(label(HausAnswers(basement: 0), 5), "Frage 4 von 4")
-        XCTAssertEqual(label(HausAnswers(basement: 1), 3), "Frage 3 von 5")
-        XCTAssertEqual(label(HausAnswers(basement: 2), 5), "Frage 5 von 5")
+        XCTAssertEqual(label(HausAnswers(), 1), "Frage 1 von 6")
+        XCTAssertEqual(label(HausAnswers(basement: 0), 1), "Frage 1 von 5")
+        XCTAssertEqual(label(HausAnswers(basement: 0), 3), "Frage 2 von 5")
+        XCTAssertEqual(label(HausAnswers(basement: 0), 5), "Frage 4 von 5")
+        XCTAssertEqual(label(HausAnswers(basement: 0), 6), "Frage 5 von 5")
+        XCTAssertEqual(label(HausAnswers(basement: 1), 3), "Frage 3 von 6")
+        XCTAssertEqual(label(HausAnswers(basement: 2), 5), "Frage 5 von 6")
+        XCTAssertEqual(label(HausAnswers(basement: 2), 6), "Frage 6 von 6")
     }
 
     /// UX-30, UX-34: the reworded question 2, the basement hints and the „Vielleicht“ segment; „Später“ on question 1.
@@ -54,7 +56,7 @@ final class HausFragenTests: XCTestCase {
 
     func testABasementKeepsTheEarthworksAndSkipsQuestionTwo() throws {
         let answers = HausAnswers(basement: 0, earthworks: 1)
-        XCTAssertEqual(answers.questions, [1, 3, 4, 5])
+        XCTAssertEqual(answers.questions, [1, 3, 4, 5, 6])
         XCTAssertEqual(answers.basementValue, "yes")
         let plan = plan(answers)
         XCTAssertEqual(plan.entries.map(\.name), HausCopy.standardTrades.map(\.name))
@@ -64,7 +66,7 @@ final class HausFragenTests: XCTestCase {
 
     func testNoEarthworksRemovesThemAndMovesTheFollowingTradesEarlier() throws {
         let answers = HausAnswers(basement: 1, earthworks: 1)
-        XCTAssertEqual(answers.questions, [1, 2, 3, 4, 5])
+        XCTAssertEqual(answers.questions, [1, 2, 3, 4, 5, 6])
         XCTAssertEqual(answers.basementValue, "no")
         let plan = plan(answers)
         XCTAssertEqual(plan.removed, [HausPlan.Removed(id: "earthworks", name: "Erdarbeiten", reason: "keine Erdarbeiten")])
@@ -152,7 +154,7 @@ final class HausFragenTests: XCTestCase {
 
     func testApplyingWritesTradesPhasesOptionalAndBasement() async throws {
         let applied = try await projects.applyHausPlan(projectId: "pnew", answers: HausCopy.sampleAnswers)
-        XCTAssertTrue(applied)
+        XCTAssertEqual(applied?.firstOpen?.id, "shell")
         let trades = try await repository.trades()
         XCTAssertEqual(trades.map(\.name), HausCopy.samplePlan.entries.map(\.name))
         XCTAssertEqual(trades.map(\.phase), Array(1...12))
@@ -252,7 +254,7 @@ final class HausFragenTests: XCTestCase {
         let toggled = await actions.setTradeOptional("tiles", optional: true)
         XCTAssertFalse(toggled)
         let applied = await actions.applyHausPlan(HausCopy.sampleAnswers)
-        XCTAssertFalse(applied)
+        XCTAssertNil(applied)
         let plan = await actions.hausPlan(HausCopy.sampleAnswers)
         XCTAssertNil(plan)
         XCTAssertNil(actions.alert)

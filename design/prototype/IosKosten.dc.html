@@ -53,6 +53,7 @@ a{color:#C2410C}a:hover{color:#9A3412}
           <span style="flex: 1">Prognose gesamt</span>
           <span>{{forecast}}</span>
         </div>
+        <sc-if value="{{optionalLine}}" hint-placeholder-val="{{ false }}"><div style="padding: 2px 0; font-size: 13px; line-height: 1.4; color: {{t.muted}}">{{optionalLine}}</div></sc-if>
         <div style="display: flex; align-items: center; gap: 8px; min-height: 26px; font-size: 15px; font-weight: 600; color: {{t.ok}}">
           <span style="flex: 1">Puffer</span>
           <span>{{buffer}}</span>
@@ -99,7 +100,7 @@ a{color:#C2410C}a:hover{color:#9A3412}
     </div>
   </div>
 
-  <div style="position: absolute; left: 0; right: 0; bottom: 0; padding: 12px 20px 34px; background: {{t.bar}}; border-top: 1px solid {{t.border}}">
+  <div style="position: absolute; left: 0; right: 0; bottom: 0; padding: 12px 20px 34px; background: {{t.barSolid}}; border-top: 1px solid {{t.border}}">
     <a href="IosAusgabe.dc.html" style="height: 54px; border-radius: 16px; background: {{t.accent}}; color: {{t.onAccent}}; display: flex; align-items: center; justify-content: center; gap: 8px; text-decoration: none; font-size: 17px; font-weight: 600">
       <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"></path></svg>
       Ausgabe hinzufügen
@@ -112,8 +113,8 @@ class Component extends DCLogic {
   renderVals() {
     const d = this.props.dark ?? false;
     const t = d
-      ? { bg: '#121417', surface: '#1C1F23', text: '#F2F2F0', muted: '#A3A8AE', border: '#2A2E33', accent: '#FB923C', onAccent: '#1A0E05', aSoft: '#3A2414', aFg: '#FDBA74', chip: '#262A2F', danger: '#F87171', ok: '#4ADE80', oSoft: '#16301F', oFg: '#86EFAC', iSoft: '#1A2740', iFg: '#93C5FD', seg: '#262A2F', on: '#4ADE80', off: '#3A3F45', wSoft: '#3A2E0E', wFg: '#FCD34D', bar: '#17191CF2', track: '#30353B' }
-      : { bg: '#F5F4F1', surface: '#FFFFFF', text: '#17191C', muted: '#5C6168', border: '#E2E0DB', accent: '#C2410C', onAccent: '#FFFFFF', aSoft: '#FDEBDD', aFg: '#9A3412', chip: '#F0EEEA', danger: '#B91C1C', ok: '#15803D', oSoft: '#E3F4E8', oFg: '#166534', iSoft: '#E3EBFC', iFg: '#1E40AF', seg: '#E6E4DF', on: '#15803D', off: '#D6D4CF', wSoft: '#FEF3C7', wFg: '#78350F', bar: '#FFFFFFF2', track: '#ECEAE5' };
+      ? { bg: '#121417', surface: '#1C1F23', text: '#F2F2F0', muted: '#A3A8AE', border: '#2A2E33', accent: '#FB923C', onAccent: '#1A0E05', aSoft: '#3A2414', aFg: '#FDBA74', chip: '#262A2F', danger: '#F87171', ok: '#4ADE80', oSoft: '#16301F', oFg: '#86EFAC', iSoft: '#1A2740', iFg: '#93C5FD', seg: '#262A2F', on: '#4ADE80', off: '#3A3F45', wSoft: '#3A2E0E', wFg: '#FCD34D', bar: '#17191CF2', barSolid: '#17191C', track: '#30353B' }
+      : { bg: '#F5F4F1', surface: '#FFFFFF', text: '#17191C', muted: '#5C6168', border: '#E2E0DB', accent: '#C2410C', onAccent: '#FFFFFF', aSoft: '#FDEBDD', aFg: '#9A3412', chip: '#F0EEEA', danger: '#B91C1C', ok: '#15803D', oSoft: '#E3F4E8', oFg: '#166534', iSoft: '#E3EBFC', iFg: '#1E40AF', seg: '#E6E4DF', on: '#15803D', off: '#D6D4CF', wSoft: '#FEF3C7', wFg: '#78350F', bar: '#FFFFFFF2', barSolid: '#FFFFFF', track: '#ECEAE5' };
     const trades = [
       { name: 'Erdarbeiten', sub: 'Angebot 14.200 € · abgenommen', value: '15.380 €', delta: '+1.180 €', up: true },
       { name: 'Rohbau', sub: 'Angebot 112.500 € · abgenommen', value: '114.900 €', delta: '+2.400 €', up: true },
@@ -145,6 +146,8 @@ class Component extends DCLogic {
         { label: 'Eigenleistung, Material offen', value: '3.087 €', width: '0.5%', color: t.oFg }
       ],
       forecast: '286.948 €', buffer: '405.052 €',
+      // docs/ux-review-onboarding.md OB-40: only with optional trades, e.g. 'Optional, nicht eingerechnet: Photovoltaik ab 12.400 €, Küche'; the demo has none.
+      optionalLine: '',
       note: 'Noch ohne Angebot: Fliesen, Außenanlagen. Bisher 3.230 € mehr als in den Angeboten.',
       trades: trades.map((g, i) => { const [badgeBg, badgeFg, b] = badge(g); return { ...g, href: g.cheapest || g.none ? 'IosEndpreis.dc.html' : g.self ? 'IosGewerkEigen.dc.html' : 'IosAbschlaege.dc.html', badge: b, badgeBg, badgeFg, valueColor: g.open || g.cheapest || g.none || g.self ? t.muted : t.text, divider: i ? line : '0' }; }),
       expenses: expenses.map((e, i) => ({ ...e, divider: i ? line : '0' }))

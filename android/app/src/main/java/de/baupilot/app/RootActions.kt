@@ -170,7 +170,9 @@ interface RootEnvironment {
 /** The fixed German refusal texts (D12); not part of the prototype. */
 object RootToasts {
     const val INVALID_CREDENTIALS = "Anmeldung fehlgeschlagen. E-Mail und Passwort prüfen."
-    const val OFFLINE = "Keine Verbindung. Die Anmeldung braucht Internet."
+    // docs/ux-review-feedback.md FB-18d: the texts of a missing network and a silent server are the app's shared ones.
+    const val OFFLINE = FailureTexts.OFFLINE
+    const val SERVER_DOWN = FailureTexts.SERVER
     const val RATE_LIMITED = "Zu viele Versuche. Bitte später erneut versuchen."
     const val NOT_CONFIGURED = "Backend nicht eingerichtet."
     const val UNKNOWN = "Anmeldung fehlgeschlagen."
@@ -178,7 +180,9 @@ object RootToasts {
     const val NOT_PDF = "Nur PDF-Dateien können importiert werden."
     const val TOO_LARGE = "Die Datei ist größer als 50 MB."
     const val STORAGE_FAILED = "Speichern fehlgeschlagen."
-    const val OFFER_FORBIDDEN = "Das Dokument ist zugeordnet. Angebote mit Preis eintragen können Bauherr und Bauleitung."
+    /** RO-24b: the quiet line under the locked price (the second sentence of [OFFER_FORBIDDEN]). */
+    const val OFFER_PRICE_FORBIDDEN = "Angebote mit Preis eintragen können Bauherr und Bauleitung."
+    const val OFFER_FORBIDDEN = "Das Dokument ist zugeordnet. $OFFER_PRICE_FORBIDDEN"
     const val NO_FIRM_EMAIL = "Für diese Firma ist keine E-Mail-Adresse hinterlegt."
     const val NO_MAIL_APP = "Kein E-Mail-Programm gefunden."
     const val AWARD_MESSAGE = "Die anderen Angebote dieses Gewerks bleiben offen. Die Firma erhält eine Auftragsmitteilung."
@@ -234,6 +238,8 @@ object RootToasts {
     fun tradeDeleteMessage(name: String) = "„$name“ verschwindet aus Zeitplan, Kosten und Abnahmen. Angebote und Dokumente " +
         "bleiben unter Dokumente, Ausgaben unter Kosten. Über „Gewerk hinzufügen“ holen Sie es mit allen Daten zurück."
     const val TRADE_DELETE_CONFIRM = "Löschen"
+    const val EXPENSE_DELETE_TITLE = "Ausgabe löschen?"
+    const val PAYMENT_DELETE_TITLE = "Abschlag löschen?"
     const val TRADE_DELETE_FORBIDDEN = "Gewerke löschen können Bauherr und Bauleitung."
     const val TRADE_EDIT_FORBIDDEN = "Gewerke ändern können Bauherr und Bauleitung."
     const val TRADE_DONE = "Als erledigt markiert"
@@ -283,6 +289,7 @@ object RootToasts {
     fun of(reason: LoginRefusal): String = when (reason) {
         LoginRefusal.InvalidCredentials -> INVALID_CREDENTIALS
         LoginRefusal.Offline -> OFFLINE
+        LoginRefusal.ServerDown -> SERVER_DOWN
         LoginRefusal.RateLimited -> RATE_LIMITED
         LoginRefusal.NotConfigured -> NOT_CONFIGURED
         LoginRefusal.Unknown -> UNKNOWN
@@ -441,45 +448,66 @@ class RootActions(
         }
     }
 
-    override fun resolveDefect(defectId: String) {
-        write { services.repository.resolveDefect(defectId, services.auth.cachedUserId) }
+    override fun resolveDefect(defectId: String, on: java.time.LocalDate?) {
+        write { services.repository.resolveDefect(defectId, services.auth.cachedUserId, on) }
     }
 
-    override fun remindDefect(defectId: String) {
+    override fun remindDefect(defectId: String, onPreview: (MailPreview) -> Unit) {
         mailWith("remindDefect") {
             val defect = services.repository.defects().firstOrNull { it.id == defectId } ?: return@mailWith
             val firm = services.repository.firms().firstOrNull { it.name == defect.responsible }
-            queueTo(firm, "defect-reminder", defectId)
+            previewTo(firm, FirmMail.DEFECT_REMINDER, defectId, onPreview, title = defect.title, deadlineLabel = defect.deadlineLabel)
         }
     }
 
-    override fun remindOffer(offerId: String) {
+    override fun remindOffer(offerId: String, onPreview: (MailPreview) -> Unit) {
         mailWith("remindOffer") {
             val offer = services.repository.offers(null).firstOrNull { it.id == offerId } ?: return@mailWith
-            queueTo(services.repository.firms().firstOrNull { it.id == offer.firmId }, "offer-reminder", offerId)
+            previewTo(services.repository.firms().firstOrNull { it.id == offer.firmId }, FirmMail.OFFER_REMINDER, offerId, onPreview)
         }
     }
 
-    /** W5: queues the mail, or says there is no address to send it to. */
-    private suspend fun queueTo(firm: Firm?, kind: String, refId: String) {
-        if (firm == null || firm.email.isNullOrBlank()) {
+    /**
+     * W5/MA-23a: a firm with an address gets „E-Mail-Vorschau“ (the text of `composeMail`, [FirmMail]); one without it
+     * the hint as before (MA-23d). Nothing is written here: only [sendMail] writes the `outgoing` row.
+     */
+    private suspend fun previewTo(
+        firm: Firm?, kind: String, refId: String, onPreview: (MailPreview) -> Unit,
+        title: String? = null, deadlineLabel: String? = null, price: String? = null,
+    ) {
+        val email = firm?.email
+        if (firm == null || email.isNullOrBlank()) {
             environment.toast(RootToasts.NO_FIRM_EMAIL)
             return
         }
-        val result = store { services.repository.queueMail(kind, refId, firm.id, services.auth.cachedUserId) }
-        if (result is CaptureResult.Ok) environment.toast(RootToasts.reminderQueued(firm.name))
+        val mail = FirmMail.compose(kind, firm.name, services.repository.project().address, title, deadlineLabel, price) ?: return
+        val preview = MailPreview(kind, refId, firm.id, firm.name, email, mail)
+        withContext(Dispatchers.Main) { onPreview(preview) }
     }
 
-    override fun awardOffer(offerId: String, label: String) {
+    override fun sendMail(preview: MailPreview) {
+        mailWith("sendMail") {
+            if (preview.kind == FirmMail.AWARD) {
+                val result = store { services.repository.awardOffer(preview.refId, services.auth.cachedUserId) }
+                if (result is CaptureResult.Ok) environment.toast(RootToasts.awardQueued(preview.firmName))
+            } else {
+                val result = store { services.repository.queueMail(preview.kind, preview.refId, preview.firmId, services.auth.cachedUserId) }
+                if (result is CaptureResult.Ok) environment.toast(RootToasts.reminderQueued(preview.firmName))
+            }
+        }
+    }
+
+    override fun awardOffer(offerId: String, label: String, onPreview: (MailPreview) -> Unit) {
         environment.ask("$label?", RootToasts.AWARD_MESSAGE, RootToasts.AWARD_CONFIRM) {
             mailWith("awardOffer") {
                 val offer = services.repository.offers(null).firstOrNull { it.id == offerId } ?: return@mailWith
-                val result = store { services.repository.awardOffer(offerId, services.auth.cachedUserId) }
-                if (result !is CaptureResult.Ok) return@mailWith
                 val firm = services.repository.firms().firstOrNull { it.id == offer.firmId }
-                environment.toast(
-                    if (firm == null || firm.email.isNullOrBlank()) RootToasts.NO_FIRM_EMAIL else RootToasts.awardQueued(firm.name),
-                )
+                // MA-23d: without an address the award goes ahead and says so, as before; with one the preview comes first.
+                if (firm != null && !firm.email.isNullOrBlank()) {
+                    return@mailWith previewTo(firm, FirmMail.AWARD, offerId, onPreview, price = offer.price)
+                }
+                val result = store { services.repository.awardOffer(offerId, services.auth.cachedUserId) }
+                if (result is CaptureResult.Ok) environment.toast(RootToasts.NO_FIRM_EMAIL)
             }
         }
     }
@@ -514,7 +542,7 @@ class RootActions(
         withContext(services.io) { pdfs.file(source, id) }
     } catch (e: RemoteException) {
         Log.w(TAG, "PDF download failed", e)
-        environment.toast(RootToasts.DOWNLOAD_FAILED)
+        environment.toast(FailureTexts.of(e) ?: RootToasts.DOWNLOAD_FAILED)
         null
     } catch (e: IOException) {
         Log.w(TAG, "PDF could not be stored", e)
@@ -609,7 +637,7 @@ class RootActions(
                     throw e
                 } catch (e: Exception) {
                     Log.w(TAG, "Recovery failed", e)
-                    environment.toast(RootToasts.RECOVERY_FAILED)
+                    environment.toast(FailureTexts.of(e) ?: RootToasts.RECOVERY_FAILED)
                 }
             }
         }
@@ -882,8 +910,13 @@ class RootActions(
         }
     }
 
+    /** UX-8: asks first („Ausgabe löschen?“ / „Löschen“ / „Abbrechen“). */
     override fun deleteExpense(id: String, onDone: () -> Unit) {
         if (!mayEditCosts()) return
+        environment.ask(RootToasts.EXPENSE_DELETE_TITLE, "", RootToasts.TRADE_DELETE_CONFIRM) { deleteExpenseNow(id, onDone) }
+    }
+
+    private fun deleteExpenseNow(id: String, onDone: () -> Unit) {
         val work = writeAsync { services.repository.deleteExpense(id) }
         startOnMain {
             if (work.await() is CaptureResult.Ok) {
@@ -925,8 +958,13 @@ class RootActions(
         }
     }
 
+    /** UX-8: asks first („Abschlag löschen?“ / „Löschen“ / „Abbrechen“). */
     override fun deletePayment(id: String, onDone: () -> Unit) {
         if (!mayEditCosts()) return
+        environment.ask(RootToasts.PAYMENT_DELETE_TITLE, "", RootToasts.TRADE_DELETE_CONFIRM) { deletePaymentNow(id, onDone) }
+    }
+
+    private fun deletePaymentNow(id: String, onDone: () -> Unit) {
         val work = writeAsync { services.repository.deletePayment(id) }
         startOnMain {
             if (work.await() is CaptureResult.Ok) {
@@ -950,10 +988,31 @@ class RootActions(
     }
 
     /** docs/haus-fragen.md: after „Bauvorhaben anlegen“, by its creator (a Bauherr); a failed write is told and stays. */
-    override fun applyHouseAnswers(answers: HouseAnswers, onDone: () -> Unit, onFailed: () -> Unit) {
+    override fun applyHouseAnswers(answers: HouseAnswers, onDone: (String?) -> Unit, onFailed: () -> Unit) {
+        // The card and the Profil row show only for lead roles; this is the net (UX-33 failure text).
+        if (!mayPlan) return onFailed()
         val work = writeAsync { services.repository.applyHousePlan(answers) }
-        startOnMain { if (work.await() is CaptureResult.Ok) onDone() else onFailed() }
+        startOnMain {
+            val result = work.await()
+            if (result is CaptureResult.Ok) onDone(result.id.takeIf { it.isNotEmpty() }) else onFailed()
+        }
     }
+
+    /** OB-35a: the device remembers it per project (no schema field). */
+    override fun dismissHouseQuestions() {
+        write {
+            services.repository.dismissHouseQuestions()
+            CaptureResult.Ok("")
+        }
+    }
+
+    override val knownRole: ProjectRole? get() = ProjectRole.of(services.auth.cachedRole)
+
+    override fun mayInvite(members: List<de.baupilot.backend.ProjectMember>): Boolean =
+        services.auth.cachedRole == null || members.firstOrNull { it.userId == services.auth.cachedUserId }?.owner != false
+
+    /** OB-35: lead roles only, like „Als optional markieren“. */
+    override val mayPlan: Boolean get() = services.auth.cachedRole.let { it == null || it in LEAD_ROLES }
 
     /** docs/haus-fragen.md (HF-A9): lead roles only, like „Gewerk löschen“. */
     override fun setTradeOptional(tradeId: String, optional: Boolean, onDone: () -> Unit) {
@@ -1008,6 +1067,20 @@ class RootActions(
         }
     }
 
+    override fun loadTemplatesFor(tradeId: String, onReady: (List<Pair<String, String>>) -> Unit) {
+        services.appScope.launch {
+            val own = try {
+                services.repository.templates()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: RepositoryException) {
+                emptyList()
+            }
+            val choices = TemplateOrder.of(own, tradeId, data()?.tradeNames?.get(tradeId) ?: tradeId)
+            withContext(Dispatchers.Main) { onReady(choices) }
+        }
+    }
+
     override fun addTemplate(onAdded: () -> Unit) {
         environment.prompt(RootToasts.TEMPLATE_TITLE, RootToasts.TEMPLATE_NAME, numeric = false) { title ->
             if (title.isBlank()) return@prompt
@@ -1033,16 +1106,17 @@ class RootActions(
             val work = inBackground(ACCOUNT) {
                 try {
                     services.projects.deleteAccount()
-                    true
+                    null
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
                     Log.w(TAG, "Account deletion failed", e)
-                    false
+                    FailureTexts.of(e) ?: RootToasts.ACCOUNT_DELETE_FAILED
                 }
             } ?: return@ask
             startOnMain {
-                if (work.await()) finishSignOut(onDeleted) else environment.toast(RootToasts.ACCOUNT_DELETE_FAILED)
+                val refusal = work.await()
+                if (refusal == null) finishSignOut(onDeleted) else environment.toast(refusal)
             }
         }
     }
@@ -1128,15 +1202,16 @@ class RootActions(
                 val work = inBackground(PASSWORD) {
                     try {
                         services.auth.updatePassword(next, current)
-                        true
+                        RootToasts.PASSWORD_CHANGED
                     } catch (e: CancellationException) {
                         throw e
                     } catch (e: Exception) {
                         Log.w(TAG, "Password change failed")
-                        false
+                        // A 401 here is a wrong current password, not an expired session: only network and server.
+                        FailureTexts.of(e)?.takeIf { it == FailureTexts.OFFLINE || it == FailureTexts.SERVER } ?: RootToasts.PASSWORD_FAILED
                     }
                 } ?: return@promptPassword
-                startOnMain { environment.toast(if (work.await()) RootToasts.PASSWORD_CHANGED else RootToasts.PASSWORD_FAILED) }
+                startOnMain { environment.toast(work.await()) }
             }
         }
     }
@@ -1202,7 +1277,8 @@ class RootActions(
                 throw e
             } catch (e: RemoteException) {
                 Log.w(TAG, "Project creation failed", e)
-                if (e.kind == RemoteErrorKind.Forbidden) RootToasts.CREATE_FORBIDDEN else RootToasts.CREATE_FAILED
+                // FB-18d: the role refusal keeps its precise text; network and server failures say what happened.
+                if (e.kind == RemoteErrorKind.Forbidden) RootToasts.CREATE_FORBIDDEN else FailureTexts.of(e) ?: RootToasts.CREATE_FAILED
             } catch (e: RepositoryException) {
                 Log.w(TAG, "Project creation failed locally", e)
                 RootToasts.STORAGE_FAILED
@@ -1247,7 +1323,7 @@ class RootActions(
                 throw e
             } catch (e: RemoteException) {
                 Log.w(TAG, "Invitation failed", e)
-                if (e.kind == RemoteErrorKind.Forbidden) RootToasts.INVITE_FORBIDDEN else RootToasts.INVITE_FAILED
+                if (e.kind == RemoteErrorKind.Forbidden) RootToasts.INVITE_FORBIDDEN else FailureTexts.of(e) ?: RootToasts.INVITE_FAILED
             } catch (e: RepositoryException) {
                 Log.w(TAG, "Invitation failed", e)
                 RootToasts.STORAGE_FAILED
@@ -1282,7 +1358,7 @@ class RootActions(
                 throw e
             } catch (e: Exception) {
                 Log.w(TAG, "Accepting the invitation failed", e)
-                RootToasts.ACCEPT_FAILED
+                FailureTexts.of(e) ?: RootToasts.ACCEPT_FAILED
             }
         } ?: return
         startOnMain {
@@ -1451,7 +1527,7 @@ class RootActions(
         }
     }
 
-    override fun finishSignOff(inspectionId: String, strokes: SignatureStrokes, onSuccess: () -> Unit) {
+    override fun finishSignOff(inspectionId: String, strokes: SignatureStrokes, craftsman: SignatureStrokes?, onSuccess: () -> Unit) {
         if (strokes.isEmpty) {
             environment.toast(RootToasts.EMPTY_SIGNATURE)
             return
@@ -1462,7 +1538,7 @@ class RootActions(
         val work = inBackground(SIGN_OFF) {
             withContext(services.io) {
                 val project = services.repository.project()
-                val owner = SignOffCapture(inspectionId, project.owner.name, strokes)
+                val owner = SignOffCapture(inspectionId, project.owner.name, strokes, model.craftsmanName, craftsman)
                 val tradeName = current.tradeNames[inspectionId] ?: inspectionId
                 val exported = services.protocols.export(model, project, tradeName, owner)
                 services.repository.saveSignOff(owner, exported)
@@ -1698,7 +1774,7 @@ class RootActions(
         val LEAD_ROLES = setOf("bauherr", "architekt")
         const val INVITE = "invite"
         const val PROJECT_ID_HEX = 16
-        val EMAIL = Regex("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$")
+        val EMAIL = de.baupilot.screens.FieldRules.EMAIL_PATTERN
         const val REMINDER_HOUR = 9
         val BERLIN: java.time.ZoneId = java.time.ZoneId.of("Europe/Berlin")
     }

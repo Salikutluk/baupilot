@@ -103,6 +103,19 @@ data class HomeModel(
     val costsLabel: String = "",
 )
 
+/**
+ * docs/ux-review-onboarding.md: the inputs of the house plan: the standard list, the live trades of a real project
+ * (`null` in the demo), the Baubeginn (year·12 + month−1, `null` unreadable) and the „Gewerk hinzufügen“ suggestions.
+ */
+data class HousePlanInput(
+    val template: List<PlanTrade> = emptyList(),
+    val live: List<LiveTrade>? = null,
+    val start: Int? = null,
+    val suggestions: List<String> = emptyList(),
+) {
+    fun plan(answers: HouseAnswers): HousePlan = HouseQuestions.plan(template, answers, live, start)
+}
+
 data class ScheduleAskRow(val name: String, val sub: String, val target: AppRoute?)
 
 data class ScheduleModel(
@@ -113,6 +126,8 @@ data class ScheduleModel(
     /** A real project: the trades with an awarded firm („Beauftragte Firmen“). */
     val awarded: List<ScheduleAskRow> = emptyList(),
     val tabs: List<TabText>,
+    /** docs/ux-review-zeitplan.md ZP-1: the list view (the default). */
+    val list: de.baupilot.schedule.ScheduleList = de.baupilot.schedule.ScheduleList(),
 )
 
 /** [prefKey] names the user pref a switch stores (W2); null for the other rows. */
@@ -375,6 +390,15 @@ data class AppData(
     val selfTrades: Map<String, de.baupilot.screens.costs.SelfTradeModel> = emptyMap(),
     /** docs/haus-fragen.md: the optional trades (menu „Fest einplanen“). */
     val optionalTrades: Set<String> = emptySet(),
+    /** docs/ux-review-onboarding.md: what the house questions plan from (screens 65, 66). */
+    val housePlan: HousePlanInput = HousePlanInput(),
+    /** OB-35b: the Zeitplan card „Zeitplan an Ihr Haus anpassen“ shows. */
+    val houseQuestionsOpen: Boolean = false,
+    /** The repository's today (Europe/Berlin): „Behoben am“ (MA-22c) and „Heute wichtig“ (MA-21a). */
+    val today: java.time.LocalDate = java.time.LocalDate.now(),
+    /** MA-21a/b, real projects only: the lines of „Heute wichtig“ and the Abnahmen badge count. */
+    val important: List<ImportantItem> = emptyList(),
+    val inspectionsBadge: Int = 0,
 ) {
     /**
      * The „Mangel erfassen“ form over [below]. Over an own point (docs/eigene-pruefpunkte.md) it is the form of the
@@ -467,7 +491,8 @@ data class AppData(
                 create = loginText.create,
             )
             val homeDocuments = repository.documents()
-            val costs = de.baupilot.data.CostModel.summary(repository.costInputs())
+            val costInputs = repository.costInputs()
+            val costs = de.baupilot.data.CostModel.summary(costInputs)
             val unread = repository.notifications().sumOf { group -> group.items.count { it.unread } }
             val home = HomeModel(
                 projectLabel = real?.projectLabel ?: homeText.projectLabel,
@@ -501,13 +526,22 @@ data class AppData(
                 tabs = homeText.tabs,
                 costsLabel = ScreenCopy.Costs.paidLabel(costs.paidCents),
             )
+            val shownSchedule = real?.schedule(schedule, repository.now()) ?: schedule
+            val layout = ScheduleLayout.make(trades, shownSchedule, CHART_WIDTH, optionalTrades)
+            // ZP-2: the awarded firm per trade (demo and real project), Eigenleistung from the cost inputs.
+            val firms = costInputs.offers.filter { it.id in costInputs.awardedOfferIds }.associate { it.tradeId to it.firm }
+            val scheduleList = de.baupilot.schedule.ScheduleList.make(
+                trades, layout.rows.associate { it.tradeId to it.state }, optionalTrades, costInputs.selfTrades.keys, firms,
+                RealProject.month(project.constructionStart), shownSchedule.todayMonth,
+            )
             val scheduleModel = ScheduleModel(
                 moveInLabel = real?.moveInLabel ?: zeitplanText.moveInLabel,
                 ariaLabel = if (real != null) ScreenCopy.RealProject.SCHEDULE_ARIA else zeitplanText.ariaLabel,
                 awarded = real?.awardedRows().orEmpty(),
                 asks = real?.asks() ?: schedule.asks.map { ask -> ScheduleAskRow(ask.name, ask.sub, RouteParser.route(ask.target, "schedule.asks.target")) },
-                layout = ScheduleLayout.make(trades, real?.schedule(schedule, repository.now()) ?: schedule, CHART_WIDTH, optionalTrades),
+                layout = layout,
                 tabs = zeitplanText.tabs,
+                list = scheduleList,
             )
             val preferences = repository.preferences()
             var toggleIndex = 0
@@ -755,14 +789,29 @@ data class AppData(
                     item.kind, item.tradeId, offer?.firm.orEmpty(), if (price == DocumentDetails.MISSING_PRICE) "" else price,
                 )
             }
+            val inspectionRows = own?.let { inspection.inspections.copy(rows = it.rows()) } ?: inspection.inspections
+            val liveDefects = if (real == null) emptyList() else repository.defects()
             return AppData(
+                important = if (real == null) emptyList() else TodayImportant.items(liveDefects, inspectionRows.rows),
+                inspectionsBadge = if (real == null) 0 else TodayImportant.badge(liveDefects, inspectionRows.rows),
                 documentDetails = documentDetails,
                 tradeOrder = trades.sortedBy { it.phase }.map { it.id },
                 doneTrades = trades.filter { it.scheduleState == PlanShift.DONE }.map { it.id }.toSet(),
                 followers = trades.associate { t -> t.id to PlanShift.followers(trades, t.id).map { it.name } },
                 costs = costs,
                 realProject = real != null,
+                today = repository.now(),
                 optionalTrades = optionalTrades,
+                housePlan = run {
+                    val template = repository.planTemplate()
+                    HousePlanInput(
+                        template = template,
+                        live = repository.liveTrades(),
+                        start = RealProject.month(project.constructionStart),
+                        suggestions = repository.deletedTrades().map { it.second } + template.map { it.name } + ScreenCopy.TradeNew.EXTRA,
+                    )
+                },
+                houseQuestionsOpen = repository.houseQuestionsOpen(),
                 selfTrades = costs.trades.filter { it.kind == de.baupilot.data.CostKind.Self }.mapNotNull { cost ->
                     val trade = trades.firstOrNull { it.id == cost.tradeId } ?: return@mapNotNull null
                     cost.tradeId to de.baupilot.screens.costs.SelfTradeModel(
@@ -790,8 +839,12 @@ data class AppData(
                 viewers = viewers,
                 notifications = notificationsModel,
                 tradeNames = trades.associate { it.id to it.name },
-                inspections = own?.let { inspection.inspections.copy(rows = it.rows()) } ?: inspection.inspections,
-                defectsBoard = inspection.defectsBoard,
+                inspections = inspectionRows,
+                // MA-22b: a real project's open cards all carry the actions (the demo keeps row 15 as it is).
+                defectsBoard = if (real == null) inspection.defectsBoard else inspection.defectsBoard.copy(
+                    resolveLabel = ScreenCopy.AbnMaengel.RESOLVE_LIVE,
+                    cards = inspection.defectsBoard.cards.map { it.copy(showsActions = true) },
+                ),
                 inspectionElements = mapOf(INSPECTED_TRADE to inspection.elements),
                 inspectionSteps = own?.stepScreens() ?: (inspection.steps + early.steps + later.steps),
                 defectForm = inspection.defectForm,

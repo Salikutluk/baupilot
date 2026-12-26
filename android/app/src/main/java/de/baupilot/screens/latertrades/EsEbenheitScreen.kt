@@ -33,7 +33,9 @@ import de.baupilot.designsystem.components.OutlinedIconButton
 import de.baupilot.designsystem.components.StatusChip
 import de.baupilot.designsystem.components.StatusChipColors
 import de.baupilot.designsystem.components.StatusChipSize
+import de.baupilot.designsystem.components.StepperEntry
 import de.baupilot.designsystem.components.StepperTags
+import de.baupilot.designsystem.components.parseWhole
 import de.baupilot.designsystem.components.TextLink
 import de.baupilot.designsystem.components.TitleStyle
 import de.baupilot.designsystem.components.ValueStepper
@@ -112,6 +114,7 @@ private fun MeasureBody(
                 valueMinWidth = 60.dp,
                 tags = StepperTags("flatness.gap.decrement", "flatness.gap.value", "flatness.gap.increment"),
                 valueSize = 17.sp,
+                entry = StepperEntry("${flatness.gap}", decimal = false) { text -> parseWhole(text)?.let { onChange(flatness.withGap(it)) } },
             )
         }
         AlertBanner(

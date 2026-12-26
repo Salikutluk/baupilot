@@ -1,6 +1,13 @@
 package de.baupilot.screens.schedule
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import de.baupilot.designsystem.components.ButtonSize
+import de.baupilot.designsystem.components.QuietLine
+import de.baupilot.designsystem.components.FilledButton
+import de.baupilot.designsystem.components.FilledContainer
+import de.baupilot.designsystem.components.TextButton
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -26,6 +33,33 @@ import de.baupilot.designsystem.components.ScheduleLegend
 import de.baupilot.designsystem.components.TabScreenScaffold
 import de.baupilot.designsystem.components.TitleStyle
 import de.baupilot.screens.ScreenCopy
+import de.baupilot.designsystem.components.SegmentedButtons
+import de.baupilot.designsystem.components.StatusChip
+import de.baupilot.designsystem.components.StatusChipColors
+import de.baupilot.designsystem.components.StatusChipSize
+import de.baupilot.designsystem.Icon
+import de.baupilot.schedule.ListStatus
+import de.baupilot.schedule.ScheduleList
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
+
+private typealias Copy = ScreenCopy.Zeitplan
 
 sealed interface ScheduleAction {
     data class OpenTrade(val id: String) : ScheduleAction
@@ -46,7 +80,17 @@ private val OPTIONAL_LEGEND = LegendItem(ScreenCopy.Zeitplan.LEGEND_OPTIONAL, To
  * An ask row with a trade target opens that trade ("Estrich"); one without ("Fliesen & Maler") does nothing.
  */
 @Composable
-fun ScheduleScreen(model: ScheduleModel, onAction: (ScheduleAction) -> Unit, canAdd: Boolean = false) {
+fun ScheduleScreen(
+    model: ScheduleModel,
+    onAction: (ScheduleAction) -> Unit,
+    canAdd: Boolean = false,
+    /** docs/ux-review-rollen.md RO-24b: the role may not add trades; „+“ is locked and this line shows below the bar. */
+    addLocked: String? = null,
+    onHouseQuestions: (() -> Unit)? = null,
+    onHouseDismiss: (() -> Unit)? = null,
+    bars: Boolean = false,
+    onView: ((bars: Boolean) -> Unit)? = null,
+) {
     TabScreenScaffold(
         topBar = {
             BaupilotTopAppBar(
@@ -59,7 +103,7 @@ fun ScheduleScreen(model: ScheduleModel, onAction: (ScheduleAction) -> Unit, can
                     Action.Icon(
                         BaupilotIcon.Plus, ScreenCopy.TradeNew.ADD_LABEL, testTag = "schedule.add",
                         onClick = if (canAdd) ({ onAction(ScheduleAction.AddTrade) }) else null,
-                        size = 24.dp, tint = Tokens.text,
+                        size = 24.dp, tint = Tokens.text, locked = addLocked != null,
                     ),
                 ),
             )
@@ -67,6 +111,15 @@ fun ScheduleScreen(model: ScheduleModel, onAction: (ScheduleAction) -> Unit, can
         spacing = 12.dp,
         modifier = Modifier.testTag("screen.schedule"),
     ) {
+        if (addLocked != null) QuietLine(addLocked, Modifier.testTag("schedule.add.locked"))
+        // docs/ux-review-zeitplan.md ZP-1: „Liste | Balken“ under the title, „Liste“ by default (AndZeitplan:25).
+        SegmentedButtons(
+            items = listOf(Copy.VIEW_LIST, Copy.VIEW_BARS), selectedIndex = if (bars) 1 else 0, selectedPrefix = "",
+            identifiers = listOf("schedule.view.list", "schedule.view.bars"),
+            onSelect = { index -> onView?.invoke(index == 1) }, selectedIcon = BaupilotIcon.CheckW24,
+        )
+        // docs/ux-review-onboarding.md OB-35a: a real project's way back to the house questions (never in the demo).
+        if (onHouseQuestions != null) HouseCard(onHouseQuestions, onHouseDismiss)
         // M10 A-P8: a real project without asks shows no ask card.
         if (model.asks.isNotEmpty()) BaupilotCard(
             container = Tokens.primaryContainer,
@@ -90,9 +143,13 @@ fun ScheduleScreen(model: ScheduleModel, onAction: (ScheduleAction) -> Unit, can
                 )
             }
         }
-        // docs/haus-fragen.md: „Optional“ only when the plan has an optional trade.
-        ScheduleLegend(if (model.layout.rows.any { it.optional }) LEGEND + OPTIONAL_LEGEND else LEGEND)
-        ScheduleChart(model.layout, ScreenCopy.Zeitplan.TODAY, model.ariaLabel)
+        if (bars) {
+            // docs/haus-fragen.md: „Optional“ only when the plan has an optional trade.
+            ScheduleLegend(if (model.layout.rows.any { it.optional }) LEGEND + OPTIONAL_LEGEND else LEGEND)
+            ScheduleChart(model.layout, ScreenCopy.Zeitplan.TODAY, model.ariaLabel)
+        } else {
+            ScheduleListView(model.list) { onAction(ScheduleAction.OpenTrade(it)) }
+        }
         if (model.awarded.isNotEmpty()) BaupilotCard(
             modifier = Modifier.fillMaxWidth(),
             padding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
@@ -111,5 +168,92 @@ fun ScheduleScreen(model: ScheduleModel, onAction: (ScheduleAction) -> Unit, can
                 )
             }
         }
+    }
+}
+
+/** OB-35a: „Zeitplan an Ihr Haus anpassen“ with „Fragen beantworten“ and „Nicht mehr anzeigen“. */
+@Composable
+private fun HouseCard(onAnswer: () -> Unit, onDismiss: (() -> Unit)?) {
+    val copy = ScreenCopy.HouseQuestions
+    BaupilotCard(
+        container = Tokens.primaryContainer,
+        modifier = Modifier.fillMaxWidth().testTag("schedule.house"),
+        padding = PaddingValues(16.dp),
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            BaupilotText(text = copy.CARD_TITLE, size = 16.sp, weight = 500, color = Tokens.onPrimaryContainer)
+            BaupilotText(text = copy.CARD_TEXT, size = 14.sp, lineHeight = 20.sp, color = Tokens.onPrimaryContainer)
+            Column(Modifier.fillMaxWidth().padding(top = 4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                FilledButton(copy.CARD_ANSWER, ButtonSize.Regular, FilledContainer.Primary, Modifier.fillMaxWidth().testTag("schedule.house.answer"), onClick = onAnswer)
+                TextButton(copy.CARD_DISMISS, Modifier.fillMaxWidth().testTag("schedule.house.dismiss"), onClick = onDismiss)
+            }
+        }
+    }
+}
+
+/**
+ * ZP-1 … ZP-5, ZP-7 (AndZeitplan:48-75): the trades in plan order, „Heute“ before [ScheduleList.todayIndex]. A row is
+ * min 64 high, padding 0 12, radius 12: the status mark in a 24 box, name 16 over „range · firm“ 13 `muted`, an H24
+ * status chip and an 18 chevron; the running trade has the `secondaryContainer` of the active Haus-Fragen answer.
+ */
+@Composable
+private fun ScheduleListView(list: ScheduleList, onOpen: (String) -> Unit) {
+    Column(Modifier.fillMaxWidth()) {
+        list.rows.forEachIndexed { index, row ->
+            if (index == list.todayIndex) TodayDivider()
+            val running = row.status == ListStatus.Running
+            Row(
+                Modifier.fillMaxWidth().heightIn(min = 64.dp).clip(RoundedCornerShape(12.dp))
+                    .then(if (running) Modifier.background(Tokens.secondaryContainer.color()) else Modifier)
+                    .testTag("schedule.row.$index")
+                    .clickable(role = Role.Button, onClickLabel = Copy.OPEN_TRADE) { onOpen(row.tradeId) }
+                    .clearAndSetSemantics { contentDescription = row.label }
+                    .padding(horizontal = 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(Modifier.size(24.dp), contentAlignment = Alignment.Center) {
+                    when (row.status) {
+                        ListStatus.Done -> Icon(BaupilotIcon.Check, 20.dp, Tokens.done.color())
+                        ListStatus.Running -> Box(Modifier.size(12.dp).background(Tokens.primary.color(), CircleShape))
+                        else -> Box(Modifier.size(12.dp).border(2.dp, Tokens.outline.color(), CircleShape))
+                    }
+                }
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    BaupilotText(text = row.name, size = 16.sp, color = Tokens.text)
+                    BaupilotText(
+                        text = "${row.range} · ${row.firm}", size = 13.sp, color = Tokens.muted,
+                        maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        // ZP-A6: the reference paints this line 1 dp lower (Chrome's line boxes in the flex column).
+                        modifier = Modifier.offset(y = 1.dp).testTag("schedule.list.sub"),
+                    )
+                }
+                StatusChip(row.status.label, chipColors(row.status), StatusChipSize.H24)
+                Icon(BaupilotIcon.ChevronRightW22, 18.dp, Tokens.muted.color())
+            }
+        }
+    }
+}
+
+/** ZP-3: colours of the existing chips (Übersicht/Abnahmen); „Läuft“ is outlined, it sits on the tinted row. */
+private fun chipColors(status: ListStatus): StatusChipColors = when (status) {
+    ListStatus.Done -> StatusChipColors.Ok()
+    ListStatus.Running -> StatusChipColors.Outline
+    ListStatus.Optional -> StatusChipColors.Neutral
+    ListStatus.Self -> StatusChipColors.Info
+    ListStatus.Planned -> StatusChipColors.Open
+}
+
+/** ZP-5: „Heute“ 12 / 700 and a 2 `text` line, 32 high, padding 0 12; a heading for accessibility (ZP-7). */
+@Composable
+private fun TodayDivider() {
+    Row(
+        Modifier.fillMaxWidth().height(32.dp).semantics(mergeDescendants = true) { heading() }.testTag("schedule.today")
+            .padding(horizontal = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        BaupilotText(text = Copy.TODAY, size = 12.sp, weight = 700, color = Tokens.text)
+        Box(Modifier.weight(1f).height(2.dp).background(Tokens.text.color()))
     }
 }

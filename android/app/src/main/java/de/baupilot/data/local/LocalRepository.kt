@@ -570,7 +570,7 @@ class LocalRepository(
     }
 
     /** docs/gewerke-verwalten.md: the deleted trades of the active project (id, name), latest phase first, no duplicates. */
-    suspend fun deletedTrades(): List<Pair<String, String>> = storage {
+    override suspend fun deletedTrades(): List<Pair<String, String>> = storage {
         val rows = db.records().list(SyncTable.Trades.id, activeProjectId()).map { it.deleted to Converters.stringToFields(it.fields) }
         val live = rows.filter { !it.first }.mapNotNull { it.second["id"].asContent() }.toSet()
         rows.filter { it.first }.mapNotNull { (_, f) ->
@@ -955,53 +955,140 @@ class LocalRepository(
         CaptureResult.Ok(tradeId)
     }
 
+    /** OB-35b: the local flag „house questions done or dismissed“ of a project (device only, no schema field). */
+    private fun houseKey(projectId: String) = HOUSE_DONE_PREFIX + projectId
+
+    override suspend fun houseQuestionsOpen(): Boolean =
+        !isDemoProject() && storage { db.state().get(houseKey(activeProjectId())) } == null
+
+    /** OB-35a „Nicht mehr anzeigen“: the Zeitplan card stays away for this project on this device. */
+    suspend fun dismissHouseQuestions() {
+        if (isDemoProject()) return
+        val projectId = activeProjectId()
+        transaction {
+            db.state().put(SyncStateEntity(houseKey(projectId), "1"))
+            bumpDataVersion()
+        }
+    }
+
+    override suspend fun planTemplate(): List<de.baupilot.app.PlanTrade> =
+        source().fixture.trades.sortedBy { it.phase }.map { de.baupilot.app.PlanTrade(it.id, it.name, it.window) }
+
+    override suspend fun liveTrades(): List<de.baupilot.app.LiveTrade>? {
+        if (isDemoProject()) return null
+        val projectId = activeProjectId()
+        return storage { liveTradesOf(projectId, liveTradeRows(projectId)) }
+    }
+
+    /** OB-35d: the live trades with the first reason that keeps each one (done, firm, offers, payments, inspections, documents). */
+    private suspend fun liveTradesOf(projectId: String, rows: List<Pair<RecordEntity, JsonObject>>): List<de.baupilot.app.LiveTrade> {
+        suspend fun fieldsOf(table: SyncTable) =
+            db.records().list(table.id, projectId).filter { !it.deleted }.map { Converters.stringToFields(it.fields) }
+        suspend fun trades(table: SyncTable, keep: (JsonObject) -> Boolean = { true }) =
+            fieldsOf(table).filter(keep).mapNotNull { it["tradeId"].asContent() }.toSet()
+        val offers = fieldsOf(SyncTable.Offers)
+        val awarded = offers.filter { it["state"].asContent() == STATE_AWARDED }.mapNotNull { it["tradeId"].asContent() }.toSet()
+        val firms = trades(SyncTable.Firms) + awarded
+        val offered = offers.mapNotNull { it["tradeId"].asContent() }.toSet()
+        val paid = trades(SyncTable.Payments) + trades(SyncTable.Expenses)
+        val inspected = trades(SyncTable.Steps) + trades(SyncTable.Defects) + trades(SyncTable.Inspections) { it["signedAt"].asContent() != null }
+        val documents = trades(SyncTable.Documents)
+        return rows.mapNotNull { (_, f) ->
+            val id = f["id"].asContent() ?: return@mapNotNull null
+            val reason = when {
+                f["scheduleState"].asContent() == PlanShift.DONE -> de.baupilot.app.HouseQuestions.KEPT_DONE
+                id in firms -> de.baupilot.app.HouseQuestions.KEPT_FIRM
+                id in offered -> de.baupilot.app.HouseQuestions.KEPT_OFFERS
+                id in paid || f["finalPriceCents"].let { it is JsonPrimitive && it.contentOrNull != null } -> de.baupilot.app.HouseQuestions.KEPT_PAYMENTS
+                id in inspected -> de.baupilot.app.HouseQuestions.KEPT_INSPECTIONS
+                id in documents -> de.baupilot.app.HouseQuestions.KEPT_DOCUMENTS
+                else -> null
+            }
+            de.baupilot.app.LiveTrade(id, f["name"].asContent().orEmpty(), window(f) ?: TradeWindow(0.0, 0.0), f["optional"].flag(), reason)
+        }
+    }
+
     /**
-     * docs/haus-fragen.md „Zeitplan übernehmen“ (real projects only): the plan of [answers] over the live trades in one
-     * transaction. Removed trades become tombstones (Gewerk hinzufügen brings them back), new ones are `t_<random>`
-     * records, phases run 1…n; only changed rows are written. A known basement answer sets `projects.basement`.
+     * docs/haus-fragen.md „Zeitplan übernehmen“ (real projects only), also again later (OB-35d): the plan of [answers]
+     * over the standard list and the live trades in one transaction. Removed trades become tombstones (Gewerk
+     * hinzufügen brings them back); a planned trade with a tombstone (same id or name) comes back with its data, else
+     * it is a new `t_<random>` record; protected and own trades only get their phase. Phases run 1…n; only changed rows
+     * are written. Question 6 (OB-36) marks the trades before the running one done (dates stay, no „Plan anpassen“)
+     * and the running one „running“; a done trade is never reset. A known basement answer sets `projects.basement`.
+     * The project's questions count as answered (OB-35b). [CaptureResult.Ok] carries the first open trade (OB-41a,
+     * empty when there is none).
      */
     suspend fun applyHousePlan(answers: de.baupilot.app.HouseAnswers): CaptureResult = refusable {
         if (isDemoProject()) return@refusable CaptureResult.Refused(CaptureRefusal.UnknownProject)
         val projectId = activeProjectId()
-        transaction {
+        val template = planTemplate()
+        val start = de.baupilot.app.RealProject.month(project().constructionStart)
+        val first = transaction {
             requireProject(projectId)
             val live = liveTradeRows(projectId)
             val rows = live.mapNotNull { pair -> pair.second["id"].asContent()?.let { it to pair } }.toMap()
-            val plan = de.baupilot.app.HouseQuestions.plan(
-                rows.map { (id, pair) ->
-                    val f = pair.second
-                    de.baupilot.app.PlanTrade(id, f["name"].asContent().orEmpty(), window(f) ?: TradeWindow(0.0, 0.0), f["optional"].flag())
-                },
-                answers,
-            )
+            val plan = de.baupilot.app.HouseQuestions.plan(template, answers, liveTradesOf(projectId, live), start)
             for (gone in plan.removed) {
-                val row = rows[gone.id]?.first ?: continue
+                val row = gone.liveId?.let(rows::get)?.first ?: continue
                 db.records().upsert(Converters.toEntity(FieldMerge.touch(Converters.toRecord(row), emptyMap(), stamps.next(), deleted = true)))
                 enqueueUpsert(SyncTable.Trades, row.id, projectId)
             }
+            val before = plan.before.map { it.key }.toSet()
+            // Per planned trade: its id, whether it is optional and whether it is done after the write.
+            val written = mutableListOf<Triple<String, Boolean, Boolean>>()
+            var running: String? = null
             plan.trades.forEachIndexed { index, trade ->
                 val changes = linkedMapOf<String, JsonElement>()
                 val rowId: String
+                val tradeId: String
+                val state: String?
                 val existing = trade.id?.let(rows::get)
-                if (existing == null) {
-                    val id = newId("t_")
-                    rowId = "$projectId.$id"
-                    changes += mapOf(
-                        "id" to JsonPrimitive(id),
-                        "name" to JsonPrimitive(trade.name),
-                        "phase" to JsonPrimitive(index + 1),
-                        "window" to windowJson(trade.window),
-                        "scheduleState" to JsonPrimitive("planned"),
-                        "askNow" to JsonPrimitive(false),
-                        "optional" to JsonPrimitive(trade.optional),
-                    )
-                } else {
+                if (existing != null) {
                     val (row, f) = existing
                     rowId = row.id
+                    tradeId = trade.id
+                    state = f["scheduleState"].asContent()
                     if ((f["phase"] as? JsonPrimitive)?.contentOrNull?.toIntOrNull() != index + 1) changes["phase"] = JsonPrimitive(index + 1)
-                    if (window(f) != trade.window) changes["window"] = windowJson(trade.window)
-                    if (f["optional"].flag() != trade.optional) changes["optional"] = JsonPrimitive(trade.optional)
+                    if (!trade.locked) {
+                        if (window(f) != trade.window) changes["window"] = windowJson(trade.window)
+                        if (f["optional"].flag() != trade.optional) changes["optional"] = JsonPrimitive(trade.optional)
+                    }
+                } else {
+                    val key = trade.name.trim().lowercase(Locale.GERMAN)
+                    val tombstone = db.records().list(SyncTable.Trades.id, projectId).lastOrNull { row ->
+                        val f = Converters.stringToFields(row.fields)
+                        row.deleted && (f["id"].asContent() == trade.key || f["name"].asContent()?.trim()?.lowercase(Locale.GERMAN) == key)
+                    }
+                    val back = tombstone?.let { Converters.stringToFields(it.fields) }
+                    val backId = back?.get("id").asContent()
+                    if (tombstone != null && backId != null && backId !in rows) {
+                        rowId = tombstone.id
+                        tradeId = backId
+                        state = back?.get("scheduleState").asContent()
+                    } else {
+                        tradeId = newId("t_")
+                        rowId = "$projectId.$tradeId"
+                        state = "planned"
+                        changes += mapOf(
+                            "id" to JsonPrimitive(tradeId),
+                            "name" to JsonPrimitive(trade.name),
+                            "scheduleState" to JsonPrimitive("planned"),
+                            "askNow" to JsonPrimitive(false),
+                        )
+                    }
+                    changes["phase"] = JsonPrimitive(index + 1)
+                    changes["window"] = windowJson(trade.window)
+                    changes["optional"] = JsonPrimitive(trade.optional)
                 }
+                var done = state == PlanShift.DONE
+                if (!done && trade.key in before) {
+                    changes["scheduleState"] = JsonPrimitive(PlanShift.DONE)
+                    done = true
+                } else if (!done && trade.key == plan.progress) {
+                    if (state != "running") changes["scheduleState"] = JsonPrimitive("running")
+                }
+                if (trade.key == plan.progress) running = tradeId
+                written += Triple(tradeId, trade.optional, done)
                 if (changes.isEmpty()) return@forEachIndexed
                 put(SyncTable.Trades, rowId, projectId, changes, nextSortKey(SyncTable.Trades, projectId))
                 enqueueUpsert(SyncTable.Trades, rowId, projectId)
@@ -1010,10 +1097,12 @@ class LocalRepository(
                 put(SyncTable.Projects, projectId, projectId, mapOf("basement" to JsonPrimitive(plan.basement)))
                 enqueueUpsert(SyncTable.Projects, projectId, projectId)
             }
+            db.state().put(SyncStateEntity(houseKey(projectId), "1"))
             bumpDataVersion()
+            running ?: written.firstOrNull { !it.second && !it.third }?.first
         }
         onOutboxChanged()
-        CaptureResult.Ok(projectId)
+        CaptureResult.Ok(first.orEmpty())
     }
 
     /** „Endpreis eintragen“: the trade's final price in cents (`null` clears it) and today as `finalPriceAt`, queued. */
@@ -1382,6 +1471,9 @@ class LocalRepository(
             val projectId = doc.projectId
             val path = files.relative(protocol.file)
             val signatureId = newId("sg_")
+            // MA-16a: the craftsman's signature, when they signed on this device.
+            val craftsman = capture.craftsmanCapture()
+            val craftsmanId = newId("sg_")
             var existingProtocol: String? = null
             val known = transaction {
                 // A created project's inspection has the id `<projectId>.<tradeId>` (like its trades) and starts with its sign-off.
@@ -1422,6 +1514,19 @@ class LocalRepository(
                         "signedAt" to JsonPrimitive(doc.createdAt),
                     ),
                 )
+                craftsman?.let { signer ->
+                    put(
+                        SyncTable.Signatures, craftsmanId, projectId,
+                        mapOf(
+                            "inspectionId" to JsonPrimitive(capture.inspectionId),
+                            "role" to JsonPrimitive("craftsman"),
+                            "name" to JsonPrimitive(signer.signerName),
+                            "strokes" to strokesJson(signer),
+                            "signedAt" to JsonPrimitive(doc.createdAt),
+                        ),
+                    )
+                    enqueueUpsert(SyncTable.Signatures, craftsmanId, projectId)
+                }
                 put(
                     SyncTable.Protocols, doc.protocolId, projectId,
                     mapOf(
@@ -1519,9 +1624,10 @@ class LocalRepository(
         return true
     }
 
-    override suspend fun resolveDefect(defectId: String, userId: String?): CaptureResult = refusable {
+    override suspend fun resolveDefect(defectId: String, userId: String?, on: LocalDate?): CaptureResult = refusable {
         val projectId = activeProjectId()
-        val now = clock.instant().toString()
+        // MA-22c: an earlier „Behoben am“ is stored at noon of that day (Europe/Berlin); today keeps the moment.
+        val now = (if (on == null || on == now()) clock.instant() else on.atTime(12, 0).atZone(BERLIN).toInstant()).toString()
         val known = transaction {
             requireProject(projectId)
             val row = db.records().get(SyncTable.Defects.id, defectId)
@@ -2152,6 +2258,9 @@ class LocalRepository(
 
         /** The sync engine's „project seen on the server“ flag (`SyncEngine.knownKey`). */
         const val KNOWN_PREFIX = "known:"
+
+        /** OB-35b: the house questions of a project are answered or dismissed (device only). */
+        const val HOUSE_DONE_PREFIX = "houseQuestions:"
         const val DISCARDED_PREFIX = "discarded:"
         const val VIEWER_FACTS = 3
         val DOCUMENT_KINDS = setOf("offer", "contract", "invoice", "plan")

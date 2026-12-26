@@ -29,7 +29,13 @@ struct NotificationsScreen: View {
                 .foregroundStyle(Tokens.text.color)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .accessibilityAddTraits(.isHeader)
-            ForEach(model.groups, id: \.title) { group in
+            // docs/ux-review-feedback.md FB-19c.
+            if model.groups.allSatisfy(\.items.isEmpty) {
+                EmptyState(
+                    ScreenCopy.Empty.notifications, action: ScreenCopy.Empty.notificationsAction,
+                    identifier: "notifications.empty", onAction: { onAction(.open(.tab(.schedule))) })
+            }
+            ForEach(model.groups.filter { !$0.items.isEmpty }, id: \.title) { group in
                 section(group)
             }
         }

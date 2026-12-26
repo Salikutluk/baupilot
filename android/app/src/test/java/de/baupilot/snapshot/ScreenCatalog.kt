@@ -3,6 +3,8 @@ package de.baupilot.snapshot
 import de.baupilot.app.AppNavigationState
 import de.baupilot.app.AppRoute
 import de.baupilot.app.AppTab
+import de.baupilot.app.FirmMail
+import de.baupilot.app.MailPreview
 import de.baupilot.app.NavigationTarget
 import de.baupilot.screens.profile.SettingsPage
 
@@ -67,6 +69,11 @@ object ScreenCatalog {
     private val OWN_POINT = AppNavigationState().logIn().select(AppTab.Inspections).open(AppRoute.Inspection("windows"))
         .open(AppRoute.SignOff("windows")).open(AppRoute.OwnPoint("windows", "op_demo_rollladen"))
 
+    private val MAIL_SAMPLE = MailPreview(
+        FirmMail.DEFECT_REMINDER, "defect-window-f2", "firm-weber", "Fensterbau Weber GmbH", "weber@example.com",
+        FirmMail.compose(FirmMail.DEFECT_REMINDER, "Fensterbau Weber GmbH", "Musterweg 12", "F2 · Flügel fällt zu", "Frist 15.01.2027")!!,
+    )
+
     val m10: List<Pair<String, AppNavigationState>> = listOf(
         "ProjektAnlegen" to AppNavigationState().logIn().select(AppTab.Profile).open(AppRoute.Projects).open(AppRoute.ProjectNew),
         "ProjektWechseln" to AppNavigationState().logIn().select(AppTab.Profile).open(AppRoute.Projects),
@@ -111,6 +118,15 @@ object ScreenCatalog {
         // docs/haus-fragen.md: after „Bauvorhaben anlegen“, question 1 and the plan of the prototype's sample answers.
         "HausFragen" to AppNavigationState().logIn().open(AppRoute.HouseQuestions),
         "ZeitplanVorschau" to AppNavigationState().logIn().open(AppRoute.HouseQuestions).open(AppRoute.HousePlan),
+        // docs/ux-review-onboarding.md OB-41a: „Ihr Plan steht“ after „Zeitplan übernehmen“ (the prototype's sample).
+        "PlanSteht" to AppNavigationState().logIn().open(AppRoute.HouseDone()),
+        // docs/ux-review-zeitplan.md: the former Zeitplan chart under „Liste | Balken“ (`schedule?view=bars`, screen 68).
+        "ZeitplanBalken" to AppNavigationState().logIn().select(AppTab.Schedule).copy(scheduleBars = true),
+        // docs/ux-review-maengel.md MA-16b: „Protokoll prüfen“ after „Protokoll abschließen“ (Fenster & Türen, not signed yet).
+        "ProtokollPruefen" to AppNavigationState().logIn().select(AppTab.Inspections).open(AppRoute.Inspection("windows"))
+            .open(AppRoute.SignOff("windows")).open(AppRoute.SignOffReview("windows")),
+        // docs/ux-review-rollen.md MA-23: „Erinnern“ on F2 · Flügel fällt zu, to Fensterbau Weber GmbH (fixtures).
+        "MailVorschau" to AppNavigationState().logIn().go(NavigationTarget.Defects).open(AppRoute.Mail(MAIL_SAMPLE)),
     )
 
     /** Screens of rows 1–34 whose snapshot follows M10-D5 since docs/eigene-pruefpunkte.md changed them (EP-A1). */

@@ -21,6 +21,8 @@ enum M10Screen: String, CaseIterable, Sendable {
     case gewerkHinzufuegen
     /// Screens 65–66 (docs/haus-fragen.md): „Fragen zum Bauvorhaben“ after „Bauvorhaben anlegen“, then „Ihr Zeitplan“.
     case hausFragen, zeitplanVorschau
+    /// Screen 67 (docs/ux-review-onboarding.md OB-41a): „Ihr Plan steht“ after „Zeitplan übernehmen“.
+    case planSteht
 
     /// The reference name (design/screens.md).
     var name: String { rawValue.prefix(1).uppercased() + rawValue.dropFirst() }
@@ -38,7 +40,7 @@ enum M10Screen: String, CaseIterable, Sendable {
         .kosten: "Kosten", .ausgabe: "Ausgabe", .endpreis: "Endpreis", .budget: "Budget",
         .eigenleistung: "Eigenleistung", .gewerkEigen: "Maler",
         .abschlaege: "Fenster & Türen", .abschlag: "Abschlag", .gewerkHinzufuegen: "Neues Gewerk",
-        .hausFragen: "Fragen", .zeitplanVorschau: "Ihr Zeitplan",
+        .hausFragen: "Fragen", .zeitplanVorschau: "Ihr Zeitplan", .planSteht: "Ihr Plan steht",
     ]
 }
 
@@ -108,6 +110,10 @@ struct M10ProjectsLive {
     var byTrade: [(name: String, route: AppRoute?, documents: [(title: String, sub: String, route: AppRoute?)])] = []
     /// docs/kosten-endpreis.md: Kosten, Ausgabe, Budget and Endpreis.
     var costs: CostsLive?
+    /// docs/ux-review-rollen.md RO-24a/c: a Handwerker in a real project (known role); the menu hides the lead entries.
+    var craftsman = false
+    /// RO-24d: false once the members show the signed-in user did not create the project.
+    var mayInvite = true
 }
 
 // MARK: - parts
@@ -271,17 +277,63 @@ struct M10Field: View {
     /// Label-to-field gap and text inset; screen 59 uses 5 (EP-I13) and 15 (14 padding inside the 1 pt border).
     var labelSpacing: CGFloat = 6
     var inset: CGFloat = 14
+    /// UX-5 (live): the field opens the system date picker instead of the keyboard; look and text stay.
+    var date: DateEntry?
+    /// docs/ux-review-feedback.md FB-18a/b: „ *“ after the label, and the error under the field (it replaces the hint).
+    var required = false
+    var error: String?
+    /// FB-18b (live): the form's focus; the field is focused while it equals `identifier`.
+    var focus: FocusState<String?>.Binding?
 
     var body: some View {
         VStack(alignment: .leading, spacing: labelSpacing) {
-            Text(label).interText(13, .semibold).foregroundStyle(Tokens.muted.color)
-            Group {
+            Text(FieldMark.label(label, required: required)).interText(13, .semibold).foregroundStyle(Tokens.muted.color)
+                .accessibilityLabel(label)
+            if let text, let date {
+                DateEntryButton(title: label, entry: date, text: text, identifier: identifier ?? label) {
+                    let empty = text.wrappedValue.isEmpty
+                    box(Text(empty ? (prompt ?? "") : text.wrappedValue).interText(16, .regular)
+                        .foregroundStyle((empty ? Tokens.muted : Tokens.text).color))
+                }
+                .accessibilityHint(error ?? "")
+            } else {
+                box(field)
+            }
+            if let error {
+                FieldError(error)
+            } else if let hint {
+                Text(hint).interText(13, .regular).foregroundStyle(Tokens.muted.color)
+            }
+        }
+        .accessibilityElement(children: text == nil ? .combine : .contain)
+    }
+
+    private func box(_ content: some View) -> some View {
+        content
+            .padding(.horizontal, inset)
+            .frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
+            .background(Tokens.surface.color, in: RoundedRectangle(cornerRadius: 12))
+            .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(FieldMark.border(border, error: error).color, lineWidth: 1))
+    }
+
+    @ViewBuilder
+    private var field: some View {
+        if let focus, let identifier {
+            input.focused(focus, equals: identifier)
+        } else {
+            input
+        }
+    }
+
+    @ViewBuilder
+    private var input: some View {
                 if let text, secure {
                     SecureField("", text: text)
                         .textContentType(.password)
                         .font(.inter(16, .regular))
                         .foregroundStyle(Tokens.text.color)
                         .accessibilityLabel(label)
+                        .accessibilityHint(error ?? "")
                         .accessibilityIdentifier(identifier ?? label)
                 } else if let text {
                     TextField("", text: text, prompt: prompt.map { Text($0).foregroundStyle(Tokens.muted.color) })
@@ -290,18 +342,11 @@ struct M10Field: View {
                         .autocorrectionDisabled()
                         .textInputAutocapitalization(identifier == "invite.email" || identifier == "trade.firm.2" || identifier == "register.email" ? .never : .sentences)
                         .accessibilityLabel(label)
+                        .accessibilityHint(error ?? "")
                         .accessibilityIdentifier(identifier ?? label)
                 } else {
                     Text(value).interText(16, .regular).foregroundStyle((muted ? Tokens.muted : Tokens.text).color)
                 }
-            }
-            .padding(.horizontal, inset)
-            .frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
-            .background(Tokens.surface.color, in: RoundedRectangle(cornerRadius: 12))
-            .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(border.color, lineWidth: 1))
-            if let hint { Text(hint).interText(13, .regular).foregroundStyle(Tokens.muted.color) }
-        }
-        .accessibilityElement(children: text == nil ? .combine : .contain)
     }
 }
 
@@ -342,6 +387,8 @@ struct M10Segments: View {
     @State var selected: Int
     /// M10 S1 (live): reports the chosen index.
     var onChange: ((Int) -> Void)?
+    /// docs/ux-review-rollen.md RO-24f: a quiet line under the segments for the chosen option.
+    var lines: [String]?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -349,25 +396,31 @@ struct M10Segments: View {
             SegmentedControl(
                 segments: options, selection: selected, height: .medium, background: .seg,
                 accessibilityLabel: label, onSelect: { selected = $0; onChange?($0) })
+            if let lines, lines.indices.contains(selected) {
+                QuietLine(lines[selected], identifier: "invite.roleLine")
+            }
         }
     }
 }
 
 private struct M10Bar: View {
-    let label: String
+    /// `nil`: only the secondary link (screen 67 without an open trade).
+    let label: String?
     var secondary: String?
     var action: (() -> Void)?
     var secondaryAction: (() -> Void)?
 
     var body: some View {
         VStack(spacing: 4) {
-            Button { action?() } label: {
-                Text(label).interText(17, .semibold).foregroundStyle(Tokens.onAccent.color)
-                    .frame(maxWidth: .infinity, minHeight: 50)
-                    .background(Tokens.accent.color, in: RoundedRectangle(cornerRadius: 14))
+            if let label {
+                Button { action?() } label: {
+                    Text(label).interText(17, .semibold).foregroundStyle(Tokens.onAccent.color)
+                        .frame(maxWidth: .infinity, minHeight: 50)
+                        .background(Tokens.accent.color, in: RoundedRectangle(cornerRadius: 14))
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("m10.primary")
             }
-            .buttonStyle(.plain)
-            .accessibilityIdentifier("m10.primary")
             if let secondary {
                 Button { secondaryAction?() } label: {
                     Text(secondary).interText(16, .semibold).foregroundStyle(Tokens.accent.color)
@@ -380,6 +433,36 @@ private struct M10Bar: View {
         .padding(EdgeInsets(top: 12, leading: 20, bottom: 34, trailing: 20))
         .background(Tokens.bar.color)
         .overlay(alignment: .top) { Rectangle().fill(Tokens.border.color).frame(height: 1) }
+    }
+}
+
+/// Screen 67 (IosPlanSteht.dc.html, OB-41a), laid out like the Leerzustand: the 96 `oSoft` tile with the 48 `oFg` check,
+/// „Ihr Plan steht“ 26 700, the text 16 `muted`; „Angebote für <Gewerk> einholen“ and „Zur Übersicht“. Without an open
+/// trade „Alle Gewerke sind erledigt.“ and only „Zur Übersicht“.
+struct PlanStehtScreen: View {
+    let next: String?
+    var onOffers: (() -> Void)?
+    var onOverview: (() -> Void)?
+
+    var body: some View {
+        M10Frame(screen: .planSteht) {
+            VStack(spacing: 14) {
+                Icon(.check, size: 48, color: Tokens.oFg.color)
+                    .frame(width: 96, height: 96)
+                    .background(Tokens.oSoft.color, in: RoundedRectangle(cornerRadius: 28))
+                    .accessibilityHidden(true)
+                Text(HausCopy.doneTitle).interText(26, .bold, tracking: -0.4).accessibilityAddTraits(.isHeader)
+                Text(next == nil ? HausCopy.allDone : HausCopy.doneText)
+                    .interText(16, .regular, lineHeight: .factor(1.45), lines: .greedy)
+                    .foregroundStyle(Tokens.muted.color)
+                    .multilineTextAlignment(.center)
+            }
+            .frame(maxWidth: .infinity)
+            .padding(EdgeInsets(top: 120, leading: 12, bottom: 0, trailing: 12))
+        } bottom: {
+            M10Bar(
+                label: next.map(HausCopy.offers), secondary: HausCopy.overview, action: onOffers, secondaryAction: onOverview)
+        }
     }
 }
 
@@ -408,6 +491,9 @@ struct M10ScreenView: View {
     @State private var pickingPhoto = false
     @State private var password = ""
     @State private var agreed = false
+    /// docs/ux-review-feedback.md FB-18b: the focused field and which errors show.
+    @FocusState private var focused: String?
+    @State private var checks = FieldChecks()
 
     private var back: () -> Void { { onAction(.back) } }
 
@@ -419,7 +505,29 @@ struct M10ScreenView: View {
         BackBar(label: label, action: back, trailing: trailing)
     }
 
+    /// FB-18b: „Sichern“ shows every error and focuses the first faulty field; nothing is saved then.
+    private func check(_ errors: FieldErrors, then act: () -> Void) {
+        checks.check(errors, focus: { focused = $0 }, then: act)
+    }
+
+    private func shown(_ id: String, _ errors: FieldErrors) -> String? { live == nil ? nil : checks.error(id, in: errors) }
+
+    private var projectErrors: FieldErrors { [("project.new.name", FieldRules.required(name, FieldRules.Copy.projectName))] }
+    private var inviteErrors: FieldErrors { [("invite.email", FieldRules.email(email))] }
+    private var firmErrors: FieldErrors {
+        [("trade.firm.0", FieldRules.required(name, FieldRules.Copy.firmName)), ("trade.firm.2", FieldRules.email(email, optional: true))]
+    }
+    private var registerErrors: FieldErrors {
+        [("register.first", FieldRules.name(first: name, last: address)), ("register.email", FieldRules.email(email)),
+         ("register.password", FieldRules.password(password))]
+    }
+
     var body: some View {
+        content.onChange(of: focused) { old, _ in checks.leave(old) }
+    }
+
+    @ViewBuilder
+    private var content: some View {
         switch screen {
         case .projektAnlegen:
             M10Frame(screen: screen) {
@@ -427,23 +535,28 @@ struct M10ScreenView: View {
                     BackBar.modal(
                         cancel: "Abbrechen", title: "Bauvorhaben", confirm: "Anlegen", onCancel: back,
                         onConfirm: {
-                            onAction(.createProject(NewProject(
-                                name: name, address: address, constructionStart: start,
-                                construction: ["Massiv", "Holz", "Fertighaus"][build])))
+                            check(projectErrors) {
+                                onAction(.createProject(NewProject(
+                                    name: name, address: address, constructionStart: start,
+                                    construction: ["Massiv", "Holz", "Fertighaus"][build])))
+                            }
                         },
                         cancelIdentifier: "m10.cancel", confirmIdentifier: "project.new.create")
-                    M10Field(label: "Name", value: "", text: $name, identifier: "project.new.name")
+                    M10Field(
+                        label: "Name", value: "", text: $name, identifier: "project.new.name", required: true,
+                        error: shown("project.new.name", projectErrors), focus: $focused)
                     M10Field(label: "Adresse", value: "", text: $address, identifier: "project.new.address")
-                    M10Field(label: "Baubeginn", value: "", text: $start, identifier: "project.new.start")
+                    M10Field(label: "Baubeginn", value: "", text: $start, identifier: "project.new.start", date: .month(removable: true))
                     M10Segments(label: "Bauweise", options: ["Massiv", "Holz", "Fertighaus"], selected: 0) { build = $0 }
                 } else {
                     modal("Abbrechen", "Bauvorhaben", "Anlegen")
-                    M10Field(label: "Name", value: "Einfamilienhaus Musterweg 12")
+                    M10Field(label: "Name", value: "Einfamilienhaus Musterweg 12", required: true)
                     M10Field(label: "Adresse", value: "Musterweg 12, 12345 Musterstadt")
                     M10Field(label: "Baubeginn", value: "März 2026")
                     M10Segments(label: "Bauweise", options: ["Massiv", "Holz", "Fertighaus"], selected: 0)
                 }
-                M10Note(text: "Sie legen das Bauvorhaben als Bauherr an. Danach laden Sie Bauleitung und Handwerker ein.")
+                // docs/ux-review-onboarding.md OB-41b.
+                M10Note(text: "Sie legen das Bauvorhaben als Bauherr an. Danach passen Sie den Zeitplan an Ihr Haus an.")
             }
         case .projektWechseln:
             M10Frame(screen: screen) {
@@ -475,12 +588,21 @@ struct M10ScreenView: View {
             M10Frame(screen: screen) {
                 if let live {
                     BackBar.modal(
-                        cancel: "Abbrechen", title: "Beteiligte einladen", confirm: "Senden", onCancel: back,
-                        onConfirm: { onAction(.invite(email: email, role: role)) },
-                        cancelIdentifier: "m10.cancel", confirmIdentifier: "invite.send")
-                    M10Field(label: "E-Mail", value: "", text: $email, identifier: "invite.email")
-                    M10Segments(label: "Rolle", options: ["Bauherr", "Bauleitung", "Handwerker"], selected: 2) { role = $0 }
-                    M10Note(text: "Die Einladung kommt per E-Mail. Mit dem Link tritt die Person dem Bauvorhaben bei und sieht nur dessen Daten.", icon: .mail)
+                        cancel: "Abbrechen", title: "Beteiligte einladen", confirm: live.mayInvite ? "Senden" : "",
+                        onCancel: back, onConfirm: live.mayInvite ? { check(inviteErrors) { onAction(.invite(email: email, role: role)) } } : nil,
+                        cancelIdentifier: "m10.cancel", confirmIdentifier: live.mayInvite ? "invite.send" : nil)
+                    if live.mayInvite {
+                        M10Field(
+                            label: "E-Mail", value: "", text: $email, identifier: "invite.email", required: true,
+                            error: shown("invite.email", inviteErrors), focus: $focused)
+                        M10Segments(
+                            label: "Rolle", options: ["Bauherr", "Bauleitung", "Handwerker"], selected: 2,
+                            onChange: { role = $0 }, lines: ScreenCopy.Roles.lines)
+                        M10Note(text: "Die Einladung kommt per E-Mail. Mit dem Link tritt die Person dem Bauvorhaben bei und sieht nur dessen Daten.", icon: .mail)
+                    } else {
+                        // RO-24d: only who created the project invites; the members stay listed.
+                        QuietLine(AppAlert.inviteForbidden.rawValue, identifier: "invite.forbidden")
+                    }
                     if !live.members.isEmpty {
                         M10Section(title: "Beteiligte", rows: live.members.map { m in
                             M10Row(label: m.name, sub: m.sub, icon: m.pending ? .mail : .user, tile: (Tokens.chip.core, Tokens.muted),
@@ -489,7 +611,7 @@ struct M10ScreenView: View {
                     }
                 } else {
                     modal("Abbrechen", "Beteiligte einladen", "Senden")
-                    M10Field(label: "E-Mail", value: "anna.berger@example.com")
+                    M10Field(label: "E-Mail", value: "anna.berger@example.com", required: true)
                     M10Segments(label: "Rolle", options: ["Bauherr", "Bauleitung", "Handwerker"], selected: 1)
                     M10Note(text: "Die Einladung kommt per E-Mail. Mit dem Link tritt die Person dem Bauvorhaben bei und sieht nur dessen Daten.", icon: .mail)
                     M10Section(title: "Beteiligte · Musterweg 12", rows: [
@@ -700,18 +822,23 @@ struct M10ScreenView: View {
                     VStack(spacing: 0) {
                         Text(live?.trade?.name ?? "Estrich · Estrichbau Wagner").interText(13, .regular).foregroundStyle(Tokens.muted.color)
                             .frame(maxWidth: .infinity).padding(.vertical, 14)
-                        menuButton(
-                            live?.done == true ? "Wieder öffnen" : "Als erledigt markieren", Tokens.accent, nil,
-                            identifier: "done", action: live == nil ? nil : { onAction(.markDone) })
-                        menuButton(
-                            live?.selfPerformed == true ? "Eigenleistung bearbeiten" : "Als Eigenleistung markieren", Tokens.accent,
-                            .eigenleistung)
-                        menuButton(
-                            live?.optional == true ? "Fest einplanen" : "Als optional markieren", Tokens.accent, nil,
-                            identifier: "optional", action: live == nil ? nil : { onAction(.toggleOptional) })
-                        menuButton("Termine bearbeiten", Tokens.accent, .termineBearbeiten)
+                        // RO-24c: a Handwerker sees only „Firma hinzufügen“ (the other entries write trades or costs).
+                        if live?.craftsman != true {
+                            menuButton(
+                                live?.done == true ? "Wieder öffnen" : "Als erledigt markieren", Tokens.accent, nil,
+                                identifier: "done", action: live == nil ? nil : { onAction(.markDone) })
+                            menuButton(
+                                live?.selfPerformed == true ? "Eigenleistung bearbeiten" : "Als Eigenleistung markieren", Tokens.accent,
+                                .eigenleistung)
+                            menuButton(
+                                live?.optional == true ? "Fest einplanen" : "Als optional markieren", Tokens.accent, nil,
+                                identifier: "optional", action: live == nil ? nil : { onAction(.toggleOptional) })
+                            menuButton("Termine bearbeiten", Tokens.accent, .termineBearbeiten)
+                        }
                         menuButton("Firma hinzufügen", Tokens.accent, .firmaHinzufuegen)
-                        menuButton("Gewerk löschen", Tokens.danger, nil, action: live == nil ? nil : { onAction(.deleteTrade) })
+                        if live?.craftsman != true {
+                            menuButton("Gewerk löschen", Tokens.danger, nil, action: live == nil ? nil : { onAction(.deleteTrade) })
+                        }
                     }
                     .background(Tokens.surface.color, in: RoundedRectangle(cornerRadius: 14))
                     Button(action: back) {
@@ -735,9 +862,9 @@ struct M10ScreenView: View {
                         cancel: "Abbrechen", title: "Termine · \(live.trade?.name ?? "Estrich")", confirm: "Sichern", onCancel: back,
                         onConfirm: { onAction(.saveDates(dates: [name, address, start], schedule: schedule, remind: remind)) },
                         cancelIdentifier: "m10.cancel", confirmIdentifier: "trade.dates.save")
-                    M10Field(label: "Beginn", value: "", text: $name, identifier: "trade.dates.0")
-                    M10Field(label: "Ende", value: "", text: $address, identifier: "trade.dates.1")
-                    M10Field(label: "Abnahme", value: "", text: $start, identifier: "trade.dates.2")
+                    M10Field(label: "Beginn", value: "", text: $name, identifier: "trade.dates.0", date: .day(removable: true))
+                    M10Field(label: "Ende", value: "", text: $address, identifier: "trade.dates.1", date: .day(removable: true))
+                    M10Field(label: "Abnahme", value: "", text: $start, identifier: "trade.dates.2", date: .day(removable: true))
                     if let dates = live.dates {
                         M10Section(rows: [
                             M10Row(label: "Im Zeitplan anzeigen", toggle: dates.schedule),
@@ -769,15 +896,21 @@ struct M10ScreenView: View {
                 if live != nil {
                     BackBar.modal(
                         cancel: "Abbrechen", title: "Firma hinzufügen", confirm: "Sichern", onCancel: back,
-                        onConfirm: { onAction(.addFirm(name: name, email: email, phone: phone, contact: contact, trade: trade)) },
+                        onConfirm: {
+                            check(firmErrors) { onAction(.addFirm(name: name, email: email, phone: phone, contact: contact, trade: trade)) }
+                        },
                         cancelIdentifier: "m10.cancel", confirmIdentifier: "trade.firm.save")
-                    M10Field(label: "Firma", value: "", text: $name, identifier: "trade.firm.0")
-                    M10Field(label: "Ansprechpartner", value: "", text: $contact, identifier: "trade.firm.1")
-                    M10Field(label: "E-Mail", value: "", text: $email, identifier: "trade.firm.2")
+                    M10Field(
+                        label: "Firma", value: "", text: $name, identifier: "trade.firm.0", required: true,
+                        error: shown("trade.firm.0", firmErrors), focus: $focused)
+                    M10Field(label: "Ansprechpartner", value: "", text: $contact, identifier: "trade.firm.1", focus: $focused)
+                    M10Field(
+                        label: "E-Mail", value: "", text: $email, identifier: "trade.firm.2", error: shown("trade.firm.2", firmErrors),
+                        focus: $focused)
                     M10Field(label: "Telefon", value: "", text: $phone, identifier: "trade.firm.3")
                 } else {
                     modal("Abbrechen", "Firma hinzufügen", "Sichern")
-                    M10Field(label: "Firma", value: "Estrichbau Wagner GmbH")
+                    M10Field(label: "Firma", value: "Estrichbau Wagner GmbH", required: true)
                     M10Field(label: "Ansprechpartner", value: "Thomas Wagner")
                     M10Field(label: "E-Mail", value: "angebote@wagner-estrich.example")
                     M10Field(label: "Telefon", value: "+49 30 1234567")
@@ -796,15 +929,22 @@ struct M10ScreenView: View {
                     .interText(15, .regular, lineHeight: .factor(1.45), lines: .greedy)
                     .foregroundStyle(Tokens.muted.color)
                 if live != nil {
-                    M10Field(label: "Vorname", value: "", text: $name, identifier: "register.first")
-                    M10Field(label: "Nachname", value: "", text: $address, identifier: "register.last")
-                    M10Field(label: "E-Mail", value: "", text: $email, identifier: "register.email")
-                    M10Field(label: "Passwort", value: "", text: $password, identifier: "register.password", secure: true, hint: "Mindestens 8 Zeichen")
+                    M10Field(
+                        label: "Vorname", value: "", text: $name, identifier: "register.first",
+                        error: shown("register.first", registerErrors), focus: $focused)
+                    M10Field(label: "Nachname", value: "", text: $address, identifier: "register.last", focus: $focused)
+                    M10Field(
+                        label: "E-Mail", value: "", text: $email, identifier: "register.email", required: true,
+                        error: shown("register.email", registerErrors), focus: $focused)
+                    M10Field(
+                        label: "Passwort", value: "", text: $password, identifier: "register.password", secure: true,
+                        hint: "Mindestens 8 Zeichen", required: true, error: shown("register.password", registerErrors),
+                        focus: $focused)
                 } else {
                     M10Field(label: "Vorname", value: "Max")
                     M10Field(label: "Nachname", value: "Mustermann")
-                    M10Field(label: "E-Mail", value: "max@beispiel.de")
-                    M10Field(label: "Passwort", value: "••••••••", hint: "Mindestens 8 Zeichen")
+                    M10Field(label: "E-Mail", value: "max@beispiel.de", required: true)
+                    M10Field(label: "Passwort", value: "••••••••", hint: "Mindestens 8 Zeichen", required: true)
                 }
                 // „Datenschutzerklärung“ is a placeholder link until a privacy URL exists (user decision of 06.12.2026).
                 HStack(alignment: .top, spacing: 12) {
@@ -821,7 +961,11 @@ struct M10ScreenView: View {
             } bottom: {
                 VStack(spacing: 4) {
                     Button {
-                        if live != nil, agreed { onAction(.register(first: name, last: address, email: email, password: password)) }
+                        if live != nil {
+                            check(registerErrors) {
+                                if agreed { onAction(.register(first: name, last: address, email: email, password: password)) }
+                            }
+                        }
                     } label: {
                         Text("Konto erstellen").interText(17, .semibold).foregroundStyle(Tokens.onAccent.color)
                             .frame(maxWidth: .infinity, minHeight: 50)
@@ -862,6 +1006,9 @@ struct M10ScreenView: View {
             HausFragenScreen(question: 1, answers: HausAnswers(basement: 1))
         case .zeitplanVorschau:
             ZeitplanVorschauScreen(plan: HausCopy.samplePlan)
+        case .planSteht:
+            // The app shows it at the end of the live flow (HausFragenFlow); this is the prototype's sample.
+            PlanStehtScreen(next: HausCopy.sampleNext)
         case .budget:
             BudgetScreen(live: live?.costs, onAction: { onAction(.cost($0)) })
         case .abschlaege:

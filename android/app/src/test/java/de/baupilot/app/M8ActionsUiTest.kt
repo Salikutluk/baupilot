@@ -66,7 +66,7 @@ class RecordingActions : AppActions {
         defects += Defect(draft, below)
     }
 
-    override fun finishSignOff(inspectionId: String, strokes: SignatureStrokes, onSuccess: () -> Unit) {
+    override fun finishSignOff(inspectionId: String, strokes: SignatureStrokes, craftsman: SignatureStrokes?, onSuccess: () -> Unit) {
         signOffs += SignOff(inspectionId, strokes)
     }
 
@@ -341,6 +341,8 @@ class M8ActionsUiTest {
         }
         rule.waitForIdle()
         tap("sign.finish")
+        // MA-16b: „Protokoll prüfen“ comes first.
+        tap("review.finish")
         val call = actions.signOffs.single()
         assertEquals("windows", call.inspectionId)
         assertTrue("the drawn stroke reaches the action", call.strokes.strokes.isNotEmpty())

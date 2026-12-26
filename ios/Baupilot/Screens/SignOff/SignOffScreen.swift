@@ -1,7 +1,8 @@
 import SwiftUI
 
 enum SignOffAction {
-    case finish(NavigationTarget, strokes: SignatureStrokes)
+    /// MA-16b: „Protokoll abschließen“ opens „Protokoll prüfen“ with both pads' strokes (the craftsman's may be empty).
+    case finish(NavigationTarget, strokes: SignatureStrokes, craftsman: SignatureStrokes)
     /// docs/eigene-pruefpunkte.md: an own point, or a new one.
     case ownPoint(AppRoute)
 }
@@ -15,6 +16,7 @@ struct SignOffScreen: View {
     let onAction: (SignOffAction) -> Void
 
     @State private var strokes = SignaturePad.emptyStrokes
+    @State private var craftsmanStrokes = SignaturePad.emptyStrokes
 
     var body: some View {
         ScreenScaffold(kind: .detail) {
@@ -49,6 +51,14 @@ struct SignOffScreen: View {
                             name: model.craftsmanName, status: model.craftsmanStatus, statusColor: Tokens.oFg),
                         caption: model.craftsmanLabel, divider: Tokens.border.abnSignatur,
                         padAccessibilityLabel: model.signatureLabel, identifier: "sign.craftsman")
+                } else {
+                    // MA-16a: the craftsman signs on the same device, optionally.
+                    SignatureCard(
+                        style: .pending(
+                            name: model.craftsmanName, status: model.ownerPending, placeholder: model.signHereLabel,
+                            strokes: $craftsmanStrokes),
+                        caption: model.craftsmanLabel, divider: Tokens.border.abnSignatur,
+                        padAccessibilityLabel: model.craftsmanLabel, identifier: "sign.craftsman")
                 }
                 SignatureCard(
                     style: .pending(
@@ -60,7 +70,7 @@ struct SignOffScreen: View {
             .fixedSize(horizontal: false, vertical: true)
         } bottomBar: {
             BottomActionBar(bottomPadding: .withCaption, caption: model.note, border: Tokens.border.abnSignatur) {
-                PrimaryButton(model.finishLabel, action: { onAction(.finish(model.finishTarget, strokes: strokes)) })
+                PrimaryButton(model.finishLabel, action: { onAction(.finish(model.finishTarget, strokes: strokes, craftsman: craftsmanStrokes)) })
                     .accessibilityIdentifier("sign.finish")
             }
         }

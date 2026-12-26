@@ -185,6 +185,18 @@ struct PaymentScreen: View {
     var onAction: (CostAction) -> Void = { _ in }
 
     @State private var draft: PaymentDraft
+    @State private var confirmingDelete = false
+    /// docs/ux-review-feedback.md FB-18a/b: „Wofür?“, the share or amount and (when paid) „Bezahlt am“ are required.
+    @FocusState private var focused: String?
+    @State private var checks = FieldChecks()
+
+    private var errors: FieldErrors {
+        [("payment.title", FieldRules.required(draft.title, FieldRules.Copy.paymentTitle)),
+         ("payment.value", draft.fixed ? FieldRules.amount(draft.value) : FieldRules.share(draft.value)),
+         ("payment.paidAt", draft.paid ? FieldRules.date(draft.paidAt) : nil)]
+    }
+
+    private func error(_ id: String) -> String? { live == nil ? nil : checks.error(id, in: errors) }
 
     init(live: PaymentLive?, onAction: @escaping (CostAction) -> Void = { _ in }) {
         self.live = live
@@ -202,11 +214,14 @@ struct PaymentScreen: View {
         M10Frame(screen: .abschlag) {
             BackBar.modal(
                 cancel: CostCopy.cancel, title: CostCopy.paymentTitle, confirm: CostCopy.save, onCancel: { onAction(.back) },
-                onConfirm: live == nil ? nil : { onAction(.savePayment(draft)) },
+                onConfirm: live == nil ? nil : {
+                    checks.check(errors, focus: { focused = $0 == "payment.paidAt" ? nil : $0 }) { onAction(.savePayment(draft)) }
+                },
                 cancelIdentifier: "m10.cancel", confirmIdentifier: "payment.save")
             VStack(alignment: .leading, spacing: 8) {
                 label(CostCopy.paymentField)
                 field($draft.title, label: CostCopy.paymentField, identifier: "payment.title", keyboard: .default)
+                if let error = error("payment.title") { FieldError(error) }
                 FlowLayout(spacing: 8, lineSpacing: 8) {
                     ForEach(Array(CostCopy.paymentChips.enumerated()), id: \.offset) { index, chip in
                         let selected = draft.title == chip
@@ -232,6 +247,7 @@ struct PaymentScreen: View {
                     identifiers: ["payment.mode.percent", "payment.mode.fixed"],
                     onSelect: { if live != nil { draft.fixed = $0 == 1 } })
                 field($draft.value, label: draft.fixed ? CostCopy.fieldAmount : CostCopy.fieldShare, identifier: "payment.value", keyboard: .decimalPad)
+                if let error = error("payment.value") { FieldError(error) }
                 if let award {
                     let converted = draft.fixed
                         ? record.amountCents.map { _ in wholePercent(record.shareBp(award)) }
@@ -261,15 +277,20 @@ struct PaymentScreen: View {
                 .frame(minHeight: 58)
                 if draft.paid {
                     HStack(spacing: 12) {
-                        Text(CostCopy.paidAt).interText(16, .regular).frame(maxWidth: .infinity, alignment: .leading)
+                        Text(FieldMark.label(CostCopy.paidAt, required: true)).interText(16, .regular)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .accessibilityLabel(CostCopy.paidAt)
                         if live != nil {
-                            TextField("", text: $draft.paidAt)
-                                .font(.inter(15, .regular))
-                                .foregroundStyle(Tokens.muted.color)
-                                .multilineTextAlignment(.trailing)
-                                .keyboardType(.numbersAndPunctuation)
-                                .accessibilityLabel(CostCopy.paidAt)
-                                .accessibilityIdentifier("payment.paidAt")
+                            // UX-5: the system date picker; the text keeps its look.
+                            DateEntryButton(
+                                title: CostCopy.paidAt, entry: .day(removable: false), text: $draft.paidAt,
+                                identifier: "payment.paidAt"
+                            ) {
+                                Text(draft.paidAt).interText(15, .regular)
+                                    .foregroundStyle((error("payment.paidAt") == nil ? Tokens.muted : Tokens.danger).color)
+                                    .frame(minWidth: 44, minHeight: 44, alignment: .trailing)
+                            }
+                            .accessibilityHint(error("payment.paidAt") ?? "")
                         } else {
                             Text(draft.paidAt).interText(15, .regular).foregroundStyle(Tokens.muted.color)
                         }
@@ -281,9 +302,11 @@ struct PaymentScreen: View {
             }
             .background(Tokens.surface.color, in: RoundedRectangle(cornerRadius: 16))
             .clipShape(RoundedRectangle(cornerRadius: 16))
+            if let error = error("payment.paidAt") { FieldError(error).padding(.top, -8) }
             M10Note(text: CostCopy.paymentNote)
+                .onChange(of: focused) { old, _ in checks.leave(old) }
             if live?.editing == true {
-                Button { onAction(.deletePayment) } label: {
+                Button { confirmingDelete = true } label: {
                     Text(CostCopy.delete).interText(17, .regular).foregroundStyle(Tokens.danger.color)
                         .frame(maxWidth: .infinity, minHeight: 44)
                 }
@@ -291,10 +314,17 @@ struct PaymentScreen: View {
                 .accessibilityIdentifier("payment.delete")
             }
         }
+        .alert(CostCopy.deletePaymentTitle, isPresented: $confirmingDelete) {
+            Button(CostCopy.delete, role: .destructive) { onAction(.deletePayment) }
+                .accessibilityIdentifier("payment.delete.confirm")
+            Button(CostCopy.deleteCancel, role: .cancel) {}
+        }
     }
 
+    /// FB-18a: both labels name required fields.
     private func label(_ text: String) -> some View {
-        Text(text).interText(13, .semibold).foregroundStyle(Tokens.muted.color)
+        Text(FieldMark.label(text, required: true)).interText(13, .semibold).foregroundStyle(Tokens.muted.color)
+            .accessibilityLabel(text)
     }
 
     @ViewBuilder
@@ -305,7 +335,9 @@ struct PaymentScreen: View {
                     .font(.inter(16, .regular))
                     .keyboardType(keyboard)
                     .autocorrectionDisabled()
+                    .focused($focused, equals: identifier)
                     .accessibilityLabel(label)
+                    .accessibilityHint(error(identifier) ?? "")
                     .accessibilityIdentifier(identifier)
             } else {
                 Text(text.wrappedValue).interText(16, .regular)
@@ -315,6 +347,6 @@ struct PaymentScreen: View {
         .padding(.horizontal, 14)
         .frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
         .background(Tokens.surface.color, in: RoundedRectangle(cornerRadius: 12))
-        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.border.color, lineWidth: 1))
+        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(FieldMark.border(Tokens.border.core, error: error(identifier)).color, lineWidth: 1))
     }
 }

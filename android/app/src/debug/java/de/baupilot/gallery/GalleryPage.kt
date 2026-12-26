@@ -95,6 +95,12 @@ enum class GalleryPage(val goldenName: String) {
 
     /** „Konto erstellen“ (screen 51): the checkbox, checked and unchecked. */
     Checkbox("GalleryCheckbox"),
+
+    /** docs/ux-review-feedback.md: empty state, sync banner, required field and field error. */
+    Feedback("GalleryFeedback"),
+
+    /** docs/ux-review-rollen.md RO-24b: a control the role may not use, with its quiet line. */
+    Roles("GalleryRoles"),
 }
 
 @Composable
@@ -127,6 +133,8 @@ fun GalleryPageContent(page: GalleryPage) {
                 GalleryPage.DefectForm -> DefectFormPage()
                 GalleryPage.SignOff -> SignOffPage()
                 GalleryPage.Checkbox -> CheckboxPage()
+                GalleryPage.Feedback -> FeedbackPage()
+                GalleryPage.Roles -> RolesPage()
                 GalleryPage.Protocol -> ProtocolPage()
                 GalleryPage.Measure -> MeasurePage()
                 GalleryPage.Electrical -> ElectricalPage()

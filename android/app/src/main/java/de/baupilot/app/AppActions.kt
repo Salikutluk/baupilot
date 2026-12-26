@@ -15,7 +15,7 @@ interface AppActions {
     /** A photo for [route]: the camera, or with [fromGallery] the system photo picker (docs/eigene-pruefpunkte.md). */
     fun capturePhoto(route: AppRoute, part: String?, fromGallery: Boolean = false)
     fun saveDefect(draft: DefectFormValues, below: AppRoute?)
-    fun finishSignOff(inspectionId: String, strokes: SignatureStrokes, onSuccess: () -> Unit)
+    fun finishSignOff(inspectionId: String, strokes: SignatureStrokes, craftsman: SignatureStrokes? = null, onSuccess: () -> Unit)
 
     /** [onStored] gets the id of the stored document. */
     fun importDocument(tradeId: String?, kind: String?, onStored: (String) -> Unit = {})
@@ -44,17 +44,20 @@ interface AppActions {
     /** W2: a settings switch changed; [key] is a [de.baupilot.capture.Preferences] key. */
     fun setPreference(key: String, on: Boolean) = Unit
 
-    /** W4: "Behoben" on an open defect. */
-    fun resolveDefect(defectId: String) = Unit
+    /** W4: "Behoben" on an open defect; MA-22c: [on] is the „Behoben am“ day. */
+    fun resolveDefect(defectId: String, on: java.time.LocalDate? = null) = Unit
 
-    /** W5: "Erinnern" on an open defect. */
-    fun remindDefect(defectId: String) = Unit
+    /** W5: "Erinnern" on an open defect; MA-23a: a firm with an address gets [onPreview] („E-Mail-Vorschau“) first. */
+    fun remindDefect(defectId: String, onPreview: (MailPreview) -> Unit = {}) = Unit
 
-    /** W5: "Erinnern" on a pending offer. */
-    fun remindOffer(offerId: String) = Unit
+    /** W5: "Erinnern" on a pending offer; MA-23a: [onPreview] first, like [remindDefect]. */
+    fun remindOffer(offerId: String, onPreview: (MailPreview) -> Unit = {}) = Unit
 
-    /** W7: "<Firma> beauftragen", after the system confirmation. */
-    fun awardOffer(offerId: String, label: String) = Unit
+    /** W7: "<Firma> beauftragen", after the system confirmation; MA-23a: a firm with an address gets [onPreview] first. */
+    fun awardOffer(offerId: String, label: String, onPreview: (MailPreview) -> Unit = {}) = Unit
+
+    /** MA-23a: „Senden“ in „E-Mail-Vorschau“ writes the `outgoing` row (an award also awards the offer). */
+    fun sendMail(preview: MailPreview) = Unit
 
     /** W8: "Rückfrage" opens the device's mail app to the offer's firm. */
     fun askOffer(offerId: String) = Unit
@@ -183,8 +186,23 @@ interface AppActions {
     /** docs/eigenleistung.md „Eigenleistung → Sichern“: the switch and the optional estimate (a German amount or empty). */
     fun saveSelfPerformed(tradeId: String, self: Boolean, estimate: String, onDone: () -> Unit) = Unit
 
-    /** docs/haus-fragen.md „Zeitplan übernehmen“: writes the plan of [answers]; [onDone] goes to Home, [onFailed] offers a retry (UX-33). */
-    fun applyHouseAnswers(answers: HouseAnswers, onDone: () -> Unit, onFailed: () -> Unit = {}) = Unit
+    /**
+     * docs/haus-fragen.md „Zeitplan übernehmen“: writes the plan of [answers]; [onDone] opens „Ihr Plan steht“ with the
+     * first open trade (OB-41a, `null`: none), [onFailed] offers a retry (UX-33).
+     */
+    fun applyHouseAnswers(answers: HouseAnswers, onDone: (firstOpen: String?) -> Unit, onFailed: () -> Unit = {}) = Unit
+
+    /** docs/ux-review-onboarding.md OB-35a „Nicht mehr anzeigen“: the Zeitplan card stays away for this project. */
+    fun dismissHouseQuestions() = Unit
+
+    /** docs/ux-review-rollen.md RO-24a: the signed-in role where it is known (backend); null keeps every control as today. */
+    val knownRole: de.baupilot.backend.ProjectRole? get() = null
+
+    /** RO-24d: false when [members] show the signed-in user did not create the project; true when unknown. */
+    fun mayInvite(members: List<de.baupilot.backend.ProjectMember>): Boolean = true
+
+    /** OB-35: the house questions may be (re)applied by the current role (Bauherr and Bauleitung; unknown role too). */
+    val mayPlan: Boolean get() = false
 
     /** docs/haus-fragen.md „Als optional markieren“ / „Fest einplanen“; [onDone] closes the menu. */
     fun setTradeOptional(tradeId: String, optional: Boolean, onDone: () -> Unit) = Unit
@@ -195,6 +213,9 @@ interface AppActions {
 
     /** M10 N5: the project's own templates (title, text). */
     fun loadTemplates(onReady: (List<Pair<String, String>>) -> Unit) = Unit
+
+    /** MA-22a: the choices of „Vorlage einfügen“ for [tradeId] (see [TemplateOrder]). */
+    fun loadTemplatesFor(tradeId: String, onReady: (List<Pair<String, String>>) -> Unit) = Unit
 
     /** M10 N5 „Vorlage anlegen“: asks title and text in system dialogs; [onAdded] reloads the list. */
     fun addTemplate(onAdded: () -> Unit) = Unit
@@ -226,7 +247,8 @@ interface AppActions {
         override fun recordStep(route: AppRoute, part: String?, status: StepStatus?, values: JsonObject) = Unit
         override fun capturePhoto(route: AppRoute, part: String?, fromGallery: Boolean) = Unit
         override fun saveDefect(draft: DefectFormValues, below: AppRoute?) = Unit
-        override fun finishSignOff(inspectionId: String, strokes: SignatureStrokes, onSuccess: () -> Unit) = onSuccess()
+        override fun finishSignOff(inspectionId: String, strokes: SignatureStrokes, craftsman: SignatureStrokes?, onSuccess: () -> Unit) =
+            onSuccess()
         override fun importDocument(tradeId: String?, kind: String?, onStored: (String) -> Unit) = Unit
     }
 }

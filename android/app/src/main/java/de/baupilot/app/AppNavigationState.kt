@@ -25,6 +25,9 @@ sealed interface AppRoute {
     data object NewDefect : AppRoute
     data class SignOff(val inspectionId: String) : AppRoute
 
+    /** MA-16b: „Protokoll prüfen“ (`inspection/{trade}/review`), between „Protokoll abschließen“ and the protocol. */
+    data class SignOffReview(val inspectionId: String) : AppRoute
+
     /** W9/W10: a PDF on the device or in the `pdfs` bucket; [id] is the document id or, for a protocol, the trade. */
     data class Pdf(val source: de.baupilot.capture.PdfSource, val id: String) : AppRoute
 
@@ -41,6 +44,9 @@ sealed interface AppRoute {
     /** docs/haus-fragen.md „Fragen zum Bauvorhaben“ (`project/new/questions`, screen 65) and „Ihr Zeitplan“ (screen 66). */
     data object HouseQuestions : AppRoute
     data object HousePlan : AppRoute
+
+    /** docs/ux-review-onboarding.md OB-41a „Ihr Plan steht“ (`project/new/done`, screen 67); [tradeId] the first open trade. */
+    data class HouseDone(val tradeId: String? = null) : AppRoute
     data object Invite : AppRoute
 
     /** M10 S4 (R26): the empty state without a project. */
@@ -82,6 +88,9 @@ sealed interface AppRoute {
 
     /** docs/eigene-pruefpunkte.md „Foto hinzufügen“ (screen 60): a sheet over the route whose photo is added. */
     data object PhotoSource : AppRoute
+
+    /** docs/ux-review-rollen.md MA-23 „E-Mail-Vorschau“ (`mail/preview`, screen 70): a sheet over the screen that asked. */
+    data class Mail(val preview: MailPreview) : AppRoute
 
     /** docs/abschlagszahlungen.md „Abschläge“ (`trade/{id}/payments`, screen 61). */
     data class TradePayments(val tradeId: String) : AppRoute
@@ -125,6 +134,11 @@ data class AppNavigationState(
      * Cleared by every tab switch. ponytail: not in [Saver], a recreation shows the chip the screen saved itself.
      */
     val documentsKind: String? = null,
+    /**
+     * docs/ux-review-zeitplan.md ZP-1: the Zeitplan shows „Balken“ instead of the list (`schedule?view=bars`, screen 68).
+     * For this session only: not in [Saver], not cleared by tab switches.
+     */
+    val scheduleBars: Boolean = false,
 ) {
     /** Login → „Konto erstellen“ opens screen 51; only while logged out. */
     fun register(): AppNavigationState = if (isLoggedIn) this else copy(registering = true)
@@ -252,6 +266,8 @@ data class AppNavigationState(
         private const val PROJECT_NEW = "project/new"
         private const val HOUSE_QUESTIONS = "project/new/questions"
         private const val HOUSE_PLAN = "project/new/plan"
+        private const val HOUSE_DONE = "project/new/done"
+        private const val HOUSE_DONE_PREFIX = "project/new/done:"
         private const val INVITE = "project/invite"
         private const val NO_PROJECT = "empty"
         private const val TEMPLATES = "templates"
@@ -273,6 +289,7 @@ data class AppNavigationState(
         private const val SELF_PREFIX = "self:"
         private const val OWN_PREFIX = "own:"
         private const val PHOTO_SOURCE = "photo:source"
+        private const val MAIL_PREFIX = "mail/preview:"
 
         private const val PAYMENTS_PREFIX = "payments:"
         private const val PAYMENT_PREFIX = "payment:"
@@ -280,6 +297,7 @@ data class AppNavigationState(
         private const val STEP_PREFIX = "step:"
         private const val NEW_DEFECT = "defect:new"
         private const val SIGN_PREFIX = "sign:"
+        private const val REVIEW_PREFIX = "review:"
         private const val CHECK_PREFIX = "check:"
         private const val ROOM_PREFIX = "room:"
         private const val ITEM_PREFIX = "item:"
@@ -296,6 +314,7 @@ data class AppNavigationState(
             is AppRoute.InspectionStep -> "$STEP_PREFIX${route.tradeId}/${route.elementId}/${route.step}"
             AppRoute.NewDefect -> NEW_DEFECT
             is AppRoute.SignOff -> SIGN_PREFIX + route.inspectionId
+            is AppRoute.SignOffReview -> REVIEW_PREFIX + route.inspectionId
             is AppRoute.InspectionCheck -> "$CHECK_PREFIX${route.tradeId}/${route.check}"
             is AppRoute.InspectionRoom -> "$ROOM_PREFIX${route.tradeId}/${route.roomId}"
             is AppRoute.InspectionCheckItem -> "$ITEM_PREFIX${route.tradeId}/${route.check}/${route.item}"
@@ -306,6 +325,7 @@ data class AppNavigationState(
             AppRoute.ProjectNew -> PROJECT_NEW
             AppRoute.HouseQuestions -> HOUSE_QUESTIONS
             AppRoute.HousePlan -> HOUSE_PLAN
+            is AppRoute.HouseDone -> route.tradeId?.let { HOUSE_DONE_PREFIX + it } ?: HOUSE_DONE
             AppRoute.Invite -> INVITE
             AppRoute.NoProject -> NO_PROJECT
             AppRoute.Templates -> TEMPLATES
@@ -327,6 +347,7 @@ data class AppNavigationState(
             is AppRoute.FinalPrice -> FINAL_PRICE_PREFIX + route.tradeId
             is AppRoute.OwnPoint -> "$OWN_PREFIX${route.tradeId}/${route.pointId}"
             AppRoute.PhotoSource -> PHOTO_SOURCE
+            is AppRoute.Mail -> MAIL_PREFIX + kotlinx.serialization.json.Json.encodeToString(MailPreview.serializer(), route.preview)
         }
 
         /** Throws on an unknown string, so [Saver] restores nothing instead of guessing a route (I7). */
@@ -337,6 +358,9 @@ data class AppNavigationState(
             text == PROJECT_NEW -> AppRoute.ProjectNew
             text == HOUSE_QUESTIONS -> AppRoute.HouseQuestions
             text == HOUSE_PLAN -> AppRoute.HousePlan
+            text == HOUSE_DONE -> AppRoute.HouseDone()
+            text.startsWith(HOUSE_DONE_PREFIX) ->
+                AppRoute.HouseDone(text.removePrefix(HOUSE_DONE_PREFIX).also { require(ID.matches(it)) { "Unknown route: $text" } })
             text == TRADE_NEW -> AppRoute.TradeNew
             text == INVITE -> AppRoute.Invite
             text == NO_PROJECT -> AppRoute.NoProject
@@ -347,6 +371,8 @@ data class AppNavigationState(
             text == COST_BUDGET -> AppRoute.CostBudget
             text == EXPENSE_NEW -> AppRoute.Expense()
             text == PHOTO_SOURCE -> AppRoute.PhotoSource
+            text.startsWith(MAIL_PREFIX) ->
+                AppRoute.Mail(kotlinx.serialization.json.Json.decodeFromString(MailPreview.serializer(), text.removePrefix(MAIL_PREFIX)))
             text.startsWith(OWN_PREFIX) -> decodePair(text, OWN_PREFIX, AppRoute::OwnPoint)
             text.startsWith(EXPENSE_FOR_PREFIX) ->
                 AppRoute.Expense(tradeId = text.removePrefix(EXPENSE_FOR_PREFIX).also { require(ID.matches(it)) { "Unknown route: $text" } })
@@ -374,6 +400,7 @@ data class AppNavigationState(
             text == NEW_DEFECT -> AppRoute.NewDefect
             text.startsWith(INSPECTION_PREFIX) -> AppRoute.Inspection(text.removePrefix(INSPECTION_PREFIX))
             text.startsWith(SIGN_PREFIX) -> AppRoute.SignOff(text.removePrefix(SIGN_PREFIX))
+            text.startsWith(REVIEW_PREFIX) -> AppRoute.SignOffReview(text.removePrefix(REVIEW_PREFIX))
             text.startsWith(STEP_PREFIX) -> decodeStep(text.removePrefix(STEP_PREFIX))
             text.startsWith(CHECK_PREFIX) -> decodePair(text, CHECK_PREFIX, AppRoute::InspectionCheck)
             text.startsWith(ROOM_PREFIX) -> decodePair(text, ROOM_PREFIX, AppRoute::InspectionRoom)

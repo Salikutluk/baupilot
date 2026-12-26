@@ -15,6 +15,9 @@ struct HomeScreen: View {
     /// docs/kosten-endpreis.md (KO-D2): „176.348 € bezahlt“ shows the Kosten row under the documents; `nil` (snapshots,
     /// demo without actions, Handwerker) keeps the reference screen.
     var costsLabel: String?
+    /// docs/ux-review-maengel.md MA-21a (real projects only): „Heute wichtig“ above the phase card; empty shows none.
+    var important: [String] = []
+    var onImportant: (Int) -> Void = { _ in }
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
@@ -136,9 +139,44 @@ struct HomeScreen: View {
         }
     }
 
+    /// MA-21a: a 13/600 `muted` heading over a r14 `surface` card, one 48 pt row per entry (8 pt `err` dot, 15/600
+    /// text, chevron), 1 pt `border` between rows.
+    private var importantCard: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(TodayImportant.title).interText(13, .semibold).foregroundStyle(Tokens.muted.color)
+                .padding(.horizontal, 4)
+                .accessibilityAddTraits(.isHeader)
+            VStack(spacing: 0) {
+                ForEach(Array(important.enumerated()), id: \.offset) { index, text in
+                    Button { onImportant(index) } label: {
+                        HStack(spacing: 10) {
+                            Circle().fill(Tokens.err.color).frame(width: 8, height: 8)
+                            Text(text).interText(15, .semibold, lines: .multi).foregroundStyle(Tokens.text.color)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                            Icon(.chevronRightW22, size: 16, color: Tokens.muted.color)
+                        }
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 8)
+                        .frame(minHeight: 48)
+                        .contentShape(Rectangle())
+                        .overlay(alignment: .top) {
+                            if index > 0 { Rectangle().fill(Tokens.border.color).frame(height: 1) }
+                        }
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityElement(children: .combine)
+                    .accessibilityIdentifier("home.important.\(index)")
+                }
+            }
+            .background(Tokens.surface.color, in: RoundedRectangle(cornerRadius: 14))
+            .clipShape(RoundedRectangle(cornerRadius: 14))
+        }
+    }
+
     var body: some View {
         ScreenScaffold(kind: .tabRoot, sectionSpacing: .loose) {
             header
+            if !important.isEmpty { importantCard }
             phaseCard
             tradeList
             documents
