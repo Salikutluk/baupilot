@@ -134,5 +134,21 @@ final class OwnProjectUITests: XCTestCase {
         XCTAssertTrue(alert.waitForExistence(timeout: 10))
         alert.buttons.firstMatch.tap()
         XCTAssertTrue(app.descendants(matching: .any)["Status, Offen, Beauftragt"].waitForExistence(timeout: 10))
+        // docs/ux-review-zeitplan.md ZP-2, ZP-6: the Zeitplan names the firm; „Beauftragte Firmen“ and „+“ in both views.
+        for _ in 0..<5 where !element("screen.documents").exists {
+            tap("nav.back")
+            _ = element("screen.documents").waitForExistence(timeout: 2)
+        }
+        expect("screen.documents")
+        tap("tab.schedule")
+        expect("schedule.awarded.0")
+        let estrich = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "identifier BEGINSWITH 'schedule.row.' AND label BEGINSWITH 'Estrich,'")).firstMatch
+        XCTAssertTrue(estrich.waitForExistence(timeout: 10))
+        XCTAssertTrue(estrich.label.hasSuffix(", Hahn"), estrich.label)
+        tap("schedule.segment.bars")
+        expect("schedule.awarded.0")
+        tap("schedule.add")
+        expect("screen.m10.gewerkHinzufuegen")
     }
 }

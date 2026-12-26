@@ -113,6 +113,8 @@ object ScreenCatalog {
         "ZeitplanVorschau" to AppNavigationState().logIn().open(AppRoute.HouseQuestions).open(AppRoute.HousePlan),
         // docs/ux-review-onboarding.md OB-41a: „Ihr Plan steht“ after „Zeitplan übernehmen“ (the prototype's sample).
         "PlanSteht" to AppNavigationState().logIn().open(AppRoute.HouseDone()),
+        // docs/ux-review-zeitplan.md: the former Zeitplan chart under „Liste | Balken“ (`schedule?view=bars`, screen 68).
+        "ZeitplanBalken" to AppNavigationState().logIn().select(AppTab.Schedule).copy(scheduleBars = true),
     )
 
     /** Screens of rows 1–34 whose snapshot follows M10-D5 since docs/eigene-pruefpunkte.md changed them (EP-A1). */

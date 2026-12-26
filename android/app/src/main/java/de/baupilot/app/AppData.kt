@@ -126,6 +126,8 @@ data class ScheduleModel(
     /** A real project: the trades with an awarded firm („Beauftragte Firmen“). */
     val awarded: List<ScheduleAskRow> = emptyList(),
     val tabs: List<TabText>,
+    /** docs/ux-review-zeitplan.md ZP-1: the list view (the default). */
+    val list: de.baupilot.schedule.ScheduleList = de.baupilot.schedule.ScheduleList(),
 )
 
 /** [prefKey] names the user pref a switch stores (W2); null for the other rows. */
@@ -484,7 +486,8 @@ data class AppData(
                 create = loginText.create,
             )
             val homeDocuments = repository.documents()
-            val costs = de.baupilot.data.CostModel.summary(repository.costInputs())
+            val costInputs = repository.costInputs()
+            val costs = de.baupilot.data.CostModel.summary(costInputs)
             val unread = repository.notifications().sumOf { group -> group.items.count { it.unread } }
             val home = HomeModel(
                 projectLabel = real?.projectLabel ?: homeText.projectLabel,
@@ -518,13 +521,22 @@ data class AppData(
                 tabs = homeText.tabs,
                 costsLabel = ScreenCopy.Costs.paidLabel(costs.paidCents),
             )
+            val shownSchedule = real?.schedule(schedule, repository.now()) ?: schedule
+            val layout = ScheduleLayout.make(trades, shownSchedule, CHART_WIDTH, optionalTrades)
+            // ZP-2: the awarded firm per trade (demo and real project), Eigenleistung from the cost inputs.
+            val firms = costInputs.offers.filter { it.id in costInputs.awardedOfferIds }.associate { it.tradeId to it.firm }
+            val scheduleList = de.baupilot.schedule.ScheduleList.make(
+                trades, layout.rows.associate { it.tradeId to it.state }, optionalTrades, costInputs.selfTrades.keys, firms,
+                RealProject.month(project.constructionStart), shownSchedule.todayMonth,
+            )
             val scheduleModel = ScheduleModel(
                 moveInLabel = real?.moveInLabel ?: zeitplanText.moveInLabel,
                 ariaLabel = if (real != null) ScreenCopy.RealProject.SCHEDULE_ARIA else zeitplanText.ariaLabel,
                 awarded = real?.awardedRows().orEmpty(),
                 asks = real?.asks() ?: schedule.asks.map { ask -> ScheduleAskRow(ask.name, ask.sub, RouteParser.route(ask.target, "schedule.asks.target")) },
-                layout = ScheduleLayout.make(trades, real?.schedule(schedule, repository.now()) ?: schedule, CHART_WIDTH, optionalTrades),
+                layout = layout,
                 tabs = zeitplanText.tabs,
+                list = scheduleList,
             )
             val preferences = repository.preferences()
             var toggleIndex = 0

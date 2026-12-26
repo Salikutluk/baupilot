@@ -24,6 +24,13 @@ a{color:#9C4300}a:hover{color:#753400}
   </header>
 
   <div style="padding: 8px 16px 0; display: flex; flex-direction: column; gap: 12px">
+    <div role="radiogroup" aria-label="Ansicht" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); height: 40px; border-radius: 20px; border: 1px solid {{t.outline}}; overflow: hidden">
+      <button type="button" role="radio" aria-checked="true" style="border: 0; background: {{t.secondaryContainer}}; color: {{t.onSecondaryContainer}}; font: inherit; font-size: 14px; font-weight: 500; display: flex; align-items: center; justify-content: center; gap: 8px">
+        <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"></path></svg>
+        Liste
+      </button>
+      <a href="AndZeitplanBalken.dc.html" role="radio" aria-checked="false" style="border-left: 1px solid {{t.outline}}; color: {{t.text}}; font-size: 14px; font-weight: 500; display: flex; align-items: center; justify-content: center; text-decoration: none">Balken</a>
+    </div>
     <div style="border-radius: 16px; background: {{t.primaryContainer}}; color: {{t.onPrimaryContainer}}; padding: 12px 16px; display: flex; flex-direction: column">
       <span style="font-size: 14px; font-weight: 500; padding: 4px 0">Jetzt Handwerker anfragen</span>
       <sc-for list="{{asks}}" as="a" hint-placeholder-count="2">
@@ -38,43 +45,34 @@ a{color:#9C4300}a:hover{color:#753400}
       </sc-for>
     </div>
 
-    <div style="display: flex; gap: 14px; font-size: 12px; color: {{t.muted}}">
-      <span style="display: flex; align-items: center; gap: 5px"><span style="width: 10px; height: 10px; border-radius: 3px; background: {{t.done}}"></span>Erledigt</span>
-      <span style="display: flex; align-items: center; gap: 5px"><span style="width: 10px; height: 10px; border-radius: 3px; background: {{t.primary}}"></span>Läuft</span>
-      <span style="display: flex; align-items: center; gap: 5px"><span style="width: 10px; height: 10px; border-radius: 3px; background: {{t.plan}}"></span>Geplant</span>
-      <span style="display: flex; align-items: center; gap: 5px"><span style="width: 8px; height: 8px; transform: rotate(45deg); background: {{t.primary}}"></span>Anfragen</span>
-      <sc-if value="{{hasOptional}}" hint-placeholder-val="{{ false }}">
-        <span style="display: flex; align-items: center; gap: 5px"><span style="width: 10px; height: 10px; box-sizing: border-box; border-radius: 3px; border: 1.5px dashed {{t.muted}}"></span>Optional</span>
-      </sc-if>
-    </div>
-
-    <div role="img" aria-label="Zeitplan aller Gewerke von März 2026 bis September 2027, heute Mitte Dezember 2026" style="display: flex; flex-direction: column">
-      <div style="display: grid; grid-template-columns: 118px minmax(0, 1fr); gap: 8px; height: 20px">
-        <span></span>
-        <div style="position: relative">
-          <sc-for list="{{months}}" as="m" hint-placeholder-count="5">
-            <span style="position: absolute; left: {{m.left}}%; font-size: 11px; font-weight: 500; color: {{t.muted}}; white-space: nowrap">{{m.label}}</span>
-          </sc-for>
-        </div>
-      </div>
-      <div style="position: relative">
-        <sc-for list="{{rows}}" as="r" hint-placeholder-count="11">
-          <div style="display: grid; grid-template-columns: 118px minmax(0, 1fr); gap: 8px; align-items: center; height: 33px; border-top: 1px solid {{t.divider}}">
-            <span style="font-size: 13px; font-weight: {{r.weight}}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{r.name}}</span>
-            <div style="position: relative; height: 33px">
-              <span style="position: absolute; top: 11px; left: {{r.left}}%; width: {{r.width}}%; min-width: 10px; height: 12px; border-radius: 6px; box-sizing: border-box; background: {{r.color}}; border: {{r.border}}"></span>
-              <sc-if value="{{r.ask}}" hint-placeholder-val="{{ false }}">
-                <span style="position: absolute; top: 13px; left: calc({{r.askLeft}}% - 4px); width: 8px; height: 8px; transform: rotate(45deg); background: {{t.primary}}; outline: 2px solid {{t.bg}}"></span>
-              </sc-if>
-            </div>
+    <div style="display: flex; flex-direction: column">
+      <sc-for list="{{rows}}" as="r" hint-placeholder-count="11">
+        <sc-if value="{{r.today}}" hint-placeholder-val="{{ false }}">
+          <div role="heading" aria-level="2" style="height: 32px; display: flex; align-items: center; gap: 8px; padding: 0 12px">
+            <span style="font-size: 12px; font-weight: 700">Heute</span>
+            <span style="flex: 1; height: 2px; background: {{t.text}}"></span>
           </div>
-        </sc-for>
-        <div style="position: absolute; top: 0; bottom: 0; left: calc(126px + (100% - 126px) * {{todayFrac}}); width: 2px; background: {{t.text}}"></div>
-      </div>
-      <div style="display: grid; grid-template-columns: 118px minmax(0, 1fr); gap: 8px; padding-top: 4px">
-        <span></span>
-        <span style="padding-left: calc({{todayPct}}% - 14px); font-size: 11px; font-weight: 700">Heute</span>
-      </div>
+        </sc-if>
+        <a href="{{r.href}}" aria-label="{{r.label}}" style="display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 0 12px; border-radius: 12px; background: {{r.bg}}; text-decoration: none; color: {{t.text}}">
+          <span style="width: 24px; height: 24px; display: flex; align-items: center; justify-content: center; flex-shrink: 0">
+            <sc-if value="{{r.done}}" hint-placeholder-val="{{ false }}">
+              <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="{{t.done}}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5l9-10"></path></svg>
+            </sc-if>
+            <sc-if value="{{r.run}}" hint-placeholder-val="{{ false }}">
+              <span style="width: 12px; height: 12px; border-radius: 6px; background: {{t.primary}}"></span>
+            </sc-if>
+            <sc-if value="{{r.open}}" hint-placeholder-val="{{ false }}">
+              <span style="width: 12px; height: 12px; box-sizing: border-box; border-radius: 6px; border: 2px solid {{t.outline}}"></span>
+            </sc-if>
+          </span>
+          <span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+            <span style="font-size: 16px">{{r.name}}</span>
+            <span style="font-size: 13px; color: {{t.muted}}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{r.sub}}</span>
+          </span>
+          <span style="height: 24px; padding: 0 8px; box-sizing: border-box; border-radius: 6px; border: {{r.chipBorder}}; background: {{r.chipBg}}; color: {{r.chipFg}}; font-size: 12px; font-weight: 500; display: flex; align-items: center">{{r.status}}</span>
+          <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="{{t.muted}}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0"><path d="M9 6l6 6-6 6"></path></svg>
+        </a>
+      </sc-for>
     </div>
   </div>
 
@@ -95,34 +93,39 @@ class Component extends DCLogic {
   renderVals() {
     const d = this.props.dark ?? false;
     const t = d
-      ? { bg: '#16130F', text: '#ECE0D8', muted: '#D7C3B8', divider: '#3A332E', primary: '#FFB68E', primaryContainer: '#753400', onPrimaryContainer: '#FFDBCA', secondaryContainer: '#5C4032', surfaceContainer: '#231F1B', done: '#7FD889', plan: '#6B5E55' }
-      : { bg: '#FFF8F5', text: '#221A15', muted: '#52443C', divider: '#E4D7CF', primary: '#9C4300', primaryContainer: '#FFDBCA', onPrimaryContainer: '#331200', secondaryContainer: '#FFDBCA', surfaceContainer: '#F7ECE6', done: '#2E7D32', plan: '#C4AFA3' };
-    const SPAN = 19;
+      ? { bg: '#16130F', text: '#ECE0D8', muted: '#D7C3B8', divider: '#3A332E', primary: '#FFB68E', primaryContainer: '#753400', onPrimaryContainer: '#FFDBCA', secondaryContainer: '#5C4032', onSecondaryContainer: '#FFDBCA', outline: '#A08D83', surfaceContainer: '#231F1B', done: '#7FD889', okBg: '#1F3A22', okFg: '#A6F0A6', infoBg: '#1E3150', infoFg: '#C7DBFF', planBg: '#2E2823' }
+      : { bg: '#FFF8F5', text: '#221A15', muted: '#52443C', divider: '#E4D7CF', primary: '#9C4300', primaryContainer: '#FFDBCA', onPrimaryContainer: '#331200', secondaryContainer: '#FFDBCA', onSecondaryContainer: '#2B160B', outline: '#85736A', surfaceContainer: '#F7ECE6', done: '#2E7D32', okBg: '#D7F5D3', okFg: '#14501C', infoBg: '#DCE6FF', infoFg: '#163C7A', planBg: '#F0E6E0' };
+    const MONTHS = ['Jan', 'Feb', 'Mär', 'Apr', 'Mai', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez'];
+    const START = 2026 * 12 + 2; // Baubeginn März 2026
     const today = 9.6; // Mitte Dezember 2026
-    const pct = (m) => (m / SPAN * 100).toFixed(2);
+    const last = (b) => Math.max(Math.ceil(b - 1e-6) - 1, 0);
+    const name = (i) => MONTHS[i % 12] + ' ' + Math.floor(i / 12);
+    const range = (a, b) => {
+      const from = START + Math.floor(a + 1e-6), to = Math.max(from, START + last(b));
+      if (from === to) return name(from);
+      return Math.floor(from / 12) === Math.floor(to / 12) ? MONTHS[from % 12] + ' – ' + name(to) : name(from) + ' – ' + name(to);
+    };
     const raw = [
-      ['Erdarbeiten', 0, 1.5], ['Rohbau', 1.5, 8], ['Zimmerer', 8, 8.9], ['Dachdecker', 8.8, 9.5], ['Fenster & Türen', 9.4, 10],
-      ['Elektro', 10.1, 12], ['Sanitär & Heizung', 10.6, 12.2], ['Estrich', 11.6, 13], ['Fliesen', 12.6, 14], ['Maler', 13.4, 15], ['Außenanlagen', 15.5, 18]
+      ['Erdarbeiten', 0, 1.5, 'done', 'Tiefbau Schäfer'], ['Rohbau', 1.5, 8, 'done', 'Bauunternehmung Keller'], ['Zimmerer', 8, 8.9, 'done', 'Holzbau Becker'],
+      ['Dachdecker', 8.8, 9.5, 'done', 'Dachdeckerei Ost'], ['Fenster & Türen', 9.4, 10, 'run', 'Fensterbau Weber'], ['Elektro', 10.1, 12, 'plan', 'Elektro Schmitt'],
+      ['Sanitär & Heizung', 10.6, 12.2, 'plan', 'Noch keine Firma'], ['Estrich', 11.6, 13, 'plan', 'Noch keine Firma'], ['Fliesen', 12.6, 14, 'plan', 'Noch keine Firma'],
+      ['Maler', 13.4, 15, 'self', 'Eigenleistung'], ['Außenanlagen', 15.5, 18, 'plan', 'Noch keine Firma']
     ];
-    const rows = raw.map(([name, a, b, optional]) => {
-      const state = b <= today ? 'done' : a <= today ? 'run' : 'plan';
-      const askAt = a - 2;
-      return {
-        name, left: pct(a), width: pct(b - a),
-        color: optional ? 'transparent' : state === 'done' ? t.done : state === 'run' ? t.primary : t.plan,
-        border: optional ? '1.5px dashed ' + t.muted : '0',
-        weight: state === 'run' ? '700' : '400',
-        ask: state === 'plan' && askAt >= today - 0.5 && askAt < today + 2, askLeft: pct(Math.max(askAt, 0))
-      };
-    });
+    const CHIP = {
+      done: ['Erledigt', t.okBg, t.okFg, '0'], run: ['Läuft', 'transparent', t.primary, '1px solid ' + t.outline],
+      self: ['Eigenleistung', t.infoBg, t.infoFg, '0'], plan: ['Geplant', t.planBg, t.muted, '0']
+    };
+    const firstAfter = raw.findIndex(([, , b]) => last(b) >= Math.floor(today));
+    const rows = raw.map(([n, a, b, k, firm], i) => ({
+      name: n, sub: range(a, b) + ' · ' + firm, status: CHIP[k][0], chipBg: CHIP[k][1], chipFg: CHIP[k][2], chipBorder: CHIP[k][3],
+      done: k === 'done', run: k === 'run', open: k !== 'done' && k !== 'run', today: i === firstAfter,
+      bg: k === 'run' ? t.secondaryContainer : 'transparent', href: 'AndGewerk.dc.html',
+      label: n + ', ' + CHIP[k][0] + ', ' + range(a, b) + ', ' + firm
+    }));
     const tab = (label, icon, href, on) => ({ label, icon, href, color: on ? t.text : t.muted, weight: on ? '700' : '500', pill: on ? t.secondaryContainer : 'transparent' });
     return {
       t,
       rows,
-      hasOptional: rows.some((r) => r.border !== '0'),
-      todayFrac: (today / SPAN).toFixed(4),
-      todayPct: pct(today),
-      months: [[0, 'Mär 26'], [4, 'Jul'], [8, 'Nov'], [12, 'Mär 27'], [16, 'Jul']].map(([m, label]) => ({ left: pct(m), label })),
       asks: [
         { name: 'Estrich', sub: 'Start KW 8 · Angebote bis 15.01.', href: 'AndGewerk.dc.html' },
         { name: 'Fliesen & Maler', sub: 'Start März · jetzt je 3 Angebote einholen', href: '#' }

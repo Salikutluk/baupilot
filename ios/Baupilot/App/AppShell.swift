@@ -201,7 +201,8 @@ struct AppShell: View {
             ScheduleScreen(
                 model: data.schedule, onAction: handle, canAdd: actions.live && data.realProject,
                 // OB-35a/b: like the costs, Bauherr and Architekt (or an unknown role) only.
-                showsHausCard: actions.live && data.realProject && data.showsHausCard && showsCosts)
+                showsHausCard: actions.live && data.realProject && data.showsHausCard && showsCosts,
+                showsBars: navigation.scheduleBars)
         case .profile:
             ProfileScreen(model: profileModel, toggles: $profileToggles, onAction: handle, onM10: openM10)
         case .documents:
@@ -827,6 +828,7 @@ struct AppShell: View {
         case .addTrade: openM10(.gewerkHinzufuegen)
         case .answerQuestions: openM10(.hausFragen)
         case .dismissQuestions: run { await $0.dismissHausCard() }
+        case let .showBars(bars): navigation.scheduleBars = bars
         }
     }
 

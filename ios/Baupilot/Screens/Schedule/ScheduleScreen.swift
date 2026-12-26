@@ -6,9 +6,12 @@ enum ScheduleAction {
     case addTrade
     /// docs/ux-review-onboarding.md OB-35a: „Fragen beantworten“ and „Nicht mehr anzeigen“ of the card.
     case answerQuestions, dismissQuestions
+    /// docs/ux-review-zeitplan.md ZP-1: „Liste“ (false) or „Balken“ (true).
+    case showBars(Bool)
 }
 
-/// Zeitplan (IosZeitplan.dc.html): header, ask card, legend and the time chart.
+/// Zeitplan: header, segment, ask card and the list (IosZeitplan.dc.html) or the legend and the time chart
+/// (IosZeitplanBalken.dc.html).
 struct ScheduleScreen: View {
     let model: ScheduleModel
     let onAction: (ScheduleAction) -> Void
@@ -16,6 +19,8 @@ struct ScheduleScreen: View {
     var canAdd = false
     /// OB-35a/b: „Zeitplan an Ihr Haus anpassen“ above everything (real projects until applied or dismissed).
     var showsHausCard = false
+    /// ZP-1: the chosen view, kept by the app for the session.
+    var showsBars = false
 
     private func action(for ask: ScheduleModel.AskRow) -> (() -> Void)? {
         guard case let .trade(id)? = ask.target else { return nil }
@@ -109,6 +114,84 @@ struct ScheduleScreen: View {
         .accessibilityIdentifier("schedule.haus")
     }
 
+    /// ZP-1 (IosZeitplan:26-28): „Liste | Balken“, 44 high on `chip`, like the Abnahmen views.
+    private var segment: some View {
+        SegmentedControl(
+            segments: ScreenCopy.Zeitplan.views, selection: showsBars ? 1 : 0, height: .regular,
+            accessibilityLabel: ScreenCopy.Zeitplan.viewsLabel,
+            identifiers: ["schedule.segment.list", "schedule.segment.bars"]
+        ) { index in
+            onAction(.showBars(index == 1))
+        }
+    }
+
+    /// ZP-2 … ZP-5, ZP-7 (IosZeitplan:46-73): the trades in plan order on a `surface` card (padding 4), „Heute“ before
+    /// `todayIndex`. A row is min 64 high, padding 0 12, radius 12: the mark in a 24 box, name 16 over „range · firm“
+    /// 13 `muted`, the chip and a 14 chevron; the running trade is tinted `aSoft`, like the active Haus-Fragen answer.
+    private var list: some View {
+        VStack(spacing: 0) {
+            ForEach(Array(model.list.rows.enumerated()), id: \.offset) { index, row in
+                if index == model.list.todayIndex { todayDivider }
+                listRow(row, index: index)
+            }
+        }
+        .padding(4)
+        .frame(maxWidth: .infinity)
+        .background(Tokens.surface.color, in: RoundedRectangle(cornerRadius: 16))
+        // ZP-I5: the reference paints the list 1 pt higher (Chrome's line boxes in the card above), like UX-I5.
+        .offset(y: -1)
+    }
+
+    private func listRow(_ row: ScheduleListRow, index: Int) -> some View {
+        let running = row.status == .running
+        return HStack(spacing: 12) {
+            ZStack {
+                switch row.status {
+                case .done: Icon(.check, size: 20, color: Tokens.done.color)
+                case .running: Circle().fill(Tokens.accent.color).frame(width: 12, height: 12)
+                default: Circle().strokeBorder(Tokens.plan.color, lineWidth: 2).frame(width: 12, height: 12)
+                }
+            }
+            .frame(width: 24, height: 24)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(row.name).interText(16, running ? .semibold : .regular).foregroundStyle(Tokens.text.color)
+                Text("\(row.range) · \(row.firm)").interText(13, .regular).foregroundStyle(Tokens.muted.color)
+                    .lineLimit(1).truncationMode(.tail)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            ScheduleStatusChip(status: row.status)
+            Icon(.chevronRightW24, size: 14, color: Tokens.muted.color)
+        }
+        .padding(.horizontal, 12)
+        .frame(minHeight: 64)
+        .background(running ? Tokens.aSoft.color : .clear, in: RoundedRectangle(cornerRadius: 12))
+        .contentShape(Rectangle())
+        .onTapGesture { onAction(.openTrade(row.tradeId)) }
+        // ZP-7: one element; `children: .ignore` still left the row's texts visible to XCUITest and the audit.
+        .accessibilityRepresentation {
+            Color.clear
+                .accessibilityLabel(row.label)
+                .accessibilityHint(ScreenCopy.Zeitplan.rowHint)
+                .accessibilityAddTraits(.isButton)
+                .accessibilityAction { onAction(.openTrade(row.tradeId)) }
+        }
+        .accessibilityIdentifier("schedule.row.\(index)")
+    }
+
+    /// ZP-5: „Heute“ 12 / 700 and a 2 `text` line, 32 high, padding 0 12; a header for VoiceOver (ZP-7).
+    private var todayDivider: some View {
+        HStack(spacing: 8) {
+            Text(ScreenCopy.Zeitplan.today).interText(12, .bold).foregroundStyle(Tokens.text.color)
+            Rectangle().fill(Tokens.text.color).frame(height: 2)
+        }
+        .padding(.horizontal, 12)
+        .frame(height: 32)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(ScreenCopy.Zeitplan.today)
+        .accessibilityAddTraits(.isHeader)
+        .accessibilityIdentifier("schedule.today")
+    }
+
     private var legend: some View {
         ScheduleLegend(items: [
             .square(ScreenCopy.Zeitplan.legendDone, Tokens.done),
@@ -121,16 +204,43 @@ struct ScheduleScreen: View {
     var body: some View {
         ScreenScaffold(kind: .tabRoot, sectionSpacing: .regular) {
             header
+            segment
             if showsHausCard { hausCard }
             // M10 A-P8: a real project without asks shows no ask card.
             if !model.asks.isEmpty { askCard }
-            legend
-            ScheduleChart(
-                layout: model.layout, todayLabel: ScreenCopy.Zeitplan.today,
-                accessibilityLabel: model.ariaLabel)
+            if showsBars {
+                legend
+                ScheduleChart(
+                    layout: model.layout, todayLabel: ScreenCopy.Zeitplan.today,
+                    accessibilityLabel: model.ariaLabel)
+            } else {
+                list
+            }
             if !model.awarded.isEmpty { awardedCard }
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("screen.schedule")
+    }
+}
+
+/// ZP-3 (IosZeitplan:69,110-113): 12 / 600, padding 8 x 4, radius 7, in the colours of the existing badges; „Läuft“
+/// is outlined 1 `accent` on the tinted row, „Optional“ is the neutral badge.
+private struct ScheduleStatusChip: View {
+    let status: ListStatus
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: 7)
+        let (bg, fg): (Color, ColorToken) = switch status {
+        case .done: (Tokens.oSoft.color, Tokens.oFg)
+        case .running: (.clear, Tokens.aFg)
+        case .optional: (Tokens.chip.color, Tokens.muted)
+        case .selfPerformed: (Tokens.iSoft.color, Tokens.iFg)
+        case .planned: (Tokens.open.color, Tokens.text)
+        }
+        Text(status.rawValue).interText(12, .semibold).foregroundStyle(fg.color)
+            .padding(.horizontal, 8).padding(.vertical, 4)
+            .background(bg, in: shape)
+            .overlay { if status == .running { shape.strokeBorder(Tokens.accent.color, lineWidth: 1) } }
+            .fixedSize()
     }
 }

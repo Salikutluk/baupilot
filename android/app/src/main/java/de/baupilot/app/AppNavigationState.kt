@@ -128,6 +128,11 @@ data class AppNavigationState(
      * Cleared by every tab switch. ponytail: not in [Saver], a recreation shows the chip the screen saved itself.
      */
     val documentsKind: String? = null,
+    /**
+     * docs/ux-review-zeitplan.md ZP-1: the Zeitplan shows „Balken“ instead of the list (`schedule?view=bars`, screen 68).
+     * For this session only: not in [Saver], not cleared by tab switches.
+     */
+    val scheduleBars: Boolean = false,
 ) {
     /** Login → „Konto erstellen“ opens screen 51; only while logged out. */
     fun register(): AppNavigationState = if (isLoggedIn) this else copy(registering = true)
