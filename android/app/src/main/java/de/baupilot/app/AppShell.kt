@@ -1218,7 +1218,7 @@ private fun TabContent(
         }
 
         AppTab.Documents -> DocumentsScreen(
-            model = data.documents,
+            model = if (actions.showsCosts) data.documents.withInvoiceStatus(data.costs) else data.documents,
             // docs/rechnungen.md (RE-A7): the demo invoice opens „Rechnung prüfen“ only in the running app (M8 D24 placeholders).
             onOpen = { if (actions.live || it !is AppRoute.Invoice) onStateChange(state.open(it)) },
             onImport = { kind -> onImport(null, kind ?: "plan") },

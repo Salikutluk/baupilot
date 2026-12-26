@@ -148,6 +148,10 @@ class CostWritesTest {
         repo.saveInvoice(InvoiceSave("windows", InvoiceTarget.New, doc, 1840000, title = "2. Abschlagsrechnung"), "user")
         val (old, new) = repo.costInputs().payments.partition { it.id == open }
         assertEquals(null, old.single().documentId)
+        // RE-A13: it was paid through this invoice, so it is open again and loses its split.
+        assertNull(old.single().paidAt)
+        assertNull(old.single().splits)
+        assertNull(old.single().invoiceCents)
         assertEquals(PaymentRecord(new.single().id, "windows", "2. Abschlagsrechnung", null, 1840000, null, doc, 1840000), new.single())
         assertEquals(listOf("offen"), docFields(doc, "statusLabel"))
 
@@ -160,6 +164,14 @@ class CostWritesTest {
         repo.saveInvoice(InvoiceSave("windows", InvoiceTarget.Final, doc, 3795000, restCents = 1219000, paid = false), "user")
         assertNull(repo.costInputs().finalPrices["windows"])
         assertNull(repo.costInputs().payments.single { it.id == final.id }.paidAt)
+    }
+
+    /** RE-A14: the Dokumente meta of an assigned invoice ends in its status. */
+    @Test
+    fun invoiceMetaShowsTheStatus() {
+        assertEquals("Fenster & Türen · 08.12. · bezahlt", de.baupilot.app.invoiceMeta("Fenster & Türen · 08.12. · offen", paid = true))
+        assertEquals("PDF · 18.12.2026 · offen", de.baupilot.app.invoiceMeta("PDF · 18.12.2026", paid = false))
+        assertEquals("bezahlt", de.baupilot.app.invoiceMeta("", paid = true))
     }
 
     /** docs/rechnungen.md: an installment marked open on screen 62 loses its split. */

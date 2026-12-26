@@ -249,6 +249,28 @@ data class DocumentRow(
     val firm: String? = null,
 )
 
+/**
+ * RE-A14: an invoice assigned to an installment ends its meta in „bezahlt“ or „offen“ from that installment; the
+ * other rows stay as they are.
+ */
+fun DocumentsModel.withInvoiceStatus(costs: de.baupilot.data.CostSummary?): DocumentsModel {
+    val linked = costs?.trades.orEmpty().flatMap { it.payments }.mapNotNull { p -> p.documentId?.let { it to p.paid } }.toMap()
+    if (linked.isEmpty()) return this
+    return copy(rows = rows.map { row ->
+        val paid = linked[row.id]
+        if (row.kind != DocumentKind.Invoice || paid == null) row else row.copy(meta = invoiceMeta(row.meta, paid))
+    })
+}
+
+/** [meta] with its last part „offen“ / „bezahlt“ replaced, or the status added. */
+fun invoiceMeta(meta: String, paid: Boolean): String {
+    // The words `LocalRepository.saveInvoice` writes as the document's statusLabel.
+    val open = "offen"
+    val done = "bezahlt"
+    val parts = meta.split(" · ").filter { it.isNotEmpty() }.let { if (it.lastOrNull() in setOf(open, done)) it.dropLast(1) else it }
+    return (parts + (if (paid) done else open)).joinToString(" · ")
+}
+
 data class DocumentsModel(
     val countBadge: String,
     val addLabel: String,

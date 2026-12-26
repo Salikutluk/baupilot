@@ -970,7 +970,11 @@ class LocalRepository(
             val rowId = target?.first?.id ?: id
             for ((row, _) in linked) {
                 if (row.id == rowId) continue
-                put(SyncTable.Payments, row.id, projectId, mapOf("documentId" to JsonNull, "invoiceCents" to JsonNull))
+                // RE-A13: the installment it leaves was paid through this invoice, so it is open again, without a split.
+                put(
+                    SyncTable.Payments, row.id, projectId,
+                    mapOf("documentId" to JsonNull, "invoiceCents" to JsonNull, "splits" to JsonNull, "paidAt" to JsonNull),
+                )
                 enqueueUpsert(SyncTable.Payments, row.id, projectId)
             }
             val changes = LinkedHashMap<String, JsonElement>()
