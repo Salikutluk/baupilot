@@ -64,3 +64,30 @@ Weitere Einstiege: Antippen einer Rechnung in „Dokumente“ → Dokumentansich
 | RE-D9 | Texte gekürzt, damit nichts umbricht: Screen 56 „Zinsen gespart (geschätzt)“ zeigt „254 € im Jahr“ (ohne „ca.“, das Label sagt „geschätzt“); Screen 71 Unterzeile ohne Zinssatz („noch 372.640 € abrufbar“; der Zins steht in der grünen Karte); Screen 62 „Bezahlt aus“ nennt Quellen mit dem ersten Wort der Bezeichnung („Eigenkapital 7.360 € · Sparkasse 7.360 €“). Screen 62 zeigt „Bezahlt aus“ nur beim Bearbeiten eines bezahlten Abschlags, wenn das Projekt zugesagte Geldquellen hat. | Claudes Entscheidung |
 | RE-D10 | Die gelesene Firma wird nicht gespeichert (keine Spalte im Entwurf): die Zeile „Firma wie im Auftrag“/„Firma weicht ab …“ erscheint nur direkt nach dem Import in derselben App-Sitzung (wie AA „Vorschlag“). | Claudes Entscheidung |
 | RE-D11 | Screen 71 zeigt nur zugesagte Geldquellen; Vorbefüllung bei einer neuen Zahlung: Eigenkapital übrig (Nicht-Darlehen in Reihenfolge der Liste), Rest auf das Darlehen mit dem größten abrufbaren Rest. Ist die Zahlung schon aufgeteilt, stehen die gespeicherten Anteile drin. Prototyp 71 zeigt den von Hand auf 50/50 geänderten Zustand. | Claudes Entscheidung |
+
+## iOS (RE-I)
+
+| # | Entscheidung | Quelle |
+|---|---|---|
+| RE-I1 | Screen 70 ist die Route `.invoice(documentId:)` (`document/{id}/invoice`), Screen 71 `.m10(.bezahltAus)`; 71 merkt sich, ob es aus 70 (Rechnung) oder aus 62 („Bezahlt aus“) kam. | Claudes Entscheidung |
+| RE-I2 | Einstiege: nach „Zuordnen“ mit Typ Rechnung und Gewerk direkt Screen 70; in der PDF-Ansicht einer Rechnung der Knopf „Rechnung prüfen“ unter der Zuordnung; in „Dokumente“ öffnet eine Rechnung ohne Datei (Demo) und der Hinweis „Rechnung prüfen & zahlen“ Screen 70. Alles nur, wenn die Kosten sichtbar sind (Bauherr, Architekt). | Claudes Entscheidung |
+| RE-I3 | Das PDF wird schon im „Zuordnen“-Blatt gelesen (wie beim Angebot, AA-6); Screen 70 übernimmt das Ergebnis, ein zweiter Spinner entfällt. | Claudes Entscheidung |
+| RE-I4 | „Bezahlt am“ in 71 ohne Wochentag („26.12.2026“), wie in 62; der Prototyp zeigt „Sa, 26.12.2026“ (nur im Golden). | Claudes Entscheidung |
+| RE-I5 | Beim Antippen eines Betragsfelds in 71 wird der vorbefüllte Betrag markiert, damit Tippen ihn ersetzt. | Claudes Entscheidung (beim Smoke-Test aufgefallen) |
+| RE-I6 | Probe-Modus: `readDocument` wird weitergereicht, und `-BaupilotProbePdf <Pfad>` wählt eine echte Datei statt der leeren Seite, damit der Rechnungs-Leser im Simulator ohne Konto geprüft werden kann. Nur DEBUG. | Claudes Entscheidung |
+| RE-I7 | Rechnungsbetrag mit Cent („18.437,50 €“) bleibt im Feld genau, Summen bleiben ganze Euro (`CostModel.field`). | Claudes Entscheidung |
+
+### Goldens iOS (M10-D5, mittlere Kanalabweichung gegen die Vorlage)
+
+| Screen | hell | dunkel | Bild |
+|---|---|---|---|
+| Rechnung prüfen (70) | 2,03 % | 1,90 % | [RechnungPruefen_ios.png](rechnungen/RechnungPruefen_ios.png) |
+| Bezahlt aus (71) | 1,16 % | 1,04 % | [BezahltAus_ios.png](rechnungen/BezahltAus_ios.png) |
+| Finanzierung (56) | 1,25 % | 1,15 % | [Budget_ios.png](rechnungen/Budget_ios.png) |
+| Abschläge (61) | 1,51 % | 1,40 % | [Abschlaege_ios.png](rechnungen/Abschlaege_ios.png) |
+| Abschlag (62) | 1,57 % | 1,50 % | [Abschlag_ios.png](rechnungen/Abschlag_ios.png) |
+| Kosten (53, unverändert) | 1,24 % | 1,13 % | – |
+
+Offen: 70 hell/dunkel, 61 hell und 62 hell liegen über 1,5 %. Ursache sind Versätze von 1–3 Gerätepixeln (Kopfzeile, Chip-Zeilen, Betragsblock), die es in 61/62 schon vor der Änderung gab (1,49 % / 1,45 %); die neuen Zeilen verschieben sich mit und heben den Mittelwert knapp über die Grenze. Die Toleranz ist nicht gelockert; `testEveryGoldenIsWithinOnePointFivePercentOfItsDesign` ist für diese vier Werte rot, bis der Nutzer sie annimmt (wie I-D1) oder die Versätze behoben sind. Die Snapshot-Tests gegen die Goldens sind grün.
+
+Smoke-Test iPhone 16e (Simulator, Probe-Modus ohne Konto): [smoke_ios_70.png](rechnungen/smoke_ios_70.png) (PDF importiert, 18.400 € und Firma gelesen), [smoke_ios_71.png](rechnungen/smoke_ios_71.png) (50/50), [smoke_ios_56.png](rechnungen/smoke_ios_56.png) (Finanzierung danach: 425.440 € nicht abgerufen, 45.640 € Eigenkapital übrig, 571 € Zinsen gespart).
