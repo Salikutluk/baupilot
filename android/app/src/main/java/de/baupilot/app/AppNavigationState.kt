@@ -41,6 +41,9 @@ sealed interface AppRoute {
     /** docs/haus-fragen.md „Fragen zum Bauvorhaben“ (`project/new/questions`, screen 65) and „Ihr Zeitplan“ (screen 66). */
     data object HouseQuestions : AppRoute
     data object HousePlan : AppRoute
+
+    /** docs/ux-review-onboarding.md OB-41a „Ihr Plan steht“ (`project/new/done`, screen 67); [tradeId] the first open trade. */
+    data class HouseDone(val tradeId: String? = null) : AppRoute
     data object Invite : AppRoute
 
     /** M10 S4 (R26): the empty state without a project. */
@@ -252,6 +255,8 @@ data class AppNavigationState(
         private const val PROJECT_NEW = "project/new"
         private const val HOUSE_QUESTIONS = "project/new/questions"
         private const val HOUSE_PLAN = "project/new/plan"
+        private const val HOUSE_DONE = "project/new/done"
+        private const val HOUSE_DONE_PREFIX = "project/new/done:"
         private const val INVITE = "project/invite"
         private const val NO_PROJECT = "empty"
         private const val TEMPLATES = "templates"
@@ -306,6 +311,7 @@ data class AppNavigationState(
             AppRoute.ProjectNew -> PROJECT_NEW
             AppRoute.HouseQuestions -> HOUSE_QUESTIONS
             AppRoute.HousePlan -> HOUSE_PLAN
+            is AppRoute.HouseDone -> route.tradeId?.let { HOUSE_DONE_PREFIX + it } ?: HOUSE_DONE
             AppRoute.Invite -> INVITE
             AppRoute.NoProject -> NO_PROJECT
             AppRoute.Templates -> TEMPLATES
@@ -337,6 +343,9 @@ data class AppNavigationState(
             text == PROJECT_NEW -> AppRoute.ProjectNew
             text == HOUSE_QUESTIONS -> AppRoute.HouseQuestions
             text == HOUSE_PLAN -> AppRoute.HousePlan
+            text == HOUSE_DONE -> AppRoute.HouseDone()
+            text.startsWith(HOUSE_DONE_PREFIX) ->
+                AppRoute.HouseDone(text.removePrefix(HOUSE_DONE_PREFIX).also { require(ID.matches(it)) { "Unknown route: $text" } })
             text == TRADE_NEW -> AppRoute.TradeNew
             text == INVITE -> AppRoute.Invite
             text == NO_PROJECT -> AppRoute.NoProject

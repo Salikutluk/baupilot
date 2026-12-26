@@ -103,6 +103,19 @@ data class HomeModel(
     val costsLabel: String = "",
 )
 
+/**
+ * docs/ux-review-onboarding.md: the inputs of the house plan: the standard list, the live trades of a real project
+ * (`null` in the demo), the Baubeginn (year·12 + month−1, `null` unreadable) and the „Gewerk hinzufügen“ suggestions.
+ */
+data class HousePlanInput(
+    val template: List<PlanTrade> = emptyList(),
+    val live: List<LiveTrade>? = null,
+    val start: Int? = null,
+    val suggestions: List<String> = emptyList(),
+) {
+    fun plan(answers: HouseAnswers): HousePlan = HouseQuestions.plan(template, answers, live, start)
+}
+
 data class ScheduleAskRow(val name: String, val sub: String, val target: AppRoute?)
 
 data class ScheduleModel(
@@ -375,6 +388,10 @@ data class AppData(
     val selfTrades: Map<String, de.baupilot.screens.costs.SelfTradeModel> = emptyMap(),
     /** docs/haus-fragen.md: the optional trades (menu „Fest einplanen“). */
     val optionalTrades: Set<String> = emptySet(),
+    /** docs/ux-review-onboarding.md: what the house questions plan from (screens 65, 66). */
+    val housePlan: HousePlanInput = HousePlanInput(),
+    /** OB-35b: the Zeitplan card „Zeitplan an Ihr Haus anpassen“ shows. */
+    val houseQuestionsOpen: Boolean = false,
 ) {
     /**
      * The „Mangel erfassen“ form over [below]. Over an own point (docs/eigene-pruefpunkte.md) it is the form of the
@@ -763,6 +780,16 @@ data class AppData(
                 costs = costs,
                 realProject = real != null,
                 optionalTrades = optionalTrades,
+                housePlan = run {
+                    val template = repository.planTemplate()
+                    HousePlanInput(
+                        template = template,
+                        live = repository.liveTrades(),
+                        start = RealProject.month(project.constructionStart),
+                        suggestions = repository.deletedTrades().map { it.second } + template.map { it.name } + ScreenCopy.TradeNew.EXTRA,
+                    )
+                },
+                houseQuestionsOpen = repository.houseQuestionsOpen(),
                 selfTrades = costs.trades.filter { it.kind == de.baupilot.data.CostKind.Self }.mapNotNull { cost ->
                     val trade = trades.firstOrNull { it.id == cost.tradeId } ?: return@mapNotNull null
                     cost.tradeId to de.baupilot.screens.costs.SelfTradeModel(

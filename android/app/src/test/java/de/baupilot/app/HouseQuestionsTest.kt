@@ -8,7 +8,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** docs/haus-fragen.md: the rules of the five questions over the 11 standard trades. */
+/** docs/haus-fragen.md: the rules of the six questions over the 11 standard trades. */
 class HouseQuestionsTest {
     private val standard: List<PlanTrade> = FixtureJson.decodeFromString(
         Fixture.serializer(), File(System.getProperty("baupilot.repoRoot"), "fixtures/baupilot.json").readText(),
@@ -42,11 +42,11 @@ class HouseQuestionsTest {
     @Test
     fun theCounterCountsOnlyAskedQuestions() {
         val basement = HouseAnswers(basement = 0)
-        assertEquals(4, HouseQuestions.asked(basement))
-        assertEquals(listOf(1, 2, 3, 4), listOf(1, 3, 4, 5).map { HouseQuestions.position(it, basement) })
+        assertEquals(5, HouseQuestions.asked(basement))
+        assertEquals(listOf(1, 2, 3, 4, 5), listOf(1, 3, 4, 5, 6).map { HouseQuestions.position(it, basement) })
         for (answers in listOf(HouseAnswers(), HouseAnswers(basement = 1), HouseAnswers(basement = 2))) {
-            assertEquals(5, HouseQuestions.asked(answers))
-            assertEquals(listOf(1, 2, 3, 4, 5), (1..5).map { HouseQuestions.position(it, answers) })
+            assertEquals(6, HouseQuestions.asked(answers))
+            assertEquals(listOf(1, 2, 3, 4, 5, 6), (1..6).map { HouseQuestions.position(it, answers) })
         }
     }
 
@@ -144,6 +144,8 @@ class HouseQuestionsTest {
     fun answersSurviveTheSaver() {
         val answers = HouseAnswers(1, 2, 0, 2, listOf(0, 1, 2, 1, 0))
         assertEquals(answers, HouseAnswers.decode(answers.encode()))
-        assertEquals(HouseAnswers(), HouseAnswers.decode(listOf(1, 2)))
+        assertEquals(HouseAnswers(), HouseAnswers.decode(listOf("1", "2")))
+        val own = HouseQuestions.choose(answers.copy(progress = "shell", added = listOf("Gerüstbau")), "painting", PlanChoice.Optional)
+        assertEquals(own, HouseAnswers.decode(own.encode()))
     }
 }

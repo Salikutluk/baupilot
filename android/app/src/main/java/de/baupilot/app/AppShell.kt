@@ -13,6 +13,7 @@ import androidx.compose.runtime.MutableState
 import androidx.activity.compose.BackHandler
 import de.baupilot.screens.projects.ApplyState
 import de.baupilot.screens.projects.HousePlanScreen
+import de.baupilot.screens.projects.PlanDoneScreen
 import de.baupilot.screens.projects.HouseQuestionsScreen
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -184,6 +185,7 @@ private fun providerKey(tab: AppTab, path: List<AppRoute>, view: InspectionsView
         AppRoute.ProjectNew -> "project:new"
         AppRoute.HouseQuestions -> "project:new:questions"
         AppRoute.HousePlan -> "project:new:plan"
+        is AppRoute.HouseDone -> "project:new:done"
         AppRoute.Invite -> "project:invite"
         AppRoute.NoProject -> "empty"
         AppRoute.Templates -> "templates"
@@ -252,6 +254,13 @@ fun AppShell(
             }
         }
     }
+}
+
+/** OB-35: the state below the house questions (screens 65, 66 popped). */
+private fun AppNavigationState.leaveHouse(): AppNavigationState {
+    var next = this
+    while (next.path(next.selectedTab).lastOrNull().let { it == AppRoute.HouseQuestions || it == AppRoute.HousePlan }) next = next.pop()
+    return next
 }
 
 @Composable
@@ -925,12 +934,14 @@ private fun TabContent(
                 // docs/haus-fragen.md (HF-A3): the questions keep their page; the answers live above both routes.
                 var step by rememberSaveable { mutableIntStateOf(if (actions.live) 1 else ScreenCopy.HouseQuestions.SAMPLE_STEP) }
                 var answers by houseAnswers
-                val home = { latestChange(latestState.logIn()) }
+                // OB-35: leaving goes back to where the questions were opened (Übersicht, Zeitplan or Profil).
+                val home = { latestChange(latestState.leaveHouse()) }
                 val back = {
                     val previous = HouseQuestions.previous(step, answers)
                     if (previous < 1) home() else step = previous
                 }
                 if (actions.live && step > 1) BackHandler { back() }
+                val plan = data.housePlan.plan(answers)
                 HouseQuestionsScreen(
                     step = step,
                     answers = if (actions.live) answers else answers.with(step, ScreenCopy.HouseQuestions.SAMPLE_PICK),
@@ -938,18 +949,21 @@ private fun TabContent(
                     onSkip = if (actions.live) home else null,
                     onAnswer = if (actions.live) ({ answers = answers.with(step, it) }) else null,
                     onExtra = if (actions.live) ({ row, value -> answers = answers.copy(extras = answers.extras.toMutableList().also { it[row] = value }) }) else null,
-                    onNext = if (actions.live && (step == HouseQuestions.TOTAL || answers.of(step) >= 0)) {
+                    onNext = if (actions.live && (step >= HouseQuestions.EXTRAS_STEP || answers.of(step) >= 0)) {
                         {
                             if (step == HouseQuestions.TOTAL) onStateChange(state.open(AppRoute.HousePlan)) else step = HouseQuestions.next(step, answers)
                         }
                     } else {
                         null
                     },
+                    progressTrades = plan.trades.map { it.key to it.name },
+                    onProgress = if (actions.live) ({ key -> answers = answers.copy(progress = key) }) else null,
                 )
             }
             AppRoute.HousePlan -> {
-                val answers = if (actions.live) houseAnswers.value else HouseAnswers.SAMPLE
-                val plan = HouseQuestions.plan(data.tradeOrder.map { PlanTrade(it, data.tradeNames[it] ?: it) }, answers)
+                var answers by houseAnswers
+                val shown = if (actions.live) answers else HouseAnswers.SAMPLE
+                val plan = data.housePlan.plan(shown)
                 // UX-33: inert while the plan is written; a failure shows its message with „Erneut versuchen“.
                 var applying by remember { mutableStateOf(ApplyState.Idle) }
                 HousePlanScreen(
@@ -958,12 +972,33 @@ private fun TabContent(
                     onApply = if (actions.live) {
                         {
                             applying = ApplyState.Working
-                            actions.applyHouseAnswers(answers, onDone = { latestChange(latestState.logIn()) }, onFailed = { applying = ApplyState.Failed })
+                            actions.applyHouseAnswers(
+                                shown,
+                                onDone = { first ->
+                                    houseAnswers.value = HouseAnswers()
+                                    latestChange(latestState.leaveHouse().open(AppRoute.HouseDone(first)))
+                                },
+                                onFailed = { applying = ApplyState.Failed },
+                            )
                         }
                     } else {
                         null
                     },
                     applying = applying,
+                    onChoose = if (actions.live) ({ key, choice -> answers = HouseQuestions.choose(answers, key, choice) }) else null,
+                    suggestions = HouseQuestions.suggestions(data.housePlan.suggestions, plan),
+                    onAdd = if (actions.live) ({ name -> answers = HouseQuestions.add(answers, name, data.housePlan.template) }) else null,
+                )
+            }
+            is AppRoute.HouseDone -> {
+                // OB-41a: the first open trade of the written plan (the prototype's sample without live actions).
+                val name = if (actions.live) route.tradeId?.let { data.tradeNames[it] ?: it } else ScreenCopy.HouseQuestions.DONE_SAMPLE
+                val home = { latestChange(latestState.logIn()) }
+                if (actions.live) BackHandler { home() }
+                PlanDoneScreen(
+                    trade = name,
+                    onTrade = if (actions.live && route.tradeId != null) ({ latestChange(latestState.logIn().open(AppRoute.Trade(route.tradeId))) }) else null,
+                    onHome = if (actions.live) home else null,
                 )
             }
             AppRoute.Invite -> {
@@ -1171,6 +1206,16 @@ private fun TabContent(
             },
             // docs/gewerke-verwalten.md (GV-A1): the „+“ adds only in a real project; the demo stays as it is.
             canAdd = actions.live && data.realProject,
+            // OB-35a/b: the card in a real project until the questions are applied or dismissed; lead roles only.
+            onHouseQuestions = if (actions.live && data.realProject && data.houseQuestionsOpen && actions.mayPlan) {
+                {
+                    houseAnswers.value = HouseAnswers()
+                    onStateChange(state.open(AppRoute.HouseQuestions))
+                }
+            } else {
+                null
+            },
+            onHouseDismiss = actions::dismissHouseQuestions,
         )
 
         AppTab.Inspections -> when (state.inspectionsView) {
@@ -1221,6 +1266,15 @@ private fun TabContent(
             onNotifications = { onStateChange(state.open(AppRoute.Settings(SettingsPage.Notifications))) },
             onExport = { onStateChange(state.open(AppRoute.Settings(SettingsPage.Export))) },
             onDesign = if (actions.live) actions::chooseAppearance else null,
+            // OB-35c: the second way back to the house questions, in every real project (lead roles).
+            onHouseQuestions = if (actions.live && data.realProject && actions.mayPlan) {
+                {
+                    houseAnswers.value = HouseAnswers()
+                    onStateChange(state.open(AppRoute.HouseQuestions))
+                }
+            } else {
+                null
+            },
         )
     }
 }

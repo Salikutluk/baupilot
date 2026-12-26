@@ -87,7 +87,12 @@ protocol AppActions: Sendable {
     /// docs/haus-fragen.md: the plan of screen 66 (`nil` outside a real project), „Zeitplan übernehmen“ and the
     /// Gewerk-Menü row „Als optional markieren“ / „Fest einplanen“; `true` when stored.
     func hausPlan(_ answers: HausAnswers) async -> HausPlan?
-    func applyHausPlan(_ answers: HausAnswers) async -> Bool
+    /// docs/ux-review-onboarding.md OB-41a: `nil` when not stored, else the trade „Ihr Plan steht“ offers.
+    func applyHausPlan(_ answers: HausAnswers) async -> HausApplied?
+    /// OB-35a „Nicht mehr anzeigen“ and OB-35e the draft of the questions (device only, per project).
+    func dismissHausCard() async
+    func hausDraft() async -> HausDraft?
+    func saveHausDraft(_ draft: HausDraft?) async
     func setTradeOptional(_ tradeId: String, optional: Bool) async -> Bool
     /// M10 „Termine“ (decision 2): the trade's dates as TT.MM.JJJJ texts and its two switches; `nil` without the trade.
     func loadTradeDates(_ tradeId: String) async -> (dates: [String], schedule: Bool, remind: Bool)?
@@ -169,7 +174,10 @@ extension AppActions {
     func loadTradeSuggestions() async -> [String] { [] }
     func addTrade(name: String, after: String?, start: String, end: String) async -> Bool { false }
     func hausPlan(_ answers: HausAnswers) async -> HausPlan? { nil }
-    func applyHausPlan(_ answers: HausAnswers) async -> Bool { false }
+    func applyHausPlan(_ answers: HausAnswers) async -> HausApplied? { nil }
+    func dismissHausCard() async {}
+    func hausDraft() async -> HausDraft? { nil }
+    func saveHausDraft(_ draft: HausDraft?) async {}
     func setTradeOptional(_ tradeId: String, optional: Bool) async -> Bool { false }
     func loadTradeDates(_ tradeId: String) async -> (dates: [String], schedule: Bool, remind: Bool)? { nil }
     func saveTradeDates(_ tradeId: String, dates: [String], schedule: Bool, remind: Bool) async -> PlanStep { PlanStep() }

@@ -213,3 +213,41 @@ fun EmptyStateScreen(onCreate: (() -> Unit)? = null, onSignOut: (() -> Unit)? = 
         }
     }
 }
+
+/**
+ * docs/ux-review-onboarding.md OB-41a „Ihr Plan steht“ (AndPlanSteht.dc.html, screen 67, `project/new/done`): the
+ * check in its circle, title and text, „Angebote für <Gewerk> einholen“ ([trade], opens its Gewerk page) and
+ * „Zur Übersicht“. Without an open trade: „Alle Gewerke sind erledigt.“ and only „Zur Übersicht“.
+ */
+@Composable
+fun PlanDoneScreen(trade: String?, onTrade: (() -> Unit)? = null, onHome: (() -> Unit)? = null) {
+    val house = de.baupilot.screens.ScreenCopy.HouseQuestions
+    Frame("screen.house.done") {
+        Column(
+            Modifier.weight(1f).fillMaxWidth().padding(start = 32.dp, end = 32.dp, top = 200.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            Box(Modifier.size(96.dp).background(Tokens.primaryContainer.color(), CircleShape), contentAlignment = Alignment.Center) {
+                Icon(BaupilotIcon.Check, 48.dp, Tokens.onPrimaryContainer.color())
+            }
+            BaupilotText(text = house.DONE_TITLE, size = 24.sp, color = Tokens.text, textAlign = TextAlign.Center)
+            BaupilotText(
+                text = if (trade == null) house.DONE_ALL else house.DONE_TEXT,
+                size = 16.sp, color = Tokens.muted, lineHeight = 24.sp, textAlign = TextAlign.Center,
+            )
+        }
+        Column(
+            Modifier.fillMaxWidth().background(Tokens.surfaceContainer.color()).padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            if (trade != null) {
+                FilledButton(
+                    house.doneOffers(trade), ButtonSize.Regular, FilledContainer.Primary,
+                    Modifier.fillMaxWidth().testTag("house.done.trade"), onClick = onTrade,
+                )
+            }
+            TextButton(house.DONE_HOME, size = TextButtonSize.Compact40, onClick = onHome, modifier = Modifier.fillMaxWidth().testTag("house.done.home"))
+        }
+    }
+}

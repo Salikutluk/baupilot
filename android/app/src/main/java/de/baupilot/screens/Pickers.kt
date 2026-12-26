@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DatePicker
@@ -227,3 +228,36 @@ fun MonthYearDialog(
     }
 }
 
+
+/**
+ * docs/ux-review-onboarding.md OB-39: a list choice with [title] (the trade's name, or „Gewerk hinzufügen“), one
+ * 48-high row per option and „Abbrechen“. A pick calls [onPick] with its index, then [onClose].
+ */
+@Composable
+fun ChoiceDialog(title: String, tag: String, options: List<String>, onPick: (Int) -> Unit, onClose: () -> Unit) {
+    DialogTheme {
+        AlertDialog(
+            onDismissRequest = onClose,
+            modifier = Modifier.testTag(tag),
+            title = { BaupilotText(text = title, size = 24.sp, lineHeight = 32.sp, color = Tokens.text) },
+            text = {
+                Column(Modifier.fillMaxWidth().verticalScroll(androidx.compose.foundation.rememberScrollState())) {
+                    options.forEachIndexed { index, option ->
+                        Box(
+                            Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("$tag.$index")
+                                .clickable(role = Role.Button) {
+                                    onPick(index)
+                                    onClose()
+                                },
+                            contentAlignment = Alignment.CenterStart,
+                        ) {
+                            BaupilotText(text = option, size = 16.sp, color = Tokens.text)
+                        }
+                    }
+                }
+            },
+            confirmButton = {},
+            dismissButton = { TextButton(DialogCopy.CANCEL, Modifier.testTag("$tag.cancel"), onClick = onClose) },
+        )
+    }
+}

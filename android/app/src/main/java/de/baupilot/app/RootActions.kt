@@ -962,10 +962,26 @@ class RootActions(
     }
 
     /** docs/haus-fragen.md: after „Bauvorhaben anlegen“, by its creator (a Bauherr); a failed write is told and stays. */
-    override fun applyHouseAnswers(answers: HouseAnswers, onDone: () -> Unit, onFailed: () -> Unit) {
+    override fun applyHouseAnswers(answers: HouseAnswers, onDone: (String?) -> Unit, onFailed: () -> Unit) {
+        // The card and the Profil row show only for lead roles; this is the net (UX-33 failure text).
+        if (!mayPlan) return onFailed()
         val work = writeAsync { services.repository.applyHousePlan(answers) }
-        startOnMain { if (work.await() is CaptureResult.Ok) onDone() else onFailed() }
+        startOnMain {
+            val result = work.await()
+            if (result is CaptureResult.Ok) onDone(result.id.takeIf { it.isNotEmpty() }) else onFailed()
+        }
     }
+
+    /** OB-35a: the device remembers it per project (no schema field). */
+    override fun dismissHouseQuestions() {
+        write {
+            services.repository.dismissHouseQuestions()
+            CaptureResult.Ok("")
+        }
+    }
+
+    /** OB-35: lead roles only, like „Als optional markieren“. */
+    override val mayPlan: Boolean get() = services.auth.cachedRole.let { it == null || it in LEAD_ROLES }
 
     /** docs/haus-fragen.md (HF-A9): lead roles only, like „Gewerk löschen“. */
     override fun setTradeOptional(tradeId: String, optional: Boolean, onDone: () -> Unit) {

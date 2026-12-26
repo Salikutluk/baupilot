@@ -1,6 +1,12 @@
 package de.baupilot.screens.schedule
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import de.baupilot.designsystem.components.ButtonSize
+import de.baupilot.designsystem.components.FilledButton
+import de.baupilot.designsystem.components.FilledContainer
+import de.baupilot.designsystem.components.TextButton
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -46,7 +52,13 @@ private val OPTIONAL_LEGEND = LegendItem(ScreenCopy.Zeitplan.LEGEND_OPTIONAL, To
  * An ask row with a trade target opens that trade ("Estrich"); one without ("Fliesen & Maler") does nothing.
  */
 @Composable
-fun ScheduleScreen(model: ScheduleModel, onAction: (ScheduleAction) -> Unit, canAdd: Boolean = false) {
+fun ScheduleScreen(
+    model: ScheduleModel,
+    onAction: (ScheduleAction) -> Unit,
+    canAdd: Boolean = false,
+    onHouseQuestions: (() -> Unit)? = null,
+    onHouseDismiss: (() -> Unit)? = null,
+) {
     TabScreenScaffold(
         topBar = {
             BaupilotTopAppBar(
@@ -67,6 +79,8 @@ fun ScheduleScreen(model: ScheduleModel, onAction: (ScheduleAction) -> Unit, can
         spacing = 12.dp,
         modifier = Modifier.testTag("screen.schedule"),
     ) {
+        // docs/ux-review-onboarding.md OB-35a: a real project's way back to the house questions (never in the demo).
+        if (onHouseQuestions != null) HouseCard(onHouseQuestions, onHouseDismiss)
         // M10 A-P8: a real project without asks shows no ask card.
         if (model.asks.isNotEmpty()) BaupilotCard(
             container = Tokens.primaryContainer,
@@ -109,6 +123,26 @@ fun ScheduleScreen(model: ScheduleModel, onAction: (ScheduleAction) -> Unit, can
                     onClick = trade?.let { { onAction(ScheduleAction.OpenTrade(it.id)) } },
                     modifier = Modifier.testTag("schedule.awarded.$index"),
                 )
+            }
+        }
+    }
+}
+
+/** OB-35a: „Zeitplan an Ihr Haus anpassen“ with „Fragen beantworten“ and „Nicht mehr anzeigen“. */
+@Composable
+private fun HouseCard(onAnswer: () -> Unit, onDismiss: (() -> Unit)?) {
+    val copy = ScreenCopy.HouseQuestions
+    BaupilotCard(
+        container = Tokens.primaryContainer,
+        modifier = Modifier.fillMaxWidth().testTag("schedule.house"),
+        padding = PaddingValues(16.dp),
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            BaupilotText(text = copy.CARD_TITLE, size = 16.sp, weight = 500, color = Tokens.onPrimaryContainer)
+            BaupilotText(text = copy.CARD_TEXT, size = 14.sp, lineHeight = 20.sp, color = Tokens.onPrimaryContainer)
+            Column(Modifier.fillMaxWidth().padding(top = 4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                FilledButton(copy.CARD_ANSWER, ButtonSize.Regular, FilledContainer.Primary, Modifier.fillMaxWidth().testTag("schedule.house.answer"), onClick = onAnswer)
+                TextButton(copy.CARD_DISMISS, Modifier.fillMaxWidth().testTag("schedule.house.dismiss"), onClick = onDismiss)
             }
         }
     }

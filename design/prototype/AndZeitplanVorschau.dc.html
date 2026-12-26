@@ -28,12 +28,15 @@ a{color:#9C4300}a:hover{color:#753400}
         <div style="display: flex; align-items: center; gap: 12px; height: 36px; border-top: 1px solid {{t.divider}}">
           <span style="width: 20px; font-size: 13px; color: {{t.muted}}; text-align: right">{{r.n}}</span>
           <span style="flex: 1; font-size: 15px">{{r.name}}</span>
+          <span style="font-size: 13px; color: {{t.muted}}">{{r.range}}</span>
           <sc-if value="{{r.opt}}" hint-placeholder-val="{{ false }}">
             <span style="height: 24px; padding: 0 8px; box-sizing: border-box; border-radius: 8px; border: 1px dashed {{t.outline}}; font-size: 12px; font-weight: 500; color: {{t.muted}}; display: flex; align-items: center">Optional</span>
           </sc-if>
         </div>
       </sc-for>
+      <a href="AndGewerkHinzufuegen.dc.html" style="height: 48px; padding-left: 32px; border-top: 1px solid {{t.divider}}; display: flex; align-items: center; text-decoration: none; color: {{t.primary}}; font-size: 14px; font-weight: 500">+ Gewerk</a>
     </div>
+    <span style="font-size: 14px; color: {{t.muted}}">{{footer}}</span>
     <span style="padding-top: 8px; font-size: 14px; font-weight: 500; color: {{t.muted}}">Nicht im Zeitplan</span>
     <sc-for list="{{removed}}" as="x" hint-placeholder-count="1">
       <div style="display: flex; align-items: center; gap: 12px; height: 36px; border-top: 1px solid {{t.divider}}">
@@ -59,10 +62,12 @@ class Component extends DCLogic {
     const t = d
       ? { bg: '#16130F', text: '#ECE0D8', muted: '#D7C3B8', outline: '#A08D83', outlineVariant: '#52443C', divider: '#3A332E', primary: '#FFB68E', onPrimary: '#532200', primaryContainer: '#753400', onPrimaryContainer: '#FFDBCA', secondaryContainer: '#5C4032', onSecondaryContainer: '#FFDBCA', surfaceContainer: '#231F1B', surfaceContainerHigh: '#2E2925', offTrack: '#38302B', error: '#FFB4AB', okBg: '#1F3A22', okFg: '#A6F0A6', infoBg: '#1E3150', infoFg: '#C7DBFF', warnBg: '#3D3110', warnFg: '#F5D27A' }
       : { bg: '#FFF8F5', text: '#221A15', muted: '#52443C', outline: '#85736A', outlineVariant: '#D7C3B8', divider: '#E4D7CF', primary: '#9C4300', onPrimary: '#FFFFFF', primaryContainer: '#FFDBCA', onPrimaryContainer: '#331200', secondaryContainer: '#FFDBCA', onSecondaryContainer: '#2B160B', surfaceContainer: '#F7ECE6', surfaceContainerHigh: '#F1E6DF', offTrack: '#F2E3DA', error: '#BA1A1A', okBg: '#D7F5D3', okFg: '#14501C', infoBg: '#DCE6FF', infoFg: '#163C7A', warnBg: '#FCEBC0', warnFg: '#5C3F00' };
-    const rows = [['Rohbau', ''], ['Zimmerer', ''], ['Dachdecker', ''], ['Photovoltaik', 'opt'], ['Fenster & Türen', ''], ['Elektro', ''], ['Sanitär & Heizung', ''], ['Estrich', ''], ['Fliesen', ''], ['Maler', ''], ['Bodenleger', 'opt'], ['Außenanlagen', '']]
-      .map(([name, k], i) => ({ n: i + 1, name, opt: k === 'opt' }));
+    // OB-38: month ranges from the Baubeginn März 2026 of the demo project.
+    const rows = [['Rohbau', '', 'Mär – Sep 2026'], ['Zimmerer', '', 'Sep – Okt 2026'], ['Dachdecker', '', 'Okt 2026'], ['Photovoltaik', 'opt', 'Nov 2026'], ['Fenster & Türen', '', 'Okt – Nov 2026'], ['Elektro', '', 'Nov 2026 – Jan 2027'], ['Sanitär & Heizung', '', 'Dez 2026 – Jan 2027'], ['Estrich', '', 'Jan – Feb 2027'], ['Fliesen', '', 'Feb – Mär 2027'], ['Maler', '', 'Feb – Apr 2027'], ['Bodenleger', 'opt', 'Apr – Mai 2027'], ['Außenanlagen', '', 'Mai – Jul 2027']]
+      .map(([name, k, range], i) => ({ n: i + 1, name, opt: k === 'opt', range }));
+    const footer = 'Letztes Gewerk endet voraussichtlich Juli 2027';
     const removed = [{ name: 'Erdarbeiten', why: 'keine Erdarbeiten' }];
-    return { t, rows, removed };
+    return { t, rows, removed, footer };
   }
 }
 </script>

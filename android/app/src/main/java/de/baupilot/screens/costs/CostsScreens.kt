@@ -191,6 +191,13 @@ private fun BudgetCard(summary: CostSummary, onBudget: (() -> Unit)?) {
                         Text14(Copy.FORECAST, Tokens.text, Modifier.weight(1f), weight = 700)
                         Text14(CostModel.sum(summary.forecastCents), Tokens.text, Modifier.testTag("costs.forecast"), weight = 700)
                     }
+                    // OB-40: the optional trades the forecast leaves out; no line without one.
+                    if (summary.optional.isNotEmpty()) {
+                        Text14(
+                            Copy.optionalLine(summary.optional.map { (name, cents) -> name to cents?.let(CostModel::sum) }),
+                            Tokens.muted, Modifier.padding(bottom = 4.dp).testTag("costs.optional"),
+                        )
+                    }
                 }
                 summary.bufferCents?.takeIf { budget != null }?.let { buffer ->
                     val color = if (buffer < 0) Tokens.error else Tokens.okFg
