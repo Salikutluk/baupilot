@@ -110,6 +110,10 @@ struct M10ProjectsLive {
     var byTrade: [(name: String, route: AppRoute?, documents: [(title: String, sub: String, route: AppRoute?)])] = []
     /// docs/kosten-endpreis.md: Kosten, Ausgabe, Budget and Endpreis.
     var costs: CostsLive?
+    /// docs/ux-review-rollen.md RO-24a/c: a Handwerker in a real project (known role); the menu hides the lead entries.
+    var craftsman = false
+    /// RO-24d: false once the members show the signed-in user did not create the project.
+    var mayInvite = true
 }
 
 // MARK: - parts
@@ -383,6 +387,8 @@ struct M10Segments: View {
     @State var selected: Int
     /// M10 S1 (live): reports the chosen index.
     var onChange: ((Int) -> Void)?
+    /// docs/ux-review-rollen.md RO-24f: a quiet line under the segments for the chosen option.
+    var lines: [String]?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -390,6 +396,9 @@ struct M10Segments: View {
             SegmentedControl(
                 segments: options, selection: selected, height: .medium, background: .seg,
                 accessibilityLabel: label, onSelect: { selected = $0; onChange?($0) })
+            if let lines, lines.indices.contains(selected) {
+                QuietLine(lines[selected], identifier: "invite.roleLine")
+            }
         }
     }
 }
@@ -579,14 +588,21 @@ struct M10ScreenView: View {
             M10Frame(screen: screen) {
                 if let live {
                     BackBar.modal(
-                        cancel: "Abbrechen", title: "Beteiligte einladen", confirm: "Senden", onCancel: back,
-                        onConfirm: { check(inviteErrors) { onAction(.invite(email: email, role: role)) } },
-                        cancelIdentifier: "m10.cancel", confirmIdentifier: "invite.send")
-                    M10Field(
-                        label: "E-Mail", value: "", text: $email, identifier: "invite.email", required: true,
-                        error: shown("invite.email", inviteErrors), focus: $focused)
-                    M10Segments(label: "Rolle", options: ["Bauherr", "Bauleitung", "Handwerker"], selected: 2) { role = $0 }
-                    M10Note(text: "Die Einladung kommt per E-Mail. Mit dem Link tritt die Person dem Bauvorhaben bei und sieht nur dessen Daten.", icon: .mail)
+                        cancel: "Abbrechen", title: "Beteiligte einladen", confirm: live.mayInvite ? "Senden" : "",
+                        onCancel: back, onConfirm: live.mayInvite ? { check(inviteErrors) { onAction(.invite(email: email, role: role)) } } : nil,
+                        cancelIdentifier: "m10.cancel", confirmIdentifier: live.mayInvite ? "invite.send" : nil)
+                    if live.mayInvite {
+                        M10Field(
+                            label: "E-Mail", value: "", text: $email, identifier: "invite.email", required: true,
+                            error: shown("invite.email", inviteErrors), focus: $focused)
+                        M10Segments(
+                            label: "Rolle", options: ["Bauherr", "Bauleitung", "Handwerker"], selected: 2,
+                            onChange: { role = $0 }, lines: ScreenCopy.Roles.lines)
+                        M10Note(text: "Die Einladung kommt per E-Mail. Mit dem Link tritt die Person dem Bauvorhaben bei und sieht nur dessen Daten.", icon: .mail)
+                    } else {
+                        // RO-24d: only who created the project invites; the members stay listed.
+                        QuietLine(AppAlert.inviteForbidden.rawValue, identifier: "invite.forbidden")
+                    }
                     if !live.members.isEmpty {
                         M10Section(title: "Beteiligte", rows: live.members.map { m in
                             M10Row(label: m.name, sub: m.sub, icon: m.pending ? .mail : .user, tile: (Tokens.chip.core, Tokens.muted),
@@ -806,18 +822,23 @@ struct M10ScreenView: View {
                     VStack(spacing: 0) {
                         Text(live?.trade?.name ?? "Estrich · Estrichbau Wagner").interText(13, .regular).foregroundStyle(Tokens.muted.color)
                             .frame(maxWidth: .infinity).padding(.vertical, 14)
-                        menuButton(
-                            live?.done == true ? "Wieder öffnen" : "Als erledigt markieren", Tokens.accent, nil,
-                            identifier: "done", action: live == nil ? nil : { onAction(.markDone) })
-                        menuButton(
-                            live?.selfPerformed == true ? "Eigenleistung bearbeiten" : "Als Eigenleistung markieren", Tokens.accent,
-                            .eigenleistung)
-                        menuButton(
-                            live?.optional == true ? "Fest einplanen" : "Als optional markieren", Tokens.accent, nil,
-                            identifier: "optional", action: live == nil ? nil : { onAction(.toggleOptional) })
-                        menuButton("Termine bearbeiten", Tokens.accent, .termineBearbeiten)
+                        // RO-24c: a Handwerker sees only „Firma hinzufügen“ (the other entries write trades or costs).
+                        if live?.craftsman != true {
+                            menuButton(
+                                live?.done == true ? "Wieder öffnen" : "Als erledigt markieren", Tokens.accent, nil,
+                                identifier: "done", action: live == nil ? nil : { onAction(.markDone) })
+                            menuButton(
+                                live?.selfPerformed == true ? "Eigenleistung bearbeiten" : "Als Eigenleistung markieren", Tokens.accent,
+                                .eigenleistung)
+                            menuButton(
+                                live?.optional == true ? "Fest einplanen" : "Als optional markieren", Tokens.accent, nil,
+                                identifier: "optional", action: live == nil ? nil : { onAction(.toggleOptional) })
+                            menuButton("Termine bearbeiten", Tokens.accent, .termineBearbeiten)
+                        }
                         menuButton("Firma hinzufügen", Tokens.accent, .firmaHinzufuegen)
-                        menuButton("Gewerk löschen", Tokens.danger, nil, action: live == nil ? nil : { onAction(.deleteTrade) })
+                        if live?.craftsman != true {
+                            menuButton("Gewerk löschen", Tokens.danger, nil, action: live == nil ? nil : { onAction(.deleteTrade) })
+                        }
                     }
                     .background(Tokens.surface.color, in: RoundedRectangle(cornerRadius: 14))
                     Button(action: back) {

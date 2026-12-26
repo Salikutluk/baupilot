@@ -2,6 +2,29 @@ import Foundation
 
 /// Template chrome that the fixture does not carry (D9). Each entry names its prototype line.
 enum ScreenCopy {
+    /// docs/ux-review-rollen.md RO-24b/d/f.
+    enum Roles {
+        /// RO-24f: what the chosen role of „Beteiligte einladen“ (Bauherr, Bauleitung, Handwerker) may do.
+        static let lines = [
+            "Plant mit Ihnen Gewerke, Kosten und Budget.",
+            "Plant Gewerke und Termine, trägt Kosten und Angebote ein.",
+            "Sieht Zeitplan, Dokumente und Mängel, aber keine Kosten.",
+        ]
+        /// RO-24b: the second sentence of `AppAlert.offerForbidden`, under the locked price.
+        static let offerPrice = "Angebote mit Preis eintragen können Bauherr und Bauleitung."
+    }
+
+    /// docs/ux-review-rollen.md MA-23a/b: screen 70 „E-Mail-Vorschau“ (IosMailVorschau.dc.html).
+    enum Mail {
+        static let title = "E-Mail-Vorschau"
+        static let cancel = "Abbrechen"
+        static let send = "Senden"
+        static let to = "An"
+        static let subject = "Betreff"
+        static let text = "Text"
+        static let note = "Baupilot sendet diesen Text in Ihrem Namen an die Firma."
+    }
+
     // IosMitteilungen.dc.html:26 (title of the notifications placeholder; the fixture carries no text for it)
     static let notificationsTitle = "Mitteilungen"
 

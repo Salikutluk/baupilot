@@ -149,6 +149,16 @@ final class AppServices {
         }
     }
 
+    /// DEBUG probe: `-BaupilotRole <bauherr|architekt|handwerker>` signs the probe in with that role (RO-24 UI tests).
+    private static var probeUser: AuthUser? {
+        #if DEBUG
+        UserDefaults.standard.string(forKey: "BaupilotRole").flatMap(Role.init(rawValue:))
+            .map { AuthUser(id: ProbeMembers.userId, role: $0) }
+        #else
+        nil
+        #endif
+    }
+
     private static func bundledFixture(_ bundle: Bundle) -> Data {
         guard let url = bundle.url(forResource: "baupilot", withExtension: "json"),
               let data = try? Data(contentsOf: url) else {
@@ -222,7 +232,7 @@ final class AppServices {
         let gateway: RemoteGateway? = configured ? AppwriteGateway(http: http) : nil
         let session = SessionState()
         let selected: AuthGateway = isProbe
-            ? DemoAuth()
+            ? DemoAuth(cached: probeUser)
             : AuthSelector.select(config: config, isDebug: isDebug, state: store, session: urlSession)
         if let cached = await selected.cachedUser() { session.set(userId: cached.id, role: cached.role?.rawValue) }
         let engine = SyncEngine(
@@ -275,6 +285,9 @@ final class AppServices {
         rootActions.resetURL = config.resetURL
         rootActions.inviteURL = config.inviteURL
         rootActions.projects = configured ? ProjectService(http: http) : NoProjectService()
+        #if DEBUG
+        if isProbe, let members = ProbeMembers.fromDefaults() { rootActions.projects = members }
+        #endif
         rootActions.projectStore = LocalProjects(store: store, stamps: stamps, fixture: fixture)
         // M9 W3: the UI tests' in-memory store plans no notification (no permission prompt in the run).
         if inMemory { rootActions.scheduleReminder = { _, _, _ in } }

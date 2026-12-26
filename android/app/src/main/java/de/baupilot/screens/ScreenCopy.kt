@@ -346,6 +346,13 @@ object ScreenCopy {
         const val EMAIL_VALUE = "anna.berger@example.com"
         const val ROLE = "Rolle"
         val ROLES = listOf("Bauherr", "Bauleitung", "Handwerker")
+
+        /** docs/ux-review-rollen.md RO-24f: what the chosen role of [ROLES] may do. */
+        val ROLE_LINES = listOf(
+            "Plant mit Ihnen Gewerke, Kosten und Budget.",
+            "Plant Gewerke und Termine, trägt Kosten und Angebote ein.",
+            "Sieht Zeitplan, Dokumente und Mängel, aber keine Kosten.",
+        )
         const val INVITE_NOTE = "Die Einladung kommt per E-Mail. Mit dem Link tritt die Person dem Bauvorhaben bei und sieht nur dessen Daten."
         const val MEMBERS = "Beteiligte · Musterweg 12"
         val MEMBER_ROWS = listOf(

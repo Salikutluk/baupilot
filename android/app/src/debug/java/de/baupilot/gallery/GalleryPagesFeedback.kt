@@ -4,7 +4,12 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.dp
+import de.baupilot.app.RootToasts
 import de.baupilot.app.SyncText
+import androidx.compose.ui.Modifier
+import de.baupilot.designsystem.components.OutlinedButton
+import de.baupilot.designsystem.components.QuietLine
+import de.baupilot.designsystem.components.locked
 import de.baupilot.designsystem.components.BaupilotOutlinedTextField
 import de.baupilot.designsystem.components.EmptyState
 import de.baupilot.designsystem.components.SyncBanner
@@ -26,5 +31,15 @@ internal fun FeedbackPage() {
         BaupilotOutlinedTextField(label = "Betrag", value = "1.250,00", onValueChange = {}, placeholder = "", required = true)
         BaupilotOutlinedTextField(label = "Betrag", value = "12,5,0", onValueChange = {}, placeholder = "", required = true, error = FieldRules.AMOUNT)
         BaupilotOutlinedTextField(label = "E-Mail", value = "", onValueChange = {}, placeholder = "", required = true, error = FieldRules.EMAIL)
+    }
+}
+
+/** docs/ux-review-rollen.md RO-24b: a locked button of the role and its quiet line. */
+@Composable
+internal fun RolesPage() {
+    Caption("Gesperrt · Schaltfläche der Rolle mit stiller Zeile (RO-24b)")
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        OutlinedButton(ScreenCopy.TradeNew.ADD_LABEL, modifier = Modifier.locked())
+        QuietLine(RootToasts.TRADE_ADD_FORBIDDEN)
     }
 }

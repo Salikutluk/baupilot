@@ -37,9 +37,10 @@ final class DebugScreensTests: XCTestCase {
     func testM10ScreensAreScreensMdRows() throws {
         // Rows 59/60 (docs/eigene-pruefpunkte.md) are DebugScreens.extra, snapshotted by OwnPointSnapshotTests; row 68
         // (docs/ux-review-zeitplan.md) is the Zeitplan tab as „Balken“, snapshotted by ZeitplanSnapshotTests; row 69
-        // (docs/ux-review-maengel.md) is DebugScreens.extra, snapshotted by ProtocolReviewSnapshotTests.
+        // (docs/ux-review-maengel.md) is DebugScreens.extra, snapshotted by ProtocolReviewSnapshotTests; row 70
+        // (docs/ux-review-rollen.md) is a sheet, snapshotted by MailPreviewSnapshotTests.
         let rows = try screensMdNames(m10: true).filter {
-            !["EigenerPruefpunkt", "FotoQuelle", "ZeitplanBalken", "ProtokollPruefen"].contains($0)
+            !["EigenerPruefpunkt", "FotoQuelle", "ZeitplanBalken", "ProtokollPruefen", "MailVorschau"].contains($0)
         }
         XCTAssertEqual(rows.count, 30)
         XCTAssertEqual(M10Screen.allCases.map(\.name), rows)

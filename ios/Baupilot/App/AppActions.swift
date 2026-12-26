@@ -37,12 +37,20 @@ protocol AppActions: Sendable {
     func setPreference(_ key: String, _ on: Bool) async
     /// W4: "Behoben". MA-22c: `day` is „Behoben am“ (`nil` today).
     func resolveDefect(_ defectId: String, on day: Date?) async
-    /// W5: "Erinnern" on an open defect.
-    func remindDefect(_ defectId: String) async
-    /// W5: "Erinnern" on a pending offer.
-    func remindOffer(_ offerId: String) async
-    /// W7: "<Firma> beauftragen", after the system confirmation.
-    func awardOffer(_ offerId: String) async
+    /// W5: "Erinnern" on an open defect; MA-23a: a firm with an address gives the „E-Mail-Vorschau“ to show (nothing
+    /// is written yet), one without it the hint and `nil`.
+    func remindDefect(_ defectId: String) async -> MailPreview?
+    /// W5: "Erinnern" on a pending offer; MA-23a: the preview first, like `remindDefect`.
+    func remindOffer(_ offerId: String) async -> MailPreview?
+    /// W7: "<Firma> beauftragen", after the system confirmation; MA-23a: a firm with an address gives the preview
+    /// (awarded on „Senden“), one without it is awarded at once (`nil`).
+    func awardOffer(_ offerId: String) async -> MailPreview?
+    /// MA-23a: „Senden“ in „E-Mail-Vorschau“ writes the `outgoing` row (an award also awards the offer).
+    func sendMail(_ preview: MailPreview) async
+    /// docs/ux-review-rollen.md RO-24a: the signed-in role where it is known (backend); `nil` keeps every control.
+    func knownRole() async -> Role?
+    /// RO-24d: false when `members` show the signed-in user did not create the project; true when unknown.
+    func mayInvite(_ members: [ProjectMember]) async -> Bool
     /// W8: "Rückfrage" opens the mail app to the offer's firm.
     func askOffer(_ offerId: String) async
     /// W6: a notification row was opened.
@@ -155,9 +163,12 @@ extension AppActions {
     var live: Bool { false }
     func setPreference(_ key: String, _ on: Bool) async {}
     func resolveDefect(_ defectId: String, on day: Date?) async {}
-    func remindDefect(_ defectId: String) async {}
-    func remindOffer(_ offerId: String) async {}
-    func awardOffer(_ offerId: String) async {}
+    func remindDefect(_ defectId: String) async -> MailPreview? { nil }
+    func remindOffer(_ offerId: String) async -> MailPreview? { nil }
+    func awardOffer(_ offerId: String) async -> MailPreview? { nil }
+    func sendMail(_ preview: MailPreview) async {}
+    func knownRole() async -> Role? { nil }
+    func mayInvite(_ members: [ProjectMember]) async -> Bool { true }
     func askOffer(_ offerId: String) async {}
     func markNotificationRead(_ id: String) async {}
     func markAllNotificationsRead(_ ids: [String]) async {}

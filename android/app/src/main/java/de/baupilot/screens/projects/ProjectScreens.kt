@@ -157,6 +157,8 @@ fun InviteScreen(
     onSend: ((email: String, roleIndex: Int) -> Unit)? = null,
     members: List<MemberRowModel>? = null,
     membersTitle: String = Copy.MEMBERS,
+    /** docs/ux-review-rollen.md RO-24d: not the project's creator; the line replaces e-mail, role, note and „Senden“. */
+    inviteLocked: String? = null,
 ) {
     var email by rememberSaveable { mutableStateOf(if (members == null) Copy.EMAIL_VALUE else "") }
     var role by rememberSaveable { mutableIntStateOf(if (members == null) 1 else 2) }
@@ -168,15 +170,19 @@ fun InviteScreen(
     Frame("screen.project.invite") {
         BaupilotTopAppBar(
             title = Copy.INVITE_TITLE, padding = BarPadding.Modal, navigation = Nav.Close(onClick = onClose),
-            actions = listOf(
+            actions = if (inviteLocked != null) emptyList() else listOf(
                 Action.Text(Copy.SEND, testTag = "invite.send", onClick = onSend?.let { send -> { if (checks.submit(errors())) send(email, role) } }),
             ),
         )
         Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())) {
             Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                Field(Copy.EMAIL, email, { email = it }, "invite.email", required = true, error = checks.shown(0, errors()[0]), check = checks.field(0))
-                Chips(Copy.ROLE, Copy.ROLES, role) { role = it }
-                Note(Copy.INVITE_NOTE, BaupilotIcon.Mail)
+                if (inviteLocked != null) {
+                    de.baupilot.designsystem.components.QuietLine(inviteLocked, Modifier.testTag("invite.locked"))
+                } else {
+                    Field(Copy.EMAIL, email, { email = it }, "invite.email", required = true, error = checks.shown(0, errors()[0]), check = checks.field(0))
+                    Chips(Copy.ROLE, Copy.ROLES, role, below = Copy.ROLE_LINES[role]) { role = it }
+                    Note(Copy.INVITE_NOTE, BaupilotIcon.Mail)
+                }
             }
             Column(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
                 SectionHeader(membersTitle, SectionHeaderStyle.Settings)
