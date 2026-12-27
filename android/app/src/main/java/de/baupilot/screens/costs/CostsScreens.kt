@@ -1,5 +1,7 @@
 package de.baupilot.screens.costs
 
+import de.baupilot.designsystem.components.AddRow
+import de.baupilot.designsystem.components.AttachmentRow
 import de.baupilot.designsystem.components.EmptyState
 import de.baupilot.designsystem.components.rememberFieldChecks
 import de.baupilot.screens.FieldRules
@@ -25,6 +27,7 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -307,7 +310,21 @@ data class ExpenseDraft(val fields: List<String>, val tradeId: String?) {
     }
 }
 
-/** „Ausgabe hinzufügen“ (AndAusgabe.dc.html, screen 54); with [onDelete] the edit of an existing expense. */
+/**
+ * docs/ux-review-2-scannen.md SC-4: the receipt shown on „Ausgabe“, saved or drafted; a draft has no [title] yet (it
+ * becomes „Beleg · <Was wurde gekauft?>“ on „Sichern“). [file] is the PDF for the preview of its first page.
+ */
+data class ExpenseReceipt(val title: String?, val meta: String, val file: java.io.File? = null) {
+    companion object {
+        /** AndAusgabe.dc.html:84, gallery state „mit Beleg“. */
+        val SAMPLE = ExpenseReceipt("Beleg · Fliesenkleber und Silikon", "PDF · 12.12.2026")
+    }
+}
+
+/**
+ * „Ausgabe hinzufügen“ (AndAusgabe.dc.html, screen 54); with [onDelete] the edit of an existing expense. Below „Gewerk“
+ * the [receipt] or „Beleg hinzufügen“, which opens screen 74 titled „Beleg hinzufügen“ ([onReceiptSource] gets the pick).
+ */
 @Composable
 fun ExpenseScreen(
     initial: ExpenseDraft,
@@ -316,6 +333,42 @@ fun ExpenseScreen(
     onClose: () -> Unit = {},
     onSave: ((fields: List<String>, tradeId: String?) -> Unit)? = null,
     onDelete: (() -> Unit)? = null,
+    receipt: ExpenseReceipt? = null,
+    canScan: Boolean = true,
+    onReceiptSource: ((de.baupilot.app.DocumentSource) -> Unit)? = null,
+    onOpenReceipt: (() -> Unit)? = null,
+    onRemoveReceipt: (() -> Unit)? = null,
+) {
+    var sheet by rememberSaveable { mutableStateOf(false) }
+    Box(Modifier.fillMaxSize()) {
+        ExpenseForm(initial, trades, editing, onClose, onSave, onDelete, receipt, onReceiptSource?.let { { sheet = true } }, onOpenReceipt, onRemoveReceipt)
+        if (sheet && onReceiptSource != null) {
+            androidx.activity.compose.BackHandler { sheet = false }
+            val pick = { source: de.baupilot.app.DocumentSource -> sheet = false; onReceiptSource(source) }
+            de.baupilot.screens.ownpoint.DocumentSourceSheet(
+                onScan = { pick(de.baupilot.app.DocumentSource.Scan) },
+                onPhoto = { pick(de.baupilot.app.DocumentSource.Photo) },
+                onFile = { pick(de.baupilot.app.DocumentSource.File) },
+                onDismiss = { sheet = false },
+                title = de.baupilot.screens.ownpoint.DocumentSourceCopy.RECEIPT_TITLE,
+                canScan = canScan,
+            )
+        }
+    }
+}
+
+@Composable
+private fun ExpenseForm(
+    initial: ExpenseDraft,
+    trades: List<Pair<String, String>>,
+    editing: Boolean,
+    onClose: () -> Unit,
+    onSave: ((fields: List<String>, tradeId: String?) -> Unit)?,
+    onDelete: (() -> Unit)?,
+    receipt: ExpenseReceipt?,
+    onAddReceipt: (() -> Unit)?,
+    onOpenReceipt: (() -> Unit)?,
+    onRemoveReceipt: (() -> Unit)?,
 ) {
     val values = remember(initial) { androidx.compose.runtime.mutableStateListOf(*initial.fields.toTypedArray()) }
     var tradeId by rememberSaveable(initial) { mutableStateOf(initial.tradeId) }
@@ -378,6 +431,24 @@ fun ExpenseScreen(
                     }
                 }
             }
+            if (receipt == null) {
+                AddRow(Copy.RECEIPT_ADD, Modifier.padding(bottom = 8.dp).testTag("expense.receipt.add"), onAddReceipt, divider = false)
+            } else {
+                val title = receipt.title ?: (Copy.RECEIPT_PREFIX + values[0].trim()).trimEnd(' ', '·')
+                val preview by produceState<androidx.compose.ui.graphics.ImageBitmap?>(null, receipt.file) {
+                    value = receipt.file?.let { file ->
+                        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                            de.baupilot.screens.pdf.render(file, RECEIPT_PREVIEW_PX, 1)?.firstOrNull()
+                        }
+                    }
+                }
+                AttachmentRow(
+                    title = title, meta = receipt.meta,
+                    openLabel = Copy.receiptOpen(title), removeLabel = Copy.RECEIPT_REMOVE,
+                    modifier = Modifier.padding(bottom = 8.dp),
+                    preview = preview, onOpen = onOpenReceipt, onRemove = onRemoveReceipt, tag = "expense.receipt",
+                )
+            }
             Note(Copy.EXPENSE_NOTE, BaupilotIcon.Info, modifier = Modifier.padding(horizontal = 16.dp))
             if (onDelete != null) {
                 TextButton(
@@ -388,6 +459,9 @@ fun ExpenseScreen(
         }
     }
 }
+
+/** Pixel width of the receipt preview's first page (56 dp at up to 3x). */
+private const val RECEIPT_PREVIEW_PX = 168
 
 /** The trade's numbers for „Endpreis eintragen“. */
 data class FinalPriceModel(

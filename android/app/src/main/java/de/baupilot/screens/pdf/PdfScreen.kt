@@ -139,14 +139,14 @@ fun PdfScreen(
     }
 }
 
-/** Every page on white at [RENDER_WIDTH]; null when the file is no readable PDF. */
-private fun render(file: File): List<ImageBitmap>? = try {
+/** The first [count] pages on white at [width] px; null when the file is no readable PDF. */
+internal fun render(file: File, width: Int = RENDER_WIDTH, count: Int = Int.MAX_VALUE): List<ImageBitmap>? = try {
     ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY).use { descriptor ->
         PdfRenderer(descriptor).use { renderer ->
-            (0 until renderer.pageCount).map { index ->
+            (0 until minOf(renderer.pageCount, count)).map { index ->
                 renderer.openPage(index).use { page ->
-                    val height = RENDER_WIDTH * page.height / page.width.coerceAtLeast(1)
-                    val bitmap = Bitmap.createBitmap(RENDER_WIDTH, height.coerceAtLeast(1), Bitmap.Config.ARGB_8888)
+                    val height = width * page.height / page.width.coerceAtLeast(1)
+                    val bitmap = Bitmap.createBitmap(width, height.coerceAtLeast(1), Bitmap.Config.ARGB_8888)
                     bitmap.eraseColor(Color.WHITE)
                     page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
                     bitmap.asImageBitmap()

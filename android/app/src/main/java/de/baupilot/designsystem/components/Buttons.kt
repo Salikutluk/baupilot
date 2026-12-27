@@ -305,15 +305,21 @@ fun AddButton(label: String, modifier: Modifier = Modifier, onClick: (() -> Unit
  * (stroke 2.2) and 14 / 500 `primary` text (AndZeitplanVorschau).
  */
 @Composable
-fun AddRow(label: String, modifier: Modifier = Modifier, onClick: (() -> Unit)? = null) {
+fun AddRow(
+    label: String,
+    modifier: Modifier = Modifier,
+    onClick: (() -> Unit)? = null,
+    /** docs/ux-review-2-scannen.md SC-4 „Beleg hinzufügen“: no line, padding 0 16 (AndAusgabe.dc.html:52). */
+    divider: Boolean = true,
+) {
     Column(modifier.fillMaxWidth()) {
-        Box(Modifier.fillMaxWidth().height(1.dp).background(Tokens.divider.color()))
+        if (divider) Box(Modifier.fillMaxWidth().height(1.dp).background(Tokens.divider.color()))
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = 48.dp)
                 .pressable(onClick)
-                .padding(start = 4.dp),
+                .padding(start = if (divider) 4.dp else 16.dp, end = if (divider) 0.dp else 16.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {

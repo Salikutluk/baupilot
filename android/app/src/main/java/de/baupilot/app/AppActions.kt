@@ -20,6 +20,20 @@ interface AppActions {
     /** [onStored] gets the id of the stored document. */
     fun importDocument(tradeId: String?, kind: String?, onStored: (String) -> Unit = {})
 
+    /** docs/ux-review-2-scannen.md SC-1: the pick of „Dokument hinzufügen“ (screen 74); „Datei wählen“ is [importDocument]. */
+    fun importFrom(source: DocumentSource, tradeId: String?, kind: String?, onStored: (String) -> Unit = {}) {
+        if (source == DocumentSource.File) importDocument(tradeId, kind, onStored)
+    }
+
+    /** SC-1: „Dokument scannen“ is offered (camera and Google Play services). */
+    val canScan: Boolean get() = true
+
+    /** SC-4/SC-5: drafts a receipt for „Ausgabe“ from [source]; [onReady] gets the PDF, kept only until „Sichern“. */
+    fun draftReceipt(source: DocumentSource, onReady: (java.io.File) -> Unit) = Unit
+
+    /** SC-5: drops a receipt draft („Abbrechen“, „Beleg entfernen“ before „Sichern“). */
+    fun discardReceipt(file: java.io.File) = Unit
+
     /** True for a document imported in this run, whose firm and price [readDocument] reads (docs/angebot-auslesen.md). */
     fun canReadDocument(documentId: String): Boolean = false
 
@@ -181,7 +195,14 @@ interface AppActions {
     fun setFinalPrice(tradeId: String, text: String, onDone: () -> Unit) = Unit
 
     /** „Ausgabe hinzufügen → Sichern“ ([id] `null`: new) with the four fields and the optional trade. */
-    fun saveExpense(id: String?, title: String, vendor: String, amount: String, date: String, tradeId: String?, onDone: () -> Unit) = Unit
+    fun saveExpense(
+        id: String?, title: String, vendor: String, amount: String, date: String, tradeId: String?,
+        /** SC-5: a drafted receipt, filed with the expense in one transaction. */
+        receipt: java.io.File? = null,
+        /** SC-D1: „Beleg entfernen“ on a saved receipt: `documentId` becomes "", the document stays. */
+        unlinkReceipt: Boolean = false,
+        onDone: () -> Unit,
+    ) = Unit
 
     /** „Löschen“ on an expense. */
     fun deleteExpense(id: String, onDone: () -> Unit) = Unit
@@ -276,3 +297,6 @@ interface AppActions {
         override fun importDocument(tradeId: String?, kind: String?, onStored: (String) -> Unit) = Unit
     }
 }
+
+/** docs/ux-review-2-scannen.md SC-1: the three rows of „Dokument hinzufügen“ (screen 74). */
+enum class DocumentSource { Scan, Photo, File }

@@ -108,9 +108,19 @@ fun BaupilotRoot(
     val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { actions.onPhotoResult(it) }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { actions.onDocumentResult(it) }
     val gallery = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { actions.onGalleryResult(it) }
+    // docs/ux-review-2-scannen.md SC-2: the ML Kit scanner's PDF; a cancelled scan gives null.
+    val scanner = rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { result ->
+        val pdf = if (result.resultCode == android.app.Activity.RESULT_OK) {
+            com.google.mlkit.vision.documentscanner.GmsDocumentScanningResult.fromActivityResultIntent(result.data)?.pdf?.uri
+        } else {
+            null
+        }
+        actions.onScanResult(pdf)
+    }
     environment.camera = camera
     environment.picker = picker
     environment.gallery = gallery
+    environment.scanner = scanner
     val notificationPermission =
         rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
     val change: (AppNavigationState) -> Unit = { next ->
@@ -366,6 +376,7 @@ private class AndroidRootEnvironment(private val context: Context, private val v
     var camera: ActivityResultLauncher<Uri>? = null
     var picker: ActivityResultLauncher<Array<String>>? = null
     var gallery: ActivityResultLauncher<androidx.activity.result.PickVisualMediaRequest>? = null
+    var scanner: ActivityResultLauncher<androidx.activity.result.IntentSenderRequest>? = null
     private val main = Handler(Looper.getMainLooper())
 
     override fun toast(text: String) {
@@ -401,6 +412,48 @@ private class AndroidRootEnvironment(private val context: Context, private val v
         false
     } catch (e: SecurityException) {
         false
+    }
+
+    /** SC-1: no row without a camera or without Google Play services (SC-O6). */
+    override val canScan: Boolean
+        get() = hasCamera && com.google.android.gms.common.GoogleApiAvailability.getInstance()
+            .isGooglePlayServicesAvailable(context) == com.google.android.gms.common.ConnectionResult.SUCCESS
+
+    /** SC-2: full mode, PDF only, no gallery import (screen 74 has its own row), the scanner's page limit. */
+    override fun launchScanner(onUnavailable: () -> Unit) {
+        val launcher = scanner ?: throw ActivityNotFoundException("No scanner launcher")
+        val activity = activity() ?: throw ActivityNotFoundException("No activity")
+        val options = com.google.mlkit.vision.documentscanner.GmsDocumentScannerOptions.Builder()
+            .setScannerMode(com.google.mlkit.vision.documentscanner.GmsDocumentScannerOptions.SCANNER_MODE_FULL)
+            .setResultFormats(com.google.mlkit.vision.documentscanner.GmsDocumentScannerOptions.RESULT_FORMAT_PDF)
+            .setGalleryImportAllowed(false)
+            .build()
+        com.google.mlkit.vision.documentscanner.GmsDocumentScanning.getClient(options).getStartScanIntent(activity)
+            .addOnSuccessListener { sender -> launcher.launch(androidx.activity.result.IntentSenderRequest.Builder(sender).build()) }
+            .addOnFailureListener { e ->
+                Log.w("RootEnvironment", "Scanner unavailable", e)
+                onUnavailable()
+            }
+    }
+
+    /** SC-3: rotated by its EXIF orientation and at most [GALLERY_MAX_EDGE] px, so the PDF page shows it upright. */
+    override fun copyUprightImage(uri: Uri, target: File): Boolean {
+        if (!copyImage(uri, target)) return false
+        val degrees = try {
+            androidx.exifinterface.media.ExifInterface(target).rotationDegrees
+        } catch (e: java.io.IOException) {
+            0
+        }
+        val bounds = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        android.graphics.BitmapFactory.decodeFile(target.path, bounds)
+        if (degrees == 0 && maxOf(bounds.outWidth, bounds.outHeight) <= GALLERY_MAX_EDGE) return true
+        var bitmap = de.baupilot.designsystem.components.PhotoDecoder.decode(target, GALLERY_MAX_EDGE) ?: return false
+        val edge = maxOf(bitmap.width, bitmap.height)
+        if (edge > GALLERY_MAX_EDGE) {
+            val scale = GALLERY_MAX_EDGE.toFloat() / edge
+            bitmap = android.graphics.Bitmap.createScaledBitmap(bitmap, (bitmap.width * scale).toInt(), (bitmap.height * scale).toInt(), true)
+        }
+        return target.outputStream().use { bitmap.compress(android.graphics.Bitmap.CompressFormat.JPEG, 90, it) }
     }
 
     override fun launchDocument(types: Array<String>) {

@@ -110,6 +110,9 @@ enum class GalleryPage(val goldenName: String) {
 
     /** docs/ux-review-2-erster-start.md ES-1, ES-6, ES-9: „Erste Schritte“, the example strip, the sync banner with failures. */
     FirstRun("GalleryFirstRun"),
+
+    /** docs/ux-review-2-scannen.md SC-4: „Beleg hinzufügen“ and the attached receipt with its remove button. */
+    Receipt("GalleryReceipt"),
 }
 
 @Composable
@@ -147,6 +150,7 @@ fun GalleryPageContent(page: GalleryPage) {
                 GalleryPage.Navigation -> NavigationPage()
                 GalleryPage.Status -> StatusPage()
                 GalleryPage.FirstRun -> FirstRunPage()
+                GalleryPage.Receipt -> ReceiptPage()
                 GalleryPage.Protocol -> ProtocolPage()
                 GalleryPage.Measure -> MeasurePage()
                 GalleryPage.Electrical -> ElectricalPage()

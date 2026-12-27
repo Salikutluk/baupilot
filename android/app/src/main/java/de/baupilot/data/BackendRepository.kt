@@ -42,6 +42,9 @@ interface BackendRepository {
     /** W9: ids of the documents whose record names a PDF file (imported or synced); none for the fixture. */
     suspend fun documentFiles(): Set<String> = emptySet()
 
+    /** docs/ux-review-2-scannen.md SC-4: the stored PDF of [documentId] on this device, null while it is not loaded. */
+    suspend fun documentFile(documentId: String): java.io.File? = null
+
     /** M10 A-P8: whether the screens show the fixture's demo project; a real project shows only its own data. */
     suspend fun isDemoProject(): Boolean = true
 

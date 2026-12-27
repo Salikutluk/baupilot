@@ -166,6 +166,63 @@ class CostWritesTest {
         assertNull(repo.costInputs().payments.single { it.id == final.id }.paidAt)
     }
 
+    /**
+     * docs/ux-review-2-scannen.md SC-4/SC-5/SC-D1: the drafted receipt is filed with the expense (one invoice document,
+     * its upload into `pdfs`, `documentId`); removing it later only unlinks, the document stays.
+     */
+    @Test
+    fun aReceiptIsFiledWithTheExpenseAndOnlyUnlinked() = runTest {
+        val before = db.outbox().all().size
+        val id = (repo.saveExpense(ExpenseRecord("", "Fliesenkleber und Silikon", "Bauhaus", 8640, "2026-12-12", "tiles"), "user", pdf) as CaptureResult.Ok).id
+        val expense = repo.costInputs().expenses.single()
+        val doc = expense.receiptId!!
+        assertEquals(listOf("invoice", "tiles", "Beleg · Fliesenkleber und Silikon"), docFields(doc, "kind", "tradeId", "title"))
+        val ops = db.outbox().all().drop(before).map {
+            if (it.kind == OutboxKind.UPLOAD_FILE) {
+                "UPLOAD " + kotlinx.serialization.json.Json.parseToJsonElement(it.payload).let { p ->
+                    (p as kotlinx.serialization.json.JsonObject).getValue("bucket").let { b -> (b as kotlinx.serialization.json.JsonPrimitive).content }
+                } + "/" + it.rowId
+            } else {
+                "${it.kind} ${it.tableId}/${it.rowId}"
+            }
+        }
+        assertEquals(listOf("UPLOAD pdfs/$doc", "UPSERT documents/$doc", "UPSERT expenses/$id"), ops)
+        assertEquals(doc, repo.documentFile(doc)?.nameWithoutExtension)
+
+        // Edited without touching the receipt: the link stays.
+        repo.saveExpense(expense.copy(documentId = null, amountCents = 9000), "user")
+        assertEquals(doc, repo.costInputs().expenses.single().receiptId)
+
+        // „Beleg entfernen“ + „Sichern“: only the link goes.
+        repo.saveExpense(expense.copy(documentId = ""), "user")
+        assertNull(repo.costInputs().expenses.single().receiptId)
+        assertEquals(false, db.records().get(SyncTable.Documents.id, doc)!!.deleted)
+        repo.deleteExpense(id)
+        assertEquals(false, db.records().get(SyncTable.Documents.id, doc)!!.deleted)
+    }
+
+    /** SC-5: a receipt that is no PDF refuses the whole save; nothing is written. */
+    @Test
+    fun aRefusedReceiptWritesNothing() = runTest {
+        val text = object : de.baupilot.capture.ImportSource {
+            override val displayName: String? = null
+            override fun open(): java.io.InputStream = "hello".toByteArray().inputStream()
+        }
+        val result = repo.saveExpense(ExpenseRecord("", "Kabel", null, 4000, "2026-12-17", null), "user", text)
+        assertEquals(CaptureResult.Refused(de.baupilot.capture.CaptureRefusal.NotPdf), result)
+        assertTrue(repo.costInputs().expenses.isEmpty())
+        assertTrue(db.records().list(SyncTable.Documents.id, "pnew").isEmpty())
+    }
+
+    /** SC-5: a scanned or photographed document is titled „Scan TT.MM.JJJJ“ / „Foto TT.MM.JJJJ“ (Europe/Berlin). */
+    @Test
+    fun scanAndPhotoImportsAreTitledWithTheDay() = runTest {
+        val scan = (repo.importDocument(pdf, de.baupilot.capture.ImportRequest(null, "plan", "Scan")) as CaptureResult.Ok).id
+        val photo = (repo.importDocument(pdf, de.baupilot.capture.ImportRequest(null, "plan", "Foto")) as CaptureResult.Ok).id
+        assertEquals(listOf("Scan 18.12.2026"), docFields(scan, "title"))
+        assertEquals(listOf("Foto 18.12.2026"), docFields(photo, "title"))
+    }
+
     /** RE-A14: the Dokumente meta of an assigned invoice ends in its status. */
     @Test
     fun invoiceMetaShowsTheStatus() {

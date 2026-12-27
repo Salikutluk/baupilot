@@ -138,6 +138,8 @@ object ScreenCatalog {
         "BezahltAus" to INVOICE.open(AppRoute.InvoicePay("doc-invoice-windows-2", InvoiceTarget.Payment("pay-windows-3"), 1_840_000)),
         // docs/ux-review-2-felder.md FE-6: „Als behoben markieren“ over „Offene Mängel“ (F2 · Flügel fällt zu).
         "BehobenMarkieren" to AppNavigationState().logIn().go(NavigationTarget.Defects).open(AppRoute.ResolveDefect("defect-window-f2")),
+        // docs/ux-review-2-scannen.md SC-1: „Dokument hinzufügen“ over Dokumente (`document/source`).
+        "DokQuelle" to AppNavigationState().logIn().select(AppTab.Documents).open(AppRoute.DocumentSource()),
     )
 
     /** Screens of rows 1–34 whose snapshot follows M10-D5 since docs/eigene-pruefpunkte.md changed them (EP-A1). */

@@ -1077,6 +1077,12 @@ object ScreenCopy {
         const val TRADE_SUB = "Optional, für die Übersicht je Gewerk"
         const val NO_TRADE = "Kein Gewerk"
         const val EXPENSE_NOTE = "Die Ausgabe zählt sofort zu „Bisher bezahlt“."
+
+        /** docs/ux-review-2-scannen.md SC-4 (AndAusgabe.dc.html:52-63). */
+        const val RECEIPT_ADD = "Beleg hinzufügen"
+        const val RECEIPT_REMOVE = "Beleg entfernen"
+        const val RECEIPT_PREFIX = "Beleg · "
+        fun receiptOpen(title: String) = "Beleg ansehen, $title"
         /** The prototype's sample (snapshots only). */
         val EXPENSE_SAMPLE = listOf("Fliesenkleber und Silikon", "Bauhaus", "86,40 €", "12.12.2026")
         const val EXPENSE_SAMPLE_TRADE = "tiles"

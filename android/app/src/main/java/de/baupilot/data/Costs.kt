@@ -18,7 +18,12 @@ data class ExpenseRecord(
     val amountCents: Long,
     val date: String,
     val tradeId: String? = null,
-)
+    /** docs/ux-review-2-scannen.md SC-4: the receipt (`documents` id, `expenses.documentId`, PR 112); "" once removed. */
+    val documentId: String? = null,
+) {
+    /** The linked receipt, if any. */
+    val receiptId: String? get() = documentId?.takeIf { it.isNotEmpty() }
+}
 
 /** docs/kosten-endpreis.md: the project's money (`budget` table, one row per project), integer cents. */
 @Serializable

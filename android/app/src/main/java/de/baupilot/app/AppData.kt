@@ -415,6 +415,8 @@ data class AppData(
     val followers: Map<String, List<String>> = emptyMap(),
     /** docs/kosten-endpreis.md: the cost overview (Kosten, Endpreis, Ausgaben, Budget). */
     val costs: de.baupilot.data.CostSummary? = null,
+    /** docs/ux-review-2-scannen.md SC-4: the receipts linked to expenses, by document id. */
+    val receipts: Map<String, Receipt> = emptyMap(),
     /** A created or synced project (not the demo): „Endpreis eintragen“ follows its sign-offs. */
     val realProject: Boolean = false,
     /** docs/eigenleistung.md: the Eigenleistung trades (screen 58), by trade id. */
@@ -832,6 +834,10 @@ data class AppData(
                 important = TodayImportant.items(liveDefects, inspectionRows.rows, costs, repository.now()),
                 inspectionsBadge = TodayImportant.badge(liveDefects, inspectionRows.rows),
                 documentDetails = documentDetails,
+                receipts = costs.expenses.mapNotNull { it.receiptId }.mapNotNull { id ->
+                    val item = documentItems.items.firstOrNull { it.id == id } ?: return@mapNotNull null
+                    id to Receipt(item.title, item.meta.value.orEmpty(), repository.documentFile(id), documentTarget(id))
+                }.toMap(),
                 tradeOrder = trades.sortedBy { it.phase }.map { it.id },
                 doneTrades = trades.filter { it.scheduleState == PlanShift.DONE }.map { it.id }.toSet(),
                 followers = trades.associate { t -> t.id to PlanShift.followers(trades, t.id).map { it.name } },
@@ -2120,3 +2126,6 @@ internal class RealProject(
         }
     }
 }
+
+/** docs/ux-review-2-scannen.md SC-4: a saved receipt on „Ausgabe“; [target] opens it („Dokument ansehen“). */
+data class Receipt(val title: String, val meta: String, val file: java.io.File?, val target: AppRoute?)

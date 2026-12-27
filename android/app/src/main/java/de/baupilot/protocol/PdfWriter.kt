@@ -87,6 +87,7 @@ class PageScope internal constructor(private val content: ByteArrayOutputStream)
 /** Minimal deterministic PDF 1.4 writer: A4, Helvetica (`F1`) and Helvetica-Bold (`F2`), uncompressed streams. */
 class PdfWriter(private val title: String = "", private val createdAt: String? = null) {
     private val pages = mutableListOf<ByteArray>()
+    private val heights = mutableListOf<Double>()
     private val images = mutableListOf<JpegImage>()
 
     /** A baseline or progressive JPEG with its size in pixels and its colour components. */
@@ -102,10 +103,12 @@ class PdfWriter(private val title: String = "", private val createdAt: String? =
         return Triple("Im${images.size}", image.width, image.height)
     }
 
-    fun page(build: PageScope.() -> Unit) {
+    /** A page 595 pt wide; [height] in pt (A4 by default). */
+    fun page(height: Double = 842.0, build: PageScope.() -> Unit) {
         val content = ByteArrayOutputStream()
         PageScope(content).build()
         pages += content.toByteArray()
+        heights += height
     }
 
     /** The whole file. [id] seeds the trailer `/ID`, so equal input gives equal bytes. */
@@ -143,7 +146,7 @@ class PdfWriter(private val title: String = "", private val createdAt: String? =
             val pageNo = firstPage + i * 2
             obj(pageNo) {
                 ascii(
-                    "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] " +
+                    "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 ${num(heights[i])}] " +
                         "/Resources << /Font << /F1 3 0 R /F2 4 0 R >>$xObjects >> /Contents ${pageNo + 1} 0 R >>\n",
                 )
             }

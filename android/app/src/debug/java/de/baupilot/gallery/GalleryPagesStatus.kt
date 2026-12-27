@@ -11,6 +11,7 @@ import androidx.compose.ui.unit.dp
 import de.baupilot.designsystem.BaupilotIcon
 import de.baupilot.designsystem.components.AddButton
 import de.baupilot.designsystem.components.AddRow
+import de.baupilot.designsystem.components.AttachmentRow
 import de.baupilot.designsystem.components.ButtonSize
 import de.baupilot.designsystem.components.FilledButton
 import de.baupilot.designsystem.components.FilledContainer
@@ -56,4 +57,17 @@ internal fun StatusPage() {
     }
     Caption("SecondaryIconButton · 56, Radius 16")
     SecondaryIconButton(BaupilotIcon.Plus, "Dokument hinzufügen")
+}
+
+/** docs/ux-review-2-scannen.md SC-4 (AndAusgabe.dc.html:51-64): the add row without line and the attached receipt. */
+@Composable
+internal fun ReceiptPage() {
+    Caption("AddRow · ohne Linie, Innenabstand 0 16 (SC-4)")
+    AddRow("Beleg hinzufügen", onClick = {}, divider = false)
+    Caption("AttachmentRow · Vorschau-Platzhalter, Titel einzeilig, Entfernen 48")
+    AttachmentRow("Beleg · Fliesenkleber und Silikon", "PDF · 12.12.2026", "Beleg ansehen, Beleg · Fliesenkleber und Silikon", "Beleg entfernen")
+    AttachmentRow(
+        "Beleg · Kabel, Dosen, Abzweigkästen und Klemmen für das Obergeschoss", "PDF · 17.12.2026",
+        "Beleg ansehen", "Beleg entfernen",
+    )
 }

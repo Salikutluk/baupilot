@@ -17,6 +17,11 @@ import de.baupilot.app.SyncStatus
 import androidx.compose.runtime.CompositionLocalProvider
 import de.baupilot.screens.ResolveDefectDialog
 import de.baupilot.screens.ScreenCopy
+import de.baupilot.screens.costs.ExpenseDraft
+import de.baupilot.screens.costs.ExpenseReceipt
+import de.baupilot.screens.costs.ExpenseScreen
+import de.baupilot.screens.ownpoint.DocumentSourceCopy
+import de.baupilot.screens.ownpoint.DocumentSourceSheet
 import de.baupilot.screens.m10.ResolvedDefectsScreen
 import de.baupilot.screens.m10.ResolvedRow
 import de.baupilot.screens.projects.HousePlanScreen
@@ -72,10 +77,26 @@ object StateCatalog {
                 BaupilotAppContent(state = ScreenCatalog.state("ProjektWechseln"), onStateChange = {}, data = data)
             }
         },
+        // docs/ux-review-2-scannen.md SC-4: „Ausgabe“ with the prototype's receipt, and screen 74 titled „Beleg hinzufügen“ over it.
+        "Ausgabe_Beleg" to { data ->
+            ExpenseScreen(
+                ExpenseDraft.SAMPLE, data.tradeOrder.map { it to (data.tradeNames[it] ?: it) }, receipt = ExpenseReceipt.SAMPLE,
+            )
+        },
+        "DokQuelle_Beleg" to { data ->
+            Box(Modifier.fillMaxSize()) {
+                BaupilotAppContent(state = ScreenCatalog.state("Ausgabe"), onStateChange = {}, data = data)
+                DocumentSourceSheet(onScan = {}, onPhoto = {}, onFile = {}, onDismiss = {}, title = DocumentSourceCopy.RECEIPT_TITLE)
+            }
+        },
     )
 
     /** Where the approved picture of [name] lies. */
-    fun folder(name: String): String = if (name.startsWith("Home_") || name.startsWith("ProjektWechseln_")) "erster-start" else "felder"
+    fun folder(name: String): String = when {
+        name.startsWith("Home_") || name.startsWith("ProjektWechseln_") -> "erster-start"
+        name.startsWith("Ausgabe_") || name.startsWith("DokQuelle_") -> "scannen"
+        else -> "felder"
+    }
 }
 
 private fun Paparazzi.snapshotState(name: String) {

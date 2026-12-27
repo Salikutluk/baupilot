@@ -1379,13 +1379,23 @@ class LocalRepository(
     }
 
     /** „Ausgabe hinzufügen“ ([expense] id empty: a new one) or its edit; [userId] becomes `createdBy` of a new one. */
-    suspend fun saveExpense(expense: ExpenseRecord, userId: String?): CaptureResult = refusable {
+    suspend fun saveExpense(expense: ExpenseRecord, userId: String?, receipt: ImportSource? = null): CaptureResult = refusable { created ->
         val projectId = activeProjectId()
         val id = expense.id.ifEmpty { newId("expense_") }
+        // docs/ux-review-2-scannen.md SC-5: the drafted receipt is filed only now, with the expense in one transaction.
+        val stored = receipt?.let { source ->
+            val (pdf, refusal) = storeDocumentFile(projectId, source, created)
+            pdf ?: return@refusable CaptureResult.Refused(refusal ?: CaptureRefusal.StorageFailed)
+        }
+        val record = if (stored != null) expense.copy(id = id, documentId = stored.id) else expense.copy(id = id)
         val saved = transaction {
             requireProject(projectId)
             val row = if (expense.id.isEmpty()) null else expenseRow(projectId, expense.id) ?: return@transaction false
-            val fields = FixtureJson.encodeToJsonElement(ExpenseRecord.serializer(), expense.copy(id = id)).jsonObject
+            if (stored != null) {
+                val title = ("Beleg · " + expense.title.trim()).take(TITLE_MAX)
+                putDocument(projectId, stored, "invoice", expense.tradeId, title)
+            }
+            val fields = FixtureJson.encodeToJsonElement(ExpenseRecord.serializer(), record).jsonObject
             val changes = LinkedHashMap<String, JsonElement>(fields)
             // An optional field the user cleared is written as null, so the merge clears it everywhere.
             if (expense.vendor == null) changes["vendor"] = JsonNull
@@ -1813,39 +1823,56 @@ class LocalRepository(
 
     override suspend fun importDocument(source: ImportSource, request: ImportRequest): CaptureResult = refusable { created ->
         val projectId = activeProjectId()
+        val (stored, refusal) = storeDocumentFile(projectId, source, created)
+        if (stored == null) return@refusable CaptureResult.Refused(refusal ?: CaptureRefusal.StorageFailed)
+        val day = DeadlineMath.label(LocalDate.ofInstant(stored.importedAt, BERLIN), 0)
+        // docs/ux-review-2-scannen.md SC-5: „Scan TT.MM.JJJJ“ / „Foto TT.MM.JJJJ“, else the file name.
+        val title = request.label?.let { "$it $day" } ?: titleOf(source.displayName)
+        transaction {
+            requireProject(projectId)
+            putDocument(projectId, stored, request.kind, request.tradeId, title)
+            bumpDataVersion()
+        }
+        onOutboxChanged()
+        CaptureResult.Ok(stored.id)
+    }
+
+    /** A checked PDF copied to `documents/<id>.pdf` of [projectId], not yet in the database. */
+    private class StoredPdf(val id: String, val file: File, val sha: String, val size: Long, val importedAt: java.time.Instant)
+
+    /** Copies [source] (`%PDF-`, at most 50 MB) into the project; the [CaptureRefusal] instead when it is refused. */
+    private fun storeDocumentFile(projectId: String, source: ImportSource, created: MutableList<File>): Pair<StoredPdf?, CaptureRefusal?> {
         val id = newId("dc_")
         val target = files.documentFile(projectId, id)
         val temp = File(target.parentFile, "$id.part")
         created += temp
         created += target
-        copyPdf(source, temp)?.let { return@refusable CaptureResult.Refused(it) }
+        copyPdf(source, temp)?.let { return null to it }
         if (!temp.renameTo(target)) throw IOException("Cannot move ${temp.name} to ${target.name}")
-        val sha = files.sha256(target)
-        val size = target.length()
-        val path = files.relative(target)
-        val importedAt = clock.instant()
+        return StoredPdf(id, target, files.sha256(target), target.length(), clock.instant()) to null
+    }
+
+    /** The `documents` row of [stored], its upload into `pdfs` and its outbox entry; inside a transaction. */
+    private suspend fun putDocument(projectId: String, stored: StoredPdf, kind: String, tradeId: String?, title: String) {
         val item = DocumentItem(
-            id = id,
-            kind = request.kind,
-            tradeId = request.tradeId,
-            title = titleOf(source.displayName),
-            meta = PlatformText(null, "PDF · " + DeadlineMath.label(LocalDate.ofInstant(importedAt, BERLIN), 0)),
+            id = stored.id,
+            kind = kind,
+            tradeId = tradeId,
+            title = title,
+            meta = PlatformText(null, "PDF · " + DeadlineMath.label(LocalDate.ofInstant(stored.importedAt, BERLIN), 0)),
         )
-        transaction {
-            requireProject(projectId)
-            val changes = LinkedHashMap(FixtureJson.encodeToJsonElement(DocumentItem.serializer(), item).jsonObject)
-            changes["fileId"] = JsonPrimitive(id)
-            changes["fileSha256"] = JsonPrimitive(sha)
-            changes["sizeBytes"] = JsonPrimitive(size)
-            changes["origin"] = JsonPrimitive(ORIGIN_IMPORT)
-            changes["importedAt"] = JsonPrimitive(importedAt.toString())
-            put(SyncTable.Documents, id, projectId, changes, nextSortKey(SyncTable.Documents, projectId))
-            enqueueUpload(SyncBucket.Pdfs, id, projectId, path, remoteName(projectId, "documents", id, "pdf"), PDF_MIME, sha)
-            enqueueUpsert(SyncTable.Documents, id, projectId)
-            bumpDataVersion()
-        }
-        onOutboxChanged()
-        CaptureResult.Ok(id)
+        val changes = LinkedHashMap(FixtureJson.encodeToJsonElement(DocumentItem.serializer(), item).jsonObject)
+        changes["fileId"] = JsonPrimitive(stored.id)
+        changes["fileSha256"] = JsonPrimitive(stored.sha)
+        changes["sizeBytes"] = JsonPrimitive(stored.size)
+        changes["origin"] = JsonPrimitive(ORIGIN_IMPORT)
+        changes["importedAt"] = JsonPrimitive(stored.importedAt.toString())
+        put(SyncTable.Documents, stored.id, projectId, changes, nextSortKey(SyncTable.Documents, projectId))
+        enqueueUpload(
+            SyncBucket.Pdfs, stored.id, projectId, files.relative(stored.file),
+            remoteName(projectId, "documents", stored.id, "pdf"), PDF_MIME, stored.sha,
+        )
+        enqueueUpsert(SyncTable.Documents, stored.id, projectId)
     }
 
     override suspend fun ensureMember(userId: String, role: String) {
@@ -2128,6 +2155,12 @@ class LocalRepository(
         files.resolve("projects/$projectId/photos/$fileId.jpg").takeIf { it.isFile }
     } catch (e: IllegalArgumentException) {
         null
+    }
+
+    override suspend fun documentFile(documentId: String): File? = storage {
+        val row = db.records().get(SyncTable.Documents.id, documentId)?.takeIf { !it.deleted } ?: return@storage null
+        val fileId = Converters.stringToFields(row.fields)["fileId"].asContent() ?: return@storage null
+        files.documentFile(row.projectId, fileId).takeIf { it.isFile }
     }
 
     override suspend fun documentFiles(): Set<String> =

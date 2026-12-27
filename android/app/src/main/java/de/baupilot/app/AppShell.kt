@@ -21,6 +21,7 @@ import de.baupilot.screens.projects.HousePlanScreen
 import de.baupilot.screens.projects.PlanDoneScreen
 import de.baupilot.screens.projects.HouseQuestionsScreen
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -140,6 +141,7 @@ import de.baupilot.screens.costs.FundingSourceScreen
 import de.baupilot.screens.costs.CostsScreen
 import de.baupilot.screens.costs.ExpenseDraft
 import de.baupilot.screens.costs.ExpenseScreen
+import de.baupilot.screens.costs.ExpenseReceipt
 import de.baupilot.screens.costs.FinalPriceModel
 import de.baupilot.screens.costs.FinalPriceSheet
 import de.baupilot.screens.signoff.SignOffAction
@@ -233,6 +235,7 @@ private fun providerKey(tab: AppTab, path: List<AppRoute>, view: InspectionsView
         is AppRoute.PaymentPay -> "payment-pay:${route.tradeId}/${route.paymentId}"
         is AppRoute.OwnPoint -> "own:${route.tradeId}/${route.pointId}"
         AppRoute.PhotoSource -> "photo:source"
+        is AppRoute.DocumentSource -> "document:source:${route.kind}:${route.tradeId.orEmpty()}"
         is AppRoute.Mail -> "mail:${route.preview.kind}:${route.preview.refId}"
         is AppRoute.ResolveDefect -> "resolve:${route.defectId}"
     }
@@ -405,8 +408,13 @@ private fun TabContent(
         onAvatar = { onStateChange(state.open(AppRoute.Profile)) },
     )
     val newOwnPoint = { tradeId: String -> onStateChange(state.open(AppRoute.OwnPoint(tradeId, OwnPointIds.next()))) }
+    // docs/ux-review-2-scannen.md SC-1: every entry opens „Dokument hinzufügen“ (screen 74); without actions nothing opens.
     val onImport = { tradeId: String?, kind: String ->
-        actions.importDocument(tradeId, kind) { id -> latestChange(latestState.open(AppRoute.DocumentDetails(id))) }
+        if (actions.live) {
+            onStateChange(state.open(AppRoute.DocumentSource(tradeId, kind)))
+        } else {
+            actions.importDocument(tradeId, kind) { id -> latestChange(latestState.open(AppRoute.DocumentDetails(id))) }
+        }
     }
     if (route != null) {
         when (route) {
@@ -849,7 +857,9 @@ private fun TabContent(
                         listOfNotNull(kind, trade, details.amount.ifEmpty { null }).joinToString(" · ") to
                             { onStateChange(state.open(AppRoute.DocumentDetails(route.id))) }
                     },
-                    onInvoice = data.documentDetails[route.id]?.takeIf { route.source == PdfSource.Document && it.kind == DocumentKind.Invoice.key }
+                    // docs/ux-review-2-scannen.md SC-5: a receipt of an expense belongs to no installment.
+                    onInvoice = data.documentDetails[route.id]
+                        ?.takeIf { route.source == PdfSource.Document && it.kind == DocumentKind.Invoice.key && route.id !in data.receipts }
                         ?.let { { onStateChange(state.open(AppRoute.Invoice(route.id))) } },
                 )
             }
@@ -1248,7 +1258,27 @@ private fun TabContent(
 
             is AppRoute.Expense -> {
                 val existing = route.id?.let { id -> data.costs?.expenses?.firstOrNull { it.id == id } }
+                // docs/ux-review-2-scannen.md SC-4/SC-5: a drafted receipt until „Sichern“; a removed saved one is only unlinked.
+                var draft by remember(route) { mutableStateOf<java.io.File?>(null) }
+                var unlinked by remember(route) { mutableStateOf(false) }
+                val saved = existing?.receiptId?.takeUnless { unlinked }?.let { data.receipts[it] }
+                val discard = { draft?.let(actions::discardReceipt); draft = null }
+                DisposableEffect(route) { onDispose { draft?.let(actions::discardReceipt) } }
                 ExpenseScreen(
+                    receipt = when {
+                        draft != null -> ExpenseReceipt(null, "PDF · " + de.baupilot.inspection.DeadlineMath.label(data.today, 0), draft)
+                        saved != null -> ExpenseReceipt(saved.title, saved.meta, saved.file)
+                        else -> null
+                    },
+                    canScan = actions.canScan,
+                    onReceiptSource = if (actions.live) ({ source -> actions.draftReceipt(source) { draft = it } }) else null,
+                    onOpenReceipt = saved?.target?.takeIf { draft == null }?.let { target -> { onStateChange(state.open(target)) } },
+                    onRemoveReceipt = when {
+                        !actions.live -> null
+                        draft != null -> discard
+                        saved != null -> ({ unlinked = true })
+                        else -> null
+                    },
                     initial = when {
                         !actions.live -> ExpenseDraft.SAMPLE
                         existing != null -> ExpenseDraft.of(existing)
@@ -1259,7 +1289,15 @@ private fun TabContent(
                     onClose = onBack,
                     onSave = if (actions.live) {
                         { fields, tradeId ->
-                            actions.saveExpense(existing?.id, fields[0], fields[1], fields[2], fields[3], tradeId) { latestChange(latestState.pop()) }
+                            val receipt = draft
+                            actions.saveExpense(
+                                existing?.id, fields[0], fields[1], fields[2], fields[3], tradeId,
+                                receipt = receipt, unlinkReceipt = unlinked,
+                            ) {
+                                // The draft is filed now; leaving must not delete it.
+                                if (draft == receipt) draft = null
+                                latestChange(latestState.pop())
+                            }
                         }
                     } else {
                         null
@@ -1290,6 +1328,25 @@ private fun TabContent(
                         }
                     },
                 )
+            }
+
+            is AppRoute.DocumentSource -> {
+                val below = state.path(tab).let { it.getOrNull(it.size - 2) }
+                val close = { onStateChange(state.pop()) }
+                val pick = { source: DocumentSource ->
+                    close()
+                    actions.importFrom(source, route.tradeId, route.kind) { id -> latestChange(latestState.open(AppRoute.DocumentDetails(id))) }
+                }
+                Box(Modifier.fillMaxSize()) {
+                    TabContent(tab, below, state.pop(), {}, data, AppActions.None, template, ownFinding, houseAnswers)
+                    de.baupilot.screens.ownpoint.DocumentSourceSheet(
+                        onScan = { pick(DocumentSource.Scan) },
+                        onPhoto = { pick(DocumentSource.Photo) },
+                        onFile = { pick(DocumentSource.File) },
+                        onDismiss = close,
+                        canScan = actions.canScan,
+                    )
+                }
             }
 
             AppRoute.PhotoSource -> {
@@ -1454,18 +1511,20 @@ private fun TabContent(
         AppTab.Home -> HomeScreen(
             model = data.home,
             onAction = { action ->
-                onStateChange(
-                    when (action) {
-                        HomeAction.OpenNotifications -> state.open(AppRoute.Notifications)
-                        is HomeAction.OpenTrade -> state.open(AppRoute.Trade(action.id))
-                        is HomeAction.OpenDocuments -> state.showDocuments(action.kind)
-                        HomeAction.OpenSchedule -> state.go(NavigationTarget.Tab(AppTab.Schedule))
-                        HomeAction.ImportDocument -> {
-                            onImport(null, "plan")
-                            state
-                        }
-                    },
-                )
+                // SC-1: the import opens screen 74 itself (a pushed route), so it must not be overwritten here.
+                if (action == HomeAction.ImportDocument) {
+                    onImport(null, "plan")
+                } else {
+                    onStateChange(
+                        when (action) {
+                            HomeAction.OpenNotifications -> state.open(AppRoute.Notifications)
+                            is HomeAction.OpenTrade -> state.open(AppRoute.Trade(action.id))
+                            is HomeAction.OpenDocuments -> state.showDocuments(action.kind)
+                            HomeAction.OpenSchedule -> state.go(NavigationTarget.Tab(AppTab.Schedule))
+                            HomeAction.ImportDocument -> state
+                        },
+                    )
+                }
             },
             // NV-10: the row switches to the Kosten tab and pushes nothing.
             onCosts = if (actions.costsShown) ({ onStateChange(state.select(AppTab.Costs)) }) else null,

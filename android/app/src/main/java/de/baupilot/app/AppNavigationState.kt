@@ -94,6 +94,12 @@ sealed interface AppRoute {
     /** docs/eigene-pruefpunkte.md „Foto hinzufügen“ (screen 60): a sheet over the route whose photo is added. */
     data object PhotoSource : AppRoute
 
+    /**
+     * docs/ux-review-2-scannen.md SC-1 „Dokument hinzufügen“ (`document/source`, screen 74): a sheet over the screen whose
+     * document is added, with the trade and kind the stored document gets.
+     */
+    data class DocumentSource(val tradeId: String? = null, val kind: String = "plan") : AppRoute
+
     /** docs/ux-review-2-felder.md FE-6 „Als behoben markieren“ (`defects/{id}/resolve`, screen 73): a dialog over „Offene Mängel“. */
     data class ResolveDefect(val defectId: String) : AppRoute
 
@@ -316,6 +322,7 @@ data class AppNavigationState(
         private const val SELF_PREFIX = "self:"
         private const val OWN_PREFIX = "own:"
         private const val PHOTO_SOURCE = "photo:source"
+        private const val DOCUMENT_SOURCE = "document/source"
         private const val MAIL_PREFIX = "mail/preview:"
         private const val RESOLVE_PREFIX = "defects/resolve:"
 
@@ -382,6 +389,8 @@ data class AppNavigationState(
             is AppRoute.PaymentPay -> "$PAYMENT_PAY_PREFIX${route.tradeId}/${route.paymentId}"
             is AppRoute.OwnPoint -> "$OWN_PREFIX${route.tradeId}/${route.pointId}"
             AppRoute.PhotoSource -> PHOTO_SOURCE
+            is AppRoute.DocumentSource ->
+                if (route.tradeId == null && route.kind == "plan") DOCUMENT_SOURCE else "$DOCUMENT_SOURCE:${route.kind}/${route.tradeId.orEmpty()}"
             is AppRoute.ResolveDefect -> RESOLVE_PREFIX + route.defectId
             is AppRoute.Mail -> MAIL_PREFIX + kotlinx.serialization.json.Json.encodeToString(MailPreview.serializer(), route.preview)
         }
@@ -410,6 +419,11 @@ data class AppNavigationState(
                 AppRoute.FundingSource(text.removePrefix(FUNDING_PREFIX).also { require(FUNDING_ID.matches(it)) { "Unknown route: $text" } })
             text == EXPENSE_NEW -> AppRoute.Expense()
             text == PHOTO_SOURCE -> AppRoute.PhotoSource
+            text == DOCUMENT_SOURCE -> AppRoute.DocumentSource()
+            text.startsWith("$DOCUMENT_SOURCE:") -> text.removePrefix("$DOCUMENT_SOURCE:").split('/').let { parts ->
+                require(parts.size == 2 && ID.matches(parts[0]) && (parts[1].isEmpty() || ID.matches(parts[1]))) { "Unknown route: $text" }
+                AppRoute.DocumentSource(parts[1].ifEmpty { null }, parts[0])
+            }
             text.startsWith(RESOLVE_PREFIX) ->
                 AppRoute.ResolveDefect(text.removePrefix(RESOLVE_PREFIX).also { require(ID.matches(it)) { "Unknown route: $text" } })
             text.startsWith(MAIL_PREFIX) ->

@@ -320,6 +320,7 @@ object SyncSchema {
                 "amountCents" to ColumnKind.Long_,
                 "date" to ColumnKind.Text(10),
                 "tradeId" to ID,
+                "documentId" to ID,
             ),
             extraFields = linkedMapOf("createdBy" to ID),
         ),
