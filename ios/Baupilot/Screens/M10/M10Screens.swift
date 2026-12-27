@@ -193,6 +193,10 @@ struct M10Section: View {
     var rowIdentifier = "projects.row"
     /// M10 (live): reports a flipped switch by its row label.
     var onToggle: ((String, Bool) -> Void)?
+    /// UX-Review 2 (ProjektWechseln): the sheet's reference has Chrome's unrounded line box for the row label
+    /// (16 × 1.21 = 19.36); the older M10 references keep the rounded 20 (DokumenteNachGewerk went from 2.62 to 2.87 %
+    /// with it), so only the sheet sets this. The header's 15.73 made the sheet worse (1.69 against 1.52 %).
+    var chromeLineBox = false
     @State private var toggles: [String: Bool] = [:]
 
     var body: some View {
@@ -231,6 +235,7 @@ struct M10Section: View {
                 VStack(alignment: .leading, spacing: 2) {
                     // Long labels wrap like Chrome; next to a value the label keeps one line (the value takes its width).
                     Text(row.label).interText(16, row.weight, lines: row.value == nil ? .block : .single)
+                        .padding(.vertical, chromeLineBox ? -0.32 : 0)
                         .foregroundStyle(row.color.color)
                     if let sub = row.sub {
                         Text(sub).interText(13, .regular, lineHeight: .factor(1.35), lines: .greedy)
@@ -635,7 +640,7 @@ struct M10ScreenView: View {
                             : M10Row(label: p.title, sub: p.sub, icon: .home, tile: (Tokens.chip.core, Tokens.muted))
                     } + [add], onTap: { index in
                         if let project = live.projects[safe: index] { onAction(.switchProject(project.id)) }
-                    })
+                    }, chromeLineBox: true)
                 } else {
                     ProjectsSheetTitle(sub: "3 Bauvorhaben, eines aktiv", onDone: back)
                     M10Section(title: "Meine Bauvorhaben", rows: [
@@ -643,11 +648,11 @@ struct M10ScreenView: View {
                         M10Row(label: "Garage Lindenstraße 4", sub: "Bauherr · Baubeginn Mai 2027", icon: .home, tile: (Tokens.chip.core, Tokens.muted)),
                         M10Row(label: "Anbau Am Hang 7", sub: "Bauleitung · eingeladen von J. Kraus", icon: .home, tile: (Tokens.chip.core, Tokens.muted)),
                         add,
-                    ])
+                    ], chromeLineBox: true)
                     M10Section(title: "Einladungen", rows: [
                         M10Row(label: "Sanierung Gartenweg 2", sub: "Einladung von P. Hoffmann · als Handwerker", icon: .mail,
                                tile: (Tokens.iSoft, Tokens.iFg), badge: ("Annehmen", Tokens.aSoft, Tokens.aFg), link: false),
-                    ])
+                    ], chromeLineBox: true)
                 }
             }
         case .mitgliedEinladen:
