@@ -15,16 +15,17 @@ a{color:#C2410C}a:hover{color:#9A3412}
 </style>
 </helmet>
 <div style="width: 390px; height: 844px; position: relative; box-sizing: border-box; background: {{t.bg}}; color: {{t.text}}; font-family: Inter, -apple-system, system-ui, sans-serif; overflow: hidden">
-  <div style="padding: 50px 20px 120px; display: flex; flex-direction: column; gap: 14px">
-    <div style="display: flex; align-items: center; height: 44px">
-      <a href="IosHome.dc.html" style="display: flex; align-items: center; gap: 2px; color: {{t.accent}}; text-decoration: none; font-size: 17px; min-height: 44px; margin-left: -6px">
-        <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"></path></svg>
-        Übersicht
+  <div style="padding: 50px 20px 100px; display: flex; flex-direction: column; gap: 14px">
+    <div style="display: flex; flex-direction: column">
+      <a href="IosProjektWechseln.dc.html" aria-label="Bauvorhaben wechseln, aktuell Einfamilienhaus · Musterweg 12" style="align-self: flex-start; max-width: 100%; min-height: 44px; display: flex; align-items: center; gap: 4px; text-decoration: none; color: {{t.text}}">
+        <span style="font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Einfamilienhaus · Musterweg 12</span>
+        <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="{{t.accent}}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M7 10l5 5 5-5"></path></svg>
       </a>
-    </div>
-    <div style="display: flex; flex-direction: column; gap: 2px">
-      <h1 style="margin: 0; font-size: 32px; font-weight: 700; letter-spacing: -0.6px">Kosten</h1>
-      <span style="font-size: 13px; font-weight: 600; color: {{t.muted}}">Einfamilienhaus · Musterweg 12</span>
+      <div style="display: flex; align-items: center; gap: 8px">
+        <h1 style="flex: 1; margin: 0; font-size: 32px; font-weight: 700; letter-spacing: -0.6px">Kosten</h1>
+        <a href="IosAusgabe.dc.html" aria-label="Ausgabe hinzufügen" style="width: 44px; height: 44px; border-radius: 22px; background: {{t.surface}}; color: {{t.accent}}; display: flex; align-items: center; justify-content: center; flex: none"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"></path></svg></a>
+        <a href="IosProfil.dc.html" aria-label="Profil, Max Mustermann" style="width: 44px; height: 44px; border-radius: 22px; background: {{t.aSoft}}; color: {{t.aFg}}; display: flex; align-items: center; justify-content: center; text-decoration: none; font-size: 15px; font-weight: 700; flex: none">MM</a>
+      </div>
     </div>
 
     <div style="background: {{t.surface}}; border-radius: 18px; padding: 18px; display: flex; flex-direction: column; gap: 12px">
@@ -108,12 +109,14 @@ a{color:#C2410C}a:hover{color:#9A3412}
     </div>
   </div>
 
-  <div style="position: absolute; left: 0; right: 0; bottom: 0; padding: 12px 20px 34px; background: {{t.barSolid}}; border-top: 1px solid {{t.border}}">
-    <a href="IosAusgabe.dc.html" style="height: 54px; border-radius: 16px; background: {{t.accent}}; color: {{t.onAccent}}; display: flex; align-items: center; justify-content: center; gap: 8px; text-decoration: none; font-size: 17px; font-weight: 600">
-      <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"></path></svg>
-      Ausgabe hinzufügen
-    </a>
-  </div>
+  <nav aria-label="Hauptnavigation" style="position: absolute; left: 0; right: 0; bottom: 0; height: 84px; box-sizing: border-box; padding: 8px 4px 0; background: {{t.bar}}; border-top: 1px solid {{t.border}}; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr))">
+    <sc-for list="{{tabs}}" as="b" hint-placeholder-count="5">
+      <a href="{{b.href}}" style="display: flex; flex-direction: column; align-items: center; gap: 4px; text-decoration: none; color: {{b.color}}; font-size: 10px; font-weight: 600; min-height: 44px">
+        <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="{{b.icon}}"></path></svg>
+        {{b.label}}
+      </a>
+    </sc-for>
+  </nav>
 </div>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":false},"$preview":{"width":390,"height":844}}'>
@@ -144,8 +147,17 @@ class Component extends DCLogic {
     ];
     const line = '1px solid ' + t.border;
     const badge = (g) => g.self ? [t.iSoft, t.iFg, 'Eigenleistung'] : g.open ? [t.iSoft, t.iFg, g.rates || 'Offen'] : g.cheapest ? [t.chip, t.muted, 'Prognose'] : g.none ? [t.wSoft, t.wFg, 'Fehlt'] : g.up ? [t.wSoft, t.wFg, g.delta] : g.down ? [t.oSoft, t.oFg, g.delta] : [t.chip, t.muted, g.delta];
+    // UX-Review 14: Kosten is a tab root; Profil leaves the tab bar.
+    const tab = (label, icon, href, on) => ({ label, icon, href, color: on ? t.accent : t.muted });
     return {
       t,
+      tabs: [
+        tab('Übersicht', 'M3 11l9-7 9 7M5 10v10h14V10', 'IosHome.dc.html', false),
+        tab('Zeitplan', 'M8 2v4M16 2v4M3 9h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z', 'IosZeitplan.dc.html', false),
+        tab('Kosten', 'M17 6.5A7 7 0 1 0 17 17.5M4 10h9M4 14h9', 'IosKosten.dc.html', true),
+        tab('Abnahmen', 'M9 3h6v4H9zM9 5H6a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-3M9 14l2 2 4-4', 'IosAbnGewerke.dc.html', false),
+        tab('Dokumente', 'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z', 'IosDokumente.dc.html', false)
+      ],
       budget: '692.000 €', sources: 'Eigenkapital 250.000 € · Darlehen 442.000 €',
       parts: [
         { label: 'Bezahlt', value: '202.520 €', width: '29.3%', color: t.accent },

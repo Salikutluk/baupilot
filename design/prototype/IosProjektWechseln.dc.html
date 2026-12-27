@@ -14,15 +14,17 @@ body{margin:0}
 a{color:#C2410C}a:hover{color:#9A3412}
 </style>
 </helmet>
-<div style="width: 390px; height: 844px; position: relative; box-sizing: border-box; background: {{t.bg}}; color: {{t.text}}; font-family: Inter, -apple-system, system-ui, sans-serif; overflow: hidden">
-  <div style="padding: 50px 20px 120px; display: flex; flex-direction: column; gap: 16px">
-    <div style="display: flex; align-items: center; justify-content: space-between; height: 44px">
-      <a href="IosProfil.dc.html" style="display: flex; align-items: center; gap: 2px; color: {{t.accent}}; text-decoration: none; font-size: 17px; min-height: 44px; margin-left: -6px"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"></path></svg>Profil</a>
-
-    </div>
-    <div style="display: flex; flex-direction: column; gap: 4px">
-      <h1 style="margin: 0; font-size: 28px; font-weight: 700; letter-spacing: -0.5px">Bauvorhaben</h1>
-      <span style="font-size: 15px; color: {{t.muted}}">3 Bauvorhaben, eines aktiv</span>
+<div style="width: 390px; height: 844px; position: relative; overflow: hidden; font-family: Inter, -apple-system, system-ui, sans-serif">
+  <dc-import name="IosHome" dark="{{dark}}" hint-size="390px,844px"></dc-import>
+  <div style="position: absolute; inset: 0; background: rgba(0,0,0,0.4)"></div>
+  <div role="dialog" aria-label="Bauvorhaben wechseln" style="position: absolute; left: 0; right: 0; bottom: 0; border-radius: 14px 14px 0 0; background: {{t.bg}}; color: {{t.text}}; padding: 8px 20px 34px; display: flex; flex-direction: column; gap: 14px">
+    <div style="align-self: center; width: 36px; height: 5px; border-radius: 3px; background: {{t.off}}"></div>
+    <div style="display: flex; align-items: center; justify-content: space-between">
+      <div style="display: flex; flex-direction: column; gap: 2px">
+        <span style="font-size: 22px; font-weight: 700; letter-spacing: -0.3px">Bauvorhaben</span>
+        <span style="font-size: 15px; color: {{t.muted}}">3 Bauvorhaben, eines aktiv</span>
+      </div>
+      <a href="IosHome.dc.html" style="font-size: 17px; font-weight: 600; color: {{t.accent}}; text-decoration: none; min-height: 44px; display: flex; align-items: center">Fertig</a>
     </div>
     <section style="display: flex; flex-direction: column; gap: 8px">
       <h2 style="margin: 0 0 0 14px; font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.4px; color: {{t.muted}}">Meine Bauvorhaben</h2>
@@ -59,6 +61,12 @@ a{color:#C2410C}a:hover{color:#9A3412}
             </sc-if>
           </div>
         </sc-for>
+        <a href="IosProjektAnlegen.dc.html" style="display: flex; align-items: center; gap: 12px; min-height: 46px; padding: 8px 14px; box-sizing: border-box; border-top: 1px solid {{t.border}}; text-decoration: none; color: {{t.accent}}">
+          <div style="width: 32px; height: 32px; border-radius: 10px; background: {{t.aSoft}}; color: {{t.accent}}; display: flex; align-items: center; justify-content: center; flex: none">
+            <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"></path></svg>
+          </div>
+          <span style="flex: 1; font-size: 16px; font-weight: 600">Neues Bauvorhaben anlegen</span>
+        </a>
       </div>
     </section>
     <section style="display: flex; flex-direction: column; gap: 8px">
@@ -99,9 +107,6 @@ a{color:#C2410C}a:hover{color:#9A3412}
       </div>
     </section>
   </div>
-  <div style="position: absolute; left: 0; right: 0; bottom: 0; padding: 12px 20px 34px; background: {{t.bar}}; border-top: 1px solid {{t.border}}; display: flex; flex-direction: column; gap: 4px">
-    <a href="IosProjektAnlegen.dc.html" style="height: 50px; border-radius: 14px; background: {{t.accent}}; color: {{t.onAccent}}; display: flex; align-items: center; justify-content: center; text-decoration: none; font-size: 17px; font-weight: 600">Neues Bauvorhaben anlegen</a>
-  </div>
 </div>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":false},"$preview":{"width":390,"height":844}}'>
@@ -123,7 +128,7 @@ class Component extends DCLogic {
       row('Anbau Am Hang 7', { sub: 'Bauleitung · eingeladen von J. Kraus', icon: 'M3 11l9-7 9 7M5 10v10h14V10', tile: t.chip, tileFg: t.muted })
     ]);
     const invites = rows([row('Sanierung Gartenweg 2', { sub: 'Einladung von P. Hoffmann · als Handwerker', icon: 'M4 6h16v12H4zM4 7l8 6 8-6', tile: t.iSoft, tileFg: t.iFg, badge: 'Annehmen', badgeBg: t.aSoft, badgeFg: t.aFg, link: false })]);
-    return { t, projects, invites };
+    return { t, dark: d, projects, invites };
   }
 }
 </script>

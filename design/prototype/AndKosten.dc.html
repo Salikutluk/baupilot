@@ -15,12 +15,12 @@ a{color:#9C4300}a:hover{color:#753400}
 </style>
 </helmet>
 <div style="width: 390px; height: 844px; position: relative; box-sizing: border-box; background: {{t.bg}}; color: {{t.text}}; font-family: Roboto, system-ui, sans-serif; overflow: hidden">
-  <header style="height: 64px; margin-top: 32px; padding: 0 4px; display: flex; align-items: center; gap: 4px">
-    <a href="AndHome.dc.html" aria-label="Zurück" style="width: 48px; height: 48px; display: flex; align-items: center; justify-content: center; color: {{t.text}}"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"></path></svg></a>
-    <div style="flex: 1; display: flex; flex-direction: column">
+  <header style="height: 64px; margin-top: 32px; padding: 0 4px 0 16px; display: flex; align-items: center; gap: 8px">
+    <a href="AndProjektWechseln.dc.html" aria-label="Kosten, Bauvorhaben wechseln, aktuell Einfamilienhaus · Musterweg 12" style="flex: 1; min-width: 0; align-self: stretch; display: flex; flex-direction: column; justify-content: center; text-decoration: none; color: {{t.text}}">
       <span style="font-size: 22px; line-height: 28px">Kosten</span>
-      <span style="font-size: 13px; color: {{t.muted}}">Einfamilienhaus · Musterweg 12</span>
-    </div>
+      <span style="display: flex; align-items: center; gap: 2px; font-size: 13px; color: {{t.muted}}"><span style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Einfamilienhaus · Musterweg 12</span><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M7 10l5 5 5-5"></path></svg></span>
+    </a>
+    <a href="AndProfil.dc.html" aria-label="Profil, Max Mustermann" style="width: 48px; height: 48px; display: flex; align-items: center; justify-content: center; text-decoration: none; flex: none"><span style="width: 32px; height: 32px; border-radius: 16px; background: {{t.primaryContainer}}; color: {{t.onPrimaryContainer}}; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 500">MM</span></a>
   </header>
   <div style="padding: 8px 16px 0; display: flex; flex-direction: column; gap: 16px">
     <div style="background: {{t.surfaceContainer}}; border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 12px">
@@ -95,10 +95,20 @@ a{color:#9C4300}a:hover{color:#753400}
       </sc-for>
     </div>
   </div>
-  <a href="AndAusgabe.dc.html" style="position: absolute; right: 16px; bottom: 24px; height: 56px; box-sizing: border-box; padding: 0 20px 0 16px; border-radius: 16px; background: {{t.primaryContainer}}; color: {{t.onPrimaryContainer}}; display: flex; align-items: center; gap: 10px; text-decoration: none; font-size: 15px; font-weight: 500; box-shadow: 0 3px 8px rgba(0,0,0,0.18)">
+  <a href="AndAusgabe.dc.html" style="position: absolute; right: 16px; bottom: 96px; height: 56px; box-sizing: border-box; padding: 0 20px 0 16px; border-radius: 16px; background: {{t.primaryContainer}}; color: {{t.onPrimaryContainer}}; display: flex; align-items: center; gap: 10px; text-decoration: none; font-size: 15px; font-weight: 500; box-shadow: 0 3px 8px rgba(0,0,0,0.18)">
     <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"></path></svg>
     Ausgabe
   </a>
+  <nav aria-label="Hauptnavigation" style="position: absolute; left: 0; right: 0; bottom: 0; height: 80px; box-sizing: border-box; padding-top: 12px; background: {{t.surfaceContainer}}; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr))">
+    <sc-for list="{{tabs}}" as="b" hint-placeholder-count="5">
+      <a href="{{b.href}}" style="display: flex; flex-direction: column; align-items: center; gap: 4px; text-decoration: none; color: {{b.color}}; font-size: 12px; font-weight: {{b.weight}}">
+        <span style="width: 56px; height: 32px; border-radius: 16px; background: {{b.pill}}; display: flex; align-items: center; justify-content: center">
+          <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="{{b.icon}}"></path></svg>
+        </span>
+        {{b.label}}
+      </a>
+    </sc-for>
+  </nav>
 </div>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":false},"$preview":{"width":390,"height":844}}'>
@@ -128,8 +138,17 @@ class Component extends DCLogic {
       { name: 'Bautrockner, Miete 7 Tage', sub: 'Mietpark · 18.10.2026', value: '189,00 €' }
     ];
     const badge = (g) => g.self ? [t.infoBg, t.infoFg, 'Eigenleistung'] : g.open ? [t.infoBg, t.infoFg, g.rates || 'Offen'] : g.cheapest ? [t.surfaceContainerHigh, t.muted, 'Prognose'] : g.none ? [t.warnBg, t.warnFg, 'Fehlt'] : g.up ? [t.warnBg, t.warnFg, g.delta] : g.down ? [t.okBg, t.okFg, g.delta] : [t.surfaceContainerHigh, t.muted, g.delta];
+    // UX-Review 14: Kosten is a tab root; Profil leaves the navigation bar.
+    const tab = (label, icon, href, on) => ({ label, icon, href, color: on ? t.text : t.muted, weight: on ? '700' : '500', pill: on ? t.secondaryContainer : 'transparent' });
     return {
       t,
+      tabs: [
+        tab('Übersicht', 'M3 11l9-7 9 7M5 10v10h14V10', 'AndHome.dc.html', false),
+        tab('Zeitplan', 'M8 2v4M16 2v4M3 9h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z', 'AndZeitplan.dc.html', false),
+        tab('Kosten', 'M17 6.5A7 7 0 1 0 17 17.5M4 10h9M4 14h9', 'AndKosten.dc.html', true),
+        tab('Abnahmen', 'M9 3h6v4H9zM9 5H6a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-3M9 14l2 2 4-4', 'AndAbnGewerke.dc.html', false),
+        tab('Dokumente', 'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z', 'AndDokumente.dc.html', false)
+      ],
       budget: '692.000 €', sources: 'Eigenkapital 250.000 € · Darlehen 442.000 €',
       parts: [
         { label: 'Bezahlt', value: '202.520 €', width: '29.3%', color: t.primary },

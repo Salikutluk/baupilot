@@ -7,13 +7,13 @@
 | 1 | Login | prototype/Main.dc.html | prototype/AndLogin.dc.html | reference/{ios,android}/Login_{light,dark}.png | `login` | M2 |
 | 2 | Übersicht | prototype/IosHome.dc.html | prototype/AndHome.dc.html | reference/{ios,android}/Home_{light,dark}.png | `home (Tab 1)` | M2 |
 | 3 | Zeitplan | prototype/IosZeitplan.dc.html | prototype/AndZeitplan.dc.html | reference/{ios,android}/Zeitplan_{light,dark}.png | `schedule (Tab 2)` | M2 |
-| 4 | Profil & Einstellungen | prototype/IosProfil.dc.html | prototype/AndProfil.dc.html | reference/{ios,android}/Profil_{light,dark}.png | `profile (Tab 5)` | M2 |
+| 4 | Profil & Einstellungen | prototype/IosProfil.dc.html | prototype/AndProfil.dc.html | reference/{ios,android}/Profil_{light,dark}.png | `profile` | M2 |
 | 5 | Gewerk-Detail Estrich | prototype/IosGewerk.dc.html | prototype/AndGewerk.dc.html | reference/{ios,android}/Gewerk_{light,dark}.png | `trade/{id}` | M3 |
-| 6 | Dokumente | prototype/IosDokumente.dc.html | prototype/AndDokumente.dc.html | reference/{ios,android}/Dokumente_{light,dark}.png | `documents (Tab 4)` | M3 |
+| 6 | Dokumente | prototype/IosDokumente.dc.html | prototype/AndDokumente.dc.html | reference/{ios,android}/Dokumente_{light,dark}.png | `documents (Tab 5)` | M3 |
 | 7 | Dokument ansehen | prototype/IosDokViewer.dc.html | prototype/AndDokViewer.dc.html | reference/{ios,android}/DokViewer_{light,dark}.png | `document/{id}` | M3 |
 | 8 | Angebote vergleichen | prototype/IosVergleich.dc.html | prototype/AndVergleich.dc.html | reference/{ios,android}/Vergleich_{light,dark}.png | `trade/{id}/compare` | M3 |
 | 9 | Mitteilungen | prototype/IosMitteilungen.dc.html | prototype/AndMitteilungen.dc.html | reference/{ios,android}/Mitteilungen_{light,dark}.png | `notifications` | M3 |
-| 10 | Abnahmen je Gewerk | prototype/IosAbnGewerke.dc.html | prototype/AndAbnGewerke.dc.html | reference/{ios,android}/AbnGewerke_{light,dark}.png | `inspections (Tab 3)` | M4 |
+| 10 | Abnahmen je Gewerk | prototype/IosAbnGewerke.dc.html | prototype/AndAbnGewerke.dc.html | reference/{ios,android}/AbnGewerke_{light,dark}.png | `inspections (Tab 4)` | M4 |
 | 11 | Fenster – Elemente | prototype/IosAbnElemente.dc.html | prototype/AndAbnElemente.dc.html | reference/{ios,android}/AbnElemente_{light,dark}.png | `inspection/windows` | M4 |
 | 12 | Prüfschritt F8 | prototype/IosAbnPruefung.dc.html | prototype/AndAbnPruefung.dc.html | reference/{ios,android}/AbnPruefung_{light,dark}.png | `inspection/windows/{el}/step/{n}` | M4 |
 | 13 | Mangel erfassen | prototype/IosAbnMangel.dc.html | prototype/AndAbnMangel.dc.html | reference/{ios,android}/AbnMangel_{light,dark}.png | `defect/new` | M4 |
@@ -39,7 +39,7 @@
 | 33 | Maler – Übersicht | prototype/IosMaUebersicht.dc.html | prototype/AndMaUebersicht.dc.html | reference/{ios,android}/MaUebersicht_{light,dark}.png | `inspection/painting` | M6 |
 | 34 | Raumprüfung Wohnen | prototype/IosMaRaum.dc.html | prototype/AndMaRaum.dc.html | reference/{ios,android}/MaRaum_{light,dark}.png | `inspection/painting/room/{id}` | M6 |
 | 35 | Bauvorhaben anlegen | prototype/IosProjektAnlegen.dc.html | prototype/AndProjektAnlegen.dc.html | reference/{ios,android}/ProjektAnlegen_{light,dark}.png | `project/new` | M10 |
-| 36 | Bauvorhaben wechseln | prototype/IosProjektWechseln.dc.html | prototype/AndProjektWechseln.dc.html | reference/{ios,android}/ProjektWechseln_{light,dark}.png | `projects` | M10 |
+| 36 | Bauvorhaben wechseln | prototype/IosProjektWechseln.dc.html | prototype/AndProjektWechseln.dc.html | reference/{ios,android}/ProjektWechseln_{light,dark}.png | `projects` (Blatt) | M10 |
 | 37 | Beteiligte einladen | prototype/IosMitgliedEinladen.dc.html | prototype/AndMitgliedEinladen.dc.html | reference/{ios,android}/MitgliedEinladen_{light,dark}.png | `project/invite` | M10 |
 | 38 | Profil bearbeiten | prototype/IosProfilBearbeiten.dc.html | prototype/AndProfilBearbeiten.dc.html | reference/{ios,android}/ProfilBearbeiten_{light,dark}.png | `profile/edit` | M10 |
 | 39 | Konto | prototype/IosKonto.dc.html | prototype/AndKonto.dc.html | reference/{ios,android}/Konto_{light,dark}.png | `settings/account` | M10 |
@@ -56,7 +56,7 @@
 | 50 | Leerzustand ohne Bauvorhaben | prototype/IosLeerzustand.dc.html | prototype/AndLeerzustand.dc.html | reference/{ios,android}/Leerzustand_{light,dark}.png | `empty` | M10 |
 | 51 | Konto erstellen | prototype/IosRegistrieren.dc.html | prototype/AndRegistrieren.dc.html | reference/{ios,android}/Registrieren_{light,dark}.png | `register` | M10 |
 | 52 | Plan anpassen | prototype/IosPlanAnpassen.dc.html | prototype/AndPlanAnpassen.dc.html | reference/{ios,android}/PlanAnpassen_{light,dark}.png | `trade/{id}/replan` | M10 |
-| 53 | Kosten | prototype/IosKosten.dc.html | prototype/AndKosten.dc.html | reference/{ios,android}/Kosten_{light,dark}.png | `costs` | M10 |
+| 53 | Kosten | prototype/IosKosten.dc.html | prototype/AndKosten.dc.html | reference/{ios,android}/Kosten_{light,dark}.png | `costs (Tab 3)` | M10 |
 | 54 | Ausgabe hinzufügen | prototype/IosAusgabe.dc.html | prototype/AndAusgabe.dc.html | reference/{ios,android}/Ausgabe_{light,dark}.png | `costs/expense/new` | M10 |
 | 55 | Endpreis eintragen | prototype/IosEndpreis.dc.html | prototype/AndEndpreis.dc.html | reference/{ios,android}/Endpreis_{light,dark}.png | `trade/{id}/final-price` | M10 |
 | 56 | Finanzierung | prototype/IosBudget.dc.html | prototype/AndBudget.dc.html | reference/{ios,android}/Budget_{light,dark}.png | `costs/budget` | M10 |

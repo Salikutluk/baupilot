@@ -2543,16 +2543,16 @@
             "route": "schedule"
           },
           {
+            "label": "Kosten",
+            "route": "costs"
+          },
+          {
             "label": "Abnahmen",
             "route": "inspections"
           },
           {
             "label": "Dokumente",
             "route": "documents"
-          },
-          {
-            "label": "Profil",
-            "route": "profile"
           }
         ],
         "costsLabel": "202.520 € bezahlt"
@@ -2614,16 +2614,16 @@
             "route": "schedule"
           },
           {
+            "label": "Kosten",
+            "route": "costs"
+          },
+          {
             "label": "Abnahmen",
             "route": "inspections"
           },
           {
             "label": "Dokumente",
             "route": "documents"
-          },
-          {
-            "label": "Profil",
-            "route": "profile"
           }
         ],
         "costsLabel": "202.520 € bezahlt"
@@ -2643,16 +2643,16 @@
             "route": "schedule"
           },
           {
+            "label": "Kosten",
+            "route": "costs"
+          },
+          {
             "label": "Abnahmen",
             "route": "inspections"
           },
           {
             "label": "Dokumente",
             "route": "documents"
-          },
-          {
-            "label": "Profil",
-            "route": "profile"
           }
         ]
       },
@@ -2669,16 +2669,16 @@
             "route": "schedule"
           },
           {
+            "label": "Kosten",
+            "route": "costs"
+          },
+          {
             "label": "Abnahmen",
             "route": "inspections"
           },
           {
             "label": "Dokumente",
             "route": "documents"
-          },
-          {
-            "label": "Profil",
-            "route": "profile"
           }
         ]
       }
@@ -2921,16 +2921,16 @@
             "route": "schedule"
           },
           {
+            "label": "Kosten",
+            "route": "costs"
+          },
+          {
             "label": "Abnahmen",
             "route": "inspections"
           },
           {
             "label": "Dokumente",
             "route": "documents"
-          },
-          {
-            "label": "Profil",
-            "route": "profile"
           }
         ],
         "headerLabel": "26 Dokumente · 11 Gewerke",
@@ -2978,16 +2978,16 @@
             "route": "schedule"
           },
           {
+            "label": "Kosten",
+            "route": "costs"
+          },
+          {
             "label": "Abnahmen",
             "route": "inspections"
           },
           {
             "label": "Dokumente",
             "route": "documents"
-          },
-          {
-            "label": "Profil",
-            "route": "profile"
           }
         ],
         "countBadge": "26"
@@ -3017,16 +3017,16 @@
             "route": "schedule"
           },
           {
+            "label": "Kosten",
+            "route": "costs"
+          },
+          {
             "label": "Abnahmen",
             "route": "inspections"
           },
           {
             "label": "Dokumente",
             "route": "documents"
-          },
-          {
-            "label": "Profil",
-            "route": "profile"
           }
         ]
       },
@@ -3041,16 +3041,16 @@
             "route": "schedule"
           },
           {
+            "label": "Kosten",
+            "route": "costs"
+          },
+          {
             "label": "Abnahmen",
             "route": "inspections"
           },
           {
             "label": "Dokumente",
             "route": "documents"
-          },
-          {
-            "label": "Profil",
-            "route": "profile"
           }
         ]
       }
@@ -3083,16 +3083,16 @@
             "route": "schedule"
           },
           {
+            "label": "Kosten",
+            "route": "costs"
+          },
+          {
             "label": "Abnahmen",
             "route": "inspections"
           },
           {
             "label": "Dokumente",
             "route": "documents"
-          },
-          {
-            "label": "Profil",
-            "route": "profile"
           }
         ]
       },
@@ -3107,16 +3107,16 @@
             "route": "schedule"
           },
           {
+            "label": "Kosten",
+            "route": "costs"
+          },
+          {
             "label": "Abnahmen",
             "route": "inspections"
           },
           {
             "label": "Dokumente",
             "route": "documents"
-          },
-          {
-            "label": "Profil",
-            "route": "profile"
           }
         ]
       }

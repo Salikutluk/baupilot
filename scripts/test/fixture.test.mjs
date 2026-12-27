@@ -118,7 +118,7 @@ test('PlatformText: objects keyed ios/android have both keys, string or null', (
   });
 });
 
-const routePatterns = SCREENS.map((s) => s.route).map((r) => new RegExp(`^${r.replace(/\{[^}]+\}/g, '[^/{}]+')}$`));
+const routePatterns = parseScreens(SCREENS_MD, { includeNew: true }).map((s) => s.route).map((r) => new RegExp(`^${r.replace(/\{[^}]+\}/g, '[^/{}]+')}$`));
 
 test('referential integrity', () => {
   const ids = {
@@ -256,8 +256,9 @@ test('anti-invention: display text wrapped in a PlatformText under an exempt key
 
 // UI chrome of the sampled screens that is not data: headings, button and field labels.
 const CHROME = {
-  'IosHome.dc.html': ['Aktuelle Phase', 'Als Nächstes benötigt', 'Kosten', 'Hauptnavigation'],
-  'AndHome.dc.html': ['Aktuelle Phase', 'Als Nächstes benötigt', 'Kosten', 'Hauptnavigation'],
+  // UX-Review 14 (NV-3, NV-4): switcher and avatar labels are composed from the project and user names.
+  'IosHome.dc.html': ['Bauvorhaben wechseln, aktuell Einfamilienhaus · Musterweg 12', 'Profil, Max Mustermann', 'Aktuelle Phase', 'Als Nächstes benötigt', 'Kosten', 'Hauptnavigation'],
+  'AndHome.dc.html': ['Übersicht, Bauvorhaben wechseln, aktuell Einfamilienhaus · Musterweg 12', 'Profil, Max Mustermann', 'Aktuelle Phase', 'Als Nächstes benötigt', 'Kosten', 'Hauptnavigation'],
   'IosDokViewer.dc.html': ['Teilen', 'Gesamt brutto', 'Im Vergleich ansehen'],
   'AndDokViewer.dc.html': ['Zurück', 'Teilen', 'Gesamt brutto', 'Gewerk oder Typ ändern', 'Im Vergleich ansehen'],
   'IosAbnSignatur.dc.html': ['Eigene Prüfpunkte', 'Prüfpunkt hinzufügen', 'Unterschrift Handwerker', 'Hier unterschreiben', 'Protokoll abschließen'],

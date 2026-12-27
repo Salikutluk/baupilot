@@ -15,16 +15,20 @@ a{color:#C2410C}a:hover{color:#9A3412}
 </style>
 </helmet>
 <div style="width: 390px; height: 844px; position: relative; box-sizing: border-box; background: {{t.bg}}; color: {{t.text}}; font-family: Inter, -apple-system, system-ui, sans-serif; overflow: hidden">
-  <div style="padding: 58px 20px 100px; display: flex; flex-direction: column; gap: 18px">
-    <div style="display: flex; justify-content: space-between; align-items: flex-end">
-      <div style="display: flex; flex-direction: column; gap: 2px">
-        <span style="font-size: 13px; font-weight: 600; color: {{t.muted}}">Einfamilienhaus · Musterweg 12</span>
-        <h1 style="margin: 0; font-size: 32px; font-weight: 700; letter-spacing: -0.6px">Übersicht</h1>
-      </div>
-      <a href="IosMitteilungen.dc.html" aria-label="Mitteilungen, 2 neu" style="width: 44px; height: 44px; border-radius: 22px; background: {{t.surface}}; color: {{t.text}}; display: flex; align-items: center; justify-content: center; position: relative">
-        <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"></path><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"></path></svg>
-        <span style="position: absolute; top: 10px; right: 11px; width: 8px; height: 8px; border-radius: 4px; background: {{t.accent}}"></span>
+  <div style="padding: 50px 20px 100px; display: flex; flex-direction: column; gap: 18px">
+    <div style="display: flex; flex-direction: column">
+      <a href="IosProjektWechseln.dc.html" aria-label="Bauvorhaben wechseln, aktuell Einfamilienhaus · Musterweg 12" style="align-self: flex-start; max-width: 100%; min-height: 44px; display: flex; align-items: center; gap: 4px; text-decoration: none; color: {{t.text}}">
+        <span style="font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Einfamilienhaus · Musterweg 12</span>
+        <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="{{t.accent}}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M7 10l5 5 5-5"></path></svg>
       </a>
+      <div style="display: flex; align-items: center; gap: 8px">
+        <h1 style="flex: 1; margin: 0; font-size: 32px; font-weight: 700; letter-spacing: -0.6px">Übersicht</h1>
+        <a href="IosMitteilungen.dc.html" aria-label="Mitteilungen, 2 neu" style="width: 44px; height: 44px; border-radius: 22px; background: {{t.surface}}; color: {{t.text}}; display: flex; align-items: center; justify-content: center; position: relative; flex: none">
+          <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"></path><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"></path></svg>
+          <span style="position: absolute; top: 10px; right: 11px; width: 8px; height: 8px; border-radius: 4px; background: {{t.accent}}"></span>
+        </a>
+        <a href="IosProfil.dc.html" aria-label="Profil, Max Mustermann" style="width: 44px; height: 44px; border-radius: 22px; background: {{t.aSoft}}; color: {{t.aFg}}; display: flex; align-items: center; justify-content: center; text-decoration: none; font-size: 15px; font-weight: 700; flex: none">MM</a>
+      </div>
     </div>
 
     <div style="background: {{t.surface}}; border-radius: 18px; padding: 18px; display: flex; flex-direction: column; gap: 12px">
@@ -40,8 +44,13 @@ a{color:#C2410C}a:hover{color:#9A3412}
         <span>Baubeginn März 2026</span>
         <span>Einzug geplant Sep 2027</span>
       </div>
+      <a href="IosKosten.dc.html" style="margin: 0 -18px -18px; min-height: 48px; padding: 0 18px; border-top: 1px solid {{t.border}}; display: flex; align-items: center; gap: 10px; text-decoration: none; color: {{t.text}}">
+        <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="{{t.accent}}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 6.5A7 7 0 1 0 17 17.5M4 10h9M4 14h9"></path></svg>
+        <span style="flex: 1; font-size: 15px; font-weight: 600">Kosten</span>
+        <span style="font-size: 15px; font-weight: 600; color: {{t.muted}}">202.520 € bezahlt</span>
+        <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="{{t.muted}}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"></path></svg>
+      </a>
     </div>
-
     <div style="display: flex; flex-direction: column; gap: 10px">
       <div style="display: flex; justify-content: space-between; align-items: baseline">
         <h2 style="margin: 0; font-size: 20px; font-weight: 700">Als Nächstes benötigt</h2>
@@ -75,12 +84,6 @@ a{color:#C2410C}a:hover{color:#9A3412}
           </a>
         </sc-for>
       </div>
-      <a href="IosKosten.dc.html" style="background: {{t.surface}}; border-radius: 14px; padding: 0 14px; height: 52px; display: flex; align-items: center; gap: 10px; text-decoration: none; color: {{t.text}}">
-        <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="{{t.accent}}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 6.5A7 7 0 1 0 17 17.5M4 10h9M4 14h9"></path></svg>
-        <span style="flex: 1; font-size: 15px; font-weight: 600">Kosten</span>
-        <span style="font-size: 15px; font-weight: 600; color: {{t.muted}}">202.520 € bezahlt</span>
-        <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="{{t.muted}}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"></path></svg>
-      </a>
     </div>
   </div>
 
@@ -107,6 +110,7 @@ class Component extends DCLogic {
       { name: 'Installateur', kw: 'KW 5', when: '2 Angebote da', status: 'Vergleichen', badgeBg: t.iSoft, badgeFg: t.iFg },
       { name: 'Estrich', kw: 'KW 8', when: 'Angebote bis 15.01.', status: 'Anfragen', badgeBg: t.aSoft, badgeFg: t.aFg }
     ].map((g, i) => ({ ...g, divider: i ? line : '0' }));
+    // UX-Review 14: Kosten replaces Profil in the tab bar; order Übersicht · Zeitplan · Kosten · Abnahmen · Dokumente.
     const tab = (label, icon, href, on) => ({ label, icon, href, color: on ? t.accent : t.muted });
     return {
       t,
@@ -120,9 +124,9 @@ class Component extends DCLogic {
       tabs: [
         tab('Übersicht', 'M3 11l9-7 9 7M5 10v10h14V10', 'IosHome.dc.html', true),
         tab('Zeitplan', 'M8 2v4M16 2v4M3 9h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z', 'IosZeitplan.dc.html', false),
+        tab('Kosten', 'M17 6.5A7 7 0 1 0 17 17.5M4 10h9M4 14h9', 'IosKosten.dc.html', false),
         tab('Abnahmen', 'M9 3h6v4H9zM9 5H6a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-3M9 14l2 2 4-4', 'IosAbnGewerke.dc.html', false),
-        tab('Dokumente', 'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z', 'IosDokumente.dc.html', false),
-        tab('Profil', 'M20 21a8 8 0 0 0-16 0M12 13a5 5 0 1 0 0-10 5 5 0 0 0 0 10z', 'IosProfil.dc.html', false)
+        tab('Dokumente', 'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z', 'IosDokumente.dc.html', false)
       ]
     };
   }
