@@ -73,6 +73,7 @@ class ProtocolExporter(
             createdAt = createdAt,
             createdLocal = createdLocal,
             ownPoints = ownPoints,
+            measurements = signOff.measurements.map { (step, value) -> MeasurementBlock(step, value) },
         )
         val contentJson = ProtocolHash.canonicalJson(doc)
         val contentSha256 = ProtocolHash.contentSha256(doc)

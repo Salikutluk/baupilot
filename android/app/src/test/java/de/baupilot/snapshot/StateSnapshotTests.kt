@@ -89,12 +89,22 @@ object StateCatalog {
                 DocumentSourceSheet(onScan = {}, onPhoto = {}, onFile = {}, onDismiss = {}, title = DocumentSourceCopy.RECEIPT_TITLE)
             }
         },
+        // docs/ux-review-2-messschritte.md MS-5 and MS-4: the format error and the daily readings of screen 75.
+        "Messschritt_Fehler" to { data -> MessschrittState(data, de.baupilot.app.MeasureSamples.slope("1.45")) },
+        "Messschritt_Tage" to { data -> MessschrittState(data, de.baupilot.app.MeasureSamples.heating()) },
     )
+
+    @Composable
+    private fun MessschrittState(data: AppData, model: de.baupilot.app.StepModel) {
+        val state = de.baupilot.app.AppNavigationState().logIn().select(de.baupilot.app.AppTab.Inspections).open(model.route)
+        BaupilotAppContent(state = state, onStateChange = {}, data = data.copy(inspectionSteps = data.inspectionSteps + (model.route to model)))
+    }
 
     /** Where the approved picture of [name] lies. */
     fun folder(name: String): String = when {
         name.startsWith("Home_") || name.startsWith("ProjektWechseln_") -> "erster-start"
         name.startsWith("Ausgabe_") || name.startsWith("DokQuelle_") -> "scannen"
+        name.startsWith("Messschritt_") -> "messschritte"
         else -> "felder"
     }
 }

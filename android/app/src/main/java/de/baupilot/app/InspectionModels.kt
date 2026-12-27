@@ -144,7 +144,15 @@ data class StepModel(
     val photos: Int? = null,
     /** docs/eigene-pruefpunkte.md: the step's photo files on this device, shown as thumbnails. */
     val photoFiles: List<java.io.File> = emptyList(),
+    /** docs/ux-review-2-messschritte.md MS-2: the measuring block of a created project's step; null for any other step. */
+    val measure: StepMeasure? = null,
 )
+
+/**
+ * MS-3/MS-4: what the step measures ([spec]) and what is stored; [locked] once the trade's protocol is signed (MS-D2),
+ * then the values are only shown.
+ */
+data class StepMeasure(val spec: ProjectChecklists.Measure, val stored: StoredMeasure, val locked: Boolean = false)
 
 data class DeadlineOption(val label: String, val offsetDays: Int?)
 
@@ -212,6 +220,8 @@ data class SignOffModel(
     val ownPoints: List<OwnPoint> = emptyList(),
     /** MA-16b: a real project's „12 von 14 geprüft“ for „Protokoll prüfen“; null (the demo, no total) uses the first tile. */
     val checkedOf: String? = null,
+    /** docs/ux-review-2-messschritte.md MS-D1: the measured values for the protocol, „<Prüfung> · <Schritt>“ to the value. */
+    val measurements: List<Pair<String, String>> = emptyList(),
 ) {
     val checked: String get() = checkedOf ?: stats.firstOrNull()?.let { "${it.value} ${it.label}" }.orEmpty()
 }

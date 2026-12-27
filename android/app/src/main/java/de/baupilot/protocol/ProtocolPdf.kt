@@ -64,6 +64,12 @@ object ProtocolPdf {
                 text("Vorbehalt", 13.0, bold = true, gapAfter = 2.0)
                 text(doc.reservation, 11.0, gapAfter = 12.0)
             }
+            // docs/ux-review-2-messschritte.md MS-D1: each measured value with its step.
+            if (doc.measurements.isNotEmpty()) {
+                text("Messwerte", 13.0, bold = true, gapAfter = 2.0)
+                doc.measurements.forEach { text("– ${it.step}: ${it.value}", 11.0, x = MARGIN + 8.0) }
+                y -= 12.0
+            }
             if (doc.ownPoints.isNotEmpty()) {
                 text("Eigene Prüfpunkte", 13.0, bold = true, gapAfter = 2.0)
                 doc.ownPoints.forEach { ownPoint(it, writer, images) }

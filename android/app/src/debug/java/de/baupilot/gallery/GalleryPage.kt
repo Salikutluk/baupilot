@@ -113,6 +113,7 @@ enum class GalleryPage(val goldenName: String) {
 
     /** docs/ux-review-2-scannen.md SC-4: „Beleg hinzufügen“ and the attached receipt with its remove button. */
     Receipt("GalleryReceipt"),
+    MeasureField("GalleryMeasureField"),
 }
 
 @Composable
@@ -151,6 +152,7 @@ fun GalleryPageContent(page: GalleryPage) {
                 GalleryPage.Status -> StatusPage()
                 GalleryPage.FirstRun -> FirstRunPage()
                 GalleryPage.Receipt -> ReceiptPage()
+                GalleryPage.MeasureField -> MeasureFieldPage()
                 GalleryPage.Protocol -> ProtocolPage()
                 GalleryPage.Measure -> MeasurePage()
                 GalleryPage.Electrical -> ElectricalPage()

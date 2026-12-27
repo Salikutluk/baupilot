@@ -19,8 +19,18 @@ data class ProjectChecklists(val trades: Map<String, List<Check>>) {
     fun withoutBasement(): ProjectChecklists =
         copy(trades = trades.mapValues { (trade, checks) -> if (trade == "shell") checks.filter { it.id != "basementSealing" } else checks })
 
+    /** docs/ux-review-2-messschritte.md MS-1: [kind] „value“ (one value, optional [target] field) or „days“ (daily readings). */
     @Serializable
-    data class Step(val label: String, val text: String)
+    data class Measure(val kind: String, val unit: String, val decimals: Int, val label: String, val target: String? = null) {
+        val days: Boolean get() = kind == DAYS
+
+        companion object {
+            const val DAYS = "days"
+        }
+    }
+
+    @Serializable
+    data class Step(val label: String, val text: String, val measure: Measure? = null)
 
     @Serializable
     data class Check(val id: String, val name: String, val steps: List<Step>)
@@ -169,15 +179,42 @@ internal class ProjectInspections(
                 progress = 0.5f / check.steps.size,
             )
             val screens = LiveStatus.stepScreens(base, null, steps, check.steps.map { it.label }, statusLabel("ok"), statusLabel("open"))
+            val locked = signedRow(trade) != null
+            fun live(n: Int) = steps.firstOrNull { it.key == StepKeys.of(AppRoute.InspectionStep(trade.id, check.id, n)) }
             for ((route, model) in screens) {
+                val step = check.steps[route.step - 1]
                 out[route] = model.copy(
-                    current = model.current.copy(text = check.steps[route.step - 1].text),
-                    photos = steps.firstOrNull { it.key == StepKeys.of(route) }?.photos ?: 0,
-                    photoFiles = steps.firstOrNull { it.key == StepKeys.of(route) }?.photoFiles.orEmpty(),
+                    current = model.current.copy(text = step.text),
+                    photos = live(route.step)?.photos ?: 0,
+                    photoFiles = live(route.step)?.photoFiles.orEmpty(),
+                    measure = step.measure?.let { StepMeasure(it, live(route.step)?.values?.let(StoredMeasure::of) ?: StoredMeasure.NONE, locked) },
+                    // MS-2: a done measuring step shows its value instead of the status, „1,4 % · 1 Foto“.
+                    done = model.done.mapIndexed { index, row ->
+                        val measure = check.steps[index].measure ?: return@mapIndexed row
+                        val done = live(index + 1)?.takeIf { it.status != null } ?: return@mapIndexed row
+                        val value = StoredMeasure.of(done.values).summary(measure.unit) ?: return@mapIndexed row
+                        row.copy(meta = value + photoSuffix(done.photos))
+                    },
                 )
             }
         }
         return out
+    }
+
+    private fun photoSuffix(count: Int) = when (count) {
+        0 -> ""
+        1 -> " · 1 Foto"
+        else -> " · $count Fotos"
+    }
+
+    /** MS-D1: every measured value of [trade], in check list order, for the protocol. */
+    private fun measurements(trade: Trade): List<Pair<String, String>> = checks(trade).flatMap { check ->
+        check.steps.mapIndexedNotNull { index, step ->
+            val measure = step.measure ?: return@mapIndexedNotNull null
+            val stored = steps.firstOrNull { it.key == StepKeys.of(AppRoute.InspectionStep(trade.id, check.id, index + 1)) } ?: return@mapIndexedNotNull null
+            val text = StoredMeasure.of(stored.values).protocolText(measure.unit) ?: return@mapIndexedNotNull null
+            "${check.name} · ${step.label}" to text
+        }
     }
 
     /** The defect form of a step: the form's severities and dates, nothing of the prototype's defect. */
@@ -244,6 +281,7 @@ internal class ProjectInspections(
                 finishTarget = NavigationTarget.Push(AppRoute.Inspection(trade.id)),
                 craftsmanSample = false,
                 checkedOf = checked(done, all.size),
+                measurements = measurements(trade),
             )
         }
         return out

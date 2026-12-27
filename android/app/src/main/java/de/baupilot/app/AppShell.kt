@@ -563,13 +563,26 @@ private fun TabContent(
                                     onStateChange(state.open(action.route))
                                 }
                                 // F4: on to the next open step, after the last one back to the element list.
-                                StepAction.Ok -> actions.passStep(route) {
+                                StepAction.Ok -> actions.passStep(route, JsonObject(emptyMap())) {
                                     if (latestState.path(tab).lastOrNull() == route) {
                                         val back = latestState.pop()
                                         latestChange(model.nextOpen?.let { back.open(it) } ?: back)
                                     }
                                 }
                                 StepAction.AddPhoto -> addPhoto(route)
+                                // docs/ux-review-2-messschritte.md MS-6: status and values in one recordStep.
+                                is StepAction.Measured -> if (action.ok) {
+                                    actions.passStep(route, action.values) {
+                                        if (latestState.path(tab).lastOrNull() == route) {
+                                            val back = latestState.pop()
+                                            latestChange(model.nextOpen?.let { back.open(it) } ?: back)
+                                        }
+                                    }
+                                } else {
+                                    actions.recordStep(route, null, StepStatus.DEFECT, action.values)
+                                    onStateChange(state.open(model.defectTarget))
+                                }
+                                is StepAction.EnterDay -> actions.enterReading(route, action.day, model.measure?.stored?.days.orEmpty())
                             }
                         },
                     )

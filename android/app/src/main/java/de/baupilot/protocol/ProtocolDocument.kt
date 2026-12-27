@@ -21,6 +21,10 @@ data class SignatureBlock(
 @Serializable
 data class OwnPointBlock(val title: String, val result: String, val text: String, val photos: List<String>)
 
+/** docs/ux-review-2-messschritte.md MS-D1: a measured value next to its step, „Gefälle Abwasser · Gefälle jeder Leitung messen“. */
+@Serializable
+data class MeasurementBlock(val step: String, val value: String)
+
 @OptIn(ExperimentalSerializationApi::class)
 @Serializable
 data class ProtocolDocument(
@@ -41,4 +45,7 @@ data class ProtocolDocument(
     /** Left out of the JSON when empty, so the content hash of a protocol without own points stays as it was. */
     @EncodeDefault(EncodeDefault.Mode.NEVER)
     val ownPoints: List<OwnPointBlock> = emptyList(),
+    /** Left out when empty like [ownPoints]: protocols without measured steps keep their content hash. */
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val measurements: List<MeasurementBlock> = emptyList(),
 )

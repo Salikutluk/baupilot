@@ -154,6 +154,23 @@ Bilder: `docs/ux-review-2/messschritte/Messschritt_<ios|android>.png` (Messwert,
 - Screen 75 und die zwei Galerie-Zustände, hell und dunkel, als App-Goldens (≤ 1,5 % gegen Referenz bzw. Zustandsbild, Seite-an-Seite-Bild, `docs/snapshot-goldens.md`, M10-D5). Toleranzen werden nicht gelockert.
 - **Golden-Regel Android, Zeilen 1–34:** keine Referenz der Zeilen 1–34 ersetzt; nichts umzustellen.
 
+## Umsetzung Android
+
+- Modell: `ProjectChecklists.Measure` (`kind`, `unit`, `decimals`, `label`, `target`) an `ProjectChecklists.Step.measure`; `ProjectInspections.stepScreens` gibt dem `StepModel` ein `StepMeasure` (Vorgabe, gespeicherte Werte `StoredMeasure`, `locked`, sobald `signedRow(trade)` gesetzt ist). Alle anderen Schritte haben `measure = null` und zeigen keinen Block.
+- MS-3/MS-4 im `InspectionStepScreen` zwischen Text und Kacheln: zwei Outlined-Felder (`BaupilotOutlinedTextField` mit neuem `suffix`, `keyboardOptions`, `thickError`, `onBlur`), ohne `target` nur die linke Spalte; Tageszeilen (min. 48 dp, Linie ab Zeile 2) und der neue Baustein `AddPillButton` („Tag n eintragen“, Galerie-Seite `GalleryMeasureField`). Knopf und Zeile öffnen den W15-Dialog über `AppActions.enterReading` (Tage sofort gespeichert, wie im Demo). Das Foto-Raster eines eigenen Bauvorhabens hat jetzt drei Spalten (eine Kachel „Foto“ auf einem Drittel, wie im Prototyp).
+- MS-5: `app/MeasureInput.parse(text, decimals)` (Punkt = Komma, ≤ 6 Stellen vor, ≤ `decimals` nach dem Komma, nicht negativ, leer gültig). Geprüft beim Verlassen des Felds und bei „In Ordnung“ / „Mangel“; bei Fehler speichert kein Knopf, der Fokus springt ins Feld.
+- MS-6: `StepAction.Measured(ok, values)` → „In Ordnung“ `passStep(route, values)`, „Mangel“ `recordStep(route, null, DEFECT, values)` und danach „Mangel erfassen“, je ein `recordStep`. `StoredMeasure.values`: `measured`/`target` als Text mit Punkt, `unit` nur bei gesetztem Wert, Leeren eines gespeicherten Werts schreibt `null`. Erledigte Zeile: „1,4 %“ bzw. „3 Tage“, mit Fotos „ · 1 Foto“.
+- MS-D1: `SignOffModel.measurements` → `ProtocolDocument.measurements` (`MeasurementBlock(step, value)`, bei leerer Liste nicht im Inhalts-JSON, Hash alter Protokolle unverändert) → `ProtocolPdf` Abschnitt „Messwerte“: „– <Prüfung> · <Schritt>: 1,4 % · Soll 1 %“, Tageswerte „Tag 1: 25 °C · Tag 2: …“.
+- MS-D2: nach der Unterschrift des Gewerks sind die Felder nur lesbar, „Tag n eintragen“ fehlt, Tageszeilen sind ohne Aktion; „In Ordnung“ / „Mangel“ schreiben dann keine Werte.
+- Tests: `MeasureStepTest` (sieben Messschritte in der Datei, Prüffälle, Werte setzen/leeren, erledigte Zeile, Sperre nach Unterschrift, PDF mit Wert und Soll), `MeasureStepUiTest` (Fehler blockiert beide Knöpfe, „In Ordnung“ mit Wert und Soll, Leeren → `null`, unterschrieben nur lesbar, Tageszeilen ohne Dialog, Dialog-Einstiege). Beispielmodelle in `MeasureSamples` (Test).
+
+### App-Goldens Android (27.12.2026)
+
+- Messschritt (75, neu in `ScreenCatalog.m10`): hell 0,679 % / dunkel 0,662 %.
+- Galerie-Zustände (gegen `zustaende/`, `StateDesignCheckTest`): Messschritt_Fehler 0,721 / 0,707, Messschritt_Tage 0,641 / 0,619.
+- Seite-an-Seite-Bilder: `docs/ux-review-2/messschritte/golden-android/`.
+- Abweichung: Der Fortschrittsbalken bleibt wie bei jedem Prüfschritt eines eigenen Bauvorhabens (Schritt n von m füllt (n − ½) / m); der Prototyp füllt erledigte / m (0 % bzw. 33 %). Nicht geändert, weil MS-2 „alles andere wie der heutige Prüfschritt“ verlangt.
+
 ## Daten und Skripte (in diesem Commit)
 
 - `fixtures/project-checklists.json`: `measure` an sieben Schritten (MS-1); sonst unverändert.

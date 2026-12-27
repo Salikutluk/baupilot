@@ -322,6 +322,7 @@ class CaptureFlowUiTest {
         awaitScreen("screen.trade.screed")
         val before = documentRows()
         tap("ph.Gewerk.add")
+        tap("documentSource.file") // docs/ux-review-2-scannen.md SC-1: the source sheet comes first
 
         pickPdf("angebot.pdf", PDF)
 
@@ -345,6 +346,7 @@ class CaptureFlowUiTest {
         val ops = outboxRows()
         val files = services.files.projectDir(PROJECT).walkTopDown().filter { it.isFile }.count()
         tap("ph.Dokumente.add")
+        tap("documentSource.file")
 
         pickPdf("notiz.txt", "just some text".toByteArray())
 

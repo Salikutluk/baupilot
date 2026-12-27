@@ -10,7 +10,16 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.composed
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.SolidColor
@@ -25,6 +34,7 @@ import androidx.compose.ui.text.style.TextMotion
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import de.baupilot.designsystem.BaupilotIcon
@@ -74,6 +84,13 @@ fun BaupilotOutlinedTextField(
     horizontalPadding: Dp = 16.dp,
     textAlign: TextAlign = TextAlign.Start,
     floatingLabel: Boolean = true,
+    /** docs/ux-review-2-messschritte.md MS-3: the unit after the value, 16 `muted`, 4 apart (AndMessschritt.dc.html:52). */
+    suffix: String? = null,
+    keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
+    /** MS-5: an [error] draws a 2 border (AndMessschritt.dc.html:40). */
+    thickError: Boolean = false,
+    /** MS-5: checks the value when the field loses focus. */
+    onBlur: (() -> Unit)? = null,
 ) {
     val focused = look == FieldLook.Focused
     val shape = RoundedCornerShape(4.dp)
@@ -89,7 +106,7 @@ fun BaupilotOutlinedTextField(
                     .fillMaxWidth()
                     .heightIn(min = minHeight)
                     .border(
-                        width = if (focused) 2.dp else 1.dp,
+                        width = if (focused || (thickError && error != null)) 2.dp else 1.dp,
                         color = (accent ?: Tokens.outline).color(),
                         shape = shape,
                     )
@@ -111,13 +128,26 @@ fun BaupilotOutlinedTextField(
                     ),
                     cursorBrush = SolidColor(Tokens.primary.color()),
                     visualTransformation = if (isPassword) PasswordVisualTransformation() else VisualTransformation.None,
-                    modifier = fieldModifier.fillMaxWidth().semantics {
-                        contentDescription = label
-                        if (error != null) error(error)
-                    },
+                    keyboardOptions = keyboardOptions,
+                    modifier = fieldModifier.fillMaxWidth()
+                        .then(if (onBlur != null) Modifier.onBlur(onBlur) else Modifier)
+                        .semantics {
+                            contentDescription = label
+                            if (error != null) error(error)
+                        },
                     decorationBox = { inner ->
-                        if (value.isEmpty()) BaupilotText(text = placeholder, size = 16.sp, color = placeholderColor)
-                        inner()
+                        if (suffix == null) {
+                            if (value.isEmpty()) BaupilotText(text = placeholder, size = 16.sp, color = placeholderColor)
+                            inner()
+                        } else {
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Box(Modifier.weight(1f)) {
+                                    if (value.isEmpty()) BaupilotText(text = placeholder, size = 16.sp, color = placeholderColor, maxLines = 1)
+                                    inner()
+                                }
+                                BaupilotText(text = suffix, size = 16.sp, color = Tokens.muted)
+                            }
+                        }
                     },
                 )
             }
@@ -140,9 +170,19 @@ fun BaupilotOutlinedTextField(
         }
         if (error != null) {
             BaupilotText(
-                text = error, size = 12.sp, color = Tokens.error,
+                // MS-5: the measuring field's help text is 12/16 (AndMessschritt.dc.html:54).
+                text = error, size = 12.sp, color = Tokens.error, lineHeight = if (thickError) 16.sp else TextUnit.Unspecified,
                 modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp).clearAndSetSemantics {},
             )
         }
+    }
+}
+
+/** Calls [onBlur] when the field had focus and lost it. */
+private fun Modifier.onBlur(onBlur: () -> Unit): Modifier = composed {
+    var had by remember { mutableStateOf(false) }
+    onFocusChanged { state ->
+        if (had && !state.isFocused) onBlur()
+        had = state.isFocused
     }
 }

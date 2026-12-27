@@ -1493,10 +1493,10 @@ class RootActions(
         }
     }
 
-    override fun passStep(route: AppRoute.InspectionStep, onPassed: () -> Unit) {
+    override fun passStep(route: AppRoute.InspectionStep, values: JsonObject, onPassed: () -> Unit) {
         val stepKey = StepKeys.of(route) ?: return
         val work = writeAsync {
-            services.repository.recordStep(StepCapture(stepKey, route.tradeId, StepStatus.OK, JsonObject(emptyMap())))
+            services.repository.recordStep(StepCapture(stepKey, route.tradeId, StepStatus.OK, values))
         }
         startOnMain { if (work.await() is CaptureResult.Ok) onPassed() }
     }

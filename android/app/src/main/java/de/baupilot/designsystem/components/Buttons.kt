@@ -329,6 +329,29 @@ fun AddRow(
     }
 }
 
+/**
+ * docs/ux-review-2-messschritte.md MS-4 „Tag <n> eintragen“ (AndMessschritt.dc.html:68): an outlined pill 40 high,
+ * radius 20, padding 0 16 0 12, a 1 `outline` border, an 18 `+` (stroke 2.2) and 14 / 500 `primary`, 8 apart. The touch
+ * target reaches 48 through the platform's minimum touch size.
+ */
+@Composable
+fun AddPillButton(label: String, modifier: Modifier = Modifier, onClick: (() -> Unit)? = null) {
+    val shape = RoundedCornerShape(20.dp)
+    Row(
+        modifier = modifier
+            .height(40.dp)
+            .clip(shape)
+            .border(1.dp, Tokens.outline.color(), shape)
+            .pressable(onClick)
+            .padding(start = 12.dp, end = 16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Icon(BaupilotIcon.PlusW22, 18.dp, Tokens.primary.color())
+        BaupilotText(text = label, size = 14.sp, weight = 500, color = Tokens.primary)
+    }
+}
+
 /** FA-6 secondary icon button: 56 x 56, radius 16, 1 `outline` border, a 24 `text` icon (AndGewerkEigen „Dokument hinzufügen“). */
 @Composable
 fun SecondaryIconButton(

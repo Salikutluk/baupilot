@@ -1021,6 +1021,13 @@ object ScreenCopy {
         const val PROGRESS = 0.30f
     }
 
+    /** docs/ux-review-2-messschritte.md MS-3/MS-4 (AndMessschritt.dc.html). */
+    object Messschritt {
+        const val OPTIONAL = "Optional"
+        fun day(n: Int) = "Tag $n"
+        fun addDay(n: Int) = "Tag $n eintragen"
+    }
+
     /** docs/kosten-endpreis.md: Kosten, Ausgabe hinzufügen, Budget, Endpreis eintragen (And*.dc.html, screens 53–56). */
     object Costs {
         /** AndHome.dc.html:42: the phase card's row. */

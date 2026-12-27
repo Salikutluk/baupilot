@@ -34,6 +34,29 @@ import de.baupilot.designsystem.components.StepperVariant
 import de.baupilot.designsystem.components.TitleStyle
 import de.baupilot.designsystem.components.WindowLevelSketch
 import de.baupilot.screens.ScreenCopy
+import de.baupilot.app.MeasureInput
+import de.baupilot.app.StepMeasure
+import de.baupilot.app.StoredMeasure
+import de.baupilot.designsystem.components.AddPillButton
+import de.baupilot.designsystem.components.BaupilotOutlinedTextField
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.input.KeyboardType
+import kotlinx.serialization.json.JsonObject
 
 /** Actions the Prüfschritt screen raises; the shell turns them into navigation. */
 sealed interface StepAction {
@@ -44,6 +67,15 @@ sealed interface StepAction {
 
     /** The Add tile of the photo grid: the shell starts the camera. */
     data object AddPhoto : StepAction
+
+    /**
+     * docs/ux-review-2-messschritte.md MS-6: „In Ordnung“ ([ok]) or „Mangel“ on a measuring step, with the checked
+     * [values] for the same `recordStep`; „Mangel“ then opens the defect form like [Open].
+     */
+    data class Measured(val ok: Boolean, val values: JsonObject) : StepAction
+
+    /** MS-4: „Tag <n> eintragen“ or a tap on day [day]'s row: the W15 dialog. */
+    data class EnterDay(val day: Int) : StepAction
 }
 
 /**
@@ -114,8 +146,12 @@ private fun steps(model: StepModel, onAction: (StepAction) -> Unit): List<Step> 
 @Composable
 private fun CurrentBody(model: StepModel, onAction: (StepAction) -> Unit) {
     val current = model.current
+    val measure = model.measure?.let { rememberMeasureFields(model.route, it) }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         BaupilotText(text = current.text, size = 14.sp, lineHeight = 20.sp, color = Tokens.muted)
+        model.measure?.let { spec ->
+            if (spec.spec.days) DayReadings(spec, onAction) else measure?.let { MeasureValueFields(spec, it) }
+        }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             val photos = model.photos
             if (photos == null) {
@@ -146,6 +182,8 @@ private fun CurrentBody(model: StepModel, onAction: (StepAction) -> Unit) {
                 modifier = Modifier.weight(1f).testTag("step.photo.add"),
                 onClick = { onAction(StepAction.AddPhoto) },
             )
+            // A created project's grid has three columns like the prototype's (AndMessschritt.dc.html:75).
+            if (photos != null) repeat(2 - photos.coerceAtMost(2)) { Spacer(Modifier.weight(1f)) }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Top) {
             OutlinedButton(
@@ -154,7 +192,13 @@ private fun CurrentBody(model: StepModel, onAction: (StepAction) -> Unit) {
                 contentColor = Tokens.warnFg, // docs/ux-review-2-farbe.md FA-3: findings are amber
                 icon = BaupilotIcon.AlertTriangleW22,
                 borderOutside = true,
-                onClick = { onAction(StepAction.Open(model.defectTarget)) },
+                onClick = {
+                    val values = measure?.checked()
+                    when {
+                        measure == null -> onAction(StepAction.Open(model.defectTarget))
+                        values != null -> onAction(StepAction.Measured(ok = false, values = values))
+                    }
+                },
             )
             FilledButton(
                 label = model.okLabel,
@@ -162,8 +206,149 @@ private fun CurrentBody(model: StepModel, onAction: (StepAction) -> Unit) {
                 container = FilledContainer.Primary,
                 modifier = Modifier.weight(OK_BUTTON_WEIGHT).testTag("ph.AbnPruefung.ok"),
                 icon = BaupilotIcon.CheckW30,
-                onClick = { onAction(StepAction.Ok) },
+                onClick = {
+                    val values = measure?.checked()
+                    when {
+                        measure == null -> onAction(StepAction.Ok)
+                        values != null -> onAction(StepAction.Measured(ok = true, values = values))
+                    }
+                },
             )
         }
+    }
+}
+
+/** MS-3/MS-5/MS-6: the texts of the measured and the target field, their shown errors and the values to save. */
+private class MeasureFields(
+    val measure: StepMeasure,
+    val measured: MutableState<String>,
+    val target: MutableState<String>,
+    val errors: MutableState<Pair<String?, String?>>,
+    val focus: Pair<FocusRequester, FocusRequester>,
+) {
+    private fun parse(text: String) = MeasureInput.parse(text, measure.spec.decimals)
+
+    private fun errorOf(result: MeasureInput.Result) = (result as? MeasureInput.Result.Error)?.message
+
+    fun check(field: Int) {
+        val (m, t) = errors.value
+        errors.value = if (field == 0) errorOf(parse(measured.value)) to t else m to errorOf(parse(target.value))
+    }
+
+    /**
+     * Shows every error; the values when all fields are valid, else null (the focus moves to the first wrong field).
+     * A [StepMeasure.locked] step saves no values (MS-D2).
+     */
+    fun checked(): JsonObject? {
+        if (measure.locked) return JsonObject(emptyMap())
+        val m = parse(measured.value)
+        val t = if (measure.spec.target != null) parse(target.value) else MeasureInput.Result.Empty
+        errors.value = errorOf(m) to errorOf(t)
+        when {
+            m is MeasureInput.Result.Error -> focus.first.requestFocusSafely()
+            t is MeasureInput.Result.Error -> focus.second.requestFocusSafely()
+            else -> return StoredMeasure.values(
+                (m as? MeasureInput.Result.Value)?.stored, (t as? MeasureInput.Result.Value)?.stored, measure.spec.unit, measure.stored,
+            )
+        }
+        return null
+    }
+
+    private fun FocusRequester.requestFocusSafely() {
+        try {
+            requestFocus()
+        } catch (e: IllegalStateException) {
+            // Not attached (a read-only field); the error text still shows.
+        }
+    }
+}
+
+@Composable
+private fun rememberMeasureFields(route: AppRoute, measure: StepMeasure): MeasureFields {
+    val stored = measure.stored
+    val measured = rememberSaveable(route, stored) { mutableStateOf(stored.measured?.let(MeasureInput::display).orEmpty()) }
+    val target = rememberSaveable(route, stored) { mutableStateOf(stored.target?.let(MeasureInput::display).orEmpty()) }
+    // A value that does not pass the check shows its error at once (only the gallery state „Fehler“ starts with one).
+    val errors = remember(route, stored) {
+        fun errorOf(text: String?) = text?.let { (MeasureInput.parse(MeasureInput.display(it), measure.spec.decimals) as? MeasureInput.Result.Error)?.message }
+        mutableStateOf(errorOf(stored.measured) to errorOf(stored.target))
+    }
+    val focus = remember { FocusRequester() to FocusRequester() }
+    return remember(measure, measured, target, errors) { MeasureFields(measure, measured, target, errors, focus) }
+}
+
+/** MS-3 (AndMessschritt.dc.html:37-56): two columns 8 apart, 8 more on top; without a target field the left one only. */
+@Composable
+private fun MeasureValueFields(measure: StepMeasure, fields: MeasureFields) {
+    val spec = measure.spec
+    val keyboard = KeyboardOptions(keyboardType = if (spec.decimals == 0) KeyboardType.Number else KeyboardType.Decimal)
+    val (measuredError, targetError) = fields.errors.value
+    Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Top) {
+        MeasureField(spec.label, fields.measured, measuredError, spec.unit, keyboard, measure.locked, "step.measure.value", fields.focus.first) {
+            fields.check(0)
+        }
+        val target = spec.target
+        if (target != null) {
+            MeasureField(target, fields.target, targetError, spec.unit, keyboard, measure.locked, "step.measure.target", fields.focus.second) {
+                fields.check(1)
+            }
+        } else {
+            Spacer(Modifier.weight(1f))
+        }
+    }
+}
+
+@Composable
+private fun RowScope.MeasureField(
+    label: String,
+    text: MutableState<String>,
+    error: String?,
+    unit: String,
+    keyboard: KeyboardOptions,
+    locked: Boolean,
+    tag: String,
+    focus: FocusRequester,
+    onBlur: () -> Unit,
+) {
+    BaupilotOutlinedTextField(
+        label = label,
+        value = text.value,
+        onValueChange = { text.value = it },
+        placeholder = ScreenCopy.Messschritt.OPTIONAL,
+        placeholderColor = Tokens.muted,
+        modifier = Modifier.weight(1f),
+        fieldModifier = Modifier.focusRequester(focus).testTag(tag),
+        readOnly = locked,
+        error = error,
+        suffix = unit,
+        keyboardOptions = keyboard,
+        thickError = true,
+        onBlur = onBlur,
+    )
+}
+
+/** MS-4 (AndMessschritt.dc.html:59-69): a row per day, then „Tag <n+1> eintragen“; read-only once signed (MS-D2). */
+@Composable
+private fun DayReadings(measure: StepMeasure, onAction: (StepAction) -> Unit) {
+    val days = measure.stored.days.toSortedMap()
+    if (days.isNotEmpty()) {
+        Column {
+            days.entries.forEachIndexed { index, (day, celsius) ->
+                if (index > 0) Box(Modifier.fillMaxWidth().height(1.dp).background(Tokens.outlineVariant.color()))
+                Row(
+                    Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                        .then(if (measure.locked) Modifier else Modifier.clickable(role = Role.Button) { onAction(StepAction.EnterDay(day)) })
+                        .testTag("step.measure.day.$day"),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    BaupilotText(text = ScreenCopy.Messschritt.day(day), size = 16.sp, color = Tokens.text, modifier = Modifier.weight(1f))
+                    BaupilotText(text = "$celsius ${measure.stored.unit ?: measure.spec.unit}", size = 14.sp, color = Tokens.muted)
+                }
+            }
+        }
+    }
+    if (!measure.locked) {
+        val next = (days.keys.maxOrNull() ?: 0) + 1
+        AddPillButton(ScreenCopy.Messschritt.addDay(next), Modifier.testTag("step.measure.addDay")) { onAction(StepAction.EnterDay(next)) }
     }
 }

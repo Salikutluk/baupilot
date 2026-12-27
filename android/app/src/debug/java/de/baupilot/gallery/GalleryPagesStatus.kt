@@ -4,6 +4,10 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import de.baupilot.designsystem.Tokens
+import de.baupilot.designsystem.components.AddPillButton
+import de.baupilot.designsystem.components.BaupilotOutlinedTextField
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -70,4 +74,24 @@ internal fun ReceiptPage() {
         "Beleg · Kabel, Dosen, Abzweigkästen und Klemmen für das Obergeschoss", "PDF · 17.12.2026",
         "Beleg ansehen", "Beleg entfernen",
     )
+}
+
+/** docs/ux-review-2-messschritte.md MS-3/MS-4/MS-5: the outlined field with a unit, its error and „Tag n eintragen“. */
+@Composable
+internal fun MeasureFieldPage() {
+    Caption("OutlinedTextField · Einheit als Suffix, leer „Optional“ in muted")
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        BaupilotOutlinedTextField("Gemessen", "1,4", {}, "Optional", Modifier.weight(1f), suffix = "%", placeholderColor = Tokens.muted)
+        BaupilotOutlinedTextField("Soll laut Installateur", "", {}, "Optional", Modifier.weight(1f), suffix = "%", placeholderColor = Tokens.muted)
+    }
+    Caption("Fehler · Rahmen 2, Text 12 error")
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        BaupilotOutlinedTextField(
+            "Gemessen", "1,45", {}, "Optional", Modifier.weight(1f), suffix = "%", placeholderColor = Tokens.muted,
+            error = "Höchstens 1 Nachkommastelle.", thickError = true,
+        )
+        Spacer(Modifier.weight(1f))
+    }
+    Caption("AddPillButton · 40 hoch, Radius 20, + 18")
+    AddPillButton("Tag 4 eintragen")
 }

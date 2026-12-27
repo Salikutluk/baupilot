@@ -116,8 +116,8 @@ interface AppActions {
      * F4: "In Ordnung" on an element step; [onPassed] runs once the capture is stored and opens the next step. The
      * default only records, so [None] and test doubles keep the placeholder rule (no navigation).
      */
-    fun passStep(route: AppRoute.InspectionStep, onPassed: () -> Unit) =
-        recordStep(route, null, StepStatus.OK, JsonObject(emptyMap()))
+    fun passStep(route: AppRoute.InspectionStep, values: JsonObject, onPassed: () -> Unit) =
+        recordStep(route, null, StepStatus.OK, values)
 
     /** N3 (S1): the user's projects for „Bauvorhaben wechseln“; [onReady] gets them on the main thread. */
     fun loadProjects(onReady: (List<de.baupilot.data.local.ProjectSummary>) -> Unit) = Unit

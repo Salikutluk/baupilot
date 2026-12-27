@@ -1,7 +1,9 @@
 package de.baupilot.snapshot
 
 import de.baupilot.app.AppNavigationState
+import de.baupilot.app.AppData
 import de.baupilot.app.AppRoute
+import de.baupilot.app.MeasureSamples
 import de.baupilot.data.InvoiceTarget
 import de.baupilot.app.AppTab
 import de.baupilot.app.FirmMail
@@ -10,6 +12,8 @@ import de.baupilot.app.NavigationTarget
 import de.baupilot.screens.profile.SettingsPage
 
 /** Navigation state of every screen, by reference name, in `design/screens.md` order. */
+private val MESS_ROUTE = AppRoute.InspectionStep("plumbing", "slope", 1)
+
 object ScreenCatalog {
     val all: List<Pair<String, AppNavigationState>> = listOf(
         "Login" to AppNavigationState(),
@@ -140,7 +144,13 @@ object ScreenCatalog {
         "BehobenMarkieren" to AppNavigationState().logIn().go(NavigationTarget.Defects).open(AppRoute.ResolveDefect("defect-window-f2")),
         // docs/ux-review-2-scannen.md SC-1: „Dokument hinzufügen“ over Dokumente (`document/source`).
         "DokQuelle" to AppNavigationState().logIn().select(AppTab.Documents).open(AppRoute.DocumentSource()),
+        // docs/ux-review-2-messschritte.md MS-2: a created project's „Gefälle Abwasser“, step 1 (data from [data]).
+        "Messschritt" to AppNavigationState().logIn().select(AppTab.Inspections).open(MESS_ROUTE),
     )
+
+    /** The data a catalog screen is drawn with: the demo, plus the created project's step for „Messschritt“. */
+    fun data(name: String, base: AppData): AppData =
+        if (name == "Messschritt") base.copy(inspectionSteps = base.inspectionSteps + (MESS_ROUTE to MeasureSamples.slope())) else base
 
     /** Screens of rows 1–34 whose snapshot follows M10-D5 since docs/eigene-pruefpunkte.md changed them (EP-A1). */
     val goldenLegacy: List<String> = listOf("AbnSignatur")
