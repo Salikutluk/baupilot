@@ -37,6 +37,12 @@ a{color:#9C4300}a:hover{color:#753400}
       <a href="AndGewerkHinzufuegen.dc.html" style="height: 48px; padding-left: 4px; border-top: 1px solid {{t.divider}}; display: flex; align-items: center; gap: 8px; text-decoration: none; color: {{t.primary}}; font-size: 14px; font-weight: 500"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"></path></svg>Gewerk hinzufügen</a>
     </div>
     <span style="font-size: 14px; color: {{t.muted}}">{{footer}}</span>
+    <sc-if value="{{late}}" hint-placeholder-val="{{ false }}">
+      <div role="status" style="margin-top: 4px; display: flex; align-items: flex-start; gap: 12px; padding: 16px; border-radius: 12px; background: {{t.warnBg}}; color: {{t.warnFg}}">
+        <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M12 9v4M12 17h0.01M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"></path></svg>
+        <span style="font-size: 14px; line-height: 1.43">{{late}}</span>
+      </div>
+    </sc-if>
     <span style="padding-top: 8px; font-size: 14px; font-weight: 500; color: {{t.muted}}">Nicht im Zeitplan</span>
     <sc-for list="{{removed}}" as="x" hint-placeholder-count="1">
       <div style="display: flex; align-items: center; gap: 12px; height: 36px; border-top: 1px solid {{t.divider}}">
@@ -66,8 +72,13 @@ class Component extends DCLogic {
     const rows = [['Rohbau', '', 'Mär – Sep 2026'], ['Zimmerer', '', 'Sep – Okt 2026'], ['Dachdecker', '', 'Okt 2026'], ['Photovoltaik', 'opt', 'Nov 2026'], ['Fenster & Türen', '', 'Okt – Nov 2026'], ['Elektro', '', 'Nov 2026 – Jan 2027'], ['Sanitär & Heizung', '', 'Dez 2026 – Jan 2027'], ['Estrich', '', 'Jan – Feb 2027'], ['Fliesen', '', 'Feb – Mär 2027'], ['Maler', '', 'Feb – Apr 2027'], ['Bodenleger', 'opt', 'Apr – Mai 2027'], ['Außenanlagen', '', 'Mai – Jul 2027']]
       .map(([name, k, range], i) => ({ n: i + 1, name, opt: k === 'opt', range }));
     const footer = 'Letztes Gewerk endet voraussichtlich Juli 2027';
+    // docs/ux-review-2-felder.md FE-3: the Einzug from question 7 (projects.moveIn). Only when the last trade ends in a
+    // later month a warning follows the footer; without an Einzug, or with one in or after the end month, nothing.
+    // Gallery state „Einzug vor Planende“: moveIn = 'Mai 2027'.
+    const moveIn = '';
+    const late = moveIn ? 'Ihr Zeitplan endet nach dem geplanten Einzug im ' + moveIn + '.' : '';
     const removed = [{ name: 'Erdarbeiten', why: 'keine Erdarbeiten' }];
-    return { t, rows, removed, footer };
+    return { t, rows, removed, footer, late };
   }
 }
 </script>

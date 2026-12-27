@@ -3299,7 +3299,8 @@
         "id": "pay-windows-3",
         "tradeId": "windows",
         "title": "Nach Abnahme",
-        "percentBp": 3000
+        "percentBp": 3000,
+        "dueDate": "2026-12-18"
       },
       {
         "id": "pay-shell-1",

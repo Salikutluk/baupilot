@@ -21,9 +21,10 @@ a{color:#9C4300}a:hover{color:#753400}
     <div style="display: flex; justify-content: center; padding: 22px 0 14px"><span style="width: 32px; height: 4px; border-radius: 2px; background: {{t.outline}}"></span></div>
     <div style="padding: 0 24px 8px; display: flex; flex-direction: column; gap: 4px">
       <span style="font-size: 22px; line-height: 28px">Bauvorhaben</span>
-      <span style="font-size: 14px; color: {{t.muted}}">3 Bauvorhaben, eines aktiv</span>
+      <sc-if value="{{!example}}" hint-placeholder-val="{{ true }}"><span style="font-size: 14px; color: {{t.muted}}">3 Bauvorhaben, eines aktiv</span></sc-if>
+      <sc-if value="{{example}}" hint-placeholder-val="{{ false }}"><span style="font-size: 14px; color: {{t.muted}}">Beispiel ohne Konto. Hier wird nichts gespeichert.</span></sc-if>
     </div>
-    <h2 style="margin: 0; padding: 12px 24px 4px; font-size: 14px; font-weight: 500; color: {{t.primary}}">Meine Bauvorhaben</h2>
+    <sc-if value="{{!example}}" hint-placeholder-val="{{ true }}"><h2 style="margin: 0; padding: 12px 24px 4px; font-size: 14px; font-weight: 500; color: {{t.primary}}">Meine Bauvorhaben</h2></sc-if>
     <sc-for list="{{projects}}" as="r" hint-placeholder-count="3">
       <div style="display: flex; align-items: center; gap: 16px; min-height: 56px; padding: 8px 24px; box-sizing: border-box; border-top: {{r.divider}}">
         <sc-if value="{{r.icon}}" hint-placeholder-val="{{ true }}">
@@ -48,10 +49,12 @@ a{color:#9C4300}a:hover{color:#753400}
         </sc-if>
       </div>
     </sc-for>
-    <a href="AndProjektAnlegen.dc.html" style="display: flex; align-items: center; gap: 16px; min-height: 56px; padding: 0 24px; border-top: 1px solid {{t.divider}}; text-decoration: none; color: {{t.primary}}; font-size: 16px; font-weight: 500">
+    <!-- docs/ux-review-2-erster-start.md ES-7: im Beispielmodus führt die Zeile zu „Konto erstellen“. -->
+    <a href="{{example ? 'AndRegistrieren.dc.html' : 'AndProjektAnlegen.dc.html'}}" style="display: flex; align-items: center; gap: 16px; min-height: 56px; padding: 0 24px; border-top: 1px solid {{t.divider}}; text-decoration: none; color: {{t.primary}}; font-size: 16px; font-weight: 500">
       <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"></path></svg>
-      Neues Bauvorhaben anlegen
+      <sc-if value="{{!example}}" hint-placeholder-val="{{ true }}">Neues Bauvorhaben anlegen</sc-if><sc-if value="{{example}}" hint-placeholder-val="{{ false }}">Eigenes Bauvorhaben anlegen</sc-if>
     </a>
+    <sc-if value="{{!example}}" hint-placeholder-val="{{ true }}">
     <h2 style="margin: 0; padding: 12px 24px 4px; font-size: 14px; font-weight: 500; color: {{t.primary}}">Einladungen</h2>
     <sc-for list="{{invites}}" as="r" hint-placeholder-count="1">
       <div style="display: flex; align-items: center; gap: 16px; min-height: 56px; padding: 8px 24px; box-sizing: border-box; border-top: {{r.divider}}">
@@ -77,6 +80,7 @@ a{color:#9C4300}a:hover{color:#753400}
         </sc-if>
       </div>
     </sc-for>
+    </sc-if>
   </div>
 </div>
 </x-dc>
@@ -92,13 +96,18 @@ class Component extends DCLogic {
       checked: o.toggle ? 'true' : 'false', track: o.toggle ? t.primary : t.offTrack, trackBorder: o.toggle ? t.primary : t.outline,
       align: o.toggle ? 'flex-end' : 'flex-start', thumb: o.toggle ? '24px' : '16px', thumbColor: o.toggle ? t.onPrimary : t.outline });
     const rows = (rs, lines) => rs.map((r, i) => ({ ...r, divider: lines && i ? '1px solid ' + t.divider : '0' }));
-    const projects = rows([
+    // docs/ux-review-2-erster-start.md ES-7, Galerie-Zustand „Beispielmodus“: example = true (nur das Beispielprojekt,
+    // „Eigenes Bauvorhaben anlegen“, keine Einladungen; darunter die Übersicht mit state = 'beispiel').
+    const example = false;
+    const projects = example ? rows([
+      row('Einfamilienhaus Musterweg 12', { sub: 'Beispielprojekt · Baubeginn März 2026', icon: 'M3 11l9-7 9 7M5 10v10h14V10', check: true })
+    ], true) : rows([
       row('Einfamilienhaus Musterweg 12', { sub: 'Bauherr · Baubeginn März 2026', icon: 'M3 11l9-7 9 7M5 10v10h14V10', check: true }),
       row('Garage Lindenstraße 4', { sub: 'Bauherr · Baubeginn Mai 2027', icon: 'M3 11l9-7 9 7M5 10v10h14V10' }),
       row('Anbau Am Hang 7', { sub: 'Bauleitung · eingeladen von J. Kraus', icon: 'M3 11l9-7 9 7M5 10v10h14V10' })
     ], true);
     const invites = rows([row('Sanierung Gartenweg 2', { sub: 'Einladung von P. Hoffmann · als Handwerker', icon: 'M4 6h16v12H4zM4 7l8 6 8-6', badge: 'Annehmen', badgeBg: t.primaryContainer, badgeFg: t.onPrimaryContainer })], false);
-    return { t, dark: d, projects, invites };
+    return { t, dark: d, example, projects, invites };
   }
 }
 </script>
