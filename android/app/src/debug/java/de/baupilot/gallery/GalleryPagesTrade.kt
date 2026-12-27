@@ -24,6 +24,7 @@ import de.baupilot.designsystem.components.OfferItem
 import de.baupilot.designsystem.components.TagChip
 import de.baupilot.designsystem.components.TagChipStyle
 import de.baupilot.designsystem.components.TonalIconButton
+import de.baupilot.designsystem.components.SecondaryIconButton
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -53,19 +54,19 @@ internal fun TradePage() {
         selectedIndex = 0,
         contentDescription = "Bereiche",
     )
-    Caption("OfferItem · günstigstes, normal, ausstehend (AndGewerk:55)")
+    Caption("OfferItem · günstigstes (neutraler Tag), normal, ausstehend (AndGewerk:55)")
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        OfferItem("Estrichbau Wagner", "PDF · 10.12.2026", "9.800 €", true, "Günstigstes", false, Tokens.okBg.gewerk)
-        OfferItem("Fließestrich Hahn", "PDF · 14.12.2026", "10.450 €", false, "Günstigstes", false, Tokens.okBg.gewerk)
-        OfferItem("Bodenbau Lorenz", "Angefragt am 05.12.", "Ausstehend", false, "Günstigstes", true, Tokens.okBg.gewerk)
+        OfferItem("Estrichbau Wagner", "PDF · 10.12.2026", "9.800 €", true, "Günstigstes", false)
+        OfferItem("Fließestrich Hahn", "PDF · 14.12.2026", "10.450 €", false, "Günstigstes", false)
+        OfferItem("Bodenbau Lorenz", "Angefragt am 05.12.", "Ausstehend", false, "Günstigstes", true)
     }
-    Caption("BottomActionBar · TonalIconButton und Hauptaktion (AndGewerk:66)")
+    Caption("BottomActionBar · SecondaryIconButton und Hauptaktion (AndGewerkEigen)")
     BottomActionBar { ActionBarSample() }
 }
 
 @Composable
 private fun RowScope.ActionBarSample() {
-    TonalIconButton(BaupilotIcon.Paperclip, "Dokument hinzufügen")
+    SecondaryIconButton(BaupilotIcon.Plus, "Dokument hinzufügen")
     FilledButton(
         label = "Angebote vergleichen",
         size = ButtonSize.Regular,

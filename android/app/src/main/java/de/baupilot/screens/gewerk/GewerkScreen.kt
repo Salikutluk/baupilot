@@ -32,6 +32,8 @@ import de.baupilot.designsystem.components.TagChipStyle
 import de.baupilot.designsystem.components.SectionHeader
 import de.baupilot.designsystem.components.SectionHeaderStyle
 import de.baupilot.screens.ScreenCopy
+import de.baupilot.designsystem.components.AddButton
+import de.baupilot.designsystem.components.StatusChipSize
 
 /**
  * Gewerk-Detail (AndGewerk.dc.html): back bar with overflow action, status and phase tags, the fact card, the
@@ -67,16 +69,8 @@ fun GewerkScreen(
         bottomBar = {
             BottomActionBar {
               Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilledButton(
-                    label = model.addLabel,
-                    size = ButtonSize.Regular,
-                    container = FilledContainer.Primary,
-                    icon = BaupilotIcon.Paperclip,
-                    primaryBackground = Tokens.secondaryContainer,
-                    primaryContent = Tokens.onSecondaryContainer,
-                    modifier = Modifier.testTag("ph.Gewerk.add"),
-                    onClick = onAttach,
-                )
+                // docs/ux-review-2-farbe.md FA-7: „+ Angebot hinzufügen“ as a `primary` text button.
+                AddButton(label = model.addLabel, modifier = Modifier.testTag("ph.Gewerk.add"), onClick = onAttach)
                 FilledButton(
                     label = if (award != null) ScreenCopy.Gewerk.AWARD else model.compareLabel,
                     size = ButtonSize.Regular,
@@ -95,7 +89,8 @@ fun GewerkScreen(
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             val firm = model.awardedFirm
             if (firm != null) StatusChip("${DocumentDetails.AWARDED}: $firm", StatusChipColors.Ok(Tokens.okBg.gewerk))
-            else TagChip(model.statusLabel, TagChipStyle.Filled)
+            // FA-5 head tag: „Angebote einholen“ in the running role with the 12-dp play icon.
+            else StatusChip(model.statusLabel, StatusChipColors.Info, StatusChipSize.H32Body, icon = BaupilotIcon.PlayW26)
             TagChip(model.phaseLabel, TagChipStyle.Outlined)
         }
         BaupilotCard(padding = PaddingValues(0.dp)) {
@@ -111,7 +106,6 @@ fun GewerkScreen(
                     best = offer.best || (model.awardedFirm != null && offer.firm == model.awardedFirm),
                     bestLabel = if (model.awardedFirm != null && offer.firm == model.awardedFirm) DocumentDetails.AWARDED else model.bestLabel,
                     pending = offer.pending,
-                    bestBackground = Tokens.okBg.gewerk,
                     onClick = offer.target?.let { target -> { onNavigate(target) } },
                     modifier = Modifier.testTag("trade.offer.${offer.id}"),
                 )

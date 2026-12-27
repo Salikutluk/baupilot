@@ -141,12 +141,15 @@ private fun CurrentBody(model: TileCheckModel, onAction: (TileAction) -> Unit, l
             columns = model.columns,
             accessibilityLabel = model.gridAccessibilityLabel,
         )
-        BaupilotText(text = model.result, size = 13.sp, weight = 500, color = Tokens.err)
+        BaupilotText(text = model.result, size = 13.sp, weight = 500, color = Tokens.warnFg)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Top) {
             FilledButton(
                 label = model.defectLabel,
                 size = ButtonSize.Regular,
-                container = FilledContainer.Error,
+                // docs/ux-review-2-farbe.md FA-3: „Als Mangel“ is tonal warning, not red.
+                container = FilledContainer.Primary,
+                primaryBackground = Tokens.warnBg,
+                primaryContent = Tokens.warnFg,
                 modifier = Modifier.weight(DEFECT_BUTTON_WEIGHT).testTag("tiles.defect"),
                 onClick = { onAction(TileAction.Open(model.defectTarget)) },
             )

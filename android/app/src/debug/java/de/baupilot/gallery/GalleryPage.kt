@@ -104,6 +104,9 @@ enum class GalleryPage(val goldenName: String) {
 
     /** docs/ux-review-2-navigation.md NV-1–NV-5: tab-root header with switcher and avatar, bar with Kosten. */
     Navigation("GalleryNavigation"),
+
+    /** docs/ux-review-2-farbe.md FA-5–FA-7: status chips, head tags, add styles, button rule. */
+    Status("GalleryStatus"),
 }
 
 @Composable
@@ -139,6 +142,7 @@ fun GalleryPageContent(page: GalleryPage) {
                 GalleryPage.Feedback -> FeedbackPage()
                 GalleryPage.Roles -> RolesPage()
                 GalleryPage.Navigation -> NavigationPage()
+                GalleryPage.Status -> StatusPage()
                 GalleryPage.Protocol -> ProtocolPage()
                 GalleryPage.Measure -> MeasurePage()
                 GalleryPage.Electrical -> ElectricalPage()

@@ -83,6 +83,7 @@ sealed interface Trailing {
         val text: String,
         val colors: StatusChipColors,
         val size: StatusChipSize = StatusChipSize.H32,
+        val icon: BaupilotIcon? = null,
     ) : Trailing
 
     /** Text with size 14, 13 or 12 at [weight] 500 (400 for the "Behobene Mängel" count, AndAbnMaengel:46). */
@@ -197,7 +198,7 @@ private fun LeadingContent(leading: Leading) {
 @Composable
 private fun TrailingContent(trailing: Trailing) {
     when (trailing) {
-        is Trailing.StatusChip -> StatusChip(trailing.text, trailing.colors, trailing.size)
+        is Trailing.StatusChip -> StatusChip(trailing.text, trailing.colors, trailing.size, icon = trailing.icon)
         is Trailing.Text -> BaupilotText(
             text = trailing.text,
             size = trailing.size,

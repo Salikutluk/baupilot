@@ -70,17 +70,17 @@ object ScreenCopy {
         /** AndHome.dc.html:60 */
         const val DOCUMENTS = "Dokumente"
 
-        /** AndHome.dc.html:75; UX-6: imports a document */
-        const val DOCUMENT_FAB = "Dokument"
+        /** AndHome.dc.html:75; UX-6: imports a document; docs/ux-review-2-farbe.md FA-7: full label. */
+        const val DOCUMENT_FAB = "Dokument hinzufügen"
 
         /**
-         * Status chip by `tradeId`, as the three rows of AndHome.dc.html:101-103 (Beauftragt ok, Vergleichen info,
-         * Anfragen outline). A trade not listed here has no prototype tone.
+         * Status chip by `tradeId`, as the three rows of AndHome.dc.html:101-103 (docs/ux-review-2-farbe.md FA-3:
+         * Beauftragt info, Vergleichen and Anfragen warn). A trade not listed here has no prototype tone.
          */
         fun tone(tradeId: String): StatusChipColors? = when (tradeId) {
-            "electrical" -> StatusChipColors.Ok()
-            "plumbing" -> StatusChipColors.Info
-            "screed" -> StatusChipColors.Outline
+            "electrical" -> StatusChipColors.Info
+            "plumbing" -> StatusChipColors.Warn()
+            "screed" -> StatusChipColors.Warn()
             else -> null
         }
     }
@@ -164,8 +164,8 @@ object ScreenCopy {
         /** AndDokumente.dc.html:25 */
         const val FILTERS = "Dokumenttyp"
 
-        /** AndDokumente.dc.html:63 */
-        const val UPLOAD = "Hochladen"
+        /** AndDokumente.dc.html:63 (FA-7) */
+        const val UPLOAD = "Dokument hinzufügen"
     }
 
     object DokViewer {
@@ -459,7 +459,8 @@ object ScreenCopy {
         const val CHOOSE_OPTIONAL = "Optional"
         const val CHOOSE_EXCLUDED = "Nicht einplanen"
         const val CANCEL = "Abbrechen"
-        const val ADD_TRADE = "+ Gewerk"
+        /** AndZeitplanVorschau (FA-7): the list row „+ Gewerk hinzufügen“; the `+` is the icon. */
+        const val ADD_TRADE = "Gewerk hinzufügen"
 
         /** OB-35a: the Zeitplan card. */
         const val CARD_TITLE = "Zeitplan an Ihr Haus anpassen"
@@ -1016,7 +1017,7 @@ object ScreenCopy {
         const val BUFFER = "Puffer"
         const val TRADES = "Gewerke"
         const val EXPENSES = "Weitere Ausgaben"
-        const val ADD = "Ausgabe"
+        const val ADD = "Ausgabe hinzufügen" // FA-7
         const val BADGE_OPEN = "Offen"
         const val BADGE_FORECAST = "Prognose"
         const val BADGE_MISSING = "Fehlt"
@@ -1062,7 +1063,7 @@ object ScreenCopy {
         const val SOURCES = "Geldquellen"
         const val FUNDING_HINT = "Zweites Darlehen oder Geld von der Familie? Einfach als weitere Geldquelle eintragen."
         const val BUDGET_NOTE = "Budget und Kosten sehen nur Bauherr und Bauleitung."
-        const val SOURCE_ADD = "Geldquelle"
+        const val SOURCE_ADD = "Geldquelle hinzufügen" // FA-7
         /** FI (spec): own money used up while a loan is not drawn yet. */
         const val LOAN_NEXT = "Nächste Zahlungen kommen aus dem Darlehen. Auszahlung rechtzeitig bei der Bank anfordern."
         /** Committed groups: „Eigenkapital 250.000 € · Darlehen 442.000 €“ (zero groups left out). */
@@ -1164,7 +1165,7 @@ object ScreenCopy {
         /** AZ-A (Claude): with a final price the row shows the final payment. */
         fun finalRowSub(rest: String) = "Schlusszahlung $rest"
         const val PAYMENTS_NOTE = "Nach der Abnahme bleibt nur die Schlusszahlung: Endpreis minus Abschläge."
-        const val PAYMENT_ADD = "Abschlag"
+        const val PAYMENT_ADD = "Abschlag hinzufügen" // FA-7
         const val PAYMENT_TITLE = "Abschlag"
         const val PAYMENT_FIELD = "Wofür?"
         val PAYMENT_CHIPS = listOf("Anzahlung", "Material geliefert", "Geschoss fertig", "Nach Abnahme")

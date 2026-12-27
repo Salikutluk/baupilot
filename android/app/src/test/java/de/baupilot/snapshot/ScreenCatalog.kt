@@ -144,9 +144,31 @@ object ScreenCatalog {
     /**
      * Rows of [all] whose design changed after M10 and that now follow M10-D5 too (docs/gewerke-verwalten.md: Zeitplan „+“;
      * docs/ux-review-fixes/android.md UX-A7: Gewerk, decision of 25.12.2026; docs/ux-review-2-navigation.md „Präzisierungen
-     * Android“: Home, Profil, Dokumente, AbnGewerke, AbnMaengel, decision B of 27.12.2026).
+     * Android“: Home, Profil, Dokumente, AbnGewerke, AbnMaengel, decision B of 27.12.2026; docs/ux-review-2-farbe.md
+     * „App-Goldens Android“: every further row whose reference P2 replaced, owner decision of 27.12.2026).
      */
-    val changed: List<String> = listOf("Zeitplan", "Gewerk", "Home", "Profil", "Dokumente", "AbnGewerke", "AbnMaengel")
+    val changed: List<String> = listOf(
+        "Zeitplan", "Gewerk", "Home", "Profil", "Dokumente", "AbnGewerke", "AbnMaengel",
+        "Vergleich",
+        "AbnElemente",
+        "AbnPruefung",
+        "AbnMangel",
+        "Rohbau",
+        "RohbauMasse",
+        "ElUebersicht",
+        "ElRaum",
+        "ElVerteiler",
+        "SanUebersicht",
+        "SanGefaelle",
+        "SanDruck",
+        "EsUebersicht",
+        "EsEbenheit",
+        "EsBelegreife",
+        "FlUebersicht",
+        "FlBad",
+        "MaUebersicht",
+        "MaRaum",
+    )
 
     fun state(name: String): AppNavigationState =
         (all + m10).firstOrNull { it.first == name }?.second ?: throw IllegalArgumentException("unknown screen $name")

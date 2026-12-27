@@ -35,12 +35,12 @@ private fun PaintColor.token(): ColorToken = when (this) {
     PaintColor.Sage -> Tokens.paintSage
 }
 
-/** AndMaUebersicht:61: ok `okFg`, running `primary`, open `muted`, defect `err`; the other tones follow their neighbours. */
+/** AndMaUebersicht:61: ok `okFg`, running `infoFg`, open `muted`, defect `warnFg` (FA-5); the other tones follow their neighbours. */
 private fun OverviewTone.statusColor(): ColorToken = when (this) {
     OverviewTone.Ok -> Tokens.okFg
-    OverviewTone.Running, OverviewTone.Today -> Tokens.primary
+    OverviewTone.Running, OverviewTone.Today -> Tokens.infoFg
     OverviewTone.Open, OverviewTone.Planned -> Tokens.muted
-    OverviewTone.Defect, OverviewTone.Required -> Tokens.err
+    OverviewTone.Defect, OverviewTone.Required -> Tokens.warnFg
 }
 
 /**

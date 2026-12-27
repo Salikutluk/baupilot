@@ -44,8 +44,8 @@ private val TileShape = RoundedCornerShape(2.dp)
 
 /**
  * Floor tile grid of the room check (AndFlBad:51-53): [columns] equal columns in a `grout` box with radius 8, padding 8
- * and gap 4, tiles 44 tall with radius 2. A hollow tile is `errBg` with a 2 `err` border inside and its label in 10 / 500
- * `errFg`. The tiles have no action and no semantics of their own (M7 D8): the grid is one node tagged `tiles.grid`,
+ * and gap 4, tiles 44 tall with radius 2. A hollow tile is `warnBg` with a 2 `warnFg` border inside and its label in 10 / 500
+ * `warnFg` (FA-3: a finding is amber). The tiles have no action and no semantics of their own (M7 D8): the grid is one node tagged `tiles.grid`,
  * described by [accessibilityLabel], whose state is the descriptions of the hollow tiles joined with ", ". Laid out by [TileRows], with no subcomposition (M4 R5).
  */
 @Composable
@@ -121,7 +121,7 @@ private fun Tile(tile: TileItem, modifier: Modifier) {
             .semantics { contentDescription = tile.contentDescription }
     }
     frame = if (tile.hollow) {
-        frame.background(Tokens.errBg.color(), TileShape).border(2.dp, Tokens.err.color(), TileShape)
+        frame.background(Tokens.warnBg.color(), TileShape).border(2.dp, Tokens.warnFg.color(), TileShape)
     } else {
         frame.background(Tokens.tile.color(), TileShape)
     }
@@ -129,6 +129,6 @@ private fun Tile(tile: TileItem, modifier: Modifier) {
         modifier = frame,
         contentAlignment = Alignment.Center,
     ) {
-        tile.label?.let { BaupilotText(text = it, size = 10.sp, weight = 500, color = Tokens.errFg) }
+        tile.label?.let { BaupilotText(text = it, size = 10.sp, weight = 500, color = Tokens.warnFg) }
     }
 }

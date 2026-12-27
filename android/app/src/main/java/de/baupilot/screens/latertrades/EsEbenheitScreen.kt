@@ -122,8 +122,9 @@ private fun MeasureBody(
             title = flatness.resultText,
             subtitle = null,
             modifier = Modifier.testTag("flatness.result"),
-            background = if (flatness.isWithin) Tokens.okBg else Tokens.errBg,
-            foreground = if (flatness.isWithin) Tokens.okFg else Tokens.errFg,
+            // docs/ux-review-2-farbe.md FA-3: a finding is `warn` (amber), not red.
+            background = if (flatness.isWithin) Tokens.okBg else Tokens.warnBg,
+            foreground = if (flatness.isWithin) Tokens.okFg else Tokens.warnFg,
         )
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedIconButton(
@@ -162,7 +163,7 @@ private fun MeasuredSection(model: FlatnessCheckModel, flatness: FlatnessViewMod
             flatness.points.forEachIndexed { i, point ->
                 StatusChip(
                     text = flatness.pointText(i),
-                    colors = if (point > flatness.limit) StatusChipColors.Error else StatusChipColors.Ok(),
+                    colors = if (point > flatness.limit) StatusChipColors.Warn() else StatusChipColors.Ok(),
                     size = StatusChipSize.H32Body,
                     modifier = Modifier.testTag("flatness.point.$i"),
                 )
@@ -170,7 +171,7 @@ private fun MeasuredSection(model: FlatnessCheckModel, flatness: FlatnessViewMod
         }
         TextLink(
             text = flatness.summaryText,
-            color = Tokens.err,
+            color = Tokens.warnFg,
             modifier = Modifier.testTag("flatness.defect"),
             onClick = { onAction(FlatnessAction.Open(model.defectTarget)) },
         )

@@ -178,10 +178,11 @@ private fun BudgetCard(summary: CostSummary, budget: FundingSummary?, onBudget: 
                 }
             }
             val parts = listOf(
-                Triple(Copy.PAID, summary.paidCents, Tokens.primary as ColorToken),
-                Triple(Copy.OPEN, summary.openCents, Tokens.track.home as ColorToken),
+                // docs/ux-review-2-farbe.md FA-3: paid = done, ordered-open = running (info), Eigenleistung = purple.
+                Triple(Copy.PAID, summary.paidCents, Tokens.done as ColorToken),
+                Triple(Copy.OPEN, summary.openCents, Tokens.infoFg as ColorToken),
                 Triple(Copy.CHEAPEST, summary.cheapestCents, Tokens.outline as ColorToken),
-            ) + if (summary.hasSelf) listOf(Triple(Copy.SELF_OPEN, summary.selfOpenCents, Tokens.okFg as ColorToken)) else emptyList()
+            ) + if (summary.hasSelf) listOf(Triple(Copy.SELF_OPEN, summary.selfOpenCents, Tokens.plFg as ColorToken)) else emptyList()
             // Shares of the budget, or of the forecast while there is none.
             val whole = (budget?.committedCents?.takeIf { it > 0 } ?: summary.forecastCents).coerceAtLeast(1)
             Row(Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp)).background(Tokens.offTrack.color())) {
@@ -216,7 +217,8 @@ private fun BudgetCard(summary: CostSummary, budget: FundingSummary?, onBudget: 
                 }
                 budget?.let { funding ->
                     // docs/finanzierung.md: a negative buffer is a Finanzierungslücke, shown without its sign.
-                    val color = if (funding.gap) Tokens.error else Tokens.okFg
+                    // FA-3: „Puffer“ is neutral (`text`); a gap stays `error`.
+                    val color = if (funding.gap) Tokens.error else Tokens.text
                     Row(Modifier.fillMaxWidth().heightIn(min = 28.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text14(if (funding.gap) Copy.GAP else Copy.BUFFER, color, Modifier.weight(1f), weight = 500)
                         Text14(CostModel.sum(Math.abs(funding.bufferCents)), color, Modifier.testTag("costs.buffer"), weight = 500)
@@ -239,7 +241,7 @@ private fun TradeRow(trade: TradeCost, onTrade: ((String) -> Unit)?) {
         CostKind.Paid -> Copy.subPaid(trade.offerCents?.let(CostModel::sum)) to trade.deltaCents?.let { delta ->
             CostModel.delta(delta) to when {
                 delta > 0 -> StatusChipColors.Warn()
-                delta < 0 -> StatusChipColors.Ok()
+                delta < 0 -> StatusChipColors.Neutral // FA-3: a falling Δ is neutral
                 else -> StatusChipColors.Neutral
             }
         }
@@ -252,7 +254,7 @@ private fun TradeRow(trade: TradeCost, onTrade: ((String) -> Unit)?) {
         CostKind.Forecast -> Copy.subForecast(trade.pricedOffers) to (Copy.BADGE_FORECAST to StatusChipColors.Neutral)
         CostKind.Missing -> Copy.SUB_MISSING to (Copy.BADGE_MISSING to StatusChipColors.Warn())
         CostKind.Self -> Copy.subSelf(CostModel.exact(trade.materialCents), trade.estimateCents?.let(::estimateText)) to
-            (Copy.BADGE_SELF to StatusChipColors.Info)
+            (Copy.BADGE_SELF to StatusChipColors.Self)
     }
     Row(
         Modifier.fillMaxWidth().heightIn(min = 64.dp).testTag("costs.trade.${trade.tradeId}")
@@ -269,7 +271,10 @@ private fun TradeRow(trade: TradeCost, onTrade: ((String) -> Unit)?) {
                 text = trade.cents?.let(CostModel::sum) ?: Copy.NO_VALUE, size = 16.sp, maxLines = 1,
                 color = if (trade.kind == CostKind.Paid) Tokens.text else Tokens.muted,
             )
-            badge?.let { (text, colors) -> StatusChip(text, colors, StatusChipSize.Badge) }
+            // FA-5: the 24-high status chip; Eigenleistung with the 12-dp user icon.
+            badge?.let { (text, colors) ->
+                StatusChip(text, colors, StatusChipSize.Status, icon = BaupilotIcon.UserW26.takeIf { colors == StatusChipColors.Self })
+            }
         }
     }
 }

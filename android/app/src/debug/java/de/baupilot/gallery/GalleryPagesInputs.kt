@@ -78,7 +78,7 @@ internal fun InputsPage() {
     )
 }
 
-private const val ICON_COLUMNS = 6
+private const val ICON_COLUMNS = 7 // seven since P2 added six _w26 icons (page height)
 
 @Composable
 internal fun IconsPage() {

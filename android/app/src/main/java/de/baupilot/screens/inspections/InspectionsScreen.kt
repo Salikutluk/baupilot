@@ -51,7 +51,8 @@ private fun InspectionStatus.style(): StatusStyle = when (this) {
         Tokens.warnFg.abnGewerke,
         Tokens.warnFg.abnGewerke,
     )
-    InspectionStatus.Today -> StatusStyle(BaupilotIcon.ClipboardW22, Tokens.nowBg, Tokens.nowFg, Tokens.primary)
+    // docs/ux-review-2-farbe.md FA-2: „Heute“ is the running role (info).
+    InspectionStatus.Today -> StatusStyle(BaupilotIcon.ClipboardW22, Tokens.infoBg, Tokens.infoFg, Tokens.infoFg)
     InspectionStatus.Planned -> StatusStyle(BaupilotIcon.CalendarW22, Tokens.planBg, Tokens.muted, Tokens.muted)
 }
 

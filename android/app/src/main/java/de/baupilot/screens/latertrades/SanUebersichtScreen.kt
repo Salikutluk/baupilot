@@ -48,9 +48,10 @@ private class ToneStyle(val avatarBackground: ColorToken, val avatarForeground: 
 
 private fun OverviewTone.style(): ToneStyle = when (this) {
     OverviewTone.Ok -> ToneStyle(Tokens.okBg, Tokens.okFg, Tokens.okFg)
-    OverviewTone.Today, OverviewTone.Running -> ToneStyle(Tokens.primaryContainer, Tokens.onPrimaryContainer, Tokens.primary)
+    // docs/ux-review-2-farbe.md FA-5: today/running info, a defect is a finding (warn).
+    OverviewTone.Today, OverviewTone.Running -> ToneStyle(Tokens.infoBg, Tokens.infoFg, Tokens.infoFg)
     OverviewTone.Planned, OverviewTone.Open, OverviewTone.Required -> ToneStyle(Tokens.planBg, Tokens.muted, Tokens.muted)
-    OverviewTone.Defect -> ToneStyle(Tokens.errBg, Tokens.errFg, Tokens.err)
+    OverviewTone.Defect -> ToneStyle(Tokens.warnBg, Tokens.warnFg, Tokens.warnFg)
 }
 
 /**

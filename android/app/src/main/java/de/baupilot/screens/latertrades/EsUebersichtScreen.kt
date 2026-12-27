@@ -33,6 +33,7 @@ import de.baupilot.designsystem.components.StatusChipColors
 import de.baupilot.designsystem.components.StatusChipSize
 import de.baupilot.designsystem.components.TitleStyle
 import de.baupilot.designsystem.components.Trailing
+import de.baupilot.designsystem.components.StatusKind
 
 /**
  * Notice padding 12 / 16 with 4 dp more at the end: Chrome measures "Ohne CM-Messung und Aufheizprotokoll keinen" a
@@ -40,12 +41,13 @@ import de.baupilot.designsystem.components.Trailing
  */
 private val NoticePadding = PaddingValues(start = 16.dp, top = 12.dp, end = 20.dp, bottom = 12.dp)
 
-private fun OverviewTone.chipColors(): StatusChipColors = when (this) {
-    OverviewTone.Ok -> StatusChipColors.Ok()
-    OverviewTone.Running, OverviewTone.Today -> StatusChipColors.Running
-    OverviewTone.Open, OverviewTone.Planned -> StatusChipColors.Open
-    OverviewTone.Defect, OverviewTone.Required -> StatusChipColors.Error
-}
+/** docs/ux-review-2-farbe.md FA-5: the status chip of a row; „Offen“ keeps the plan colours without an icon. */
+private fun OverviewTone.chip(label: String): Trailing.StatusChip = when (this) {
+    OverviewTone.Ok -> StatusKind.Done
+    OverviewTone.Running, OverviewTone.Today -> StatusKind.Running
+    OverviewTone.Open, OverviewTone.Planned -> null
+    OverviewTone.Defect, OverviewTone.Required -> StatusKind.Finding
+}.let { kind -> Trailing.StatusChip(label, kind?.colors ?: StatusChipColors.Open, StatusChipSize.Status, kind?.icon) }
 
 /**
  * Estrich overview (AndEsUebersicht.dc.html): a phase card pair (active with the 0.75 bar, planned), per group a
@@ -128,7 +130,7 @@ private fun OverviewRow(row: TradeOverviewRow, modifier: Modifier, onAction: (Ov
         title = row.name,
         subtitle = row.sub,
         modifier = modifier,
-        trailing = Trailing.StatusChip(row.statusLabel, row.tone.chipColors(), StatusChipSize.H28),
+        trailing = row.tone.chip(row.statusLabel),
         minHeight = ListItemHeight.H64,
         onClick = target?.let { route -> { onAction(OverviewAction.Open(route)) } },
     )

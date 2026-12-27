@@ -2040,7 +2040,7 @@ internal class RealProject(
             `when` = listOfNotNull(week(trade)?.let { "ab $it" }, offersText(count)).joinToString(" · "),
             statusLabel = if (count >= 2) "Vergleichen" else "Anfragen",
             tradeId = trade.id,
-            colors = if (count >= 2) StatusChipColors.Info else StatusChipColors.Outline,
+            colors = StatusChipColors.Warn(), // FA-3: Vergleichen and Anfragen are warn
         )
     } + awardedHomeRows()
 
@@ -2055,9 +2055,9 @@ internal class RealProject(
             initial = trade.name.take(2),
             name = trade.name,
             `when` = listOfNotNull(week(trade)?.let { "ab $it" }, firm).joinToString(" · "),
-            statusLabel = DocumentDetails.AWARDED,
+            statusLabel = DocumentDetails.AWARDED, // FA-3: „Beauftragt“ is the running role (info)
             tradeId = trade.id,
-            colors = StatusChipColors.Ok(),
+            colors = StatusChipColors.Info,
         )
     }
 

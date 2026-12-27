@@ -56,15 +56,16 @@ private class ElementStyle(val avatarBackground: ColorToken, val avatarForegroun
 
 private fun ElementStatus.style(): ElementStyle = when (this) {
     ElementStatus.Ok -> ElementStyle(Tokens.okBg, Tokens.okFg, Tokens.okFg)
-    ElementStatus.Defect -> ElementStyle(Tokens.errBg, Tokens.errFg, Tokens.err)
-    ElementStatus.Now -> ElementStyle(Tokens.primaryContainer, Tokens.onPrimaryContainer, Tokens.primary)
+    // docs/ux-review-2-farbe.md FA-2/FA-5: a finding is `warn`, the running element `info`.
+    ElementStatus.Defect -> ElementStyle(Tokens.warnBg, Tokens.warnFg, Tokens.warnFg)
+    ElementStatus.Now -> ElementStyle(Tokens.infoBg, Tokens.infoFg, Tokens.infoFg)
     ElementStatus.Open -> ElementStyle(Tokens.planBg, Tokens.muted, Tokens.muted)
 }
 
 /** Segment colour of a progress entry (AndAbnElemente.dc.html:110): ok, defect, otherwise the track. */
 private fun ElementStatus.segment(): ColorToken = when (this) {
     ElementStatus.Ok -> Tokens.ok
-    ElementStatus.Defect -> Tokens.err
+    ElementStatus.Defect -> Tokens.warnFg
     ElementStatus.Now, ElementStatus.Open -> Tokens.track.abnElemente
 }
 

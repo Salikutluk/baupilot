@@ -122,7 +122,7 @@ fun OwnPointScreen(
                 OutlinedButton(
                     label = OwnPoints.DEFECT,
                     modifier = Modifier.weight(1f).testTag("own.defect"),
-                    contentColor = Tokens.err,
+                    contentColor = Tokens.warnFg, // docs/ux-review-2-farbe.md FA-3: findings are amber
                     icon = BaupilotIcon.AlertTriangleW22,
                     onClick = { onAction(OwnPointAction.Save(title, text, StepStatus.DEFECT)) },
                 )
@@ -269,7 +269,7 @@ fun OwnPointsSection(
                 horizontalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 if (point.status == StepStatus.DEFECT) {
-                    Icon(BaupilotIcon.AlertTriangleW22, 22.dp, Tokens.err.color())
+                    Icon(BaupilotIcon.AlertTriangleW22, 22.dp, Tokens.warnFg.color())
                 } else {
                     Icon(BaupilotIcon.CircleCheckW22, 22.dp, Tokens.okFg.color())
                 }

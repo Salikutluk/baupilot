@@ -61,7 +61,7 @@ sealed interface SignOffAction {
 private fun CountTone.colors(): Pair<ColorToken, ColorToken> = when (this) {
     CountTone.Surface -> Tokens.surfaceContainerHigh to Tokens.text
     CountTone.Ok -> Tokens.okBg to Tokens.okFg
-    CountTone.Error -> Tokens.errBg to Tokens.errFg
+    CountTone.Error -> Tokens.warnBg to Tokens.warnFg // FA-3: „Mangel“ is a finding
 }
 
 /**
@@ -154,7 +154,7 @@ fun SignOffScreen(
                 BaupilotListItem(
                     title = defect.title,
                     subtitle = defect.meta,
-                    leading = Leading.Icon(BaupilotIcon.AlertTriangleW22, Tokens.err),
+                    leading = Leading.Icon(BaupilotIcon.AlertTriangleW22, Tokens.warnFg),
                     trailing = Trailing.Text(defect.due, 13.sp),
                     minHeight = ListItemHeight.H56,
                     horizontalPadding = 0.dp,

@@ -75,9 +75,10 @@ class AppDataTest {
         assertEquals(listOf("electrical", "plumbing", "screed"), trades.map { it.tradeId })
         assertEquals("ab KW 3 · Rohinstallation", trades[0].`when`)
         assertEquals("Beauftragt", trades[0].statusLabel)
-        assertTrue(trades[0].colors is StatusChipColors.Ok)
-        assertSame(StatusChipColors.Info, trades[1].colors)
-        assertSame(StatusChipColors.Outline, trades[2].colors)
+        // docs/ux-review-2-farbe.md FA-3: Beauftragt info, Vergleichen and Anfragen warn.
+        assertSame(StatusChipColors.Info, trades[0].colors)
+        assertTrue(trades[1].colors is StatusChipColors.Warn)
+        assertTrue(trades[2].colors is StatusChipColors.Warn)
     }
 
     @Test
@@ -338,8 +339,8 @@ class AppDataTest {
     fun documentsHeaderAndSearch() = runTest {
         val documents = AppData.load(repository).documents
         assertEquals("26", documents.countBadge)
-        assertEquals("Hochladen", documents.addLabel)
-        assertEquals("Hochladen", documents.uploadLabel)
+        assertEquals("Dokument hinzufügen", documents.addLabel)
+        assertEquals("Dokument hinzufügen", documents.uploadLabel)
         assertEquals("Dokumente durchsuchen", documents.searchLabel)
         assertEquals("Dokumenttyp", documents.filtersLabel)
         assertEquals("Zuletzt hinzugefügt", documents.recentLabel)

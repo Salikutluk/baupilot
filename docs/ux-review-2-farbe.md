@@ -158,6 +158,15 @@ Nur Referenzen mit echter Pixeländerung gegenüber dem Stand vorher (a098818, g
 - **Android:** Zeilen 1–34 aus `design/screens.md` direkt gegen die neue Referenz, maxPercentDifference 0.5. Alle übrigen Zeilen gegen App-Goldens (`android/app/src/test/goldens`), gleiche Toleranz, jedes Golden ≤ 1,5 % gegen seine Referenz (M10-D5).
 - Toleranzen werden nicht gelockert. Galerie-Snapshots der neuen bzw. geänderten Komponenten kommen dazu.
 
+### App-Goldens Android (Entscheidung des Nutzers vom 27.12.2026)
+
+Der Nutzer hat am 27.12.2026 entschieden („Ja, für jeden ersetzten Screen“): Jeder Screen der Zeilen 1–34, dessen Android-Referenz P2 ersetzt hat, wird wie M10 gegen ein App-Golden (`android/app/src/test/goldens`) geprüft, maxPercentDifference 0.5, und `M10DesignCheckTest` hält jedes Golden ≤ 1,5 % gegen seine neue Referenz. Damit gilt die Regel „Zeilen 1–34 direkt“ oben für diese Screens nicht mehr. Seite-an-Seite-Bilder: `docs/ux-review-2/farbe/golden-android/`.
+
+- Neu auf App-Goldens umgestellt (27.12.2026, hell und dunkel, `ScreenCatalog.changed`): Vergleich, AbnElemente, AbnPruefung, AbnMangel, Rohbau, RohbauMasse, ElUebersicht, ElRaum, ElVerteiler, SanUebersicht, SanGefaelle, SanDruck, EsUebersicht, EsEbenheit, EsBelegreife, FlUebersicht, FlBad, MaUebersicht, MaRaum.
+- Schon vorher auf App-Goldens, Golden neu aufgenommen (27.12.2026): Home, Zeitplan, Gewerk, Dokumente, AbnGewerke, AbnMaengel, AbnSignatur.
+- Weiter direkt gegen die Referenz (Referenz nicht ersetzt): Login, DokViewer, Mitteilungen, Erd, Zimmerer, ElRauchmelder, SanBad.
+- Zurückgehalten, weil über 1,5 % gegen die neue Referenz (Entscheidung des Nutzers offen; Grenze bleibt): Home hell 1,568 %, ZeitplanBalken hell 1,537 %, MailVorschau hell 1,512 %, AbnMangel hell 2,581 % / dunkel 2,561 %, Rohbau hell 1,857 % / dunkel 1,764 %. Die Abweichung ist Renderer-Drift der neuen Referenzen (Text schwerer und 1–4 px tiefer, bei AbnMangel ab „Fotos“ aufsummiert); Farben und Layout stimmen, siehe Seite-an-Seite-Bilder.
+
 ## Offene Entscheidungen
 
 Keine. Alle Fragen des Entwurfs sind durch die Entscheidung vom 27.12.2026 und die dort festgelegten Empfehlungen beantwortet (Schalter „an“ grün, Befunde Bernstein, ZP-3 blau, `fieldBorder` eigenes Token, Android ohne Token-Änderung).

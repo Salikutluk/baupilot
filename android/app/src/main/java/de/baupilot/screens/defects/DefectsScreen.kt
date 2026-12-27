@@ -43,6 +43,8 @@ import de.baupilot.designsystem.components.TabHeader
 import de.baupilot.designsystem.components.TabRootTopAppBar
 import de.baupilot.designsystem.components.TitleStyle
 import de.baupilot.designsystem.components.Trailing
+import de.baupilot.designsystem.components.SecondaryButton
+import de.baupilot.designsystem.components.StatusKind
 
 /** Actions the Mängel view raises; the shell turns them into navigation. */
 sealed interface DefectsAction {
@@ -51,11 +53,15 @@ sealed interface DefectsAction {
     data class Resolve(val defectId: String) : DefectsAction
 }
 
-/** Chip colours of a card's due label (AndAbnMaengel.dc.html:78-80: late `errBg`, soon `warnBg`, later `surfaceContainerHigh`). */
-private fun DefectUrgency.chipColors(): StatusChipColors = when (this) {
-    DefectUrgency.Late -> StatusChipColors.Error
-    DefectUrgency.Soon -> StatusChipColors.Warn(Tokens.warnFg.abnMaengel)
-    DefectUrgency.Later -> StatusChipColors.Neutral
+/**
+ * Chip of a card's due label (AndAbnMaengel.dc.html:78-80, docs/ux-review-2-farbe.md FA-5): overdue `errBg` with the
+ * alert icon, soon `warnBg` and later `surfaceContainerHigh`, both with the clock.
+ */
+@Composable
+private fun DueChip(text: String, urgency: DefectUrgency) = when (urgency) {
+    DefectUrgency.Late -> StatusChip(text, StatusKind.Overdue)
+    DefectUrgency.Soon -> StatusChip(text, StatusChipColors.Warn(Tokens.warnFg.abnMaengel), StatusChipSize.Status, icon = BaupilotIcon.ClockW26)
+    DefectUrgency.Later -> StatusChip(text, StatusKind.Later)
 }
 
 /**
@@ -147,7 +153,7 @@ private fun DefectCardView(card: DefectCard, model: DefectsBoardModel, onAction:
                     color = Tokens.muted,
                     letterSpacing = 0.4.sp,
                 )
-                StatusChip(card.dueLabel, card.urgency.chipColors(), StatusChipSize.Auto)
+                DueChip(card.dueLabel, card.urgency)
             }
             BaupilotText(text = card.title, size = 16.sp, color = Tokens.text)
             BaupilotText(text = card.meta, size = 14.sp, color = Tokens.muted)
@@ -156,17 +162,17 @@ private fun DefectCardView(card: DefectCard, model: DefectsBoardModel, onAction:
                     modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
                 ) {
-                    OutlinedButton(
+                    // FA-6: both are secondary (no filled button on a card of this list).
+                    SecondaryButton(
                         model.remindLabel,
                         Modifier.testTag("ph.AbnMaengel.remind.${card.id}"),
                         size = ButtonSize.Compact,
                         onClick = { onAction(DefectsAction.Remind(card.id)) },
                     )
-                    FilledButton(
+                    SecondaryButton(
                         model.resolveLabel,
-                        ButtonSize.Compact,
-                        FilledContainer.Primary,
                         Modifier.testTag("ph.AbnMaengel.resolve.${card.id}"),
+                        size = ButtonSize.Compact,
                         onClick = { onAction(DefectsAction.Resolve(card.id)) },
                     )
                 }

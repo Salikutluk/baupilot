@@ -5,8 +5,10 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -262,5 +264,83 @@ fun GoogleMark(mark: String = "G", modifier: Modifier = Modifier) {
         contentAlignment = Alignment.Center,
     ) {
         BaupilotText(text = mark, size = 11.sp, weight = 700, color = Tokens.muted)
+    }
+}
+
+/**
+ * docs/ux-review-2-farbe.md FA-6: the secondary button, an [OutlinedButton] with the `outline` border and `onSurface`
+ * (`text`) label. At most one filled (primary) button per screen or card; destructive is [FilledContainer.Error].
+ */
+@Composable
+fun SecondaryButton(
+    label: String,
+    modifier: Modifier = Modifier,
+    size: ButtonSize = ButtonSize.Regular,
+    icon: BaupilotIcon? = null,
+    onClick: (() -> Unit)? = null,
+) = OutlinedButton(label, modifier, contentColor = Tokens.text, size = size, icon = icon, onClick = onClick)
+
+/**
+ * FA-7 in a bar: a 48-high text button in `primary` with an 18-dp `+` (stroke 2.2), 15 / 500, full width
+ * (AndGewerk „Angebot hinzufügen“).
+ */
+@Composable
+fun AddButton(label: String, modifier: Modifier = Modifier, onClick: (() -> Unit)? = null) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .clip(ButtonShape)
+            .pressable(onClick),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+    ) {
+        Icon(BaupilotIcon.PlusW22, 18.dp, Tokens.primary.color())
+        BaupilotText(text = label, size = 15.sp, weight = 500, color = Tokens.primary)
+    }
+}
+
+/**
+ * FA-7 in a list: the row „+ <Objekt> hinzufügen“, 48 high below a 1 `divider` line, padding-left 4, a 20-dp `+`
+ * (stroke 2.2) and 14 / 500 `primary` text (AndZeitplanVorschau).
+ */
+@Composable
+fun AddRow(label: String, modifier: Modifier = Modifier, onClick: (() -> Unit)? = null) {
+    Column(modifier.fillMaxWidth()) {
+        Box(Modifier.fillMaxWidth().height(1.dp).background(Tokens.divider.color()))
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 48.dp)
+                .pressable(onClick)
+                .padding(start = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Icon(BaupilotIcon.PlusW22, 20.dp, Tokens.primary.color())
+            BaupilotText(text = label, size = 14.sp, weight = 500, color = Tokens.primary)
+        }
+    }
+}
+
+/** FA-6 secondary icon button: 56 x 56, radius 16, 1 `outline` border, a 24 `text` icon (AndGewerkEigen „Dokument hinzufügen“). */
+@Composable
+fun SecondaryIconButton(
+    icon: BaupilotIcon,
+    contentDescription: String,
+    modifier: Modifier = Modifier,
+    onClick: (() -> Unit)? = null,
+) {
+    val shape = RoundedCornerShape(Tokens.Radius.fab)
+    Box(
+        modifier = modifier
+            .size(56.dp)
+            .clip(shape)
+            .border(1.dp, Tokens.outline.color(), shape)
+            .semantics { this.contentDescription = contentDescription }
+            .pressable(onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(icon, 24.dp, Tokens.text.color())
     }
 }

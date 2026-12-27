@@ -22,7 +22,7 @@ import de.baupilot.designsystem.Tokens
 import de.baupilot.designsystem.wholeDpCentered
 
 /**
- * Hint card on `primaryContainer` (AndDokumente:31): radius 16, padding 12 16, gap 16, 24 icon, title 16 / 500
+ * Hint card on `warnBg` with `warnFg` content (AndDokumente:31; docs/ux-review-2-farbe.md FA-3: the due invoice is amber): radius 16, padding 12 16, gap 16, 24 icon, title 16 / 500
  * over a 13 subtitle (gap 2), amount 16 / 500 on one line. Without [onClick] the card is not a button.
  */
 @Composable
@@ -35,20 +35,20 @@ fun HintCard(
     onClick: (() -> Unit)? = null,
 ) {
     val shape = RoundedCornerShape(Tokens.Radius.card)
-    var frame = modifier.fillMaxWidth().clip(shape).background(Tokens.primaryContainer.color())
+    var frame = modifier.fillMaxWidth().clip(shape).background(Tokens.warnBg.color())
     if (onClick != null) frame = frame.clickable(role = Role.Button, onClick = onClick)
     Row(
         modifier = frame.padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Icon(icon, 24.dp, Tokens.onPrimaryContainer.color())
+        Icon(icon, 24.dp, Tokens.warnFg.color())
         Column(Modifier.weight(1f).then(wholeDpCentered()), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            BaupilotText(text = title, size = 16.sp, weight = 500, color = Tokens.onPrimaryContainer)
-            BaupilotText(text = subtitle, size = 13.sp, color = Tokens.onPrimaryContainer)
+            BaupilotText(text = title, size = 16.sp, weight = 500, color = Tokens.warnFg)
+            BaupilotText(text = subtitle, size = 13.sp, color = Tokens.warnFg)
         }
         BaupilotText(
-            text = amount, size = 16.sp, weight = 500, color = Tokens.onPrimaryContainer, maxLines = 1,
+            text = amount, size = 16.sp, weight = 500, color = Tokens.warnFg, maxLines = 1,
             modifier = wholeDpCentered(),
         )
     }

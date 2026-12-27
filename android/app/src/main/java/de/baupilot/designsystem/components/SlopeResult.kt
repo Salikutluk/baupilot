@@ -31,7 +31,7 @@ import de.baupilot.designsystem.Tokens
 
 /**
  * Live result of the drain slope calculator (AndSanGefaelle:62): radius 12, padding 14, gap 14, `okBg` / `okFg` when
- * [sufficient], else `errBg` / `errFg`. Left a 92 x 44 schema in viewBox units (1 unit = 1 dp): a dashed level line
+ * [sufficient], else `warnBg` / `warnFg` (FA-3). Left a 92 x 44 schema in viewBox units (1 unit = 1 dp): a dashed level line
  * with the [levelLabel] (8 / 700; Chrome draws the prototype's 600 as 700), the tilted pipe ending at [schemaY2] and
  * the drop mark with [deltaLabel] (9 / 700). Right the [percent] (26 / 500) over the one-line [verdict] (13 / 500).
  * The card is one merged node tagged `slope.result` (M7 D7): its label is the percentage then the verdict; the schema
@@ -49,8 +49,8 @@ fun SlopeResult(
     percentTag: String? = null,
     verdictTag: String? = null,
 ) {
-    val background: ColorToken = if (sufficient) Tokens.okBg else Tokens.errBg
-    val foreground: ColorToken = if (sufficient) Tokens.okFg else Tokens.errFg
+    val background: ColorToken = if (sufficient) Tokens.okBg else Tokens.warnBg
+    val foreground: ColorToken = if (sufficient) Tokens.okFg else Tokens.warnFg
     Row(
         modifier = modifier
             .fillMaxWidth()

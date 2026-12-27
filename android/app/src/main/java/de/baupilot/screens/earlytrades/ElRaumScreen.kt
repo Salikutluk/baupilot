@@ -149,7 +149,7 @@ private fun CurrentBody(model: RoomCheckModel, onAction: (CheckStepAction) -> Un
             OutlinedButton(
                 label = model.defectLabel,
                 modifier = Modifier.weight(DEFECT_BUTTON_WEIGHT).testTag("step.defect"),
-                contentColor = Tokens.err,
+                contentColor = Tokens.warnFg, // docs/ux-review-2-farbe.md FA-3: findings are amber
                 borderOutside = true,
                 onClick = { onAction(CheckStepAction.Open(model.defectTarget)) },
             )
@@ -164,10 +164,10 @@ private fun CurrentBody(model: RoomCheckModel, onAction: (CheckStepAction) -> Un
     }
 }
 
-/** AndElRaum:60: "5 von 8 getestet · " in `muted`, then the defect note in `err` / 500. */
+/** AndElRaum:60: "5 von 8 getestet · " in `muted`, then the defect note in `warnFg` / 500 (FA-3). */
 @Composable
 private fun progressLine(model: RoomCheckModel): AnnotatedString {
-    val defectColor = Tokens.err.color()
+    val defectColor = Tokens.warnFg.color()
     return buildAnnotatedString {
         append("${model.progressLabel} ")
         withStyle(SpanStyle(color = defectColor, fontWeight = FontWeight.Medium)) {
@@ -179,7 +179,7 @@ private fun progressLine(model: RoomCheckModel): AnnotatedString {
 /** The `K` map of AndElRaum.dc.html:91-96: tile fill, text colour and the `now` tile's 2 dp `primary` border. */
 private fun SocketStatus.style(): SocketTileStyle = when (this) {
     SocketStatus.Ok -> SocketTileStyle(Tokens.okBg, Tokens.okFg)
-    SocketStatus.Defect -> SocketTileStyle(Tokens.errBg, Tokens.errFg)
+    SocketStatus.Defect -> SocketTileStyle(Tokens.warnBg, Tokens.warnFg)
     SocketStatus.Now -> SocketTileStyle(Tokens.nowBg, Tokens.nowFg, Tokens.primary)
     SocketStatus.Open -> SocketTileStyle(Tokens.openBg, Tokens.muted)
 }

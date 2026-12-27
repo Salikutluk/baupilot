@@ -122,7 +122,6 @@ class ComponentMetricsListsChipsTest {
                     best = true,
                     bestLabel = "Günstigstes",
                     pending = false,
-                    bestBackground = Tokens.okBg.gewerk,
                     modifier = Modifier.record("best"),
                 )
                 OfferItem(
@@ -132,7 +131,6 @@ class ComponentMetricsListsChipsTest {
                     best = false,
                     bestLabel = "Günstigstes",
                     pending = false,
-                    bestBackground = Tokens.okBg.gewerk,
                     modifier = Modifier.record("plain"),
                 )
                 Column(Modifier.record("texts"), verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -145,7 +143,9 @@ class ComponentMetricsListsChipsTest {
         // padding 12 + 12, border 1 + 1: the border is part of the box in every state.
         val expected = heights.getValue("texts") + (24 + 2) * 3
         assertEquals(expected, heights.getValue("plain"))
-        assertEquals(expected, heights.getValue("best"))
+        // docs/ux-review-2-farbe.md FA-3: price over the „Günstigstes“ tag (padding 2 8) is 2 taller than the texts,
+        // as on AndGewerk (the best card is 2 taller than the next one there too).
+        assertEquals(expected + 2 * 3, heights.getValue("best"))
     }
 
     @Test

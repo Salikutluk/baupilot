@@ -135,7 +135,7 @@ private fun CmCard(model: ReadinessCheckModel) {
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 BaupilotText(text = cm.title, size = 18.sp, weight = 500, color = Tokens.text)
-                StatusChip(text = cm.tag, colors = StatusChipColors.Error, size = StatusChipSize.H24)
+                StatusChip(text = cm.tag, colors = StatusChipColors.Warn(), size = StatusChipSize.H24) // FA-3: „Pflicht“ is a finding
             }
             BaupilotText(text = cm.text, size = 14.sp, lineHeight = 20.sp, color = Tokens.muted)
             cm.rows.forEachIndexed { i, row ->

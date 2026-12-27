@@ -151,7 +151,7 @@ private fun CurrentBody(model: StepModel, onAction: (StepAction) -> Unit) {
             OutlinedButton(
                 label = model.defectLabel,
                 modifier = Modifier.weight(DEFECT_BUTTON_WEIGHT).testTag("step.defect"),
-                contentColor = Tokens.err,
+                contentColor = Tokens.warnFg, // docs/ux-review-2-farbe.md FA-3: findings are amber
                 icon = BaupilotIcon.AlertTriangleW22,
                 borderOutside = true,
                 onClick = { onAction(StepAction.Open(model.defectTarget)) },

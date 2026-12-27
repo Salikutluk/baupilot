@@ -66,6 +66,9 @@ import de.baupilot.designsystem.components.Nav
 import de.baupilot.designsystem.components.TitleStyle
 import de.baupilot.designsystem.components.dashedBorder
 import de.baupilot.screens.ScreenCopy.HouseQuestions as Copy
+import de.baupilot.designsystem.components.AddRow
+import de.baupilot.designsystem.components.StatusChip
+import de.baupilot.designsystem.components.StatusKind
 
 /**
  * docs/haus-fragen.md „Fragen zum Bauvorhaben“ (AndHausFragen.dc.html, screen 65): question [step] with its options
@@ -163,7 +166,7 @@ private fun Option(label: String, sub: String, on: Boolean, tag: String, onClick
     Row(
         Modifier.fillMaxWidth().heightIn(min = 72.dp).clip(shape)
             .then(if (on) Modifier.background(Tokens.secondaryContainer.color()) else Modifier)
-            .border(line, (if (on) Tokens.primary else Tokens.outlineVariant).color(), shape)
+            .border(line, (if (on) Tokens.primary else Tokens.outline).color(), shape) // FA-8: unselected cards `outline`
             .then(if (onClick != null) Modifier.selectable(selected = on, role = Role.RadioButton, onClick = onClick) else Modifier)
             .testTag(tag)
             .padding(horizontal = 16.dp + line, vertical = 12.dp + line),
@@ -280,30 +283,13 @@ fun HousePlanScreen(
                     ) {
                         // OB-A6: a 13 px line box centred in 36 sits at 10.5; the reference paints it half a dp lower than Compose.
                         BaupilotText(text = plan.range(trade), size = 13.sp, color = Tokens.muted, maxLines = 1, modifier = Modifier.offset(y = 0.5.dp))
-                        if (trade.optional) {
-                            Box(
-                                Modifier.height(24.dp).dashedBorder(1.dp, Tokens.outline, 8.dp).padding(horizontal = 8.dp),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                BaupilotText(text = Copy.OPTIONAL, size = 12.sp, weight = 500, color = Tokens.muted)
-                            }
-                        }
+                        // docs/ux-review-2-farbe.md FA-5: „Optional“ is the dashed status chip with the 12-dp plus.
+                        if (trade.optional) StatusChip(Copy.OPTIONAL, StatusKind.Optional)
                     }
                 }
-                // OB-39: „+ Gewerk“ at the end of the list (the suggestions of „Gewerk hinzufügen“ not yet in the plan).
-                // As in TextLink: the reference draws the centred link text 1 dp lower (OB-A6).
+                // OB-39 / FA-7: „+ Gewerk hinzufügen“ at the end of the list (the suggestions of „Gewerk hinzufügen“ not yet in the plan).
                 if (onAdd == null || suggestions.isNotEmpty()) {
-                    Column(Modifier.fillMaxWidth()) {
-                        Box(Modifier.fillMaxWidth().height(1.dp).background(Tokens.divider.color()))
-                        Row(
-                            Modifier.fillMaxWidth().height(48.dp)
-                                .then(if (onAdd != null) Modifier.clickable(role = Role.Button) { adding = true } else Modifier)
-                                .testTag("house.plan.add"),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            BaupilotText(text = Copy.ADD_TRADE, size = 14.sp, weight = 500, color = Tokens.primary, modifier = Modifier.padding(start = 32.dp).offset(y = 1.dp))
-                        }
-                    }
+                    AddRow(Copy.ADD_TRADE, Modifier.testTag("house.plan.add"), onClick = onAdd?.let { { adding = true } })
                 }
             }
             if (plan.footer.isNotEmpty()) {

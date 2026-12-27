@@ -61,6 +61,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import de.baupilot.designsystem.components.StatusKind
 
 private typealias Copy = ScreenCopy.Zeitplan
 
@@ -71,7 +72,7 @@ sealed interface ScheduleAction {
 
 private val LEGEND = listOf(
     LegendItem(ScreenCopy.Zeitplan.LEGEND_DONE, Tokens.done),
-    LegendItem(ScreenCopy.Zeitplan.LEGEND_RUNNING, Tokens.primary),
+    LegendItem(ScreenCopy.Zeitplan.LEGEND_RUNNING, Tokens.infoFg), // docs/ux-review-2-farbe.md FA-3: running is info
     LegendItem(ScreenCopy.Zeitplan.LEGEND_PLANNED, Tokens.plan),
     LegendItem(ScreenCopy.Zeitplan.LEGEND_ASK, Tokens.primary, LegendShape.Diamond),
 )
@@ -206,17 +207,16 @@ private fun HouseCard(onAnswer: () -> Unit, onDismiss: (() -> Unit)?) {
 /**
  * ZP-1 … ZP-5, ZP-7 (AndZeitplan:48-75): the trades in plan order, „Heute“ before [ScheduleList.todayIndex]. A row is
  * min 64 high, padding 0 12, radius 12: the status mark in a 24 box, name 16 over „range · firm“ 13 `muted`, an H24
- * status chip and an 18 chevron; the running trade has the `secondaryContainer` of the active Haus-Fragen answer.
+ * status chip and an 18 chevron. docs/ux-review-2-farbe.md FA-3: the running row is not tinted; its dot is `infoFg`
+ * and its chip the blue „Läuft“ with the play icon.
  */
 @Composable
 private fun ScheduleListView(list: ScheduleList, onOpen: (String) -> Unit) {
     Column(Modifier.fillMaxWidth()) {
         list.rows.forEachIndexed { index, row ->
             if (index == list.todayIndex) TodayDivider()
-            val running = row.status == ListStatus.Running
             Row(
                 Modifier.fillMaxWidth().heightIn(min = 64.dp).clip(RoundedCornerShape(12.dp))
-                    .then(if (running) Modifier.background(Tokens.secondaryContainer.color()) else Modifier)
                     .testTag("schedule.row.$index")
                     .clickable(role = Role.Button, onClickLabel = Copy.OPEN_TRADE) { onOpen(row.tradeId) }
                     .clearAndSetSemantics { contentDescription = row.label }
@@ -227,7 +227,7 @@ private fun ScheduleListView(list: ScheduleList, onOpen: (String) -> Unit) {
                 Box(Modifier.size(24.dp), contentAlignment = Alignment.Center) {
                     when (row.status) {
                         ListStatus.Done -> Icon(BaupilotIcon.Check, 20.dp, Tokens.done.color())
-                        ListStatus.Running -> Box(Modifier.size(12.dp).background(Tokens.primary.color(), CircleShape))
+                        ListStatus.Running -> Box(Modifier.size(12.dp).background(Tokens.infoFg.color(), CircleShape))
                         else -> Box(Modifier.size(12.dp).border(2.dp, Tokens.outline.color(), CircleShape))
                     }
                 }
@@ -240,20 +240,20 @@ private fun ScheduleListView(list: ScheduleList, onOpen: (String) -> Unit) {
                         modifier = Modifier.offset(y = 1.dp).testTag("schedule.list.sub"),
                     )
                 }
-                StatusChip(row.status.label, chipColors(row.status), StatusChipSize.H24)
+                StatusChip(row.status.label, row.status.kind)
                 Icon(BaupilotIcon.ChevronRightW22, 18.dp, Tokens.muted.color())
             }
         }
     }
 }
 
-/** ZP-3: colours of the existing chips (Übersicht/Abnahmen); „Läuft“ is outlined, it sits on the tinted row. */
-private fun chipColors(status: ListStatus): StatusChipColors = when (status) {
-    ListStatus.Done -> StatusChipColors.Ok()
-    ListStatus.Running -> StatusChipColors.Outline
-    ListStatus.Optional -> StatusChipColors.Neutral
-    ListStatus.Self -> StatusChipColors.Info
-    ListStatus.Planned -> StatusChipColors.Open
+/** FA-5 (ZP-3): the status chip kind of a row. */
+private val ListStatus.kind: StatusKind get() = when (this) {
+    ListStatus.Done -> StatusKind.Done
+    ListStatus.Running -> StatusKind.Running
+    ListStatus.Optional -> StatusKind.Optional
+    ListStatus.Self -> StatusKind.Self
+    ListStatus.Planned -> StatusKind.Planned
 }
 
 /** ZP-5: „Heute“ 12 / 700 and a 2 `text` line, 32 high, padding 0 12; a heading for accessibility (ZP-7). */
