@@ -53,6 +53,6 @@ RO-24b–d ändern die Standardzustände nicht (Demo = Bauherr); sie werden in G
 
 - Eigener E-Mail-Text: braucht eine Spalte `outgoing.content` (Schemaänderung) und eine Änderung in `firm-mail`. Nicht gebaut.
 - Wortlaut der drei Rollen-Zeilen (RO-24f) ist Fachinhalt: bitte bestätigen oder ändern.
-- Bleibt „Firma hinzufügen“ im ⋯-Menü des Gewerks für Handwerker? Fällt es weg, entfällt das Menü ganz.
+- ~~Bleibt „Firma hinzufügen“ im ⋯-Menü des Gewerks für Handwerker?~~ Nein (Entscheidung G, 27.12.2026): für Handwerker entfallen Eintrag und ⋯-Auslöser, siehe [ux-review-2-demo.md](ux-review-2-demo.md) DM-6.
 - Beauftragen: Soll die Vorschau die Bestätigung ersetzen statt ihr zu folgen?
-- iOS „Beteiligte einladen“ mit Rollen-Zeile im Standardzustand: braucht `acceptedAbove` 1,9 % statt 1,8 % (Entscheidung des Nutzers) oder bleibt wie jetzt (Zeile nur im laufenden Formular).
+- ~~iOS „Beteiligte einladen“ mit Rollen-Zeile im Standardzustand: braucht `acceptedAbove` 1,9 % statt 1,8 %?~~ Ja (Entscheidung F, 27.12.2026): 1,9 % nur für diesen Screen, Rollen-Zeile im Standardzustand, siehe [ux-review-2-demo.md](ux-review-2-demo.md) DM-7.
