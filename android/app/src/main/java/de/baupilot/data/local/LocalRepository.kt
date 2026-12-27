@@ -475,20 +475,33 @@ class LocalRepository(
      * M10 N6 (A-P6, W4): the defects resolved in the app, newest first: title, „<Gewerk> · <zuständig>“ and the day of
      * „Behoben“ (Europe/Berlin). Records without a parseable `resolvedAt` sort last and show no day.
      */
-    suspend fun resolvedDefectRows(): List<Triple<String, String, LocalDate?>> =
-        decodeRecords(SyncTable.Defects, Defect.serializer())
+    suspend fun resolvedDefectRows(): List<Triple<String, String, LocalDate?>> = resolvedDefects(withPhotos = false).map { it.first }
+
+    /**
+     * [resolvedDefectRows] with docs/ux-review-2-felder.md FE-8: per row whether it was closed with a photo
+     * (`resolvedPhotoId`) and that photo's file on this device (`null` until loaded).
+     */
+    suspend fun resolvedDefectRowsWithPhotos(): List<Pair<Triple<String, String, LocalDate?>, Pair<Boolean, File?>>> =
+        resolvedDefects(withPhotos = true)
+
+    private suspend fun resolvedDefects(withPhotos: Boolean): List<Pair<Triple<String, String, LocalDate?>, Pair<Boolean, File?>>> {
+        val projectId = activeProjectId()
+        return decodeRecords(SyncTable.Defects, Defect.serializer())
             .filter { it.fields["status"].asContent() == STATUS_RESOLVED }
             .map { record ->
+                val photoId = if (withPhotos) record.fields["resolvedPhotoId"].asContent()?.takeIf { it.isNotEmpty() } else null
+                val photo = (photoId != null) to photoId?.let { photoFileOrNull(projectId, it) }
                 val at = try {
                     record.fields["resolvedAt"].asContent()?.let { Instant.parse(it) }
                 } catch (e: DateTimeException) {
                     null
                 }
                 val meta = listOfNotNull(record.value.trade.value, record.value.responsible).filter { it.isNotBlank() }.joinToString(" · ")
-                Triple(record.value.title, meta, at) to at
+                Triple(Triple(record.value.title, meta, at), at, photo)
             }
             .sortedByDescending { it.second }
-            .map { (row, at) -> Triple(row.first, row.second, at?.let { LocalDate.ofInstant(it, BERLIN) }) }
+            .map { (row, at, photo) -> Triple(row.first, row.second, at?.let { LocalDate.ofInstant(it, BERLIN) }) to photo }
+    }
 
     /** Firm contacts (M9). */
     suspend fun firms(): List<Firm> = decodeRecords(SyncTable.Firms, Firm.serializer()).map { it.value }
@@ -939,7 +952,7 @@ class LocalRepository(
                 FixtureJson.encodeToJsonElement(de.baupilot.data.PaymentRecord.serializer(), payment.copy(id = id)).jsonObject,
             )
             // Percent and fixed amount exclude each other; a cleared field is written as null so the merge clears it.
-            for (key in listOf("percentBp", "amountCents", "paidAt")) if (changes[key] == null) changes[key] = JsonNull
+            for (key in listOf("percentBp", "amountCents", "paidAt", "dueDate")) if (changes[key] == null) changes[key] = JsonNull
             // docs/rechnungen.md: an installment marked open again was paid from nothing.
             if (payment.paidAt == null) changes["splits"] = JsonNull
             if (row == null && userId != null) changes["createdBy"] = JsonPrimitive(userId)
@@ -1185,12 +1198,19 @@ class LocalRepository(
         if (isDemoProject()) return@refusable CaptureResult.Refused(CaptureRefusal.UnknownProject)
         val projectId = activeProjectId()
         val template = planTemplate()
-        val start = de.baupilot.app.RealProject.month(project().constructionStart)
+        val stored = project()
+        val start = de.baupilot.app.RealProject.month(stored.constructionStart)
+        // FE-1/FE-2: questions 6 and 7 write `constructionStart` / `moveIn` only when changed („März 2027“, cleared `""`).
+        val projectChanges = linkedMapOf<String, JsonElement>()
+        answers.start?.takeIf { it != de.baupilot.app.HouseQuestions.monthLabel(stored.constructionStart) }
+            ?.let { projectChanges["constructionStart"] = JsonPrimitive(it) }
+        answers.moveIn?.takeIf { it != de.baupilot.app.HouseQuestions.monthLabel(stored.moveIn) }
+            ?.let { projectChanges["moveIn"] = JsonPrimitive(it) }
         val first = transaction {
             requireProject(projectId)
             val live = liveTradeRows(projectId)
             val rows = live.mapNotNull { pair -> pair.second["id"].asContent()?.let { it to pair } }.toMap()
-            val plan = de.baupilot.app.HouseQuestions.plan(template, answers, liveTradesOf(projectId, live), start)
+            val plan = de.baupilot.app.HouseQuestions.plan(template, answers, liveTradesOf(projectId, live), start, stored.moveIn)
             for (gone in plan.removed) {
                 val row = gone.liveId?.let(rows::get)?.first ?: continue
                 db.records().upsert(Converters.toEntity(FieldMerge.touch(Converters.toRecord(row), emptyMap(), stamps.next(), deleted = true)))
@@ -1256,8 +1276,9 @@ class LocalRepository(
                 put(SyncTable.Trades, rowId, projectId, changes, nextSortKey(SyncTable.Trades, projectId))
                 enqueueUpsert(SyncTable.Trades, rowId, projectId)
             }
-            if (plan.basement.isNotEmpty()) {
-                put(SyncTable.Projects, projectId, projectId, mapOf("basement" to JsonPrimitive(plan.basement)))
+            if (plan.basement.isNotEmpty()) projectChanges["basement"] = JsonPrimitive(plan.basement)
+            if (projectChanges.isNotEmpty()) {
+                put(SyncTable.Projects, projectId, projectId, projectChanges)
                 enqueueUpsert(SyncTable.Projects, projectId, projectId)
             }
             db.state().put(SyncStateEntity(houseKey(projectId), "1"))
@@ -1787,16 +1808,49 @@ class LocalRepository(
         return true
     }
 
-    override suspend fun resolveDefect(defectId: String, userId: String?, on: LocalDate?): CaptureResult = refusable {
+    override suspend fun resolveDefect(defectId: String, userId: String?, on: LocalDate?, photoId: String?, photo: File?): CaptureResult = refusable { created ->
         val projectId = activeProjectId()
         // MA-22c: an earlier „Behoben am“ is stored at noon of that day (Europe/Berlin); today keeps the moment.
         val now = (if (on == null || on == now()) clock.instant() else on.atTime(12, 0).atZone(BERLIN).toInstant()).toString()
+        // FE-7: the photo of the fix, prepared like [addPhoto] (EXIF location removed, hashed, inside the project).
+        val shot = if (photoId != null && photo != null) {
+            created += photo
+            if (!photo.isFile || photo.length() == 0L) return@refusable CaptureResult.Refused(CaptureRefusal.StorageFailed)
+            ExifScrubber.stripLocation(photo)
+            val path = try {
+                files.relative(photo)
+            } catch (e: IllegalArgumentException) {
+                return@refusable CaptureResult.Refused(CaptureRefusal.StorageFailed)
+            }
+            if (!path.startsWith("projects/$projectId/")) return@refusable CaptureResult.Refused(CaptureRefusal.StorageFailed)
+            Triple(photoId, path, files.sha256(photo))
+        } else {
+            null
+        }
         val known = transaction {
             requireProject(projectId)
             val row = db.records().get(SyncTable.Defects.id, defectId)
             if (row == null || row.deleted || row.projectId != projectId) return@transaction false
             val changes = linkedMapOf<String, JsonElement>("status" to JsonPrimitive(STATUS_RESOLVED), "resolvedAt" to JsonPrimitive(now))
             userId?.let { changes["resolvedBy"] = JsonPrimitive(it) }
+            if (shot != null && photo != null) {
+                val (id, path, sha) = shot
+                put(
+                    SyncTable.Photos, id, projectId,
+                    mapOf(
+                        "ownerTable" to JsonPrimitive(SyncTable.Defects.id),
+                        "ownerId" to JsonPrimitive(defectId),
+                        "fileId" to JsonPrimitive(id),
+                        "sha256" to JsonPrimitive(sha),
+                        "takenAt" to JsonPrimitive(clock.instant().toString()),
+                        "bytes" to JsonPrimitive(photo.length()),
+                    ),
+                    sortKey = nextSortKey(SyncTable.Photos, projectId),
+                )
+                enqueueUpload(SyncBucket.Photos, id, projectId, path, remoteName(projectId, "photos", id, "jpg"), "image/jpeg", sha)
+                enqueueUpsert(SyncTable.Photos, id, projectId)
+                changes["resolvedPhotoId"] = JsonPrimitive(id)
+            }
             put(SyncTable.Defects, defectId, projectId, changes)
             enqueueUpsert(SyncTable.Defects, defectId, projectId)
             bumpDataVersion()

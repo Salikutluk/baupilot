@@ -3,6 +3,7 @@ package de.baupilot.app
 import android.content.ActivityNotFoundException
 import android.net.Uri
 import android.util.Log
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.listSaver
 import de.baupilot.AppServices
@@ -27,6 +28,7 @@ import de.baupilot.data.OfferTextReader
 import de.baupilot.data.RepositoryException
 import de.baupilot.inspection.SignatureStrokes
 import de.baupilot.screens.ScreenCopy
+import de.baupilot.screens.m10.ResolvedRow
 import de.baupilot.sync.RemoteErrorKind
 import de.baupilot.sync.RemoteException
 import de.baupilot.backend.Invitation
@@ -57,6 +59,9 @@ sealed interface PendingCapture {
 
     /** M10 „Foto ändern“: the picker chooses the profile photo. */
     data object Avatar : PendingCapture
+
+    /** docs/ux-review-2-felder.md FE-6/FE-7: the photo of „Als behoben markieren“, held until the defect is resolved. */
+    data class Resolution(val photoId: String, val projectId: String, val defectId: String) : PendingCapture
 }
 
 /**
@@ -78,6 +83,7 @@ class CaptureSession {
         private const val DRAFT = "draft"
         private const val IMPORT = "import"
         private const val AVATAR = "avatar"
+        private const val RESOLUTION = "resolution"
 
         /** `[type, a, b, c, d, draftId]`, empty strings for null and unused slots. */
         val Saver: Saver<CaptureSession, Any> = listSaver<CaptureSession, Any>(
@@ -92,6 +98,7 @@ class CaptureSession {
                     }
                     is PendingCapture.Import -> listOf(IMPORT, pending.tradeId.orEmpty(), pending.kind, "", "", draft)
                     PendingCapture.Avatar -> listOf(AVATAR, "", "", "", "", draft)
+                    is PendingCapture.Resolution -> listOf(RESOLUTION, pending.photoId, pending.projectId, pending.defectId, "", draft)
                     null -> listOf("", "", "", "", "", draft)
                 }
             },
@@ -104,6 +111,7 @@ class CaptureSession {
                         DRAFT -> PendingCapture.Photo(saved[1], saved[2], PhotoOwner.DefectDraft(saved[3]))
                         IMPORT -> PendingCapture.Import(saved[1].ifEmpty { null }, saved[2])
                         AVATAR -> PendingCapture.Avatar
+                        RESOLUTION -> PendingCapture.Resolution(saved[1], saved[2], saved[3])
                         else -> null
                     }
                 }
@@ -456,7 +464,9 @@ class RootActions(
     }
 
     override fun resolveDefect(defectId: String, on: java.time.LocalDate?) {
-        write { services.repository.resolveDefect(defectId, services.auth.cachedUserId, on) }
+        // FE-7: the held photo goes with it (its row and upload are written by the repository).
+        val photo = resolutionPhotos.remove(defectId)
+        write { services.repository.resolveDefect(defectId, services.auth.cachedUserId, on, photo?.first, photo?.second) }
     }
 
     override fun remindDefect(defectId: String, onPreview: (MailPreview) -> Unit) {
@@ -969,7 +979,9 @@ class RootActions(
         val percent = if (draft.fixed) null else de.baupilot.data.CostModel.parsePercent(draft.value) ?: return environment.toast(RootToasts.PERCENT_INVALID)
         val amount = if (!draft.fixed) null else de.baupilot.data.CostModel.parseInput(draft.value) ?: return environment.toast(RootToasts.AMOUNT_INVALID)
         val paidAt = if (!draft.paid) null else de.baupilot.data.CostModel.isoDate(draft.paidAt) ?: return environment.toast(RootToasts.EXPENSE_DATE_INVALID)
-        val payment = de.baupilot.data.PaymentRecord(id.orEmpty(), tradeId, draft.title.trim(), percent, amount, paidAt)
+        // FE-4: optional „Fällig am“ as ISO; empty clears it.
+        val dueDate = draft.dueDate.takeIf { it.isNotBlank() }?.let { de.baupilot.data.CostModel.isoDate(it) ?: return environment.toast(RootToasts.EXPENSE_DATE_INVALID) }
+        val payment = de.baupilot.data.PaymentRecord(id.orEmpty(), tradeId, draft.title.trim(), percent, amount, paidAt, dueDate = dueDate)
         val work = writeAsync { services.repository.savePayment(payment, services.auth.cachedUserId) }
         startOnMain {
             if (work.await() is CaptureResult.Ok) {
@@ -1257,18 +1269,19 @@ class RootActions(
         }
     }
 
-    override fun loadResolved(onReady: (rows: List<Triple<String, String, String>>, total: Int) -> Unit) {
+    override fun loadResolved(onReady: (rows: List<ResolvedRow>, total: Int) -> Unit) {
         services.appScope.launch {
             val (rows, total) = try {
-                val live = services.repository.resolvedDefectRows().map { (title, meta, day) ->
-                    Triple(title, meta, day?.let { "behoben " + RESOLVED_DAY.format(it) }.orEmpty())
+                val live = services.repository.resolvedDefectRowsWithPhotos().map { (row, photo) ->
+                    val (title, meta, day) = row
+                    ResolvedRow(title, meta, day?.let { "behoben " + RESOLVED_DAY.format(it) }.orEmpty(), photo.first, photo.second)
                 }
                 live to (services.repository.resolvedDefects().count.toIntOrNull() ?: live.size)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: RepositoryException) {
                 Log.w(TAG, "Resolved defects could not be read", e)
-                emptyList<Triple<String, String, String>>() to 0
+                emptyList<ResolvedRow>() to 0
             }
             withContext(Dispatchers.Main) { onReady(rows, total) }
         }
@@ -1438,7 +1451,9 @@ class RootActions(
     override val hasCamera: Boolean get() = environment.hasCamera
 
     override fun capturePhoto(route: AppRoute, part: String?, fromGallery: Boolean) {
-        val owner = ownerOf(route, part) ?: return
+        // FE-7: the photo of a fix is only held (shown in the dialog) until „Als behoben markieren“.
+        val resolution = (route as? AppRoute.ResolveDefect)?.defectId
+        val owner = if (resolution != null) null else ownerOf(route, part) ?: return
         // Taps while a camera is open or its target is being looked up would overwrite the pending capture (M8).
         if (session.pending != null || session.resolving) return
         session.resolving = true
@@ -1453,7 +1468,8 @@ class RootActions(
                 }
                 val photoId = newId("ph_")
                 val target = services.files.newPhotoFile(projectId, photoId)
-                launchPending(PendingCapture.Photo(photoId, projectId, owner)) {
+                val pending = if (owner != null) PendingCapture.Photo(photoId, projectId, owner) else PendingCapture.Resolution(photoId, projectId, resolution!!)
+                launchPending(pending) {
                     if (fromGallery) environment.launchGallery() else environment.launchCamera(environment.uriFor(target))
                 }
             } finally {
@@ -1462,8 +1478,28 @@ class RootActions(
         }
     }
 
+    /** FE-6/FE-7: per defect the held photo of the fix (id and file); Compose state, so the dialog follows it. */
+    private val resolutionPhotos = mutableStateMapOf<String, Pair<String, File>>()
+
+    override fun resolutionPhoto(defectId: String): File? = resolutionPhotos[defectId]?.second
+
+    /** FE-7: „Foto entfernen“ or „Abbrechen“: the held file goes, no row is written. */
+    override fun discardResolutionPhoto(defectId: String) {
+        resolutionPhotos.remove(defectId)?.second?.delete()
+    }
+
+    private fun holdResolution(pending: PendingCapture.Resolution, file: File) {
+        resolutionPhotos.put(pending.defectId, pending.photoId to file)?.second?.takeIf { it != file }?.delete()
+    }
+
     /** The camera's answer; a cancelled or failed shot leaves no file behind. */
     fun onPhotoResult(success: Boolean) {
+        (session.pending as? PendingCapture.Resolution)?.let { pending ->
+            session.pending = null
+            val file = services.files.newPhotoFile(pending.projectId, pending.photoId)
+            if (success) holdResolution(pending, file) else file.delete()
+            return
+        }
         val pending = session.pending as? PendingCapture.Photo ?: return
         session.pending = null
         val file = services.files.newPhotoFile(pending.projectId, pending.photoId)
@@ -1477,6 +1513,21 @@ class RootActions(
 
     /** docs/eigene-pruefpunkte.md: the picked image is copied into the photo store, then stored like a camera shot. */
     fun onGalleryResult(uri: Uri?) {
+        (session.pending as? PendingCapture.Resolution)?.let { pending ->
+            session.pending = null
+            if (uri == null) return
+            val file = services.files.newPhotoFile(pending.projectId, pending.photoId)
+            services.appScope.launch {
+                val copied = withContext(services.io) { environment.copyImage(uri, file) }
+                withContext(Dispatchers.Main) {
+                    if (copied) holdResolution(pending, file) else {
+                        file.delete()
+                        environment.toast(RootToasts.PHOTO_UNREADABLE)
+                    }
+                }
+            }
+            return
+        }
         val pending = session.pending as? PendingCapture.Photo ?: return
         session.pending = null
         if (uri == null) return

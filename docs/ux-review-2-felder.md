@@ -186,6 +186,26 @@ Vorher/Nachher: `docs/ux-review-2/felder/<Name>_<ios|android>.png` (alt/neu, hel
 - Alle Screens der Tabelle „Ersetzte Referenzen“ neu aufnehmen, dazu Screen 73 und die fünf Galerie-Zustände (hell und dunkel). Jedes neue Golden ≤ 1,5 % gegen seine Referenz bzw. das Zustandsbild unter `zustaende/`, mit Seite-an-Seite-Bild (`docs/snapshot-goldens.md`, M10-D5). Toleranzen (iOS precision 0.995 / perceptualPrecision 0.98, Android maxPercentDifference 0.5) werden nicht gelockert.
 - **Golden-Regel Android, Zeilen 1–34 (Entscheidung vom 27.12.2026):** Von den hier ersetzten Referenzen liegt nur Home (Zeile 2) in den Zeilen 1–34; Home vergleicht seit P3 (DM) schon gegen ein App-Golden und bekommt ein neues (≤ 1,5 % gegen die neue Referenz). Die übrigen Zeilen (36, 61, 62, 65, 73) und alle iOS-Screens vergleichen ohnehin gegen App-Goldens.
 
+## Umsetzung Android
+
+- Modell und Schema: `PaymentRecord.dueDate`, `SyncSchema` `payments.dueDate` (Text 10) und `defects.resolvedPhotoId` (Text 64). `SyncSchemaTest.configDeclaresEverySchemaColumn` braucht die Spalten aus PR 112 in `backend/appwrite/appwrite.config.json` (auf `main` gemergt, in diesem Zweig noch nicht).
+- FE-1/FE-2: `HouseAnswers.start`/`moveIn` (`null` = unberührt, dann gilt der gespeicherte Wert als Monat), Fragen 6 und 7 als `PickerField` mit `MonthYearDialog` („Entfernen“), Zähler 7/8; `LocalRepository.applyHousePlan` schreibt `constructionStart`/`moveIn` nur bei Änderung.
+- FE-3: `HousePlan.endMonth`/`late`, Warnung über `Note(warn = true)` mit `AlertTriangle` (Tag `house.plan.late`).
+- FE-4/FE-5: Feld „Fällig am“ (`BaupilotDateField`, optional), `ScreenCopy.Costs.paymentSub` mit „fällig am“, `TodayImportant.duePayments` (Zeilen nur für Rollen mit Kosten).
+- FE-6/FE-7: Route `AppRoute.ResolveDefect` (`defects/resolve:<id>`), Dialog im Layout über „Offene Mängel“ samt Navigationsleiste; das Foto wird gehalten (`RootActions.resolutionPhoto`), „Abbrechen“, „Zurück“ und „Foto entfernen“ löschen die Datei, „Als behoben markieren“ schreibt `photos`-Zeile, Upload und `resolvedPhotoId` in einer Transaktion.
+- FE-8: `Leading.Photo` (48, Radius 12, Platzhalter `PhotoTile`) in „Behobene Mängel“.
+- FE-9: nichts gebaut (FE-O1).
+
+### App-Goldens Android (27.12.2026)
+
+- Neu oder neu aufgenommen, ≤ 1,5 %: Abschlaege hell 0,937 % / dunkel 0,957 %, Abschlag 1,105 / 1,069, HausFragen 1,137 / 1,103, ProjektWechseln 0,827 / 0,775, BehobenMarkieren (Zeile 73) 0,922 / 0,888.
+- Galerie-Zustände (Golden `<Screen>_<Zustand>`, geprüft gegen `zustaende/` durch `StateDesignCheckTest`): HausFragen_Frage6 0,412 / 0,403, HausFragen_Frage7 0,345 / 0,336, ZeitplanVorschau_Einzug 0,926 / 0,895, BehobeneMaengel_Foto 0,614 / 0,591, BehobenMarkieren_Foto 0,861 / 0,827.
+- Zeilen 1–34: nur Home ist betroffen und vergleicht schon gegen ein App-Golden; das neue Home-Golden (dritte Zeile) liegt bei hell 1,645 % / dunkel 1,548 % und bleibt zurückgehalten (Renderer-Drift der Referenz, Inhalt stimmt).
+- Abweichung Abschlag: Die Referenz zeigt „Fällig am 27.11.2026“, die Fixture hat für `pay-windows-2` kein `dueDate`; das App-Golden zeigt das leere Feld (innerhalb 1,5 %). Offen, ob die Fixture den Wert bekommen soll.
+- Weiter zurückgehalten (neu gemessen am Ende von P4, gegen die aktuellen Referenzen): AbnMaengel hell 1,966 % / dunkel 1,900 %, Rohbau 1,857 / 1,764, ZeitplanBalken hell 1,538, MailVorschau hell 1,531. Ursache Renderer-Drift, Inhalt stimmt.
+- Nicht Teil von P4: Die mitgemergten P6/P7-Entwürfe ersetzen die Ausgabe-Referenz (Beleg) und fügen die Zeilen 74 und 75 hinzu; das Ausgabe-Golden liegt dadurch hell bei 1,99 % (`M10DesignCheckTest` rot, bis P6 gebaut ist), `ScreenCatalogTest` lässt 74/75 bis dahin aus.
+- Seite-an-Seite-Bilder: `docs/ux-review-2/felder/golden-android/`.
+
 ## Daten und Skripte (in diesem Commit)
 
 - `fixtures/baupilot.json`: `costs.payments` → `pay-windows-3.dueDate = "2026-12-18"` (FE-5).

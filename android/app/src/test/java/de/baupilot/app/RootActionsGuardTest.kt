@@ -89,6 +89,34 @@ class RootActionsGuardTest {
         assertEquals(2, env.launches)
     }
 
+    /** docs/ux-review-2-felder.md FE-6/FE-7: the photo of a fix is held, dropped by „Foto entfernen“, stored with „Behoben“. */
+    @Test
+    fun theResolutionPhotoIsHeldUntilTheDefectIsResolved() {
+        runBlocking { services.repository.ensureSeeded() }
+        val actions = RootActions(services, { null }, session, uiScope, env)
+        val defect = "defect-window-f2"
+        fun shoot(): File {
+            actions.capturePhoto(AppRoute.ResolveDefect(defect), null)
+            idleUntil { session.pending != null }
+            val pending = session.pending as PendingCapture.Resolution
+            val file = services.files.newPhotoFile(pending.projectId, pending.photoId).also { it.writeText("jpeg") }
+            actions.onPhotoResult(true)
+            return file
+        }
+        val first = shoot()
+        assertEquals(first, actions.resolutionPhoto(defect))
+        assertNull(runBlocking { services.repository.resolvedDefectRowsWithPhotos() }.firstOrNull())
+        actions.discardResolutionPhoto(defect)
+        assertNull(actions.resolutionPhoto(defect))
+        assertEquals(false, first.exists())
+
+        val second = shoot()
+        actions.resolveDefect(defect, null)
+        assertNull(actions.resolutionPhoto(defect))
+        idleUntil { runBlocking { services.repository.resolvedDefectRowsWithPhotos() }.isNotEmpty() }
+        assertEquals(true to second, runBlocking { services.repository.resolvedDefectRowsWithPhotos() }.single().second)
+    }
+
     @Test
     fun importWhileAPickerIsOpenIsIgnored() {
         val actions = RootActions(services, { null }, session, uiScope, env)

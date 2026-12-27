@@ -456,6 +456,42 @@ class CaptureRepositoryTest {
     }
 
     @Test
+    fun resolveDefectWithAPhotoWritesThePhotoRowAndResolvedPhotoId() = runTest {
+        // docs/ux-review-2-felder.md FE-7: a `photos` row owned by the defect, its upload, and `resolvedPhotoId`.
+        val photoId = "ph_" + "7".repeat(32)
+        val file = photoFile(photoId)
+        assertEquals(CaptureResult.Ok("defect-window-f2"), repo.resolveDefect("defect-window-f2", null, null, photoId, file))
+        val photo = fieldsOf("photos", photoId)
+        assertEquals("defects", photo.getValue("ownerTable").jsonPrimitive.content)
+        assertEquals("defect-window-f2", photo.getValue("ownerId").jsonPrimitive.content)
+        assertEquals(files.sha256(file), photo.getValue("sha256").jsonPrimitive.content)
+        assertEquals(photoId, fieldsOf("defects", "defect-window-f2").getValue("resolvedPhotoId").jsonPrimitive.content)
+        assertEquals(listOf("UPLOAD photos/$photoId", "UPSERT photos/$photoId", "UPSERT defects/defect-window-f2"), opSummary())
+        // FE-8: „Behobene Mängel“ knows the photo and its file.
+        val row = repo.resolvedDefectRowsWithPhotos().single()
+        assertEquals(true to file, row.second)
+    }
+
+    @Test
+    fun resolveDefectWithoutAPhotoLeavesResolvedPhotoIdEmpty() = runTest {
+        repo.resolveDefect("defect-window-f2", null, null)
+        assertFalse(fieldsOf("defects", "defect-window-f2").containsKey("resolvedPhotoId"))
+        assertTrue(db.records().list("photos", project).none { fieldsOf("photos", it.id)["ownerId"]?.jsonPrimitive?.content == "defect-window-f2" })
+        assertEquals(false to null, repo.resolvedDefectRowsWithPhotos().single().second)
+    }
+
+    @Test
+    fun paymentDueDateIsStoredAsIsoAndClearedAsNull() = runTest {
+        // FE-4: `payments.dueDate`, ISO; an empty field clears it.
+        val payment = de.baupilot.data.PaymentRecord("", "windows", "Rest", percentBp = 1000, dueDate = "2027-01-15")
+        val id = (repo.savePayment(payment, null) as CaptureResult.Ok).id
+        val rowId = db.records().list("payments", project).single { fieldsOf("payments", it.id)["id"]?.jsonPrimitive?.content == id }.id
+        assertEquals("2027-01-15", fieldsOf("payments", rowId).getValue("dueDate").jsonPrimitive.content)
+        repo.savePayment(payment.copy(id = id, dueDate = null), null)
+        assertEquals(kotlinx.serialization.json.JsonNull, fieldsOf("payments", rowId).getValue("dueDate"))
+    }
+
+    @Test
     fun signOffWithTheCraftsmanStoresASecondSignature() = runTest {
         // MA-16a: the craftsman's drawing becomes a `signatures` row with role `craftsman`; the schema is unchanged.
         val capture = SignOffCapture("windows", "Max Muster", strokes(), "Fensterbau Weber", strokes())

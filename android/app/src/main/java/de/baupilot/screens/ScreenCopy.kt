@@ -425,7 +425,19 @@ object ScreenCopy {
                 "Optionale Gewerke stehen im Zeitplan, zählen aber erst mit, wenn Sie sie fest einplanen.",
                 emptyList(),
             ),
+            // docs/ux-review-2-felder.md FE-1/FE-2: questions 6 and 7, each a month field.
+            Question(
+                "Wann soll es losgehen?",
+                "Ab diesem Monat zeigen wir Ihren Zeitplan in Monaten. Sie können den Baubeginn später ändern.",
+                emptyList(),
+            ),
+            Question("Wann möchten Sie einziehen?", "Optional. Wir vergleichen den Monat mit dem Ende Ihres Zeitplans.", emptyList()),
         )
+
+        /** FE-1/FE-2: the month fields of questions 6 and 7 and their empty value. */
+        const val START = "Baubeginn"
+        const val MOVE_IN = "Einzug"
+        const val PICK_MONTH = "Monat wählen"
 
         /** Question 5: the subtitle per row of [de.baupilot.app.HouseQuestions.EXTRAS]. */
         val EXTRA_SUBS = listOf("Garten, Einfahrt, Terrasse", "Parkett, Vinyl, Teppich", "Dachausbau, Vorwände", "Montage der Küche", "Innentreppe")
@@ -1154,7 +1166,12 @@ object ScreenCopy {
         const val STILL_OPEN = "Noch offen"
         const val PAYMENTS = "Abschläge"
         fun planned(percent: String) = "$percent verplant"
-        fun paymentSub(share: String, paidAt: String?) = if (paidAt == null) "$share · noch offen" else "$share · bezahlt am $paidAt"
+        fun paymentSub(share: String, paidAt: String?, dueAt: String? = null) = when {
+            paidAt != null -> "$share · bezahlt am $paidAt"
+            // FE-4: an open installment with a due date names it.
+            dueAt != null -> "$share · fällig am $dueAt"
+            else -> "$share · noch offen"
+        }
         /** AZ-A (Claude): a fixed amount names itself instead of a share. */
         const val FIXED_SHARE = "Fester Betrag"
         const val FINAL_ROW = "Endpreis"
@@ -1177,6 +1194,8 @@ object ScreenCopy {
         const val PAID_SWITCH = "Bezahlt"
         const val PAID_SWITCH_SUB = "Zählt dann zu „Bezahlt“ in den Kosten"
         const val PAID_AT = "Bezahlt am"
+        /** docs/ux-review-2-felder.md FE-4: the optional due date. */
+        const val DUE_AT = "Fällig am"
         const val PAYMENT_NOTE = "Steht so im Vertrag? Beim Rohbau z. B. je Geschoss einen Abschlag anlegen."
         fun alreadyPaid(count: Int) = "Schon bezahlt ($count ${if (count == 1) "Abschlag" else "Abschläge"})"
         const val FINAL_PAYMENT = "Schlusszahlung"

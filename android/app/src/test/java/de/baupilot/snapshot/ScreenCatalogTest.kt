@@ -31,11 +31,12 @@ class ScreenCatalogTest {
         assertEquals(expected, ScreenCatalog.all.map { it.first })
     }
 
-    /** Every M10 catalog screen is a row 35 ff. of `design/screens.md`, in table order (16 from M10, „Konto erstellen“ row 51, „Plan anpassen“ row 52, Kosten rows 53–56, Eigenleistung rows 57–58, eigene Prüfpunkte rows 59–60, Abschläge rows 61–62, Gewerk hinzufügen row 63, Geldquelle row 64, Haus-Fragen rows 65–66, Ihr Plan steht row 67, Zeitplan · Balken row 68, Protokoll prüfen row 69, E-Mail-Vorschau row 70, Rechnungen rows 71–72). */
+    /** Every M10 catalog screen is a row 35 ff. of `design/screens.md`, in table order (16 from M10, „Konto erstellen“ row 51, „Plan anpassen“ row 52, Kosten rows 53–56, Eigenleistung rows 57–58, eigene Prüfpunkte rows 59–60, Abschläge rows 61–62, Gewerk hinzufügen row 63, Geldquelle row 64, Haus-Fragen rows 65–66, Ihr Plan steht row 67, Zeitplan · Balken row 68, Protokoll prüfen row 69, E-Mail-Vorschau row 70, Rechnungen rows 71–72, Als behoben markieren row 73). */
     @Test
     fun m10NamesAreScreensMdRows() {
-        val rows = screensMdOrder(m10 = true)
-        assertEquals(38, rows.size)
+        // Rows 74 (DokQuelle, P6) and 75 (Messschritt, P7) are designed but not built on Android yet.
+        val rows = screensMdOrder(m10 = true) - setOf("DokQuelle", "Messschritt")
+        assertEquals(39, rows.size)
         assertEquals(rows, ScreenCatalog.m10.map { it.first })
     }
 

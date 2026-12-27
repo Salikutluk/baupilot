@@ -83,7 +83,7 @@ class HouseQuestionsUiTest {
 
     private fun start() {
         host.start(AppNavigationState().logIn().open(AppRoute.HouseQuestions))
-        rule.waitUntil(5_000) { shows("Frage 1 von 6") }
+        rule.waitUntil(5_000) { shows("Frage 1 von 8") }
     }
 
     @Test
@@ -93,18 +93,18 @@ class HouseQuestionsUiTest {
         assertFalse(shows("Ihr Bauvorhaben"))
         rule.onNodeWithTag("house.next").assert(SemanticsMatcher.keyNotDefined(SemanticsActions.OnClick))
         tap("house.next")
-        assertTrue("no answer, no next question", shows("Frage 1 von 6"))
+        assertTrue("no answer, no next question", shows("Frage 1 von 8"))
         tap("house.option.0")
         tap("house.next")
-        // UX-31, OB-36: with a basement only five questions are asked; Dachform is the second of them.
-        assertTrue(shows("Frage 2 von 5"))
+        // UX-31, OB-36: with a basement only seven questions are asked; Dachform is the second of them.
+        assertTrue(shows("Frage 2 von 7"))
         assertTrue(shows("Welche Dachform ist geplant?"))
         tap("nav.back")
-        assertTrue(shows("Frage 1 von 5"))
+        assertTrue(shows("Frage 1 von 7"))
         tap("house.option.1")
-        assertTrue(shows("Frage 1 von 6"))
+        assertTrue(shows("Frage 1 von 8"))
         tap("house.next")
-        assertTrue(shows("Frage 2 von 6"))
+        assertTrue(shows("Frage 2 von 8"))
         assertTrue(shows("Vergeben Sie die Erdarbeiten an eine eigene Firma?"))
         assertTrue(shows("Nein, macht die Rohbaufirma mit"))
     }
@@ -116,11 +116,18 @@ class HouseQuestionsUiTest {
             tap("house.option.$option")
             tap("house.next")
         }
-        assertTrue(shows("Frage 5 von 6"))
+        assertTrue(shows("Frage 5 von 8"))
         tap("house.extra.1.1")
         tap("house.next")
-        // OB-36: question 6, not begun by default.
-        assertTrue(shows("Frage 6 von 6"))
+        // FE-1/FE-2: Baubeginn (the project's month) and Einzug, „Weiter“ always active.
+        assertTrue(shows("Frage 6 von 8"))
+        assertTrue(shows("Wann soll es losgehen?"))
+        tap("house.next")
+        assertTrue(shows("Frage 7 von 8"))
+        assertTrue(shows("Wann möchten Sie einziehen?"))
+        tap("house.next")
+        // OB-36: question 8, not begun by default.
+        assertTrue(shows("Frage 8 von 8"))
         assertTrue(shows(ScreenCopy.HouseQuestions.PROGRESS_TITLE))
         assertTrue(shows("Zeitplan ansehen"))
         tap("house.next")
@@ -144,8 +151,7 @@ class HouseQuestionsUiTest {
             tap("house.option.$option")
             tap("house.next")
         }
-        tap("house.next")
-        tap("house.next")
+        repeat(4) { tap("house.next") }
         rule.waitUntil(5_000) { exists("screen.house.plan") }
         tap("house.apply")
         rule.waitUntil(5_000) { exists("house.apply.failed") }
@@ -163,13 +169,12 @@ class HouseQuestionsUiTest {
             tap("house.option.$option")
             tap("house.next")
         }
-        tap("house.next")
-        tap("house.next")
+        repeat(4) { tap("house.next") }
         rule.waitUntil(5_000) { exists("screen.house.plan") }
         assertTrue(shows("Flachdach"))
         tap("nav.back")
-        // UX-31, OB-36: with a basement the last question is the fifth asked.
-        rule.waitUntil(5_000) { shows("Frage 5 von 5") }
+        // UX-31, OB-36: with a basement the last question is the seventh asked.
+        rule.waitUntil(5_000) { shows("Frage 7 von 7") }
     }
 
     @Test

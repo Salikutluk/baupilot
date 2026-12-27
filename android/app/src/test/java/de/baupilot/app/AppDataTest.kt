@@ -83,12 +83,14 @@ class AppDataTest {
 
     /** docs/ux-review-2-demo.md DM-2/DM-3: the demo yields exactly the two lines of „Heute wichtig“ and the badge 2. */
     @Test
-    fun demoHasTwoImportantLinesAndBadgeTwo() = runTest {
+    fun demoHasThreeImportantLinesAndBadgeTwo() = runTest {
         val data = AppData.load(repository)
+        // docs/ux-review-2-felder.md FE-5: the demo's „Nach Abnahme“ is due on meta.now.
         assertEquals(
             listOf(
                 ImportantItem("Mangel überfällig: Riss in Kellerwand Nord", NavigationTarget.Defects),
                 ImportantItem("Abnahme fällig: Fenster & Türen", NavigationTarget.Push(AppRoute.Inspection("windows"))),
+                ImportantItem("Abschlag fällig: Fenster & Türen · 11.040 €", NavigationTarget.Push(AppRoute.TradePayments("windows")), payment = true),
             ),
             data.important,
         )

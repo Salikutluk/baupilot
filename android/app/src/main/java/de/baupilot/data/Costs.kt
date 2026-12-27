@@ -105,6 +105,8 @@ data class PaymentRecord(
     val invoiceCents: Long? = null,
     /** docs/rechnungen.md „Bezahlt aus“: which Geldquellen paid it (JSON text on the server). */
     val splits: List<PaymentSplit>? = null,
+    /** docs/ux-review-2-felder.md FE-4: due date, ISO `yyyy-MM-dd` (`payments.dueDate`, PR 112); optional. */
+    val dueDate: String? = null,
 ) {
     val paid: Boolean get() = paidAt != null
 

@@ -198,7 +198,7 @@ private fun PaymentRow(payment: PaymentRecord, award: Long?, onPayment: ((String
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             BaupilotText(text = payment.title, size = 16.sp, color = Tokens.text)
             val sub = listOfNotNull(
-                Copy.paymentSub(share, payment.paidAt?.let(CostModel::date)),
+                Copy.paymentSub(share, payment.paidAt?.let(CostModel::date), payment.dueDate?.let(CostModel::date)),
                 splitGroups(payment, sources).takeIf { payment.paid },
                 payment.invoiceCents?.let { Copy.invoiceSub(CostModel.amount(it)) },
             ).joinToString(" · ")
@@ -215,8 +215,15 @@ private fun PaymentRow(payment: PaymentRecord, award: Long?, onPayment: ((String
     }
 }
 
-/** What „Abschlag“ starts with. [value] is „40 %“ or „14.720,00 €“, [paidAt] „28.11.2026“. */
-data class PaymentDraft(val title: String, val fixed: Boolean, val value: String, val paid: Boolean, val paidAt: String) {
+/** What „Abschlag“ starts with. [value] is „40 %“ or „14.720,00 €“, [paidAt] „28.11.2026“, [dueDate] (FE-4) the same or `""`. */
+data class PaymentDraft(
+    val title: String,
+    val fixed: Boolean,
+    val value: String,
+    val paid: Boolean,
+    val paidAt: String,
+    val dueDate: String = "",
+) {
     companion object {
         /** A new installment: not paid yet, „Bezahlt am“ prefilled with [today] (AZ-A3). */
         fun new(today: String) = PaymentDraft("", false, "", false, today)
@@ -227,6 +234,7 @@ data class PaymentDraft(val title: String, val fixed: Boolean, val value: String
             payment.percentBp?.let(CostModel::percent) ?: payment.amountCents?.let(CostModel::exact).orEmpty(),
             payment.paid,
             payment.paidAt?.let(CostModel::date) ?: today,
+            payment.dueDate?.let(CostModel::date).orEmpty(),
         )
     }
 }
@@ -254,6 +262,7 @@ fun PaymentScreen(
     var value by rememberSaveable(initial) { mutableStateOf(initial.value) }
     var paid by rememberSaveable(initial) { mutableStateOf(initial.paid) }
     var paidAt by rememberSaveable(initial) { mutableStateOf(initial.paidAt) }
+    var dueDate by rememberSaveable(initial) { mutableStateOf(initial.dueDate) }
     val record = PaymentRecord(
         "", "", title,
         percentBp = if (fixed) null else CostModel.parsePercent(value),
@@ -272,7 +281,7 @@ fun PaymentScreen(
             actions = listOf(
                 Action.Text(
                     Copy.SAVE, testTag = "payment.save",
-                    onClick = onSave?.let { save -> { if (checks.submit(errors())) save(PaymentDraft(title, fixed, value, paid, paidAt)) } },
+                    onClick = onSave?.let { save -> { if (checks.submit(errors())) save(PaymentDraft(title, fixed, value, paid, paidAt, dueDate)) } },
                 ),
             ),
         )
@@ -310,6 +319,8 @@ fun PaymentScreen(
                         }
                     }
                 }
+                // FE-4: optional, the day picker with „Entfernen“; „Bezahlt“ leaves it as it is.
+                BaupilotDateField(Copy.DUE_AT, dueDate, { dueDate = it }, "payment.dueDate", Modifier.fillMaxWidth().padding(top = 8.dp), optional = true)
             }
             Column(Modifier.padding(top = 8.dp)) {
                 Row(

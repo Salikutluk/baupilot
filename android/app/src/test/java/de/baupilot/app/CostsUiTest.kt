@@ -227,6 +227,36 @@ class CostsUiTest {
         assertEquals(before.paidCents, summary().paidCents)
     }
 
+    /**
+     * docs/ux-review-2-felder.md FE-4/FE-5: „Nach Abnahme“ is due today: the Übersicht names it, its row says
+     * „fällig am“; a due date picked in „Abschlag“ is stored as ISO and „Entfernen“ clears it.
+     */
+    @Test
+    fun dueInstallmentShowsOnTheOverviewAndInTheList() {
+        runBlocking { repository.ensureSeeded() }
+        tap("login.submit")
+        await { shows("Abschlag fällig: Fenster & Türen · 11.040 €") }
+        tap("home.costs")
+        await { exists("screen.costs") }
+        tap("costs.trade.windows")
+        await { exists("screen.payments") && shows("30 % · fällig am 18.12.2026") }
+        tap("payments.row.pay-windows-2")
+        await { exists("screen.payment") }
+        pickDay("payment.dueDate", "22")
+        tap("payment.save")
+        await { exists("screen.payments") && !exists("screen.payment") }
+        val due = runBlocking { repository.costInputs() }.payments.single { it.id == "pay-windows-2" }.dueDate
+        assertTrue(due!!, due.endsWith("-22"))
+        // Paid stays „bezahlt am“; the due date stays as it is.
+        assertTrue(shows("40 % · bezahlt am 28.11.2026"))
+        tap("payments.row.pay-windows-2")
+        tap("payment.dueDate")
+        tap("date.clear")
+        tap("payment.save")
+        await { exists("screen.payments") && !exists("screen.payment") }
+        assertEquals(null, runBlocking { repository.costInputs() }.payments.single { it.id == "pay-windows-2" }.dueDate)
+    }
+
     /** docs/rechnungen.md: Dokumente → the demo invoice → „Rechnung prüfen“ → „Bezahlt aus“ 50/50, then Finanzierung counts it. */
     @Test
     fun demoInvoiceIsCheckedAndPaidFromTwoSources() {

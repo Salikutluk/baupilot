@@ -112,8 +112,15 @@ data class HousePlanInput(
     val live: List<LiveTrade>? = null,
     val start: Int? = null,
     val suggestions: List<String> = emptyList(),
+    /** FE-1/FE-2: `projects.constructionStart` and `projects.moveIn` as stored. */
+    val storedStart: String = "",
+    val storedMoveIn: String = "",
 ) {
-    fun plan(answers: HouseAnswers): HousePlan = HouseQuestions.plan(template, answers, live, start)
+    fun plan(answers: HouseAnswers): HousePlan = HouseQuestions.plan(template, answers, live, start, storedMoveIn)
+
+    /** FE-1/FE-2: the month fields' values: the answer once touched, else the stored month („März 2027“, unreadable empty). */
+    fun startLabel(answers: HouseAnswers): String = answers.start ?: HouseQuestions.monthLabel(storedStart)
+    fun moveInLabel(answers: HouseAnswers): String = answers.moveIn ?: HouseQuestions.monthLabel(storedMoveIn)
 }
 
 data class ScheduleAskRow(val name: String, val sub: String, val target: AppRoute?)
@@ -820,7 +827,7 @@ data class AppData(
             // docs/ux-review-2-demo.md DM-2/DM-3: card and badge in every project, the demo included.
             val liveDefects = repository.defects()
             return AppData(
-                important = TodayImportant.items(liveDefects, inspectionRows.rows),
+                important = TodayImportant.items(liveDefects, inspectionRows.rows, costs, repository.now()),
                 inspectionsBadge = TodayImportant.badge(liveDefects, inspectionRows.rows),
                 documentDetails = documentDetails,
                 tradeOrder = trades.sortedBy { it.phase }.map { it.id },
@@ -837,6 +844,8 @@ data class AppData(
                         template = template,
                         live = repository.liveTrades(),
                         start = RealProject.month(project.constructionStart),
+                        storedStart = project.constructionStart,
+                        storedMoveIn = project.moveIn,
                         suggestions = repository.deletedTrades().map { it.second } + template.map { it.name } + ScreenCopy.TradeNew.EXTRA,
                     )
                 },

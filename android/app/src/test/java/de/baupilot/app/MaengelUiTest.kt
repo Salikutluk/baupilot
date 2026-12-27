@@ -82,7 +82,9 @@ class MaengelUiTest {
         tap("ph.AbnMaengel.resolve.df_" + "1".repeat(32))
         await { exists("resolve.dialog") }
         assertTrue(shows(ResolveCopy.TITLE))
-        assertTrue(shows("18.12.2026"))
+        // FE-6: the date field is one control („Behoben am, 18.12.2026“).
+        assertTrue(rule.onAllNodes(hasContentDescription("18.12.2026", substring = true)).fetchSemanticsNodes().isNotEmpty())
+        assertTrue(exists("resolve.photo.add"))
         tap("resolve.cancel")
         await { !exists("resolve.dialog") }
         tap("ph.AbnMaengel.resolve.df_" + "1".repeat(32))

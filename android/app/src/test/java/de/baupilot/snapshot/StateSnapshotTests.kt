@@ -1,0 +1,99 @@
+package de.baupilot.snapshot
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import app.cash.paparazzi.Paparazzi
+import de.baupilot.app.AppData
+import de.baupilot.app.BaupilotAppContent
+import de.baupilot.app.HouseAnswers
+import de.baupilot.app.HouseQuestions
+import de.baupilot.screens.ResolveDefectDialog
+import de.baupilot.screens.ScreenCopy
+import de.baupilot.screens.m10.ResolvedDefectsScreen
+import de.baupilot.screens.m10.ResolvedRow
+import de.baupilot.screens.projects.HousePlanScreen
+import de.baupilot.screens.projects.HouseQuestionsScreen
+import java.io.File
+import javax.imageio.ImageIO
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.junit.runners.Parameterized
+
+/**
+ * Gallery states of docs/ux-review-2-felder.md (screens 44, 65, 66, 73): each is compared with its app golden
+ * `<Screen>_<Zustand>` under `android/app/src/test/goldens`; [StateDesignCheckTest] keeps that within 1.5 % of the
+ * approved state picture `docs/ux-review-2/felder/zustaende/<Screen>_<Zustand>_android_<mode>.png` (M10-D5).
+ */
+object StateCatalog {
+    private val sample = HouseAnswers().with(1, ScreenCopy.HouseQuestions.SAMPLE_PICK)
+
+    val states: List<Pair<String, @Composable (AppData) -> Unit>> = listOf(
+        "HausFragen_Frage6" to { _ -> HouseQuestionsScreen(step = HouseQuestions.START_STEP, answers = sample, month = "März 2026") },
+        "HausFragen_Frage7" to { _ -> HouseQuestionsScreen(step = HouseQuestions.MOVE_IN_STEP, answers = sample, month = "Mai 2027") },
+        "ZeitplanVorschau_Einzug" to { data -> HousePlanScreen(plan = data.housePlan.plan(HouseAnswers.SAMPLE.copy(moveIn = "Mai 2027"))) },
+        "BehobeneMaengel_Foto" to { _ -> ResolvedDefectsScreen(rows = ResolvedRow.sample(photoRow = 0)) },
+        "BehobenMarkieren_Foto" to { data ->
+            Box(Modifier.fillMaxSize()) {
+                BaupilotAppContent(state = ScreenCatalog.state("AbnMaengel"), onStateChange = {}, data = data)
+                ResolveDefectDialog(today = data.today, onConfirm = null, onClose = {}, photo = true)
+            }
+        },
+    )
+}
+
+private fun Paparazzi.snapshotState(name: String) {
+    val data = TestAppData.load()
+    val content = StateCatalog.states.first { it.first == name }.second
+    snapshot(name = name) { content(data) }
+}
+
+@RunWith(Parameterized::class)
+class StateLightSnapshotTest(private val name: String) {
+    @get:Rule
+    val paparazzi = baupilotPaparazzi(GoldenSnapshotHandler(SnapshotMode.LIGHT), SnapshotMode.LIGHT)
+
+    @Test
+    fun state() = paparazzi.snapshotState(name)
+
+    companion object {
+        @JvmStatic
+        @Parameterized.Parameters(name = "{0}")
+        fun states(): List<Array<Any>> = StateCatalog.states.map { arrayOf<Any>(it.first) }
+    }
+}
+
+@RunWith(Parameterized::class)
+class StateDarkSnapshotTest(private val name: String) {
+    @get:Rule
+    val paparazzi = baupilotPaparazzi(GoldenSnapshotHandler(SnapshotMode.DARK), SnapshotMode.DARK)
+
+    @Test
+    fun state() = paparazzi.snapshotState(name)
+
+    companion object {
+        @JvmStatic
+        @Parameterized.Parameters(name = "{0}")
+        fun states(): List<Array<Any>> = StateCatalog.states.map { arrayOf<Any>(it.first) }
+    }
+}
+
+/** M10-D5 for the states: each golden within 1.5 % of its approved picture. */
+class StateDesignCheckTest {
+    private val root = File(requireNotNull(System.getProperty("baupilot.repoRoot")))
+
+    @Test
+    fun everyStateGoldenIsWithinOnePointFivePercentOfItsDesign() {
+        for (name in StateCatalog.states.map { it.first }) {
+            for (mode in SnapshotMode.entries) {
+                val golden = ImageIO.read(File(root, "android/app/src/test/goldens/${name}_${mode.fileSuffix}.png"))
+                val design = ImageIO.read(File(root, "docs/ux-review-2/felder/zustaende/${name}_android_${mode.fileSuffix}.png"))
+                val percent = M10DesignCheckTest.meanDeltaPercent(golden, design)
+                assertTrue("$name ${mode.fileSuffix}: $percent % > ${M10DesignCheckTest.DESIGN_TOLERANCE} %", percent <= M10DesignCheckTest.DESIGN_TOLERANCE)
+            }
+        }
+    }
+}

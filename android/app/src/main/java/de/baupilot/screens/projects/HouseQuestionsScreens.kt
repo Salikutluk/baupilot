@@ -48,6 +48,8 @@ import de.baupilot.app.HousePlan
 import de.baupilot.app.HouseQuestions
 import de.baupilot.app.PlanChoice
 import de.baupilot.screens.ChoiceDialog
+import de.baupilot.screens.MonthYearDialog
+import de.baupilot.screens.PickerField
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -88,6 +90,9 @@ fun HouseQuestionsScreen(
     onNext: (() -> Unit)? = null,
     progressTrades: List<Pair<String, String>> = emptyList(),
     onProgress: ((String?) -> Unit)? = null,
+    /** FE-1/FE-2: the value of the month field of question 6 or 7 („März 2027“, `""` none) and its change. */
+    month: String = "",
+    onMonth: ((String) -> Unit)? = null,
 ) {
     val question = Copy.QUESTIONS.getOrNull(step - 1) ?: Copy.Question(Copy.PROGRESS_TITLE, "", emptyList())
     val total = HouseQuestions.asked(answers)
@@ -116,7 +121,25 @@ fun HouseQuestionsScreen(
                 BaupilotText(text = question.title, size = 24.sp, lineHeight = 32.sp, color = Tokens.text)
                 if (question.sub.isNotEmpty()) BaupilotText(text = question.sub, size = 14.sp, lineHeight = 20.sp, color = Tokens.muted)
             }
-            if (step == HouseQuestions.PROGRESS_STEP) {
+            if (step == HouseQuestions.START_STEP || step == HouseQuestions.MOVE_IN_STEP) {
+                // FE-1/FE-2: the month field of „Bauvorhaben anlegen“ (UX-5 picker, „Entfernen“ empties it).
+                val label = if (step == HouseQuestions.START_STEP) Copy.START else Copy.MOVE_IN
+                PickerField(
+                    label, month, "house.month", Modifier.fillMaxWidth().padding(top = 8.dp),
+                    placeholder = Copy.PICK_MONTH, placeholderColor = Tokens.muted,
+                ) { close ->
+                    if (onMonth == null) {
+                        close()
+                    } else {
+                        val now = java.time.YearMonth.now()
+                        MonthYearDialog(
+                            title = label, months = de.baupilot.screens.ScreenCopy.Projekte.MONTHS,
+                            initial = de.baupilot.app.HouseQuestions.monthIndex(month), fallback = now.year * 12 + now.monthValue - 1,
+                            optional = true, onValue = onMonth, onClose = close,
+                        )
+                    }
+                }
+            } else if (step == HouseQuestions.PROGRESS_STEP) {
                 // OB-36: „Wir haben noch nicht begonnen“ or the trade that runs now, in plan order.
                 Column(Modifier.fillMaxWidth().selectableGroup(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Option(Copy.NOT_BEGUN, "", answers.progress == null, "house.progress.none", onProgress?.let { { it(null) } })
@@ -294,6 +317,10 @@ fun HousePlanScreen(
             }
             if (plan.footer.isNotEmpty()) {
                 BaupilotText(text = plan.footer, size = 14.sp, color = Tokens.muted, modifier = Modifier.padding(top = 1.dp).testTag("house.plan.footer"))
+            }
+            // docs/ux-review-2-felder.md FE-3: the plan ends after the Einzug (role status: read as text).
+            plan.late?.let { late ->
+                Note(late, BaupilotIcon.AlertTriangle, warn = true, modifier = Modifier.padding(top = 4.dp).testTag("house.plan.late"))
             }
             if (plan.removed.isNotEmpty()) {
                 BaupilotText(text = Copy.REMOVED, size = 14.sp, weight = 500, color = Tokens.muted, modifier = Modifier.padding(top = 8.dp))

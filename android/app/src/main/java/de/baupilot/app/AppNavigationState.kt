@@ -94,6 +94,9 @@ sealed interface AppRoute {
     /** docs/eigene-pruefpunkte.md „Foto hinzufügen“ (screen 60): a sheet over the route whose photo is added. */
     data object PhotoSource : AppRoute
 
+    /** docs/ux-review-2-felder.md FE-6 „Als behoben markieren“ (`defects/{id}/resolve`, screen 73): a dialog over „Offene Mängel“. */
+    data class ResolveDefect(val defectId: String) : AppRoute
+
     /** docs/ux-review-rollen.md MA-23 „E-Mail-Vorschau“ (`mail/preview`, screen 70): a sheet over the screen that asked. */
     data class Mail(val preview: MailPreview) : AppRoute
 
@@ -314,6 +317,7 @@ data class AppNavigationState(
         private const val OWN_PREFIX = "own:"
         private const val PHOTO_SOURCE = "photo:source"
         private const val MAIL_PREFIX = "mail/preview:"
+        private const val RESOLVE_PREFIX = "defects/resolve:"
 
         private const val PAYMENTS_PREFIX = "payments:"
         private const val PAYMENT_PREFIX = "payment:"
@@ -378,6 +382,7 @@ data class AppNavigationState(
             is AppRoute.PaymentPay -> "$PAYMENT_PAY_PREFIX${route.tradeId}/${route.paymentId}"
             is AppRoute.OwnPoint -> "$OWN_PREFIX${route.tradeId}/${route.pointId}"
             AppRoute.PhotoSource -> PHOTO_SOURCE
+            is AppRoute.ResolveDefect -> RESOLVE_PREFIX + route.defectId
             is AppRoute.Mail -> MAIL_PREFIX + kotlinx.serialization.json.Json.encodeToString(MailPreview.serializer(), route.preview)
         }
 
@@ -405,6 +410,8 @@ data class AppNavigationState(
                 AppRoute.FundingSource(text.removePrefix(FUNDING_PREFIX).also { require(FUNDING_ID.matches(it)) { "Unknown route: $text" } })
             text == EXPENSE_NEW -> AppRoute.Expense()
             text == PHOTO_SOURCE -> AppRoute.PhotoSource
+            text.startsWith(RESOLVE_PREFIX) ->
+                AppRoute.ResolveDefect(text.removePrefix(RESOLVE_PREFIX).also { require(ID.matches(it)) { "Unknown route: $text" } })
             text.startsWith(MAIL_PREFIX) ->
                 AppRoute.Mail(kotlinx.serialization.json.Json.decodeFromString(MailPreview.serializer(), text.removePrefix(MAIL_PREFIX)))
             text.startsWith(OWN_PREFIX) -> decodePair(text, OWN_PREFIX, AppRoute::OwnPoint)

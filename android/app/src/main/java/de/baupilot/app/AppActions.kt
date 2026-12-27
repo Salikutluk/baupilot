@@ -44,8 +44,14 @@ interface AppActions {
     /** W2: a settings switch changed; [key] is a [de.baupilot.capture.Preferences] key. */
     fun setPreference(key: String, on: Boolean) = Unit
 
-    /** W4: "Behoben" on an open defect; MA-22c: [on] is the „Behoben am“ day. */
+    /** W4: "Behoben" on an open defect; MA-22c: [on] is the „Behoben am“ day; FE-7: with the held photo, if any. */
     fun resolveDefect(defectId: String, on: java.time.LocalDate? = null) = Unit
+
+    /** docs/ux-review-2-felder.md FE-6: the photo held for „Als behoben markieren“ of [defectId], `null` without one. */
+    fun resolutionPhoto(defectId: String): java.io.File? = null
+
+    /** FE-7: „Foto entfernen“ / „Abbrechen“ drop the held photo. */
+    fun discardResolutionPhoto(defectId: String) = Unit
 
     /** W5: "Erinnern" on an open defect; MA-23a: a firm with an address gets [onPreview] („E-Mail-Vorschau“) first. */
     fun remindDefect(defectId: String, onPreview: (MailPreview) -> Unit = {}) = Unit
@@ -136,7 +142,7 @@ interface AppActions {
     fun addFirm(name: String, email: String, phone: String, onDone: () -> Unit) = Unit
 
     /** M10 N6: the defects resolved in the app (title, meta, „behoben dd.MM.“) and the total resolved count. */
-    fun loadResolved(onReady: (rows: List<Triple<String, String, String>>, total: Int) -> Unit) = Unit
+    fun loadResolved(onReady: (rows: List<de.baupilot.screens.m10.ResolvedRow>, total: Int) -> Unit) = Unit
 
     /** M10 A-P3: Profil → Design asks Hell, Dunkel or Systemstandard in a system dialog. */
     fun chooseAppearance() = Unit

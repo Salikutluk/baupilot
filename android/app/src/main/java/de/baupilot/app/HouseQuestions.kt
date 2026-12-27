@@ -33,6 +33,12 @@ data class HouseAnswers(
     val progress: String? = null,
     val overrides: Map<String, PlanOverride> = emptyMap(),
     val added: List<String> = emptyList(),
+    /**
+     * docs/ux-review-2-felder.md FE-1/FE-2: Baubeginn and Einzug of questions 6 and 7 („März 2027“, `""` cleared);
+     * `null` while untouched: the project's stored value stands ([HousePlanInput.startLabel]).
+     */
+    val start: String? = null,
+    val moveIn: String? = null,
 ) {
     /** The answer of question [step] (1–4); question 5 has rows, question 6 always has one. */
     fun of(step: Int): Int = when (step) {
@@ -56,12 +62,15 @@ data class HouseAnswers(
         (listOf(basement, earthworks, roof, pv) + extras).map { it.toString() } +
             listOf(PROGRESS + progress.orEmpty()) +
             overrides.map { (key, o) -> "$OVERRIDE${o.choice.name}|${o.included}|$key" } +
-            added.map { ADDED + it }
+            added.map { ADDED + it } +
+            listOfNotNull(start?.let { START + it }, moveIn?.let { MOVE_IN + it })
 
     companion object {
         private const val PROGRESS = "p:"
         private const val OVERRIDE = "o:"
         private const val ADDED = "a:"
+        private const val START = "s:"
+        private const val MOVE_IN = "m:"
 
         /** The answers behind the prototype's screen 66 (AndZeitplanVorschau renderVals). */
         val SAMPLE = HouseAnswers(basement = 1, earthworks = 1, roof = 0, pv = 2, extras = listOf(0, 1, 2, 2, 2))
@@ -86,6 +95,8 @@ data class HouseAnswers(
                 progress = rest.firstOrNull { it.startsWith(PROGRESS) }?.removePrefix(PROGRESS)?.takeIf { it.isNotEmpty() },
                 overrides = overrides,
                 added = rest.filter { it.startsWith(ADDED) }.map { it.removePrefix(ADDED) },
+                start = rest.firstOrNull { it.startsWith(START) }?.removePrefix(START),
+                moveIn = rest.firstOrNull { it.startsWith(MOVE_IN) }?.removePrefix(MOVE_IN),
             )
         }
     }
@@ -125,6 +136,10 @@ data class HousePlan(
     val basement: String,
     val start: Int? = null,
     val progress: String? = null,
+    /** FE-3: the Einzug as year·12 + month−1 (`null`: none readable). */
+    val moveIn: Int? = null,
+    /** FE-3: the Einzug as the user gave it („Mai 2028“), for the warning. */
+    val moveInText: String = "",
 ) {
     val optionalCount: Int get() = trades.count { it.optional }
 
@@ -134,10 +149,25 @@ data class HousePlan(
     /** OB-38: the line under the list; the end counts the fixed trades (optional ones count once they are fixed). */
     val footer: String
         get() {
-            val start = start ?: return HouseQuestions.NO_START
+            val end = endMonth ?: return if (start == null) HouseQuestions.NO_START else ""
+            return HouseQuestions.LAST_ENDS + HouseQuestions.monthName(end, long = true)
+        }
+
+    /** OB-38: the month (year·12 + month−1) in which the last counted trade ends; `null` without a Baubeginn or trades. */
+    val endMonth: Int?
+        get() {
+            val start = start ?: return null
             val counted = trades.filter { !it.optional }.ifEmpty { trades }
-            val end = counted.maxOfOrNull { it.window.endMonth } ?: return ""
-            return HouseQuestions.LAST_ENDS + HouseQuestions.monthName(start + HouseQuestions.lastMonth(end), long = true)
+            val end = counted.maxOfOrNull { it.window.endMonth } ?: return null
+            return start + HouseQuestions.lastMonth(end)
+        }
+
+    /** FE-3: „Ihr Zeitplan endet nach dem geplanten Einzug im …“ when the end month is after the Einzug, else `null`. */
+    val late: String?
+        get() {
+            val end = endMonth ?: return null
+            val moveIn = moveIn ?: return null
+            return if (end > moveIn) HouseQuestions.late(moveInText) else null
         }
 
     /** The trades before the running one of question 6 (OB-36: they are marked done). */
@@ -152,12 +182,22 @@ data class HousePlan(
 
 /** docs/haus-fragen.md: the rules of the questions (pure, shared by screen 65, screen 66 and the write). */
 object HouseQuestions {
-    /** OB-36: question 6 „Wie weit sind Sie?“ is the last. */
-    const val TOTAL = 6
+    /** OB-36: question 8 „Wie weit sind Sie?“ is the last (FE-1/FE-2: 6 Baubeginn, 7 Einzug before it). */
+    const val TOTAL = 8
 
-    /** Question 5 („Was gehört noch dazu?“) and question 6. */
+    /** Question 5 („Was gehört noch dazu?“), 6 Baubeginn, 7 Einzug and 8 (OB-36). */
     const val EXTRAS_STEP = 5
-    const val PROGRESS_STEP = 6
+    const val START_STEP = 6
+    const val MOVE_IN_STEP = 7
+    const val PROGRESS_STEP = 8
+
+    /** FE-3: the warning under the end line. */
+    fun late(moveIn: String) = "Ihr Zeitplan endet nach dem geplanten Einzug im $moveIn."
+
+    /** FE-1/FE-2: a stored month (any readable spelling) as „März 2027“; unreadable or empty → `""`. */
+    fun monthIndex(text: String): Int? = RealProject.month(text)
+
+    fun monthLabel(stored: String): String = RealProject.month(stored)?.let { monthName(it, long = true) }.orEmpty()
 
     private const val EARTHWORKS = "earthworks"
     private const val CARPENTRY = "carpentry"
@@ -179,7 +219,7 @@ object HouseQuestions {
     /** HF-A4: question 2 is asked only without a sure basement. */
     fun next(step: Int, answers: HouseAnswers): Int = if (step == 1 && answers.basement == 0) 3 else step + 1
 
-    /** UX-31, OB-36: the number of questions asked: 5 after „Ja, mit Keller“ (question 2 falls away), else [TOTAL]. */
+    /** UX-31, OB-36: the number of questions asked: 7 after „Ja, mit Keller“ (question 2 falls away), else [TOTAL]. */
     fun asked(answers: HouseAnswers): Int = if (answers.basement == 0) TOTAL - 1 else TOTAL
 
     /** UX-31: the position of question [step] among the asked ones (1-based). */
@@ -256,7 +296,13 @@ object HouseQuestions {
      * they are with their hint, the user's own trades always stay, and new trades of an earlier plan that the answers
      * drop are removed.
      */
-    fun plan(template: List<PlanTrade>, answers: HouseAnswers, live: List<LiveTrade>? = null, start: Int? = null): HousePlan {
+    fun plan(
+        template: List<PlanTrade>,
+        answers: HouseAnswers,
+        live: List<LiveTrade>? = null,
+        start: Int? = null,
+        moveIn: String = "",
+    ): HousePlan {
         val list = template.map { it.copy(optional = false) }.toMutableList()
         val removed = mutableListOf<RemovedTrade>()
 
@@ -331,7 +377,10 @@ object HouseQuestions {
         }
         val (trades, gone) = if (live == null) list to removed else merge(list, removed, live, template)
         val progress = answers.progress?.takeIf { key -> trades.any { it.key == key } }
-        return HousePlan(trades, gone, basement, start, progress)
+        // FE-1/FE-2: the answers of questions 6 and 7 win over the stored Baubeginn and Einzug.
+        val begin = if (answers.start != null) RealProject.month(answers.start) else start
+        val moveInText = answers.moveIn ?: monthLabel(moveIn)
+        return HousePlan(trades, gone, basement, begin, progress, RealProject.month(moveInText), moveInText)
     }
 
     /** OB-35d: the plan over a project's live trades. */

@@ -131,21 +131,32 @@ fun TemplatesScreen(
     }
 }
 
+/** One row of „Behobene Mängel“; FE-8: [photo] when closed with a photo, [photoFile] once it is on the device. */
+data class ResolvedRow(val title: String, val meta: String, val date: String, val photo: Boolean = false, val photoFile: java.io.File? = null) {
+    companion object {
+        /** The prototype's rows; [photoRow] marks the FE-8 gallery state „mit Foto“. */
+        fun sample(photoRow: Int = -1) = Copy.RESOLVED_ROWS.mapIndexed { index, (title, meta, date) -> ResolvedRow(title, meta, date, index == photoRow) }
+    }
+}
+
 /** M10 N6 „Behobene Mängel“ (AndBehobeneMaengel.dc.html): the newest resolved defects with their date. */
 @Composable
 fun ResolvedDefectsScreen(
     onBack: () -> Unit = {},
-    rows: List<Triple<String, String, String>> = Copy.RESOLVED_ROWS,
+    rows: List<ResolvedRow> = ResolvedRow.sample(),
     sub: String = Copy.RESOLVED_SUB,
 ) {
     Frame("screen.defects.resolved") {
         BackBar(Copy.RESOLVED, onBack)
         Sub(sub)
         Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(vertical = 4.dp)) {
-            rows.forEachIndexed { index, (title, meta, date) ->
+            rows.forEachIndexed { index, row ->
+                val (title, meta, date) = row
                 Divided(index > 0) {
                     ListRow(
-                        title, meta, Leading.Icon(BaupilotIcon.Tick, Tokens.okFg),
+                        title, meta,
+                        // FE-8: the photo of the fix instead of the tick; the chip still says „behoben“ (FA-2).
+                        if (row.photo) Leading.Photo(row.photoFile, de.baupilot.screens.ResolveCopy.PHOTO) else Leading.Icon(BaupilotIcon.Tick, Tokens.okFg),
                         Trailing.Switch { StatusChip(date, StatusChipColors.Ok(), StatusChipSize.Auto) },
                     )
                 }

@@ -227,6 +227,7 @@ private fun providerKey(tab: AppTab, path: List<AppRoute>, view: InspectionsView
         is AppRoute.OwnPoint -> "own:${route.tradeId}/${route.pointId}"
         AppRoute.PhotoSource -> "photo:source"
         is AppRoute.Mail -> "mail:${route.preview.kind}:${route.preview.refId}"
+        is AppRoute.ResolveDefect -> "resolve:${route.defectId}"
     }
     return "${tab.route}/${path.size}/$top"
 }
@@ -277,7 +278,9 @@ fun AppShell(
                 }
             }
         }
-        if (state.showsTabBar) {
+        // FE-6: „Als behoben markieren“ is a dialog over the tab root, its navigation bar included (screen 73).
+        val resolving = path.lastOrNull() as? AppRoute.ResolveDefect
+        if (state.showsTabBar || (resolving != null && path.size == 1)) {
             Box(Modifier.align(Alignment.BottomCenter)) {
                 BaupilotNavigationBar(
                     selected = tab.designSystemTab(),
@@ -290,7 +293,35 @@ fun AppShell(
                 )
             }
         }
+        if (resolving != null) ResolveOverlay(resolving, state, onStateChange, data, actions)
     }
+}
+
+/** FE-6/FE-7: screen 73; the photo is held until „Als behoben markieren“, leaving (Abbrechen, Zurück) drops it. */
+@Composable
+private fun ResolveOverlay(route: AppRoute.ResolveDefect, state: AppNavigationState, onStateChange: (AppNavigationState) -> Unit, data: AppData, actions: AppActions) {
+    val close = {
+        actions.discardResolutionPhoto(route.defectId)
+        onStateChange(state.pop())
+    }
+    if (actions.live) BackHandler { close() }
+    val file = actions.resolutionPhoto(route.defectId)
+    de.baupilot.screens.ResolveDefectDialog(
+        today = data.today,
+        onConfirm = if (actions.live) ({ day -> actions.resolveDefect(route.defectId, day) }) else null,
+        onClose = close,
+        photo = file != null,
+        photoFile = file,
+        // docs/eigene-pruefpunkte.md: camera or gallery (screen 60) over the dialog; without a camera the picker opens at once.
+        onAddPhoto = if (actions.live) {
+            {
+                if (actions.hasCamera) onStateChange(state.open(AppRoute.PhotoSource)) else actions.capturePhoto(route, null, fromGallery = true)
+            }
+        } else {
+            null
+        },
+        onRemovePhoto = if (actions.live) ({ actions.discardResolutionPhoto(route.defectId) }) else null,
+    )
 }
 
 /** OB-35: the state below the house questions (screens 65, 66 popped). */
@@ -820,7 +851,7 @@ private fun TabContent(
             }
             AppRoute.ResolvedDefects -> {
                 // M10 N6: the defects resolved in the app come first, then the prototype's history (live only).
-                var live by remember { mutableStateOf<Pair<List<Triple<String, String, String>>, Int>?>(null) }
+                var live by remember { mutableStateOf<Pair<List<de.baupilot.screens.m10.ResolvedRow>, Int>?>(null) }
                 if (actions.live) LaunchedEffect(data) { actions.loadResolved { rows, total -> live = rows to total } }
                 val resolved = live
                 if (resolved == null) {
@@ -828,7 +859,7 @@ private fun TabContent(
                 } else {
                     // The prototype's rows stand for the fixture's earlier resolved defects: only as many as it counts.
                     val history = (resolved.second - resolved.first.size).coerceAtLeast(0)
-                    val rows = (resolved.first + ScreenCopy.M10Lists.RESOLVED_ROWS.take(history)).take(ScreenCopy.M10Lists.RESOLVED_SHOWN)
+                    val rows = (resolved.first + de.baupilot.screens.m10.ResolvedRow.sample().take(history)).take(ScreenCopy.M10Lists.RESOLVED_SHOWN)
                     ResolvedDefectsScreen(onBack = onBack, rows = rows, sub = ScreenCopy.M10Lists.resolvedSub(resolved.second, rows.size))
                 }
             }
@@ -1051,6 +1082,17 @@ private fun TabContent(
                     },
                     progressTrades = plan.trades.map { it.key to it.name },
                     onProgress = if (actions.live) ({ key -> answers = answers.copy(progress = key) }) else null,
+                    // FE-1/FE-2: Baubeginn and Einzug, preset from the project until touched.
+                    month = when (step) {
+                        HouseQuestions.START_STEP -> data.housePlan.startLabel(answers)
+                        HouseQuestions.MOVE_IN_STEP -> data.housePlan.moveInLabel(answers)
+                        else -> ""
+                    },
+                    onMonth = if (actions.live) {
+                        { value -> answers = if (step == HouseQuestions.START_STEP) answers.copy(start = value) else answers.copy(moveIn = value) }
+                    } else {
+                        null
+                    },
                 )
             }
             AppRoute.HousePlan -> {
@@ -1227,6 +1269,12 @@ private fun TabContent(
                 }
             }
 
+            // FE-6: the screen below; the dialog itself is drawn by [AppShell] above the navigation bar.
+            is AppRoute.ResolveDefect -> {
+                val below = state.path(tab).let { it.getOrNull(it.size - 2) }
+                TabContent(tab, below, state.pop(), {}, data, AppActions.None, template, ownFinding, houseAnswers)
+            }
+
             is AppRoute.Mail -> {
                 val below = state.path(tab).let { it.getOrNull(it.size - 2) }
                 val close = { onStateChange(state.pop()) }
@@ -1385,7 +1433,8 @@ private fun TabContent(
             },
             // NV-10: the row switches to the Kosten tab and pushes nothing.
             onCosts = if (actions.costsShown) ({ onStateChange(state.select(AppTab.Costs)) }) else null,
-            important = data.important,
+            // FE-5: „Abschlag fällig“ only for roles that see the costs.
+            important = data.important.filter { !it.payment || actions.costsShown },
             onImportant = { onStateChange(state.go(it)) },
             header = header,
         )
@@ -1447,8 +1496,7 @@ private fun TabContent(
             )
 
             InspectionsView.Defects -> {
-              // MA-22c: „Als behoben markieren“ asks first (live only; the demo's buttons stay placeholders).
-              var resolving by rememberSaveable { mutableStateOf<String?>(null) }
+              // MA-22c / FE-6: „Als behoben markieren“ asks first in screen 73 (live only; the demo's buttons stay placeholders).
               DefectsScreen(
                 model = data.defectsBoard,
                 modifier = Modifier.testTag("screen.inspections"),
@@ -1456,19 +1504,12 @@ private fun TabContent(
                     when (action) {
                         is DefectsAction.SelectView -> onStateChange(state.selectInspectionsView(action.view))
                         is DefectsAction.Remind -> actions.remindDefect(action.defectId, openMail)
-                        is DefectsAction.Resolve -> if (actions.live) resolving = action.defectId
+                        is DefectsAction.Resolve -> if (actions.live) onStateChange(state.open(AppRoute.ResolveDefect(action.defectId)))
                     }
                 },
                 onNavigate = { onStateChange(state.open(it)) },
                 header = header,
               )
-              resolving?.let { id ->
-                  de.baupilot.screens.ResolveDefectDialog(
-                      today = data.today,
-                      onConfirm = { day -> actions.resolveDefect(id, day) },
-                      onClose = { resolving = null },
-                  )
-              }
             }
         }
 
