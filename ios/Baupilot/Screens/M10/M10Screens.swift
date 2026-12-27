@@ -284,7 +284,7 @@ struct M10Field: View {
     /// docs/kosten-endpreis.md: the muted text of an empty editable field („z. B. KfW, Förderung“).
     var prompt: String?
     /// docs/eigene-pruefpunkte.md: screen 59's field border (IosEigenerPruefpunkt:33).
-    var border = Tokens.border.core
+    var border = Tokens.fieldBorder
     /// Label-to-field gap and text inset; screen 59 uses 5 (EP-I13) and 15 (14 padding inside the 1 pt border).
     var labelSpacing: CGFloat = 6
     var inset: CGFloat = 14
@@ -298,7 +298,10 @@ struct M10Field: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: labelSpacing) {
+            // Chrome's line box 13 × 1.21 = 15.73 (not the rounded 16): with the darker `fieldBorder` (UX-Review 2 FA-1)
+            // the 0.27 pt per field showed as a growing offset of every following field.
             Text(FieldMark.label(label, required: required)).interText(13, .semibold).foregroundStyle(Tokens.muted.color)
+                .scaledFrame(height: 15.73, alignment: .leading)
                 .accessibilityLabel(label)
             if let text, let date {
                 DateEntryButton(title: label, entry: date, text: text, identifier: identifier ?? label) {

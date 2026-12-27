@@ -269,7 +269,7 @@ struct FundingSourceScreen: View {
                         .padding(.horizontal, on ? 12 : 13)
                         .frame(height: 34)
                         .background((on ? Tokens.aSoft : Tokens.bg).color, in: Capsule())
-                        .overlay { if !on { Capsule().strokeBorder(Tokens.border.color, lineWidth: 1) } }
+                        .overlay { if !on { Capsule().strokeBorder(Tokens.fieldBorder.color, lineWidth: 1) } }
                 }
                 .buttonStyle(.plain)
                 .accessibilityAddTraits(on ? .isSelected : [])
@@ -299,7 +299,7 @@ struct FundingSourceScreen: View {
         .padding(.horizontal, 15)
         .frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
         .background(Tokens.surface.color, in: RoundedRectangle(cornerRadius: 12))
-        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(FieldMark.border(Tokens.border.core, error: error(identifier)).color, lineWidth: 1))
+        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(FieldMark.border(Tokens.fieldBorder, error: error(identifier)).color, lineWidth: 1))
     }
 
     private func loanRow(

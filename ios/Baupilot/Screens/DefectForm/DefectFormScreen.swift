@@ -38,7 +38,7 @@ struct DefectFormScreen: View {
                 cancelIdentifier: "defect.cancel", confirmIdentifier: "defect.save")
             AlertBanner(
                 icon: .alertTriangleW22, title: model.context, subtitle: model.finding,
-                background: Tokens.eSoft.core, foreground: Tokens.eFg)
+                background: Tokens.wSoft, foreground: Tokens.wFg.core)
             if let templates, !templates.isEmpty {
                 Menu {
                     ForEach(Array(templates.enumerated()), id: \.offset) { _, template in
@@ -55,7 +55,7 @@ struct DefectFormScreen: View {
                 .accessibilityIdentifier("defect.template")
             }
             TextAreaField(
-                label: model.descriptionLabel, text: $description, border: Tokens.border.abnMangel,
+                label: model.descriptionLabel, text: $description, border: Tokens.fieldBorder,
                 accessibilityLabel: model.descriptionLabel)
             photos
             VStack(alignment: .leading, spacing: 6) {
@@ -70,11 +70,11 @@ struct DefectFormScreen: View {
             }
             VStack(alignment: .leading, spacing: 8) {
                 DisplayField(
-                    label: model.deadlineLabel, value: deadlineText, border: Tokens.border.abnMangel,
+                    label: model.deadlineLabel, value: deadlineText, border: Tokens.fieldBorder,
                     valueIdentifier: "defect.deadline.value")
                 OptionChips(
                     items: model.deadlineOptions.map(\.label), selection: deadline,
-                    border: Tokens.border.abnMangel,
+                    border: Tokens.fieldBorder,
                     identifiers: model.deadlineOptions.indices.map { "defect.deadline.\($0)" },
                     enabled: model.deadlineOptions.map { $0.offsetDays != nil }
                 ) { selectDeadline($0) }

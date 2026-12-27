@@ -19,12 +19,12 @@ struct GalleryComparePage: View {
                     .init(label: "Dicke", a: "65 mm", b: "50 mm", strong: false, highlighted: true),
                     .init(label: "Termin", a: "KW 8", b: "KW 8", strong: false, highlighted: false),
                 ],
-                widths: widths, accessibilityLabel: "Vergleich der Estrich-Angebote")
+                widths: widths, badgeBackground: Tokens.chip.vergleich, accessibilityLabel: "Vergleich der Estrich-Angebote")
         }
         GalleryGroup("InfoCallout · accent r14 / 14") {
             InfoCallout(
                 text: "Hahn enthält das Belegreifheizen (ca. 600 €). Rechnet man es heraus, liegen beide nur rund 50 € auseinander.",
-                icon: .infoW22, tone: .accent, radius: .r14, textSize: 14, textLines: .block)
+                icon: .infoW22, tone: .info, radius: .r14, textSize: 14, textLines: .block)
         }
         GalleryGroup("ActionRow · without action") {
             ActionRow(

@@ -95,7 +95,7 @@ struct SelfTradeScreen: View {
                 // Wraps like the prototype's `flex-wrap: wrap`. CSS box of the 13 px chips: 6 + 15.73 (Chrome's normal
                 // line) + 6 (EL-I2).
                 FlowLayout(spacing: 8, lineSpacing: 8) {
-                    Chip(CostCopy.selfChip, tone: .info).frame(height: 27.73)
+                    StatusChip(CostCopy.selfChip, kind: .selfWork, size: .header).frame(height: 27.73)
                     Chip(model.phaseLabel, tone: .neutral()).frame(height: 27.73)
                 }
             }
@@ -138,7 +138,7 @@ struct SelfTradeScreen: View {
                 }
             }
             GeometryReader { proxy in
-                Tokens.accent.color.frame(width: proxy.size.width * Double(model.percent ?? 0) / 100)
+                Tokens.pFg.color.frame(width: proxy.size.width * Double(model.percent ?? 0) / 100)
                     .clipShape(RoundedRectangle(cornerRadius: 4))
             }
             .frame(height: 8)

@@ -111,7 +111,7 @@ public struct StepRow: View {
             if let tag {
                 Text(tag)
                     .interText(12, .semibold)
-                    .foregroundStyle(Tokens.eFg.color)
+                    .foregroundStyle(Tokens.wFg.core.color)
             }
         }
         .padding(.horizontal, 14)

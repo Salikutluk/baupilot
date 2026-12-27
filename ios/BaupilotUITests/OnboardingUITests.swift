@@ -1,7 +1,7 @@
 import XCTest
 
 /// docs/ux-review-onboarding.md: the questions again in a created project (`-BaupilotOwnProject`, Baubeginn 01.01.2027):
-/// the Zeitplan card → questions 1–6 → „Ihr Zeitplan“ (months, a choice, „+ Gewerk“) → „Zeitplan übernehmen“ →
+/// the Zeitplan card → questions 1–6 → „Ihr Zeitplan“ (months, a choice, „Gewerk hinzufügen“) → „Zeitplan übernehmen“ →
 /// „Ihr Plan steht“ → the trade; „Nicht mehr anzeigen“; the Profil row; the answers after a relaunch.
 @MainActor
 final class OnboardingUITests: XCTestCase {
@@ -82,7 +82,7 @@ final class OnboardingUITests: XCTestCase {
         tap("haus.next")
         expect("screen.m10.zeitplanVorschau")
         expectLabel("haus.plan.9", contains: "Optional")
-        // „+ Gewerk“: Gerüstbau goes to the end.
+        // „Gewerk hinzufügen“: Gerüstbau goes to the end.
         tap("haus.plan.add")
         let scaffold = app.buttons["Gerüstbau"]
         XCTAssertTrue(scaffold.waitForExistence(timeout: 10))

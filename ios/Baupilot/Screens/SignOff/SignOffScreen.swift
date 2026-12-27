@@ -31,7 +31,7 @@ struct SignOffScreen: View {
                 VStack(spacing: 0) {
                     ForEach(Array(model.defects.enumerated()), id: \.offset) { index, defect in
                         DotRow(
-                            dot: Tokens.err.abnSignatur, title: defect.title, subtitle: defect.meta,
+                            dot: Tokens.wFg.core, title: defect.title, subtitle: defect.meta,
                             trailing: defect.due, showsDivider: index > 0, divider: Tokens.border.abnSignatur)
                     }
                 }
@@ -82,7 +82,7 @@ struct SignOffScreen: View {
         switch tone {
         case .surface: return .surface
         case .ok: return .ok
-        case .error: return .error
+        case .error: return .finding
         }
     }
 }

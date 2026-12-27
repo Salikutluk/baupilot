@@ -112,27 +112,3 @@ struct TabHeaderAvatar: View {
         .accessibilityIdentifier("nav.avatar")
     }
 }
-
-/// The round page actions of the header: 44 pt `surface` with a 22 pt `accent` plus (IosZeitplan:24, IosKosten),
-/// or the filled `accent` one (IosDokumente).
-public struct TabHeaderPlus: View {
-    private let label: String
-    private let filled: Bool
-    private let action: (() -> Void)?
-
-    public init(label: String, filled: Bool = false, action: (() -> Void)?) {
-        self.label = label
-        self.filled = filled
-        self.action = action
-    }
-
-    public var body: some View {
-        Button { action?() } label: {
-            Icon(.plusW24, size: filled ? 20 : 22, color: (filled ? Tokens.onAccent : Tokens.accent).color)
-                .frame(width: 44, height: 44)
-                .background((filled ? Tokens.accent : Tokens.surface).color, in: Circle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(label)
-    }
-}

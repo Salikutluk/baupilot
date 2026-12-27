@@ -74,8 +74,8 @@ enum HausCopy {
     static let apply = "Zeitplan übernehmen"
     /// OB-38: without a readable Baubeginn the rows show durations.
     static let noStart = "Mit einem Baubeginn zeigen wir hier Monate statt Dauern."
-    /// OB-39: the choice per row and „+ Gewerk“.
-    static let addTrade = "+ Gewerk"
+    /// OB-39: the choice per row and the add row (FA-7: „Gewerk hinzufügen“).
+    static let addTrade = "Gewerk hinzufügen"
     static func choice(_ choice: HausChoice) -> String {
         switch choice {
         case .fixed: "Fest einplanen"
@@ -380,30 +380,17 @@ struct ZeitplanVorschauScreen: View {
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            if entry.optional {
-                Text(HausCopy.optional).interText(12, .semibold).foregroundStyle(Tokens.muted.color)
-                    .padding(.horizontal, 8)
-                    .frame(height: 22)
-                    .overlay(Capsule().strokeBorder(Tokens.muted.color, style: StrokeStyle(lineWidth: 1, dash: [3, 2])))
-            }
+            if entry.optional { StatusChip(HausCopy.optional, kind: .optional) }
             // Chrome draws the 13er months 1 pt below the row's centre (the 16er name sits where SwiftUI puts it).
             Text(plan.label(entry)).interText(13, .regular).foregroundStyle(Tokens.muted.color).fixedSize().offset(y: 1)
         }
     }
 
-    /// OB-39 „+ Gewerk“: 16 600 `accent` after the number column.
+    /// OB-39, FA-7 (IosZeitplanVorschau:33): „Gewerk hinzufügen“ with the 20 pt plus in the number column.
     private var addRow: some View {
-        Button { onAdd?() } label: {
-            HStack(spacing: 12) {
-                Color.clear.frame(width: 20, height: 1)
-                Text(HausCopy.addTrade).interText(16, .semibold).foregroundStyle(Tokens.accent.color)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-            }
+        AddRow(HausCopy.addTrade, action: onAdd)
             .frame(maxWidth: .infinity, minHeight: 34)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(TradeNewCopy.addLabel)
+            .accessibilityLabel(TradeNewCopy.addLabel)
         .accessibilityIdentifier("haus.plan.add")
     }
 }

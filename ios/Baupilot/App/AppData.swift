@@ -1,14 +1,15 @@
 import Foundation
 
 /// Sendable stand-in for `StatusBadge.Tone`, which is not `Sendable`.
+/// docs/ux-review-2-farbe.md FA-3: „Beauftragt“ is running/open (blue), „Vergleichen“ and „Anfragen“ ask for attention
+/// (amber).
 enum TradeTone: Sendable, Equatable {
-    case ok, info, accent
+    case ordered, attention
 
     var badgeTone: StatusBadge.Tone {
         switch self {
-        case .ok: return .ok
-        case .info: return .info
-        case .accent: return .accent
+        case .ordered: return .info
+        case .attention: return .warn()
         }
     }
 }
@@ -1991,11 +1992,11 @@ nonisolated struct RealProject: Sendable {
             HomeModel.TradeRow(
                 tradeId: trade.id, name: trade.name, kw: week(of: trade) ?? "Ph. \(trade.phase)",
                 when: Self.offersText(count), statusLabel: count >= 2 ? "Vergleichen" : "Anfragen",
-                tone: count >= 2 ? .info : .accent)
+                tone: .attention)
         } + awardedTrades.prefix(3).map { trade, firm in
             HomeModel.TradeRow(
                 tradeId: trade.id, name: trade.name, kw: week(of: trade) ?? "Ph. \(trade.phase)",
-                when: firm, statusLabel: DocumentDetails.awarded, tone: .ok)
+                when: firm, statusLabel: DocumentDetails.awarded, tone: .ordered)
         }
     }
 

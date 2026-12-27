@@ -375,7 +375,7 @@ struct CostsScreen: View {
             ScrollView(.vertical) {
                 VStack(alignment: .leading, spacing: 14) {
                     TabRootHeader(title: CostCopy.title) {
-                        TabHeaderPlus(label: CostCopy.add, action: { onAction(.add) })
+                        AddButton(label: CostCopy.add, action: { onAction(.add) })
                             .accessibilityIdentifier("costs.add")
                     }
                     if summary.isEmpty {
@@ -421,10 +421,11 @@ struct CostsScreen: View {
     private var budgetCard: some View {
         let funded = !summary.sources.isEmpty
         let parts: [(String, Int64, ColorToken)] = [
-            (CostCopy.paid, summary.paidCents, Tokens.accent),
+            // docs/ux-review-2-farbe.md FA-3: paid = done, ordered-open = running, self = Eigenleistung.
+            (CostCopy.paid, summary.paidCents, Tokens.ok.core),
             (CostCopy.open, summary.openCents, Tokens.iFg),
             (CostCopy.cheapest, summary.cheapestCents, Tokens.off),
-        ] + (summary.hasSelf ? [(CostCopy.selfOpen, summary.selfOpenCents, Tokens.oFg)] : [])
+        ] + (summary.hasSelf ? [(CostCopy.selfOpen, summary.selfOpenCents, Tokens.pFg)] : [])
         // Shares of the budget, or of the forecast while there is none.
         let whole = Double(max(summary.committedCents > 0 ? summary.committedCents : summary.forecastCents, 1))
         let extra = summary.extraCents == 0 ? nil : summary.extraCents
@@ -497,7 +498,7 @@ struct CostsScreen: View {
                         Text(CostModel.sum(abs(buffer))).accessibilityIdentifier("costs.buffer")
                     }
                     .interText(15, .semibold)
-                    .foregroundStyle((buffer < 0 ? Tokens.danger : Tokens.ok.core).color)
+                    .foregroundStyle((buffer < 0 ? Tokens.danger : Tokens.text).color)
                     .frame(minHeight: 26)
                     .accessibilityElement(children: .combine)
                 }
@@ -540,24 +541,29 @@ struct CostsScreen: View {
 
     private func tradeRow(_ trade: TradeCost, divider: Bool) -> some View {
         let sub: String
-        let badge: (String, ColorToken, ColorToken)?
+        let badge: StatusChip?
+        // FA-5: the badges as `StatusChip`; only Eigenleistung has an icon. A falling Δ is neutral (FA-3).
+        func chip(_ text: String, _ bg: ColorToken, _ fg: ColorToken) -> StatusChip {
+            StatusChip(text, kind: .neutral, background: bg, foreground: fg)
+        }
         switch trade.kind {
         case .paid:
             sub = CostCopy.subPaid(trade.offerCents.map(CostModel.sum))
             badge = trade.deltaCents.map { delta in
-                (CostModel.delta(delta), delta > 0 ? Tokens.wSoft : delta < 0 ? Tokens.oSoft : Tokens.chip.core,
-                 delta > 0 ? Tokens.wFg.core : delta < 0 ? Tokens.oFg : Tokens.muted)
+                delta > 0
+                    ? chip(CostModel.delta(delta), Tokens.wSoft, Tokens.wFg.core)
+                    : chip(CostModel.delta(delta), Tokens.chip.core, Tokens.muted)
             }
         case .open where !trade.payments.isEmpty:
             // docs/abschlagszahlungen.md: „2 von 3 Abschlägen bezahlt“, „71 % bezahlt“.
             sub = CostCopy.subPayments(trade.payments.filter(\.paid).count, trade.payments.count)
-            badge = (CostCopy.badgePaid(wholePercent(trade.paidBp)), Tokens.iSoft, Tokens.iFg)
-        case .open: (sub, badge) = (CostCopy.subOpen, (CostCopy.badgeOpen, Tokens.iSoft, Tokens.iFg))
-        case .forecast: (sub, badge) = (CostCopy.subForecast(trade.pricedOffers), (CostCopy.badgeForecast, Tokens.chip.core, Tokens.muted))
-        case .missing: (sub, badge) = (CostCopy.subMissing, (CostCopy.badgeMissing, Tokens.wSoft, Tokens.wFg.core))
+            badge = chip(CostCopy.badgePaid(wholePercent(trade.paidBp)), Tokens.iSoft, Tokens.iFg)
+        case .open: (sub, badge) = (CostCopy.subOpen, chip(CostCopy.badgeOpen, Tokens.iSoft, Tokens.iFg))
+        case .forecast: (sub, badge) = (CostCopy.subForecast(trade.pricedOffers), chip(CostCopy.badgeForecast, Tokens.chip.core, Tokens.muted))
+        case .missing: (sub, badge) = (CostCopy.subMissing, chip(CostCopy.badgeMissing, Tokens.wSoft, Tokens.wFg.core))
         case .selfPerformed:
             sub = CostCopy.subSelf(CostModel.exact(trade.materialCents), trade.estimateCents.map(CostCopy.estimate))
-            badge = (CostCopy.badgeSelf, Tokens.iSoft, Tokens.iFg)
+            badge = StatusChip(CostCopy.badgeSelf, kind: .selfWork)
         }
         return Button { onAction(.trade(trade.tradeId)) } label: {
             row(divider: divider) {
@@ -565,11 +571,7 @@ struct CostsScreen: View {
                 VStack(alignment: .trailing, spacing: 3) {
                     Text(trade.cents.map(CostModel.sum) ?? CostCopy.noValue).interText(15, .semibold)
                         .foregroundStyle((trade.kind == .paid ? Tokens.text : Tokens.muted).color)
-                    if let (text, bg, fg) = badge {
-                        Text(text).interText(12, .semibold).foregroundStyle(fg.color)
-                            .padding(.horizontal, 7).padding(.vertical, 2)
-                            .background(bg.color, in: RoundedRectangle(cornerRadius: 7))
-                    }
+                    if let badge { badge }
                 }
                 .fixedSize()
                 Icon(.chevronRightW22, size: 16, color: Tokens.muted.color)

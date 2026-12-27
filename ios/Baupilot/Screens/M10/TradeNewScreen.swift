@@ -104,7 +104,7 @@ struct TradeNewScreen: View {
         .padding(.horizontal, 14)
         .frame(maxWidth: .infinity, minHeight: 48)
         .background(Tokens.surface.color, in: RoundedRectangle(cornerRadius: 12))
-        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.border.color, lineWidth: 1))
+        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.fieldBorder.color, lineWidth: 1))
         .contentShape(Rectangle())
         return VStack(alignment: .leading, spacing: 6) {
             Text(TradeNewCopy.after).interText(13, .semibold).foregroundStyle(Tokens.muted.color)

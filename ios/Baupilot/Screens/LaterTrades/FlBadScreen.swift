@@ -41,8 +41,8 @@ struct FlBadScreen: View {
             GreedyLabel(
                 text: model.current.text, size: 15, weight: .regular, color: Tokens.muted, lineHeight: .factor(1.45))
             LegendRow(
-                leading: model.wallLabel, swatchLabel: model.markHint, swatchFill: Tokens.eSoft.flBad,
-                swatchBorder: Tokens.err.flBad, color: Tokens.muted)
+                leading: model.wallLabel, swatchLabel: model.markHint, swatchFill: Tokens.wSoft,
+                swatchBorder: Tokens.wFg.core, color: Tokens.muted)
                 .padding(.bottom, -6)
             TileGrid(
                 tiles: model.tiles.map(tile), columns: model.columns, radius: 10, tileRadius: 3,
@@ -50,10 +50,10 @@ struct FlBadScreen: View {
                 onToggle: tileToggle)
             Text(model.result)
                 .interText(13, .semibold)
-                .foregroundStyle(Tokens.eFg.color)
+                .foregroundStyle(Tokens.wFg.core.color)
             HStack(spacing: 10) {
                 DefectButton(
-                    model.defectLabel, style: .filled(fill: Tokens.err.flBad, ink: Tokens.onDangerFill),
+                    model.defectLabel, style: .filled(fill: Tokens.wSoft, ink: Tokens.wFg.core),
                     action: { onAction(.open(model.defectTarget)) })
                     .accessibilityIdentifier("tiles.defect")
                 NeutralOutlineButton(model.noneLabel, action: { onAction(.record(status: .ok, values: [:])) })
@@ -78,8 +78,8 @@ struct FlBadScreen: View {
         TileGrid.Tile(
             id: tile.id,
             style: tile.hollow
-                ? TileGrid.Tile.Style(fill: Tokens.eSoft.flBad, border: Tokens.err.flBad, labelColor: Tokens.eFg)
-                : TileGrid.Tile.Style(fill: Tokens.tile, border: nil, labelColor: Tokens.eFg),
+                ? TileGrid.Tile.Style(fill: Tokens.wSoft, border: Tokens.wFg.core, labelColor: Tokens.wFg.core)
+                : TileGrid.Tile.Style(fill: Tokens.tile, border: nil, labelColor: Tokens.wFg.core),
             label: tile.label, accessibilityLabel: tile.accessibilityLabel)
     }
 }

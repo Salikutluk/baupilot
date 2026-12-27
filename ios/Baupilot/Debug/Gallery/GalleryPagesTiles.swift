@@ -23,7 +23,7 @@ struct GalleryTilesPage: View {
                 HStack(spacing: 8) {
                     CountTile(value: "12", label: "geprüft", tone: .surface)
                     CountTile(value: "11", label: "in Ordnung", tone: .ok)
-                    CountTile(value: "1", label: "Mangel", tone: .error)
+                    CountTile(value: "1", label: "Mangel", tone: .finding)
                 }
                 HStack(spacing: 8) {
                     PhaseTile(label: "1 · Rohinstallation", value: "Abgenommen", date: "am 29.01.2027", state: .done)

@@ -24,7 +24,7 @@ public struct ProtocolRow: View {
 
     private var dot: some View {
         ZStack {
-            Circle().fill((mark == .ok ? Tokens.ok.core : Tokens.err.core).color)
+            Circle().fill((mark == .ok ? Tokens.ok.core : Tokens.wFg.core).color)
             Icon(mark == .ok ? .checkW35 : .exclamationW35, size: 11, color: Tokens.okInk.core.color)
         }
         .frame(width: 20, height: 20)
@@ -41,7 +41,7 @@ public struct ProtocolRow: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                 Text(meta)
                     .interText(12, mark == .ok ? .regular : .bold)
-                    .foregroundStyle((mark == .ok ? Tokens.muted : Tokens.eFg).color)
+                    .foregroundStyle((mark == .ok ? Tokens.muted : Tokens.wFg.core).color)
                     .fixedSize()
             }
             .padding(.horizontal, 14)

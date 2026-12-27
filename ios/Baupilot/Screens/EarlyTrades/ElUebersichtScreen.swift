@@ -63,7 +63,7 @@ struct ElUebersichtScreen: View {
                         ListRow(
                             title: row.name, subtitle: row.sub,
                             leading: .iconTile(row.icon.symbol, size: .s34r9),
-                            trailing: .badge(StatusBadge(row.statusLabel, tone: badgeTone(row.tone))),
+                            trailing: .chip(StatusChip(row.statusLabel, kind: chipKind(row.tone))),
                             density: .minHeight(52), showsDivider: rowIndex > 0,
                             subtitleLines: .single, textGap: 1, titleLines: .greedy,
                             action: openAction(row.target)
@@ -75,13 +75,13 @@ struct ElUebersichtScreen: View {
         }
     }
 
-    /// The prototype's status map `S` (IosElUebersicht:76): Offen chip/muted, Läuft aSoft/aFg, ok oSoft/oFg, Fehlt eSoft/eFg.
-    private func badgeTone(_ tone: ElectricalTone) -> StatusBadge.Tone {
+    /// docs/ux-review-2-farbe.md FA-5: the kind of each status word (prototype map `S`).
+    private func chipKind(_ tone: ElectricalTone) -> StatusChip.Kind {
         switch tone {
-        case .open: return .neutral()
-        case .running: return .accent
-        case .ok: return .ok
-        case .missing: return .error()
+        case .open: return .neutral
+        case .running: return .running
+        case .ok: return .done
+        case .missing: return .finding
         }
     }
 

@@ -138,7 +138,7 @@ struct EsBelegreifeScreen: View {
     private var cmCard: some View {
         Card(style: .standard, padding: EdgeInsets(top: 16, leading: 16, bottom: 16, trailing: 16)) {
             VStack(alignment: .leading, spacing: 10) {
-                header(model.cm.title) { StatusBadge(model.cm.tag, tone: .error(), size: .compact) }
+                header(model.cm.title) { StatusBadge(model.cm.tag, tone: .warn(), size: .compact) }
                 paragraph(model.cm.text)
                 ForEach(Array(model.cm.rows.enumerated()), id: \.offset) { index, row in
                     CheckMetaRow(

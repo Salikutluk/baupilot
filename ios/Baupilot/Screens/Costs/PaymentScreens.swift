@@ -250,7 +250,7 @@ struct PaymentScreen: View {
                                 .padding(.horizontal, 12)
                                 .frame(height: 34)
                                 .background((selected ? Tokens.aSoft : Tokens.bg).color, in: Capsule())
-                                .overlay { if !selected { Capsule().strokeBorder(Tokens.border.color, lineWidth: 1) } }
+                                .overlay { if !selected { Capsule().strokeBorder(Tokens.fieldBorder.color, lineWidth: 1) } }
                                 .fixedSize()
                         }
                         .buttonStyle(.plain)
@@ -385,6 +385,6 @@ struct PaymentScreen: View {
         .padding(.horizontal, 14)
         .frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
         .background(Tokens.surface.color, in: RoundedRectangle(cornerRadius: 12))
-        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(FieldMark.border(Tokens.border.core, error: error(identifier)).color, lineWidth: 1))
+        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(FieldMark.border(Tokens.fieldBorder, error: error(identifier)).color, lineWidth: 1))
     }
 }

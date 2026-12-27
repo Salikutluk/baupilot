@@ -84,12 +84,12 @@ enum ScreenCopy {
         /// Status tone per trade row, keyed by tradeId (IosHome.dc.html:100-102):
         /// Beauftragt uses the ok tone, Vergleichen the info tone, Anfragen the accent tone.
         static let tradeTones: [String: TradeTone] = [
-            "electrical": .ok,
-            "plumbing": .info,
-            "screed": .accent,
+            "electrical": .ordered,
+            "plumbing": .attention,
+            "screed": .attention,
         ]
         /// Tone of a trade that the prototype template does not list.
-        static let defaultTradeTone: TradeTone = .accent
+        static let defaultTradeTone: TradeTone = .attention
 
         /// Doc tile icons by position (IosHome.dc.html:109-112): Angebote, Verträge, Rechnungen, Pläne.
         static let docIcons: [DocIcon] = [.document, .contract, .receipt, .map]

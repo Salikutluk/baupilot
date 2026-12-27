@@ -70,7 +70,7 @@ struct DefectsScreen: View {
                         .interText(13, .semibold)
                         .foregroundStyle(Tokens.muted.color)
                     Spacer(minLength: 0)
-                    StatusBadge(card.dueLabel, tone: tone(card.urgency), weight: .bold)
+                    chip(card)
                 }
                 // Inter's normal line height is 1.21 em (19.36 and 15.73 in Chrome); SwiftUI rounds each line up to
                 // the pixel, which made every card 1 pt taller than IosAbnMaengel:30-45.
@@ -88,10 +88,11 @@ struct DefectsScreen: View {
                     HStack(spacing: 8) {
                         Spacer(minLength: 0)
                         PillButton(
-                            model.remindLabel, style: .outline(border: Tokens.border.abnMaengel),
+                            model.remindLabel, style: .outline(border: Tokens.fieldBorder),
                             action: live ? { onAction(.remind(card.id)) } : nil)
                         .accessibilityIdentifier("ph.AbnMaengel.remind.\(card.id)")
-                        PillButton(model.resolveLabel, style: .filled, action: live ? { onAction(.resolve(card.id)) } : nil)
+                        // FA-6: both are secondary (IosAbnMaengel:49-50).
+                        PillButton(model.resolveLabel, style: .outline(border: Tokens.fieldBorder), action: live ? { onAction(.resolve(card.id)) } : nil)
                             .accessibilityIdentifier("ph.AbnMaengel.resolve.\(card.id)")
                     }
                 }
@@ -102,11 +103,12 @@ struct DefectsScreen: View {
     }
 
     /// IosAbnMaengel:57-59: late `eSoft/eFg`, soon `wSoft/wFg`, later `chip/muted`.
-    private func tone(_ urgency: DefectUrgency) -> StatusBadge.Tone {
-        switch urgency {
-        case .late: return .error()
-        case .soon: return .warn(fg: Tokens.wFg.abnMaengel)
-        case .later: return .neutral(bg: Tokens.chip.abnMaengel)
+    /// FA-5 (IosAbnMaengel:80-82): overdue, due soon (the screen's `wFg`), later (the screen's `chip`).
+    private func chip(_ card: DefectCard) -> StatusChip {
+        switch card.urgency {
+        case .late: return StatusChip(card.dueLabel, kind: .overdue)
+        case .soon: return StatusChip(card.dueLabel, kind: .dueSoon, foreground: Tokens.wFg.abnMaengel)
+        case .later: return StatusChip(card.dueLabel, kind: .later, background: Tokens.chip.abnMaengel)
         }
     }
 }

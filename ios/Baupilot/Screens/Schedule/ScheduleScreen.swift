@@ -63,7 +63,7 @@ struct ScheduleScreen: View {
     private var header: some View {
         VStack(alignment: .leading, spacing: 6) {
             TabRootHeader(title: ScreenCopy.Zeitplan.title, sub: model.moveInLabel) {
-                TabHeaderPlus(label: TradeNewCopy.addLabel, action: { if canAdd { onAction(.addTrade) } })
+                AddButton(label: TradeNewCopy.addLabel, action: { if canAdd { onAction(.addTrade) } })
                     .locked(locked)
                     .accessibilityIdentifier("schedule.add")
             }
@@ -139,7 +139,7 @@ struct ScheduleScreen: View {
             ZStack {
                 switch row.status {
                 case .done: Icon(.check, size: 20, color: Tokens.done.color)
-                case .running: Circle().fill(Tokens.accent.color).frame(width: 12, height: 12)
+                case .running: Circle().fill(Tokens.iFg.color).frame(width: 12, height: 12)
                 default: Circle().strokeBorder(Tokens.plan.color, lineWidth: 2).frame(width: 12, height: 12)
                 }
             }
@@ -155,7 +155,6 @@ struct ScheduleScreen: View {
         }
         .padding(.horizontal, 12)
         .frame(minHeight: 64)
-        .background(running ? Tokens.aSoft.color : .clear, in: RoundedRectangle(cornerRadius: 12))
         .contentShape(Rectangle())
         .onTapGesture { onAction(.openTrade(row.tradeId)) }
         // ZP-7: one element; `children: .ignore` still left the row's texts visible to XCUITest and the audit.
@@ -186,7 +185,7 @@ struct ScheduleScreen: View {
     private var legend: some View {
         ScheduleLegend(items: [
             .square(ScreenCopy.Zeitplan.legendDone, Tokens.done),
-            .square(ScreenCopy.Zeitplan.legendRunning, Tokens.accent),
+            .square(ScreenCopy.Zeitplan.legendRunning, Tokens.iFg),
             .square(ScreenCopy.Zeitplan.legendPlanned, Tokens.plan),
             .diamond(ScreenCopy.Zeitplan.legendAsk),
         ] + (model.layout.rows.contains(where: \.optional) ? [.dashed(HausCopy.optional)] : []))
@@ -214,24 +213,19 @@ struct ScheduleScreen: View {
     }
 }
 
-/// ZP-3 (IosZeitplan:69,110-113): 12 / 600, padding 8 x 4, radius 7, in the colours of the existing badges; „Läuft“
-/// is outlined 1 `accent` on the tinted row, „Optional“ is the neutral badge.
+/// docs/ux-review-2-farbe.md FA-5 (IosZeitplan:74,114-117): the status word as `StatusChip`; „Läuft“ blue with the
+/// play icon, the running row untinted (replaces ZP-3).
 private struct ScheduleStatusChip: View {
     let status: ListStatus
 
     var body: some View {
-        let shape = RoundedRectangle(cornerRadius: 7)
-        let (bg, fg): (Color, ColorToken) = switch status {
-        case .done: (Tokens.oSoft.color, Tokens.oFg)
-        case .running: (.clear, Tokens.aFg)
-        case .optional: (Tokens.chip.color, Tokens.muted)
-        case .selfPerformed: (Tokens.iSoft.color, Tokens.iFg)
-        case .planned: (Tokens.open.color, Tokens.text)
+        let kind: StatusChip.Kind = switch status {
+        case .done: .done
+        case .running: .running
+        case .optional: .optional
+        case .selfPerformed: .selfWork
+        case .planned: .planned
         }
-        Text(status.rawValue).interText(12, .semibold).foregroundStyle(fg.color)
-            .padding(.horizontal, 8).padding(.vertical, 4)
-            .background(bg, in: shape)
-            .overlay { if status == .running { shape.strokeBorder(Tokens.accent.color, lineWidth: 1) } }
-            .fixedSize()
+        StatusChip(status.rawValue, kind: kind)
     }
 }

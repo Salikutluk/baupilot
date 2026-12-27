@@ -71,7 +71,7 @@ struct MaRaumScreen: View {
         FlowLayout(spacing: 6, lineSpacing: 6) {
             ForEach(Array(model.walls.enumerated()), id: \.offset) { index, wall in
                 let chip = SelectionChip(
-                    wall.name, state: Self.state(wall.state), openBorder: Tokens.border.maRaum, showsTick: false,
+                    wall.name, state: Self.state(wall.state), openBorder: Tokens.fieldBorder, showsTick: false,
                     borderBox: true, accessibilityLabel: wall.name, isButton: true)
                 if actions.live {
                     // M9 W14: the chip picks the wall that photo and result belong to.

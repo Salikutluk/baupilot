@@ -49,8 +49,9 @@ struct DocumentsScreen: View {
         if let banner = model.banner {
         HintCard(
             icon: .clockW22, title: banner.title, subtitle: banner.sub, amount: banner.amount,
-            background: Tokens.aSoft, tileBackground: Tokens.accent, tileForeground: Tokens.onAccent,
-            subtitleColor: Tokens.aFg, action: live ? { openBanner() } : nil)
+            // docs/ux-review-2-farbe.md FA-3: the due invoice is amber, not accent.
+            background: Tokens.wSoft, tileBackground: Tokens.wFg.core, tileForeground: Tokens.wSoft,
+            subtitleColor: Tokens.wFg.core, action: live ? { openBanner() } : nil)
         .accessibilityIdentifier("ph.Dokumente.hint")
         }
     }
@@ -115,7 +116,7 @@ struct DocumentsScreen: View {
         ScreenScaffold(kind: .tabRoot) {
             // NV-12: the count line under the title, the filled „+“ beside the avatar (IosDokumente:18-31).
             TabRootHeader(title: model.title, sub: model.kicker) {
-                TabHeaderPlus(label: model.addLabel, filled: true, action: { onAction(.importDocument(kind: importKind)) })
+                AddButton(label: model.addLabel, iconSize: 20, action: { onAction(.importDocument(kind: importKind)) })
                     .accessibilityIdentifier("ph.Dokumente.add")
             }
             SearchField(

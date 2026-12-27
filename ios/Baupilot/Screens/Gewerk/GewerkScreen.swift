@@ -66,9 +66,10 @@ struct GewerkScreen: View {
                 .accessibilityAddTraits(.isHeader)
             FlowLayout(spacing: 8, lineSpacing: 8) {
                 if let firm = model.awardedFirm {
-                    Chip("\(DocumentDetails.awarded): \(firm)", tone: .ok)
+                    // FA-3: „Beauftragt“ is running/open (blue), like on the Übersicht.
+                    StatusChip("\(DocumentDetails.awarded): \(firm)", kind: .running, size: .header)
                 } else {
-                    Chip(model.statusLabel, tone: .accent)
+                    StatusChip(model.statusLabel, kind: .running, size: .header)
                 }
                 Chip(model.phaseLabel, tone: .neutral())
             }
@@ -129,8 +130,8 @@ struct GewerkScreen: View {
                 offer.price, size: 15, weight: .bold,
                 color: offer.pending ? Tokens.muted : Tokens.text,
                 badge: model.awardedFirm != nil && offer.firm == model.awardedFirm
-                    ? StatusBadge(DocumentDetails.awarded, tone: .ok, size: .mini, weight: .bold)
-                    : offer.best ? StatusBadge(model.bestLabel, tone: .ok, size: .mini, weight: .bold) : nil),
+                    ? StatusBadge(DocumentDetails.awarded, tone: .info, size: .mini, weight: .bold)
+                    : offer.best ? StatusBadge(model.bestLabel, tone: .tag(), size: .mini, weight: .bold) : nil),
             density: .padded(v: 12), showsDivider: index > 0,
             action: documentAction(offer.target)
         )

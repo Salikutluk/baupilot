@@ -39,7 +39,7 @@ struct EsEbenheitScreen: View {
             BackBar(label: backLabel, action: onBack, trailing: .counter(model.counter))
             DetailTitle(model.title, subtitle: model.subtitle(limitText: flatness.limitText), style: .size28)
             FlatnessSketch(
-                lineHeight: CGFloat(flatness.sketchLineHeight), line: flatness.isWithin ? Tokens.oFg : Tokens.eFg,
+                lineHeight: CGFloat(flatness.sketchLineHeight), line: flatness.isWithin ? Tokens.oFg : Tokens.wFg.core,
                 lath: Tokens.accent, floor: Tokens.track.esEbenheit, background: Tokens.surface)
             currentCard
             measured
@@ -68,8 +68,8 @@ struct EsEbenheitScreen: View {
                 }
                 AlertBanner(
                     icon: nil, title: flatness.resultText, subtitle: nil,
-                    background: flatness.isWithin ? Tokens.oSoft : Tokens.eSoft.core,
-                    foreground: flatness.isWithin ? Tokens.oFg : Tokens.eFg)
+                    background: flatness.isWithin ? Tokens.oSoft : Tokens.wSoft,
+                    foreground: flatness.isWithin ? Tokens.oFg : Tokens.wFg.core)
                     .accessibilityIdentifier("flatness.result")
                 HStack(alignment: .top, spacing: 10) {
                     PhotoButton(label: model.photoLabel, action: { onAction(.photo(part: "flatness")) })
@@ -102,12 +102,12 @@ struct EsEbenheitScreen: View {
                 ForEach(flatness.points.indices, id: \.self) { index in
                     let over = flatness.isOver(index)
                     MeasureChip(
-                        flatness.pointText(index), background: over ? Tokens.eSoft.core : Tokens.oSoft,
-                        foreground: over ? Tokens.eFg : Tokens.oFg, identifier: "flatness.point.\(index)")
+                        flatness.pointText(index), background: over ? Tokens.wSoft : Tokens.oSoft,
+                        foreground: over ? Tokens.wFg.core : Tokens.oFg, identifier: "flatness.point.\(index)")
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            TextLink(flatness.summaryText, color: Tokens.err.core, action: { onAction(.open(model.defectTarget)) })
+            TextLink(flatness.summaryText, color: Tokens.wFg.core, action: { onAction(.open(model.defectTarget)) })
                 .accessibilityIdentifier("flatness.defect")
         }
     }

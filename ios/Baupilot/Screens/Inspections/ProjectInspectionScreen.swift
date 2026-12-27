@@ -18,7 +18,7 @@ struct ProjectInspectionScreen: View {
                         ForEach(Array(model.rows.enumerated()), id: \.element.id) { index, row in
                             ListRow(
                                 title: row.name, subtitle: row.sub, leading: .none,
-                                trailing: .badge(StatusBadge(row.statusLabel, tone: tone(row.status))),
+                                trailing: .chip(StatusChip(row.statusLabel, kind: kind(row.status))),
                                 density: .minHeight(56), showsDivider: index > 0, subtitleLines: .greedy, textGap: 1,
                                 action: { onAction(.open(.push(row.target))) }
                             )
@@ -46,12 +46,13 @@ struct ProjectInspectionScreen: View {
         .accessibilityIdentifier("screen.inspection.\(model.tradeId)")
     }
 
-    private func tone(_ status: ElementStatus) -> StatusBadge.Tone {
+    /// docs/ux-review-2-farbe.md FA-5, as on AbnElemente.
+    private func kind(_ status: ElementStatus) -> StatusChip.Kind {
         switch status {
-        case .defect: .error()
-        case .now: .accent
-        case .ok: .ok
-        case .open: .neutral()
+        case .defect: .finding
+        case .now: .running
+        case .ok: .done
+        case .open: .neutral
         }
     }
 }

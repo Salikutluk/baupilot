@@ -93,11 +93,11 @@ struct LoginScreen: View {
         VStack(alignment: .leading, spacing: 12) {
             FormField(
                 label: model.emailLabel, text: $email, placeholder: model.emailPlaceholder,
-                kind: .email, border: Tokens.border.login)
+                kind: .email, border: Tokens.fieldBorder)
             FormField(
                 label: model.passwordLabel, text: $password,
                 placeholder: ScreenCopy.passwordPlaceholder, kind: .password,
-                border: Tokens.border.login,
+                border: Tokens.fieldBorder,
                 trailingLink: FormField.Link(
                     title: model.forgot,
                     action: appActions.live ? { recoveryEmail = email; forgetting = true } : nil,

@@ -50,7 +50,7 @@ struct InspectionsScreen: View {
         let target = row.target
         return ListRow(
             title: row.name, subtitle: row.subtitle,
-            trailing: .badgeAndChevron(StatusBadge(row.statusLabel, tone: tone(row.status)), .small),
+            trailing: .chipAndChevron(chip(row.statusLabel, row.status), .small),
             titleSize: .large, density: .minHeight(54), showsDivider: index > 0,
             background: row.status == .today ? Tokens.hi : nil, subtitleLines: .greedy,
             action: target.map { route in { onAction(.open(route)) } }
@@ -59,13 +59,14 @@ struct InspectionsScreen: View {
         .accessibilityIdentifier("inspections.trade.\(row.tradeId)")
     }
 
-    /// IosAbnGewerke:31-38, `S`: accepted `oSoft/oFg`, reserved `wSoft/wFg`, today `aSoft/aFg`, planned `chip/muted`.
-    private func tone(_ status: InspectionStatus) -> StatusBadge.Tone {
+    /// IosAbnGewerke:31-38, `S` (FA-5): accepted done, reserved finding (the screen's `wFg`), today running,
+    /// planned planned.
+    private func chip(_ label: String, _ status: InspectionStatus) -> StatusChip {
         switch status {
-        case .accepted: return .ok
-        case .reserved: return .warn(fg: Tokens.wFg.abnGewerke)
-        case .today: return .accent
-        case .planned: return .neutral(bg: Tokens.chip.abnGewerke)
+        case .accepted: return StatusChip(label, kind: .done)
+        case .reserved: return StatusChip(label, kind: .finding, foreground: Tokens.wFg.abnGewerke)
+        case .today: return StatusChip(label, kind: .running)
+        case .planned: return StatusChip(label, kind: .planned)
         }
     }
 }
