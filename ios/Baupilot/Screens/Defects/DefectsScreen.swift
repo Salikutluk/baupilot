@@ -21,9 +21,13 @@ struct DefectsScreen: View {
         ScreenScaffold(kind: .tabRoot) {
             // A content container of its own: on the scaffold the identifier would merge with `screen.inspections`.
             VStack(alignment: .leading, spacing: 14) {
-                LargeTitleHeader(
-                    title: model.title, trailing: .link(text: model.templatesLabel, action: onM10.map { open in { open(.vorlagen) } }),
-                    trailingIdentifier: "ph.AbnMaengel.vorlagen")
+                // NV-12: „Vorlagen“ (padding 0 4) beside the avatar (IosAbnMaengel:18-29).
+                TabRootHeader(title: model.title) {
+                    LargeTitleHeader.TrailingView(
+                        trailing: .link(text: model.templatesLabel, action: onM10.map { open in { open(.vorlagen) } }),
+                        identifier: "ph.AbnMaengel.vorlagen")
+                    .padding(.horizontal, 4)
+                }
                 SegmentedControl(
                     segments: model.views, selection: 1, height: .regular,
                     background: .chip(Tokens.chip.abnMaengel), accessibilityLabel: model.viewsLabel,
@@ -68,12 +72,16 @@ struct DefectsScreen: View {
                     Spacer(minLength: 0)
                     StatusBadge(card.dueLabel, tone: tone(card.urgency), weight: .bold)
                 }
+                // Inter's normal line height is 1.21 em (19.36 and 15.73 in Chrome); SwiftUI rounds each line up to
+                // the pixel, which made every card 1 pt taller than IosAbnMaengel:30-45.
                 Text(card.title)
                     .interText(16, .semibold)
                     .foregroundStyle(Tokens.text.color)
+                    .scaledFrame(height: 19.36, alignment: .leading)
                 Text(card.meta)
                     .interText(13, .regular)
                     .foregroundStyle(Tokens.muted.color)
+                    .scaledFrame(height: 15.73, alignment: .leading)
                 // UX-3: „Als behoben markieren“ does not fit beside the meta line; the buttons wrap to their own
                 // trailing row (IosAbnMaengel: `flex-wrap`, `row-gap: 8px`, `margin-left: auto`).
                 if card.showsActions {

@@ -39,6 +39,17 @@ final class RoleGatingUITests: XCTestCase {
         XCTAssertFalse(element("screen.m10.gewerkHinzufuegen").waitForExistence(timeout: 2))
     }
 
+    /// docs/ux-review-2-navigation.md NV-2: the Kosten tab follows the cost view; a Handwerker has four tabs, a lead five.
+    func testTheCostsTabFollowsTheRole() {
+        for (role, shows) in [("handwerker", false), ("architekt", true)] {
+            launch("Home", role: role)
+            expect("tab.documents")
+            XCTAssertEqual(element("tab.costs").waitForExistence(timeout: 3), shows, role)
+            XCTAssertEqual(element("home.costs").exists, shows, role)
+            app.terminate()
+        }
+    }
+
     /// RO-24a: Bauleitung, the demo and an unknown role keep the „+“ as before.
     func testLeadsTheDemoAndAnUnknownRoleKeepTheAddButton() {
         for (role, own) in [("architekt", true), (nil, true), ("handwerker", false)] as [(String?, Bool)] {

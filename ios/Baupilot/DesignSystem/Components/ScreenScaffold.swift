@@ -6,12 +6,8 @@ public struct ScreenScaffold<Content: View, BottomBar: View>: View {
     public enum Kind {
         case tabRoot, detail, detailNoBar, modal, `protocol`
 
-        var top: CGFloat {
-            switch self {
-            case .tabRoot: return Tokens.Layout.topInsetLargeTitle
-            default: return Tokens.Layout.topInsetDetail
-            }
-        }
+        /// docs/ux-review-2-navigation.md NV-3: the tab roots start at 50 like the details (the switcher row is first).
+        var top: CGFloat { Tokens.Layout.topInsetDetail }
 
         var bottom: CGFloat {
             switch self {

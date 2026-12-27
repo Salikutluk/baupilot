@@ -30,12 +30,19 @@ final class M10SnapshotTests: XCTestCase {
         }
         // docs/kosten-endpreis.md: Kosten with the demo's numbers; Endpreis over the sign-off of Fenster & Türen.
         // docs/finanzierung.md: Finanzierung with the demo's sources; the warnings count from the prototype's 23.12.2026.
+        // docs/ux-review-2-navigation.md: Kosten is the tab root (Budget is pushed on it).
         if screen == .kosten || screen == .endpreis || screen == .budget {
             var data = try await AppData.load(from: MockRepository.bundled())
             data.costs.today = "2026-12-23"
-            var state = try XCTUnwrap(DebugScreens.navigation(named: screen == .endpreis ? "AbnSignatur" : "Home"))
-            if screen == .budget { state.open(.m10(.kosten)) }
-            state.open(.m10(screen))
+            var state = try XCTUnwrap(DebugScreens.navigation(named: screen == .endpreis ? "AbnSignatur" : "Kosten"))
+            if screen != .kosten { state.open(.m10(screen)) }
+            return AnyView(
+                AppContent(navigation: Binding(get: { state }, set: { state = $0 }), data: data).background(Tokens.bg.color))
+        }
+        // NV-7b: „Bauvorhaben wechseln“ is the sheet over the Übersicht.
+        if screen == .projektWechseln {
+            let data = try await AppData.load(from: MockRepository.bundled())
+            var state = try XCTUnwrap(DebugScreens.navigation(named: "ProjektWechseln"))
             return AnyView(
                 AppContent(navigation: Binding(get: { state }, set: { state = $0 }), data: data).background(Tokens.bg.color))
         }

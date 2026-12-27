@@ -612,8 +612,8 @@ final class AppDataTests: XCTestCase {
     func testLoadsAllM4ScreenTexts() async throws {
         let repo = try MockRepository.bundled()
         let tabs = try await repo.screenText("AbnGewerke", as: TabsScreenText.self).tabs
-        XCTAssertEqual(tabs.map(\.route), ["home", "schedule", "inspections", "documents", "profile"])
-        XCTAssertEqual(tabs.map(\.label), ["Übersicht", "Zeitplan", "Abnahmen", "Dokumente", "Profil"])
+        XCTAssertEqual(tabs.map(\.route), ["home", "schedule", "costs", "inspections", "documents"])
+        XCTAssertEqual(tabs.map(\.label), ["Übersicht", "Zeitplan", "Kosten", "Abnahmen", "Dokumente"])
         let maengel = try await repo.screenText("AbnMaengel", as: TabsScreenText.self)
         XCTAssertEqual(maengel.tabs, tabs)
         for name in ["AbnElemente", "AbnPruefung", "AbnMangel", "AbnSignatur"] {

@@ -110,7 +110,7 @@ final class OnboardingUITests: XCTestCase {
         let gone = NSPredicate(format: "exists == false")
         expectation(for: gone, evaluatedWith: element("schedule.haus"))
         waitForExpectations(timeout: 10)
-        tap("tab.profile")
+        tap("nav.avatar")
         // Profil rows are one element each (StaticText, `ph.Profil.row.<group>.<row>`); this one is the last of „Bauvorhaben“.
         let row = app.staticTexts["Fragen zum Bauvorhaben"].firstMatch
         XCTAssertTrue(row.waitForExistence(timeout: 10))

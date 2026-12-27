@@ -125,12 +125,14 @@ final class M10UITests: XCTestCase {
 
     func testProfileRowsOpenProjectsInviteAndExport() {
         launchProbe(screen: "Profil")
+        // NV-7b: Projekt opens the „Bauvorhaben wechseln“ sheet; its last row opens screen 35 inside the Profil.
         tap("ph.Profil.row.0.0")
-        expectScreen("screen.m10.projektWechseln")
-        tap("m10.primary")
+        expectScreen("projects.sheet")
+        tap("projects.new")
         expectScreen("screen.m10.projektAnlegen")
+        XCTAssertFalse(element("projects.sheet").exists)
         tap("m10.cancel")
-        tap("nav.back")
+        expectScreen("screen.profile")
         tap("ph.Profil.row.0.2")
         expectScreen("screen.m10.mitgliedEinladen")
         tap("m10.cancel")

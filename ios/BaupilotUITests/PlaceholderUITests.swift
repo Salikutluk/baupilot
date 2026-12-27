@@ -8,7 +8,7 @@ import XCTest
 /// repeated here. The helpers are copied per class like in the other UI-test classes (project convention).
 @MainActor
 final class PlaceholderUITests: XCTestCase {
-    private static let tabs = ["home", "schedule", "inspections", "documents", "profile"]
+    private static let tabs = ["home", "schedule", "costs", "inspections", "documents"]
 
     private var app: XCUIApplication!
 

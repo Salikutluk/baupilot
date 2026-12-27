@@ -58,35 +58,16 @@ struct ScheduleScreen: View {
         }
     }
 
-    /// Kicker and title, and the „+“: 44 round `surface`, 22 `accent` plus (IosZeitplan:19-24).
+    /// NV-3/NV-11: switcher, title, the „+“ (44 round `surface`, 22 `accent` plus) and the avatar; the move-in line
+    /// under the title (IosZeitplan:18-29).
     private var header: some View {
         VStack(alignment: .leading, spacing: 6) {
-            headerRow
+            TabRootHeader(title: ScreenCopy.Zeitplan.title, sub: model.moveInLabel) {
+                TabHeaderPlus(label: TradeNewCopy.addLabel, action: { if canAdd { onAction(.addTrade) } })
+                    .locked(locked)
+                    .accessibilityIdentifier("schedule.add")
+            }
             if locked { QuietLine(AppAlert.tradeAddForbidden.rawValue, identifier: "schedule.add.locked") }
-        }
-    }
-
-    private var headerRow: some View {
-        HStack(alignment: .bottom, spacing: 12) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(model.moveInLabel)
-                    .interText(13, .semibold)
-                    .foregroundStyle(Tokens.muted.color)
-                Text(ScreenCopy.Zeitplan.title)
-                    .interText(32, .bold, tracking: -0.6)
-                    .foregroundStyle(Tokens.text.color)
-                    .accessibilityAddTraits(.isHeader)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            Button { if canAdd { onAction(.addTrade) } } label: {
-                Icon(.plusW24, size: 22, color: Tokens.accent.color)
-                    .frame(width: 44, height: 44)
-                    .background(Tokens.surface.color, in: Circle())
-            }
-            .buttonStyle(.plain)
-            .locked(locked)
-            .accessibilityLabel(TradeNewCopy.addLabel)
-            .accessibilityIdentifier("schedule.add")
         }
     }
 

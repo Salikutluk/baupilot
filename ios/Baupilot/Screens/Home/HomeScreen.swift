@@ -4,22 +4,20 @@ enum HomeAction {
     case openNotifications, openScheduleTab, openTrade(String)
     /// UX-7: a document tile opens the Dokumente tab filtered to its category (the tile label).
     case openDocuments(category: String)
-    /// docs/kosten-endpreis.md: the Kosten row (live only).
+    /// docs/ux-review-2-navigation.md NV-10: the Kosten row of the phase card switches to the Kosten tab.
     case openCosts
 }
 
-/// Übersicht (IosHome.dc.html): header with bell, phase card, trade list and document grid.
+/// Übersicht (IosHome.dc.html): header with switcher, bell and avatar, phase card (with the Kosten row, NV-10),
+/// trade list and document grid.
 struct HomeScreen: View {
     let model: HomeModel
     let onAction: (HomeAction) -> Void
-    /// docs/kosten-endpreis.md (KO-D2): „176.348 € bezahlt“ shows the Kosten row under the documents; `nil` (snapshots,
-    /// demo without actions, Handwerker) keeps the reference screen.
+    /// NV-10 (variant B): „202.520 € bezahlt“ shows the Kosten row as the phase card's footer; `nil` (Handwerker) hides it.
     var costsLabel: String?
     /// docs/ux-review-maengel.md MA-21a (real projects only): „Heute wichtig“ above the phase card; empty shows none.
     var important: [String] = []
     var onImportant: (Int) -> Void = { _ in }
-
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     private var phaseCard: some View {
         Card(style: .hero, padding: EdgeInsets(top: 18, leading: 18, bottom: 18, trailing: 18)) {
@@ -42,8 +40,32 @@ struct HomeScreen: View {
                 }
                 .interText(13, .regular)
                 .foregroundStyle(Tokens.muted.color)
+                if let costsLabel { costsRow(costsLabel) }
             }
         }
+    }
+
+    /// IosHome:47-52: the card's footer (margin 0 -18 -18): 1 pt `border` on top, ≥ 48 high, padding 0 18, euro 20
+    /// `accent`, „Kosten“ and the paid sum 15/600, chevron 16 `muted`.
+    private func costsRow(_ label: String) -> some View {
+        Button { onAction(.openCosts) } label: {
+            HStack(spacing: 10) {
+                Icon(.euro, size: 20, color: Tokens.accent.color)
+                Text(CostCopy.homeRow).interText(15, .semibold).foregroundStyle(Tokens.text.color)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                Text(label).interText(15, .semibold).foregroundStyle(Tokens.muted.color).fixedSize()
+                Icon(.chevronRightW22, size: 16, color: Tokens.muted.color)
+            }
+            .padding(.horizontal, 18)
+            .frame(maxWidth: .infinity, minHeight: 48)
+            .contentShape(Rectangle())
+            .overlay(alignment: .top) { Rectangle().fill(Tokens.border.color).frame(height: 1) }
+        }
+        .buttonStyle(.plain)
+        .padding(.horizontal, -18)
+        .padding(.bottom, -18)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("home.costs")
     }
 
     private var tradeList: some View {
@@ -99,40 +121,13 @@ struct HomeScreen: View {
                     }
                 }
             }
-            if let costsLabel {
-                Button { onAction(.openCosts) } label: {
-                    HStack(spacing: 10) {
-                        Icon(.euro, size: 20, color: Tokens.accent.color)
-                        Text(CostCopy.homeRow).interText(15, .semibold).foregroundStyle(Tokens.text.color)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                        Text(costsLabel).interText(15, .semibold).foregroundStyle(Tokens.muted.color)
-                        Icon(.chevronRightW22, size: 16, color: Tokens.muted.color)
-                    }
-                    .padding(.horizontal, 14)
-                    .frame(maxWidth: .infinity, minHeight: 52, maxHeight: 52)
-                    .background(Tokens.surface.color, in: RoundedRectangle(cornerRadius: 14))
-                    .contentShape(RoundedRectangle(cornerRadius: 14))
-                }
-                .buttonStyle(.plain)
-                .accessibilityElement(children: .combine)
-                .accessibilityIdentifier("home.costs")
-            }
         }
     }
 
-    /// Kicker, title and bell. The header row (44, title bottom-aligned with the bell) is pulled up under the
-    /// kicker: the stack is as tall as the header with its own kicker.
+    /// NV-3/NV-6: switcher, title, bell and avatar.
     private var header: some View {
-        let titleRow: CGFloat = 44
-        // Above `.large` the title's line box grows (and may pass the 44 pt row); the pull-up follows it so the kicker's
-        // box and the title's box do not overlap. At `.large` this is `titleRow - lineBox(32)`, as before.
-        let titleBox = LineHeight.normal.box(for: 32, category: UIContentSizeCategory(dynamicTypeSize)).box
-        return VStack(alignment: .leading, spacing: 2 - (max(titleRow, titleBox) - titleBox)) {
-            Text(model.projectLabel)
-                .interText(13, .semibold)
-                .foregroundStyle(Tokens.muted.color)
-            LargeTitleHeader(
-                title: ScreenCopy.Home.title,
+        TabRootHeader(title: ScreenCopy.Home.title) {
+            LargeTitleHeader.TrailingView(
                 trailing: .bell(
                     unread: model.hasUnreadNotifications, label: model.notificationsAria,
                     action: { onAction(.openNotifications) }))

@@ -7,6 +7,8 @@ enum RouteParser {
         if let tab = AppTab(rawValue: raw) { return .tab(tab) }
         switch raw {
         case "defects": return .defects
+        case "profile": return .profile
+        case "projects": return .projects
         case "defect/new": return .push(.newDefect)
         case "notifications": return .push(.notifications)
         default: break
@@ -49,14 +51,17 @@ enum RouteParser {
         switch try target(raw, field: field) {
         case nil: return nil
         case let .push(route): return route
-        case .tab, .defects: throw RepositoryError.decoding(field)
+        case .tab, .defects, .profile, .projects: throw RepositoryError.decoding(field)
         }
     }
 
     /// A link of an inspection overview row: a pushed screen or the defects view; a tab is rejected.
     nonisolated static func inspectionLink(_ raw: String, field: String) throws -> NavigationTarget {
         let parsed = try target(raw, field: field)
-        if case .tab = parsed { throw RepositoryError.decoding(field) }
+        switch parsed {
+        case .tab, .profile, .projects: throw RepositoryError.decoding(field)
+        default: break
+        }
         guard let parsed else { throw RepositoryError.decoding(field) }
         return parsed
     }

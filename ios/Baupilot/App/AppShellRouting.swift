@@ -121,7 +121,7 @@ enum AppShellRouting {
         navigation: Binding<AppNavigation>
     ) async {
         let nav = navigation.wrappedValue
-        let stepRoute = stepRoute(below: nav.path(for: nav.selectedTab))
+        let stepRoute = stepRoute(below: nav.currentPath)
         guard await actions.saveDefect(tradeId: tradeId, stepRoute: stepRoute, values: values) else { return }
         navigation.wrappedValue.saveDefect(formTradeId: tradeId, hasSignOff: hasSignOff)
     }
@@ -132,7 +132,7 @@ enum AppShellRouting {
     ) async {
         guard await actions.finishSignOff(inspectionId: inspectionId, strokes: strokes, craftsman: craftsman) else { return }
         // MA-16b: from „Protokoll prüfen“ the review leaves first, so the target opens above the sign-off as before.
-        if case .signOffReview = navigation.wrappedValue.path(for: navigation.wrappedValue.selectedTab).last {
+        if case .signOffReview = navigation.wrappedValue.currentPath.last {
             navigation.wrappedValue.pop()
         }
         navigation.wrappedValue.go(target)
@@ -145,7 +145,7 @@ enum AppShellRouting {
     ) async {
         guard await actions.passStep(route: route) else { return }
         var nav = navigation.wrappedValue
-        guard nav.path(for: nav.selectedTab).last == route else { return }
+        guard nav.currentPath.last == route else { return }
         nav.pop()
         if let next { nav.open(next) }
         navigation.wrappedValue = nav

@@ -122,6 +122,8 @@ enum ScreenCopy {
         static let title = "Profil"
         /// M10 I-P2: the link next to the title (IosProfil.dc.html:21), opens Hilfe.
         static let help = "Hilfe"
+        /// docs/ux-review-2-navigation.md NV-8: closes the Profil sheet (IosProfil.dc.html:23).
+        static let done = "Fertig"
         // IosProfil.dc.html:25 (separator between e-mail and role)
         /// M10 A-P3: the appearance row and its choice.
         static let appearance = "Darstellung"

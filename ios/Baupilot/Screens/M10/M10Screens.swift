@@ -472,6 +472,63 @@ struct PlanStehtScreen: View {
     }
 }
 
+/// docs/ux-review-2-navigation.md NV-7/NV-7a, screen 36 (IosProjektWechseln.dc.html:19-31): „Bauvorhaben wechseln“ as a
+/// sheet over the current screen: 40 % scrim, r14 top corners, `bg`, padding 8 20 34, 14 apart; the 36 × 5 grabber in
+/// `off`, the title row with „Fertig“, then the groups. The scrim and „Fertig“ close it.
+struct ProjectsSheet<Content: View>: View {
+    let onDone: () -> Void
+    @ViewBuilder let content: () -> Content
+
+    var body: some View {
+        ZStack(alignment: .bottom) {
+            Tokens.scrim.color
+                .onTapGesture(perform: onDone)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 14) {
+                Capsule().fill(Tokens.off.color).frame(width: 36, height: 5)
+                    .frame(maxWidth: .infinity)
+                    .accessibilityHidden(true)
+                content()
+            }
+            .padding(EdgeInsets(top: 8, leading: 20, bottom: 34, trailing: 20))
+            .background(Tokens.bg.color, in: UnevenRoundedRectangle(topLeadingRadius: 14, topTrailingRadius: 14))
+            .foregroundStyle(Tokens.text.color)
+            .accessibilityElement(children: .contain)
+            .accessibilityAddTraits(.isModal)
+            .accessibilityLabel("Bauvorhaben wechseln")
+            .accessibilityIdentifier("projects.sheet")
+        }
+        .ignoresSafeArea()
+    }
+}
+
+/// „Bauvorhaben“ 22/700, the count 15 `muted`, „Fertig“ 17/600 `accent` (≥ 44) on the right.
+struct ProjectsSheetTitle: View {
+    let sub: String
+    let onDone: () -> Void
+
+    var body: some View {
+        HStack {
+            VStack(alignment: .leading, spacing: 2) {
+                // Inter's normal line height (1.21 em: 26.62 and 18.15 in Chrome); SwiftUI rounds each line up.
+                Text("Bauvorhaben").interText(22, .bold, tracking: -0.3).accessibilityAddTraits(.isHeader)
+                    .scaledFrame(height: 26.62, alignment: .leading)
+                Text(sub).interText(15, .regular).foregroundStyle(Tokens.muted.color)
+                    .scaledFrame(height: 18.15, alignment: .leading)
+            }
+            .accessibilityElement(children: .combine)
+            Spacer(minLength: 0)
+            Button(action: onDone) {
+                Text("Fertig").interText(17, .semibold).foregroundStyle(Tokens.accent.color)
+                    .frame(minWidth: 44, minHeight: 44)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("projects.done")
+        }
+    }
+}
+
 // MARK: - screens
 
 struct M10ScreenView: View {
@@ -565,30 +622,33 @@ struct M10ScreenView: View {
                 M10Note(text: "Sie legen das Bauvorhaben als Bauherr an. Danach passen Sie den Zeitplan an Ihr Haus an.")
             }
         case .projektWechseln:
-            M10Frame(screen: screen) {
-                backBar("Profil")
+            ProjectsSheet(onDone: back) {
+                let add = M10Row(
+                    label: "Neues Bauvorhaben anlegen", icon: .plusW24, tile: (Tokens.aSoft, Tokens.accent), link: false,
+                    color: Tokens.accent, weight: .semibold, action: { onAction(.open(.projektAnlegen)) }, identifier: "projects.new")
                 if let live {
                     let count = live.projects.count
-                    M10Title(text: "Bauvorhaben", sub: count == 1 ? "1 Bauvorhaben, aktiv" : "\(count) Bauvorhaben, eines aktiv")
+                    ProjectsSheetTitle(sub: count == 1 ? "1 Bauvorhaben, aktiv" : "\(count) Bauvorhaben, eines aktiv", onDone: back)
                     M10Section(title: "Meine Bauvorhaben", rows: live.projects.map { p in
                         p.active
                             ? M10Row(label: p.title, sub: p.sub, icon: .home, check: true, link: false, weight: .semibold)
                             : M10Row(label: p.title, sub: p.sub, icon: .home, tile: (Tokens.chip.core, Tokens.muted))
-                    }, onTap: { index in onAction(.switchProject(live.projects[index].id)) })
+                    } + [add], onTap: { index in
+                        if let project = live.projects[safe: index] { onAction(.switchProject(project.id)) }
+                    })
                 } else {
-                    M10Title(text: "Bauvorhaben", sub: "3 Bauvorhaben, eines aktiv")
+                    ProjectsSheetTitle(sub: "3 Bauvorhaben, eines aktiv", onDone: back)
                     M10Section(title: "Meine Bauvorhaben", rows: [
                         M10Row(label: "Einfamilienhaus Musterweg 12", sub: "Bauherr · Baubeginn März 2026", icon: .home, check: true, link: false, weight: .semibold),
                         M10Row(label: "Garage Lindenstraße 4", sub: "Bauherr · Baubeginn Mai 2027", icon: .home, tile: (Tokens.chip.core, Tokens.muted)),
                         M10Row(label: "Anbau Am Hang 7", sub: "Bauleitung · eingeladen von J. Kraus", icon: .home, tile: (Tokens.chip.core, Tokens.muted)),
+                        add,
                     ])
                     M10Section(title: "Einladungen", rows: [
                         M10Row(label: "Sanierung Gartenweg 2", sub: "Einladung von P. Hoffmann · als Handwerker", icon: .mail,
                                tile: (Tokens.iSoft, Tokens.iFg), badge: ("Annehmen", Tokens.aSoft, Tokens.aFg), link: false),
                     ])
                 }
-            } bottom: {
-                M10Bar(label: "Neues Bauvorhaben anlegen", action: { onAction(.open(.projektAnlegen)) })
             }
         case .mitgliedEinladen:
             M10Frame(screen: screen) {
@@ -993,9 +1053,7 @@ struct M10ScreenView: View {
                 .overlay(alignment: .top) { Rectangle().fill(Tokens.border.color).frame(height: 1) }
             }
         case .kosten:
-            CostsScreen(
-                summary: live?.costs?.summary ?? .empty, projectLabel: live?.costs?.projectLabel ?? "",
-                onAction: { onAction(.cost($0)) })
+            CostsScreen(summary: live?.costs?.summary ?? .empty, onAction: { onAction(.cost($0)) })
         case .ausgabe:
             ExpenseScreen(live: live?.costs, onAction: { onAction(.cost($0)) })
         case .eigenleistung:

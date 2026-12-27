@@ -16,9 +16,13 @@ struct InspectionsScreen: View {
         ScreenScaffold(kind: .tabRoot) {
             // A content container of its own: on the scaffold the identifier would merge with `screen.inspections`.
             VStack(alignment: .leading, spacing: 14) {
-                LargeTitleHeader(
-                    title: model.title, trailing: .link(text: model.templatesLabel, action: onM10.map { open in { open(.vorlagen) } }),
-                    trailingIdentifier: "ph.AbnGewerke.vorlagen")
+                // NV-12: „Vorlagen“ (padding 0 4) beside the avatar (IosAbnGewerke:18-29).
+                TabRootHeader(title: model.title) {
+                    LargeTitleHeader.TrailingView(
+                        trailing: .link(text: model.templatesLabel, action: onM10.map { open in { open(.vorlagen) } }),
+                        identifier: "ph.AbnGewerke.vorlagen")
+                    .padding(.horizontal, 4)
+                }
                 SegmentedControl(
                     segments: model.views, selection: 0, background: .chip(Tokens.chip.abnGewerke),
                     accessibilityLabel: model.viewsLabel,

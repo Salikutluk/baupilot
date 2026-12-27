@@ -70,7 +70,9 @@ final class ComponentMetricsStructureTests: XCTestCase {
             icon: .clockW22, title: "Rechnung prüfen & zahlen", subtitle: "Fenster & Türen · fällig 22.12.",
             amount: "18.400 €", background: Tokens.aSoft, tileBackground: Tokens.accent,
             tileForeground: Tokens.onAccent, subtitleColor: Tokens.aFg, action: nil)
-        let column = InterMetrics.lineBox(15) + 2 + InterMetrics.lineBox(13)
+        // The text column gives up 0.5 pt at the top and bottom (36.33 → 35.33), so the tile sets the height: 60
+        // like IosDokumente (docs/ux-review-2-navigation.md, Präzisierungen iOS).
+        let column = InterMetrics.lineBox(15) + 2 + InterMetrics.lineBox(13) - 1
         XCTAssertEqual(size(of: card, width: 350).height, 24 + max(36, column))
     }
 

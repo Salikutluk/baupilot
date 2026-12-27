@@ -65,7 +65,7 @@ final class FeedbackUITests: XCTestCase {
     /// FB-18b: an error shows once the field is left, not while typing.
     func testTheEmailErrorShowsAfterLeavingTheField() {
         launch("Home")
-        tap("tab.profile")
+        tap("nav.avatar")
         tap("ph.Profil.row.0.2")
         tap("invite.email")
         element("invite.email").typeText("anna")
@@ -110,13 +110,15 @@ final class FeedbackUITests: XCTestCase {
         expect("sync.banner")
         XCTAssertTrue(element("sync.banner").label.hasPrefix("Offline."), element("sync.banner").label)
         XCTAssertTrue(element("sync.banner").label.hasSuffix("sobald Sie wieder Netz haben."))
-        // The banner moves the root down: Kosten sits below the fold.
-        app.swipeUp()
+        // docs/ux-review-2-navigation.md NV-9: Kosten is a tab root, so the banner stays; a pushed page has none.
         tap("home.costs")
         expect("screen.costs")
+        expect("sync.banner")
+        tap("costs.add")
+        expect("screen.m10.ausgabe")
         XCTAssertFalse(element("sync.banner").exists && element("sync.banner").isHittable, "only at a tab's root")
-        tap("nav.back")
-        tap("tab.profile")
+        tap("m10.cancel")
+        tap("nav.avatar")
         expect("profile.sync")
         XCTAssertEqual(element("profile.sync").label, "Noch nicht synchronisiert")
     }
@@ -132,7 +134,6 @@ final class FeedbackUITests: XCTestCase {
         element("costs.expense.field.2").typeText("12,00")
         tap("costs.expense.save")
         expect("screen.costs")
-        tap("nav.back")
         expect("sync.banner")
         let label = element("sync.banner").label
         XCTAssertTrue(label.hasSuffix("gesendet …") && !label.hasPrefix("Offline"), label)
@@ -144,7 +145,7 @@ final class FeedbackUITests: XCTestCase {
         expect("screen.profile")
         XCTAssertFalse(element("profile.sync").exists)
         XCTAssertFalse(element("sync.banner").exists)
-        tap("tab.home")
+        tap("profile.done")
         expect("screen.home")
         XCTAssertFalse(element("sync.banner").exists)
     }

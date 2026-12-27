@@ -1,6 +1,7 @@
 import SwiftUI
 
-/// Five navigation stacks, one per tab, with the tab bar drawn over them while the selected stack is at its root.
+/// Five navigation stacks, one per tab, with the tab bar drawn over them while the selected stack is at its root;
+/// the Profil page sheet and „Bauvorhaben wechseln“ over them (docs/ux-review-2-navigation.md).
 struct AppShell: View {
     @Binding var navigation: AppNavigation
     let data: AppData
@@ -75,22 +76,32 @@ struct AppShell: View {
 
     var body: some View {
         ZStack(alignment: .bottom) {
-            ZStack {
-                ForEach(AppTab.allCases, id: \.self) { tab in
-                    stack(for: tab)
-                        .opacity(tab == navigation.selectedTab ? 1 : 0)
-                        .allowsHitTesting(tab == navigation.selectedTab)
-                        .hiddenUnless(tab == navigation.selectedTab)
-                        .accessibilityHidden(tab != navigation.selectedTab)
+            ProfilePresenter(showsProfile: navigation.showsProfile) {
+                ZStack(alignment: .bottom) {
+                    ZStack {
+                        ForEach(AppTab.allCases, id: \.self) { tab in
+                            stack(for: tab)
+                                .opacity(tab == navigation.selectedTab ? 1 : 0)
+                                .allowsHitTesting(tab == navigation.selectedTab)
+                                .hiddenUnless(tab == navigation.selectedTab)
+                                .accessibilityHidden(tab != navigation.selectedTab)
+                        }
+                    }
+                    if navigation.showsTabBar {
+                        TabBar(
+                            tabs: TabBar.Tab.allCases.filter { $0 != .costs || costsTab },
+                            selected: Self.barTab(navigation.selectedTab), border: tabBarBorder,
+                            badges: TodayImportant.badgeText(data.inspectionsBadge).map {
+                                [.inspections: ($0, TodayImportant.badgeLabel(data.inspectionsBadge))]
+                            } ?? [:],
+                            onSelect: { navigation.select(Self.appTab($0)) })
+                    }
                 }
+            } sheet: {
+                profileStack
             }
-            if navigation.showsTabBar {
-                TabBar(
-                    selected: Self.barTab(navigation.selectedTab), border: tabBarBorder,
-                    badges: TodayImportant.badgeText(data.inspectionsBadge).map {
-                        [.inspections: ($0, TodayImportant.badgeLabel(data.inspectionsBadge))]
-                    } ?? [:],
-                    onSelect: { navigation.select(Self.appTab($0)) })
+            if navigation.showsProjects {
+                projectsSheet
             }
             if let preview = mailPreview {
                 MailPreviewSheet(
@@ -102,6 +113,9 @@ struct AppShell: View {
                     onCancel: { mailPreview = nil })
             }
         }
+        .environment(\.tabHeader, TabHeaderContext(
+            project: data.home.projectLabel, name: data.profile.name, initials: data.profile.initials,
+            onProject: { navigation.openProjects() }, onAvatar: { navigation.openProfile() }))
         .ignoresSafeArea()
         .task(id: data.realProject) {
             showsCosts = await actions.showsCosts()
@@ -120,7 +134,7 @@ struct AppShell: View {
         }
         .onChange(of: navigation) { _, new in
             actions.navigationChanged(new)
-            if !new.path(for: new.selectedTab).contains(.newDefect) { draftFiles = [] }
+            if !new.currentPath.contains(.newDefect) { draftFiles = [] }
         }
         .alert(
             AppShellRouting.unsentTitle,
@@ -248,6 +262,42 @@ struct AppShell: View {
         }
     }
 
+    /// NV-8/NV-8a: the Profil sheet with its own stack; its pages push inside the sheet.
+    private var profileStack: some View {
+        NavigationStack(path: Binding(get: { navigation.profilePath }, set: { navigation.setProfilePath($0) })) {
+            ProfileScreen(
+                model: profileModel, toggles: $profileToggles, onAction: handle, onM10: openM10,
+                // FB-17a: as fresh as the last drawing of the Profil.
+                syncLine: syncStatus.map { SyncText.lastSync($0.lastSyncAt, now: Date()) },
+                onDone: { navigation.closeProfile() })
+            .toolbar(.hidden, for: .navigationBar)
+            .navigationDestination(for: AppRoute.self) { route in
+                destination(route, from: nil)
+                    .toolbar(.hidden, for: .navigationBar)
+            }
+        }
+    }
+
+    /// NV-7: „Bauvorhaben wechseln“ over the current screen; a project switches, „Neues Bauvorhaben anlegen“ opens
+    /// screen 35 on the current stack.
+    private var projectsSheet: some View {
+        M10ScreenView(screen: .projektWechseln, live: actions.live ? liveContent : nil) { action in
+            switch action {
+            case let .open(target):
+                navigation.showsProjects = false
+                navigation.open(.m10(target))
+            case let .switchProject(id):
+                Task { if await actions.switchProject(id) { navigation.logIn() } }
+            default:
+                navigation.showsProjects = false
+            }
+        }
+        .task { if actions.live { await loadProjectsLive(.projektWechseln) } }
+    }
+
+    /// NV-2: the Kosten tab where the costs show (`showsCosts`); without live actions (snapshots, gallery) like the design.
+    private var costsTab: Bool { !actions.live || showsCosts }
+
     private func pathBinding(for tab: AppTab) -> Binding<[AppRoute]> {
         Binding(
             get: { navigation.path(for: tab) },
@@ -260,7 +310,7 @@ struct AppShell: View {
         case .home:
             HomeScreen(
                 model: data.home, onAction: handle,
-                costsLabel: showsCosts ? CostCopy.paidLabel(data.costs.paidCents) : nil,
+                costsLabel: costsTab ? CostCopy.paidLabel(data.costs.paidCents) : nil,
                 important: data.important.map(\.text),
                 onImportant: { index in if let item = data.important[safe: index] { navigation.go(item.target) } })
         case .schedule:
@@ -269,11 +319,8 @@ struct AppShell: View {
                 // OB-35a/b: like the costs, Bauherr and Architekt (or an unknown role) only.
                 showsHausCard: actions.live && data.realProject && data.showsHausCard && showsCosts,
                 showsBars: navigation.scheduleBars)
-        case .profile:
-            ProfileScreen(
-                model: profileModel, toggles: $profileToggles, onAction: handle, onM10: openM10,
-                // FB-17a: as fresh as the last drawing of the Profil.
-                syncLine: syncStatus.map { SyncText.lastSync($0.lastSyncAt, now: Date()) })
+        case .costs:
+            CostsScreen(summary: data.costs, onAction: handle)
         case .documents:
             DocumentsScreen(model: documentsModel, filter: $documentsFilter, onAction: handle, live: actions.live, onM10: openM10)
         case .inspections:
@@ -295,7 +342,7 @@ struct AppShell: View {
     }
 
     @ViewBuilder
-    private func destination(_ route: AppRoute, from tab: AppTab) -> some View {
+    private func destination(_ route: AppRoute, from tab: AppTab?) -> some View {
         let backLabel = backLabel(for: route, from: tab)
         let onBack = { navigation.pop() }
         let fallback = PlaceholderScreen.Presentation.pushed(backLabel: backLabel, onBack: onBack)
@@ -530,10 +577,12 @@ struct AppShell: View {
         }
     }
 
-    /// Title of the screen below `route` on its stack, or the tab label for the first entry.
-    private func backLabel(for route: AppRoute, from tab: AppTab) -> String {
-        let path = navigation.path(for: tab)
-        return data.routeTitles.backLabel(path: path, index: path.firstIndex(of: route) ?? 0, tab: tab)
+    /// Title of the screen below `route` on its stack, or the tab label for the first entry („Profil“ in the sheet).
+    private func backLabel(for route: AppRoute, from tab: AppTab?) -> String {
+        let path = tab.map(navigation.path(for:)) ?? navigation.profilePath
+        let index = path.firstIndex(of: route) ?? 0
+        guard let tab else { return index > 0 ? data.routeTitles.backLabel(path: path, index: index, tab: .home) : ScreenCopy.Profil.title }
+        return data.routeTitles.backLabel(path: path, index: index, tab: tab)
     }
 
     private func handle(_ action: HomeAction) {
@@ -544,7 +593,8 @@ struct AppShell: View {
         case let .openDocuments(category):
             documentsFilter = data.documents.filterIndex(category: category)
             navigation.go(.tab(.documents))
-        case .openCosts: navigation.open(.m10(.kosten))
+        // NV-10: the Kosten row switches to the Kosten tab and pushes nothing.
+        case .openCosts: navigation.go(.tab(.costs))
         }
     }
 
@@ -559,8 +609,13 @@ struct AppShell: View {
         return model
     }
 
+    /// NV-7b: „Bauvorhaben wechseln“ is the sheet, not a page.
     private func openM10(_ screen: M10Screen) {
-        navigation.open(.m10(screen))
+        if screen == .projektWechseln {
+            navigation.openProjects()
+        } else {
+            navigation.open(.m10(screen))
+        }
     }
 
     /// M10 screens; the trade menu replaces itself with the form it opens, so „Zurück“ returns to the Gewerk.
@@ -581,7 +636,7 @@ struct AppShell: View {
                 navigation.pop()
             case let .open(target):
                 if screen == .gewerkMenue { navigation.pop() }
-                navigation.open(.m10(target))
+                openM10(target)
             case .signOut:
                 handle(ProfileAction.signOut)
             case let .createProject(project):
@@ -836,16 +891,17 @@ struct AppShell: View {
     /// Under „Endpreis eintragen“: the sign-off it follows, else the cost overview.
     @ViewBuilder
     private func finalPriceBase() -> some View {
-        let path = navigation.path(for: navigation.selectedTab)
+        let path = navigation.currentPath
         if path.count > 1, path[path.count - 2] == .m10(.abschlaege),
            let trade = costTrade.flatMap({ id in data.costs.trades.first { $0.tradeId == id } }) {
             PaymentsScreen(trade: trade)
         } else if path.count > 1, case let .signOff(id) = path[path.count - 2], let model = data.signOffs[id] {
             SignOffScreen(
-                model: model, backLabel: self.backLabel(for: .signOff(inspectionId: id), from: navigation.selectedTab),
+                model: model, backLabel: self.backLabel(
+                    for: .signOff(inspectionId: id), from: navigation.showsProfile ? nil : navigation.selectedTab),
                 onBack: {}, onAction: { _ in })
         } else {
-            CostsScreen(summary: data.costs, projectLabel: data.home.projectLabel)
+            CostsScreen(summary: data.costs)
         }
     }
 
@@ -968,7 +1024,7 @@ struct AppShell: View {
         navigation.pop()
         if let target = finishTarget {
             finishTarget = nil
-            if case .signOff = navigation.path(for: navigation.selectedTab).last { navigation.go(target) }
+            if case .signOff = navigation.currentPath.last { navigation.go(target) }
         }
     }
 
@@ -1022,7 +1078,7 @@ struct AppShell: View {
 
     /// M10 N5: the defect form, with the chosen template's text as its description.
     private var templatedDefectForm: DefectFormModel {
-        let path = navigation.path(for: navigation.selectedTab)
+        let path = navigation.currentPath
         let below = AppShellRouting.stepRoute(below: path)
         var model = below.flatMap { data.defectForms[$0] } ?? data.defectForm
         if case let .ownPoint(tradeId, _)? = below {
@@ -1345,7 +1401,7 @@ struct AppShell: View {
 
     /// The trade whose screen lies on the current stack; the trade menu and its forms act on it.
     private var currentTradeId: String? {
-        navigation.path(for: navigation.selectedTab).reversed().lazy.compactMap { route -> String? in
+        navigation.currentPath.reversed().lazy.compactMap { route -> String? in
             if case let .trade(id) = route { id } else { nil }
         }.first
     }
@@ -1354,9 +1410,9 @@ struct AppShell: View {
         switch tab {
         case .home: return .overview
         case .schedule: return .schedule
+        case .costs: return .costs
         case .inspections: return .inspections
         case .documents: return .documents
-        case .profile: return .profile
         }
     }
 
@@ -1364,9 +1420,9 @@ struct AppShell: View {
         switch tab {
         case .overview: return .home
         case .schedule: return .schedule
+        case .costs: return .costs
         case .inspections: return .inspections
         case .documents: return .documents
-        case .profile: return .profile
         }
     }
 }
@@ -1382,8 +1438,57 @@ private extension View {
     }
 }
 
+/// docs/ux-review-2-navigation.md NV-8 (IosProfil.dc.html:16-20): the Profil as a page sheet. The screen below moves 12
+/// down, scales to 0.92 from its top centre with radius 12 and fades to 0.6 over black; the sheet starts 58 from the top
+/// with r12 top corners.
+/// IosProfil.dc.html:18: the Profil sheet's top edge. The sheet's stack fills the screen (clipped from here down).
+/// The Profil page ignores the safe area and starts this far down; a pushed page keeps the safe area and starts under
+/// the status bar (59), about where the sheet starts. (A padding on the stack moved the pages differently on a device
+/// and in the snapshot host, which keeps the hidden navigation bar.)
+enum ProfileSheetLayout {
+    static let top: CGFloat = 58
+}
+
+private struct ProfilePresenter<Content: View, Sheet: View>: View {
+    let showsProfile: Bool
+    @ViewBuilder let content: () -> Content
+    @ViewBuilder let sheet: () -> Sheet
+
+    var body: some View {
+        ZStack(alignment: .top) {
+            if showsProfile {
+                // IosProfil.dc.html:17 draws the system's black page-sheet backdrop. tokens.json has no opaque black;
+                // the `scrim` token is that black at 40 %, so its colour is used fully opaque.
+                ColorToken(light: Tokens.scrim.light | 0xFF, dark: Tokens.scrim.dark | 0xFF).color
+                    .accessibilityHidden(true)
+            }
+            // Under the sheet only the screen's top 12 pt of `bg` show (its header starts at 50, under the sheet's 58).
+            // So the tab content is hidden (`.hidden()` also takes its UIKit-hosted stacks out of the accessibility
+            // tree, see `hiddenUnless`) and a `bg` page stands in for it; tab paths live in `AppNavigation`.
+            ZStack {
+                if showsProfile { Tokens.bg.color.accessibilityHidden(true) }
+                content().hiddenUnless(!showsProfile)
+            }
+            .clipShape(RoundedRectangle(cornerRadius: showsProfile ? 12 : 0))
+            .scaleEffect(showsProfile ? 0.92 : 1, anchor: .top)
+            .offset(y: showsProfile ? 12 : 0)
+            .opacity(showsProfile ? 0.6 : 1)
+            .allowsHitTesting(!showsProfile)
+            if showsProfile {
+                sheet()
+                    .clipShape(
+                        UnevenRoundedRectangle(topLeadingRadius: 12, topTrailingRadius: 12)
+                            .offset(y: ProfileSheetLayout.top))
+                    .transition(.move(edge: .bottom))
+            }
+        }
+        .ignoresSafeArea()
+        .animation(.default, value: showsProfile)
+    }
+}
+
 /// docs/ux-review-feedback.md FB-17b: the `SyncBanner` over a tab's root. It colours the status bar too and moves the
-/// screen down, so the title starts 8 pt under it.
+/// screen down, so the header (switcher row, NV-3) starts 8 pt under it.
 private struct SyncBannerSlot: ViewModifier {
     let text: String?
     let offline: Bool
@@ -1397,7 +1502,7 @@ private struct SyncBannerSlot: ViewModifier {
     func body(content: Content) -> some View {
         if let text {
             ZStack(alignment: .top) {
-                content.padding(.top, max(0, statusBar + height + 8 - Tokens.Layout.topInsetLargeTitle))
+                content.padding(.top, max(0, statusBar + height + 8 - Tokens.Layout.topInsetDetail))
                 SyncBanner(text, offline: offline)
                     .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
                     .padding(.top, statusBar)

@@ -86,7 +86,6 @@ enum CostCopy {
     static func paidLabel(_ cents: Int64) -> String { "\(CostModel.sum(cents)) bezahlt" }
 
     static let title = "Kosten"
-    static let back = "Übersicht"
     static let edit = "Bearbeiten"
     static let paid = "Bezahlt"
     static let open = "Beauftragt, noch offen"
@@ -365,9 +364,9 @@ enum CostAction: Equatable {
 
 // MARK: - Kosten (IosKosten.dc.html, screen 53)
 
+/// NV-9: a tab root (no back), header with switcher, the „+“ („Ausgabe hinzufügen“) and the avatar; the tab bar below.
 struct CostsScreen: View {
     let summary: CostSummary
-    let projectLabel: String
     var onAction: (CostAction) -> Void = { _ in }
 
     var body: some View {
@@ -375,13 +374,12 @@ struct CostsScreen: View {
             Tokens.bg.color
             ScrollView(.vertical) {
                 VStack(alignment: .leading, spacing: 14) {
-                    BackBar(label: CostCopy.back, action: { onAction(.back) })
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(CostCopy.title).interText(32, .bold, tracking: -0.6).browserLineBox(32).accessibilityAddTraits(.isHeader)
-                        Text(projectLabel).interText(13, .semibold).browserLineBox(13).foregroundStyle(Tokens.muted.color)
+                    TabRootHeader(title: CostCopy.title) {
+                        TabHeaderPlus(label: CostCopy.add, action: { onAction(.add) })
+                            .accessibilityIdentifier("costs.add")
                     }
                     if summary.isEmpty {
-                        // docs/ux-review-feedback.md FB-19e: nothing yet; the bar „Ausgabe hinzufügen“ stays.
+                        // docs/ux-review-feedback.md FB-19e: nothing yet; the „+“ stays.
                         EmptyState(
                             ScreenCopy.Empty.costs, action: ScreenCopy.Empty.costsAction, identifier: "costs.empty",
                             onAction: { onAction(.budget) })
@@ -389,11 +387,10 @@ struct CostsScreen: View {
                         content
                     }
                 }
-                .padding(EdgeInsets(top: 50, leading: 20, bottom: 120, trailing: 20))
+                .padding(EdgeInsets(top: 50, leading: 20, bottom: 100, trailing: 20))
                 .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
             }
             .scrollIndicators(.hidden)
-            CostButtonBar(label: CostCopy.add, icon: .plusW24, identifier: "costs.add", background: Tokens.barSolid) { onAction(.add) }
         }
         .foregroundStyle(Tokens.text.color)
         .ignoresSafeArea()

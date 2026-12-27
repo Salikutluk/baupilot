@@ -113,10 +113,11 @@ struct DocumentsScreen: View {
 
     var body: some View {
         ScreenScaffold(kind: .tabRoot) {
-            LargeTitleHeader(
-                title: model.title, kicker: model.kicker,
-                trailing: .add(label: model.addLabel, action: { onAction(.importDocument(kind: importKind)) }),
-                trailingIdentifier: "ph.Dokumente.add")
+            // NV-12: the count line under the title, the filled „+“ beside the avatar (IosDokumente:18-31).
+            TabRootHeader(title: model.title, sub: model.kicker) {
+                TabHeaderPlus(label: model.addLabel, filled: true, action: { onAction(.importDocument(kind: importKind)) })
+                    .accessibilityIdentifier("ph.Dokumente.add")
+            }
             SearchField(
                 text: $query, placeholder: model.searchPlaceholder, accessibilityLabel: model.searchLabel,
                 background: Tokens.chip.dokumente)

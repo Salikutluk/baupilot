@@ -116,7 +116,6 @@ struct ProfileModel: Sendable {
     let name: String
     let contact: String
     var groups: [Group]
-    let tabs: [AppTabItem]
     /// M10 N4: the saved phone; the prototype's sample until the user saves one.
     var phone = "+49 170 1234567"
     /// M10 „Foto ändern“: the profile photo and its modification date (a new photo is a new model); none shows the initials.
@@ -610,7 +609,6 @@ struct AppData: Sendable {
                             ? [ProfileModel.Row(label: HausCopy.profileRow, value: nil, isLink: true, isToggle: false, checked: nil)] : []),
                         link: group.link)
                 },
-                tabs: try tabItems(profilText.tabs, in: "Profil"),
                 phone: saved?.phone ?? "+49 170 1234567",
                 photo: avatar,
                 photoStamp: avatar.flatMap { try? $0.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate }),
