@@ -65,7 +65,7 @@ Der Prüfschritt eines eigenen Bauvorhabens (Typ 12, I-D64) mit einem Mess-Block
 - **Android:** Zeilen min. 48 dp, „Tag n“ 16, Wert 14 `muted`, ab Zeile 2 Linie 1 dp `outlineVariant`. Darunter Outlined-Knopf „Tag <n+1> eintragen“ 40 dp, Radius 20, Innenabstand 0 16 0 12, `+` 18 dp (Strich 2,2), 14/500 `primary`.
 - Ohne erfassten Tag: keine Liste, nur „Tag 1 eintragen“.
 - Der Knopf öffnet den vorhandenen Eingabedialog des Demos (W15: Titel „Tag <n> eintragen“, Feld „Vorlauf in °C“, `EsBelegreifeScreen.readingHint` / `RootToasts.READING_HINT`). Kein Heizplan und keine Balken (der Plan kommt vom Heizungsbauer, MS-O2).
-- Antippen einer Tageszeile: keine Aktion (Ändern eines Tages: offener Punkt MS-O6).
+- Antippen einer Tageszeile öffnet denselben Dialog zum Ändern, solange das Protokoll des Gewerks nicht unterschrieben ist (MS-D2).
 
 **Erledigte Messschritte:** Die Zeile des erledigten Schritts zeigt rechts (iOS) bzw. in der Unterzeile (Android) den Wert mit Einheit, z. B. „1,4 %“, bei Tageswerten „3 Tage“; mit Fotos „1,4 % · 1 Foto“. Ohne Wert wie heute.
 
@@ -97,7 +97,7 @@ Gespeichert wird mit dem Status, in **einem** `recordStep` (eine Transaktion, Ou
 - Leeren eines vorher gespeicherten Werts: der Schlüssel wird mit `null` überschrieben (das Zusammenführen nach Schlüsseln bleibt erhalten).
 - Anzeige mit Komma und der gespeicherten Einheit. Ändert sich später `measure` in der Datei, bleibt die gespeicherte Einheit maßgeblich.
 - Offline und Konflikte wie jeder Prüfschritt (lokal, Outbox, Stempel je Feld).
-- Das Abnahmeprotokoll (PDF) listet die Schritte eigener Bauvorhaben heute nicht einzeln (I-D65); es zeigt die Messwerte in diesem Paket **nicht** (MS-O5).
+- Das Abnahmeprotokoll (PDF) zeigt jeden Messwert neben seinem Prüfschritt (Wert, Einheit, ggf. „Soll“; Tageswerte als Liste) — kleine Entscheidung vom 27.12.2026, MS-D1.
 
 ### MS-7 · Was das Demo behält
 
@@ -136,6 +136,8 @@ Bilder: `docs/ux-review-2/messschritte/Messschritt_<ios|android>.png` (Messwert,
 2. MS-3/MS-4: Mess-Block im Prüfschritt (iOS `InspectionStepScreen.swift`, Android Prüfschritt-Screen), Tageswerte mit dem vorhandenen W15-Dialog.
 3. MS-5: Zahlenprüfung als reine Funktion (`MeasureInput.parse(text, decimals) -> Result`), dieselben Fälle auf beiden Plattformen.
 4. MS-6: `recordStep` mit Status und Werten in einem Aufruf; Anzeige erledigter Schritte.
+5a. MS-D1: Messwerte im Abnahmeprotokoll-PDF (iOS `ProtocolPDFWriter.swift`, Android `ProtocolPdf.kt`) neben dem Prüfschritt; Test mit einem Wert, einem Soll und Tageswerten.
+5b. MS-D2: Erledigter Messschritt bzw. Tageszeile wieder öffnen und ändern, solange das Protokoll des Gewerks nicht unterschrieben ist; danach nur lesbar. Test für beide Fälle.
 5. Design-System: Messfeld mit Einheit und Fehlerzustand (iOS Feld wie `DateEntry`/Formularfeld mit Suffix, Android `OutlinedTextField` mit `suffix`) zuerst anlegen, mit Galerie-Snapshot hell/dunkel; Tageszeilen-Liste aus vorhandenen Listenzeilen.
 
 **Tests (mindestens)**
@@ -159,13 +161,19 @@ Bilder: `docs/ux-review-2/messschritte/Messschritt_<ios|android>.png` (Messwert,
 - `scripts/icons.json`: unverändert (vorhandene Icons).
 - `design/screens.md`: Zeile 75.
 
+## Kleine Entscheidungen (27.12.2026, nach der Regel des Nutzers: kleine, später änderbare Punkte mit der Empfehlung entscheiden)
+
+- **MS-D1 (war MS-O5):** Messwerte stehen im Abnahmeprotokoll (PDF) neben ihrem Prüfschritt: Wert mit Einheit, „Soll“ falls eingetragen, Tageswerte als Liste. Das Protokoll entsteht wie bisher beim Unterschreiben; nichts wird nachträglich ergänzt.
+- **MS-D2 (war MS-O6):** Ein erledigter Messschritt und seine Tageswerte bleiben änderbar, bis das Protokoll des Gewerks unterschrieben bzw. abgeschlossen ist; danach nur lesbar. Ändern schreibt Status und Werte wieder in einem `recordStep`.
+- **MS-D3 (war MS-O7):** Ein Messwert je Schritt. Mehrere Messstellen je Schritt sind eine spätere Erweiterung (Folgepunkt).
+
 ## Offene Punkte (fachliche Prüfung nötig)
 
 - **MS-O1 (Fachleute):** Grenzwerte und Toleranzen für eigene Bauvorhaben (Maßtoleranz von Öffnungen, Mindestgefälle Abwasser, Ebenheitstoleranz für Estrich, zulässiger Druckabfall). Die App bewertet nichts; das „Soll“-Feld ist freie Eingabe. Mit fachlich geprüften Werten (und Quelle, z. B. Norm und Ausgabe) könnte eine Bewertung wie im Demo folgen.
 - **MS-O2 (Fachleute):** Heizplan für das Aufheizprotokoll (Temperaturen, Dauer) und Belegreife-Grenzwerte (CM-%). Heute nur Tageswerte ohne Plan.
 - **MS-O3 (Fachleute):** Prüfdruck und Dauer der Druckprobe („legt der Installateur fest“). Der 30-Minuten-Zeitgeber des Demos wird nicht übernommen; Beginn und Ende sind zwei Schritte mit je einem Wert und `capturedAt`.
 - **MS-O4 (Fachleute, Umfang):** Weitere Messungen ohne Demo-Vorbild: Höhe zum Meterriss (Estrich), CM-Messung, Werte des Elektro-Prüfprotokolls (Isolations-, Erdungswiderstand, Auslösezeit und Berührungsspannung je FI). Nur mit fachlich geprüften Einheiten und Texten.
-- **MS-O5:** Messwerte im Abnahmeprotokoll (PDF) eigener Bauvorhaben; berührt Inhalt und Beweiswert des Protokolls (vgl. FE-O1).
-- **MS-O6:** Einen erledigten Messschritt oder Tageswert ändern (heute lässt sich ein erledigter Schritt nicht gezielt wieder öffnen, M10-Offene Punkte).
-- **MS-O7:** Mehrere Messstellen je Schritt (z. B. jede Öffnung, jede Leitung) wie die Elemente im Demo. Heute ein Wert je Schritt, wie es der Schritttext beschreibt.
+- **MS-O5:** entschieden, siehe MS-D1.
+- **MS-O6:** entschieden, siehe MS-D2.
+- **MS-O7:** Folgepunkt (MS-D3): mehrere Messstellen je Schritt.
 - **MS-O8:** Die Prüflisten selbst sind fachlich noch nicht geprüft (`project-checklists.json`, „review“).

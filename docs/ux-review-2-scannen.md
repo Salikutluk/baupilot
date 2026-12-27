@@ -164,10 +164,15 @@ Vorher/Nachher: `docs/ux-review-2/scannen/Ausgabe_<ios|android>.png` (alt/neu, h
 - `scripts/icons.json`: unverändert (Blatt nutzt `ic_camera`, `ic_gallery`, `ic_document`; Beleg-Zeile `ic_plus_*`, `ic_document`, `ic_x`).
 - `design/screens.md`: Zeile 74.
 
+## Kleine Entscheidungen (27.12.2026, nach der Regel des Nutzers: kleine, später änderbare Punkte mit der Empfehlung entscheiden)
+
+- **SC-D1 (war SC-O2):** „Beleg entfernen“ löst nur die Verknüpfung (`expenses.documentId` leer). Das Dokument bleibt unter Dokumente; es wird nichts gelöscht, auch nicht beim Löschen der Ausgabe.
+- **SC-D2 (war SC-O1):** Kein Auslesen von Betrag und Datum aus dem Beleg in diesem Paket. Folgepunkt; dafür ließe sich der Weg von „Angebot auslesen“ (AA) wiederverwenden.
+
 ## Offene Entscheidungen
 
-- **SC-O1:** Betrag und Datum aus dem Beleg lesen (wie AA für Angebote) ist nicht Teil der Entscheidung; die Felder bleiben Handeingabe.
-- **SC-O2:** Beleg-Dokument beim Löschen der Ausgabe oder beim Entfernen mitlöschen? Heute bleibt es unter Dokumente (kein stilles Löschen). Bei Wunsch eine Rückfrage als neuer Text.
+- **SC-O1:** Folgepunkt, siehe SC-D2.
+- **SC-O2:** entschieden, siehe SC-D1.
 - **SC-O3:** Mehrere Fotos zu einem PDF (z. B. langer Kassenbon in zwei Bildern) ist nicht vorgesehen; dafür gibt es „Dokument scannen“.
 - **SC-O4:** Belege stehen unter Dokumente im Filter „Rechnungen“ (`kind = "invoice"`). Ein eigener Typ „Beleg“ bräuchte einen neuen Wert in der Dokumentart (Filter, Zähler, Texte).
 - **SC-O5:** Android-Version des Scanners vor dem Einbau bestätigen (16.0.0 laut Stand dieser Spezifikation).
