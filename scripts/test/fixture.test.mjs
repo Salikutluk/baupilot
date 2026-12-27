@@ -257,8 +257,9 @@ test('anti-invention: display text wrapped in a PlatformText under an exempt key
 // UI chrome of the sampled screens that is not data: headings, button and field labels.
 const CHROME = {
   // UX-Review 14 (NV-3, NV-4): switcher and avatar labels are composed from the project and user names.
-  'IosHome.dc.html': ['Bauvorhaben wechseln, aktuell Einfamilienhaus · Musterweg 12', 'Profil, Max Mustermann', 'Aktuelle Phase', 'Als Nächstes benötigt', 'Kosten', 'Hauptnavigation'],
-  'AndHome.dc.html': ['Übersicht, Bauvorhaben wechseln, aktuell Einfamilienhaus · Musterweg 12', 'Profil, Max Mustermann', 'Aktuelle Phase', 'Als Nächstes benötigt', 'Kosten', 'Hauptnavigation', 'Dokument hinzufügen'],
+  // UX-Review 2 · P3 (DM-2): the „Heute wichtig“ rows are composed from the fixture's defects and inspections (MA-21a).
+  'IosHome.dc.html': ['Bauvorhaben wechseln, aktuell Einfamilienhaus · Musterweg 12', 'Profil, Max Mustermann', 'Heute wichtig', 'Mangel überfällig: Riss in Kellerwand Nord', 'Abnahme fällig: Fenster & Türen', 'Aktuelle Phase', 'Als Nächstes benötigt', 'Kosten', 'Hauptnavigation'],
+  'AndHome.dc.html': ['Übersicht, Bauvorhaben wechseln, aktuell Einfamilienhaus · Musterweg 12', 'Profil, Max Mustermann', 'Heute wichtig', 'Mangel überfällig: Riss in Kellerwand Nord', 'Abnahme fällig: Fenster & Türen', 'Aktuelle Phase', 'Als Nächstes benötigt', 'Kosten', 'Hauptnavigation', 'Dokument hinzufügen'],
   'IosDokViewer.dc.html': ['Teilen', 'Gesamt brutto', 'Im Vergleich ansehen'],
   'AndDokViewer.dc.html': ['Zurück', 'Teilen', 'Gesamt brutto', 'Gewerk oder Typ ändern', 'Im Vergleich ansehen'],
   'IosAbnSignatur.dc.html': ['Eigene Prüfpunkte', 'Prüfpunkt hinzufügen', 'Unterschrift Handwerker', 'Hier unterschreiben', 'Protokoll abschließen'],

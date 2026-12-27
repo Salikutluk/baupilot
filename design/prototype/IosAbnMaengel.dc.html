@@ -42,7 +42,7 @@ a{color:#C2410C}a:hover{color:#9A3412}
         <span style="font-size: 16px; font-weight: 600">{{m.title}}</span>
         <div style="display: flex; flex-wrap: wrap; row-gap: 8px; justify-content: space-between; align-items: center; font-size: 13px; color: {{t.muted}}">
           <span>{{m.meta}}</span>
-          <sc-if value="{{m.late}}" hint-placeholder-val="{{ false }}">
+          <sc-if value="{{m.acts}}" hint-placeholder-val="{{ false }}">
             <span style="display: flex; gap: 8px; margin-left: auto">
               <button type="button" style="height: 44px; padding: 0 14px; border-radius: 22px; border: 1px solid {{t.fieldBorder}}; background: transparent; color: {{t.text}}; font: inherit; font-size: 13px; font-weight: 600">Erinnern</button>
               <button type="button" style="height: 44px; padding: 0 14px; border-radius: 22px; border: 1px solid {{t.fieldBorder}}; background: transparent; color: {{t.text}}; font: inherit; font-size: 13px; font-weight: 600">Als behoben markieren</button>
@@ -62,8 +62,8 @@ a{color:#C2410C}a:hover{color:#9A3412}
 
   <nav aria-label="Hauptnavigation" style="position: absolute; left: 0; right: 0; bottom: 0; height: 84px; box-sizing: border-box; padding: 8px 4px 0; background: {{t.bar}}; border-top: 1px solid {{t.border}}; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr))">
     <sc-for list="{{tabs}}" as="b" hint-placeholder-count="5">
-      <a href="{{b.href}}" style="display: flex; flex-direction: column; align-items: center; gap: 4px; text-decoration: none; color: {{b.color}}; font-size: 10px; font-weight: 600; min-height: 44px">
-        <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="{{b.icon}}"></path></svg>
+      <a href="{{b.href}}" aria-label="{{b.tabAria}}" style="display: flex; flex-direction: column; align-items: center; gap: 4px; text-decoration: none; color: {{b.color}}; font-size: 10px; font-weight: 600; min-height: 44px">
+        <span style="position: relative; display: flex"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="{{b.icon}}"></path></svg><sc-if value="{{b.tabBadge !== ''}}" hint-placeholder-val="{{ false }}"><span style="position: absolute; top: -4px; right: -12px; min-width: 18px; height: 18px; box-sizing: border-box; padding: 0 5px; border-radius: 9px; background: {{t.danger}}; color: {{t.onAccent}}; font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center; white-space: nowrap">{{b.tabBadge}}</span></sc-if></span>
         {{b.label}}
       </a>
     </sc-for>
@@ -75,12 +75,14 @@ class Component extends DCLogic {
   renderVals() {
     const d = this.props.dark ?? false;
     const t = d
-      ? { bg: '#121417', surface: '#1C1F23', text: '#F2F2F0', muted: '#A3A8AE', border: '#30353B', accent: '#FB923C', onAccent: '#1A0E05', chip: '#262A2F', bar: '#17191C', ok: '#4ADE80', err: '#F87171', eSoft: '#3B1717', eFg: '#FCA5A5', wSoft: '#3A2E0E', wFg: '#FCD34D' , aSoft: '#3A2414', aFg: '#FDBA74', fieldBorder: '#6B7178' }
-      : { bg: '#F5F4F1', surface: '#FFFFFF', text: '#17191C', muted: '#5C6168', border: '#E2E0DB', accent: '#C2410C', onAccent: '#FFFFFF', chip: '#ECEAE5', bar: '#FFFFFF', ok: '#15803D', err: '#DC2626', eSoft: '#FDE7E7', eFg: '#991B1B', wSoft: '#FEF3C7', wFg: '#854D0E' , aSoft: '#FDEBDD', aFg: '#9A3412', fieldBorder: '#8E8A82' };
-    const late = { bg: t.eSoft, fg: t.eFg, late: true, border: '1.5px solid ' + t.err, chipBd: '0', ic: 'warn' };
-    const soon = { bg: t.wSoft, fg: t.wFg, late: false, border: '0', chipBd: '0', ic: 'due' };
-    const later = { bg: t.chip, fg: t.muted, late: false, border: '0', chipBd: '0', ic: 'due' };
-    const tab = (label, icon, href, on) => ({ label, icon, href, color: on ? t.accent : t.muted });
+      ? { bg: '#121417', surface: '#1C1F23', text: '#F2F2F0', muted: '#A3A8AE', border: '#30353B', accent: '#FB923C', onAccent: '#1A0E05', chip: '#262A2F', bar: '#17191C', ok: '#4ADE80', err: '#F87171', eSoft: '#3B1717', eFg: '#FCA5A5', wSoft: '#3A2E0E', wFg: '#FCD34D' , aSoft: '#3A2414', aFg: '#FDBA74', fieldBorder: '#6B7178', danger: '#F87171' }
+      : { bg: '#F5F4F1', surface: '#FFFFFF', text: '#17191C', muted: '#5C6168', border: '#E2E0DB', accent: '#C2410C', onAccent: '#FFFFFF', chip: '#ECEAE5', bar: '#FFFFFF', ok: '#15803D', err: '#DC2626', eSoft: '#FDE7E7', eFg: '#991B1B', wSoft: '#FEF3C7', wFg: '#854D0E' , aSoft: '#FDEBDD', aFg: '#9A3412', fieldBorder: '#8E8A82', danger: '#B91C1C' };
+    // UX-Review 2 · P3 (docs/ux-review-2-demo.md DM-1, MA-22b): every open card carries „Erinnern“ and „Als behoben markieren“.
+    const late = { bg: t.eSoft, fg: t.eFg, acts: true, border: '1.5px solid ' + t.err, chipBd: '0', ic: 'warn' };
+    const soon = { bg: t.wSoft, fg: t.wFg, acts: true, border: '0', chipBd: '0', ic: 'due' };
+    const later = { bg: t.chip, fg: t.muted, acts: true, border: '0', chipBd: '0', ic: 'due' };
+    // UX-Review 2 · P3 (docs/ux-review-2-demo.md DM-3): the Abnahmen badge of the demo (1 overdue defect + 1 due inspection).
+    const tab = (label, icon, href, on, tabBadge = '') => ({ label, icon, href, color: on ? t.accent : t.muted, tabBadge, tabAria: tabBadge ? label + ', ' + tabBadge + ' fällig' : label });
     return {
       t,
       open: [
@@ -92,7 +94,7 @@ class Component extends DCLogic {
         tab('Übersicht', 'M3 11l9-7 9 7M5 10v10h14V10', 'IosHome.dc.html', false),
         tab('Zeitplan', 'M8 2v4M16 2v4M3 9h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z', 'IosZeitplan.dc.html', false),
         tab('Kosten', 'M17 6.5A7 7 0 1 0 17 17.5M4 10h9M4 14h9', 'IosKosten.dc.html', false),
-        tab('Abnahmen', 'M9 3h6v4H9zM9 5H6a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-3M9 14l2 2 4-4', 'IosAbnGewerke.dc.html', true),
+        tab('Abnahmen', 'M9 3h6v4H9zM9 5H6a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-3M9 14l2 2 4-4', 'IosAbnGewerke.dc.html', true, '2'),
         tab('Dokumente', 'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z', 'IosDokumente.dc.html', false)
       ]
     };
