@@ -198,10 +198,9 @@ Vorher/Nachher: `docs/ux-review-2/felder/<Name>_<ios|android>.png` (alt/neu, hel
 
 ### App-Goldens Android (27.12.2026)
 
-- Neu oder neu aufgenommen, ≤ 1,5 %: Abschlaege hell 0,937 % / dunkel 0,957 %, Abschlag 1,105 / 1,069, HausFragen 1,137 / 1,103, ProjektWechseln 0,827 / 0,775, BehobenMarkieren (Zeile 73) 0,922 / 0,888.
+- Neu oder neu aufgenommen, ≤ 1,5 %: Abschlaege hell 0,937 % / dunkel 0,957 %, Abschlag 1,095 / 1,056 (neu aufgenommen nach `pay-windows-2.dueDate`, zeigt „Fällig am 27.11.2026“), HausFragen 1,137 / 1,103, ProjektWechseln 0,827 / 0,775, BehobenMarkieren (Zeile 73) 0,922 / 0,888.
 - Galerie-Zustände (Golden `<Screen>_<Zustand>`, geprüft gegen `zustaende/` durch `StateDesignCheckTest`): HausFragen_Frage6 0,412 / 0,403, HausFragen_Frage7 0,345 / 0,336, ZeitplanVorschau_Einzug 0,926 / 0,895, BehobeneMaengel_Foto 0,614 / 0,591, BehobenMarkieren_Foto 0,861 / 0,827.
 - Zeilen 1–34: nur Home ist betroffen und vergleicht schon gegen ein App-Golden; das neue Home-Golden (dritte Zeile) liegt bei hell 1,645 % / dunkel 1,548 % und bleibt zurückgehalten (Renderer-Drift der Referenz, Inhalt stimmt).
-- Abweichung Abschlag: Die Referenz zeigt „Fällig am 27.11.2026“, die Fixture hat für `pay-windows-2` kein `dueDate`; das App-Golden zeigt das leere Feld (innerhalb 1,5 %). Offen, ob die Fixture den Wert bekommen soll.
 - Weiter zurückgehalten (neu gemessen am Ende von P4, gegen die aktuellen Referenzen): AbnMaengel hell 1,966 % / dunkel 1,900 %, Rohbau 1,857 / 1,764, ZeitplanBalken hell 1,538, MailVorschau hell 1,531. Ursache Renderer-Drift, Inhalt stimmt.
 - Nicht Teil von P4: Die mitgemergten P6/P7-Entwürfe ersetzen die Ausgabe-Referenz (Beleg) und fügen die Zeilen 74 und 75 hinzu; das Ausgabe-Golden liegt dadurch hell bei 1,99 % (`M10DesignCheckTest` rot, bis P6 gebaut ist), `ScreenCatalogTest` lässt 74/75 bis dahin aus.
 - Seite-an-Seite-Bilder: `docs/ux-review-2/felder/golden-android/`.
