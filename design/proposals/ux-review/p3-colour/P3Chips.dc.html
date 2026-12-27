@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Baupilot – Status-Chips und Buttons · Vorschlag P3</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+</style>
+</helmet>
+<!-- Font follows the render platform (render.mjs loads only Inter or only Roboto). Top: iOS tokens, bottom: Android tokens. -->
+<div style="width: 390px; height: 844px; box-sizing: border-box; padding: 44px 16px 0; background: {{i.bg}}; color: {{i.text}}; font-family: Inter, Roboto, sans-serif; display: flex; flex-direction: column; gap: 12px; overflow: hidden">
+  <div style="display: flex; flex-direction: column; gap: 2px">
+    <span style="font-size: 22px; font-weight: 700">Status, Buttons, Felder</span>
+    <span style="font-size: 13px; color: {{i.muted}}">Immer Icon + Wort, nie nur Farbe</span>
+  </div>
+
+  <sc-for list="{{sets}}" as="s" hint-placeholder-count="2">
+    <section style="background: {{s.card}}; border-radius: 16px; padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; color: {{s.text}}">
+      <span style="font-size: 13px; font-weight: 600; color: {{s.muted}}">{{s.name}}</span>
+      <div style="display: flex; flex-wrap: wrap; gap: 8px">
+        <sc-for list="{{s.chips}}" as="c" hint-placeholder-count="6">
+          <span style="display: flex; align-items: center; gap: 4px; height: 24px; box-sizing: border-box; padding: 0 8px; border-radius: {{s.chipRadius}}; border: {{c.border}}; background: {{c.bg}}; color: {{c.fg}}; font-size: 12px; font-weight: {{s.chipWeight}}"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="{{c.icon}}"></path></svg>{{c.label}}</span>
+        </sc-for>
+      </div>
+      <div style="display: flex; gap: 8px">
+        <span style="flex: 1; height: {{s.btnH}}; border-radius: {{s.btnR}}; background: {{s.accent}}; color: {{s.onAccent}}; display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 600">Primär</span>
+        <span style="flex: 1; height: {{s.btnH}}; box-sizing: border-box; border-radius: {{s.btnR}}; border: 1px solid {{s.field}}; color: {{s.text}}; display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 600">Sekundär</span>
+      </div>
+      <span style="display: flex; align-items: center; gap: 10px; min-height: 44px; color: {{s.accent}}; font-size: 15px; font-weight: 600">
+        <span style="width: 32px; height: 32px; border-radius: 8px; background: {{s.addTile}}; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"></path></svg></span>
+        Angebot hinzufügen
+      </span>
+      <div style="display: flex; align-items: center; gap: 12px">
+        <span style="flex: 1; height: {{s.fieldH}}; box-sizing: border-box; padding: 0 12px; border-radius: {{s.fieldR}}; border: 1px solid {{s.field}}; background: {{s.fieldBg}}; display: flex; align-items: center; font-size: 15px">86,40 €</span>
+        <span role="switch" aria-checked="false" aria-label="Aus" style="width: {{s.swW}}; height: {{s.swH}}; box-sizing: border-box; border-radius: 16px; border: {{s.swBorder}}; background: {{s.off}}; padding: {{s.swPad}}; display: flex; align-items: center; flex: none"><span style="width: {{s.thumb}}; height: {{s.thumb}}; border-radius: 14px; background: {{s.thumbColor}}"></span></span>
+        <span role="switch" aria-checked="true" aria-label="An" style="width: {{s.swW}}; height: {{s.swH}}; box-sizing: border-box; border-radius: 16px; background: {{s.on}}; padding: {{s.swPad}}; display: flex; align-items: center; justify-content: flex-end; flex: none"><span style="width: {{s.thumbOn}}; height: {{s.thumbOn}}; border-radius: 14px; background: {{s.thumbOnColor}}"></span></span>
+      </div>
+    </section>
+  </sc-for>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":false},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const d = this.props.dark ?? false;
+    const IC = {
+      done: 'M5 12l5 5 9-10', run: 'M8 5v14l11-7z',
+      plan: 'M8 2v4M16 2v4M3 9h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z',
+      optional: 'M12 7v10M7 12h10', self: 'M20 21a8 8 0 0 0-16 0M12 13a5 5 0 1 0 0-10 5 5 0 0 0 0 10z',
+      late: 'M12 8v5M12 16h0.01M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z'
+    };
+    // iOS core tokens; field/off = proposed values.
+    const i = d
+      ? { bg: '#121417', surface: '#1C1F23', text: '#F2F2F0', muted: '#A3A8AE', accent: '#FB923C', onAccent: '#1A0E05', aSoft: '#3A2414', field: '#6B7178', off: '#6B7178', on: '#4ADE80', oSoft: '#16301F', oFg: '#86EFAC', iSoft: '#1A2740', iFg: '#93C5FD', open: '#33383E', pSoft: '#2B2440', pFg: '#C4B5FD', eSoft: '#3B1717', eFg: '#FCA5A5' }
+      : { bg: '#F5F4F1', surface: '#FFFFFF', text: '#17191C', muted: '#5C6168', accent: '#C2410C', onAccent: '#FFFFFF', aSoft: '#FDEBDD', field: '#8E8A82', off: '#8E8A82', on: '#15803D', oSoft: '#E3F4E8', oFg: '#166534', iSoft: '#E3EBFC', iFg: '#1E40AF', open: '#E6E4DF', pSoft: '#EEEAFB', pFg: '#5B21B6', eSoft: '#FDE7E7', eFg: '#991B1B' };
+    // Android core tokens (unchanged values, new roles).
+    const a = d
+      ? { surface: '#231F1B', bg: '#16130F', text: '#ECE0D8', muted: '#D7C3B8', primary: '#FFB68E', onPrimary: '#532200', outline: '#A08D83', offTrack: '#38302B', okBg: '#1F3A22', okFg: '#A6F0A6', infoBg: '#1E3150', infoFg: '#C7DBFF', planBg: '#2E2823', plBg: '#33294A', plFg: '#DCCBFF', errBg: '#5C1B16', errFg: '#FFDAD6' }
+      : { surface: '#F7ECE6', bg: '#FFF8F5', text: '#221A15', muted: '#52443C', primary: '#9C4300', onPrimary: '#FFFFFF', outline: '#85736A', offTrack: '#F2E3DA', okBg: '#D7F5D3', okFg: '#14501C', infoBg: '#DCE6FF', infoFg: '#163C7A', planBg: '#F0E6E0', plBg: '#EBE1FF', plFg: '#3D2A73', errBg: '#FFDAD6', errFg: '#410002' };
+    const chip = (label, icon, bg, fg, border) => ({ label, icon, bg, fg, border: border || '0' });
+    return {
+      i,
+      sets: [
+        {
+          name: 'iOS', card: i.surface, text: i.text, muted: i.muted, accent: i.accent, onAccent: i.onAccent, field: i.field, fieldBg: i.surface,
+          addTile: i.aSoft, chipRadius: '7px', chipWeight: '600', btnH: '50px', btnR: '14px', fieldH: '48px', fieldR: '12px',
+          off: i.off, on: i.on, swW: '51px', swH: '31px', swPad: '2px', swBorder: '0', thumb: '27px', thumbOn: '27px', thumbColor: '#FFFFFF', thumbOnColor: '#FFFFFF',
+          chips: [
+            chip('Erledigt', IC.done, i.oSoft, i.oFg), chip('Läuft', IC.run, i.iSoft, i.iFg), chip('Geplant', IC.plan, i.open, i.text),
+            chip('Optional', IC.optional, 'transparent', i.muted, '1px dashed ' + i.field), chip('Eigenleistung', IC.self, i.pSoft, i.pFg),
+            chip('3 Tage überfällig', IC.late, i.eSoft, i.eFg)
+          ]
+        },
+        {
+          name: 'Android', card: a.surface, text: a.text, muted: a.muted, accent: a.primary, onAccent: a.onPrimary, field: a.outline, fieldBg: 'transparent',
+          addTile: 'transparent', chipRadius: '8px', chipWeight: '500', btnH: '48px', btnR: '24px', fieldH: '56px', fieldR: '4px',
+          off: a.offTrack, on: a.primary, swW: '52px', swH: '32px', swPad: '0 4px', swBorder: '2px solid ' + a.outline, thumb: '16px', thumbOn: '24px', thumbColor: a.outline, thumbOnColor: a.onPrimary,
+          chips: [
+            chip('Erledigt', IC.done, a.okBg, a.okFg), chip('Läuft', IC.run, a.infoBg, a.infoFg), chip('Geplant', IC.plan, a.planBg, a.muted),
+            chip('Optional', IC.optional, 'transparent', a.muted, '1px dashed ' + a.outline), chip('Eigenleistung', IC.self, a.plBg, a.plFg),
+            chip('3 Tage überfällig', IC.late, a.errBg, a.errFg)
+          ]
+        }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

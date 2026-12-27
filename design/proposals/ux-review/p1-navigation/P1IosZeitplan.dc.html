@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Baupilot iOS – Zeitplan (Vorschlag P1 Navigation)</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#C2410C}a:hover{color:#9A3412}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; position: relative; box-sizing: border-box; background: {{t.bg}}; color: {{t.text}}; font-family: Inter, -apple-system, system-ui, sans-serif; overflow: hidden">
+  <div style="padding: 50px 20px 100px; display: flex; flex-direction: column; gap: 14px">
+    <div style="display: flex; flex-direction: column">
+      <a href="P1IosProjektWechseln.dc.html" aria-label="Bauvorhaben wechseln, aktuell Einfamilienhaus · Musterweg 12" style="align-self: flex-start; max-width: 100%; min-height: 44px; display: flex; align-items: center; gap: 4px; text-decoration: none; color: {{t.text}}">
+        <span style="font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Einfamilienhaus · Musterweg 12</span>
+        <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="{{t.accent}}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M6 9l6 6 6-6"></path></svg>
+      </a>
+      <div style="display: flex; align-items: center; gap: 8px">
+        <h1 style="flex: 1; margin: 0; font-size: 32px; font-weight: 700; letter-spacing: -0.6px">Zeitplan</h1>
+        <a href="IosGewerkHinzufuegen.dc.html" aria-label="Gewerk hinzufügen" style="width: 44px; height: 44px; border-radius: 22px; background: {{t.surface}}; color: {{t.accent}}; display: flex; align-items: center; justify-content: center; flex: none"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"></path></svg></a>
+        <a href="P1IosProfil.dc.html" aria-label="Profil, Max Mustermann" style="width: 44px; height: 44px; border-radius: 22px; background: {{t.aSoft}}; color: {{t.aFg}}; display: flex; align-items: center; justify-content: center; text-decoration: none; font-size: 15px; font-weight: 700; flex: none">MM</a>
+      </div>
+      <span style="font-size: 13px; font-weight: 600; color: {{t.muted}}">Einzug geplant September 2027</span>
+    </div>
+    <div role="tablist" aria-label="Ansicht" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 2px; border-radius: 10px; background: {{t.chip}}">
+      <button type="button" role="tab" aria-selected="true" style="height: 44px; border: 0; border-radius: 8px; background: {{t.surface}}; color: {{t.text}}; font: inherit; font-size: 14px; font-weight: 600; box-shadow: 0 1px 3px rgba(0,0,0,0.12)">Liste</button>
+      <a href="IosZeitplanBalken.dc.html" role="tab" aria-selected="false" style="height: 44px; border-radius: 8px; color: {{t.text}}; font-size: 14px; font-weight: 500; text-decoration: none; display: flex; align-items: center; justify-content: center">Balken</a>
+    </div>
+
+    <div style="background: {{t.surface}}; border-radius: 16px; padding: 14px; display: flex; flex-direction: column; gap: 8px">
+      <span style="font-size: 13px; font-weight: 600; color: {{t.aFg}}">Jetzt Handwerker anfragen</span>
+      <sc-for list="{{asks}}" as="a" hint-placeholder-count="2">
+        <a href="{{a.href}}" style="display: flex; align-items: center; gap: 10px; min-height: 44px; text-decoration: none; color: {{t.text}}">
+          <span style="width: 10px; height: 10px; transform: rotate(45deg); background: {{t.accent}}; flex-shrink: 0"></span>
+          <span style="flex: 1; display: flex; flex-direction: column; gap: 1px">
+            <span style="font-size: 15px; font-weight: 600">{{a.name}}</span>
+            <span style="font-size: 13px; color: {{t.muted}}">{{a.sub}}</span>
+          </span>
+          <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="{{t.muted}}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"></path></svg>
+        </a>
+      </sc-for>
+    </div>
+
+    <div style="background: {{t.surface}}; border-radius: 16px; padding: 4px; display: flex; flex-direction: column">
+      <sc-for list="{{rows}}" as="r" hint-placeholder-count="11">
+        <sc-if value="{{r.today}}" hint-placeholder-val="{{ false }}">
+          <div role="heading" aria-level="2" style="height: 32px; display: flex; align-items: center; gap: 8px; padding: 0 12px">
+            <span style="font-size: 12px; font-weight: 700">Heute</span>
+            <span style="flex: 1; height: 2px; background: {{t.text}}"></span>
+          </div>
+        </sc-if>
+        <a href="{{r.href}}" aria-label="{{r.label}}" style="display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 0 12px; border-radius: 12px; background: {{r.bg}}; text-decoration: none; color: {{t.text}}">
+          <span style="width: 24px; height: 24px; display: flex; align-items: center; justify-content: center; flex-shrink: 0">
+            <sc-if value="{{r.done}}" hint-placeholder-val="{{ false }}">
+              <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="{{t.done}}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5l9-10"></path></svg>
+            </sc-if>
+            <sc-if value="{{r.run}}" hint-placeholder-val="{{ false }}">
+              <span style="width: 12px; height: 12px; border-radius: 6px; background: {{t.accent}}"></span>
+            </sc-if>
+            <sc-if value="{{r.open}}" hint-placeholder-val="{{ false }}">
+              <span style="width: 12px; height: 12px; box-sizing: border-box; border-radius: 6px; border: 2px solid {{t.plan}}"></span>
+            </sc-if>
+          </span>
+          <span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+            <span style="font-size: 16px; font-weight: {{r.weight}}">{{r.name}}</span>
+            <span style="font-size: 13px; color: {{t.muted}}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{r.sub}}</span>
+          </span>
+          <span style="padding: 4px 8px; border-radius: 7px; box-shadow: inset 0 0 0 1px {{r.ring}}; background: {{r.chipBg}}; color: {{r.chipFg}}; font-size: 12px; font-weight: 600; flex-shrink: 0">{{r.status}}</span>
+          <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="{{t.muted}}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0"><path d="M9 6l6 6-6 6"></path></svg>
+        </a>
+      </sc-for>
+    </div>
+  </div>
+
+  <nav aria-label="Hauptnavigation" style="position: absolute; left: 0; right: 0; bottom: 0; height: 84px; box-sizing: border-box; padding: 8px 4px 0; background: {{t.bar}}; border-top: 1px solid {{t.border}}; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr))">
+    <sc-for list="{{tabs}}" as="b" hint-placeholder-count="5">
+      <a href="{{b.href}}" style="display: flex; flex-direction: column; align-items: center; gap: 4px; text-decoration: none; color: {{b.color}}; font-size: 10px; font-weight: 600; min-height: 44px">
+        <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="{{b.icon}}"></path></svg>
+        {{b.label}}
+      </a>
+    </sc-for>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":false},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const d = this.props.dark ?? false;
+    const t = d
+      ? { bg: '#121417', surface: '#1C1F23', text: '#F2F2F0', muted: '#A3A8AE', border: '#2A2E33', accent: '#FB923C', aFg: '#FDBA74', chip: '#262A2F', aSoft: '#3A2414', oSoft: '#16301F', oFg: '#86EFAC', iSoft: '#1A2740', iFg: '#93C5FD', open: '#33383E', done: '#22A355', plan: '#5A6068', bar: '#17191CF2' }
+      : { bg: '#F5F4F1', surface: '#FFFFFF', text: '#17191C', muted: '#5C6168', border: '#E2E0DB', accent: '#C2410C', aFg: '#9A3412', chip: '#F0EEEA', aSoft: '#FDEBDD', oSoft: '#E3F4E8', oFg: '#166534', iSoft: '#E3EBFC', iFg: '#1E40AF', open: '#E6E4DF', done: '#15803D', plan: '#B9B5AC', bar: '#FFFFFFF2' };
+    const MONTHS = ['Jan', 'Feb', 'Mär', 'Apr', 'Mai', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez'];
+    const START = 2026 * 12 + 2; // Baubeginn März 2026
+    const today = 9.6; // Mitte Dezember 2026
+    const last = (b) => Math.max(Math.ceil(b - 1e-6) - 1, 0);
+    const name = (i) => MONTHS[i % 12] + ' ' + Math.floor(i / 12);
+    const range = (a, b) => {
+      const from = START + Math.floor(a + 1e-6), to = Math.max(from, START + last(b));
+      if (from === to) return name(from);
+      return Math.floor(from / 12) === Math.floor(to / 12) ? MONTHS[from % 12] + ' – ' + name(to) : name(from) + ' – ' + name(to);
+    };
+    const raw = [
+      ['Erdarbeiten', 0, 1.5, 'done', 'Tiefbau Schäfer'], ['Rohbau', 1.5, 8, 'done', 'Bauunternehmung Keller'], ['Zimmerer', 8, 8.9, 'done', 'Holzbau Becker'],
+      ['Dachdecker', 8.8, 9.5, 'done', 'Dachdeckerei Ost'], ['Fenster & Türen', 9.4, 10, 'run', 'Fensterbau Weber'], ['Elektro', 10.1, 12, 'plan', 'Elektro Schmitt'],
+      ['Sanitär & Heizung', 10.6, 12.2, 'plan', 'Noch keine Firma'], ['Estrich', 11.6, 13, 'plan', 'Noch keine Firma'], ['Fliesen', 12.6, 14, 'plan', 'Noch keine Firma'],
+      ['Maler', 13.4, 15, 'self', 'Eigenleistung'], ['Außenanlagen', 15.5, 18, 'plan', 'Noch keine Firma']
+    ];
+    // docs/ux-review-zeitplan.md ZP-3: „Läuft“ is outlined (the running row is tinted `aSoft`).
+    const CHIP = {
+      done: ['Erledigt', t.oSoft, t.oFg, 'transparent'], run: ['Läuft', 'transparent', t.aFg, t.accent],
+      self: ['Eigenleistung', t.iSoft, t.iFg, 'transparent'], plan: ['Geplant', t.open, t.text, 'transparent']
+    };
+    const firstAfter = raw.findIndex(([, , b]) => last(b) >= Math.floor(today));
+    const rows = raw.map(([n, a, b, k, firm], i) => ({
+      name: n, sub: range(a, b) + ' · ' + firm, status: CHIP[k][0], chipBg: CHIP[k][1], chipFg: CHIP[k][2], ring: CHIP[k][3],
+      done: k === 'done', run: k === 'run', open: k !== 'done' && k !== 'run', today: i === firstAfter,
+      bg: k === 'run' ? t.aSoft : 'transparent', weight: k === 'run' ? '600' : '400', href: 'IosGewerk.dc.html',
+      label: n + ', ' + CHIP[k][0] + ', ' + range(a, b) + ', ' + firm
+    }));
+    // P1: Kosten replaces Profil in the tab bar.
+    const tab = (label, icon, href, on) => ({ label, icon, href, color: on ? t.accent : t.muted });
+    return {
+      t,
+      rows,
+      asks: [
+        { name: 'Estrich', sub: 'Start KW 8 · Angebote bis 15.01.', href: 'IosGewerk.dc.html' },
+        { name: 'Fliesen & Maler', sub: 'Start März · jetzt je 3 Angebote einholen', href: '#' }
+      ],
+      tabs: [
+        tab('Übersicht', 'M3 11l9-7 9 7M5 10v10h14V10', 'P1IosHome.dc.html', false),
+        tab('Zeitplan', 'M8 2v4M16 2v4M3 9h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z', 'P1IosZeitplan.dc.html', true),
+        tab('Kosten', 'M17 6.5A7 7 0 1 0 17 17.5M4 10h9M4 14h9', 'P1IosKosten.dc.html', false),
+        tab('Abnahmen', 'M9 3h6v4H9zM9 5H6a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-3M9 14l2 2 4-4', 'IosAbnGewerke.dc.html', false),
+        tab('Dokumente', 'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z', 'IosDokumente.dc.html', false)
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

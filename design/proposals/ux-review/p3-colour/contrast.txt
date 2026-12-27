@@ -1,0 +1,57 @@
+## 1 Token-Änderungen (Kontrast gegen Karte / Seite)
+
+| Plattform | Token | Modus | alt | neu | alt vs Karte | neu vs Karte | alt vs Seite | neu vs Seite |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| iOS | fieldBorder (neu; heute `border`) | hell | #E2E0DB | #8E8A82 | 1.32 | 3.44 | 1.20 | 3.13 |
+| iOS | fieldBorder (neu; heute `border`) | dunkel | #2A2E33 | #6B7178 | 1.21 | 3.35 | 1.35 | 3.74 |
+| iOS | off (Schalter aus) | hell | #D6D4CF | #8E8A82 | 1.48 | 3.44 | 1.35 | 3.13 |
+| iOS | off (Schalter aus) | dunkel | #3A3F45 | #6B7178 | 1.56 | 3.35 | 1.74 | 3.74 |
+- iOS off light: weißer Knopf auf Spur alt 1.48, neu 3.44
+- iOS off dark: weißer Knopf auf Spur alt 10.62, neu 4.93
+- iOS bar light: #FFFFFFF2 über Text #17191C ergibt #f3f3f3 (Abweichung zur Fläche 1.11:1) → neu #FFFFFF deckend
+- iOS bar dark: #17191CF2 über Text #F2F2F0 ergibt #222427 (Abweichung zur Fläche 1.13:1) → neu #17191C deckend
+- Android outline light (Felder, Schalter-Rand) #85736A: Karte 3.89, Seite 4.29, high 3.68 → keine Änderung nötig
+- Android offTrack light #F2E3DA: Seite 1.19 (Fläche allein zu schwach, der 2-dp-Rand in outline trägt die Grenze)
+- Android outline dark (Felder, Schalter-Rand) #A08D83: Karte 5.17, Seite 5.85, high 4.54 → keine Änderung nötig
+- Android offTrack dark #38302B: Seite 1.43 (Fläche allein zu schwach, der 2-dp-Rand in outline trägt die Grenze)
+
+## 2 Farbe gegen Farbe (warum die Regel Icon + Wort braucht)
+
+- accent vs danger hell: 1.25:1
+- accent vs danger dunkel: 1.22:1
+- done vs accent hell: 1.03:1
+- done vs accent dunkel: 1.44:1
+- Android primary vs error hell: 1.01:1
+- Android done vs primary hell: 1.27:1
+- Beide ≥ 4,5:1 auf Weiß heißt L ≤ 0.183; 3:1 untereinander verlangt dann die dunklere bei L ≤ 0.028 (fast schwarz). Farbtöne allein können Rollen also nicht trennen.
+
+## 3 Status-Chips (Schrift auf Chip-Fläche, Chip-Fläche gegen Karte)
+
+| Chip | Plattform | Modus | Fläche | Schrift | Schrift/Fläche | Fläche/Karte |
+| --- | --- | --- | --- | --- | --- | --- |
+| Erledigt | iOS | hell | #E3F4E8 | #166534 | 6.24 | 1.14 |
+| Läuft | iOS | hell | #E3EBFC | #1E40AF | 7.29 | 1.20 |
+| Geplant | iOS | hell | #E6E4DF | #17191C | 13.86 | 1.27 |
+| Optional | iOS | hell | #FFFFFF | #5C6168 | 6.24 | 1.00 |
+| Eigenleistung | iOS | hell | #EEEAFB | #5B21B6 | 7.61 | 1.18 |
+| Überfällig | iOS | hell | #FDE7E7 | #991B1B | 7.03 | 1.18 |
+| Erledigt | iOS | dunkel | #16301F | #86EFAC | 10.13 | 1.16 |
+| Läuft | iOS | dunkel | #1A2740 | #93C5FD | 8.27 | 1.11 |
+| Geplant | iOS | dunkel | #33383E | #F2F2F0 | 10.55 | 1.40 |
+| Optional | iOS | dunkel | #1C1F23 | #A3A8AE | 6.91 | 1.00 |
+| Eigenleistung | iOS | dunkel | #2B2440 | #C4B5FD | 7.96 | 1.13 |
+| Überfällig | iOS | dunkel | #3B1717 | #FCA5A5 | 8.38 | 1.04 |
+| Erledigt | Android | hell | #D7F5D3 | #14501C | 8.15 | 1.12 |
+| Läuft | Android | hell | #DCE6FF | #163C7A | 8.57 | 1.19 |
+| Geplant | Android | hell | #F0E6E0 | #52443C | 7.60 | 1.17 |
+| Optional | Android | hell | #FFF8F5 | #52443C | 8.88 | 1.00 |
+| Eigenleistung | Android | hell | #EBE1FF | #3D2A73 | 9.42 | 1.19 |
+| Überfällig | Android | hell | #FFDAD6 | #410002 | 13.26 | 1.23 |
+| Erledigt | Android | dunkel | #1F3A22 | #A6F0A6 | 9.27 | 1.49 |
+| Läuft | Android | dunkel | #1E3150 | #C7DBFF | 9.32 | 1.42 |
+| Geplant | Android | dunkel | #2E2823 | #D7C3B8 | 8.58 | 1.27 |
+| Optional | Android | dunkel | #16130F | #D7C3B8 | 10.92 | 1.00 |
+| Eigenleistung | Android | dunkel | #33294A | #DCCBFF | 9.01 | 1.37 |
+| Überfällig | Android | dunkel | #5C1B16 | #FFDAD6 | 10.01 | 1.43 |
+
+Kleinster Schriftkontrast aller Chips: 6.24:1 (Ziel 4,5:1). Die Fläche gegen die Karte bleibt bewusst schwach: Grenze = Wort + Icon, nicht die Fläche (Optional: gestrichelter Rand in fieldBorder/outline).
