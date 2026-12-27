@@ -158,6 +158,9 @@ object ScreenCopy {
     }
 
     object Dokumente {
+        /** AndDokumente.dc.html:20 (UX-Review 2 NV-4: the new Top App Bar). */
+        const val TITLE = "Dokumente"
+
         /** AndDokumente.dc.html:25 */
         const val FILTERS = "Dokumenttyp"
 
@@ -339,6 +342,10 @@ object ScreenCopy {
         const val INVITE_SUB = "Einladung von P. Hoffmann · als Handwerker"
         const val ACCEPT = "Annehmen"
         const val NEW = "Neues Bauvorhaben anlegen"
+
+        /** UX-Review 2 NV-7: the sheet's label and its line „3 Bauvorhaben, eines aktiv“. */
+        const val SHEET_LABEL = "Bauvorhaben wechseln"
+        fun count(projects: Int): String = "$projects Bauvorhaben, eines aktiv"
 
         const val INVITE_TITLE = "Beteiligte einladen"
         const val SEND = "Senden"

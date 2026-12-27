@@ -121,7 +121,8 @@ import de.baupilot.screens.projects.ProjectRowModel
 import de.baupilot.backend.ProjectRole
 import de.baupilot.data.local.NewProject
 import de.baupilot.screens.projects.ProjectCreateScreen
-import de.baupilot.screens.projects.ProjectsScreen
+import de.baupilot.screens.projects.ProjectsSheet
+import de.baupilot.designsystem.components.TabHeader
 import de.baupilot.screens.schedule.ScheduleAction
 import de.baupilot.screens.schedule.ScheduleScreen
 import de.baupilot.data.CostModel
@@ -144,18 +145,24 @@ import kotlinx.serialization.json.JsonPrimitive
 private fun AppTab.designSystemTab(): Tab = when (this) {
     AppTab.Home -> Tab.Overview
     AppTab.Schedule -> Tab.Schedule
+    AppTab.Costs -> Tab.Costs
     AppTab.Inspections -> Tab.Acceptance
     AppTab.Documents -> Tab.Documents
-    AppTab.Profile -> Tab.Profile
 }
 
 private fun Tab.appTab(): AppTab = when (this) {
     Tab.Overview -> AppTab.Home
     Tab.Schedule -> AppTab.Schedule
+    Tab.Costs -> AppTab.Costs
     Tab.Acceptance -> AppTab.Inspections
     Tab.Documents -> AppTab.Documents
-    Tab.Profile -> AppTab.Profile
 }
+
+/**
+ * docs/ux-review-2-navigation.md NV-2: the Kosten tab follows `showsCosts` (bauherr, architekt, demo); without live
+ * actions (snapshots, gallery, placeholder tests) it shows like the prototype.
+ */
+private val AppActions.costsShown: Boolean get() = showsCosts || !live
 
 private val NO_VALUES = JsonObject(emptyMap())
 
@@ -189,6 +196,7 @@ private fun providerKey(tab: AppTab, path: List<AppRoute>, view: InspectionsView
         is AppRoute.InspectionRoom -> "room:${route.tradeId}/${route.roomId}"
         is AppRoute.InspectionCheckItem -> "item:${route.tradeId}/${route.check}/${route.item}"
         is AppRoute.Pdf -> "pdf:${route.source.name}/${route.id}"
+        AppRoute.Profile -> "profile"
         AppRoute.ProfileEdit -> "profile:edit"
         is AppRoute.Settings -> "settings:${route.page.name}"
         AppRoute.Projects -> "projects"
@@ -208,7 +216,6 @@ private fun providerKey(tab: AppTab, path: List<AppRoute>, view: InspectionsView
         is AppRoute.TradeFirm -> "firm:${route.tradeId}"
         AppRoute.TradeNew -> "trade:new"
         is AppRoute.TradeReplan -> "replan:${route.tradeId}"
-        AppRoute.Costs -> "costs"
         AppRoute.CostBudget -> "costs:budget"
         is AppRoute.FundingSource -> "funding:${route.id ?: "new"}"
         is AppRoute.Expense -> "costs:expense:${route.id ?: "new"}:${route.tradeId.orEmpty()}"
@@ -233,7 +240,7 @@ private fun providerKey(tab: AppTab, path: List<AppRoute>, view: InspectionsView
  */
 @Composable
 fun AppShell(
-    state: AppNavigationState,
+    navigation: AppNavigationState,
     onStateChange: (AppNavigationState) -> Unit,
     data: AppData,
     actions: AppActions = AppActions.None,
@@ -246,6 +253,8 @@ fun AppShell(
     val ink = remember { mutableStateOf<SignOffAction.Finish?>(null) }
     // docs/haus-fragen.md: the answers of „Fragen zum Bauvorhaben“, shared by screens 65 and 66.
     val houseAnswers = rememberSaveable(stateSaver = HouseAnswers.Saver) { mutableStateOf(HouseAnswers()) }
+    // NV-2: a role without costs never shows the Kosten tab, even when it was selected before.
+    val state = if (navigation.selectedTab == AppTab.Costs && !actions.costsShown) navigation.copy(selectedTab = AppTab.Home) else navigation
     val tab = state.selectedTab
     Box(Modifier.fillMaxSize().background(Tokens.bg.color())) {
         val path = state.path(tab)
@@ -275,6 +284,7 @@ fun AppShell(
                 BaupilotNavigationBar(
                     selected = tab.designSystemTab(),
                     onSelect = { onStateChange(state.select(it.appTab())) },
+                    tabs = if (actions.costsShown) Tab.entries else Tab.entries - Tab.Costs,
                     // MA-21b (real projects only): overdue defects and due inspections on the Abnahmen tab.
                     badges = de.baupilot.app.TodayImportant.badgeText(data.inspectionsBadge)?.let {
                         mapOf(de.baupilot.designsystem.components.Tab.Acceptance to (it to de.baupilot.app.TodayImportant.badgeLabel(data.inspectionsBadge)))
@@ -324,6 +334,14 @@ private fun TabContent(
             else -> onStateChange(state.open(AppRoute.PhotoSource))
         }
     }
+    // docs/ux-review-2-navigation.md NV-4/NV-5: every tab root's switcher (the sheet, NV-7) and avatar (Profil, NV-8).
+    val header = TabHeader(
+        project = data.home.projectLabel,
+        initials = data.profile.initials,
+        name = data.profile.name,
+        onProject = { onStateChange(state.open(AppRoute.Projects)) },
+        onAvatar = { onStateChange(state.open(AppRoute.Profile)) },
+    )
     val newOwnPoint = { tradeId: String -> onStateChange(state.open(AppRoute.OwnPoint(tradeId, OwnPointIds.next()))) }
     val onImport = { tradeId: String?, kind: String ->
         actions.importDocument(tradeId, kind) { id -> latestChange(latestState.open(AppRoute.DocumentDetails(id))) }
@@ -980,12 +998,17 @@ private fun TabContent(
                         }
                     }
                 }
-                ProjectsScreen(
-                    onBack = onBack,
-                    onNew = { onStateChange(state.open(AppRoute.ProjectNew)) },
-                    projects = if (actions.live) projects.orEmpty() else null,
-                    onOpen = if (actions.live) ({ id -> actions.switchProject(id) { latestChange(latestState.logIn()) } }) else null,
-                )
+                // NV-7b: a sheet over the route below it; „Neues Bauvorhaben anlegen“ closes it and opens screen 35.
+                val below = state.path(tab).let { it.getOrNull(it.size - 2) }
+                Box(Modifier.fillMaxSize()) {
+                    TabContent(tab, below, state.pop(), {}, data, AppActions.None, template, ownFinding, houseAnswers)
+                    ProjectsSheet(
+                        onDismiss = onBack,
+                        onNew = { onStateChange(state.pop().open(AppRoute.ProjectNew)) },
+                        projects = if (actions.live) projects.orEmpty() else null,
+                        onOpen = if (actions.live) ({ id -> actions.switchProject(id) { latestChange(latestState.logIn()) } }) else null,
+                    )
+                }
             }
             AppRoute.ProjectNew -> ProjectCreateScreen(
                 onClose = onBack,
@@ -1094,17 +1117,29 @@ private fun TabContent(
                     inviteLocked = if (mayInvite) null else RootToasts.INVITE_FORBIDDEN,
                 )
             }
-            AppRoute.Costs -> CostsScreen(
-                summary = data.costs ?: CostSummary.EMPTY,
-                subtitle = data.home.projectLabel,
+            AppRoute.Profile -> ProfileScreen(
+                model = data.profile,
                 onBack = onBack,
-                onBudget = { onStateChange(state.open(AppRoute.CostBudget)) },
-                // docs/eigenleistung.md: an Eigenleistung opens its trade (screen 58); docs/abschlagszahlungen.md: an awarded
-                // trade its installments (screen 61); the others „Endpreis eintragen“.
-                onTrade = if (actions.live) ({ id -> onStateChange(state.open(costRoute(data, id))) }) else null,
-                onExpense = if (actions.live) ({ id -> onStateChange(state.open(AppRoute.Expense(id))) }) else null,
-                onAdd = { onStateChange(state.open(AppRoute.Expense())) },
-                today = costsToday(actions),
+                onSignOut = { actions.signOut { latestChange(latestState.logOut()) } },
+                onToggle = actions::setPreference,
+                onEdit = { onStateChange(state.open(AppRoute.ProfileEdit)) },
+                // NV-7b: the project row opens the switcher sheet over Profil.
+                onProject = { onStateChange(state.open(AppRoute.Projects)) },
+                onMembers = { onStateChange(state.open(AppRoute.Invite)) },
+                onNotifications = { onStateChange(state.open(AppRoute.Settings(SettingsPage.Notifications))) },
+                onExport = { onStateChange(state.open(AppRoute.Settings(SettingsPage.Export))) },
+                onDesign = if (actions.live) actions::chooseAppearance else null,
+                // FB-17a: only in a real project with a backend (the root provides the status only there).
+                syncLine = LocalSyncStatus.current?.lastSync,
+                // OB-35c: the second way back to the house questions, in every real project (lead roles).
+                onHouseQuestions = if (actions.live && data.realProject && actions.mayPlan) {
+                    {
+                        houseAnswers.value = HouseAnswers()
+                        onStateChange(state.open(AppRoute.HouseQuestions))
+                    }
+                } else {
+                    null
+                },
             )
 
             AppRoute.CostBudget -> {
@@ -1298,7 +1333,7 @@ private fun TabContent(
                     when (below) {
                         is AppRoute.SignOff -> data.signOffs[below.inspectionId]?.let { SignOffScreen(model = it, onBack = {}, onAction = {}) }
                         is AppRoute.TradePayments -> trade?.let { PaymentsScreen(it) }
-                        else -> CostsScreen(data.costs ?: CostSummary.EMPTY, data.home.projectLabel, today = costsToday(actions))
+                        else -> CostsScreen(data.costs ?: CostSummary.EMPTY, header, today = costsToday(actions))
                     }
                     if (trade != null) {
                         FinalPriceSheet(
@@ -1348,9 +1383,11 @@ private fun TabContent(
                     },
                 )
             },
-            onCosts = if (actions.showsCosts) ({ onStateChange(state.open(AppRoute.Costs)) }) else null,
+            // NV-10: the row switches to the Kosten tab and pushes nothing.
+            onCosts = if (actions.costsShown) ({ onStateChange(state.select(AppTab.Costs)) }) else null,
             important = data.important,
             onImportant = { onStateChange(state.go(it)) },
+            header = header,
         )
 
         AppTab.Schedule -> ScheduleScreen(
@@ -1377,6 +1414,20 @@ private fun TabContent(
             // docs/ux-review-zeitplan.md ZP-1: „Liste | Balken“ for this session.
             bars = state.scheduleBars,
             onView = { bars -> onStateChange(state.copy(scheduleBars = bars)) },
+            header = header,
+        )
+
+        // NV-9: Kosten as a tab root; its pages are pushed on the Kosten stack.
+        AppTab.Costs -> CostsScreen(
+            summary = data.costs ?: CostSummary.EMPTY,
+            header = header,
+            onBudget = { onStateChange(state.open(AppRoute.CostBudget)) },
+            // docs/eigenleistung.md: an Eigenleistung opens its trade (screen 58); docs/abschlagszahlungen.md: an awarded
+            // trade its installments (screen 61); the others „Endpreis eintragen“.
+            onTrade = if (actions.live) ({ id -> onStateChange(state.open(costRoute(data, id))) }) else null,
+            onExpense = if (actions.live) ({ id -> onStateChange(state.open(AppRoute.Expense(id))) }) else null,
+            onAdd = { onStateChange(state.open(AppRoute.Expense())) },
+            today = costsToday(actions),
         )
 
         AppTab.Inspections -> when (state.inspectionsView) {
@@ -1392,6 +1443,7 @@ private fun TabContent(
                     )
                 },
                 onTemplates = { onStateChange(state.open(AppRoute.Templates)) },
+                header = header,
             )
 
             InspectionsView.Defects -> {
@@ -1408,6 +1460,7 @@ private fun TabContent(
                     }
                 },
                 onNavigate = { onStateChange(state.open(it)) },
+                header = header,
               )
               resolving?.let { id ->
                   de.baupilot.screens.ResolveDefectDialog(
@@ -1427,29 +1480,7 @@ private fun TabContent(
             onImport = { kind -> onImport(null, kind ?: "plan") },
             searchable = actions.live,
             onByTrade = { onStateChange(state.open(AppRoute.DocumentsByTrade)) },
-        )
-
-        AppTab.Profile -> ProfileScreen(
-            model = data.profile,
-            onSignOut = { actions.signOut { latestChange(latestState.logOut()) } },
-            onToggle = actions::setPreference,
-            onEdit = { onStateChange(state.open(AppRoute.ProfileEdit)) },
-            onProject = { onStateChange(state.open(AppRoute.Projects)) },
-            onMembers = { onStateChange(state.open(AppRoute.Invite)) },
-            onNotifications = { onStateChange(state.open(AppRoute.Settings(SettingsPage.Notifications))) },
-            onExport = { onStateChange(state.open(AppRoute.Settings(SettingsPage.Export))) },
-            onDesign = if (actions.live) actions::chooseAppearance else null,
-            // FB-17a: only in a real project with a backend (the root provides the status only there).
-            syncLine = LocalSyncStatus.current?.lastSync,
-            // OB-35c: the second way back to the house questions, in every real project (lead roles).
-            onHouseQuestions = if (actions.live && data.realProject && actions.mayPlan) {
-                {
-                    houseAnswers.value = HouseAnswers()
-                    onStateChange(state.open(AppRoute.HouseQuestions))
-                }
-            } else {
-                null
-            },
+            header = header,
         )
     }
 }

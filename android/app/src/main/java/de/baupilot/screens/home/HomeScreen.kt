@@ -38,6 +38,8 @@ import de.baupilot.designsystem.components.SectionHeader
 import de.baupilot.designsystem.components.SectionHeaderStyle
 import de.baupilot.designsystem.components.SectionLink
 import de.baupilot.designsystem.components.TabScreenScaffold
+import de.baupilot.designsystem.components.TabHeader
+import de.baupilot.designsystem.components.TabRootTopAppBar
 import de.baupilot.designsystem.components.TitleStyle
 import de.baupilot.designsystem.components.Trailing
 import de.baupilot.screens.ScreenCopy
@@ -69,14 +71,14 @@ fun HomeScreen(
     /** MA-21a (real projects only): „Heute wichtig“ above everything; empty shows no card. */
     important: List<de.baupilot.app.ImportantItem> = emptyList(),
     onImportant: (de.baupilot.app.NavigationTarget) -> Unit = {},
+    /** docs/ux-review-2-navigation.md NV-4/NV-5: switcher and avatar. */
+    header: TabHeader = TabHeader(),
 ) {
     TabScreenScaffold(
         topBar = {
-            BaupilotTopAppBar(
+            TabRootTopAppBar(
                 title = ScreenCopy.Home.TITLE,
-                subtitle = model.projectLabel,
-                padding = BarPadding.TopLevelAction,
-                titleStyle = TitleStyle.LargeTall,
+                header = header,
                 actions = listOf(
                     Action.Bell(
                         label = model.notificationsAria,
@@ -180,7 +182,7 @@ private fun PhaseCard(model: HomeModel, onCosts: (() -> Unit)?) {
         Column(Modifier.padding(top = 12.dp).fillMaxWidth().clickable(role = Role.Button, onClick = onCosts).testTag("home.costs")) {
             Box(Modifier.fillMaxWidth().height(1.dp).background(Tokens.track.home.color()))
             Row(
-                Modifier.fillMaxWidth().heightIn(min = 47.dp).padding(horizontal = 16.dp),
+                Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = 16.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {

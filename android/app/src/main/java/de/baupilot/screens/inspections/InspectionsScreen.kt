@@ -24,6 +24,8 @@ import de.baupilot.designsystem.components.Leading
 import de.baupilot.designsystem.components.ListItemHeight
 import de.baupilot.designsystem.components.TabLabelAlignment
 import de.baupilot.designsystem.components.TabScreenScaffold
+import de.baupilot.designsystem.components.TabHeader
+import de.baupilot.designsystem.components.TabRootTopAppBar
 import de.baupilot.designsystem.components.TitleStyle
 import de.baupilot.designsystem.components.Trailing
 
@@ -65,16 +67,17 @@ fun InspectionsScreen(
     onAction: (InspectionsAction) -> Unit = {},
     /** M10 N5: „Vorlagen“. */
     onTemplates: (() -> Unit)? = null,
+    header: TabHeader = TabHeader(),
 ) {
     val views = listOf(InspectionsView.Trades, InspectionsView.Defects)
     TabScreenScaffold(
         topBar = {
             Column {
-                BaupilotTopAppBar(
+                TabRootTopAppBar(
                     title = model.title,
-                    padding = BarPadding.TopLevelAction,
-                    titleStyle = TitleStyle.Large,
-                    actions = listOf(Action.Text(model.templatesLabel, 40, onClick = onTemplates, testTag = "ph.AbnGewerke.vorlagen")),
+                    header = header,
+                    // NV-12: „Vorlagen“ 48 high, left of the avatar.
+                    actions = listOf(Action.Text(model.templatesLabel, 48, onClick = onTemplates, testTag = "ph.AbnGewerke.vorlagen")),
                 )
                 BaupilotTabRow(
                     tabs = model.views,

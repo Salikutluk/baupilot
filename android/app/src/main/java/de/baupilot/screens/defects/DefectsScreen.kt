@@ -39,6 +39,8 @@ import de.baupilot.designsystem.components.StatusChipColors
 import de.baupilot.designsystem.components.StatusChipSize
 import de.baupilot.designsystem.components.TabLabelAlignment
 import de.baupilot.designsystem.components.TabScreenScaffold
+import de.baupilot.designsystem.components.TabHeader
+import de.baupilot.designsystem.components.TabRootTopAppBar
 import de.baupilot.designsystem.components.TitleStyle
 import de.baupilot.designsystem.components.Trailing
 
@@ -69,15 +71,16 @@ fun DefectsScreen(
     onAction: (DefectsAction) -> Unit = {},
     /** M10 N5/N6: „Vorlagen“ and „Behobene Mängel“. */
     onNavigate: ((AppRoute) -> Unit)? = null,
+    header: TabHeader = TabHeader(),
 ) {
     val views = listOf(InspectionsView.Trades, InspectionsView.Defects)
     TabScreenScaffold(
         topBar = {
             Column {
-                BaupilotTopAppBar(
+                TabRootTopAppBar(
                     title = model.title,
-                    padding = BarPadding.TopLevelAction,
-                    titleStyle = TitleStyle.Large,
+                    header = header,
+                    // NV-12: „Vorlagen“ 48 high, left of the avatar.
                     actions = listOf(Action.Text(model.templatesLabel, 48, onClick = onNavigate?.let { { it(AppRoute.Templates) } }, testTag = "ph.AbnMaengel.vorlagen")),
                 )
                 BaupilotTabRow(

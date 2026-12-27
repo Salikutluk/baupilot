@@ -72,6 +72,8 @@ import de.baupilot.designsystem.components.StatusChipColors
 import de.baupilot.designsystem.components.StatusChipSize
 import de.baupilot.designsystem.components.TextButton
 import de.baupilot.designsystem.components.TitleStyle
+import de.baupilot.designsystem.components.TabHeader
+import de.baupilot.designsystem.components.TabRootTopAppBar
 import de.baupilot.screens.projects.Field
 import de.baupilot.screens.projects.Frame
 import de.baupilot.screens.projects.Note
@@ -93,8 +95,8 @@ internal fun Text14(text: String, color: ColorToken, modifier: Modifier = Modifi
 @Composable
 fun CostsScreen(
     summary: CostSummary,
-    subtitle: String,
-    onBack: () -> Unit = {},
+    /** docs/ux-review-2-navigation.md NV-9: a tab root with switcher and avatar, no back arrow. */
+    header: TabHeader = TabHeader(),
     onBudget: (() -> Unit)? = null,
     onTrade: ((String) -> Unit)? = null,
     onExpense: ((String) -> Unit)? = null,
@@ -105,14 +107,11 @@ fun CostsScreen(
     val funding = summary.funding(today).takeIf { summary.sources.isNotEmpty() }
     Box(Modifier.fillMaxSize().background(Tokens.bg.color()).testTag("screen.costs")) {
         Column(Modifier.fillMaxSize()) {
-            BaupilotTopAppBar(
-                title = Copy.TITLE, padding = BarPadding.Nav, navigation = Nav.Back(onClick = onBack),
-                subtitle = subtitle, titleStyle = TitleStyle.LargeTall,
-            )
+            TabRootTopAppBar(title = Copy.TITLE, header = header)
             Column(
                 Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())
-                    // Bottom: room for the FAB (bottom 24 + 56) over the last row.
-                    .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 96.dp),
+                    // Bottom: room for the FAB (bottom 96 + 56, over the navigation bar) under the last row.
+                    .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 168.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 // docs/ux-review-feedback.md FB-19e: no money source, no offer and no payment yet.
@@ -154,7 +153,8 @@ fun CostsScreen(
         }
         ExtendedFab(
             label = Copy.ADD, icon = FabIcon.Plus, onClick = onAdd,
-            modifier = Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = 24.dp).testTag("costs.add"),
+            // NV-9: above the navigation bar (AndKosten:98, bottom 96).
+            modifier = Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = 96.dp).testTag("costs.add"),
         )
     }
 }

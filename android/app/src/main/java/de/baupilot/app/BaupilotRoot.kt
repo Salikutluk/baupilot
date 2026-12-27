@@ -272,7 +272,7 @@ fun BaupilotAppContent(
             )
         }
     } else if (state.isLoggedIn) {
-        AppShell(state = state, onStateChange = onStateChange, data = data, actions = actions)
+        AppShell(navigation = state, onStateChange = onStateChange, data = data, actions = actions)
     } else if (state.registering) {
         RegisterScreen(
             onClose = { latestChange(latestState.closeRegister()) },

@@ -3,13 +3,13 @@ package de.baupilot.app
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.listSaver
 
-/** `route` equals the fixture `tabs[].route`. */
+/** `route` equals the fixture `tabs[].route` (docs/ux-review-2-navigation.md NV-1: Kosten in place of Profil). */
 enum class AppTab(val route: String) {
     Home("home"),
     Schedule("schedule"),
+    Costs("costs"),
     Inspections("inspections"),
     Documents("documents"),
-    Profile("profile"),
 }
 
 sealed interface AppRoute {
@@ -31,13 +31,16 @@ sealed interface AppRoute {
     /** W9/W10: a PDF on the device or in the `pdfs` bucket; [id] is the document id or, for a protocol, the trade. */
     data class Pdf(val source: de.baupilot.capture.PdfSource, val id: String) : AppRoute
 
+    /** UX-Review 2 NV-8: „Profil“ from a tab root's avatar, pushed with back arrow and without the navigation bar. */
+    data object Profile : AppRoute
+
     /** M10 N4: "Profil bearbeiten" (AndProfilBearbeiten.dc.html). */
     data object ProfileEdit : AppRoute
 
     /** M10 N4: a settings page (Konto, Benachrichtigungen, Daten exportieren, Hilfe). */
     data class Settings(val page: de.baupilot.screens.profile.SettingsPage) : AppRoute
 
-    /** M10 N3: switch project, create one, invite members. */
+    /** M10 N3 / NV-7b: „Bauvorhaben wechseln“, a sheet over the route below it. */
     data object Projects : AppRoute
     data object ProjectNew : AppRoute
 
@@ -70,8 +73,7 @@ sealed interface AppRoute {
     /** docs/gewerk-erledigt.md „Plan anpassen“ (`trade/{id}/replan`): the trade's end moved by [days] to [end] (ISO). */
     data class TradeReplan(val tradeId: String, val days: Int, val end: String) : AppRoute
 
-    /** docs/kosten-endpreis.md: „Kosten“ (`costs`), „Budget“ (`costs/budget`). */
-    data object Costs : AppRoute
+    /** docs/kosten-endpreis.md: „Budget“ (`costs/budget`); „Kosten“ itself is the tab root [AppTab.Costs] (NV-9). */
     data object CostBudget : AppRoute
 
     /** docs/finanzierung.md „Geldquelle“ (`costs/budget/new`, [id] `null`) or the edit of the source [id] (screen 64). */
@@ -249,21 +251,24 @@ data class AppNavigationState(
                 listOf(
                     state.isLoggedIn,
                     state.selectedTab.route,
-                    AppTab.entries.map { tab -> state.path(tab).map(::encode) },
+                    // Each stack starts with its tab's route, so a tab that no longer exists drops only its own stack.
+                    AppTab.entries.map { tab -> listOf(tab.route) + state.path(tab).map(::encode) },
                     state.inspectionsView.name,
                 )
             },
             // A malformed or older (3-element) saved value restores nothing: the caller falls back to the initial state.
+            // NV-13: a saved tab that is gone (`profile`) opens the Übersicht; its stack is dropped.
             restore = { saved ->
                 runCatching {
                     require(saved.size == 4)
-                    val stacks = saved[2] as List<*>
+                    val stacks = (saved[2] as List<*>).map { it as List<*> }
                     AppNavigationState(
                         isLoggedIn = saved[0] as Boolean,
-                        selectedTab = AppTab.entries.first { it.route == saved[1] },
-                        paths = AppTab.entries.withIndex()
-                            .associate { (i, tab) -> tab to (stacks[i] as List<*>).map { decode(it as String) } }
-                            .filterValues { it.isNotEmpty() },
+                        selectedTab = AppTab.entries.firstOrNull { it.route == saved[1] } ?: AppTab.Home,
+                        paths = stacks.mapNotNull { stack ->
+                            AppTab.entries.firstOrNull { it.route == stack.firstOrNull() }
+                                ?.let { tab -> tab to stack.drop(1).map { decode(it as String) } }
+                        }.toMap().filterValues { it.isNotEmpty() },
                         inspectionsView = InspectionsView.valueOf(saved[3] as String),
                     )
                 }.getOrNull()
@@ -275,6 +280,7 @@ data class AppNavigationState(
         private const val PDF_PREFIX = "pdf:"
         private const val DOCUMENT_PREFIX = "document:"
         private const val NOTIFICATIONS = "notifications"
+        private const val PROFILE = "profile"
         private const val PROFILE_EDIT = "profile/edit"
         private const val SETTINGS_PREFIX = "settings:"
         private const val PROJECTS = "projects"
@@ -295,7 +301,6 @@ data class AppNavigationState(
         private const val FIRM_PREFIX = "firm:"
         private const val TRADE_NEW = "trade/new"
         private const val REPLAN_PREFIX = "replan:"
-        private const val COSTS = "costs"
         private const val COST_BUDGET = "costs/budget"
         private const val FUNDING_NEW = "costs/budget/new"
         private const val FUNDING_PREFIX = "funding:"
@@ -341,6 +346,7 @@ data class AppNavigationState(
             is AppRoute.InspectionRoom -> "$ROOM_PREFIX${route.tradeId}/${route.roomId}"
             is AppRoute.InspectionCheckItem -> "$ITEM_PREFIX${route.tradeId}/${route.check}/${route.item}"
             is AppRoute.Pdf -> "$PDF_PREFIX${route.source.name}/${route.id}"
+            AppRoute.Profile -> PROFILE
             AppRoute.ProfileEdit -> PROFILE_EDIT
             is AppRoute.Settings -> SETTINGS_PREFIX + route.page.name
             AppRoute.Projects -> PROJECTS
@@ -360,7 +366,6 @@ data class AppNavigationState(
             is AppRoute.TradeFirm -> FIRM_PREFIX + route.tradeId
             AppRoute.TradeNew -> TRADE_NEW
             is AppRoute.TradeReplan -> "$REPLAN_PREFIX${route.tradeId}/${route.days}/${route.end}"
-            AppRoute.Costs -> COSTS
             AppRoute.CostBudget -> COST_BUDGET
             is AppRoute.FundingSource -> route.id?.let { FUNDING_PREFIX + it } ?: FUNDING_NEW
             is AppRoute.Expense -> route.id?.let { EXPENSE_PREFIX + it } ?: route.tradeId?.let { EXPENSE_FOR_PREFIX + it } ?: EXPENSE_NEW
@@ -379,6 +384,7 @@ data class AppNavigationState(
         /** Throws on an unknown string, so [Saver] restores nothing instead of guessing a route (I7). */
         private fun decode(text: String): AppRoute = when {
             text == NOTIFICATIONS -> AppRoute.Notifications
+            text == PROFILE -> AppRoute.Profile
             text == PROFILE_EDIT -> AppRoute.ProfileEdit
             text == PROJECTS -> AppRoute.Projects
             text == PROJECT_NEW -> AppRoute.ProjectNew
@@ -393,7 +399,6 @@ data class AppNavigationState(
             text == TEMPLATES -> AppRoute.Templates
             text == RESOLVED -> AppRoute.ResolvedDefects
             text == BY_TRADE -> AppRoute.DocumentsByTrade
-            text == COSTS -> AppRoute.Costs
             text == COST_BUDGET -> AppRoute.CostBudget
             text == FUNDING_NEW -> AppRoute.FundingSource()
             text.startsWith(FUNDING_PREFIX) ->

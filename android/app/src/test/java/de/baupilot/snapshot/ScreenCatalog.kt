@@ -15,7 +15,7 @@ object ScreenCatalog {
         "Login" to AppNavigationState(),
         "Home" to AppNavigationState().logIn(),
         "Zeitplan" to AppNavigationState().logIn().select(AppTab.Schedule),
-        "Profil" to AppNavigationState().logIn().select(AppTab.Profile),
+        "Profil" to AppNavigationState().logIn().open(AppRoute.Profile),
         "Gewerk" to AppNavigationState().logIn().open(AppRoute.Trade("screed")),
         "Dokumente" to AppNavigationState().logIn().select(AppTab.Documents),
         "DokViewer" to AppNavigationState().logIn().select(AppTab.Documents).open(AppRoute.Document("doc-offer-wagner")),
@@ -78,15 +78,16 @@ object ScreenCatalog {
     )
 
     val m10: List<Pair<String, AppNavigationState>> = listOf(
-        "ProjektAnlegen" to AppNavigationState().logIn().select(AppTab.Profile).open(AppRoute.Projects).open(AppRoute.ProjectNew),
-        "ProjektWechseln" to AppNavigationState().logIn().select(AppTab.Profile).open(AppRoute.Projects),
-        "MitgliedEinladen" to AppNavigationState().logIn().select(AppTab.Profile).open(AppRoute.Invite),
-        "ProfilBearbeiten" to AppNavigationState().logIn().select(AppTab.Profile).open(AppRoute.ProfileEdit),
-        "Konto" to AppNavigationState().logIn().select(AppTab.Profile).open(AppRoute.ProfileEdit)
+        "ProjektAnlegen" to AppNavigationState().logIn().open(AppRoute.ProjectNew),
+        // docs/ux-review-2-navigation.md NV-7b: the sheet over the Übersicht.
+        "ProjektWechseln" to AppNavigationState().logIn().open(AppRoute.Projects),
+        "MitgliedEinladen" to AppNavigationState().logIn().open(AppRoute.Profile).open(AppRoute.Invite),
+        "ProfilBearbeiten" to AppNavigationState().logIn().open(AppRoute.Profile).open(AppRoute.ProfileEdit),
+        "Konto" to AppNavigationState().logIn().open(AppRoute.Profile).open(AppRoute.ProfileEdit)
             .open(AppRoute.Settings(SettingsPage.Account)),
-        "Benachrichtigungen" to AppNavigationState().logIn().select(AppTab.Profile).open(AppRoute.Settings(SettingsPage.Notifications)),
-        "Datenexport" to AppNavigationState().logIn().select(AppTab.Profile).open(AppRoute.Settings(SettingsPage.Export)),
-        "Hilfe" to AppNavigationState().logIn().select(AppTab.Profile).open(AppRoute.Settings(SettingsPage.Help)),
+        "Benachrichtigungen" to AppNavigationState().logIn().open(AppRoute.Profile).open(AppRoute.Settings(SettingsPage.Notifications)),
+        "Datenexport" to AppNavigationState().logIn().open(AppRoute.Profile).open(AppRoute.Settings(SettingsPage.Export)),
+        "Hilfe" to AppNavigationState().logIn().open(AppRoute.Profile).open(AppRoute.Settings(SettingsPage.Help)),
         "Vorlagen" to AppNavigationState().logIn().select(AppTab.Inspections).open(AppRoute.Templates),
         "BehobeneMaengel" to AppNavigationState().logIn().select(AppTab.Inspections).open(AppRoute.ResolvedDefects),
         "Anleitung" to AppNavigationState().logIn().select(AppTab.Inspections).open(AppRoute.Inspection("windows"))
@@ -100,12 +101,12 @@ object ScreenCatalog {
         // docs/gewerk-erledigt.md: Estrich done on 15.12.2026, 4 weeks early (AndPlanAnpassen.dc.html).
         "PlanAnpassen" to AppNavigationState().logIn().open(AppRoute.Trade("screed"))
             .open(AppRoute.TradeReplan("screed", -28, "2026-12-15")),
-        // docs/kosten-endpreis.md: Kosten from the Home phase card; the sheet over „Abnahme abschließen“ (Fenster & Türen).
-        "Kosten" to AppNavigationState().logIn().open(AppRoute.Costs),
-        "Ausgabe" to AppNavigationState().logIn().open(AppRoute.Costs).open(AppRoute.Expense()),
+        // docs/ux-review-2-navigation.md NV-9: the Kosten tab root; the sheet over „Abnahme abschließen“ (Fenster & Türen).
+        "Kosten" to AppNavigationState().logIn().select(AppTab.Costs),
+        "Ausgabe" to AppNavigationState().logIn().select(AppTab.Costs).open(AppRoute.Expense()),
         "Endpreis" to AppNavigationState().logIn().select(AppTab.Inspections).open(AppRoute.Inspection("windows"))
             .open(AppRoute.SignOff("windows")).open(AppRoute.FinalPrice("windows")),
-        "Budget" to AppNavigationState().logIn().open(AppRoute.Costs).open(AppRoute.CostBudget),
+        "Budget" to AppNavigationState().logIn().select(AppTab.Costs).open(AppRoute.CostBudget),
         // docs/eigenleistung.md: Maler (Eigenleistung in the demo) and its form.
         "Eigenleistung" to AppNavigationState().logIn().open(AppRoute.Trade("painting")).open(AppRoute.TradeSelf("painting")),
         "GewerkEigen" to AppNavigationState().logIn().open(AppRoute.Trade("painting")),
@@ -113,13 +114,13 @@ object ScreenCatalog {
         "EigenerPruefpunkt" to OWN_POINT,
         "FotoQuelle" to OWN_POINT.open(AppRoute.PhotoSource),
         // docs/abschlagszahlungen.md: Fenster & Türen from Kosten, and its installment „Material geliefert“.
-        "Abschlaege" to AppNavigationState().logIn().open(AppRoute.Costs).open(AppRoute.TradePayments("windows")),
-        "Abschlag" to AppNavigationState().logIn().open(AppRoute.Costs).open(AppRoute.TradePayments("windows"))
+        "Abschlaege" to AppNavigationState().logIn().select(AppTab.Costs).open(AppRoute.TradePayments("windows")),
+        "Abschlag" to AppNavigationState().logIn().select(AppTab.Costs).open(AppRoute.TradePayments("windows"))
             .open(AppRoute.Payment("windows", "pay-windows-2")),
         // docs/gewerke-verwalten.md: „Gewerk hinzufügen“ from the Zeitplan „+“ (the prototype's sample).
         "GewerkHinzufuegen" to AppNavigationState().logIn().select(AppTab.Schedule).open(AppRoute.TradeNew),
         // docs/finanzierung.md: a new Geldquelle from „Finanzierung“ with the prototype's sample (Sparkasse Baudarlehen).
-        "Geldquelle" to AppNavigationState().logIn().open(AppRoute.Costs).open(AppRoute.CostBudget).open(AppRoute.FundingSource()),
+        "Geldquelle" to AppNavigationState().logIn().select(AppTab.Costs).open(AppRoute.CostBudget).open(AppRoute.FundingSource()),
         // docs/haus-fragen.md: after „Bauvorhaben anlegen“, question 1 and the plan of the prototype's sample answers.
         "HausFragen" to AppNavigationState().logIn().open(AppRoute.HouseQuestions),
         "ZeitplanVorschau" to AppNavigationState().logIn().open(AppRoute.HouseQuestions).open(AppRoute.HousePlan),

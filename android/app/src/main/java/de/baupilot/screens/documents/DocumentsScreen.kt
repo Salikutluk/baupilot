@@ -45,6 +45,8 @@ import de.baupilot.designsystem.components.SectionHeader
 import de.baupilot.designsystem.components.SectionHeaderStyle
 import de.baupilot.designsystem.components.SectionLink
 import de.baupilot.designsystem.components.TabScreenScaffold
+import de.baupilot.designsystem.components.TabHeader
+import de.baupilot.designsystem.components.TabRootTopAppBar
 import de.baupilot.designsystem.components.Trailing
 
 /**
@@ -65,6 +67,8 @@ fun DocumentsScreen(
     onByTrade: (() -> Unit)? = null,
     /** UX-7: open with the chip of this document kind (a Übersicht tile); `null` or unknown: [DocumentsModel.initialFilter]. */
     kind: String? = null,
+    /** NV-4: Dokumente gets a Top App Bar above the search. */
+    header: TabHeader = TabHeader(),
 ) {
     var query by rememberSaveable { mutableStateOf("") }
     var filter by rememberSaveable { mutableIntStateOf(model.filterOf(kind)) }
@@ -72,7 +76,7 @@ fun DocumentsScreen(
     LaunchedEffect(kind) { if (kind != null) filter = model.filterOf(kind) }
 
     TabScreenScaffold(
-        topBar = { Spacer(Modifier.height(32.dp)) },
+        topBar = { TabRootTopAppBar(title = ScreenCopy.Dokumente.TITLE, header = header) },
         spacing = 12.dp,
         modifier = modifier.testTag("screen.documents"),
         fab = {

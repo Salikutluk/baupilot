@@ -20,7 +20,7 @@ class AppNavigationStateTest {
         assertEquals(AppTab.Home, state.selectedTab)
         AppTab.entries.forEach { assertTrue(state.path(it).isEmpty()) }
         assertEquals(
-            listOf("home", "schedule", "inspections", "documents", "profile"),
+            listOf("home", "schedule", "costs", "inspections", "documents"),
             AppTab.entries.map { it.route },
         )
     }
@@ -29,7 +29,7 @@ class AppNavigationStateTest {
     fun logInSelectsHomeAndClearsStacks() {
         val dirty = AppNavigationState(
             isLoggedIn = true,
-            selectedTab = AppTab.Profile,
+            selectedTab = AppTab.Costs,
             paths = mapOf(AppTab.Home to listOf(trade)),
         )
         val state = dirty.logIn()
@@ -57,11 +57,11 @@ class AppNavigationStateTest {
     @Test
     fun reselectPopsToRoot() {
         val state = loggedIn().push(trade).push(AppRoute.Notifications)
-        val other = state.select(AppTab.Profile).push(trade)
-        val reselected = other.select(AppTab.Profile)
-        assertTrue(reselected.path(AppTab.Profile).isEmpty())
+        val other = state.select(AppTab.Costs).push(trade)
+        val reselected = other.select(AppTab.Costs)
+        assertTrue(reselected.path(AppTab.Costs).isEmpty())
         assertEquals(listOf(trade, AppRoute.Notifications), reselected.path(AppTab.Home))
-        assertEquals(AppTab.Profile, reselected.selectedTab)
+        assertEquals(AppTab.Costs, reselected.selectedTab)
     }
 
     @Test
@@ -159,13 +159,13 @@ class AppNavigationStateTest {
     @Test
     fun saverRejectsUnknownRoute() {
         val empty = emptyList<String>()
-        val saved = listOf(true, "home", listOf(listOf("elsewhere:1"), empty, empty, empty, empty), "Trades")
+        val saved = listOf(true, "home", listOf(listOf("home", "elsewhere:1"), empty, empty, empty, empty), "Trades")
         assertNull(AppNavigationState.Saver.restore(saved))
-        val bareTrade = listOf(true, "home", listOf(listOf("screed"), empty, empty, empty, empty), "Trades")
+        val bareTrade = listOf(true, "home", listOf(listOf("home", "screed"), empty, empty, empty, empty), "Trades")
         assertNull(AppNavigationState.Saver.restore(bareTrade))
         listOf("step:a/b", "step:a/b/0", "step:a/b/03", "step:a/b/x", "step:a/b/3/4", "defect:old", "inspection", "sign")
             .forEach {
-                val malformed = listOf(true, "inspections", listOf(empty, empty, listOf(it), empty, empty), "Trades")
+                val malformed = listOf(true, "inspections", listOf(empty, empty, listOf("inspections", it), empty, empty), "Trades")
                 assertNull(it, AppNavigationState.Saver.restore(malformed))
             }
     }
@@ -175,6 +175,29 @@ class AppNavigationStateTest {
         val empty = emptyList<String>()
         val old = listOf(true, "home", listOf(listOf("trade:screed"), empty, empty, empty, empty))
         assertNull(AppNavigationState.Saver.restore(old))
+    }
+
+    /** docs/ux-review-2-navigation.md NV-13: a saved `profile` tab (before Kosten replaced it) opens the Übersicht, no crash. */
+    @Test
+    fun savedProfileTabFallsBackToHome() {
+        val empty = emptyList<String>()
+        val saved = listOf(true, "profile", listOf(listOf("home", "trade:screed"), listOf("profile", "profile/edit"), empty), "Trades")
+        val restored = AppNavigationState.Saver.restore(saved)!!
+        assertEquals(AppTab.Home, restored.selectedTab)
+        assertEquals(listOf<AppRoute>(AppRoute.Trade("screed")), restored.path(AppTab.Home))
+        AppTab.entries.filter { it != AppTab.Home }.forEach { assertTrue(restored.path(it).isEmpty()) }
+    }
+
+    /** NV-8: Profil is a push on the selected tab and survives the saver; NV-9: the Kosten tab keeps its stack. */
+    @Test
+    fun profileIsPushAndCostsIsTab() {
+        val scope = SaverScope { true }
+        val state = loggedIn().push(AppRoute.Profile).push(AppRoute.ProfileEdit).select(AppTab.Costs).push(AppRoute.CostBudget)
+        assertEquals(listOf(AppRoute.Profile, AppRoute.ProfileEdit), state.path(AppTab.Home))
+        assertFalse(state.showsTabBar)
+        val saved = with(AppNavigationState.Saver) { scope.save(state) }
+        assertEquals(state, AppNavigationState.Saver.restore(saved!!))
+        assertTrue(state.pop().showsTabBar)
     }
 
     @Test
@@ -308,7 +331,7 @@ class AppNavigationStateTest {
     @Test
     fun saverRoundTripsCostRoutes() {
         val scope = SaverScope { true }
-        val state = loggedIn().push(AppRoute.Costs).push(AppRoute.CostBudget).push(AppRoute.Expense()).push(AppRoute.Expense("expense_1"))
+        val state = loggedIn().select(AppTab.Costs).push(AppRoute.CostBudget).push(AppRoute.Expense()).push(AppRoute.Expense("expense_1"))
             .push(AppRoute.TradePayments("windows")).push(AppRoute.Payment("windows")).push(AppRoute.Payment("windows", "pay-windows-2"))
             .push(AppRoute.FundingSource()).push(AppRoute.FundingSource("p1.funding-own")).push(AppRoute.FundingSource("fund-kfw"))
             .select(AppTab.Inspections).push(AppRoute.SignOff("windows")).push(AppRoute.FinalPrice("windows"))
@@ -323,7 +346,7 @@ class AppNavigationStateTest {
 
     private fun savedWith(vararg encoded: String): List<Any> {
         val empty = emptyList<String>()
-        return listOf(true, "inspections", listOf(empty, empty, encoded.toList(), empty, empty), "Trades")
+        return listOf(true, "inspections", listOf(empty, empty, listOf("inspections") + encoded.toList(), empty, empty), "Trades")
     }
 
     @Test
@@ -437,7 +460,7 @@ class AppNavigationStateTest {
     @Test
     fun logOutResetsToLoggedOutDefault() {
         val dirty = loggedIn().select(AppTab.Inspections).push(AppRoute.Inspection("windows")).push(AppRoute.NewDefect)
-            .select(AppTab.Profile).showDefects()
+            .select(AppTab.Costs).push(AppRoute.Profile).showDefects()
         assertEquals(AppNavigationState(), dirty.logOut())
         assertFalse(dirty.logOut().isLoggedIn)
         assertEquals(AppNavigationState(), AppNavigationState().logOut())

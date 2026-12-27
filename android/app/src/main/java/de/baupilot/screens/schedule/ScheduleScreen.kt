@@ -31,6 +31,9 @@ import de.baupilot.designsystem.components.LegendShape
 import de.baupilot.designsystem.components.ScheduleChart
 import de.baupilot.designsystem.components.ScheduleLegend
 import de.baupilot.designsystem.components.TabScreenScaffold
+import de.baupilot.designsystem.components.TabHeader
+import de.baupilot.designsystem.components.TabRootTopAppBar
+import androidx.compose.ui.layout.layout
 import de.baupilot.designsystem.components.TitleStyle
 import de.baupilot.screens.ScreenCopy
 import de.baupilot.designsystem.components.SegmentedButtons
@@ -90,15 +93,14 @@ fun ScheduleScreen(
     onHouseDismiss: (() -> Unit)? = null,
     bars: Boolean = false,
     onView: ((bars: Boolean) -> Unit)? = null,
+    header: TabHeader = TabHeader(),
 ) {
     TabScreenScaffold(
         topBar = {
-            BaupilotTopAppBar(
+            // docs/gewerke-verwalten.md: „+“ (aria-label „Gewerk hinzufügen“), 24 `text`, stroke 2 (AndZeitplan:23).
+            TabRootTopAppBar(
                 title = ScreenCopy.Zeitplan.TITLE,
-                subtitle = model.moveInLabel,
-                // docs/gewerke-verwalten.md: „+“ (aria-label „Gewerk hinzufügen“), 24 `text`, stroke 2 (AndZeitplan:23).
-                padding = BarPadding.TopLevelAction,
-                titleStyle = TitleStyle.LargeTall,
+                header = header,
                 actions = listOf(
                     Action.Icon(
                         BaupilotIcon.Plus, ScreenCopy.TradeNew.ADD_LABEL, testTag = "schedule.add",
@@ -111,6 +113,16 @@ fun ScheduleScreen(
         spacing = 12.dp,
         modifier = Modifier.testTag("screen.schedule"),
     ) {
+        // NV-11: „Einzug geplant …“ as the first content line (14 / 20 `muted`, margin-bottom -4 in the 12 gap).
+        if (model.moveInLabel.isNotEmpty()) {
+            BaupilotText(
+                text = model.moveInLabel, size = 14.sp, lineHeight = 20.sp, color = Tokens.muted,
+                modifier = Modifier.testTag("schedule.moveIn").layout { measurable, constraints ->
+                    val placeable = measurable.measure(constraints)
+                    layout(placeable.width, (placeable.height - 4.dp.roundToPx()).coerceAtLeast(0)) { placeable.place(0, 0) }
+                },
+            )
+        }
         if (addLocked != null) QuietLine(addLocked, Modifier.testTag("schedule.add.locked"))
         // docs/ux-review-zeitplan.md ZP-1: „Liste | Balken“ under the title, „Liste“ by default (AndZeitplan:25).
         SegmentedButtons(
