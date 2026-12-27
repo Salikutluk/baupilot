@@ -69,6 +69,7 @@ import de.baupilot.designsystem.components.Trailing
 import de.baupilot.designsystem.components.rememberFieldChecks
 import de.baupilot.screens.FieldRules
 import de.baupilot.screens.ScreenCopy.Projekte as Copy
+import de.baupilot.screens.ScreenCopy.FirstRun
 import de.baupilot.screens.profile.M10_SUB_LINE_HEIGHT
 
 /**
@@ -128,9 +129,15 @@ fun ProjectsSheet(
     onNew: (() -> Unit)? = null,
     projects: List<ProjectRowModel>? = null,
     onOpen: ((String) -> Unit)? = null,
+    /** docs/ux-review-2-erster-start.md ES-7: the example mode: only the example project, „Eigenes Bauvorhaben anlegen“ ([onNew]). */
+    example: Boolean = false,
 ) {
     // `null`: the prototype's content (snapshots); a live list has no invitation section (invitations come by e-mail).
-    val rows = projects ?: Copy.PROJECTS.mapIndexed { index, (title, sub) -> ProjectRowModel("sample-$index", title, sub, index == 0) }
+    val rows = if (example) {
+        listOf(ProjectRowModel("example", FirstRun.SHEET_TITLE, FirstRun.SHEET_ROW_SUB, true))
+    } else {
+        projects ?: Copy.PROJECTS.mapIndexed { index, (title, sub) -> ProjectRowModel("sample-$index", title, sub, index == 0) }
+    }
     Box(Modifier.fillMaxSize().testTag("projects.sheet")) {
         Box(Modifier.fillMaxSize().background(Tokens.scrim.color()).pointerInput(onDismiss) { detectTapGestures { onDismiss() } })
         Column(
@@ -147,9 +154,9 @@ fun ProjectsSheet(
             )
             Column(Modifier.padding(start = 24.dp, end = 24.dp, bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 BaupilotText(text = Copy.LIST_TITLE, size = 22.sp, lineHeight = 28.sp, color = Tokens.text, modifier = Modifier.semantics { heading() })
-                BaupilotText(text = Copy.count(rows.size), size = 14.sp, color = Tokens.muted)
+                BaupilotText(text = if (example) FirstRun.SHEET_SUB else Copy.count(rows.size), size = 14.sp, color = Tokens.muted)
             }
-            SheetHeader(Copy.MINE)
+            if (!example) SheetHeader(Copy.MINE)
             rows.forEachIndexed { index, row ->
                 Divided(index > 0) {
                     BaupilotListItem(
@@ -173,10 +180,10 @@ fun ProjectsSheet(
                     horizontalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
                     Icon(BaupilotIcon.PlusW22, 22.dp, Tokens.primary.color())
-                    BaupilotText(text = Copy.NEW, size = 16.sp, weight = 500, color = Tokens.primary)
+                    BaupilotText(text = if (example) FirstRun.CREATE_OWN else Copy.NEW, size = 16.sp, weight = 500, color = Tokens.primary)
                 }
             }
-            if (projects == null) {
+            if (projects == null && !example) {
                 SheetHeader(Copy.INVITES)
                 BaupilotListItem(
                     title = Copy.INVITE_PROJECT, subtitle = Copy.INVITE_SUB, leading = Leading.Icon(BaupilotIcon.Mail),

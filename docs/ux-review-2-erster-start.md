@@ -216,6 +216,20 @@ Vorher/Nachher: `docs/ux-review-2/erster-start/Login_<ios|android>.png`, `Regist
 - Login (1) und Konto erstellen (51) neu aufnehmen, hell und dunkel; dazu die vier Galerie-Zustände (Bilder unter `zustaende/`) als Screen-Snapshots und die drei Design-System-Bausteine als Galerie-Snapshots. Jedes neue Golden ≤ 1,5 % gegen seine Referenz bzw. das Zustandsbild, mit Seite-an-Seite-Bild (`docs/snapshot-goldens.md`, M10-D5). Toleranzen (iOS precision 0.995 / perceptualPrecision 0.98, Android maxPercentDifference 0.5) werden nicht gelockert.
 - **Golden-Regel Android, Zeilen 1–34 (Entscheidung vom 27.12.2026):** Login (Zeile 1) wechselt vom direkten Vergleich gegen `design/reference/android` auf ein App-Golden unter `android/app/src/test/goldens` (≤ 1,5 % gegen die neue Referenz, dokumentiert, mit Seite-an-Seite-Bild). Konto erstellen (51) und alle iOS-Screens (Zeilen 1–34 nach `docs/snapshot-goldens.md`, sonst M10-D5) vergleichen ohnehin gegen App-Goldens.
 
+## Umsetzung Android
+
+- ES-1–ES-4: `FirstStepsCard` (Design-System, Galerie `GalleryFirstRun`), `LocalRepository.firstSteps()` aus `projects.basement`, `firms`, `members` > 1 bzw. Merker `firstStepsInvited:<id>`, `documents`; Zustand `firstSteps:<id>` (`open` aus `RootActions.createProject`, `hidden`, `done`). Ziele: Haus-Fragen, `TradeFirm` des ersten passenden Gewerks (sonst Tab Zeitplan), `Invite`, Dokument-Import. Zeitplan-Karte: `basement` leer, kein lokaler Merker, „Erste Schritte“ nicht sichtbar. Übersprungene Frage 1 schreibt `"open"`.
+- ES-5–ES-7: „Beispiel ansehen“ (`login.example`, `register.example`, auch im Release-Build); Beispielmodus = gebündelte Fixture über `fixtureRepository()` mit `AppActions.None` (Abmelden beendet ihn), Merker nur im Prozess (`AppServices.example`). Streifen `ExampleBanner` auf jeder Tab-Wurzel und unter dem Wechsler, Wechsler-Variante, „Eigenes Bauvorhaben anlegen“ → Konto erstellen → nach Registrieren direkt „Bauvorhaben anlegen“. Demo-Projekt wird mit Backend weiterhin nicht gesät (`seedsDemoProject`).
+- ES-8/ES-9: `OutboxDao.observeFailed()`/`requeueFailed()`, `SyncStatus.failed`, `SyncText.banner(offline, pending, failed)`, `SyncBanner` mit „Erneut senden“ (`sync.retry`). Streifen und Banner sitzen jetzt unter der Statusleiste; die Top App Bar darunter beginnt bei 0 (`LocalStatusBarInset`).
+
+### App-Goldens Android (27.12.2026)
+
+- Login (Zeile 1) vergleicht jetzt gegen ein App-Golden (`ScreenCatalog.changed`): hell 0,487 % / dunkel 0,481 %. Konto erstellen (51): 0,975 / 0,934.
+- Zustände (gegen `zustaende/`): Home_Schritte 1,330 / 1,234, ProjektWechseln_Beispiel 1,183 / 1,085. Zurückgehalten (> 1,5 %, Renderer-Drift wie das Home-Golden; Streifen- und Bannerhöhe pixelgleich): Home_Beispiel 1,794 / 1,668, Home_SyncFehler 1,851 / 1,728.
+- Galerie: `GalleryFirstRun` (neu).
+- Weiter zurückgehalten (neu gemessen am Ende von P5): Home 1,645 / 1,548, AbnMaengel 1,966 / 1,900, Rohbau 1,857 / 1,764, ZeitplanBalken hell 1,538, MailVorschau hell 1,531.
+- Seite-an-Seite-Bilder: `docs/ux-review-2/erster-start/golden-android/`.
+
 ## Daten und Skripte (in diesem Commit)
 
 - `fixtures/baupilot.json`: unverändert (das Demo-Projekt hat keine „Erste Schritte“; Streifen und Banner sind Galerie-Zustände).

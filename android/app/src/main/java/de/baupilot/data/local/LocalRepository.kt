@@ -1134,8 +1134,74 @@ class LocalRepository(
     /** OB-35b: the local flag „house questions done or dismissed“ of a project (device only, no schema field). */
     private fun houseKey(projectId: String) = HOUSE_DONE_PREFIX + projectId
 
+    /**
+     * OB-35b, ES-4: the Zeitplan card: not applied (`projects.basement` empty, synced), not dismissed on this device
+     * (the local flag now means only „Nicht mehr anzeigen“) and „Erste Schritte“ not showing.
+     */
     override suspend fun houseQuestionsOpen(): Boolean =
-        !isDemoProject() && storage { db.state().get(houseKey(activeProjectId())) } == null
+        !isDemoProject() && basement().isEmpty() && storage { db.state().get(houseKey(activeProjectId())) } == null &&
+            firstSteps() == null
+
+    /** docs/ux-review-2-erster-start.md ES-3: „open“ after „Bauvorhaben anlegen“ on this device, then „hidden“ or „done“. */
+    private fun firstStepsKey(projectId: String) = FIRST_STEPS_PREFIX + projectId
+
+    /** ES-3: set by a successful „Bauvorhaben anlegen“ (device only, no schema field). */
+    suspend fun openFirstSteps(projectId: String) = storage {
+        db.state().put(SyncStateEntity(firstStepsKey(projectId), FIRST_STEPS_OPEN))
+        bumpDataVersion()
+    }
+
+    /** ES-3 „Ausblenden“: gone for good on this device. */
+    suspend fun hideFirstSteps() {
+        val projectId = activeProjectId()
+        transaction {
+            db.state().put(SyncStateEntity(firstStepsKey(projectId), FIRST_STEPS_HIDDEN))
+            bumpDataVersion()
+        }
+    }
+
+    /** ES-2 step 3: an invitation was sent from this device (open invitations are not visible offline). */
+    suspend fun markInvited() {
+        val projectId = activeProjectId()
+        transaction {
+            db.state().put(SyncStateEntity(FIRST_STEPS_INVITED_PREFIX + projectId, "1"))
+            bumpDataVersion()
+        }
+    }
+
+    /**
+     * ES-2/ES-3: the four steps of a project created on this device, or `null` (demo, never opened, hidden, done). All
+     * four done turns the state into „done“, so the card stays away even when e.g. the only document is deleted later.
+     */
+    override suspend fun firstSteps(): de.baupilot.app.FirstSteps? {
+        if (isDemoProject()) return null
+        val projectId = activeProjectId()
+        if (storage { db.state().get(firstStepsKey(projectId)) } != FIRST_STEPS_OPEN) return null
+        val basement = basement().isNotEmpty()
+        val (firmTarget, firms, members, documents, invited) = storage {
+            suspend fun live(table: SyncTable) = db.records().list(table.id, projectId).filter { !it.deleted }
+            val firmRows = live(SyncTable.Firms).map { Converters.stringToFields(it.fields) }
+            val withFirm = firmRows.mapNotNull { it["tradeId"].asContent() }.toSet()
+            // Step 2: the first trade in phase order that is not done, not self-performed and has no firm.
+            val target = liveTradeRows(projectId).map { it.second }.firstOrNull { f ->
+                val id = f["id"].asContent()
+                id != null && id !in withFirm && f["scheduleState"].asContent() != PlanShift.DONE &&
+                    (f["selfPerformed"] as? JsonPrimitive)?.takeIf { !it.isString }?.booleanOrNull != true
+            }?.get("id").asContent()
+            FirstStepsRead(
+                target, firmRows.isNotEmpty(), live(SyncTable.Members).size, live(SyncTable.Documents).isNotEmpty(),
+                db.state().get(FIRST_STEPS_INVITED_PREFIX + projectId) != null,
+            )
+        }
+        val done = listOf(basement, firms, members > 1 || invited, documents)
+        if (done.all { it }) {
+            storage { db.state().put(SyncStateEntity(firstStepsKey(projectId), FIRST_STEPS_DONE)) }
+            return null
+        }
+        return de.baupilot.app.FirstSteps(done, firmTarget)
+    }
+
+    private data class FirstStepsRead(val firmTarget: String?, val firms: Boolean, val members: Int, val documents: Boolean, val invited: Boolean)
 
     /** OB-35a „Nicht mehr anzeigen“: the Zeitplan card stays away for this project on this device. */
     suspend fun dismissHouseQuestions() {
@@ -2478,6 +2544,11 @@ class LocalRepository(
 
         /** OB-35b: the house questions of a project are answered or dismissed (device only). */
         const val HOUSE_DONE_PREFIX = "houseQuestions:"
+        const val FIRST_STEPS_PREFIX = "firstSteps:"
+        const val FIRST_STEPS_INVITED_PREFIX = "firstStepsInvited:"
+        const val FIRST_STEPS_OPEN = "open"
+        const val FIRST_STEPS_HIDDEN = "hidden"
+        const val FIRST_STEPS_DONE = "done"
         const val DISCARDED_PREFIX = "discarded:"
         const val VIEWER_FACTS = 3
         val DOCUMENT_KINDS = setOf("offer", "contract", "invoice", "plan")

@@ -73,6 +73,10 @@ fun HomeScreen(
     onImportant: (de.baupilot.app.NavigationTarget) -> Unit = {},
     /** docs/ux-review-2-navigation.md NV-4/NV-5: switcher and avatar. */
     header: TabHeader = TabHeader(),
+    /** docs/ux-review-2-erster-start.md ES-1/ES-4: under „Heute wichtig“, above the phase card; `null`: none. */
+    firstSteps: de.baupilot.app.FirstSteps? = null,
+    onFirstStep: ((Int) -> Unit)? = null,
+    onHideFirstSteps: (() -> Unit)? = null,
 ) {
     TabScreenScaffold(
         topBar = {
@@ -100,6 +104,15 @@ fun HomeScreen(
         },
     ) {
         if (important.isNotEmpty()) ImportantCard(important, onImportant)
+        if (firstSteps != null) {
+            val copy = ScreenCopy.FirstRun
+            de.baupilot.designsystem.components.FirstStepsCard(
+                title = copy.STEPS_TITLE, progress = copy.progress(firstSteps.doneCount), hide = copy.HIDE, hideLabel = copy.HIDE_LABEL,
+                doneLabel = copy.DONE, openLabel = copy.OPEN,
+                steps = copy.STEPS.mapIndexed { index, title -> de.baupilot.designsystem.components.FirstStep(title, firstSteps.done[index]) },
+                onStep = onFirstStep, onHide = onHideFirstSteps,
+            )
+        }
         PhaseCard(model, onCosts)
         Column {
             SectionHeader(ScreenCopy.Home.NEXT_NEEDED, SectionHeaderStyle.Overview(SectionLink(ScreenCopy.Home.ALL, { onAction(HomeAction.OpenSchedule) }, testTag = "ph.Home.alle")))

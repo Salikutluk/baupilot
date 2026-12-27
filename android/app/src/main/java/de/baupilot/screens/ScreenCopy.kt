@@ -314,6 +314,24 @@ object ScreenCopy {
         const val PASSWORD_VALUE = "baupilot"
     }
 
+    /** docs/ux-review-2-erster-start.md ES-1/ES-2, ES-5–ES-7 (AndHome, AndLogin, AndRegistrieren, AndProjektWechseln). */
+    object FirstRun {
+        const val STEPS_TITLE = "Erste Schritte"
+        const val HIDE = "Ausblenden"
+        const val HIDE_LABEL = "Erste Schritte ausblenden"
+        const val DONE = "Erledigt"
+        const val OPEN = "Offen"
+        val STEPS = listOf("Fragen zum Haus beantworten", "Erste Firma hinzufügen", "Beteiligte einladen", "Erstes Dokument hinzufügen")
+        fun progress(done: Int) = "$done von ${STEPS.size} erledigt"
+
+        const val EXAMPLE = "Beispiel ansehen"
+        const val EXAMPLE_BANNER = "Beispielprojekt"
+        const val CREATE_OWN = "Eigenes Bauvorhaben anlegen"
+        const val SHEET_SUB = "Beispiel ohne Konto. Hier wird nichts gespeichert."
+        const val SHEET_TITLE = "Einfamilienhaus Musterweg 12"
+        const val SHEET_ROW_SUB = "Beispielprojekt · Baubeginn März 2026"
+    }
+
     object Projekte {
         const val CREATE_TITLE = "Bauvorhaben anlegen"
         const val NAME = "Name"

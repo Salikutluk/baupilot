@@ -1,6 +1,7 @@
 package de.baupilot.app
 
 import de.baupilot.designsystem.components.SyncBanner
+import de.baupilot.designsystem.components.ExampleBanner
 import de.baupilot.screens.ownpoint.OwnPointAction
 import de.baupilot.screens.ownpoint.OwnPointModel
 import de.baupilot.screens.ownpoint.OwnPointScreen
@@ -30,6 +31,12 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.unit.dp
 import de.baupilot.capture.PdfSource
 import de.baupilot.capture.StepStatus
 import de.baupilot.screens.documents.DOCUMENT_KIND_NAMES
@@ -259,9 +266,34 @@ fun AppShell(
         val path = state.path(tab)
         Column(Modifier.fillMaxSize()) {
             // docs/ux-review-feedback.md FB-17b: above the main screens (a tab's root) while offline or changes wait.
-            val sync = LocalSyncStatus.current?.takeIf { path.isEmpty() }
-            sync?.banner?.let { SyncBanner(it, sync.offline, Modifier.testTag("sync.banner")) }
+            // ES-6/ES-9: under the status bar (the top bar below starts at 0); the example strip instead of the banner,
+            // also under the „Bauvorhaben“ sheet over a tab root (dimmed by its scrim there).
+            val example = LocalExampleMode.current
+            val sheetOverRoot = path.size == 1 && path[0] == AppRoute.Projects
+            val sync = LocalSyncStatus.current?.takeIf { path.isEmpty() && example == null }
+            val syncText = sync?.banner
+            val showExample = example != null && (path.isEmpty() || sheetOverRoot)
+            val strip = showExample || syncText != null
+            if (strip) {
+                Box {
+                    Column {
+                        Spacer(Modifier.height(Tokens.Layout.statusBar))
+                        if (example != null) {
+                            ExampleBanner(ScreenCopy.FirstRun.EXAMPLE_BANNER, ScreenCopy.FirstRun.CREATE_OWN, example.onCreate)
+                        } else if (sync != null && syncText != null) {
+                            SyncBanner(
+                                syncText, sync.offline, Modifier.testTag("sync.banner"),
+                                retry = if (sync.failedShown) SyncText.RETRY else null, onRetry = sync.onRetry,
+                            )
+                        }
+                    }
+                    if (sheetOverRoot) {
+                        Box(Modifier.matchParentSize().background(Tokens.scrim.color()).pointerInput(Unit) { detectTapGestures { onStateChange(state.pop()) } })
+                    }
+                }
+            }
             Box(Modifier.fillMaxWidth().weight(1f)) {
+                CompositionLocalProvider(de.baupilot.designsystem.components.LocalStatusBarInset provides if (strip) 0.dp else Tokens.Layout.statusBar) {
                 holder.SaveableStateProvider(key = providerKey(tab, path, state.inspectionsView)) {
                     TabContent(
                         tab = tab,
@@ -275,6 +307,7 @@ fun AppShell(
                         houseAnswers = houseAnswers,
                         ink = ink,
                     )
+                }
                 }
             }
         }
@@ -1033,9 +1066,12 @@ private fun TabContent(
                 val below = state.path(tab).let { it.getOrNull(it.size - 2) }
                 Box(Modifier.fillMaxSize()) {
                     TabContent(tab, below, state.pop(), {}, data, actions.below(), template, ownFinding, houseAnswers)
+                    val example = LocalExampleMode.current
                     ProjectsSheet(
                         onDismiss = onBack,
-                        onNew = { onStateChange(state.pop().open(AppRoute.ProjectNew)) },
+                        // ES-7: in the example mode the last row is „Eigenes Bauvorhaben anlegen“ (ES-6).
+                        onNew = example?.onCreate ?: { onStateChange(state.pop().open(AppRoute.ProjectNew)) },
+                        example = example != null,
                         projects = if (actions.live) projects.orEmpty() else null,
                         onOpen = if (actions.live) ({ id -> actions.switchProject(id) { latestChange(latestState.logIn()) } }) else null,
                     )
@@ -1437,6 +1473,20 @@ private fun TabContent(
             important = data.important.filter { !it.payment || actions.costsShown },
             onImportant = { onStateChange(state.go(it)) },
             header = header,
+            // docs/ux-review-2-erster-start.md ES-1–ES-3: a new real project, lead roles only (rule of OB-35a).
+            firstSteps = data.firstSteps?.takeIf { actions.mayPlan || !actions.live },
+            onFirstStep = if (actions.live) ({ index ->
+                when (index) {
+                    0 -> {
+                        houseAnswers.value = HouseAnswers()
+                        onStateChange(state.open(AppRoute.HouseQuestions))
+                    }
+                    1 -> onStateChange(data.firstSteps?.firmTarget?.let { state.open(AppRoute.TradeFirm(it)) } ?: state.go(NavigationTarget.Tab(AppTab.Schedule)))
+                    2 -> onStateChange(state.open(AppRoute.Invite))
+                    else -> onImport(null, "plan")
+                }
+            }) else null,
+            onHideFirstSteps = if (actions.live) actions::hideFirstSteps else null,
         )
 
         AppTab.Schedule -> ScheduleScreen(

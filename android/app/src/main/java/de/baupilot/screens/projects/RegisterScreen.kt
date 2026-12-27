@@ -47,6 +47,8 @@ fun RegisterScreen(
     onClose: () -> Unit = {},
     onRegister: ((first: String, last: String, email: String, password: String) -> Unit)? = null,
     sample: Boolean = true,
+    /** docs/ux-review-2-erster-start.md ES-5: „Beispiel ansehen“ under the privacy consent (always shown). */
+    onExample: (() -> Unit)? = null,
 ) {
     var first by rememberSaveable { mutableStateOf(if (sample) Copy.FIRST_VALUE else "") }
     var last by rememberSaveable { mutableStateOf(if (sample) Copy.LAST_VALUE else "") }
@@ -97,6 +99,11 @@ fun RegisterScreen(
                     size = 14.sp, color = Tokens.text, lineHeight = 20.sp,
                 )
             }
+            // ES-5 (AndRegistrieren.dc.html:50): centred text button, 48, padding 0 12, 14 / 500.
+            TextButton(
+                de.baupilot.screens.ScreenCopy.FirstRun.EXAMPLE, Modifier.align(Alignment.CenterHorizontally).testTag("register.example"),
+                onClick = onExample,
+            )
         }
         Column(
             Modifier.fillMaxWidth().background(Tokens.surfaceContainer.color()).padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 24.dp),

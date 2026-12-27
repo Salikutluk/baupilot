@@ -216,6 +216,9 @@ interface AppActions {
     /** docs/ux-review-onboarding.md OB-35a „Nicht mehr anzeigen“: the Zeitplan card stays away for this project. */
     fun dismissHouseQuestions() = Unit
 
+    /** docs/ux-review-2-erster-start.md ES-3 „Ausblenden“. */
+    fun hideFirstSteps() = Unit
+
     /** docs/ux-review-rollen.md RO-24a: the signed-in role where it is known (backend); null keeps every control as today. */
     val knownRole: de.baupilot.backend.ProjectRole? get() = null
 

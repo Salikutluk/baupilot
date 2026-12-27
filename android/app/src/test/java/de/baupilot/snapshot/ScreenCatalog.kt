@@ -147,7 +147,8 @@ object ScreenCatalog {
      * Rows of [all] whose design changed after M10 and that now follow M10-D5 too (docs/gewerke-verwalten.md: Zeitplan „+“;
      * docs/ux-review-fixes/android.md UX-A7: Gewerk, decision of 25.12.2026; docs/ux-review-2-navigation.md „Präzisierungen
      * Android“: Home, Profil, Dokumente, AbnGewerke, AbnMaengel, decision B of 27.12.2026; docs/ux-review-2-farbe.md
-     * „App-Goldens Android“: every further row whose reference P2 replaced, owner decision of 27.12.2026).
+     * „App-Goldens Android“: every further row whose reference P2 replaced, owner decision of 27.12.2026;
+     * docs/ux-review-2-erster-start.md: Login, same rule).
      */
     val changed: List<String> = listOf(
         "Zeitplan", "Gewerk", "Home", "Profil", "Dokumente", "AbnGewerke", "AbnMaengel",
@@ -170,6 +171,7 @@ object ScreenCatalog {
         "FlBad",
         "MaUebersicht",
         "MaRaum",
+        "Login",
     )
 
     fun state(name: String): AppNavigationState =

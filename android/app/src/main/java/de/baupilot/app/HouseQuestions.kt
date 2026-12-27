@@ -372,8 +372,8 @@ object HouseQuestions {
         val basement = when (answers.basement) {
             0 -> "yes"
             1 -> "no"
-            2 -> "open"
-            else -> ""
+            // docs/ux-review-2-erster-start.md ES-2: a skipped question 1 writes „open“, as on iOS (applied = not empty).
+            else -> "open"
         }
         val (trades, gone) = if (live == null) list to removed else merge(list, removed, live, template)
         val progress = answers.progress?.takeIf { key -> trades.any { it.key == key } }

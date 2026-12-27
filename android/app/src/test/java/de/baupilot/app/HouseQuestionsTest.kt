@@ -24,7 +24,7 @@ class HouseQuestionsTest {
         val result = plan(HouseAnswers())
         assertEquals(standard, result.trades)
         assertEquals(emptyList<RemovedTrade>(), result.removed)
-        assertEquals("", result.basement)
+        assertEquals("open", result.basement) // ES-2: a skipped question 1
     }
 
     @Test

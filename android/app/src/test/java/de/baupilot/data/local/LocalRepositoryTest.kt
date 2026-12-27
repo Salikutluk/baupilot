@@ -539,4 +539,26 @@ class LocalRepositoryTest {
         assertNull(outbox.head())
     }
 
+    /** docs/ux-review-2-erster-start.md ES-8/ES-9: failed entries are counted (parked ones not) and „Erneut senden“ requeues them. */
+    @Test
+    fun failedEntriesAreCountedAndRequeued() = runTest {
+        val outbox = db.outbox()
+        outbox.enqueueUpsert("defects", "a", "p1", 1)
+        outbox.enqueueUpsert("defects", "b", "p1", 2)
+        outbox.enqueueUpsert("defects", "c", "p1", 3)
+        val (a, b, c) = outbox.all()
+        outbox.markFailed(a.seq, "boom")
+        outbox.markFailed(b.seq, "boom")
+        outbox.park(c.seq)
+        assertEquals(2, outbox.observeFailed().first())
+        assertEquals(0, outbox.observePending().first())
+        outbox.requeueFailed()
+        assertEquals(0, outbox.observeFailed().first())
+        assertEquals(2, outbox.observePending().first())
+        // Attempts and the last error stay; the parked entry waits for the next sign-in.
+        val all = outbox.all()
+        assertEquals(listOf(1, 1), all.filter { it.state == OutboxState.PENDING }.map { it.attempts })
+        assertEquals("boom", all.first { it.seq == a.seq }.lastError)
+        assertEquals(OutboxState.PARKED, all.first { it.seq == c.seq }.state)
+    }
 }

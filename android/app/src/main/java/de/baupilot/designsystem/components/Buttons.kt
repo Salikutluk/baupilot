@@ -42,7 +42,7 @@ enum class FilledContainer { Primary, Error }
 
 private val ButtonShape = RoundedCornerShape(Tokens.Radius.pillButton)
 
-private fun Modifier.pressable(onClick: (() -> Unit)?): Modifier =
+internal fun Modifier.pressable(onClick: (() -> Unit)?): Modifier =
     if (onClick != null) clickable(role = Role.Button, onClick = onClick) else this
 
 private fun Modifier.widthFor(size: ButtonSize): Modifier =

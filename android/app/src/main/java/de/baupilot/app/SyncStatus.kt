@@ -18,8 +18,20 @@ import kotlinx.coroutines.flow.distinctUntilChanged
  * docs/ux-review-feedback.md FB-17: what the app shows of the sync, from what it already knows: the device's network,
  * the outbox's waiting changes and the time of the last completed drain. The protocol is unchanged (FB-17c).
  */
-data class SyncStatus(val offline: Boolean, val pending: Int, val lastSyncAt: Long?, val clock: java.time.Clock) {
-    val banner: String? get() = SyncText.banner(offline, pending)
+data class SyncStatus(
+    val offline: Boolean,
+    val pending: Int,
+    val lastSyncAt: Long?,
+    val clock: java.time.Clock,
+    /** docs/ux-review-2-erster-start.md ES-8: finally failed outbox entries. */
+    val failed: Int = 0,
+    /** ES-9 „Erneut senden“. */
+    val onRetry: () -> Unit = {},
+) {
+    val banner: String? get() = SyncText.banner(offline, pending, failed)
+
+    /** ES-8: the failed text (with „Erneut senden“) shows only online with nothing waiting. */
+    val failedShown: Boolean get() = !offline && pending == 0 && failed > 0
 
     /** Read when shown: the Profil line is as fresh as its last composition. */
     val lastSync: String get() = SyncText.lastSync(lastSyncAt, clock.millis())
@@ -27,6 +39,14 @@ data class SyncStatus(val offline: Boolean, val pending: Int, val lastSyncAt: Lo
 
 /** Provided by the root only in a real project with a backend; null in the demo, the snapshots and the gallery. */
 val LocalSyncStatus = compositionLocalOf<SyncStatus?> { null }
+
+/**
+ * docs/ux-review-2-erster-start.md ES-6: the example mode without an account. [onCreate] („Eigenes Bauvorhaben
+ * anlegen“) and [onExit] („Abmelden“) end it; `null` everywhere else (real app, demo, snapshots unless a state sets it).
+ */
+class ExampleMode(val onCreate: () -> Unit = {}, val onExit: () -> Unit = {})
+
+val LocalExampleMode = compositionLocalOf<ExampleMode?> { null }
 
 object SyncText {
     const val NEVER = "Noch nicht synchronisiert"
@@ -38,11 +58,15 @@ object SyncText {
 
     private fun changes(count: Int) = if (count == 1) "1 Änderung wird gesendet" else "$count Änderungen werden gesendet"
 
-    /** FB-17b: the banner text, or null when it is not shown (online and nothing waiting). */
-    fun banner(offline: Boolean, pending: Int): String? = when {
+    const val RETRY = "Erneut senden"
+
+    /** FB-17b, ES-8: the banner text, or null when it is not shown (online, nothing waiting, nothing failed). */
+    fun banner(offline: Boolean, pending: Int, failed: Int = 0): String? = when {
         offline && pending > 0 -> "$OFFLINE ${changes(pending)}, $WHEN_ONLINE"
         offline -> "$OFFLINE Änderungen werden gesendet, $WHEN_ONLINE"
         pending > 0 -> "${changes(pending)} …"
+        failed == 1 -> "1 Änderung konnte nicht gesendet werden."
+        failed > 1 -> "$failed Änderungen konnten nicht gesendet werden."
         else -> null
     }
 

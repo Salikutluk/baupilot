@@ -22,6 +22,20 @@ class SyncTextTest {
         assertNull(SyncText.banner(offline = false, pending = 0))
     }
 
+    /** docs/ux-review-2-erster-start.md ES-8: failed changes only online with nothing waiting. */
+    @Test
+    fun bannerReportsFailedChangesLast() {
+        assertEquals("2 Änderungen konnten nicht gesendet werden.", SyncText.banner(offline = false, pending = 0, failed = 2))
+        assertEquals("1 Änderung konnte nicht gesendet werden.", SyncText.banner(offline = false, pending = 0, failed = 1))
+        assertEquals("1 Änderung wird gesendet …", SyncText.banner(offline = false, pending = 1, failed = 2))
+        assertEquals("Offline. Änderungen werden gesendet, sobald Sie wieder Netz haben.", SyncText.banner(offline = true, pending = 0, failed = 2))
+        val clock = java.time.Clock.systemUTC()
+        assertEquals(true, SyncStatus(false, 0, null, clock, failed = 2).failedShown)
+        assertEquals(false, SyncStatus(true, 0, null, clock, failed = 2).failedShown)
+        assertEquals(false, SyncStatus(false, 1, null, clock, failed = 2).failedShown)
+        assertEquals(false, SyncStatus(false, 0, null, clock).failedShown)
+    }
+
     @Test
     fun lastSyncAgoAndOnADay() {
         val berlin = ZoneId.of("Europe/Berlin")

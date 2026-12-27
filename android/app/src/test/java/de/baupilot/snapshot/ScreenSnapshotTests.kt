@@ -4,27 +4,27 @@ import de.baupilot.app.BaupilotAppContent
 import org.junit.Rule
 import org.junit.Test
 
-/** Login while logged out, compared with `design/reference/android/Login_light.png`. */
+/** Login while logged out, compared with its app golden (docs/ux-review-2-erster-start.md: replaced reference, rule of 27.12.2026, M10-D5); [M10DesignCheckTest] keeps it within 1.5 % of `design/reference/android/Login_light.png`. */
 class LoginLightSnapshotTest {
     @get:Rule
-    val paparazzi = baupilotPaparazzi(ReferenceSnapshotHandler("Login", SnapshotMode.LIGHT), SnapshotMode.LIGHT)
+    val paparazzi = baupilotPaparazzi(GoldenSnapshotHandler(SnapshotMode.LIGHT), SnapshotMode.LIGHT)
 
     @Test
     fun login() {
         val data = TestAppData.load()
-        paparazzi.snapshot { BaupilotAppContent(state = ScreenCatalog.state("Login"), onStateChange = {}, data = data) }
+        paparazzi.snapshot(name = "Login") { BaupilotAppContent(state = ScreenCatalog.state("Login"), onStateChange = {}, data = data) }
     }
 }
 
-/** Login while logged out, compared with `design/reference/android/Login_dark.png`. */
+/** Login while logged out, compared with its app golden (docs/ux-review-2-erster-start.md: replaced reference, rule of 27.12.2026, M10-D5); [M10DesignCheckTest] keeps it within 1.5 % of `design/reference/android/Login_dark.png`. */
 class LoginDarkSnapshotTest {
     @get:Rule
-    val paparazzi = baupilotPaparazzi(ReferenceSnapshotHandler("Login", SnapshotMode.DARK), SnapshotMode.DARK)
+    val paparazzi = baupilotPaparazzi(GoldenSnapshotHandler(SnapshotMode.DARK), SnapshotMode.DARK)
 
     @Test
     fun login() {
         val data = TestAppData.load()
-        paparazzi.snapshot { BaupilotAppContent(state = ScreenCatalog.state("Login"), onStateChange = {}, data = data) }
+        paparazzi.snapshot(name = "Login") { BaupilotAppContent(state = ScreenCatalog.state("Login"), onStateChange = {}, data = data) }
     }
 }
 

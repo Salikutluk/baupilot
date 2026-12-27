@@ -201,6 +201,12 @@ fun BaupilotTopAppBar(
     )
 }
 
+/**
+ * The status bar the top bar keeps free. docs/ux-review-2-erster-start.md ES-6/ES-9: a strip above a tab root (Sync-Banner,
+ * „Beispielprojekt“) sits under the status bar itself, so the bar below it starts at 0.
+ */
+val LocalStatusBarInset = androidx.compose.runtime.compositionLocalOf { Tokens.Layout.statusBar }
+
 /** Same bar with layout hooks for the metric tests: [headerModifier] sits on the 64 high header, [titleModifier] on the title column. */
 @Composable
 internal fun baupilotTopAppBarMeasured(
@@ -222,7 +228,7 @@ internal fun baupilotTopAppBarMeasured(
     header: TabHeader? = null,
 ) {
     Column(Modifier.fillMaxWidth()) {
-        Spacer(Modifier.height(Tokens.Layout.statusBar))
+        Spacer(Modifier.height(LocalStatusBarInset.current))
         Row(
             modifier = headerModifier
                 .fillMaxWidth()

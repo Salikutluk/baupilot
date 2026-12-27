@@ -9,6 +9,12 @@ import de.baupilot.app.AppData
 import de.baupilot.app.BaupilotAppContent
 import de.baupilot.app.HouseAnswers
 import de.baupilot.app.HouseQuestions
+import de.baupilot.app.ExampleMode
+import de.baupilot.app.FirstSteps
+import de.baupilot.app.LocalExampleMode
+import de.baupilot.app.LocalSyncStatus
+import de.baupilot.app.SyncStatus
+import androidx.compose.runtime.CompositionLocalProvider
 import de.baupilot.screens.ResolveDefectDialog
 import de.baupilot.screens.ScreenCopy
 import de.baupilot.screens.m10.ResolvedDefectsScreen
@@ -24,9 +30,10 @@ import org.junit.runner.RunWith
 import org.junit.runners.Parameterized
 
 /**
- * Gallery states of docs/ux-review-2-felder.md (screens 44, 65, 66, 73): each is compared with its app golden
- * `<Screen>_<Zustand>` under `android/app/src/test/goldens`; [StateDesignCheckTest] keeps that within 1.5 % of the
- * approved state picture `docs/ux-review-2/felder/zustaende/<Screen>_<Zustand>_android_<mode>.png` (M10-D5).
+ * Gallery states of docs/ux-review-2-felder.md (screens 44, 65, 66, 73) and docs/ux-review-2-erster-start.md (screens 2,
+ * 36): each is compared with its app golden `<Screen>_<Zustand>` under `android/app/src/test/goldens`;
+ * [StateDesignCheckTest] keeps that within 1.5 % of the approved state picture
+ * `docs/ux-review-2/<felder|erster-start>/zustaende/<Screen>_<Zustand>_android_<mode>.png` (M10-D5).
  */
 object StateCatalog {
     private val sample = HouseAnswers().with(1, ScreenCopy.HouseQuestions.SAMPLE_PICK)
@@ -42,7 +49,33 @@ object StateCatalog {
                 ResolveDefectDialog(today = data.today, onConfirm = null, onClose = {}, photo = true)
             }
         },
+        // ES-1: day 1 of a new project (house questions applied), with the demo data around it as in the prototype.
+        "Home_Schritte" to { data ->
+            BaupilotAppContent(state = ScreenCatalog.state("Home"), onStateChange = {}, data = data.copy(firstSteps = FirstSteps.SAMPLE))
+        },
+        // ES-6: the example mode's strip.
+        "Home_Beispiel" to { data ->
+            CompositionLocalProvider(LocalExampleMode provides ExampleMode()) {
+                BaupilotAppContent(state = ScreenCatalog.state("Home"), onStateChange = {}, data = data)
+            }
+        },
+        // ES-9: two changes failed for good.
+        "Home_SyncFehler" to { data ->
+            val sync = SyncStatus(offline = false, pending = 0, lastSyncAt = null, clock = java.time.Clock.systemUTC(), failed = 2)
+            CompositionLocalProvider(LocalSyncStatus provides sync) {
+                BaupilotAppContent(state = ScreenCatalog.state("Home"), onStateChange = {}, data = data)
+            }
+        },
+        // ES-7: the sheet in the example mode over the Übersicht with its strip.
+        "ProjektWechseln_Beispiel" to { data ->
+            CompositionLocalProvider(LocalExampleMode provides ExampleMode()) {
+                BaupilotAppContent(state = ScreenCatalog.state("ProjektWechseln"), onStateChange = {}, data = data)
+            }
+        },
     )
+
+    /** Where the approved picture of [name] lies. */
+    fun folder(name: String): String = if (name.startsWith("Home_") || name.startsWith("ProjektWechseln_")) "erster-start" else "felder"
 }
 
 private fun Paparazzi.snapshotState(name: String) {
@@ -90,7 +123,7 @@ class StateDesignCheckTest {
         for (name in StateCatalog.states.map { it.first }) {
             for (mode in SnapshotMode.entries) {
                 val golden = ImageIO.read(File(root, "android/app/src/test/goldens/${name}_${mode.fileSuffix}.png"))
-                val design = ImageIO.read(File(root, "docs/ux-review-2/felder/zustaende/${name}_android_${mode.fileSuffix}.png"))
+                val design = ImageIO.read(File(root, "docs/ux-review-2/${StateCatalog.folder(name)}/zustaende/${name}_android_${mode.fileSuffix}.png"))
                 val percent = M10DesignCheckTest.meanDeltaPercent(golden, design)
                 assertTrue("$name ${mode.fileSuffix}: $percent % > ${M10DesignCheckTest.DESIGN_TOLERANCE} %", percent <= M10DesignCheckTest.DESIGN_TOLERANCE)
             }

@@ -107,6 +107,9 @@ enum class GalleryPage(val goldenName: String) {
 
     /** docs/ux-review-2-farbe.md FA-5–FA-7: status chips, head tags, add styles, button rule. */
     Status("GalleryStatus"),
+
+    /** docs/ux-review-2-erster-start.md ES-1, ES-6, ES-9: „Erste Schritte“, the example strip, the sync banner with failures. */
+    FirstRun("GalleryFirstRun"),
 }
 
 @Composable
@@ -143,6 +146,7 @@ fun GalleryPageContent(page: GalleryPage) {
                 GalleryPage.Roles -> RolesPage()
                 GalleryPage.Navigation -> NavigationPage()
                 GalleryPage.Status -> StatusPage()
+                GalleryPage.FirstRun -> FirstRunPage()
                 GalleryPage.Protocol -> ProtocolPage()
                 GalleryPage.Measure -> MeasurePage()
                 GalleryPage.Electrical -> ElectricalPage()

@@ -1,6 +1,7 @@
 package de.baupilot.screens.login
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,6 +20,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.Dp
@@ -60,6 +63,8 @@ fun LoginScreen(
     onCreate: (() -> Unit)? = null,
     /** UX-1: the Google button only when the build turns the provider on (`BuildConfig.GOOGLE_SIGN_IN`). */
     showGoogle: Boolean = false,
+    /** docs/ux-review-2-erster-start.md ES-5: „Beispiel ansehen“ opens the example mode (always shown). */
+    onExample: (() -> Unit)? = null,
 ) {
     var email by rememberSaveable { mutableStateOf("") }
     var password by rememberSaveable { mutableStateOf("") }
@@ -145,6 +150,15 @@ fun LoginScreen(
             }
             // AndLogin.dc.html:45
             TextButton(label = model.create, size = TextButtonSize.Wide44, modifier = Modifier.testTag("ph.Login.create"), onClick = onCreate)
+            // docs/ux-review-2-erster-start.md ES-5 (AndLogin.dc.html:54): 48 high, 15 / 500, 4 below „Konto erstellen“.
+            Box(
+                Modifier.fillMaxWidth().margin(top = (-8).dp).height(48.dp).clip(RoundedCornerShape(24.dp))
+                    .then(if (onExample != null) Modifier.clickable(role = Role.Button, onClick = onExample) else Modifier)
+                    .testTag("login.example"),
+                contentAlignment = Alignment.Center,
+            ) {
+                BaupilotText(text = ScreenCopy.FirstRun.EXAMPLE, size = 15.sp, weight = 500, color = Tokens.primary)
+            }
         }
     }
 }

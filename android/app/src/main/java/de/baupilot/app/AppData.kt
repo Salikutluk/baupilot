@@ -425,6 +425,8 @@ data class AppData(
     val housePlan: HousePlanInput = HousePlanInput(),
     /** OB-35b: the Zeitplan card „Zeitplan an Ihr Haus anpassen“ shows. */
     val houseQuestionsOpen: Boolean = false,
+    /** docs/ux-review-2-erster-start.md ES-1–ES-3: „Erste Schritte“ of a new real project, else `null`. */
+    val firstSteps: FirstSteps? = null,
     /** The repository's today (Europe/Berlin): „Behoben am“ (MA-22c) and „Heute wichtig“ (MA-21a). */
     val today: java.time.LocalDate = java.time.LocalDate.now(),
     /** MA-21a/b (docs/ux-review-2-demo.md DM-2/DM-3: every project): the lines of „Heute wichtig“ and the Abnahmen badge count. */
@@ -850,6 +852,7 @@ data class AppData(
                     )
                 },
                 houseQuestionsOpen = repository.houseQuestionsOpen(),
+                firstSteps = repository.firstSteps(),
                 selfTrades = costs.trades.filter { it.kind == de.baupilot.data.CostKind.Self }.mapNotNull { cost ->
                     val trade = trades.firstOrNull { it.id == cost.tradeId } ?: return@mapNotNull null
                     cost.tradeId to de.baupilot.screens.costs.SelfTradeModel(

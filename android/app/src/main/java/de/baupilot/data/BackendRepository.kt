@@ -67,6 +67,9 @@ interface BackendRepository {
     /** OB-35b: the Zeitplan card „Zeitplan an Ihr Haus anpassen“ shows (real project, neither applied nor dismissed). */
     suspend fun houseQuestionsOpen(): Boolean = false
 
+    /** docs/ux-review-2-erster-start.md ES-1–ES-3: „Erste Schritte“ of a new real project; `null` in the demo. */
+    suspend fun firstSteps(): de.baupilot.app.FirstSteps? = null
+
     /** docs/gewerke-verwalten.md: the deleted trades of the active project (id, name). */
     suspend fun deletedTrades(): List<Pair<String, String>> = emptyList()
 

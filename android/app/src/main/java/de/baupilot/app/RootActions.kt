@@ -1059,6 +1059,14 @@ class RootActions(
         }
     }
 
+    /** ES-3: the device remembers it per project (no schema field). */
+    override fun hideFirstSteps() {
+        write {
+            services.repository.hideFirstSteps()
+            CaptureResult.Ok("")
+        }
+    }
+
     override val knownRole: ProjectRole? get() = ProjectRole.of(services.auth.cachedRole)
 
     override fun mayInvite(members: List<de.baupilot.backend.ProjectMember>): Boolean =
@@ -1325,6 +1333,8 @@ class RootActions(
                 services.repository.createProject(
                     projectId, project, services.auth.cachedUserId, ProjectRole.Bauherr.id, services.auth.account(),
                 )
+                // docs/ux-review-2-erster-start.md ES-3: „Erste Schritte“ for a project created on this device.
+                services.repository.openFirstSteps(projectId)
                 services.sync.requestSync()
                 null
             } catch (e: CancellationException) {
@@ -1372,6 +1382,12 @@ class RootActions(
         val work = inBackground(INVITE) {
             try {
                 services.projects.invite(services.repository.project().id, address, role, url)
+                // ES-2 step 3: open invitations are team memberships, not visible offline.
+                try {
+                    services.repository.markInvited()
+                } catch (e: RepositoryException) {
+                    Log.w(TAG, "Invitation flag not stored", e)
+                }
                 RootToasts.inviteSent(address)
             } catch (e: CancellationException) {
                 throw e

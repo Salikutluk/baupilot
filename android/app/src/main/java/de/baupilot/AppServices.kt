@@ -49,6 +49,12 @@ class AppServices(
     val inFlight: MutableSet<String> = ConcurrentHashMap.newKeySet()
 
     /**
+     * docs/ux-review-2-erster-start.md ES-6: the example mode („Beispiel ansehen“). Held per process only: it survives a
+     * rotation, never a restart (the app starts in Login again).
+     */
+    val example = androidx.compose.runtime.mutableStateOf(false)
+
+    /**
      * Deletes files no record points to (I9): directories of projects without a record, and stale files inside
      * known projects. Files younger than a day survive, so a photo still being captured is never swept.
      */
