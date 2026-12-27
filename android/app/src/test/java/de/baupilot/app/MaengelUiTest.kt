@@ -96,16 +96,17 @@ class MaengelUiTest {
     }
 
     @Test
-    fun theDemoShowsNeitherCardNorBadgeAndKeepsItsLateCardActions() {
+    fun theDemoShowsCardBadgeAndActionsOnEveryOpenCard() {
+        // docs/ux-review-2-demo.md DM-1 … DM-3: the demo shows „Heute wichtig“, the badge 2 and every card's actions.
         tap("login.submit")
         await { exists("screen.home") }
-        assertFalse(exists("home.important"))
-        assertFalse(rule.onAllNodes(hasContentDescription("fällig", substring = true)).fetchSemanticsNodes().isNotEmpty())
-        // The demo keeps row 15: only the late card has the actions; „Behoben prüfen“ asks first there too (live).
+        assertTrue(exists("home.important"))
+        assertTrue(rule.onAllNodes(hasContentDescription("Abnahmen, 2 fällig")).fetchSemanticsNodes().isNotEmpty())
         tap("tab.inspections")
         tap("inspections.segment.defects")
         await { exists("ph.AbnMaengel.resolve.defect-shell-crack") }
-        assertFalse(exists("ph.AbnMaengel.resolve.defect-window-f2"))
+        assertTrue(exists("ph.AbnMaengel.resolve.defect-window-f2"))
+        assertTrue(exists("ph.AbnMaengel.remind.defect-roof-verge"))
         tap("ph.AbnMaengel.resolve.defect-shell-crack")
         await { exists("resolve.dialog") }
         tap("resolve.cancel")

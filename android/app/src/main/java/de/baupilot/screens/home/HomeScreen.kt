@@ -68,7 +68,7 @@ fun HomeScreen(
     onAction: (HomeAction) -> Unit,
     /** docs/kosten-endpreis.md (KO-D2): the „Kosten“ row of the phase card, only in the running app for bauherr/architekt. */
     onCosts: (() -> Unit)? = null,
-    /** MA-21a (real projects only): „Heute wichtig“ above everything; empty shows no card. */
+    /** MA-21a (every project, DM-2): „Heute wichtig“ above everything; empty shows no card. */
     important: List<de.baupilot.app.ImportantItem> = emptyList(),
     onImportant: (de.baupilot.app.NavigationTarget) -> Unit = {},
     /** docs/ux-review-2-navigation.md NV-4/NV-5: switcher and avatar. */

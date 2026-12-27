@@ -100,6 +100,13 @@ iOS MitgliedEinladen (Zeile 37) darf mit der Rollen-Zeile (RO-24f) im Standardzu
 
 **Golden-Regel Android, Zeilen 1–34 (Entscheidung vom 27.12.2026):** Jeder Screen dieser Zeilen, dessen Referenz hier ersetzt ist, wechselt vom direkten Vergleich gegen `design/reference/android` auf ein App-Golden unter `android/app/src/test/goldens` (≤ 1,5 % gegen die neue Referenz, dokumentiert, mit Seite-an-Seite-Bild): **Home (2), Dokumente (6), AbnGewerke (10), AbnMangel (13), AbnMaengel (15)**; Zeitplan (3) nutzt schon App-Goldens (GV-A7). Die übrigen Android-Zeilen (36, 53, 68, 70) und alle iOS-Screens (Zeilen 1–34 nach `docs/snapshot-goldens.md`, sonst M10-D5) vergleichen ohnehin gegen App-Goldens.
 
+## App-Goldens Android (Entscheidung des Nutzers vom 27.12.2026)
+
+- Von P3 ersetzte Referenzen der Zeilen 1–34: Home, Zeitplan, Dokumente, AbnGewerke, AbnMangel, AbnMaengel. Alle sechs vergleichen schon seit P1/P2 gegen App-Goldens (`ScreenCatalog.changed`); neu umgestellt wird keiner (27.12.2026).
+- Neu aufgenommen und ≤ 1,5 % (27.12.2026): AbnMangel hell 1,225 % / dunkel 1,167 % (DM-5, bisher zurückgehalten), Zeitplan 1,131 / 1,052, Dokumente 1,423 / 1,360, AbnGewerke 1,058 / 1,031, ProjektWechseln 0,894 / 0,829, Kosten 0,998 / 0,924, ZeitplanBalken dunkel 1,447, MailVorschau dunkel 1,449.
+- Zurückgehalten, weil über 1,5 % (Grenze bleibt, Entscheidung des Nutzers offen): Home hell 1,700 % / dunkel 1,603 %, AbnMaengel hell 1,966 % / dunkel 1,900 %, ZeitplanBalken hell 1,538 %, MailVorschau hell 1,531 %, Rohbau hell 1,857 % / dunkel 1,764 % (Rohbau-Referenz von P3 nicht berührt). Ursache überall Renderer-Drift der Referenzen (Text schwerer, 1–4 px tiefer); Inhalt, Farben und Layout stimmen.
+- Seite-an-Seite-Bilder: `docs/ux-review-2/demo/golden-android/`.
+
 ## Daten und Skripte (in diesem Commit)
 
 - `scripts/lib/fixture-check.mjs`: `tabBadge`, `tabAria` in `PRESENTATION_KEYS` (DM-3).

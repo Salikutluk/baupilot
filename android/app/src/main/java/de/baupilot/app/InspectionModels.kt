@@ -54,8 +54,7 @@ enum class DefectUrgency(val key: String) {
 }
 
 /**
- * `showsActions` is true for urgency `late` only in the demo (the late card carries the two buttons); in a real
- * project every open card carries them (MA-22b).
+ * `showsActions`: every open card carries the two buttons (MA-22b; docs/ux-review-2-demo.md DM-1, the demo too).
  */
 data class DefectCard(
     val id: String,

@@ -305,9 +305,9 @@ class TradeOptionalRoleUiTest {
         }
         tap("login.submit")
         tap("home.trade.earthworks")
-        tap("ph.Gewerk.more")
-        await { rule.onAllNodesWithTag("trade.menu.firm").fetchSemanticsNodes().isNotEmpty() }
-        assertTrue(rule.onAllNodesWithTag("trade.menu.optional").fetchSemanticsNodes().isEmpty())
+        await { rule.onAllNodesWithTag("screen.trade.earthworks").fetchSemanticsNodes().isNotEmpty() }
+        // DM-6 (decision G): a Handwerker has no trade menu at all, so no „Als optional markieren“.
+        assertTrue(rule.onAllNodesWithTag("ph.Gewerk.more").fetchSemanticsNodes().isEmpty())
         assertEquals(emptySet<String>(), runBlocking { repository.optionalTrades() })
     }
 }

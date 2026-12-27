@@ -81,6 +81,21 @@ class AppDataTest {
         assertTrue(trades[2].colors is StatusChipColors.Warn)
     }
 
+    /** docs/ux-review-2-demo.md DM-2/DM-3: the demo yields exactly the two lines of „Heute wichtig“ and the badge 2. */
+    @Test
+    fun demoHasTwoImportantLinesAndBadgeTwo() = runTest {
+        val data = AppData.load(repository)
+        assertEquals(
+            listOf(
+                ImportantItem("Mangel überfällig: Riss in Kellerwand Nord", NavigationTarget.Defects),
+                ImportantItem("Abnahme fällig: Fenster & Türen", NavigationTarget.Push(AppRoute.Inspection("windows"))),
+            ),
+            data.important,
+        )
+        assertEquals(2, data.inspectionsBadge)
+        assertEquals("Abnahmen, 2 fällig", TodayImportant.badgeLabel(data.inspectionsBadge))
+    }
+
     @Test
     fun homeDocTilesGetIconsByPosition() = runTest {
         val docs = AppData.load(repository).home.docs
@@ -534,12 +549,12 @@ class AppDataTest {
         assertEquals(listOf("Gewerke", "Offene Mängel (3)"), board.views)
         assertEquals(listOf("defect-shell-crack", "defect-roof-verge", "defect-window-f2"), board.cards.map { it.id })
         assertEquals(listOf(DefectUrgency.Late, DefectUrgency.Soon, DefectUrgency.Later), board.cards.map { it.urgency })
-        assertEquals(listOf(true, false, false), board.cards.map { it.showsActions })
+        assertEquals(listOf(true, true, true), board.cards.map { it.showsActions })
         assertEquals("ROHBAU", board.cards[0].trade)
         assertEquals("3 Tage überfällig", board.cards[0].dueLabel)
         assertEquals("Frist 15.01.2027 · 2 Fotos", board.cards[2].meta)
         assertEquals("Erinnern", board.remindLabel)
-        assertEquals("Behoben prüfen", board.resolveLabel)
+        assertEquals("Als behoben markieren", board.resolveLabel)
         assertEquals("Behobene Mängel", board.resolvedLabel)
         assertEquals("3", board.resolvedCount)
     }

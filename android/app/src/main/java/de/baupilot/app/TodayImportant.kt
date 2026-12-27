@@ -6,7 +6,7 @@ import de.baupilot.data.Defect
 data class ImportantItem(val text: String, val target: NavigationTarget)
 
 /**
- * docs/ux-review-maengel.md MA-21a/b (real projects only): the Übersicht card „Heute wichtig“ (at most three lines:
+ * docs/ux-review-maengel.md MA-21a/b (every project, docs/ux-review-2-demo.md DM-2/DM-3): the Übersicht card „Heute wichtig“ (at most three lines:
  * overdue defects oldest first, then the due inspection) and the Abnahmen badge (overdue defects + due inspections).
  * A due inspection is a trade whose inspection is under way (status `today`). Installments have no due date, so the
  * third kind („Abschlag fällig“) has nothing to show yet.

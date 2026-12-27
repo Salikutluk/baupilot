@@ -50,6 +50,8 @@ fun GewerkScreen(
     onAttach: () -> Unit = {},
     /** M10 N9: „…“ opens the trade menu. */
     onMore: (() -> Unit)? = null,
+    /** RO-24c, docs/ux-review-2-demo.md DM-6: false drops „…“ (a Handwerker's menu would be empty). */
+    showMore: Boolean = true,
     /** A real project's single offer: the bottom button awards it (offer id, confirmation question). */
     onAward: ((String, String) -> Unit)? = null,
 ) {
@@ -60,7 +62,7 @@ fun GewerkScreen(
                 title = model.title,
                 padding = BarPadding.Nav,
                 navigation = Nav.Back(onClick = onBack),
-                actions = listOf(Action.Icon(BaupilotIcon.MoreVertical, model.moreLabel, onMore, testTag = "ph.Gewerk.more")),
+                actions = if (showMore) listOf(Action.Icon(BaupilotIcon.MoreVertical, model.moreLabel, onMore, testTag = "ph.Gewerk.more")) else emptyList(),
             )
         },
         contentPadding = PaddingValues(start = 16.dp, top = 4.dp, end = 16.dp),

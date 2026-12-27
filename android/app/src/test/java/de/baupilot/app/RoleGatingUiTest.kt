@@ -83,15 +83,14 @@ class RoleGatingUiTest {
         assertTrue(!exists("home.costs"))
     }
 
+    /** docs/ux-review-2-demo.md DM-6 (decision G): no „Firma hinzufügen“, so the menu is empty and „…“ goes (RO-24c). */
     @Test
-    fun theTradeMenuKeepsOnlyFirma() {
+    fun aHandwerkerHasNoTradeMenu() {
         logInToRealProject()
         tap("home.trade.earthworks")
-        tap("ph.Gewerk.more")
-        await { exists("trade.menu.firm") }
-        for (entry in listOf("done", "self", "optional", "dates", "delete")) {
-            assertTrue(entry, rule.onAllNodesWithTag("trade.menu.$entry").fetchSemanticsNodes().isEmpty())
-        }
+        await { exists("screen.trade.earthworks") }
+        assertTrue(!exists("ph.Gewerk.more"))
+        assertTrue(!exists("trade.menu"))
     }
 
     @Test
@@ -167,5 +166,21 @@ class RoleLinesTest {
         rule.onNodeWithText("Bauleitung").performClick()
         rule.onNodeWithText("Plant Gewerke und Termine, trägt Kosten und Angebote ein.").assertExists()
         rule.onNodeWithText(ScreenCopy.Projekte.ROLE_LINES[0]).assertDoesNotExist()
+    }
+}
+
+/** DM-6 (decision G): the trade menu for a non-lead role has no entry at all, „Firma hinzufügen“ included. */
+@RunWith(RobolectricTestRunner::class)
+@Config(qualifiers = "w411dp-h3000dp")
+class TradeMenuRoleTest {
+    @get:Rule
+    val rule = createComposeRule()
+
+    @Test
+    fun withoutLeadTheMenuIsEmpty() {
+        rule.setContent { de.baupilot.screens.m10.TradeMenu(onDates = {}, onFirm = {}, onDismiss = {}, lead = false) }
+        for (entry in listOf("done", "self", "optional", "dates", "firm", "delete")) {
+            assertTrue(entry, rule.onAllNodesWithTag("trade.menu.$entry").fetchSemanticsNodes().isEmpty())
+        }
     }
 }

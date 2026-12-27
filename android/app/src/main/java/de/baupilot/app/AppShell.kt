@@ -283,7 +283,7 @@ fun AppShell(
                     selected = tab.designSystemTab(),
                     onSelect = { onStateChange(state.select(it.appTab())) },
                     tabs = if (actions.costsShown) Tab.entries else Tab.entries - Tab.Costs,
-                    // MA-21b (real projects only): overdue defects and due inspections on the Abnahmen tab.
+                    // MA-21b (every project, DM-3): overdue defects and due inspections on the Abnahmen tab.
                     badges = de.baupilot.app.TodayImportant.badgeText(data.inspectionsBadge)?.let {
                         mapOf(de.baupilot.designsystem.components.Tab.Acceptance to (it to de.baupilot.app.TodayImportant.badgeLabel(data.inspectionsBadge)))
                     }.orEmpty(),
@@ -358,6 +358,7 @@ private fun TabContent(
                         onNavigate = { onStateChange(state.open(it)) },
                         onAttach = { onImport(model.tradeId, "offer") },
                         onMore = { onStateChange(state.open(AppRoute.TradeMenu(model.tradeId))) },
+                        showMore = lead,
                         onAward = { offerId, title -> actions.awardOffer(offerId, title, openMail) },
                     )
                 } else {
@@ -864,9 +865,10 @@ private fun TabContent(
             is AppRoute.TradeMenu -> {
                 val model = data.trades[route.tradeId]
                 val self = data.selfTrades[route.tradeId]
-                if (self != null) SelfTradeScreen(self, onBack = onBack) else if (model != null) GewerkScreen(model = model, onBack = onBack)
+                if (self != null) SelfTradeScreen(self, onBack = onBack) else if (model != null) GewerkScreen(model = model, onBack = onBack, showMore = lead)
                 // The menu replaces the Gewerk route: choosing an action keeps "back" on the Gewerk screen.
-                TradeMenu(
+                // DM-6 (decision G): a Handwerker's menu is empty, so a deep link `menu/<id>` shows the Gewerk alone.
+                if (lead) TradeMenu(
                     onDates = { onStateChange(state.pop().open(AppRoute.TradeDates(route.tradeId))) },
                     onFirm = { onStateChange(state.pop().open(AppRoute.TradeFirm(route.tradeId))) },
                     onSelf = { onStateChange(state.pop().open(AppRoute.TradeSelf(route.tradeId))) },

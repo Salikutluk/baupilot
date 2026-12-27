@@ -252,7 +252,10 @@ fun TradeMenu(
     /** docs/haus-fragen.md: „Als optional markieren“, or „Fest einplanen“ when [optional]. */
     onOptional: (() -> Unit)? = null,
     optional: Boolean = false,
-    /** docs/ux-review-rollen.md RO-24c: false hides the entries only the lead roles may use (all but „Firma“). */
+    /**
+     * docs/ux-review-rollen.md RO-24c: false hides the entries only the lead roles may use; since decision G
+     * (docs/ux-review-2-demo.md DM-6) that is every entry, so the shell does not open the menu for them at all.
+     */
     lead: Boolean = true,
 ) {
     Box(Modifier.fillMaxSize().background(Tokens.scrim.color()).clickable(onClick = onDismiss).testTag("trade.menu")) {
@@ -268,7 +271,7 @@ fun TradeMenu(
                 MenuItem(if (optional) Copy.MENU_FIXED else Copy.MENU_OPTIONAL, BaupilotIcon.CircleDashed, Tokens.text, "trade.menu.optional", onOptional)
                 MenuItem(Copy.MENU_DATES, BaupilotIcon.Calendar, Tokens.text, "trade.menu.dates", onDates)
             }
-            MenuItem(Copy.MENU_FIRM, BaupilotIcon.Building, Tokens.text, "trade.menu.firm", onFirm)
+            if (lead) MenuItem(Copy.MENU_FIRM, BaupilotIcon.Building, Tokens.text, "trade.menu.firm", onFirm)
             if (lead) MenuItem(Copy.MENU_DELETE, BaupilotIcon.Trash, Tokens.error, "trade.menu.delete", onDelete)
         }
     }

@@ -420,7 +420,7 @@ data class AppData(
     val houseQuestionsOpen: Boolean = false,
     /** The repository's today (Europe/Berlin): „Behoben am“ (MA-22c) and „Heute wichtig“ (MA-21a). */
     val today: java.time.LocalDate = java.time.LocalDate.now(),
-    /** MA-21a/b, real projects only: the lines of „Heute wichtig“ and the Abnahmen badge count. */
+    /** MA-21a/b (docs/ux-review-2-demo.md DM-2/DM-3: every project): the lines of „Heute wichtig“ and the Abnahmen badge count. */
     val important: List<ImportantItem> = emptyList(),
     val inspectionsBadge: Int = 0,
 ) {
@@ -817,10 +817,11 @@ data class AppData(
                 )
             }
             val inspectionRows = own?.let { inspection.inspections.copy(rows = it.rows()) } ?: inspection.inspections
-            val liveDefects = if (real == null) emptyList() else repository.defects()
+            // docs/ux-review-2-demo.md DM-2/DM-3: card and badge in every project, the demo included.
+            val liveDefects = repository.defects()
             return AppData(
-                important = if (real == null) emptyList() else TodayImportant.items(liveDefects, inspectionRows.rows),
-                inspectionsBadge = if (real == null) 0 else TodayImportant.badge(liveDefects, inspectionRows.rows),
+                important = TodayImportant.items(liveDefects, inspectionRows.rows),
+                inspectionsBadge = TodayImportant.badge(liveDefects, inspectionRows.rows),
                 documentDetails = documentDetails,
                 tradeOrder = trades.sortedBy { it.phase }.map { it.id },
                 doneTrades = trades.filter { it.scheduleState == PlanShift.DONE }.map { it.id }.toSet(),
@@ -868,11 +869,8 @@ data class AppData(
                 notifications = notificationsModel,
                 tradeNames = trades.associate { it.id to it.name },
                 inspections = inspectionRows,
-                // MA-22b: a real project's open cards all carry the actions (the demo keeps row 15 as it is).
-                defectsBoard = if (real == null) inspection.defectsBoard else inspection.defectsBoard.copy(
-                    resolveLabel = ScreenCopy.AbnMaengel.RESOLVE_LIVE,
-                    cards = inspection.defectsBoard.cards.map { it.copy(showsActions = true) },
-                ),
+                // MA-22b, docs/ux-review-2-demo.md DM-1: every open card carries the actions, the demo included.
+                defectsBoard = inspection.defectsBoard,
                 inspectionElements = mapOf(INSPECTED_TRADE to inspection.elements),
                 inspectionSteps = own?.stepScreens() ?: (inspection.steps + early.steps + later.steps),
                 defectForm = inspection.defectForm,
@@ -962,11 +960,11 @@ data class AppData(
                         dueLabel = defect.dueLabel,
                         meta = defect.meta,
                         urgency = urgency,
-                        showsActions = urgency == DefectUrgency.Late,
+                        showsActions = true, // DM-1: every open card
                     )
                 },
                 remindLabel = ScreenCopy.AbnMaengel.REMIND,
-                resolveLabel = ScreenCopy.AbnMaengel.RESOLVE,
+                resolveLabel = ScreenCopy.AbnMaengel.RESOLVE_LIVE,
                 resolvedLabel = ScreenCopy.AbnMaengel.RESOLVED,
                 resolvedCount = resolved.count,
             )

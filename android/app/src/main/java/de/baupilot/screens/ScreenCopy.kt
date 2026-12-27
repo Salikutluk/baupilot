@@ -603,10 +603,7 @@ object ScreenCopy {
         /** AndAbnMaengel.dc.html:39 (own entry; the Vergleich prototype has its own, placeholder, no action) */
         const val REMIND = "Erinnern"
 
-        /** AndAbnMaengel.dc.html:40 (placeholder, no action) */
-        const val RESOLVE = "Behoben prüfen"
-
-        /** docs/ux-review-maengel.md MA-22b: a real project's label, on every open card (the demo keeps row 15) */
+        /** MA-22b, docs/ux-review-2-demo.md DM-1: on every open card, the demo included (AndAbnMaengel.dc.html) */
         const val RESOLVE_LIVE = "Als behoben markieren"
 
         /** AndAbnMaengel.dc.html:47 (placeholder row, no action) */
