@@ -48,7 +48,7 @@ a{color:#C2410C}a:hover{color:#9A3412}
         <button type="button" aria-label="Foto aufnehmen" style="height: 50px; border-radius: 14px; border: 1.5px dashed {{t.accent}}; background: transparent; color: {{t.accent}}; display: flex; align-items: center; justify-content: center">
           <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"></path><circle cx="12" cy="13" r="3.5"></circle></svg>
         </button>
-        <a href="IosAbnMangel.dc.html" style="height: 50px; border-radius: 14px; border: 1.5px solid {{t.err}}; color: {{t.err}}; display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 600; text-decoration: none">Mangel</a>
+        <a href="IosAbnMangel.dc.html" style="height: 50px; border-radius: 14px; border: 1.5px solid {{t.wFg}}; color: {{t.wFg}}; display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 600; text-decoration: none">Mangel</a>
         <button type="button" style="height: 50px; border-radius: 14px; border: 0; background: {{t.accent}}; color: {{t.onAccent}}; font: inherit; font-size: 15px; font-weight: 600">Speichern</button>
       </div>
     </div>
@@ -85,15 +85,15 @@ class Component extends DCLogic {
     const d = this.props.dark ?? false;
     const tol = this.props.toleranz ?? 12;
     const t = d
-      ? { bg: '#121417', surface: '#1C1F23', text: '#F2F2F0', muted: '#A3A8AE', accent: '#FB923C', onAccent: '#1A0E05', chip: '#262A2F', err: '#F87171', oSoft: '#16301F', oFg: '#86EFAC', eSoft: '#3B1717', eFg: '#FCA5A5' }
-      : { bg: '#F5F4F1', surface: '#FFFFFF', text: '#17191C', muted: '#5C6168', accent: '#C2410C', onAccent: '#FFFFFF', chip: '#F0EEEA', err: '#B91C1C', oSoft: '#E3F4E8', oFg: '#166534', eSoft: '#FDE7E7', eFg: '#991B1B' };
+      ? { bg: '#121417', surface: '#1C1F23', text: '#F2F2F0', muted: '#A3A8AE', accent: '#FB923C', onAccent: '#1A0E05', chip: '#262A2F', err: '#F87171', oSoft: '#16301F', oFg: '#86EFAC', eSoft: '#3B1717', eFg: '#FCA5A5', wSoft: '#3A2E0E', wFg: '#FCD34D' }
+      : { bg: '#F5F4F1', surface: '#FFFFFF', text: '#17191C', muted: '#5C6168', accent: '#C2410C', onAccent: '#FFFFFF', chip: '#F0EEEA', err: '#B91C1C', oSoft: '#E3F4E8', oFg: '#166534', eSoft: '#FDE7E7', eFg: '#991B1B', wSoft: '#FEF3C7', wFg: '#78350F' };
     const soll = { w: 1010, h: 1385 };
     const dim = (key, label) => {
       const diff = this.state[key] - soll[key];
       const ok = Math.abs(diff) <= tol;
       return {
         label, soll: soll[key], ist: this.state[key],
-        diff: (diff > 0 ? '+' : diff < 0 ? '−' : '±') + Math.abs(diff) + ' mm', fg: ok ? t.oFg : t.eFg, ok,
+        diff: (diff > 0 ? '+' : diff < 0 ? '−' : '±') + Math.abs(diff) + ' mm', fg: ok ? t.oFg : t.wFg, ok,
         down: () => this.setState({ [key]: this.state[key] - 5 }),
         up: () => this.setState({ [key]: this.state[key] + 5 })
       };
@@ -104,7 +104,7 @@ class Component extends DCLogic {
       t,
       tol,
       dims,
-      res: allOk ? { text: 'Innerhalb der Toleranz', bg: t.oSoft, fg: t.oFg } : { text: 'Außerhalb der Toleranz – Mangel erfassen', bg: t.eSoft, fg: t.eFg },
+      res: allOk ? { text: 'Innerhalb der Toleranz', bg: t.oSoft, fg: t.oFg } : { text: 'Außerhalb der Toleranz – Mangel erfassen', bg: t.wSoft, fg: t.wFg },
       done: ['F1', 'F2', 'F3', 'F4', 'F5', 'F6', 'F7']
     };
   }

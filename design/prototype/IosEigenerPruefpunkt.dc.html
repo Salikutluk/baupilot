@@ -29,11 +29,11 @@ a{color:#C2410C}a:hover{color:#9A3412}
     </div>
     <div style="display: flex; flex-direction: column; gap: 6px">
       <span style="font-size: 13px; font-weight: 600; color: {{t.muted}}">Was wurde geprüft?</span>
-      <div style="height: 48px; box-sizing: border-box; border-radius: 12px; border: 1px solid {{t.border}}; background: {{t.surface}}; padding: 0 14px; font-size: 16px; display: flex; align-items: center">Rollladen Wohnen läuft leise</div>
+      <div style="height: 48px; box-sizing: border-box; border-radius: 12px; border: 1px solid {{t.fieldBorder}}; background: {{t.surface}}; padding: 0 14px; font-size: 16px; display: flex; align-items: center">Rollladen Wohnen läuft leise</div>
     </div>
     <div style="display: flex; flex-direction: column; gap: 6px">
       <span style="font-size: 13px; font-weight: 600; color: {{t.muted}}">Beschreibung</span>
-      <div style="min-height: 120px; box-sizing: border-box; border-radius: 12px; border: 1px solid {{t.border}}; background: {{t.surface}}; padding: 12px 14px; font-size: 16px; line-height: 1.4">Rollladen ganz hoch und runter gefahren: läuft leise, ohne Schleifen. Gurt ohne Abrieb, unten liegt er sauber auf.</div>
+      <div style="min-height: 120px; box-sizing: border-box; border-radius: 12px; border: 1px solid {{t.fieldBorder}}; background: {{t.surface}}; padding: 12px 14px; font-size: 16px; line-height: 1.4">Rollladen ganz hoch und runter gefahren: läuft leise, ohne Schleifen. Gurt ohne Abrieb, unten liegt er sauber auf.</div>
     </div>
     <div style="display: flex; flex-direction: column; gap: 6px">
       <span style="font-size: 13px; font-weight: 600; color: {{t.muted}}">Fotos (2)</span>
@@ -46,7 +46,7 @@ a{color:#C2410C}a:hover{color:#9A3412}
     <span style="margin: 0 4px; font-size: 13px; line-height: 1.4; color: {{t.muted}}">Kommt mit Text und Fotos ins Abnahmeprotokoll.</span>
   </div>
   <div style="position: absolute; left: 0; right: 0; bottom: 0; box-sizing: border-box; padding: 12px 20px 34px; background: {{t.bar}}; border-top: 1px solid {{t.border}}; display: grid; grid-template-columns: 1fr 1fr; gap: 10px">
-    <a href="IosAbnMangel.dc.html" style="height: 50px; box-sizing: border-box; border-radius: 14px; border: 1.5px solid {{t.err}}; color: {{t.err}}; display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 16px; font-weight: 600; text-decoration: none">
+    <a href="IosAbnMangel.dc.html" style="height: 50px; box-sizing: border-box; border-radius: 14px; border: 1.5px solid {{t.wFg}}; color: {{t.wFg}}; display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 16px; font-weight: 600; text-decoration: none">
       <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4M12 17h.01M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"></path></svg>
       Mangel
     </a>
@@ -62,8 +62,8 @@ class Component extends DCLogic {
   renderVals() {
     const d = this.props.dark ?? false;
     const t = d
-      ? { bg: '#121417', surface: '#1C1F23', text: '#F2F2F0', muted: '#A3A8AE', border: '#30353B', accent: '#FB923C', onAccent: '#1A0E05', chip: '#262A2F', bar: '#17191CF2', ok: '#4ADE80', okInk: '#0B1F12', err: '#F87171', sheet: '#2C2C2EF2', sep: '#3A3A3C' }
-      : { bg: '#F5F4F1', surface: '#FFFFFF', text: '#17191C', muted: '#5C6168', border: '#E2E0DB', accent: '#C2410C', onAccent: '#FFFFFF', chip: '#F0EEEA', bar: '#FFFFFFF2', ok: '#15803D', okInk: '#FFFFFF', err: '#B91C1C', sheet: '#F9F9F9F2', sep: '#D1D1D6' };
+      ? { bg: '#121417', surface: '#1C1F23', text: '#F2F2F0', muted: '#A3A8AE', border: '#30353B', accent: '#FB923C', onAccent: '#1A0E05', chip: '#262A2F', bar: '#17191C', ok: '#4ADE80', okInk: '#0B1F12', err: '#F87171', sheet: '#2C2C2EF2', sep: '#3A3A3C', fieldBorder: '#6B7178', wSoft: '#3A2E0E', wFg: '#FCD34D' }
+      : { bg: '#F5F4F1', surface: '#FFFFFF', text: '#17191C', muted: '#5C6168', border: '#E2E0DB', accent: '#C2410C', onAccent: '#FFFFFF', chip: '#F0EEEA', bar: '#FFFFFF', ok: '#15803D', okInk: '#FFFFFF', err: '#B91C1C', sheet: '#F9F9F9F2', sep: '#D1D1D6', fieldBorder: '#8E8A82', wSoft: '#FEF3C7', wFg: '#78350F' };
     return { t, dark: d };
   }
 }

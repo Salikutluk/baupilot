@@ -71,20 +71,20 @@ class Component extends DCLogic {
   renderVals() {
     const d = this.props.dark ?? false;
     const t = d
-      ? { bg: '#121417', surface: '#1C1F23', text: '#F2F2F0', muted: '#A3A8AE', border: '#2A2E33', outline: '#3A3F45', accent: '#FB923C', onAccent: '#1A0E05', chip: '#262A2F', ok: '#22A355', okInk: '#FFFFFF', oSoft: '#16301F', oFg: '#86EFAC', err: '#F87171' }
-      : { bg: '#F5F4F1', surface: '#FFFFFF', text: '#17191C', muted: '#5C6168', border: '#E2E0DB', outline: '#D6D3CC', accent: '#C2410C', onAccent: '#FFFFFF', chip: '#ECEAE5', ok: '#15803D', okInk: '#FFFFFF', oSoft: '#E3F4E8', oFg: '#166534', err: '#B91C1C' };
+      ? { bg: '#121417', surface: '#1C1F23', text: '#F2F2F0', muted: '#A3A8AE', border: '#2A2E33', outline: '#3A3F45', accent: '#FB923C', onAccent: '#1A0E05', chip: '#262A2F', ok: '#22A355', okInk: '#FFFFFF', oSoft: '#16301F', oFg: '#86EFAC', err: '#F87171', fieldBorder: '#6B7178' }
+      : { bg: '#F5F4F1', surface: '#FFFFFF', text: '#17191C', muted: '#5C6168', border: '#E2E0DB', outline: '#D6D3CC', accent: '#C2410C', onAccent: '#FFFFFF', chip: '#ECEAE5', ok: '#15803D', okInk: '#FFFFFF', oSoft: '#E3F4E8', oFg: '#166534', err: '#B91C1C', fieldBorder: '#8E8A82' };
     const line = '1px solid ' + t.border;
     const O = {
       done: { bg: t.oSoft, fg: t.oFg, border: '0', done: true, sel: 'false' },
       now: { bg: t.accent, fg: t.onAccent, border: '0', done: false, sel: 'true' },
-      open: { bg: 'transparent', fg: t.text, border: '1px solid ' + t.outline, done: false, sel: 'false' }
+      open: { bg: 'transparent', fg: t.text, border: '1px solid ' + t.fieldBorder, done: false, sel: 'false' }
     };
     const objects = [['WC', 'done'], ['Waschtisch', 'now'], ['Dusche', 'open'], ['Heizkörper', 'open'], ['Lüfter', 'open']].map(([name, k]) => ({ name, ...O[k] }));
     const chk = (label, hint, ok, i) => ({
       label, hint, divider: i ? line : '0',
       okAria: label + ': in Ordnung', mAria: label + ': Mangel',
-      okBg: ok ? t.ok : 'transparent', okFg: ok ? t.okInk : t.muted, okBorder: ok ? '0' : '1px solid ' + t.outline,
-      mBg: 'transparent', mFg: t.muted, mBorder: '1px solid ' + t.outline
+      okBg: ok ? t.ok : 'transparent', okFg: ok ? t.okInk : t.muted, okBorder: ok ? '0' : '1px solid ' + t.fieldBorder,
+      mBg: 'transparent', mFg: t.muted, mBorder: '1px solid ' + t.fieldBorder
     });
     return {
       t,

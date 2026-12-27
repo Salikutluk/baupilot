@@ -49,7 +49,7 @@ a{color:#9C4300}a:hover{color:#753400}
 
     <div style="display: flex; gap: 14px; font-size: 12px; color: {{t.muted}}">
       <span style="display: flex; align-items: center; gap: 5px"><span style="width: 10px; height: 10px; border-radius: 3px; background: {{t.done}}"></span>Erledigt</span>
-      <span style="display: flex; align-items: center; gap: 5px"><span style="width: 10px; height: 10px; border-radius: 3px; background: {{t.primary}}"></span>Läuft</span>
+      <span style="display: flex; align-items: center; gap: 5px"><span style="width: 10px; height: 10px; border-radius: 3px; background: {{t.infoFg}}"></span>Läuft</span>
       <span style="display: flex; align-items: center; gap: 5px"><span style="width: 10px; height: 10px; border-radius: 3px; background: {{t.plan}}"></span>Geplant</span>
       <span style="display: flex; align-items: center; gap: 5px"><span style="width: 8px; height: 8px; transform: rotate(45deg); background: {{t.primary}}"></span>Anfragen</span>
       <sc-if value="{{hasOptional}}" hint-placeholder-val="{{ false }}">
@@ -104,8 +104,8 @@ class Component extends DCLogic {
   renderVals() {
     const d = this.props.dark ?? false;
     const t = d
-      ? { bg: '#16130F', text: '#ECE0D8', muted: '#D7C3B8', divider: '#3A332E', primary: '#FFB68E', primaryContainer: '#753400', onPrimaryContainer: '#FFDBCA', secondaryContainer: '#5C4032', onSecondaryContainer: '#FFDBCA', outline: '#A08D83', surfaceContainer: '#231F1B', done: '#7FD889', plan: '#6B5E55' }
-      : { bg: '#FFF8F5', text: '#221A15', muted: '#52443C', divider: '#E4D7CF', primary: '#9C4300', primaryContainer: '#FFDBCA', onPrimaryContainer: '#331200', secondaryContainer: '#FFDBCA', onSecondaryContainer: '#2B160B', outline: '#85736A', surfaceContainer: '#F7ECE6', done: '#2E7D32', plan: '#C4AFA3' };
+      ? { bg: '#16130F', text: '#ECE0D8', muted: '#D7C3B8', divider: '#3A332E', primary: '#FFB68E', primaryContainer: '#753400', onPrimaryContainer: '#FFDBCA', secondaryContainer: '#5C4032', onSecondaryContainer: '#FFDBCA', outline: '#A08D83', surfaceContainer: '#231F1B', done: '#7FD889', plan: '#6B5E55', infoFg: '#C7DBFF' }
+      : { bg: '#FFF8F5', text: '#221A15', muted: '#52443C', divider: '#E4D7CF', primary: '#9C4300', primaryContainer: '#FFDBCA', onPrimaryContainer: '#331200', secondaryContainer: '#FFDBCA', onSecondaryContainer: '#2B160B', outline: '#85736A', surfaceContainer: '#F7ECE6', done: '#2E7D32', plan: '#C4AFA3', infoFg: '#163C7A' };
     const SPAN = 19;
     const today = 9.6; // Mitte Dezember 2026
     const pct = (m) => (m / SPAN * 100).toFixed(2);
@@ -118,7 +118,7 @@ class Component extends DCLogic {
       const askAt = a - 2;
       return {
         name, left: pct(a), width: pct(b - a),
-        color: optional ? 'transparent' : state === 'done' ? t.done : state === 'run' ? t.primary : t.plan,
+        color: optional ? 'transparent' : state === 'done' ? t.done : state === 'run' ? t.infoFg : t.plan,
         border: optional ? '1.5px dashed ' + t.muted : '0',
         weight: state === 'run' ? '700' : '400',
         ask: state === 'plan' && askAt >= today - 0.5 && askAt < today + 2, askLeft: pct(Math.max(askAt, 0))

@@ -39,7 +39,7 @@ a{color:#C2410C}a:hover{color:#9A3412}
     <div style="background: {{t.surface}}; border-radius: 14px; overflow: hidden">
       <sc-for list="{{defects}}" as="m" hint-placeholder-count="2">
         <div style="display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 0 14px; border-top: {{m.divider}}">
-          <span style="width: 8px; height: 8px; border-radius: 4px; background: {{t.err}}; flex-shrink: 0"></span>
+          <span style="width: 8px; height: 8px; border-radius: 4px; background: {{t.wFg}}; flex-shrink: 0"></span>
           <div style="flex: 1; display: flex; flex-direction: column; gap: 1px">
             <span style="font-size: 15px; font-weight: 600">{{m.title}}</span>
             <span style="font-size: 13px; color: {{t.muted}}">{{m.meta}}</span>
@@ -101,15 +101,15 @@ class Component extends DCLogic {
   renderVals() {
     const d = this.props.dark ?? false;
     const t = d
-      ? { bg: '#121417', surface: '#1C1F23', text: '#F2F2F0', muted: '#A3A8AE', border: '#30353B', accent: '#FB923C', onAccent: '#1A0E05', chip: '#262A2F', bar: '#17191CF2', err: '#F87171', ok: '#4ADE80', okInk: '#0B1F12', oSoft: '#16301F', oFg: '#86EFAC', eSoft: '#3B1717', eFg: '#FCA5A5' }
-      : { bg: '#F5F4F1', surface: '#FFFFFF', text: '#17191C', muted: '#5C6168', border: '#E2E0DB', accent: '#C2410C', onAccent: '#FFFFFF', chip: '#ECEAE5', bar: '#FFFFFFF2', err: '#DC2626', ok: '#15803D', okInk: '#FFFFFF', oSoft: '#E3F4E8', oFg: '#166534', eSoft: '#FDE7E7', eFg: '#991B1B' };
+      ? { bg: '#121417', surface: '#1C1F23', text: '#F2F2F0', muted: '#A3A8AE', border: '#30353B', accent: '#FB923C', onAccent: '#1A0E05', chip: '#262A2F', bar: '#17191C', err: '#F87171', ok: '#4ADE80', okInk: '#0B1F12', oSoft: '#16301F', oFg: '#86EFAC', eSoft: '#3B1717', eFg: '#FCA5A5', wSoft: '#3A2E0E', wFg: '#FCD34D' }
+      : { bg: '#F5F4F1', surface: '#FFFFFF', text: '#17191C', muted: '#5C6168', border: '#E2E0DB', accent: '#C2410C', onAccent: '#FFFFFF', chip: '#ECEAE5', bar: '#FFFFFF', err: '#DC2626', ok: '#15803D', okInk: '#FFFFFF', oSoft: '#E3F4E8', oFg: '#166534', eSoft: '#FDE7E7', eFg: '#991B1B', wSoft: '#FEF3C7', wFg: '#78350F' };
     const line = '1px solid ' + t.border;
     return {
       t,
       stats: [
         { n: '13', label: 'geprüft', bg: t.surface, fg: t.text },
         { n: '12', label: 'in Ordnung', bg: t.oSoft, fg: t.oFg },
-        { n: '1', label: 'Mangel', bg: t.eSoft, fg: t.eFg }
+        { n: '1', label: 'Mangel', bg: t.wSoft, fg: t.wFg }
       ],
       defects: [
         { title: 'F2 · Flügel fällt zu', meta: 'Mittel · 2 Fotos', due: '15.01.' }

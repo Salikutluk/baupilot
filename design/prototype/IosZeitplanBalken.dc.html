@@ -49,7 +49,7 @@ a{color:#C2410C}a:hover{color:#9A3412}
 
     <div style="display: flex; gap: 14px; font-size: 12px; color: {{t.muted}}">
       <span style="display: flex; align-items: center; gap: 5px"><span style="width: 10px; height: 10px; border-radius: 3px; background: {{t.done}}"></span>Erledigt</span>
-      <span style="display: flex; align-items: center; gap: 5px"><span style="width: 10px; height: 10px; border-radius: 3px; background: {{t.accent}}"></span>Läuft</span>
+      <span style="display: flex; align-items: center; gap: 5px"><span style="width: 10px; height: 10px; border-radius: 3px; background: {{t.iFg}}"></span>Läuft</span>
       <span style="display: flex; align-items: center; gap: 5px"><span style="width: 10px; height: 10px; border-radius: 3px; background: {{t.plan}}"></span>Geplant</span>
       <span style="display: flex; align-items: center; gap: 5px"><span style="width: 8px; height: 8px; transform: rotate(45deg); background: {{t.accent}}"></span>Anfragen</span>
       <sc-if value="{{hasOptional}}" hint-placeholder-val="{{ false }}">
@@ -102,8 +102,8 @@ class Component extends DCLogic {
   renderVals() {
     const d = this.props.dark ?? false;
     const t = d
-      ? { bg: '#121417', surface: '#1C1F23', text: '#F2F2F0', muted: '#A3A8AE', border: '#2A2E33', accent: '#FB923C', aFg: '#FDBA74', chip: '#262A2F', done: '#22A355', plan: '#5A6068', bar: '#17191CF2' , aSoft: '#3A2414'}
-      : { bg: '#F5F4F1', surface: '#FFFFFF', text: '#17191C', muted: '#5C6168', border: '#E2E0DB', accent: '#C2410C', aFg: '#9A3412', chip: '#F0EEEA', done: '#15803D', plan: '#B9B5AC', bar: '#FFFFFFF2' , aSoft: '#FDEBDD'};
+      ? { bg: '#121417', surface: '#1C1F23', text: '#F2F2F0', muted: '#A3A8AE', border: '#2A2E33', accent: '#FB923C', aFg: '#FDBA74', chip: '#262A2F', done: '#22A355', plan: '#5A6068', bar: '#17191C' , aSoft: '#3A2414', iFg: '#93C5FD', fieldBorder: '#6B7178' }
+      : { bg: '#F5F4F1', surface: '#FFFFFF', text: '#17191C', muted: '#5C6168', border: '#E2E0DB', accent: '#C2410C', aFg: '#9A3412', chip: '#F0EEEA', done: '#15803D', plan: '#B9B5AC', bar: '#FFFFFF' , aSoft: '#FDEBDD', iFg: '#1E40AF', fieldBorder: '#8E8A82' };
     const SPAN = 19; // Monate ab März 2026
     const today = 9.6; // Mitte Dezember 2026
     const pct = (m) => (m / SPAN * 100).toFixed(2);
@@ -117,7 +117,7 @@ class Component extends DCLogic {
       const ask = state === 'plan' && askAt >= today - 0.5 && askAt < today + 2;
       return {
         name, left: pct(a), width: pct(b - a),
-        color: optional ? 'transparent' : state === 'done' ? t.done : state === 'run' ? t.accent : t.plan,
+        color: optional ? 'transparent' : state === 'done' ? t.done : state === 'run' ? t.iFg : t.plan,
         border: optional ? '1.5px dashed ' + t.muted : '0',
         weight: state === 'run' ? '700' : '500',
         ask, askLeft: pct(Math.max(askAt, 0))

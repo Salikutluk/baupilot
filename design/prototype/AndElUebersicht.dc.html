@@ -61,9 +61,9 @@ class Component extends DCLogic {
   renderVals() {
     const d = this.props.dark ?? false;
     const t = d
-      ? { bg: '#16130F', text: '#ECE0D8', muted: '#D7C3B8', outlineVariant: '#52443C', primary: '#FFB68E', primaryContainer: '#753400', onPrimaryContainer: '#FFDBCA', track: '#5A2800', okBg: '#1F3A22', okFg: '#A6F0A6', errBg: '#5C1B16', errFg: '#FFDAD6', err: '#FFB4AB', planBg: '#2E2823' }
-      : { bg: '#FFF8F5', text: '#221A15', muted: '#52443C', outlineVariant: '#D7C3B8', primary: '#9C4300', primaryContainer: '#FFDBCA', onPrimaryContainer: '#331200', track: '#F5B892', okBg: '#D7F5D3', okFg: '#14501C', errBg: '#FFDAD6', errFg: '#410002', err: '#BA1A1A', planBg: '#F0E6E0' };
-    const S = { ok: ['In Ordnung', t.okBg, t.okFg, t.okFg], run: ['Läuft', t.primaryContainer, t.onPrimaryContainer, t.primary], open: ['Offen', t.planBg, t.muted, t.muted], miss: ['Fehlt', t.errBg, t.errFg, t.err], have: ['Vorhanden', t.okBg, t.okFg, t.okFg] };
+      ? { bg: '#16130F', text: '#ECE0D8', muted: '#D7C3B8', outlineVariant: '#52443C', primary: '#FFB68E', primaryContainer: '#753400', onPrimaryContainer: '#FFDBCA', track: '#5A2800', okBg: '#1F3A22', okFg: '#A6F0A6', errBg: '#5C1B16', errFg: '#FFDAD6', err: '#FFB4AB', planBg: '#2E2823', infoBg: '#1E3150', infoFg: '#C7DBFF', warnBg: '#3D3110', warnFg: '#F5D27A' }
+      : { bg: '#FFF8F5', text: '#221A15', muted: '#52443C', outlineVariant: '#D7C3B8', primary: '#9C4300', primaryContainer: '#FFDBCA', onPrimaryContainer: '#331200', track: '#F5B892', okBg: '#D7F5D3', okFg: '#14501C', errBg: '#FFDAD6', errFg: '#410002', err: '#BA1A1A', planBg: '#F0E6E0', infoBg: '#DCE6FF', infoFg: '#163C7A', warnBg: '#FCEBC0', warnFg: '#5C3F00' };
+    const S = { ok: ['In Ordnung', t.okBg, t.okFg, t.okFg], run: ['Läuft', t.infoBg, t.infoFg, t.infoFg], open: ['Offen', t.planBg, t.muted, t.muted], miss: ['Fehlt', t.warnBg, t.warnFg, t.warnFg], have: ['Vorhanden', t.okBg, t.okFg, t.okFg] };
     const rows = (rs) => rs.map(([name, sub, k, icon, href]) => ({ name, sub, icon, href: href || '#', status: S[k][0], avBg: S[k][1], avFg: S[k][2], fg: S[k][3] }));
     const room = 'M3 11l9-7 9 7M5 10v10h14V10';
     const doc = 'M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6';

@@ -40,7 +40,7 @@ a{color:#C2410C}a:hover{color:#9A3412}
       </div>
       <div style="display: flex; gap: 14px; font-size: 13px; color: {{t.muted}}">
         <span style="display: flex; align-items: center; gap: 6px"><span style="width: 8px; height: 8px; border-radius: 4px; background: {{t.ok}}"></span>6 in Ordnung</span>
-        <span style="display: flex; align-items: center; gap: 6px"><span style="width: 8px; height: 8px; border-radius: 4px; background: {{t.err}}"></span>1 Mangel</span>
+        <span style="display: flex; align-items: center; gap: 6px"><span style="width: 8px; height: 8px; border-radius: 4px; background: {{t.wFg}}"></span>1 Mangel</span>
         <span style="display: flex; align-items: center; gap: 6px"><span style="width: 8px; height: 8px; border-radius: 4px; background: {{t.track}}"></span>5 offen</span>
       </div>
     </div>
@@ -56,7 +56,7 @@ a{color:#C2410C}a:hover{color:#9A3412}
                 <span style="font-size: 15px; font-weight: 600">{{e.room}}</span>
                 <span style="font-size: 13px; color: {{t.muted}}">{{e.type}}</span>
               </div>
-              <span style="font-size: 12px; font-weight: 600; padding: 4px 8px; border-radius: 7px; background: {{e.bg}}; color: {{e.fg}}; white-space: nowrap">{{e.status}}</span>
+              <span style="display: flex; align-items: center; gap: 4px; height: 24px; box-sizing: border-box; padding: 0 8px; border-radius: 7px; border: {{e.bd}}; background: {{e.bg}}; color: {{e.fg}}; font-size: 12px; font-weight: 600; white-space: nowrap; flex-shrink: 0"><sc-if value="{{e.ic === 'done'}}" hint-placeholder-val="{{ false }}"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M5 12l5 5l9-10"></path></svg></sc-if><sc-if value="{{e.ic === 'warn'}}" hint-placeholder-val="{{ false }}"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M12 9v4M12 17h0.01M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"></path></svg></sc-if><sc-if value="{{e.ic === 'run'}}" hint-placeholder-val="{{ false }}"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M6 4l14 8l-14 8z"></path></svg></sc-if>{{e.status}}</span>
             </a>
           </sc-for>
         </div>
@@ -74,12 +74,12 @@ class Component extends DCLogic {
   renderVals() {
     const d = this.props.dark ?? false;
     const t = d
-      ? { bg: '#121417', surface: '#1C1F23', text: '#F2F2F0', muted: '#A3A8AE', border: '#2A2E33', accent: '#FB923C', onAccent: '#1A0E05', chip: '#262A2F', track: '#3A3F45', bar: '#17191CF2', ok: '#4ADE80', err: '#F87171', aSoft: '#3A2414', aFg: '#FDBA74', oSoft: '#16301F', oFg: '#86EFAC', eSoft: '#3B1717', eFg: '#FCA5A5' }
-      : { bg: '#F5F4F1', surface: '#FFFFFF', text: '#17191C', muted: '#5C6168', border: '#E2E0DB', accent: '#C2410C', onAccent: '#FFFFFF', chip: '#F0EEEA', track: '#DEDBD5', bar: '#FFFFFFF2', ok: '#15803D', err: '#DC2626', aSoft: '#FDEBDD', aFg: '#9A3412', oSoft: '#E3F4E8', oFg: '#166534', eSoft: '#FDE7E7', eFg: '#991B1B' };
+      ? { bg: '#121417', surface: '#1C1F23', text: '#F2F2F0', muted: '#A3A8AE', border: '#2A2E33', accent: '#FB923C', onAccent: '#1A0E05', chip: '#262A2F', track: '#3A3F45', bar: '#17191C', ok: '#4ADE80', err: '#F87171', aSoft: '#3A2414', aFg: '#FDBA74', oSoft: '#16301F', oFg: '#86EFAC', eSoft: '#3B1717', eFg: '#FCA5A5', iSoft: '#1A2740', iFg: '#93C5FD', open: '#33383E', wSoft: '#3A2E0E', wFg: '#FCD34D' }
+      : { bg: '#F5F4F1', surface: '#FFFFFF', text: '#17191C', muted: '#5C6168', border: '#E2E0DB', accent: '#C2410C', onAccent: '#FFFFFF', chip: '#F0EEEA', track: '#DEDBD5', bar: '#FFFFFF', ok: '#15803D', err: '#DC2626', aSoft: '#FDEBDD', aFg: '#9A3412', oSoft: '#E3F4E8', oFg: '#166534', eSoft: '#FDE7E7', eFg: '#991B1B', iSoft: '#E3EBFC', iFg: '#1E40AF', open: '#E6E4DF', wSoft: '#FEF3C7', wFg: '#78350F' };
     const line = '1px solid ' + t.border;
-    const S = { ok: ['In Ordnung', t.oSoft, t.oFg], m: ['1 Mangel', t.eSoft, t.eFg], run: ['Schritt 3/6', t.aSoft, t.aFg], open: ['Offen', t.chip, t.muted] };
-    const items = (list) => list.map(([id, room, type, k], i) => ({ id, room, type, status: S[k][0], bg: S[k][1], fg: S[k][2], divider: i ? line : '0', href: k === 'run' ? 'IosAbnPruefung.dc.html' : (k === 'm' ? 'IosAbnMangel.dc.html' : '#') }));
-    const segs = ['ok','m','ok','ok','ok','ok','ok','o','o','o','o','o'].map((k) => ({ c: k === 'ok' ? t.ok : k === 'm' ? t.err : t.track }));
+    const S = { ok: ['In Ordnung', t.oSoft, t.oFg, 'done'], m: ['1 Mangel', t.wSoft, t.wFg, 'warn'], run: ['Schritt 3/6', t.iSoft, t.iFg, 'run'], open: ['Offen', t.chip, t.muted, ''] };
+    const items = (list) => list.map(([id, room, type, k], i) => ({ id, room, type, status: S[k][0], bg: S[k][1], fg: S[k][2], ic: S[k][3], bd: '0', divider: i ? line : '0', href: k === 'run' ? 'IosAbnPruefung.dc.html' : (k === 'm' ? 'IosAbnMangel.dc.html' : '#') }));
+    const segs = ['ok','m','ok','ok','ok','ok','ok','o','o','o','o','o'].map((k) => ({ c: k === 'ok' ? t.ok : k === 'm' ? t.wFg : t.track }));
     return {
       t,
       segs,

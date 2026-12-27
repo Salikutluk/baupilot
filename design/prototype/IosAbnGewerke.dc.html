@@ -40,7 +40,7 @@ a{color:#C2410C}a:hover{color:#9A3412}
             <span style="font-size: 16px; font-weight: 600">{{r.name}}</span>
             <span style="font-size: 13px; color: {{t.muted}}">{{r.sub}}</span>
           </div>
-          <span style="font-size: 12px; font-weight: 600; padding: 4px 8px; border-radius: 7px; background: {{r.bg}}; color: {{r.fg}}; white-space: nowrap">{{r.status}}</span>
+          <span style="display: flex; align-items: center; gap: 4px; height: 24px; box-sizing: border-box; padding: 0 8px; border-radius: 7px; border: {{r.bd}}; background: {{r.bg}}; color: {{r.fg}}; font-size: 12px; font-weight: 600; white-space: nowrap; flex-shrink: 0"><sc-if value="{{r.ic === 'done'}}" hint-placeholder-val="{{ false }}"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M5 12l5 5l9-10"></path></svg></sc-if><sc-if value="{{r.ic === 'warn'}}" hint-placeholder-val="{{ false }}"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M12 9v4M12 17h0.01M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"></path></svg></sc-if><sc-if value="{{r.ic === 'run'}}" hint-placeholder-val="{{ false }}"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M6 4l14 8l-14 8z"></path></svg></sc-if><sc-if value="{{r.ic === 'plan'}}" hint-placeholder-val="{{ false }}"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M8 2v4M16 2v4M3 9h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"></path></svg></sc-if>{{r.status}}</span>
           <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="{{t.muted}}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"></path></svg>
         </a>
       </sc-for>
@@ -62,14 +62,14 @@ class Component extends DCLogic {
   renderVals() {
     const d = this.props.dark ?? false;
     const t = d
-      ? { bg: '#121417', surface: '#1C1F23', text: '#F2F2F0', muted: '#A3A8AE', border: '#2A2E33', accent: '#FB923C', chip: '#262A2F', bar: '#17191CF2', aSoft: '#3A2414', aFg: '#FDBA74', oSoft: '#16301F', oFg: '#86EFAC', wSoft: '#3A2E0E', wFg: '#FCD34D', hi: '#22201C' }
-      : { bg: '#F5F4F1', surface: '#FFFFFF', text: '#17191C', muted: '#5C6168', border: '#E2E0DB', accent: '#C2410C', chip: '#ECEAE5', bar: '#FFFFFFF2', aSoft: '#FDEBDD', aFg: '#9A3412', oSoft: '#E3F4E8', oFg: '#166534', wSoft: '#FEF3C7', wFg: '#854D0E', hi: '#FFF7F1' };
+      ? { bg: '#121417', surface: '#1C1F23', text: '#F2F2F0', muted: '#A3A8AE', border: '#2A2E33', accent: '#FB923C', chip: '#262A2F', bar: '#17191C', aSoft: '#3A2414', aFg: '#FDBA74', oSoft: '#16301F', oFg: '#86EFAC', wSoft: '#3A2E0E', wFg: '#FCD34D', hi: '#22201C', iSoft: '#1A2740', iFg: '#93C5FD', open: '#33383E' }
+      : { bg: '#F5F4F1', surface: '#FFFFFF', text: '#17191C', muted: '#5C6168', border: '#E2E0DB', accent: '#C2410C', chip: '#ECEAE5', bar: '#FFFFFF', aSoft: '#FDEBDD', aFg: '#9A3412', oSoft: '#E3F4E8', oFg: '#166534', wSoft: '#FEF3C7', wFg: '#854D0E', hi: '#FFF7F1', iSoft: '#E3EBFC', iFg: '#1E40AF', open: '#E6E4DF' };
     const line = '1px solid ' + t.border;
     const S = {
-      ok: ['Abgenommen', t.oSoft, t.oFg],
-      vb: ['Mit Vorbehalt', t.wSoft, t.wFg],
-      now: ['Heute', t.aSoft, t.aFg],
-      plan: ['Geplant', t.chip, t.muted]
+      ok: ['Abgenommen', t.oSoft, t.oFg, 'done'],
+      vb: ['Mit Vorbehalt', t.wSoft, t.wFg, 'warn'],
+      now: ['Heute', t.iSoft, t.iFg, 'run'],
+      plan: ['Geplant', t.open, t.text, 'plan']
     };
     const rows = [
       ['Erdarbeiten', '9 Prüfschritte · abgenommen 14.04.', 'ok'],
@@ -82,7 +82,7 @@ class Component extends DCLogic {
       ['Estrich', '6 Prüfschritte · KW 8', 'plan'],
       ['Fliesen', '6 Prüfschritte je Raum · KW 12', 'plan'],
       ['Maler', '5 Prüfschritte je Raum · KW 15', 'plan']
-    ].map(([name, sub, k], i) => ({ name, sub, status: S[k][0], bg: S[k][1], fg: S[k][2], divider: i ? line : '0',
+    ].map(([name, sub, k], i) => ({ name, sub, status: S[k][0], bg: S[k][1], fg: S[k][2], ic: S[k][3], bd: '0', divider: i ? line : '0',
       href: k === 'now' ? 'IosAbnElemente.dc.html' : ({ 'Erdarbeiten': 'IosErd.dc.html', 'Rohbau': 'IosRohbau.dc.html', 'Zimmerer': 'IosZimmerer.dc.html', 'Elektro': 'IosElUebersicht.dc.html', 'Sanitär & Heizung': 'IosSanUebersicht.dc.html', 'Estrich': 'IosEsUebersicht.dc.html', 'Fliesen': 'IosFlUebersicht.dc.html', 'Maler': 'IosMaUebersicht.dc.html' }[name] || '#'), rowBg: k === 'now' ? t.hi : 'transparent' }));
     const tab = (label, icon, href, on) => ({ label, icon, href, color: on ? t.accent : t.muted });
     return {

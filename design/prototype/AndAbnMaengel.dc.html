@@ -34,14 +34,14 @@ a{color:#9C4300}a:hover{color:#753400}
       <article style="border-radius: 12px; background: {{m.cardBg}}; border: 1px solid {{m.border}}; padding: 14px 16px; display: flex; flex-direction: column; gap: 6px">
         <div style="display: flex; justify-content: space-between; align-items: center">
           <span style="font-size: 12px; font-weight: 500; letter-spacing: 0.4px; color: {{t.muted}}">{{m.gewerk}}</span>
-          <span style="font-size: 12px; font-weight: 500; padding: 4px 8px; border-radius: 8px; background: {{m.bg}}; color: {{m.fg}}">{{m.due}}</span>
+          <span style="display: flex; align-items: center; gap: 4px; height: 24px; box-sizing: border-box; padding: 0 8px; border-radius: 8px; border: {{m.chipBd}}; background: {{m.bg}}; color: {{m.fg}}; font-size: 12px; font-weight: 500; white-space: nowrap; flex-shrink: 0"><sc-if value="{{m.ic === 'warn'}}" hint-placeholder-val="{{ false }}"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M12 9v4M12 17h0.01M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"></path></svg></sc-if><sc-if value="{{m.ic === 'due'}}" hint-placeholder-val="{{ false }}"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M12 6v6l4 2M12 22a10 10 0 1 0 0-20a10 10 0 0 0 0 20z"></path></svg></sc-if>{{m.due}}</span>
         </div>
         <span style="font-size: 16px">{{m.title}}</span>
         <span style="font-size: 14px; color: {{t.muted}}">{{m.meta}}</span>
         <sc-if value="{{m.late}}" hint-placeholder-val="{{ false }}">
           <div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px">
-            <button type="button" style="height: 48px; padding: 0 16px; border-radius: 24px; border: 1px solid {{t.outline}}; background: transparent; color: {{t.primary}}; font: inherit; font-size: 14px; font-weight: 500">Erinnern</button>
-            <button type="button" style="height: 48px; padding: 0 16px; border-radius: 24px; border: 0; background: {{t.primary}}; color: {{t.onPrimary}}; font: inherit; font-size: 14px; font-weight: 500">Behoben prüfen</button>
+            <button type="button" style="height: 48px; padding: 0 16px; border-radius: 24px; border: 1px solid {{t.outline}}; background: transparent; color: {{t.text}}; font: inherit; font-size: 14px; font-weight: 500">Erinnern</button>
+            <button type="button" style="height: 48px; padding: 0 16px; border-radius: 24px; border: 1px solid {{t.outline}}; background: transparent; color: {{t.text}}; font: inherit; font-size: 14px; font-weight: 500">Behoben prüfen</button>
           </div>
         </sc-if>
       </article>
@@ -72,9 +72,9 @@ class Component extends DCLogic {
     const t = d
       ? { bg: '#16130F', text: '#ECE0D8', muted: '#D7C3B8', outline: '#A08D83', outlineVariant: '#52443C', divider: '#3A332E', primary: '#FFB68E', onPrimary: '#532200', secondaryContainer: '#5C4032', surfaceContainer: '#231F1B', surfaceContainerHigh: '#2E2925', err: '#FFB4AB', errBg: '#5C1B16', errFg: '#FFDAD6', errCard: '#2A1A17', warnBg: '#3D3110', warnFg: '#F5D27A', okFg: '#A6F0A6' , primaryContainer: '#753400', onPrimaryContainer: '#FFDBCA'}
       : { bg: '#FFF8F5', text: '#221A15', muted: '#52443C', outline: '#85736A', outlineVariant: '#D7C3B8', divider: '#E4D7CF', primary: '#9C4300', onPrimary: '#FFFFFF', secondaryContainer: '#FFDBCA', surfaceContainer: '#F7ECE6', surfaceContainerHigh: '#F1E6DF', err: '#BA1A1A', errBg: '#FFDAD6', errFg: '#410002', errCard: '#FFF1EF', warnBg: '#FCEBC0', warnFg: '#6B4A00', okFg: '#14501C' , primaryContainer: '#FFDBCA', onPrimaryContainer: '#331200'};
-    const late = { bg: t.errBg, fg: t.errFg, late: true, border: t.err, cardBg: t.errCard };
-    const soon = { bg: t.warnBg, fg: t.warnFg, late: false, border: t.outlineVariant, cardBg: 'transparent' };
-    const later = { bg: t.surfaceContainerHigh, fg: t.muted, late: false, border: t.outlineVariant, cardBg: 'transparent' };
+    const late = { bg: t.errBg, fg: t.errFg, late: true, border: t.err, cardBg: t.errCard, chipBd: '0', ic: 'warn' };
+    const soon = { bg: t.warnBg, fg: t.warnFg, late: false, border: t.outlineVariant, cardBg: 'transparent', chipBd: '0', ic: 'due' };
+    const later = { bg: t.surfaceContainerHigh, fg: t.muted, late: false, border: t.outlineVariant, cardBg: 'transparent', chipBd: '0', ic: 'due' };
     const tab = (label, icon, href, on) => ({ label, icon, href, color: on ? t.text : t.muted, weight: on ? '700' : '500', pill: on ? t.secondaryContainer : 'transparent' });
     return {
       t,

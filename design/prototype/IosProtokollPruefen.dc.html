@@ -74,7 +74,7 @@ a{color:#C2410C}a:hover{color:#9A3412}
 
   <div style="position: absolute; left: 0; right: 0; bottom: 0; box-sizing: border-box; padding: 12px 20px 34px; background: {{t.bar}}; border-top: 1px solid {{t.border}}; display: flex; flex-direction: column; gap: 8px">
     <a href="IosAbnMaengel.dc.html" style="height: 50px; border-radius: 14px; background: {{t.accent}}; color: {{t.onAccent}}; display: flex; align-items: center; justify-content: center; font-size: 17px; font-weight: 600; text-decoration: none">Verbindlich abschließen</a>
-    <a href="IosAbnSignatur.dc.html" style="height: 50px; border-radius: 14px; background: {{t.chip}}; color: {{t.text}}; display: flex; align-items: center; justify-content: center; font-size: 17px; font-weight: 600; text-decoration: none">Zurück</a>
+    <a href="IosAbnSignatur.dc.html" style="height: 50px; box-sizing: border-box; border-radius: 14px; border: 1px solid {{t.fieldBorder}}; background: transparent; color: {{t.text}}; display: flex; align-items: center; justify-content: center; font-size: 17px; font-weight: 600; text-decoration: none">Zurück</a>
   </div>
 </div>
 </x-dc>
@@ -83,8 +83,8 @@ class Component extends DCLogic {
   renderVals() {
     const d = this.props.dark ?? false;
     const t = d
-      ? { bg: '#121417', surface: '#1C1F23', text: '#F2F2F0', muted: '#A3A8AE', border: '#30353B', accent: '#FB923C', onAccent: '#1A0E05', chip: '#262A2F', bar: '#17191CF2', err: '#F87171', ok: '#4ADE80', okInk: '#0B1F12', oSoft: '#16301F', oFg: '#86EFAC', eSoft: '#3B1717', eFg: '#FCA5A5' }
-      : { bg: '#F5F4F1', surface: '#FFFFFF', text: '#17191C', muted: '#5C6168', border: '#E2E0DB', accent: '#C2410C', onAccent: '#FFFFFF', chip: '#F0EEEA', bar: '#FFFFFFF2', err: '#DC2626', ok: '#15803D', okInk: '#FFFFFF', oSoft: '#E3F4E8', oFg: '#166534', eSoft: '#FDE7E7', eFg: '#991B1B' };
+      ? { bg: '#121417', surface: '#1C1F23', text: '#F2F2F0', muted: '#A3A8AE', border: '#30353B', accent: '#FB923C', onAccent: '#1A0E05', chip: '#262A2F', bar: '#17191C', err: '#F87171', ok: '#4ADE80', okInk: '#0B1F12', oSoft: '#16301F', oFg: '#86EFAC', eSoft: '#3B1717', eFg: '#FCA5A5', fieldBorder: '#6B7178' }
+      : { bg: '#F5F4F1', surface: '#FFFFFF', text: '#17191C', muted: '#5C6168', border: '#E2E0DB', accent: '#C2410C', onAccent: '#FFFFFF', chip: '#F0EEEA', bar: '#FFFFFF', err: '#DC2626', ok: '#15803D', okInk: '#FFFFFF', oSoft: '#E3F4E8', oFg: '#166534', eSoft: '#FDE7E7', eFg: '#991B1B', fieldBorder: '#8E8A82' };
     const line = '1px solid ' + t.border;
     return {
       t,

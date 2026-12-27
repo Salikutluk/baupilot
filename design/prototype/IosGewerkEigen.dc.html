@@ -29,7 +29,7 @@ a{color:#C2410C}a:hover{color:#9A3412}
     <div style="display: flex; flex-direction: column; gap: 10px">
       <h1 style="margin: 0; font-size: 32px; font-weight: 700; letter-spacing: -0.6px">Maler</h1>
       <div style="display: flex; gap: 8px; flex-wrap: wrap">
-        <span style="font-size: 13px; font-weight: 600; padding: 6px 10px; border-radius: 8px; background: {{t.iSoft}}; color: {{t.iFg}}">Eigenleistung</span>
+        <span style="display: flex; align-items: center; gap: 4px; font-size: 13px; font-weight: 600; padding: 6px 10px; border-radius: 8px; background: {{t.pSoft}}; color: {{t.pFg}}"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M20 21a8 8 0 0 0-16 0M12 13a5 5 0 1 0 0-10a5 5 0 0 0 0 10z"></path></svg>Eigenleistung</span>
         <span style="font-size: 13px; font-weight: 600; padding: 6px 10px; border-radius: 8px; background: {{t.chip}}; color: {{t.muted}}">Phase 10 · Maler</span>
       </div>
     </div>
@@ -55,7 +55,7 @@ a{color:#C2410C}a:hover{color:#9A3412}
         <span style="font-size: 14px; color: {{t.muted}}">12 % von 3.500 €</span>
       </div>
       <div style="height: 8px; border-radius: 4px; background: {{t.chip}}; overflow: hidden">
-        <div style="width: 12%; height: 8px; border-radius: 4px; background: {{t.accent}}"></div>
+        <div style="width: 12%; height: 8px; border-radius: 4px; background: {{t.pFg}}"></div>
       </div>
       <div style="background: {{t.surface}}; border-radius: 16px; overflow: hidden">
         <sc-for list="{{material}}" as="m" hint-placeholder-count="2">
@@ -90,7 +90,7 @@ a{color:#C2410C}a:hover{color:#9A3412}
 
   <div style="position: absolute; left: 0; right: 0; bottom: 0; box-sizing: border-box; padding: 12px 20px 34px; background: {{t.bar}}; border-top: 1px solid {{t.border}}; display: flex; gap: 10px">
     <a href="IosAusgabe.dc.html" style="flex: 1; height: 50px; border-radius: 14px; background: {{t.accent}}; color: {{t.onAccent}}; display: flex; align-items: center; justify-content: center; font-size: 17px; font-weight: 600; text-decoration: none">Material hinzufügen</a>
-    <button type="button" aria-label="Dokument hinzufügen" style="width: 50px; height: 50px; border-radius: 14px; border: 0; background: {{t.chip}}; color: {{t.text}}; display: flex; align-items: center; justify-content: center">
+    <button type="button" aria-label="Dokument hinzufügen" style="width: 50px; height: 50px; box-sizing: border-box; border-radius: 14px; border: 1px solid {{t.fieldBorder}}; background: transparent; color: {{t.text}}; display: flex; align-items: center; justify-content: center">
       <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"></path></svg>
     </button>
   </div>
@@ -101,8 +101,8 @@ class Component extends DCLogic {
   renderVals() {
     const d = this.props.dark ?? false;
     const t = d
-      ? { bg: '#121417', surface: '#1C1F23', text: '#F2F2F0', muted: '#A3A8AE', border: '#2A2E33', accent: '#FB923C', onAccent: '#1A0E05', chip: '#262A2F', bar: '#17191CF2', aSoft: '#3A2414', aFg: '#FDBA74', oSoft: '#16301F', oFg: '#86EFAC', ok: '#4ADE80', okInk: '#0B1F12', iSoft: '#1A2740', iFg: '#93C5FD' }
-      : { bg: '#F5F4F1', surface: '#FFFFFF', text: '#17191C', muted: '#5C6168', border: '#E2E0DB', accent: '#C2410C', onAccent: '#FFFFFF', chip: '#F0EEEA', bar: '#FFFFFFF2', aSoft: '#FDEBDD', aFg: '#9A3412', oSoft: '#E3F4E8', oFg: '#166534', ok: '#15803D', okInk: '#FFFFFF', iSoft: '#E3EBFC', iFg: '#1E40AF' };
+      ? { bg: '#121417', surface: '#1C1F23', text: '#F2F2F0', muted: '#A3A8AE', border: '#2A2E33', accent: '#FB923C', onAccent: '#1A0E05', chip: '#262A2F', bar: '#17191C', aSoft: '#3A2414', aFg: '#FDBA74', oSoft: '#16301F', oFg: '#86EFAC', ok: '#4ADE80', okInk: '#0B1F12', iSoft: '#1A2740', iFg: '#93C5FD', pSoft: '#2B2440', pFg: '#C4B5FD', fieldBorder: '#6B7178' }
+      : { bg: '#F5F4F1', surface: '#FFFFFF', text: '#17191C', muted: '#5C6168', border: '#E2E0DB', accent: '#C2410C', onAccent: '#FFFFFF', chip: '#F0EEEA', bar: '#FFFFFF', aSoft: '#FDEBDD', aFg: '#9A3412', oSoft: '#E3F4E8', oFg: '#166534', ok: '#15803D', okInk: '#FFFFFF', iSoft: '#E3EBFC', iFg: '#1E40AF', pSoft: '#EEEAFB', pFg: '#5B21B6', fieldBorder: '#8E8A82' };
     const line = '1px solid ' + t.border;
     const material = [
       { name: 'Wandfarbe weiß, 30 l', sub: 'OBI · 14.12.2026', value: '289,90 €' },
