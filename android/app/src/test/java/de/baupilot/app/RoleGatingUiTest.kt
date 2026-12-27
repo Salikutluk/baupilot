@@ -176,6 +176,16 @@ class TradeMenuRoleTest {
     @get:Rule
     val rule = createComposeRule()
 
+    /** RO-24c for Eigenleistung (screen 58): without a lead role „…“ goes, as on the Gewerk screen. */
+    @Test
+    fun selfTradeWithoutLeadHasNoMore() {
+        val self = de.baupilot.snapshot.TestAppData.load().selfTrades.values.first()
+        rule.setContent { de.baupilot.screens.costs.SelfTradeScreen(self, onBack = {}, onMore = {}, showMore = false) }
+        rule.waitForIdle()
+        assertTrue(rule.onAllNodesWithTag("screen.trade.${self.tradeId}").fetchSemanticsNodes().isNotEmpty())
+        assertTrue(rule.onAllNodesWithTag("ph.Gewerk.more").fetchSemanticsNodes().isEmpty())
+    }
+
     @Test
     fun withoutLeadTheMenuIsEmpty() {
         rule.setContent { de.baupilot.screens.m10.TradeMenu(onDates = {}, onFirm = {}, onDismiss = {}, lead = false) }

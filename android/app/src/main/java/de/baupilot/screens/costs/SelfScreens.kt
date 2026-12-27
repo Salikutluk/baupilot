@@ -129,12 +129,14 @@ fun SelfTradeScreen(
     onAttach: () -> Unit = {},
     onAdd: (() -> Unit)? = null,
     onExpense: ((String) -> Unit)? = null,
+    /** RO-24c, docs/ux-review-2-demo.md DM-6: false drops „…“ (the role's trade menu would be empty). */
+    showMore: Boolean = true,
 ) {
     DetailScreenScaffold(
         topBar = {
             BaupilotTopAppBar(
                 title = model.name, padding = BarPadding.Nav, navigation = Nav.Back(onClick = onBack),
-                actions = listOf(Action.Icon(BaupilotIcon.MoreVertical, ScreenCopy.Gewerk.MORE, onMore, testTag = "ph.Gewerk.more")),
+                actions = if (showMore) listOf(Action.Icon(BaupilotIcon.MoreVertical, ScreenCopy.Gewerk.MORE, onMore, testTag = "ph.Gewerk.more")) else emptyList(),
             )
         },
         contentPadding = PaddingValues(start = 16.dp, top = 4.dp, end = 16.dp),

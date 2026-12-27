@@ -350,7 +350,7 @@ private fun TabContent(
                 val model = data.trades[route.id]
                 val self = data.selfTrades[route.id]
                 if (self != null) {
-                    SelfTradeView(self, data, state, onStateChange, actions, onBack) { onImport(self.tradeId, "offer") }
+                    SelfTradeView(self, data, state, onStateChange, actions, onBack, lead) { onImport(self.tradeId, "offer") }
                 } else if (model != null) {
                     GewerkScreen(
                         model = model,
@@ -865,7 +865,7 @@ private fun TabContent(
             is AppRoute.TradeMenu -> {
                 val model = data.trades[route.tradeId]
                 val self = data.selfTrades[route.tradeId]
-                if (self != null) SelfTradeScreen(self, onBack = onBack) else if (model != null) GewerkScreen(model = model, onBack = onBack, showMore = lead)
+                if (self != null) SelfTradeScreen(self, onBack = onBack, showMore = lead) else if (model != null) GewerkScreen(model = model, onBack = onBack, showMore = lead)
                 // The menu replaces the Gewerk route: choosing an action keeps "back" on the Gewerk screen.
                 // DM-6 (decision G): a Handwerker's menu is empty, so a deep link `menu/<id>` shows the Gewerk alone.
                 if (lead) TradeMenu(
@@ -1611,12 +1611,14 @@ private fun SelfTradeView(
     onStateChange: (AppNavigationState) -> Unit,
     actions: AppActions,
     onBack: () -> Unit,
+    lead: Boolean,
     onAttach: () -> Unit,
 ) {
     SelfTradeScreen(
         model = model,
         onBack = onBack,
         onMore = { onStateChange(state.open(AppRoute.TradeMenu(model.tradeId))) },
+        showMore = lead,
         onAttach = onAttach,
         onAdd = { onStateChange(state.open(AppRoute.Expense(tradeId = model.tradeId))) },
         onExpense = if (actions.live) ({ id -> onStateChange(state.open(AppRoute.Expense(id))) }) else null,
