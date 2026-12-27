@@ -77,6 +77,7 @@
 | 71 | Rechnung prüfen | prototype/IosRechnungPruefen.dc.html | prototype/AndRechnungPruefen.dc.html | reference/{ios,android}/RechnungPruefen_{light,dark}.png | `document/{id}/invoice` | M10 |
 | 72 | Bezahlt aus | prototype/IosBezahltAus.dc.html | prototype/AndBezahltAus.dc.html | reference/{ios,android}/BezahltAus_{light,dark}.png | `document/{id}/invoice/pay` | M10 |
 | 73 | Als behoben markieren | prototype/IosBehobenMarkieren.dc.html | prototype/AndBehobenMarkieren.dc.html | reference/{ios,android}/BehobenMarkieren_{light,dark}.png | `defects/{id}/resolve` (Blatt/Dialog) | UX-2 |
+| 74 | Dokument hinzufügen | prototype/IosDokQuelle.dc.html | prototype/AndDokQuelle.dc.html | reference/{ios,android}/DokQuelle_{light,dark}.png | `document/source` (Blatt) | UX-2 |
 
 Dunkel-Varianten (`*Dark.dc.html`) sind Hüllen: derselbe Screen mit `dark = true`.
 
