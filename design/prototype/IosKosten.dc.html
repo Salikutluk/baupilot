@@ -55,7 +55,7 @@ a{color:#C2410C}a:hover{color:#9A3412}
           <span>{{forecast}}</span>
         </div>
         <sc-if value="{{optionalLine}}" hint-placeholder-val="{{ false }}"><div style="padding: 2px 0; font-size: 13px; line-height: 1.4; color: {{t.muted}}">{{optionalLine}}</div></sc-if>
-        <div style="display: flex; align-items: center; gap: 8px; min-height: 26px; font-size: 15px; font-weight: 600; color: {{t.ok}}">
+        <div style="display: flex; align-items: center; gap: 8px; min-height: 26px; font-size: 15px; font-weight: 600; color: {{t.text}}">
           <span style="flex: 1">Puffer</span>
           <span>{{buffer}}</span>
         </div>
@@ -85,7 +85,7 @@ a{color:#C2410C}a:hover{color:#9A3412}
             </div>
             <div style="display: flex; flex-direction: column; align-items: flex-end; gap: 3px">
               <span style="font-size: 15px; font-weight: 600; color: {{g.valueColor}}; white-space: nowrap">{{g.value}}</span>
-              <span style="font-size: 12px; font-weight: 600; padding: 2px 7px; border-radius: 7px; background: {{g.badgeBg}}; color: {{g.badgeFg}}; white-space: nowrap">{{g.badge}}</span>
+              <span style="display: flex; align-items: center; gap: 4px; height: 24px; box-sizing: border-box; padding: 0 8px; border-radius: 7px; border: {{g.badgeBd}}; background: {{g.badgeBg}}; color: {{g.badgeFg}}; font-size: 12px; font-weight: 600; white-space: nowrap; flex-shrink: 0"><sc-if value="{{g.ic === 'self'}}" hint-placeholder-val="{{ false }}"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M20 21a8 8 0 0 0-16 0M12 13a5 5 0 1 0 0-10a5 5 0 0 0 0 10z"></path></svg></sc-if>{{g.badge}}</span>
             </div>
             <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="{{t.muted}}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"></path></svg>
           </a>
@@ -124,8 +124,8 @@ class Component extends DCLogic {
   renderVals() {
     const d = this.props.dark ?? false;
     const t = d
-      ? { bg: '#121417', surface: '#1C1F23', text: '#F2F2F0', muted: '#A3A8AE', border: '#2A2E33', accent: '#FB923C', onAccent: '#1A0E05', aSoft: '#3A2414', aFg: '#FDBA74', chip: '#262A2F', danger: '#F87171', ok: '#4ADE80', oSoft: '#16301F', oFg: '#86EFAC', iSoft: '#1A2740', iFg: '#93C5FD', seg: '#262A2F', on: '#4ADE80', off: '#3A3F45', wSoft: '#3A2E0E', wFg: '#FCD34D', bar: '#17191CF2', barSolid: '#17191C', track: '#30353B' }
-      : { bg: '#F5F4F1', surface: '#FFFFFF', text: '#17191C', muted: '#5C6168', border: '#E2E0DB', accent: '#C2410C', onAccent: '#FFFFFF', aSoft: '#FDEBDD', aFg: '#9A3412', chip: '#F0EEEA', danger: '#B91C1C', ok: '#15803D', oSoft: '#E3F4E8', oFg: '#166534', iSoft: '#E3EBFC', iFg: '#1E40AF', seg: '#E6E4DF', on: '#15803D', off: '#D6D4CF', wSoft: '#FEF3C7', wFg: '#78350F', bar: '#FFFFFFF2', barSolid: '#FFFFFF', track: '#ECEAE5' };
+      ? { bg: '#121417', surface: '#1C1F23', text: '#F2F2F0', muted: '#A3A8AE', border: '#2A2E33', accent: '#FB923C', onAccent: '#1A0E05', aSoft: '#3A2414', aFg: '#FDBA74', chip: '#262A2F', danger: '#F87171', ok: '#4ADE80', oSoft: '#16301F', oFg: '#86EFAC', iSoft: '#1A2740', iFg: '#93C5FD', seg: '#262A2F', on: '#4ADE80', off: '#6B7178', wSoft: '#3A2E0E', wFg: '#FCD34D', bar: '#17191C', barSolid: '#17191C', track: '#30353B', pSoft: '#2B2440', pFg: '#C4B5FD' }
+      : { bg: '#F5F4F1', surface: '#FFFFFF', text: '#17191C', muted: '#5C6168', border: '#E2E0DB', accent: '#C2410C', onAccent: '#FFFFFF', aSoft: '#FDEBDD', aFg: '#9A3412', chip: '#F0EEEA', danger: '#B91C1C', ok: '#15803D', oSoft: '#E3F4E8', oFg: '#166534', iSoft: '#E3EBFC', iFg: '#1E40AF', seg: '#E6E4DF', on: '#15803D', off: '#8E8A82', wSoft: '#FEF3C7', wFg: '#78350F', bar: '#FFFFFF', barSolid: '#FFFFFF', track: '#ECEAE5', pSoft: '#EEEAFB', pFg: '#5B21B6' };
     const trades = [
       { name: 'Erdarbeiten', sub: 'Angebot 14.200 € · abgenommen', value: '15.380 €', delta: '+1.180 €', up: true },
       { name: 'Rohbau', sub: 'Angebot 112.500 € · abgenommen', value: '114.900 €', delta: '+2.400 €', up: true },
@@ -146,7 +146,7 @@ class Component extends DCLogic {
       { name: 'Bautrockner, Miete 7 Tage', sub: 'Mietpark · 18.10.2026', value: '189,00 €' }
     ];
     const line = '1px solid ' + t.border;
-    const badge = (g) => g.self ? [t.iSoft, t.iFg, 'Eigenleistung'] : g.open ? [t.iSoft, t.iFg, g.rates || 'Offen'] : g.cheapest ? [t.chip, t.muted, 'Prognose'] : g.none ? [t.wSoft, t.wFg, 'Fehlt'] : g.up ? [t.wSoft, t.wFg, g.delta] : g.down ? [t.oSoft, t.oFg, g.delta] : [t.chip, t.muted, g.delta];
+    const badge = (g) => g.self ? [t.pSoft, t.pFg, 'Eigenleistung', 'self'] : g.open ? [t.iSoft, t.iFg, g.rates || 'Offen'] : g.cheapest ? [t.chip, t.muted, 'Prognose'] : g.none ? [t.wSoft, t.wFg, 'Fehlt'] : g.up ? [t.wSoft, t.wFg, g.delta] : g.down ? [t.chip, t.muted, g.delta] : [t.chip, t.muted, g.delta];
     // UX-Review 14: Kosten is a tab root; Profil leaves the tab bar.
     const tab = (label, icon, href, on) => ({ label, icon, href, color: on ? t.accent : t.muted });
     return {
@@ -160,17 +160,17 @@ class Component extends DCLogic {
       ],
       budget: '692.000 €', sources: 'Eigenkapital 250.000 € · Darlehen 442.000 €',
       parts: [
-        { label: 'Bezahlt', value: '202.520 €', width: '29.3%', color: t.accent },
+        { label: 'Bezahlt', value: '202.520 €', width: '29.3%', color: t.ok },
         { label: 'Beauftragt, noch offen', value: '32.640 €', width: '4.7%', color: t.iFg },
         { label: 'Günstigste Angebote', value: '48.700 €', width: '7%', color: t.off },
-        { label: 'Eigenleistung, Material offen', value: '3.087 €', width: '0.5%', color: t.oFg }
+        { label: 'Eigenleistung, Material offen', value: '3.087 €', width: '0.5%', color: t.pFg }
       ],
       forecast: '286.948 €', buffer: '405.052 €', withPlanned: '425.052 €',
       interest: 'Ab 15.02.2027 Bereitstellungszinsen für Sparkasse Baudarlehen',
       // docs/ux-review-onboarding.md OB-40: only with optional trades, e.g. 'Optional, nicht eingerechnet: Photovoltaik ab 12.400 €, Küche'; the demo has none.
       optionalLine: '',
       note: 'Noch ohne Angebot: Fliesen, Außenanlagen. Bisher 3.230 € mehr als in den Angeboten.',
-      trades: trades.map((g, i) => { const [badgeBg, badgeFg, b] = badge(g); return { ...g, href: g.cheapest || g.none ? 'IosEndpreis.dc.html' : g.self ? 'IosGewerkEigen.dc.html' : 'IosAbschlaege.dc.html', badge: b, badgeBg, badgeFg, valueColor: g.open || g.cheapest || g.none || g.self ? t.muted : t.text, divider: i ? line : '0' }; }),
+      trades: trades.map((g, i) => { const [badgeBg, badgeFg, b, badgeIc] = badge(g); return { ...g, badgeBd: '0', badgeIc, href: g.cheapest || g.none ? 'IosEndpreis.dc.html' : g.self ? 'IosGewerkEigen.dc.html' : 'IosAbschlaege.dc.html', badge: b, badgeBg, badgeFg, valueColor: g.open || g.cheapest || g.none || g.self ? t.muted : t.text, divider: i ? line : '0' }; }),
       expenses: expenses.map((e, i) => ({ ...e, divider: i ? line : '0' }))
     };
   }

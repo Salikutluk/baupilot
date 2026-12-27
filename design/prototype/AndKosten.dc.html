@@ -49,7 +49,7 @@ a{color:#9C4300}a:hover{color:#753400}
           <span style="flex: 1">Prognose gesamt</span>
           <span>{{forecast}}</span>
         </div>
-        <div style="display: flex; align-items: center; gap: 12px; min-height: 28px; font-size: 14px; font-weight: 500; color: {{t.okFg}}">
+        <div style="display: flex; align-items: center; gap: 12px; min-height: 28px; font-size: 14px; font-weight: 500; color: {{t.text}}">
           <span style="flex: 1">Puffer</span>
           <span>{{buffer}}</span>
         </div>
@@ -77,7 +77,7 @@ a{color:#9C4300}a:hover{color:#753400}
           </div>
           <div style="display: flex; flex-direction: column; align-items: flex-end; gap: 4px">
             <span style="font-size: 16px; color: {{g.valueColor}}; white-space: nowrap">{{g.value}}</span>
-            <span style="font-size: 12px; font-weight: 500; padding: 2px 8px; border-radius: 8px; background: {{g.badgeBg}}; color: {{g.badgeFg}}; white-space: nowrap">{{g.badge}}</span>
+            <span style="display: flex; align-items: center; gap: 4px; height: 24px; box-sizing: border-box; padding: 0 8px; border-radius: 8px; border: {{g.badgeBd}}; background: {{g.badgeBg}}; color: {{g.badgeFg}}; font-size: 12px; font-weight: 500; white-space: nowrap; flex-shrink: 0"><sc-if value="{{g.ic === 'self'}}" hint-placeholder-val="{{ false }}"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M20 21a8 8 0 0 0-16 0M12 13a5 5 0 1 0 0-10a5 5 0 0 0 0 10z"></path></svg></sc-if>{{g.badge}}</span>
           </div>
         </a>
       </sc-for>
@@ -97,7 +97,7 @@ a{color:#9C4300}a:hover{color:#753400}
   </div>
   <a href="AndAusgabe.dc.html" style="position: absolute; right: 16px; bottom: 96px; height: 56px; box-sizing: border-box; padding: 0 20px 0 16px; border-radius: 16px; background: {{t.primaryContainer}}; color: {{t.onPrimaryContainer}}; display: flex; align-items: center; gap: 10px; text-decoration: none; font-size: 15px; font-weight: 500; box-shadow: 0 3px 8px rgba(0,0,0,0.18)">
     <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"></path></svg>
-    Ausgabe
+    Ausgabe hinzufügen
   </a>
   <nav aria-label="Hauptnavigation" style="position: absolute; left: 0; right: 0; bottom: 0; height: 80px; box-sizing: border-box; padding-top: 12px; background: {{t.surfaceContainer}}; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr))">
     <sc-for list="{{tabs}}" as="b" hint-placeholder-count="5">
@@ -116,8 +116,8 @@ class Component extends DCLogic {
   renderVals() {
     const d = this.props.dark ?? false;
     const t = d
-      ? { bg: '#16130F', text: '#ECE0D8', muted: '#D7C3B8', outline: '#A08D83', outlineVariant: '#52443C', divider: '#3A332E', primary: '#FFB68E', onPrimary: '#532200', primaryContainer: '#753400', onPrimaryContainer: '#FFDBCA', secondaryContainer: '#5C4032', onSecondaryContainer: '#FFDBCA', surfaceContainer: '#231F1B', surfaceContainerHigh: '#2E2925', surfaceContainerLow: '#1E1A17', offTrack: '#38302B', track: '#3D1A00', error: '#FFB4AB', okBg: '#1F3A22', okFg: '#A6F0A6', infoBg: '#1E3150', infoFg: '#C7DBFF', warnBg: '#3D3110', warnFg: '#F5D27A' }
-      : { bg: '#FFF8F5', text: '#221A15', muted: '#52443C', outline: '#85736A', outlineVariant: '#D7C3B8', divider: '#E4D7CF', primary: '#9C4300', onPrimary: '#FFFFFF', primaryContainer: '#FFDBCA', onPrimaryContainer: '#331200', secondaryContainer: '#FFDBCA', onSecondaryContainer: '#2B160B', surfaceContainer: '#F7ECE6', surfaceContainerHigh: '#F1E6DF', surfaceContainerLow: '#FCF1EC', offTrack: '#F2E3DA', track: '#F5B892', error: '#BA1A1A', okBg: '#D7F5D3', okFg: '#14501C', infoBg: '#DCE6FF', infoFg: '#163C7A', warnBg: '#FCEBC0', warnFg: '#5C3F00' };
+      ? { bg: '#16130F', text: '#ECE0D8', muted: '#D7C3B8', outline: '#A08D83', outlineVariant: '#52443C', divider: '#3A332E', primary: '#FFB68E', onPrimary: '#532200', primaryContainer: '#753400', onPrimaryContainer: '#FFDBCA', secondaryContainer: '#5C4032', onSecondaryContainer: '#FFDBCA', surfaceContainer: '#231F1B', surfaceContainerHigh: '#2E2925', surfaceContainerLow: '#1E1A17', offTrack: '#38302B', track: '#3D1A00', error: '#FFB4AB', okBg: '#1F3A22', okFg: '#A6F0A6', infoBg: '#1E3150', infoFg: '#C7DBFF', warnBg: '#3D3110', warnFg: '#F5D27A', plBg: '#33294A', plFg: '#DCCBFF', done: '#7FD889' }
+      : { bg: '#FFF8F5', text: '#221A15', muted: '#52443C', outline: '#85736A', outlineVariant: '#D7C3B8', divider: '#E4D7CF', primary: '#9C4300', onPrimary: '#FFFFFF', primaryContainer: '#FFDBCA', onPrimaryContainer: '#331200', secondaryContainer: '#FFDBCA', onSecondaryContainer: '#2B160B', surfaceContainer: '#F7ECE6', surfaceContainerHigh: '#F1E6DF', surfaceContainerLow: '#FCF1EC', offTrack: '#F2E3DA', track: '#F5B892', error: '#BA1A1A', okBg: '#D7F5D3', okFg: '#14501C', infoBg: '#DCE6FF', infoFg: '#163C7A', warnBg: '#FCEBC0', warnFg: '#5C3F00', plBg: '#EBE1FF', plFg: '#3D2A73', done: '#2E7D32' };
     const trades = [
       { name: 'Erdarbeiten', sub: 'Angebot 14.200 € · abgenommen', value: '15.380 €', delta: '+1.180 €', up: true },
       { name: 'Rohbau', sub: 'Angebot 112.500 € · abgenommen', value: '114.900 €', delta: '+2.400 €', up: true },
@@ -137,7 +137,7 @@ class Component extends DCLogic {
       { name: 'Bauschaum und Absperrband', sub: 'OBI · 03.11.2026', value: '42,15 €' },
       { name: 'Bautrockner, Miete 7 Tage', sub: 'Mietpark · 18.10.2026', value: '189,00 €' }
     ];
-    const badge = (g) => g.self ? [t.infoBg, t.infoFg, 'Eigenleistung'] : g.open ? [t.infoBg, t.infoFg, g.rates || 'Offen'] : g.cheapest ? [t.surfaceContainerHigh, t.muted, 'Prognose'] : g.none ? [t.warnBg, t.warnFg, 'Fehlt'] : g.up ? [t.warnBg, t.warnFg, g.delta] : g.down ? [t.okBg, t.okFg, g.delta] : [t.surfaceContainerHigh, t.muted, g.delta];
+    const badge = (g) => g.self ? [t.plBg, t.plFg, 'Eigenleistung', 'self'] : g.open ? [t.infoBg, t.infoFg, g.rates || 'Offen'] : g.cheapest ? [t.surfaceContainerHigh, t.muted, 'Prognose'] : g.none ? [t.warnBg, t.warnFg, 'Fehlt'] : g.up ? [t.warnBg, t.warnFg, g.delta] : g.down ? [t.surfaceContainerHigh, t.muted, g.delta] : [t.surfaceContainerHigh, t.muted, g.delta];
     // UX-Review 14: Kosten is a tab root; Profil leaves the navigation bar.
     const tab = (label, icon, href, on) => ({ label, icon, href, color: on ? t.text : t.muted, weight: on ? '700' : '500', pill: on ? t.secondaryContainer : 'transparent' });
     return {
@@ -151,15 +151,15 @@ class Component extends DCLogic {
       ],
       budget: '692.000 €', sources: 'Eigenkapital 250.000 € · Darlehen 442.000 €',
       parts: [
-        { label: 'Bezahlt', value: '202.520 €', width: '29.3%', color: t.primary },
-        { label: 'Beauftragt, noch offen', value: '32.640 €', width: '4.7%', color: t.track },
+        { label: 'Bezahlt', value: '202.520 €', width: '29.3%', color: t.done },
+        { label: 'Beauftragt, noch offen', value: '32.640 €', width: '4.7%', color: t.infoFg },
         { label: 'Günstigste Angebote', value: '48.700 €', width: '7%', color: t.outline },
-        { label: 'Eigenleistung, Material offen', value: '3.087 €', width: '0.5%', color: t.okFg }
+        { label: 'Eigenleistung, Material offen', value: '3.087 €', width: '0.5%', color: t.plFg }
       ],
       forecast: '286.948 €', buffer: '405.052 €', withPlanned: '425.052 €',
       interest: 'Ab 15.02.2027 Bereitstellungszinsen für Sparkasse Baudarlehen',
       note: 'Noch ohne Angebot: Fliesen, Außenanlagen. Bisher 3.230 € mehr als in den Angeboten.',
-      trades: trades.map((g) => { const [badgeBg, badgeFg, b] = badge(g); return { ...g, href: g.cheapest || g.none ? 'AndEndpreis.dc.html' : g.self ? 'AndGewerkEigen.dc.html' : 'AndAbschlaege.dc.html', badge: b, badgeBg, badgeFg, valueColor: g.open || g.cheapest || g.none || g.self ? t.muted : t.text }; }),
+      trades: trades.map((g) => { const [badgeBg, badgeFg, b, badgeIc] = badge(g); return { ...g, badgeBd: '0', badgeIc, href: g.cheapest || g.none ? 'AndEndpreis.dc.html' : g.self ? 'AndGewerkEigen.dc.html' : 'AndAbschlaege.dc.html', badge: b, badgeBg, badgeFg, valueColor: g.open || g.cheapest || g.none || g.self ? t.muted : t.text }; }),
       expenses
     };
   }

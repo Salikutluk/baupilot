@@ -30,7 +30,7 @@ a{color:#9C4300}a:hover{color:#753400}
       <div role="row" style="display: grid; grid-template-columns: 104px minmax(0, 1fr) minmax(0, 1fr); align-items: end; gap: 10px; padding: 12px 16px 10px">
         <span role="columnheader"></span>
         <a role="columnheader" href="AndDokViewer.dc.html" style="display: flex; flex-direction: column; gap: 4px; text-decoration: none; color: {{t.text}}">
-          <span style="font-size: 12px; font-weight: 500; color: {{t.okFg}}">Günstigstes</span>
+          <span style="font-size: 12px; font-weight: 500; align-self: flex-start; padding: 2px 8px; border-radius: 8px; background: {{t.surfaceContainerHigh}}; color: {{t.text}}">Günstigstes</span>
           <span style="font-size: 14px; font-weight: 500; line-height: 18px">Estrichbau Wagner</span>
         </a>
         <a role="columnheader" href="#" style="display: flex; flex-direction: column; text-decoration: none; color: {{t.text}}">
@@ -46,7 +46,7 @@ a{color:#9C4300}a:hover{color:#753400}
       </sc-for>
     </div>
 
-    <div style="display: flex; gap: 12px; padding: 12px 16px; border-radius: 12px; background: {{t.primaryContainer}}; color: {{t.onPrimaryContainer}}">
+    <div style="display: flex; gap: 12px; padding: 12px 16px; border-radius: 12px; background: {{t.infoBg}}; color: {{t.infoFg}}">
       <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0"><path d="M12 16v-4M12 8h.01M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20z"></path></svg>
       <span style="font-size: 14px; line-height: 20px">Hahn enthält das Belegreifheizen (ca. 600 €). Ohne diesen Posten liegen beide nur rund 50 € auseinander.</span>
     </div>
@@ -61,7 +61,7 @@ a{color:#9C4300}a:hover{color:#753400}
   </div>
 
   <div style="position: absolute; left: 0; right: 0; bottom: 0; box-sizing: border-box; padding: 12px 16px 24px; background: {{t.surfaceContainer}}; display: flex; gap: 12px">
-    <a href="#" style="flex: 1; height: 48px; border-radius: 24px; border: 1px solid {{t.outline}}; color: {{t.primary}}; display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 500; text-decoration: none">Rückfrage</a>
+    <a href="#" style="flex: 1; height: 48px; border-radius: 24px; border: 1px solid {{t.outline}}; color: {{t.text}}; display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 500; text-decoration: none">Rückfrage</a>
     <a href="#" style="flex: 1.4; height: 48px; border-radius: 24px; background: {{t.primary}}; color: {{t.onPrimary}}; display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 500; text-decoration: none">Wagner beauftragen</a>
   </div>
 </div>
@@ -71,8 +71,8 @@ class Component extends DCLogic {
   renderVals() {
     const d = this.props.dark ?? false;
     const t = d
-      ? { bg: '#16130F', text: '#ECE0D8', muted: '#D7C3B8', outline: '#A08D83', divider: '#3A332E', primary: '#FFB68E', onPrimary: '#532200', primaryContainer: '#753400', onPrimaryContainer: '#FFDBCA', surfaceContainer: '#231F1B', okFg: '#A6F0A6', diff: '#2E2925' }
-      : { bg: '#FFF8F5', text: '#221A15', muted: '#52443C', outline: '#85736A', divider: '#E4D7CF', primary: '#9C4300', onPrimary: '#FFFFFF', primaryContainer: '#FFDBCA', onPrimaryContainer: '#331200', surfaceContainer: '#F7ECE6', okFg: '#14501C', diff: '#F1E6DF' };
+      ? { bg: '#16130F', text: '#ECE0D8', muted: '#D7C3B8', outline: '#A08D83', divider: '#3A332E', primary: '#FFB68E', onPrimary: '#532200', primaryContainer: '#753400', onPrimaryContainer: '#FFDBCA', surfaceContainer: '#231F1B', okFg: '#A6F0A6', diff: '#2E2925', infoBg: '#1E3150', infoFg: '#C7DBFF', surfaceContainerHigh: '#2E2925' }
+      : { bg: '#FFF8F5', text: '#221A15', muted: '#52443C', outline: '#85736A', divider: '#E4D7CF', primary: '#9C4300', onPrimary: '#FFFFFF', primaryContainer: '#FFDBCA', onPrimaryContainer: '#331200', surfaceContainer: '#F7ECE6', okFg: '#14501C', diff: '#F1E6DF', infoBg: '#DCE6FF', infoFg: '#163C7A', surfaceContainerHigh: '#F1E6DF' };
     const rows = [
       ['Preis brutto', '9.800 €', '10.450 €', true],
       ['Pro m²', '87,50 €', '93,30 €', true],

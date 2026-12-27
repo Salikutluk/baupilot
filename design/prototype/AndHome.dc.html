@@ -79,7 +79,7 @@ a{color:#9C4300}a:hover{color:#753400}
 
   <a href="#" style="position: absolute; right: 16px; bottom: 96px; height: 56px; box-sizing: border-box; padding: 0 20px 0 16px; border-radius: 16px; background: {{t.primaryContainer}}; color: {{t.onPrimaryContainer}}; display: flex; align-items: center; gap: 10px; text-decoration: none; font-size: 15px; font-weight: 500; box-shadow: 0 3px 8px rgba(0,0,0,0.18)">
     <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"></path></svg>
-    Dokument
+    Dokument hinzufügen
   </a>
 
   <nav aria-label="Hauptnavigation" style="position: absolute; left: 0; right: 0; bottom: 0; height: 80px; box-sizing: border-box; padding-top: 12px; background: {{t.surfaceContainer}}; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr))">
@@ -99,16 +99,16 @@ class Component extends DCLogic {
   renderVals() {
     const d = this.props.dark ?? false;
     const t = d
-      ? { bg: '#16130F', text: '#ECE0D8', muted: '#D7C3B8', outline: '#A08D83', primary: '#FFB68E', primaryContainer: '#753400', onPrimaryContainer: '#FFDBCA', track: '#3D1A00', secondaryContainer: '#5C4032', onSecondaryContainer: '#FFDBCA', tertiaryContainer: '#4F4700', onTertiaryContainer: '#F2E48A', surfaceContainer: '#231F1B', error: '#FFB4AB', onError: '#690005', okBg: '#1F3A22', okFg: '#A6F0A6', infoBg: '#1E3150', infoFg: '#C7DBFF' }
-      : { bg: '#FFF8F5', text: '#221A15', muted: '#52443C', outline: '#85736A', primary: '#9C4300', primaryContainer: '#FFDBCA', onPrimaryContainer: '#331200', track: '#F5B892', secondaryContainer: '#FFDBCA', onSecondaryContainer: '#2B160B', tertiaryContainer: '#F2E48A', onTertiaryContainer: '#201C00', surfaceContainer: '#F7ECE6', error: '#BA1A1A', onError: '#FFFFFF', okBg: '#D7F5D3', okFg: '#14501C', infoBg: '#DCE6FF', infoFg: '#163C7A' };
+      ? { bg: '#16130F', text: '#ECE0D8', muted: '#D7C3B8', outline: '#A08D83', primary: '#FFB68E', primaryContainer: '#753400', onPrimaryContainer: '#FFDBCA', track: '#3D1A00', secondaryContainer: '#5C4032', onSecondaryContainer: '#FFDBCA', tertiaryContainer: '#4F4700', onTertiaryContainer: '#F2E48A', surfaceContainer: '#231F1B', error: '#FFB4AB', onError: '#690005', okBg: '#1F3A22', okFg: '#A6F0A6', infoBg: '#1E3150', infoFg: '#C7DBFF', warnBg: '#3D3110', warnFg: '#F5D27A' }
+      : { bg: '#FFF8F5', text: '#221A15', muted: '#52443C', outline: '#85736A', primary: '#9C4300', primaryContainer: '#FFDBCA', onPrimaryContainer: '#331200', track: '#F5B892', secondaryContainer: '#FFDBCA', onSecondaryContainer: '#2B160B', tertiaryContainer: '#F2E48A', onTertiaryContainer: '#201C00', surfaceContainer: '#F7ECE6', error: '#BA1A1A', onError: '#FFFFFF', okBg: '#D7F5D3', okFg: '#14501C', infoBg: '#DCE6FF', infoFg: '#163C7A', warnBg: '#FCEBC0', warnFg: '#5C3F00' };
     // UX-Review 14: Kosten replaces Profil in the navigation bar.
     const tab = (label, icon, href, on) => ({ label, icon, href, color: on ? t.text : t.muted, weight: on ? '700' : '500', pill: on ? t.secondaryContainer : 'transparent' });
     return {
       t,
       trades: [
-        { initial: 'El', name: 'Elektriker', when: 'ab KW 3 · Rohinstallation', status: 'Beauftragt', bg: t.okBg, fg: t.okFg, border: '0' },
-        { initial: 'In', name: 'Installateur', when: 'ab KW 5 · 2 Angebote da', status: 'Vergleichen', bg: t.infoBg, fg: t.infoFg, border: '0' },
-        { initial: 'Es', name: 'Estrich', when: 'ab KW 8 · Frist 15.01.', status: 'Anfragen', bg: 'transparent', fg: t.primary, border: '1px solid ' + t.outline }
+        { initial: 'El', name: 'Elektriker', when: 'ab KW 3 · Rohinstallation', status: 'Beauftragt', bg: t.infoBg, fg: t.infoFg, border: '0' },
+        { initial: 'In', name: 'Installateur', when: 'ab KW 5 · 2 Angebote da', status: 'Vergleichen', bg: t.warnBg, fg: t.warnFg, border: '0' },
+        { initial: 'Es', name: 'Estrich', when: 'ab KW 8 · Frist 15.01.', status: 'Anfragen', bg: t.warnBg, fg: t.warnFg, border: '0' }
       ],
       docs: [
         { label: 'Angebote', count: '7', icon: 'M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6' },

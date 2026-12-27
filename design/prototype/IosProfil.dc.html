@@ -67,8 +67,8 @@ class Component extends DCLogic {
   renderVals() {
     const d = this.props.dark ?? false;
     const t = d
-      ? { bg: '#121417', surface: '#1C1F23', text: '#F2F2F0', muted: '#A3A8AE', border: '#2A2E33', accent: '#FB923C', onAccent: '#1A0E05', bar: '#17191CF2', on: '#4ADE80', off: '#3A3F45', danger: '#F87171' }
-      : { bg: '#F5F4F1', surface: '#FFFFFF', text: '#17191C', muted: '#5C6168', border: '#E2E0DB', accent: '#C2410C', onAccent: '#FFFFFF', bar: '#FFFFFFF2', on: '#15803D', off: '#D6D4CF', danger: '#B91C1C' };
+      ? { bg: '#121417', surface: '#1C1F23', text: '#F2F2F0', muted: '#A3A8AE', border: '#2A2E33', accent: '#FB923C', onAccent: '#1A0E05', bar: '#17191C', on: '#4ADE80', off: '#6B7178', danger: '#F87171' }
+      : { bg: '#F5F4F1', surface: '#FFFFFF', text: '#17191C', muted: '#5C6168', border: '#E2E0DB', accent: '#C2410C', onAccent: '#FFFFFF', bar: '#FFFFFF', on: '#15803D', off: '#8E8A82', danger: '#B91C1C' };
     const line = '1px solid ' + t.border;
     const link = (label, value, color) => ({ label, value, isLink: true, isToggle: false, color: color || t.text });
     const tog = (label, on) => ({ label, isToggle: true, isLink: false, checked: on ? 'true' : 'false', track: on ? t.on : t.off, align: on ? 'flex-end' : 'flex-start', color: t.text });

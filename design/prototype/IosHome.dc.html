@@ -102,13 +102,13 @@ class Component extends DCLogic {
   renderVals() {
     const d = this.props.dark ?? false;
     const t = d
-      ? { bg: '#121417', surface: '#1C1F23', text: '#F2F2F0', muted: '#A3A8AE', border: '#2A2E33', accent: '#FB923C', chip: '#262A2F', track: '#30353B', bar: '#17191CF2', aSoft: '#3A2414', aFg: '#FDBA74', iSoft: '#1A2740', iFg: '#93C5FD', oSoft: '#16301F', oFg: '#86EFAC' }
-      : { bg: '#F5F4F1', surface: '#FFFFFF', text: '#17191C', muted: '#5C6168', border: '#E2E0DB', accent: '#C2410C', chip: '#F0EEEA', track: '#ECEAE5', bar: '#FFFFFFF2', aSoft: '#FDEBDD', aFg: '#9A3412', iSoft: '#E3EBFC', iFg: '#1E40AF', oSoft: '#E3F4E8', oFg: '#166534' };
+      ? { bg: '#121417', surface: '#1C1F23', text: '#F2F2F0', muted: '#A3A8AE', border: '#2A2E33', accent: '#FB923C', chip: '#262A2F', track: '#30353B', bar: '#17191C', aSoft: '#3A2414', aFg: '#FDBA74', iSoft: '#1A2740', iFg: '#93C5FD', oSoft: '#16301F', oFg: '#86EFAC', wSoft: '#3A2E0E', wFg: '#FCD34D' }
+      : { bg: '#F5F4F1', surface: '#FFFFFF', text: '#17191C', muted: '#5C6168', border: '#E2E0DB', accent: '#C2410C', chip: '#F0EEEA', track: '#ECEAE5', bar: '#FFFFFF', aSoft: '#FDEBDD', aFg: '#9A3412', iSoft: '#E3EBFC', iFg: '#1E40AF', oSoft: '#E3F4E8', oFg: '#166534', wSoft: '#FEF3C7', wFg: '#78350F' };
     const line = '1px solid ' + t.border;
     const trades = [
-      { name: 'Elektriker', kw: 'KW 3', when: 'Rohinstallation', status: 'Beauftragt', badgeBg: t.oSoft, badgeFg: t.oFg },
-      { name: 'Installateur', kw: 'KW 5', when: '2 Angebote da', status: 'Vergleichen', badgeBg: t.iSoft, badgeFg: t.iFg },
-      { name: 'Estrich', kw: 'KW 8', when: 'Angebote bis 15.01.', status: 'Anfragen', badgeBg: t.aSoft, badgeFg: t.aFg }
+      { name: 'Elektriker', kw: 'KW 3', when: 'Rohinstallation', status: 'Beauftragt', badgeBg: t.iSoft, badgeFg: t.iFg },
+      { name: 'Installateur', kw: 'KW 5', when: '2 Angebote da', status: 'Vergleichen', badgeBg: t.wSoft, badgeFg: t.wFg },
+      { name: 'Estrich', kw: 'KW 8', when: 'Angebote bis 15.01.', status: 'Anfragen', badgeBg: t.wSoft, badgeFg: t.wFg }
     ].map((g, i) => ({ ...g, divider: i ? line : '0' }));
     // UX-Review 14: Kosten replaces Profil in the tab bar; order Übersicht · Zeitplan · Kosten · Abnahmen · Dokumente.
     const tab = (label, icon, href, on) => ({ label, icon, href, color: on ? t.accent : t.muted });
