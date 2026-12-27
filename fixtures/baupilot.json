@@ -3289,6 +3289,7 @@
         "tradeId": "windows",
         "title": "Material geliefert",
         "percentBp": 4000,
+        "dueDate": "2026-11-27",
         "paidAt": "2026-11-28",
         "splits": [
           { "fundingId": "fund-own", "cents": 736000 },
@@ -3299,7 +3300,8 @@
         "id": "pay-windows-3",
         "tradeId": "windows",
         "title": "Nach Abnahme",
-        "percentBp": 3000
+        "percentBp": 3000,
+        "dueDate": "2026-12-18"
       },
       {
         "id": "pay-shell-1",

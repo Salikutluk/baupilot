@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Baupilot iOS – Messschritt</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#C2410C}a:hover{color:#9A3412}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; position: relative; box-sizing: border-box; background: {{t.bg}}; color: {{t.text}}; font-family: Inter, -apple-system, system-ui, sans-serif; overflow: hidden">
+  <div style="padding: 50px 20px 40px; display: flex; flex-direction: column; gap: 14px">
+    <div style="display: flex; justify-content: space-between; align-items: center; height: 44px">
+      <a href="IosAbnElemente.dc.html" style="display: flex; align-items: center; gap: 2px; color: {{t.accent}}; text-decoration: none; font-size: 17px; min-height: 44px; margin-left: -6px">
+        <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"></path></svg>
+        {{s.trade}}
+      </a>
+      <span style="font-size: 15px; font-weight: 600; color: {{t.muted}}">{{s.counter}}</span>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 4px">
+      <h1 style="margin: 0; font-size: 28px; font-weight: 700; letter-spacing: -0.5px">{{s.check}}</h1>
+      <span style="font-size: 14px; color: {{t.muted}}">{{s.trade}}</span>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 8px">
+      <sc-for list="{{s.done}}" as="r" hint-placeholder-count="1">
+        <div style="display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 14px; border-radius: 12px; background: {{t.surface}}">
+          <span style="width: 22px; height: 22px; border-radius: 11px; background: {{t.ok}}; display: flex; align-items: center; justify-content: center; flex-shrink: 0">
+            <svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="{{t.okInk}}" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"></path></svg>
+          </span>
+          <span style="flex: 1; font-size: 15px; color: {{t.muted}}">{{r.label}}</span>
+          <span style="font-size: 13px; color: {{t.muted}}">{{r.meta}}</span>
+        </div>
+      </sc-for>
+
+      <div style="border-radius: 16px; background: {{t.surface}}; border: 2px solid {{t.accent}}; padding: 16px; display: flex; flex-direction: column; gap: 14px">
+        <div style="display: flex; align-items: center; gap: 12px">
+          <span style="width: 26px; height: 26px; border-radius: 13px; background: {{t.accent}}; color: {{t.onAccent}}; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 700; flex-shrink: 0">{{s.n}}</span>
+          <h2 style="margin: 0; font-size: 19px; font-weight: 700">{{s.title}}</h2>
+        </div>
+        <p style="margin: 0; font-size: 15px; line-height: 1.45; color: {{t.muted}}">{{s.text}}</p>
+        <sc-if value="{{!tage}}" hint-placeholder-val="{{ true }}">
+          <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+            <sc-for list="{{s.fields}}" as="f" hint-placeholder-count="2">
+              <div style="display: flex; flex-direction: column; gap: 6px; min-width: 0">
+                <span style="font-size: 13px; font-weight: 600; color: {{t.muted}}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{f.label}}</span>
+                <div role="textbox" aria-label="{{f.aria}}" style="height: 48px; box-sizing: border-box; border-radius: 12px; border: {{f.border}}; background: {{t.surface}}; padding: 0 14px; display: flex; align-items: center; gap: 6px; font-size: 16px">
+                  <span style="flex: 1; min-width: 0; color: {{f.color}}">{{f.value}}</span>
+                  <span style="color: {{t.muted}}">{{s.unit}}</span>
+                </div>
+                <sc-if value="{{f.error}}" hint-placeholder-val="{{ false }}">
+                  <span style="font-size: 13px; line-height: 1.35; color: {{t.err}}">{{f.error}}</span>
+                </sc-if>
+              </div>
+            </sc-for>
+          </div>
+        </sc-if>
+        <sc-if value="{{tage}}" hint-placeholder-val="{{ false }}">
+          <div style="display: flex; flex-direction: column; border-radius: 12px; background: {{t.chip}}">
+            <sc-for list="{{s.days}}" as="r" hint-placeholder-count="3">
+              <div style="display: flex; align-items: center; min-height: 44px; padding: 0 14px; border-top: {{r.divider}}; font-size: 16px">
+                <span style="flex: 1">{{r.label}}</span>
+                <span style="color: {{t.muted}}">{{r.value}}</span>
+              </div>
+            </sc-for>
+          </div>
+          <button type="button" style="height: 44px; box-sizing: border-box; border-radius: 12px; border: 1.5px solid {{t.accent}}; color: {{t.accent}}; display: flex; align-items: center; justify-content: center; gap: 6px; background: transparent; font: inherit; font-size: 16px; font-weight: 600"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"></path></svg>{{s.dayAction}}</button>
+        </sc-if>
+        <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+          <button type="button" style="height: 84px; border-radius: 10px; border: 1.5px dashed {{t.accent}}; background: transparent; color: {{t.accent}}; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font: inherit; font-size: 12px; font-weight: 600"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"></path><circle cx="12" cy="13" r="3.5"></circle></svg>Foto</button>
+        </div>
+        <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+          <a href="IosAbnMangel.dc.html" style="height: 50px; border-radius: 14px; border: 1.5px solid {{t.wFg}}; color: {{t.wFg}}; display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 16px; font-weight: 600; text-decoration: none">
+            <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4M12 17h.01M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"></path></svg>
+            Mangel
+          </a>
+          <button type="button" style="height: 50px; border-radius: 14px; border: 0; background: {{t.ok}}; color: {{t.okInk}}; display: flex; align-items: center; justify-content: center; gap: 6px; font: inherit; font-size: 16px; font-weight: 600">
+            <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"></path></svg>
+            In Ordnung
+          </button>
+        </div>
+      </div>
+
+      <sc-for list="{{s.next}}" as="r" hint-placeholder-count="1">
+        <div style="display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 14px">
+          <span style="width: 22px; height: 22px; box-sizing: border-box; border-radius: 11px; border: 2px solid {{t.track}}; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; color: {{t.muted}}; flex-shrink: 0">{{r.n}}</span>
+          <span style="font-size: 15px">{{r.label}}</span>
+        </div>
+      </sc-for>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":false},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const d = this.props.dark ?? false;
+    const t = d
+      ? { bg: '#121417', surface: '#1C1F23', text: '#F2F2F0', muted: '#A3A8AE', border: '#2A2E33', accent: '#FB923C', onAccent: '#1A0E05', chip: '#262A2F', track: '#4A5057', ok: '#4ADE80', okInk: '#0B1F12', err: '#F87171', wSoft: '#3A2E0E', wFg: '#FCD34D', fieldBorder: '#6B7178' }
+      : { bg: '#F5F4F1', surface: '#FFFFFF', text: '#17191C', muted: '#5C6168', border: '#E2E0DB', accent: '#C2410C', onAccent: '#FFFFFF', chip: '#F0EEEA', track: '#C9C6BF', ok: '#15803D', okInk: '#FFFFFF', err: '#B91C1C', wSoft: '#FEF3C7', wFg: '#78350F', fieldBorder: '#8E8A82' };
+    // docs/ux-review-2-messschritte.md: a measuring step of a real project (screen 12 type, texts from
+    // fixtures/project-checklists.json). Gallery states: art = 'fehler' (MS-5 format error), art = 'tage' (MS-4 daily readings).
+    const art = 'wert';
+    const tage = art === 'tage';
+    const field = (label, value, error) => ({
+      label, aria: label + ', ' + (value || 'Optional'),
+      value: value || 'Optional', color: value ? t.text : t.muted,
+      border: error ? '2px solid ' + t.err : '1px solid ' + t.fieldBorder, error: error || ''
+    });
+    const slope = {
+      trade: 'Sanitär & Heizung', check: 'Gefälle Abwasser', counter: 'Schritt 1 von 2', n: '1',
+      title: 'Gefälle jeder Leitung messen',
+      text: 'Digitale Wasserwaage aufs Rohr legen und Prozent ablesen. Sollwert vom Installateur nennen lassen.',
+      unit: '%', done: [], next: [{ n: '2', label: 'Fotos vor dem Verschließen', line: 'transparent' }],
+      fields: [field('Gemessen', art === 'fehler' ? '1,45' : '1,4', art === 'fehler' ? 'Höchstens 1 Nachkommastelle.' : ''), field('Soll laut Installateur', '', '')]
+    };
+    const heating = {
+      trade: 'Estrich', check: 'Aufheizprotokoll', counter: 'Schritt 2 von 3', n: '2',
+      title: 'Vorlauftemperatur täglich notiert', text: 'Am Verteiler ablesen und fotografieren.', unit: '°C',
+      done: [{ label: 'Plan vom Heizungsbauer erhalten', meta: 'In Ordnung' }],
+      next: [{ n: '3', label: 'Protokoll unterschrieben', line: 'transparent' }],
+      days: [1, 2, 3].map((n, i) => ({ label: 'Tag ' + n, value: '25 °C', divider: i ? '1px solid ' + t.border : '0' })),
+      dayAction: 'Tag 4 eintragen', fields: []
+    };
+    return { t, dark: d, tage, s: tage ? heating : slope };
+  }
+}
+</script>
+</body>
+</html>
