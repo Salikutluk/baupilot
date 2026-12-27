@@ -209,6 +209,7 @@ Vorher/Nachher: `docs/ux-review-2/felder/<Name>_<ios|android>.png` (alt/neu, hel
 ## Daten und Skripte (in diesem Commit)
 
 - `fixtures/baupilot.json`: `costs.payments` → `pay-windows-3.dueDate = "2026-12-18"` (FE-5).
+- `fixtures/baupilot.json`: `costs.payments` → `pay-windows-2.dueDate = "2026-11-27"` (bezahlt; nur damit der Abschlag-Screen „Fällig am 27.11.2026“ wie in der Vorlage zeigt; keine Zeile in „Heute wichtig“, 27.12.2026).
 - `scripts/test/fixture.test.mjs`: `dueDate` als ISO-Datums-Schlüssel; „Abschlag fällig: Fenster & Türen · 11.040 €“ als zusammengesetzter Text in `CHROME` für IosHome/AndHome.
 - `scripts/icons.json`: Quellzeilen der verschobenen Icons nachgeführt; kein neues Icon (Warn-Banner nutzt `ic_alert_triangle`/`_w22`, die Foto-Platzhalter das vorhandene Bild-Icon, × das vorhandene Schließen-Icon).
 - `design/screens.md`: Zeile 73.
