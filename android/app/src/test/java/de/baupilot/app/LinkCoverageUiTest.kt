@@ -7,6 +7,7 @@ import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.assertIsSelected
 import de.baupilot.snapshot.ScreenCatalog
 import de.baupilot.snapshot.TestAppData
@@ -215,7 +216,12 @@ class LinkCoverageUiTest {
         startAt("Home")
         val data = TestAppData.load()
         (0..3).forEach { index ->
-            scrollAndTap("home.doc.$index")
+            // DM-2: with „Heute wichtig“ the scrolled-to tiles end at the bottom edge, under the FAB; the link is the
+            // tile's click action, so it is invoked directly.
+            awaitScreen("home.doc.$index")
+            rule.onNodeWithTag("home.doc.$index").performScrollTo()
+                .performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+            rule.waitForIdle()
             awaitScreen("screen.documents")
             assertAbsent("screen.home")
             // UX-7: the tile's category is the selected chip.
