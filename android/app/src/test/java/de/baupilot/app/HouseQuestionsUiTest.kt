@@ -2,6 +2,7 @@ package de.baupilot.app
 
 import android.os.Looper
 import androidx.activity.ComponentActivity
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.AndroidComposeTestRule
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -69,6 +70,9 @@ class HouseQuestionsUiTest {
     val rule: AndroidComposeTestRule<ActivityScenarioRule<ComponentActivity>, ComponentActivity> = host.rule
 
     private fun exists(tag: String) = rule.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty()
+    /** UX-Review 2 NV-4: the project name is part of the switcher label „…, aktuell <Projekt>“. */
+    private fun headerShows(project: String) =
+        rule.onAllNodes(hasContentDescription(project, substring = true)).fetchSemanticsNodes().isNotEmpty()
     private fun shows(text: String) = rule.onAllNodes(hasText(text, substring = true)).fetchSemanticsNodes().isNotEmpty()
 
     private fun tap(tag: String) {
@@ -200,6 +204,9 @@ class TradeOptionalUiTest {
     private val repository get() = (RuntimeEnvironment.getApplication() as BaupilotApplication).services.repository
 
     private fun exists(tag: String) = rule.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty()
+    /** UX-Review 2 NV-4: the project name is part of the switcher label „…, aktuell <Projekt>“. */
+    private fun headerShows(project: String) =
+        rule.onAllNodes(hasContentDescription(project, substring = true)).fetchSemanticsNodes().isNotEmpty()
     private fun shows(text: String) = rule.onAllNodes(hasText(text, substring = true)).fetchSemanticsNodes().isNotEmpty()
 
     private fun await(condition: () -> Boolean) = rule.waitUntil(10_000) {
@@ -219,7 +226,7 @@ class TradeOptionalUiTest {
             repository.createProject("pnew", NewProject("Haus", "Lindenweg 3", "01.03.2026", "Massiv"), null, null)
         }
         tap("login.submit")
-        await { shows(if (own) "Haus · Lindenweg 3" else "Musterweg") }
+        await { headerShows(if (own) "Haus · Lindenweg 3" else "Musterweg") }
         val trade = if (own) "earthworks" else "screed"
         tap("home.trade.$trade")
         await { exists("screen.trade.$trade") }
@@ -252,7 +259,7 @@ class TradeOptionalUiTest {
             repository.createProject("pnew", NewProject("Haus", "Lindenweg 3", "01.03.2026", "Massiv"), null, null)
         }
         tap("login.submit")
-        await { shows("Haus · Lindenweg 3") }
+        await { headerShows("Haus · Lindenweg 3") }
         tap("tab.schedule")
         await { exists("screen.schedule") }
         // docs/ux-review-zeitplan.md: the legend belongs to „Balken“.

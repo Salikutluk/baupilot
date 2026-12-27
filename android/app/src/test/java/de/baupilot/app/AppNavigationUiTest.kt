@@ -4,6 +4,7 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
@@ -52,9 +53,9 @@ class AppNavigationUiTest {
     private val tabScreens = listOf(
         "tab.home" to "screen.home",
         "tab.schedule" to "screen.schedule",
+        "tab.costs" to "screen.costs",
         "tab.inspections" to "screen.inspections",
         "tab.documents" to "screen.documents",
-        "tab.profile" to "screen.profile",
     )
 
     @Test
@@ -111,16 +112,60 @@ class AppNavigationUiTest {
     @Test
     fun profileSwitchSurvivesTabSwitch() {
         logIn()
-        rule.onNodeWithTag("tab.profile").performClick()
+        rule.onNodeWithTag("nav.avatar").performClick()
         awaitScreen("screen.profile")
         rule.onNodeWithContentDescription("Wochenrückblick").assertIsOff()
         rule.onNodeWithContentDescription("Wochenrückblick").performClick()
         rule.onNodeWithContentDescription("Wochenrückblick").assertIsOn()
-        rule.onNodeWithTag("tab.home").performClick()
+        rule.onNodeWithTag("nav.back").performClick()
         awaitScreen("screen.home")
-        rule.onNodeWithTag("tab.profile").performClick()
+        rule.onNodeWithTag("nav.avatar").performClick()
         awaitScreen("screen.profile")
         rule.onNodeWithContentDescription("Wochenrückblick").assertIsOn()
+    }
+
+    /** docs/ux-review-2-navigation.md NV-8: the avatar of every tab root pushes Profil without the bar; back returns. */
+    @Test
+    fun avatarOfEveryTabRootOpensProfile() {
+        logIn()
+        tabScreens.forEach { (tab, screen) ->
+            rule.onNodeWithTag(tab).performClick()
+            awaitScreen(screen)
+            rule.onNodeWithTag("nav.avatar").assertContentDescriptionEquals("Profil, Max Mustermann").performClick()
+            awaitScreen("screen.profile")
+            tabScreens.forEach { (other, _) -> rule.onAllNodesWithTag(other).assertCountEquals(0) }
+            systemBack()
+            awaitScreen(screen)
+        }
+    }
+
+    /** NV-7: the switcher opens the sheet over the tab root; system back closes it; „Neues Bauvorhaben anlegen“ opens 35. */
+    @Test
+    fun switcherOpensProjectsSheet() {
+        logIn()
+        rule.onNodeWithTag("tab.costs").performClick()
+        awaitScreen("screen.costs")
+        rule.onNodeWithTag("nav.project")
+            .assertContentDescriptionEquals("Kosten, Bauvorhaben wechseln, aktuell Einfamilienhaus · Musterweg 12").performClick()
+        awaitScreen("projects.sheet")
+        systemBack()
+        rule.waitUntil(timeoutMillis = 5_000) { !exists("projects.sheet") }
+        awaitScreen("screen.costs")
+        rule.onNodeWithTag("nav.project").performClick()
+        awaitScreen("projects.sheet")
+        rule.onNodeWithTag("projects.new").performClick()
+        awaitScreen("screen.project.new")
+        rule.onAllNodesWithTag("projects.sheet").assertCountEquals(0)
+    }
+
+    /** NV-10: the Kosten row of the phase card selects the Kosten tab and pushes nothing. */
+    @Test
+    fun homeCostsRowSelectsCostsTab() {
+        logIn()
+        rule.onNodeWithTag("home.costs").performClick()
+        awaitScreen("screen.costs")
+        rule.onNodeWithTag("tab.costs").assertIsSelected()
+        rule.onAllNodesWithTag("nav.back").assertCountEquals(0)
     }
 
     @Test

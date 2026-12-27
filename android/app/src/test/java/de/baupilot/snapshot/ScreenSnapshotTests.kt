@@ -28,27 +28,27 @@ class LoginDarkSnapshotTest {
     }
 }
 
-/** Home tab, logged in, compared with `design/reference/android/Home_light.png`. */
+/** Home tab, logged in, compared with its app golden (docs/ux-review-2-navigation.md, Präzisierungen Android: replaced reference, M10-D5); [M10DesignCheckTest] keeps it within 1.5 % of `design/reference/android/Home_light.png`. */
 class HomeLightSnapshotTest {
     @get:Rule
-    val paparazzi = baupilotPaparazzi(ReferenceSnapshotHandler("Home", SnapshotMode.LIGHT), SnapshotMode.LIGHT)
+    val paparazzi = baupilotPaparazzi(GoldenSnapshotHandler(SnapshotMode.LIGHT), SnapshotMode.LIGHT)
 
     @Test
     fun home() {
         val data = TestAppData.load()
-        paparazzi.snapshot { BaupilotAppContent(state = ScreenCatalog.state("Home"), onStateChange = {}, data = data) }
+        paparazzi.snapshot(name = "Home") { BaupilotAppContent(state = ScreenCatalog.state("Home"), onStateChange = {}, data = data) }
     }
 }
 
-/** Home tab, logged in, compared with `design/reference/android/Home_dark.png`. */
+/** Home tab, logged in, compared with its app golden (docs/ux-review-2-navigation.md, Präzisierungen Android: replaced reference, M10-D5); [M10DesignCheckTest] keeps it within 1.5 % of `design/reference/android/Home_dark.png`. */
 class HomeDarkSnapshotTest {
     @get:Rule
-    val paparazzi = baupilotPaparazzi(ReferenceSnapshotHandler("Home", SnapshotMode.DARK), SnapshotMode.DARK)
+    val paparazzi = baupilotPaparazzi(GoldenSnapshotHandler(SnapshotMode.DARK), SnapshotMode.DARK)
 
     @Test
     fun home() {
         val data = TestAppData.load()
-        paparazzi.snapshot { BaupilotAppContent(state = ScreenCatalog.state("Home"), onStateChange = {}, data = data) }
+        paparazzi.snapshot(name = "Home") { BaupilotAppContent(state = ScreenCatalog.state("Home"), onStateChange = {}, data = data) }
     }
 }
 
@@ -81,29 +81,29 @@ class ZeitplanDarkSnapshotTest {
     }
 }
 
-/** Profil tab, logged in, compared with `design/reference/android/Profil_light.png`. */
+/** Profil tab, logged in, compared with its app golden (docs/ux-review-2-navigation.md, Präzisierungen Android: replaced reference, M10-D5); [M10DesignCheckTest] keeps it within 1.5 % of `design/reference/android/Profil_light.png`. */
 class ProfilLightSnapshotTest {
     @get:Rule
-    val paparazzi = baupilotPaparazzi(ReferenceSnapshotHandler("Profil", SnapshotMode.LIGHT), SnapshotMode.LIGHT)
+    val paparazzi = baupilotPaparazzi(GoldenSnapshotHandler(SnapshotMode.LIGHT), SnapshotMode.LIGHT)
 
     @Test
     fun profil() {
         val data = TestAppData.load()
         val state = ScreenCatalog.state("Profil")
-        paparazzi.snapshot { BaupilotAppContent(state = state, onStateChange = {}, data = data) }
+        paparazzi.snapshot(name = "Profil") { BaupilotAppContent(state = state, onStateChange = {}, data = data) }
     }
 }
 
-/** Profil tab, logged in, compared with `design/reference/android/Profil_dark.png`. */
+/** Profil tab, logged in, compared with its app golden (docs/ux-review-2-navigation.md, Präzisierungen Android: replaced reference, M10-D5); [M10DesignCheckTest] keeps it within 1.5 % of `design/reference/android/Profil_dark.png`. */
 class ProfilDarkSnapshotTest {
     @get:Rule
-    val paparazzi = baupilotPaparazzi(ReferenceSnapshotHandler("Profil", SnapshotMode.DARK), SnapshotMode.DARK)
+    val paparazzi = baupilotPaparazzi(GoldenSnapshotHandler(SnapshotMode.DARK), SnapshotMode.DARK)
 
     @Test
     fun profil() {
         val data = TestAppData.load()
         val state = ScreenCatalog.state("Profil")
-        paparazzi.snapshot { BaupilotAppContent(state = state, onStateChange = {}, data = data) }
+        paparazzi.snapshot(name = "Profil") { BaupilotAppContent(state = state, onStateChange = {}, data = data) }
     }
 }
 
@@ -137,29 +137,29 @@ class GewerkDarkSnapshotTest {
     }
 }
 
-/** Dokumente tab, logged in, compared with `design/reference/android/Dokumente_light.png`. */
+/** Dokumente tab, logged in, compared with its app golden (docs/ux-review-2-navigation.md, Präzisierungen Android: replaced reference, M10-D5); [M10DesignCheckTest] keeps it within 1.5 % of `design/reference/android/Dokumente_light.png`. */
 class DokumenteLightSnapshotTest {
     @get:Rule
-    val paparazzi = baupilotPaparazzi(ReferenceSnapshotHandler("Dokumente", SnapshotMode.LIGHT), SnapshotMode.LIGHT)
+    val paparazzi = baupilotPaparazzi(GoldenSnapshotHandler(SnapshotMode.LIGHT), SnapshotMode.LIGHT)
 
     @Test
     fun dokumente() {
         val data = TestAppData.load()
         val state = ScreenCatalog.state("Dokumente")
-        paparazzi.snapshot { BaupilotAppContent(state = state, onStateChange = {}, data = data) }
+        paparazzi.snapshot(name = "Dokumente") { BaupilotAppContent(state = state, onStateChange = {}, data = data) }
     }
 }
 
-/** Dokumente tab, logged in, compared with `design/reference/android/Dokumente_dark.png`. */
+/** Dokumente tab, logged in, compared with its app golden (docs/ux-review-2-navigation.md, Präzisierungen Android: replaced reference, M10-D5); [M10DesignCheckTest] keeps it within 1.5 % of `design/reference/android/Dokumente_dark.png`. */
 class DokumenteDarkSnapshotTest {
     @get:Rule
-    val paparazzi = baupilotPaparazzi(ReferenceSnapshotHandler("Dokumente", SnapshotMode.DARK), SnapshotMode.DARK)
+    val paparazzi = baupilotPaparazzi(GoldenSnapshotHandler(SnapshotMode.DARK), SnapshotMode.DARK)
 
     @Test
     fun dokumente() {
         val data = TestAppData.load()
         val state = ScreenCatalog.state("Dokumente")
-        paparazzi.snapshot { BaupilotAppContent(state = state, onStateChange = {}, data = data) }
+        paparazzi.snapshot(name = "Dokumente") { BaupilotAppContent(state = state, onStateChange = {}, data = data) }
     }
 }
 
@@ -241,29 +241,29 @@ class MitteilungenDarkSnapshotTest {
     }
 }
 
-/** Abnahmen, Gewerke view, logged in, compared with `design/reference/android/AbnGewerke_light.png`. */
+/** Abnahmen, Gewerke view, logged in, compared with its app golden (docs/ux-review-2-navigation.md, Präzisierungen Android: replaced reference, M10-D5); [M10DesignCheckTest] keeps it within 1.5 % of `design/reference/android/AbnGewerke_light.png`. */
 class AbnGewerkeLightSnapshotTest {
     @get:Rule
-    val paparazzi = baupilotPaparazzi(ReferenceSnapshotHandler("AbnGewerke", SnapshotMode.LIGHT), SnapshotMode.LIGHT)
+    val paparazzi = baupilotPaparazzi(GoldenSnapshotHandler(SnapshotMode.LIGHT), SnapshotMode.LIGHT)
 
     @Test
     fun abnGewerke() {
         val data = TestAppData.load()
         val state = ScreenCatalog.state("AbnGewerke")
-        paparazzi.snapshot { BaupilotAppContent(state = state, onStateChange = {}, data = data) }
+        paparazzi.snapshot(name = "AbnGewerke") { BaupilotAppContent(state = state, onStateChange = {}, data = data) }
     }
 }
 
-/** Abnahmen, Gewerke view, logged in, compared with `design/reference/android/AbnGewerke_dark.png`. */
+/** Abnahmen, Gewerke view, logged in, compared with its app golden (docs/ux-review-2-navigation.md, Präzisierungen Android: replaced reference, M10-D5); [M10DesignCheckTest] keeps it within 1.5 % of `design/reference/android/AbnGewerke_dark.png`. */
 class AbnGewerkeDarkSnapshotTest {
     @get:Rule
-    val paparazzi = baupilotPaparazzi(ReferenceSnapshotHandler("AbnGewerke", SnapshotMode.DARK), SnapshotMode.DARK)
+    val paparazzi = baupilotPaparazzi(GoldenSnapshotHandler(SnapshotMode.DARK), SnapshotMode.DARK)
 
     @Test
     fun abnGewerke() {
         val data = TestAppData.load()
         val state = ScreenCatalog.state("AbnGewerke")
-        paparazzi.snapshot { BaupilotAppContent(state = state, onStateChange = {}, data = data) }
+        paparazzi.snapshot(name = "AbnGewerke") { BaupilotAppContent(state = state, onStateChange = {}, data = data) }
     }
 }
 
@@ -371,29 +371,29 @@ class AbnSignaturDarkSnapshotTest {
     }
 }
 
-/** Abnahmen, Offene Mängel (D7: `logIn` then `go(Defects)`), compared with `design/reference/android/AbnMaengel_light.png`. */
+/** Abnahmen, Offene Mängel (D7: `logIn` then `go(Defects)`), compared with its app golden (docs/ux-review-2-navigation.md, Präzisierungen Android: replaced reference, M10-D5); [M10DesignCheckTest] keeps it within 1.5 % of `design/reference/android/AbnMaengel_light.png`. */
 class AbnMaengelLightSnapshotTest {
     @get:Rule
-    val paparazzi = baupilotPaparazzi(ReferenceSnapshotHandler("AbnMaengel", SnapshotMode.LIGHT), SnapshotMode.LIGHT)
+    val paparazzi = baupilotPaparazzi(GoldenSnapshotHandler(SnapshotMode.LIGHT), SnapshotMode.LIGHT)
 
     @Test
     fun abnMaengel() {
         val data = TestAppData.load()
         val state = ScreenCatalog.state("AbnMaengel")
-        paparazzi.snapshot { BaupilotAppContent(state = state, onStateChange = {}, data = data) }
+        paparazzi.snapshot(name = "AbnMaengel") { BaupilotAppContent(state = state, onStateChange = {}, data = data) }
     }
 }
 
-/** Abnahmen, Offene Mängel (D7: `logIn` then `go(Defects)`), compared with `design/reference/android/AbnMaengel_dark.png`. */
+/** Abnahmen, Offene Mängel (D7: `logIn` then `go(Defects)`), compared with its app golden (docs/ux-review-2-navigation.md, Präzisierungen Android: replaced reference, M10-D5); [M10DesignCheckTest] keeps it within 1.5 % of `design/reference/android/AbnMaengel_dark.png`. */
 class AbnMaengelDarkSnapshotTest {
     @get:Rule
-    val paparazzi = baupilotPaparazzi(ReferenceSnapshotHandler("AbnMaengel", SnapshotMode.DARK), SnapshotMode.DARK)
+    val paparazzi = baupilotPaparazzi(GoldenSnapshotHandler(SnapshotMode.DARK), SnapshotMode.DARK)
 
     @Test
     fun abnMaengel() {
         val data = TestAppData.load()
         val state = ScreenCatalog.state("AbnMaengel")
-        paparazzi.snapshot { BaupilotAppContent(state = state, onStateChange = {}, data = data) }
+        paparazzi.snapshot(name = "AbnMaengel") { BaupilotAppContent(state = state, onStateChange = {}, data = data) }
     }
 }
 

@@ -1,6 +1,7 @@
 package de.baupilot.app
 
 import android.os.Looper
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
@@ -35,6 +36,9 @@ class OnboardingUiTest {
     private val repository get() = (RuntimeEnvironment.getApplication() as BaupilotApplication).services.repository
 
     private fun exists(tag: String) = rule.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty()
+    /** UX-Review 2 NV-4: the project name is part of the switcher label „…, aktuell <Projekt>“. */
+    private fun headerShows(project: String) =
+        rule.onAllNodes(hasContentDescription(project, substring = true)).fetchSemanticsNodes().isNotEmpty()
     private fun shows(text: String) = rule.onAllNodes(hasText(text, substring = true)).fetchSemanticsNodes().isNotEmpty()
 
     private fun await(condition: () -> Boolean) = rule.waitUntil(10_000) {
@@ -54,7 +58,7 @@ class OnboardingUiTest {
             repository.createProject("pnew", NewProject("Haus", "Lindenweg 3", "März 2027", "Massiv"), null, null)
         }
         tap("login.submit")
-        await { shows(if (own) "Haus · Lindenweg 3" else "Musterweg") }
+        await { headerShows(if (own) "Haus · Lindenweg 3" else "Musterweg") }
         tap(tab)
     }
 
@@ -132,14 +136,14 @@ class OnboardingUiTest {
         start(own = false, tab = "tab.schedule")
         await { exists("screen.schedule") }
         assertFalse(exists("schedule.house"))
-        tap("tab.profile")
+        tap("nav.avatar")
         await { exists("screen.profile") }
         assertFalse(exists("profile.house"))
     }
 
     @Test
     fun theProfileRowOpensTheQuestionsAlsoAfterApplying() {
-        start(own = true, tab = "tab.profile")
+        start(own = true, tab = "nav.avatar")
         runBlocking { repository.dismissHouseQuestions() }
         await { exists("profile.house") }
         assertTrue(shows(ScreenCopy.HouseQuestions.PROFILE_ROW))

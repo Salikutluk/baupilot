@@ -158,11 +158,9 @@ private fun Tab.appTab(): AppTab = when (this) {
     Tab.Documents -> AppTab.Documents
 }
 
-/**
- * docs/ux-review-2-navigation.md NV-2: the Kosten tab follows `showsCosts` (bauherr, architekt, demo); without live
- * actions (snapshots, gallery, placeholder tests) it shows like the prototype.
- */
-private val AppActions.costsShown: Boolean get() = showsCosts || !live
+/** The screen below a sheet: no actions, but the Kosten entries as the user sees them (NV-2). */
+private fun AppActions.below(): AppActions =
+    if (costsShown) AppActions.None else object : AppActions by AppActions.None { override val costsShown = false }
 
 private val NO_VALUES = JsonObject(emptyMap())
 
@@ -1001,7 +999,7 @@ private fun TabContent(
                 // NV-7b: a sheet over the route below it; „Neues Bauvorhaben anlegen“ closes it and opens screen 35.
                 val below = state.path(tab).let { it.getOrNull(it.size - 2) }
                 Box(Modifier.fillMaxSize()) {
-                    TabContent(tab, below, state.pop(), {}, data, AppActions.None, template, ownFinding, houseAnswers)
+                    TabContent(tab, below, state.pop(), {}, data, actions.below(), template, ownFinding, houseAnswers)
                     ProjectsSheet(
                         onDismiss = onBack,
                         onNew = { onStateChange(state.pop().open(AppRoute.ProjectNew)) },

@@ -94,7 +94,7 @@ class AppDataTest {
     @Test
     fun tabsComeFromTheFixture() = runTest {
         val tabs = AppData.load(repository).home.tabs
-        assertEquals(listOf("Übersicht", "Zeitplan", "Abnahmen", "Dokumente", "Profil"), tabs.map { it.label })
+        assertEquals(listOf("Übersicht", "Zeitplan", "Kosten", "Abnahmen", "Dokumente"), tabs.map { it.label })
         assertEquals(AppTab.entries.map { it.route }, tabs.map { it.route })
     }
 

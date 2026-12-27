@@ -101,6 +101,9 @@ enum class GalleryPage(val goldenName: String) {
 
     /** docs/ux-review-rollen.md RO-24b: a control the role may not use, with its quiet line. */
     Roles("GalleryRoles"),
+
+    /** docs/ux-review-2-navigation.md NV-1–NV-5: tab-root header with switcher and avatar, bar with Kosten. */
+    Navigation("GalleryNavigation"),
 }
 
 @Composable
@@ -135,6 +138,7 @@ fun GalleryPageContent(page: GalleryPage) {
                 GalleryPage.Checkbox -> CheckboxPage()
                 GalleryPage.Feedback -> FeedbackPage()
                 GalleryPage.Roles -> RolesPage()
+                GalleryPage.Navigation -> NavigationPage()
                 GalleryPage.Protocol -> ProtocolPage()
                 GalleryPage.Measure -> MeasurePage()
                 GalleryPage.Electrical -> ElectricalPage()

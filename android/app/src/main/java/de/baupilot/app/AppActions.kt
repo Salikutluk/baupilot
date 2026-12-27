@@ -165,6 +165,12 @@ interface AppActions {
     /** docs/kosten-endpreis.md (KO-D2): the „Kosten“ entry shows only in the running app and for bauherr/architekt. */
     val showsCosts: Boolean get() = false
 
+    /**
+     * docs/ux-review-2-navigation.md NV-2: the Kosten tab and the Übersicht's Kosten row follow [showsCosts]; without live
+     * actions (snapshots, gallery, placeholder tests) they show like the prototype.
+     */
+    val costsShown: Boolean get() = showsCosts || !live
+
     /** „Endpreis eintragen → Speichern“: [text] is a German amount („37.450,00 €“); [onDone] closes the sheet. */
     fun setFinalPrice(tradeId: String, text: String, onDone: () -> Unit) = Unit
 

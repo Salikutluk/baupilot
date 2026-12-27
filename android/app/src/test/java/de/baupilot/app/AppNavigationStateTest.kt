@@ -346,7 +346,7 @@ class AppNavigationStateTest {
 
     private fun savedWith(vararg encoded: String): List<Any> {
         val empty = emptyList<String>()
-        return listOf(true, "inspections", listOf(empty, empty, listOf("inspections") + encoded.toList(), empty, empty), "Trades")
+        return listOf(true, "inspections", listOf(listOf("home"), listOf("schedule"), listOf("costs"), listOf("inspections") + encoded.toList(), listOf("documents")), "Trades")
     }
 
     @Test
@@ -359,11 +359,11 @@ class AppNavigationStateTest {
         val saved = with(AppNavigationState.Saver) { scope.save(state) }
         assertEquals(state, AppNavigationState.Saver.restore(saved!!))
         assertEquals(
-            listOf("inspection:shell", "check:shell/measure"),
-            ((saved as List<*>)[2] as List<*>)[2],
+            listOf("inspections", "inspection:shell", "check:shell/measure"),
+            ((saved as List<*>)[2] as List<*>)[3],
         )
         assertEquals(
-            listOf("inspection:electrical", "room:electrical/kitchen"),
+            listOf("home", "inspection:electrical", "room:electrical/kitchen"),
             (saved[2] as List<*>)[0],
         )
     }
@@ -389,8 +389,8 @@ class AppNavigationStateTest {
         val saved = with(AppNavigationState.Saver) { scope.save(state) }
         assertEquals(state, AppNavigationState.Saver.restore(saved!!))
         assertEquals(
-            listOf("inspection:plumbing", "item:plumbing/slope/A3"),
-            ((saved as List<*>)[2] as List<*>)[2],
+            listOf("inspections", "inspection:plumbing", "item:plumbing/slope/A3"),
+            ((saved as List<*>)[2] as List<*>)[3],
         )
     }
 

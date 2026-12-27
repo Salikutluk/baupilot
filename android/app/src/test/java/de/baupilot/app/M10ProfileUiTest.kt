@@ -39,7 +39,7 @@ class M10ProfileUiTest {
     fun editOpensProfileEditAndCloseReturns() {
         tap("login.submit")
         await { exists("screen.home") }
-        tap("tab.profile")
+        tap("nav.avatar")
         tap("ph.Profil.card")
         await { exists("screen.profile.edit") }
         rule.onNodeWithContentDescription("Schließen").performClick()
@@ -51,7 +51,7 @@ class M10ProfileUiTest {
     fun noteOpensAccount() {
         tap("login.submit")
         await { exists("screen.home") }
-        tap("tab.profile")
+        tap("nav.avatar")
         tap("ph.Profil.card")
         tap("profile.edit.account")
         await { exists("screen.settings.account") }
@@ -62,7 +62,7 @@ class M10ProfileUiTest {
     fun notificationsAllAndExportRowOpenTheirPages() {
         tap("login.submit")
         await { exists("screen.home") }
-        tap("tab.profile")
+        tap("nav.avatar")
         tap("profile.notifications.all")
         await { exists("screen.settings.notifications") }
         rule.onNodeWithContentDescription("Zurück").performClick()

@@ -64,7 +64,7 @@ class M10WritesUiTest {
     @Test
     fun profileSaveStoresNameAndPhoneAndTheProfileShowsThem() {
         logIn()
-        tap("tab.profile")
+        tap("nav.avatar")
         tap("ph.Profil.card")
         type("profile.edit.first", "Erika")
         type("profile.edit.last", "Muster")

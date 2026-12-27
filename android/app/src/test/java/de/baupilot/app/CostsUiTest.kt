@@ -5,6 +5,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
@@ -42,6 +43,9 @@ class CostsUiTest {
 
     private fun exists(tag: String): Boolean = rule.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty()
 
+    /** UX-Review 2 NV-4: the project name is part of the switcher label „…, aktuell <Projekt>“. */
+    private fun headerShows(project: String) =
+        rule.onAllNodes(hasContentDescription(project, substring = true)).fetchSemanticsNodes().isNotEmpty()
     private fun shows(text: String): Boolean = rule.onAllNodes(hasText(text, substring = true)).fetchSemanticsNodes().isNotEmpty()
 
     private fun await(condition: () -> Boolean) = rule.waitUntil(10_000) {
@@ -88,7 +92,7 @@ class CostsUiTest {
             repository.createProject("pnew", NewProject("Haus", "Lindenweg 3", "01.03.2026", "Massiv"), null, null)
         }
         tap("login.submit")
-        await { shows("Haus · Lindenweg 3") }
+        await { headerShows("Haus · Lindenweg 3") }
 
         // Sign off Erdarbeiten; the sheet asks for the final price (no offer: empty, no hint).
         tap("tab.inspections")
@@ -258,7 +262,7 @@ class CostsUiTest {
             repository.createProject("pnew", NewProject("Haus", "Lindenweg 3", "01.03.2026", "Massiv"), null, null)
         }
         tap("login.submit")
-        await { shows("Haus · Lindenweg 3") }
+        await { headerShows("Haus · Lindenweg 3") }
         tap("home.trade.earthworks")
         tap("ph.Gewerk.more")
         await { shows(de.baupilot.screens.ScreenCopy.M10Lists.MENU_SELF) }

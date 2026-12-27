@@ -1,5 +1,11 @@
 package de.baupilot.designsystem.components
 
+import androidx.compose.ui.unit.Density
+
+import androidx.compose.ui.platform.LocalDensity
+
+import androidx.compose.runtime.CompositionLocalProvider
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -290,7 +296,7 @@ private fun SwitcherBlock(title: String, header: TabHeader, modifier: Modifier, 
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                 BaupilotText(
                     text = header.project, size = 13.sp, color = mutedColor, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f, fill = false),
+                    modifier = Modifier.weight(1f, fill = false).testTag("nav.project.name"),
                 )
                 Icon(BaupilotIcon.ChevronDown, 18.dp, mutedColor.color())
             }
@@ -315,7 +321,10 @@ private fun AvatarButton(header: TabHeader) {
     ) {
         Box(Modifier.size(32.dp).background(Tokens.primaryContainer.color(), RoundedCornerShape(16.dp)), contentAlignment = Alignment.Center) {
             if (header.name.isBlank() || header.initials.isBlank()) Icon(BaupilotIcon.User, 18.dp, Tokens.onPrimaryContainer.color())
-            else BaupilotText(text = header.initials, size = 14.sp, weight = 500, color = Tokens.onPrimaryContainer)
+            // The initials sit in a fixed 32-dp disc (NV-5) and do not grow with the font scale; the label carries the name.
+            else CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale = 1f)) {
+                BaupilotText(text = header.initials, size = 14.sp, weight = 500, color = Tokens.onPrimaryContainer, maxLines = 1)
+            }
         }
     }
 }

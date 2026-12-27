@@ -37,19 +37,22 @@ class M10ProjectsUiTest {
     private fun openProfile() {
         tap("login.submit")
         await { exists("screen.home") }
-        tap("tab.profile")
+        tap("nav.avatar")
     }
 
-    /** The project row opens „Bauvorhaben wechseln“; „Neues Bauvorhaben anlegen“ opens the form. */
+    /**
+     * The project row opens the sheet „Bauvorhaben wechseln“ over Profil (UX-Review 2 NV-7b); „Neues Bauvorhaben anlegen“
+     * closes it and opens the form, whose „Schließen“ returns to Profil.
+     */
     @Test
     fun projectRowOpensProjectsAndNew() {
         openProfile()
         tap("ph.Profil.row.0")
-        await { exists("screen.projects") }
+        await { exists("projects.sheet") }
         tap("projects.new")
-        await { exists("screen.project.new") }
+        await { exists("screen.project.new") && !exists("projects.sheet") }
         rule.onNodeWithContentDescription("Schließen").performClick()
-        await { exists("screen.projects") && !exists("screen.project.new") }
+        await { exists("screen.profile") && !exists("screen.project.new") && !exists("projects.sheet") }
     }
 
     /** „Beteiligte“ opens „Beteiligte einladen“. */

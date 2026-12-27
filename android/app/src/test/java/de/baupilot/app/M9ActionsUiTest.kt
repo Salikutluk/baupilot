@@ -112,7 +112,7 @@ class M9ActionsUiTest {
     @Test
     fun w2SwitchesAreStoredOnTheDevice() {
         logIn()
-        tap("tab.profile")
+        tap("nav.avatar")
         awaitTag("screen.profile")
         rule.onNodeWithContentDescription("Wochenrückblick").performClick()
         rule.onNodeWithContentDescription("Fristen & Termine").performClick()

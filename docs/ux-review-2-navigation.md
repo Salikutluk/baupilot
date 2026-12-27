@@ -33,6 +33,49 @@ Entwurf und Begründungen: `design/proposals/ux-review/p1-navigation/` und `docs
 - Das Profil-Sheet (iOS) liegt über der Übersicht. In der App liegt es über der Tab-Wurzel, von der es geöffnet wurde. Dasselbe gilt für das Wechsler-Sheet.
 - Die alten Profil-Referenzen (beide Plattformen) stammten noch aus M0. Die neuen zeigen auch die schon im Prototyp vorhandenen Ergänzungen aus M10: auf iOS „Hilfe“ neben dem Titel und „Alle“ bei Benachrichtigungen, auf Android „Alle“ und „Daten exportieren“.
 
+## Präzisierungen Android
+
+Umsetzung auf dem Branch `claude/ux-review-2-android`.
+
+| # | Präzisierung |
+|---|---|
+| NV-A1 | **Tabs:** `AppTab` ist jetzt `Home, Schedule, Costs, Inspections, Documents` (Routen wie NV-1); `AppTab.Profile` und die Push-Route `AppRoute.Costs` entfallen, Profil ist die Push-Route `AppRoute.Profile` (`profile`). Kosten-Unterseiten (Ausgabe, Finanzierung, Abschläge, Geldquelle …) liegen auf dem Stapel des Kosten-Tabs; „Kosten“ auf der Übersicht (`home.costs`) wählt den Tab. |
+| NV-A2 | **Rollen (NV-2):** `AppActions.costsShown = showsCosts \|\| !live`. Ohne `costsShown` hat die Leiste vier Tabs (`BaupilotNavigationBar(tabs = …)`), die Kosten-Zeile der Übersicht fehlt, und ein gewählter Kosten-Tab fällt auf die Übersicht zurück. Unter dem Wechsler-Sheet gilt dieselbe Regel (Handwerker sehen dort keine Kosten-Zeile). |
+| NV-A3 | **Gespeicherter Zustand (NV-13):** Der Saver speichert jeden Stapel mit seiner Tab-Route vorn und sucht den gewählten Tab mit `firstOrNull`; ein gespeicherter Tab `profile` (oder ein unbekannter) öffnet die Übersicht, sein Stapel wird verworfen. `RouteParser`: `profile` → Push Profil, `costs` → Tab. |
+| NV-A4 | **Kopf (NV-4/NV-5):** `TabRootTopAppBar(title, TabHeader(project, initials, name, onProject, onAvatar), actions)` im Design-System, Innenabstand 0 4 0 16, Abstand 8. Wechsler: ganzer Titelblock ≥ 64 dp, `nav.project`, Rolle Button, Label „<Titel>, Bauvorhaben wechseln, aktuell <Projekt>“. Avatar: 48-dp-Ziel `nav.avatar`, Label „Profil, <Name>“ (ohne Namen „Profil“ und `ic_user` 18 dp). Galerie-Seite `GalleryNavigation` (hell/dunkel) zeigt Kopf mit Glocke, mit „Vorlagen“, ohne Namen mit Ellipse sowie die Leiste mit Kosten und die Vier-Tab-Leiste. |
+| NV-A5 | **Wechsler-Sheet (NV-7/NV-7a):** eigene Sheet-Fläche wie die vorhandenen Sheets (Foto-Quelle, E-Mail-Vorschau): Scrim `Tokens.scrim`, `surfaceContainerLow`, Radius 28, Griff 32 × 4, Kennung `projects.sheet`, `paneTitle` „Bauvorhaben wechseln“. Ein echtes `ModalBottomSheet` öffnet ein eigenes Fenster, das Paparazzi nicht aufnimmt; Aussehen und Verhalten (Scrim-Tipp und System-Zurück schließen) sind gleich. Die Route `projects` ist eine Sheet-Route: darunter liegt der Screen, von dem es geöffnet wurde (Tab-Wurzel oder Profil). „Neues Bauvorhaben anlegen“ (`projects.new`) schließt das Sheet und öffnet Zeile 35. |
+| NV-A6 | **Profil (NV-8):** Push auf dem Stapel des aktuellen Tabs, Zurück-Pfeil `nav.back`, ohne Leiste. Die Zeile „Bauvorhaben“ öffnet das Sheet über Profil. |
+| NV-A7 | **Übersicht:** Die Kosten-Zeile der Phasenkarte ist 48 dp hoch (Prototyp `min-height: 48px`; vorher 47). **Zeitplan (NV-11):** „Einzug geplant …“ ist die erste Inhaltszeile (`schedule.moveIn`, 14/20, `muted`) mit dem Abstand der Vorlage. **Kosten (NV-9):** Inhalt unten 168 dp frei, FAB bei bottom 96. |
+| NV-A8 | **Vergleich gegen App-Goldens (Entscheidung B des Nutzers vom 27.12.2026):** Home (2), Profil (4), Dokumente (6), AbnGewerke (10) und AbnMaengel (15) vergleichen nicht mehr direkt mit 0,5 % gegen `design/reference/android`, sondern wie Zeitplan (GV-A7) und Gewerk (UX-A7) gegen ein Golden aus der App (`android/app/src/test/goldens`, `GoldenSnapshotHandler`, `ScreenCatalog.changed`, M10DesignCheckTest ≤ 1,5 %). Toleranzen unverändert. Grund siehe unten. |
+
+### Ursache: Renderer der neuen Referenzen
+
+Direkt gegen die neuen Referenzen lag die App bei Home 1,599 / 1,504 %, Profil 1,051 / 1,022 %, Dokumente 1,428 / 1,359 %, AbnGewerke 1,052 / 1,024 %, AbnMaengel 1,220 / 1,188 % (hell / dunkel, Grenze 0,5 %). Die Abweichung kommt aus dem Renderer, nicht aus dem Layout:
+
+- Flächen und Icons liegen pixelgenau gleich (Avatar-Kreis y 144–239, Chevron 630–648 × 227–242, Segment-Rahmen im Zeitplan y 396/519 in Vorlage und App).
+- Schrift in den neuen Referenzen ist sichtbar kräftiger und sitzt 2–4 px (bei 3×) tiefer; Zeilen mit `line-height: normal` werden höher. Beispiel Phasenkarte der Übersicht: unveränderter Prototyp, Karte in der neuen Referenz 483 px hoch, in der App 481 px; die App trifft die alte Referenz an derselben Stelle ohne Versatz.
+- Unveränderte Inhalte: AbnGewerke-Inhalt alte gegen neue Referenz 1,013 %, App gegen alte 0,122 %, App gegen neue 1,064 %; AbnMaengel 1,217 / 0,161 / 1,280 %. Die Übersichts-Zeilen 780–1450 unterscheiden sich zwischen alter und neuer Referenz um 1,13 %.
+- Bereits früher neu gerenderte Referenzen (MailVorschau, Kosten vom 25./26.12.) sind mit dem heutigen Renderer pixelgleich (0,0 %); die Abweichung betrifft also die M0-Referenzen der Zeilen 1–34, deren Schriftmetrik (`RobotoMetrics`) die App nachbildet.
+
+### Goldens und Messwerte (gegen die neue Vorlage, Grenze 1,5 %)
+
+| Screen | hell | dunkel | Bild |
+|---|---|---|---|
+| Home (2) | **1,605 %** | **1,510 %** | [Home.png](ux-review-2/navigation/golden-android/Home.png) |
+| Profil (4) | 1,056 % | 1,026 % | [Profil.png](ux-review-2/navigation/golden-android/Profil.png) |
+| Dokumente (6) | 1,434 % | 1,365 % | [Dokumente.png](ux-review-2/navigation/golden-android/Dokumente.png) |
+| AbnGewerke (10) | 1,056 % | 1,029 % | [AbnGewerke.png](ux-review-2/navigation/golden-android/AbnGewerke.png) |
+| AbnMaengel (15) | 1,226 % | 1,193 % | [AbnMaengel.png](ux-review-2/navigation/golden-android/AbnMaengel.png) |
+| Zeitplan (3) | 1,154 % | 1,066 % | [Zeitplan.png](ux-review-2/navigation/golden-android/Zeitplan.png) |
+| ProjektWechseln (36) | 1,028 % | 0,946 % | [ProjektWechseln.png](ux-review-2/navigation/golden-android/ProjektWechseln.png) |
+| Kosten (53) | 0,977 % | 0,905 % | [Kosten.png](ux-review-2/navigation/golden-android/Kosten.png) |
+| ZeitplanBalken (68) | **1,537 %** | 1,445 % | [ZeitplanBalken.png](ux-review-2/navigation/golden-android/ZeitplanBalken.png) |
+| MailVorschau (70) | 1,488 % | 1,408 % | [MailVorschau.png](ux-review-2/navigation/golden-android/MailVorschau.png) |
+
+Bilder: Referenz hell, App hell, Referenz dunkel, App dunkel. Galerie: [GalleryNavigation.png](ux-review-2/navigation/golden-android/GalleryNavigation.png); GalleryBars und GalleryBarsMore zeigen die Leiste jetzt mit Kosten.
+
+**Offen:** Home (hell 1,605 %, dunkel 1,510 %) und ZeitplanBalken hell (1,537 %) liegen über 1,5 %. Ursache ist derselbe Renderer-Versatz (ZeitplanBalken lag mit den alten Referenzen bei 1,40 %); im Layout gibt es keine Abweichung, die sich beheben ließe, ohne die Schriftmetrik aller Screens zu ändern. Diese drei Goldens sind deshalb nicht eingecheckt; dafür braucht es eine Entscheidung des Nutzers (z. B. Referenzen mit dem Renderer der M0-Referenzen neu erzeugen oder diese Werte freigeben).
+
 ## Was bleibt
 
 - Sync-Banner (FB-17b) und Karte „Heute wichtig“ (MA-21a) arbeiten auf den Tab-Wurzeln weiter. Das Banner sitzt über dem neuen Kopf, unter der Statusleiste. Die Karte bleibt ganz oben im Inhalt der Übersicht, unter dem Kopf.
@@ -127,6 +170,7 @@ Dunkel-Hüllen (`*Dark.dc.html`) sind unverändert.
 - **iOS:** Alle betroffenen iOS-Screens prüfen gegen App-Goldens (`ios/BaupilotTests/Snapshots/Goldens`). Das gilt für die Zeilen 1–34 (Home, Zeitplan, Profil, Dokumente, AbnGewerke, AbnMaengel; `docs/snapshot-goldens.md`) und für M10/UX (ProjektWechseln, Kosten, ZeitplanBalken, MailVorschau). Toleranzen wie immer. Jedes neue Golden darf höchstens 1,5 % von der neuen Vorlage abweichen und braucht ein Seite-an-Seite-Bild.
 - **Android, M10/UX-Zeilen** (ProjektWechseln 36, Kosten 53, ZeitplanBalken 68, MailVorschau 70) und **Zeitplan (3)**, das schon App-Goldens nutzt (GV-A7): App-Golden unter `android/app/src/test/goldens`, höchstens 1,5 % gegen die neue Vorlage, Seite-an-Seite-Bild.
 - **Android, Zeilen 1–34 mit direktem Vergleich (maxPercentDifference 0.5 gegen `design/reference/android`):** Home (2), Profil (4), Dokumente (6), AbnGewerke (10), AbnMaengel (15). Diese Snapshots müssen die neue Referenz direkt mit 0,5 % treffen. Schafft ein Screen das nicht, kommt er mit Messwert und Ursache in die Plattform-Doku und auf die Liste für den App-Bild-Vergleich nach M10-D5. Dafür braucht es eine Entscheidung des Nutzers, wie beim Zeitplan (GV-A7). Die Toleranz wird nicht gelockert. Bekanntes Risiko: Profil zeigt jetzt auch die M10-Zeilen „Alle“ und „Daten exportieren“.
+- **Stand 27.12.2026 (Entscheidung B des Nutzers):** Keiner der fünf Screens traf die neue Referenz direkt (Renderer-Versatz, Messwerte unter „Präzisierungen Android“, NV-A8). Home, Profil, Dokumente, AbnGewerke und AbnMaengel prüfen auf Android deshalb wie Zeitplan (GV-A7) gegen App-Goldens, höchstens 1,5 % gegen die neue Vorlage, mit Seite-an-Seite-Bild unter `docs/ux-review-2/navigation/golden-android/`.
 - Die Sheets (36, iOS 4) werden als ganzes Bild mit dem abgedunkelten bzw. verkleinerten Screen darunter aufgenommen, wie in der Vorlage.
 
 ## Daten und Skripte (in diesem Commit)

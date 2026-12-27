@@ -71,6 +71,18 @@ class RoleGatingUiTest {
         rule.onNodeWithTag("schedule.add").assert(disabled).assert(noClick)
     }
 
+    /** docs/ux-review-2-navigation.md NV-2/NV-A2: a Handwerker sees four tabs, no Kosten row, and none under the switcher sheet. */
+    @Test
+    fun aHandwerkerHasFourTabsWithoutKosten() {
+        logInToRealProject()
+        await { exists("screen.home") }
+        listOf("tab.home", "tab.schedule", "tab.inspections", "tab.documents").forEach { assertTrue(it, exists(it)) }
+        assertTrue(!exists("tab.costs") && !exists("home.costs"))
+        tap("nav.project")
+        await { exists("projects.sheet") }
+        assertTrue(!exists("home.costs"))
+    }
+
     @Test
     fun theTradeMenuKeepsOnlyFirma() {
         logInToRealProject()
@@ -86,7 +98,7 @@ class RoleGatingUiTest {
     fun withUnknownMembersTheFormStays() {
         // NoProjectService refuses `members`: unknown, so the form stays as today (RO-24a).
         logInToRealProject()
-        tap("tab.profile")
+        tap("nav.avatar")
         tap("ph.Profil.row.1")
         await { exists("invite.email") }
         assertTrue(!exists("invite.locked"))
@@ -117,7 +129,7 @@ class InviteCreatorUiTest {
             rule.waitForIdle()
         }
         tap("login.submit")
-        tap("tab.profile")
+        tap("nav.avatar")
         tap("ph.Profil.row.1")
         await { rule.onAllNodesWithTag("invite.locked").fetchSemanticsNodes().isNotEmpty() }
         rule.onNodeWithTag("invite.locked").assertTextEquals(RootToasts.INVITE_FORBIDDEN)

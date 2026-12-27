@@ -48,6 +48,9 @@ object LargeFontAllowlist {
         IntendedEllipsis("Zeitplan", "schedule.list.sub", "AndZeitplan.dc.html:70"),
         // The document row titles: `white-space: nowrap; overflow: hidden; text-overflow: ellipsis`.
         IntendedEllipsis("Dokumente", "documents.row.title", "AndDokumente.dc.html:53"),
+        // docs/ux-review-2-navigation.md NV-4: the project name in the switcher: `white-space: nowrap; text-overflow: ellipsis`.
+        IntendedEllipsis("AbnGewerke", "nav.project.name", "AndAbnGewerke.dc.html:21"),
+        IntendedEllipsis("AbnMaengel", "nav.project.name", "AndAbnMaengel.dc.html:21"),
     )
 
     /**

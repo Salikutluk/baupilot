@@ -449,7 +449,7 @@ class CaptureFlowUiTest {
     fun signOutReturnsToLogin() {
         logIn()
         val records = count("SELECT COUNT(*) FROM records")
-        tap("tab.profile")
+        tap("nav.avatar")
         awaitScreen("screen.profile")
 
         scrollAndTap("ph.Profil.row.7")
