@@ -33,8 +33,11 @@ final class LinkCoverageUITests: XCTestCase {
     }
 
     /// `isHittable` throws for an element beyond the screen edge, so compare its frame with the screen instead.
+    /// On screen and above the opaque tab bar (DM-2: „Heute wichtig“ pushes Home's document tiles behind it).
     private func isOnScreen(_ target: XCUIElement) -> Bool {
-        target.exists && app.frame.contains(target.frame)
+        let bar = app.buttons["tab.home"]
+        let bottom = bar.exists ? bar.frame.minY : app.frame.maxY
+        return target.exists && app.frame.contains(target.frame) && target.frame.maxY <= bottom
     }
 
     /// A row is tapped at its centre, on the text column: a plain-style row only hits on drawn content.

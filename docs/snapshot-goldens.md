@@ -23,7 +23,7 @@ des Prototyps, CoreText zeichnet dieselben Glyphen mit anderen Kanten. Layout, F
 |---|---|---|
 | AbnElemente | 1.47 | 1.29 |
 | AbnGewerke | 1.24 | 1.17 |
-| AbnMaengel | 1.78 | 1.61 |
+| AbnMaengel | 2.51 | 2.22 |
 | AbnMangel | 2.67 | 2.42 |
 | AbnPruefung | 1.30 | 1.22 |
 | DokViewer | 0.45 | 1.20 |
@@ -39,7 +39,7 @@ des Prototyps, CoreText zeichnet dieselben Glyphen mit anderen Kanten. Layout, F
 | FlBad | 1.71 | 1.61 |
 | FlUebersicht | 2.23 | 1.97 |
 | Gewerk | 2.23 | 2.05 |
-| Home | 0.99 | 0.93 |
+| Home | 1.23 | 1.14 |
 | Login | 1.89 | 1.78 |
 | MaRaum | 1.02 | 0.97 |
 | MaUebersicht | 1.05 | 0.98 |
@@ -53,6 +53,8 @@ des Prototyps, CoreText zeichnet dieselben Glyphen mit anderen Kanten. Layout, F
 | SanUebersicht | 3.14 | 2.84 |
 | Vergleich | 1.37 | 1.28 |
 | Zimmerer | 0.60 | 0.55 |
-| Zeitplan | 1.03 | 0.97 |
+| Zeitplan | 1.04 | 0.97 |
 
-Seit docs/ux-review-2-farbe.md (P2, Farbe) sind die Goldens aller Screens mit ersetzter Vorlage neu aufgenommen (Seite-an-Seite: docs/ux-review-2/farbe/golden-ios/). Dreizehn Screens der Zeilen 1–34 liegen über 1,5 %: AbnMaengel, AbnMangel, ElRauchmelder, ElUebersicht, EsBelegreife, EsUebersicht, FlBad, FlUebersicht, Gewerk, Login, Rohbau, SanBad, SanUebersicht (höchster Wert SanUebersicht hell 3,14 %). Die neuen Vorlagen sind mit einem anderen Renderer gezeichnet als die alten: Zeilen und Texte sitzen dort systematisch etwa 1 pt anders, die App liegt auf den alten Vorlagen. Details und Messwerte: „Präzisierungen iOS“ in docs/ux-review-2-farbe.md. Der Wert 1,5 % ist nicht erhöht; `testEveryGoldenIsWithinOnePointFivePercentOfItsDesign` ist für diese Screens rot. Home, Zeitplan, Profil, Dokumente, AbnGewerke und AbnMaengel seit docs/ux-review-2-navigation.md mit dem neuen Kopf der Tab-Wurzeln bzw. als Profil-Sheet (Seite-an-Seite: docs/ux-review-2/navigation/golden-ios/). Die M10/UX-Goldens desselben Reviews (Prüfung in `M10SnapshotTests`, hell / dunkel): ProjektWechseln 1,52 / 1,44 % (angenommen bis 2,0 %, nicht erhöht; Zeilen des Sheets mit Chromes Zeilenbox 19,36, vorher 2,11 / 1,95 %), Kosten 1,24 / 1,16, ZeitplanBalken 1,13 / 1,15, MailVorschau 1,29 / 1,37 %. Zeitplan seit docs/ux-review-zeitplan.md als Liste (vorher 1,49 / 1,48 % als Balken; die Balken sind jetzt Screen 68, siehe docs/ux-review-zeitplan/ios.md).
+Seit docs/ux-review-2-farbe.md (P2, Farbe) sind die Goldens aller Screens mit ersetzter Vorlage neu aufgenommen (Seite-an-Seite: docs/ux-review-2/farbe/golden-ios/). Dreizehn Screens der Zeilen 1–34 liegen über 1,5 %: AbnMaengel, AbnMangel, ElRauchmelder, ElUebersicht, EsBelegreife, EsUebersicht, FlBad, FlUebersicht, Gewerk, Login, Rohbau, SanBad, SanUebersicht (höchster Wert SanUebersicht hell 3,14 %). Die neuen Vorlagen sind mit einem anderen Renderer gezeichnet als die alten: Zeilen und Texte sitzen dort systematisch etwa 1 pt anders, die App liegt auf den alten Vorlagen. Details und Messwerte: „Präzisierungen iOS“ in docs/ux-review-2-farbe.md. Seit P3 (docs/ux-review-2-demo.md: Demo mit „Heute wichtig“, Abnahmen-Badge, Aktionen an allen Mangelkarten) sind Home, Zeitplan, ZeitplanBalken, Dokumente, AbnGewerke, AbnMaengel, Kosten und ProjektWechseln erneut aufgenommen (Seite-an-Seite: docs/ux-review-2/demo/golden-ios/). Der Wert 1,5 % ist nicht erhöht; `testEveryGoldenIsWithinOnePointFivePercentOfItsDesign` ist für diese Screens rot. Home, Zeitplan, Profil, Dokumente, AbnGewerke und AbnMaengel seit docs/ux-review-2-navigation.md mit dem neuen Kopf der Tab-Wurzeln bzw. als Profil-Sheet (Seite-an-Seite: docs/ux-review-2/navigation/golden-ios/). Die M10/UX-Goldens desselben Reviews (Prüfung in `M10SnapshotTests`, hell / dunkel): ProjektWechseln 1,51 / 1,45 % seit P3 (docs/ux-review-2-demo.md; angenommen bis 2,0 %, nicht erhöht; Zeilen des Sheets mit Chromes Zeilenbox 19,36, vorher 2,11 / 1,95 %), Kosten 1,24 / 1,16, ZeitplanBalken 1,13 / 1,15, MailVorschau 1,29 / 1,37 %. Zeitplan seit docs/ux-review-zeitplan.md als Liste (vorher 1,49 / 1,48 % als Balken; die Balken sind jetzt Screen 68, siehe docs/ux-review-zeitplan/ios.md).
+
+MitgliedEinladen: Grenze seit 27.12.2026 1,9 % statt 1,8 % (Entscheidung des Nutzers F, docs/ux-review-2-demo.md DM-7), nur für diesen Screen, neben den Werten aus I-D1 (docs/m10-ios-offene-punkte.md). Die Toleranzen gegen die App-Goldens bleiben unverändert.

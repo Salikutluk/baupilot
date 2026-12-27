@@ -82,7 +82,12 @@ final class InspectionFlowUITests: XCTestCase {
         expectScreen("inspections.view.defects")
         let card = element("defect.defect-window-f2")
         XCTAssertTrue(card.waitForExistence(timeout: 5))
-        XCTAssertTrue(card.label.contains("Frist 15.01.2027 · 2 Fotos"))
+        // DM-1: every open card has its buttons, so the card is a container and its texts one element in it.
+        XCTAssertTrue(card.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "Frist 15.01.2027 · 2 Fotos")).firstMatch.exists)
+        for id in ["defect-shell-crack", "defect-roof-verge", "defect-window-f2"] {
+            XCTAssertTrue(element("ph.AbnMaengel.remind.\(id)").exists, id)
+            XCTAssertTrue(element("ph.AbnMaengel.resolve.\(id)").exists, id)
+        }
         XCTAssertTrue(app.buttons["tab.inspections"].exists)
     }
 

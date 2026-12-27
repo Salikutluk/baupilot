@@ -224,8 +224,6 @@ enum ScreenCopy {
         static let resolveLabel = "Als behoben markieren"
         // IosAbnMaengel.dc.html:50
         static let resolvedLabel = "Behobene Mängel"
-        /// Buttons "Erinnern" and "Als behoben markieren" only on a late card (IosAbnMaengel.dc.html:38-42, `late` flag of the template).
-        static func showsActions(_ urgency: DefectUrgency) -> Bool { urgency == .late }
     }
 
     enum AbnElemente {

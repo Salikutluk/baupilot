@@ -17,6 +17,8 @@ struct GewerkScreen: View {
     let onAction: (GewerkAction) -> Void
     /// M10 N9: „…“ opens the trade menu.
     var onM10: ((M10Screen) -> Void)?
+    /// DM-6 (Entscheidung G): no ⋯ when the trade menu would be empty (Handwerker).
+    var showsMore = true
     @State private var confirmingAward = false
 
     /// The single offer the bottom button awards; a comparison wins once there are two.
@@ -26,7 +28,9 @@ struct GewerkScreen: View {
         ScreenScaffold(kind: .detail, sectionSpacing: .medium) {
             BackBar(
                 label: backLabel, action: onBack,
-                trailing: .icon(.moreHorizontal, size: 22, label: model.moreLabel, action: onM10.map { open in { open(.gewerkMenue) } }),
+                trailing: showsMore
+                    ? .icon(.moreHorizontal, size: 22, label: model.moreLabel, action: onM10.map { open in { open(.gewerkMenue) } })
+                    : .none,
                 trailingIdentifier: "ph.Gewerk.more")
             titleBlock
             FactStrip(items: model.facts.map { (label: $0.label, value: $0.value) }, style: .divided)

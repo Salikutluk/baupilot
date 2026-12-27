@@ -6,7 +6,7 @@ struct ImportantItem: Equatable, Sendable {
     let target: NavigationTarget
 }
 
-/// docs/ux-review-maengel.md MA-21a/b (real projects only), as Android `TodayImportant`: the Übersicht card „Heute
+/// docs/ux-review-maengel.md MA-21a/b and docs/ux-review-2-demo.md DM-2/3 (every project, the demo included), as Android `TodayImportant`: the Übersicht card „Heute
 /// wichtig“ (at most three lines: overdue defects oldest first, then the due inspection) and the Abnahmen badge
 /// (overdue defects + due inspections). A due inspection has the status `today`. Installments have no due date, so
 /// „Abschlag fällig“ has nothing to show yet.

@@ -367,7 +367,7 @@ struct AppData: Sendable {
     var appearance = "system"
     /// The repository's clock at load (MA-22c: „Behoben am“ is refused after this day).
     var now = Date()
-    /// MA-21a/b (real projects only): „Heute wichtig“ and the Abnahmen badge.
+    /// MA-21a/b, DM-2/3: „Heute wichtig“ and the Abnahmen badge (every project).
     var important: [ImportantItem] = []
     var inspectionsBadge = 0
     /// M10 A-P10: the device has no project; the logged-in app shows the empty state (the rest is the fixture).
@@ -657,10 +657,9 @@ struct AppData: Sendable {
             paintChecks: LiveValues.apply(later.paint, steps, LiveValues.paint))
         data.appearance = appearance
         data.now = now
-        if real != nil {
-            data.important = TodayImportant.items(defects: defects, rows: data.inspections.rows)
-            data.inspectionsBadge = TodayImportant.badge(defects: defects, rows: data.inspections.rows)
-        }
+        // docs/ux-review-2-demo.md DM-2–4: every project, the demo included.
+        data.important = TodayImportant.items(defects: defects, rows: data.inspections.rows)
+        data.inspectionsBadge = TodayImportant.badge(defects: defects, rows: data.inspections.rows)
         data.projectInspections = own?.models() ?? [:]
         data.defectForms = own?.defectForms(form) ?? [:]
         data.documentDetails = Dictionary(documents.items.map { item in
@@ -765,8 +764,8 @@ struct AppData: Sendable {
                 return DefectCard(
                     id: defect.id, trade: try iosText(defect.trade, "defects.trade"), title: defect.title,
                     dueLabel: defect.dueLabel, meta: defect.meta, urgency: urgency,
-                    // docs/ux-review-maengel.md MA-22b: every open card in a real project; the demo keeps row 15.
-                    showsActions: real || ScreenCopy.AbnMaengel.showsActions(urgency))
+                    // docs/ux-review-2-demo.md DM-1: every open card, the demo included.
+                    showsActions: true)
             },
             remindLabel: ScreenCopy.AbnMaengel.remindLabel,
             resolveLabel: ScreenCopy.AbnMaengel.resolveLabel,

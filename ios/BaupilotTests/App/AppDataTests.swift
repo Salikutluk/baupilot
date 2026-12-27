@@ -473,6 +473,18 @@ final class AppDataTests: XCTestCase {
         XCTAssertNil(model.rows[3].target)
     }
 
+    /// docs/ux-review-2-demo.md DM-2/3: the demo shows „Heute wichtig“ with two lines and the Abnahmen badge 2.
+    func testDemoHasTodayImportantAndInspectionsBadge() async throws {
+        let data = try await loaded()
+        XCTAssertEqual(data.important.map(\.text), [
+            "Mangel überfällig: Riss in Kellerwand Nord", "Abnahme fällig: Fenster & Türen",
+        ])
+        XCTAssertEqual(data.important.map(\.target), [.defects, .push(.inspection(tradeId: "windows"))])
+        XCTAssertEqual(data.inspectionsBadge, 2)
+        XCTAssertEqual(TodayImportant.badgeText(data.inspectionsBadge), "2")
+        XCTAssertEqual(TodayImportant.badgeLabel(data.inspectionsBadge), "Abnahmen, 2 fällig")
+    }
+
     func testLoadsDefectsBoard() async throws {
         let board = try await loaded().defectsBoard
         XCTAssertEqual(board.title, "Abnahmen")
@@ -481,7 +493,7 @@ final class AppDataTests: XCTestCase {
         XCTAssertEqual(board.cards.map(\.id), ["defect-shell-crack", "defect-roof-verge", "defect-window-f2"])
         XCTAssertEqual(board.cards.map(\.trade), ["Rohbau", "Dachdecker", "Fenster & Türen"])
         XCTAssertEqual(board.cards.map(\.urgency), [.late, .soon, .later])
-        XCTAssertEqual(board.cards.map(\.showsActions), [true, false, false])
+        XCTAssertEqual(board.cards.map(\.showsActions), [true, true, true]) // DM-1: every open card
         XCTAssertEqual(board.cards.map(\.dueLabel), ["3 Tage überfällig", "noch 21 Tage", "noch 28 Tage"])
         XCTAssertEqual(board.cards[2].title, "F2 · Flügel fällt zu")
         XCTAssertEqual(board.cards[2].meta, "Frist 15.01.2027 · 2 Fotos")

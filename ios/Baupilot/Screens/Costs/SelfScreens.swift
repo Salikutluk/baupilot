@@ -82,12 +82,14 @@ struct SelfTradeScreen: View {
     var onMore: (() -> Void)?
     var onExpense: ((String) -> Void)?
     var onAdd: (() -> Void)?
+    /// DM-6 (Entscheidung G): a Handwerker has no trade menu, so no ⋯.
+    var showsMore = true
 
     var body: some View {
         ScreenScaffold(kind: .detail, sectionSpacing: .medium) {
             BackBar(
                 label: backLabel, action: onBack,
-                trailing: .icon(.moreHorizontal, size: 22, label: ScreenCopy.Gewerk.moreLabel, action: onMore),
+                trailing: showsMore ? .icon(.moreHorizontal, size: 22, label: ScreenCopy.Gewerk.moreLabel, action: onMore) : .none,
                 trailingIdentifier: "ph.Gewerk.more")
             VStack(alignment: .leading, spacing: 10) {
                 Text(model.name).interText(32, .bold, tracking: -0.6).foregroundStyle(Tokens.text.color)

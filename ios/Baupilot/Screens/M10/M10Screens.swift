@@ -896,7 +896,7 @@ struct M10ScreenView: View {
                     VStack(spacing: 0) {
                         Text(live?.trade?.name ?? "Estrich · Estrichbau Wagner").interText(13, .regular).foregroundStyle(Tokens.muted.color)
                             .frame(maxWidth: .infinity).padding(.vertical, 14)
-                        // RO-24c: a Handwerker sees only „Firma hinzufügen“ (the other entries write trades or costs).
+                        // RO-24c, DM-6 (Entscheidung G): a Handwerker gets no menu; AppShell never opens it for one.
                         if live?.craftsman != true {
                             menuButton(
                                 live?.done == true ? "Wieder öffnen" : "Als erledigt markieren", Tokens.accent, nil,
@@ -908,9 +908,7 @@ struct M10ScreenView: View {
                                 live?.optional == true ? "Fest einplanen" : "Als optional markieren", Tokens.accent, nil,
                                 identifier: "optional", action: live == nil ? nil : { onAction(.toggleOptional) })
                             menuButton("Termine bearbeiten", Tokens.accent, .termineBearbeiten)
-                        }
-                        menuButton("Firma hinzufügen", Tokens.accent, .firmaHinzufuegen)
-                        if live?.craftsman != true {
+                            menuButton("Firma hinzufügen", Tokens.accent, .firmaHinzufuegen)
                             menuButton("Gewerk löschen", Tokens.danger, nil, action: live == nil ? nil : { onAction(.deleteTrade) })
                         }
                     }

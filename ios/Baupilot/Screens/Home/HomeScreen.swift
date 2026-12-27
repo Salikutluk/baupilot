@@ -15,7 +15,7 @@ struct HomeScreen: View {
     let onAction: (HomeAction) -> Void
     /// NV-10 (variant B): „202.520 € bezahlt“ shows the Kosten row as the phase card's footer; `nil` (Handwerker) hides it.
     var costsLabel: String?
-    /// docs/ux-review-maengel.md MA-21a (real projects only): „Heute wichtig“ above the phase card; empty shows none.
+    /// docs/ux-review-maengel.md MA-21a, DM-2 (every project): „Heute wichtig“ above the phase card; empty shows none.
     var important: [String] = []
     var onImportant: (Int) -> Void = { _ in }
 
@@ -146,7 +146,8 @@ struct HomeScreen: View {
                     Button { onImportant(index) } label: {
                         HStack(spacing: 10) {
                             Circle().fill(Tokens.err.color).frame(width: 8, height: 8)
-                            Text(text).interText(15, .semibold, lines: .multi).foregroundStyle(Tokens.text.color)
+                            // Chrome's greedy breaks („Riss in Kellerwand / Nord“); `Text` pushed „Kellerwand“ down.
+                            GreedyLabel(text: text, size: 15, weight: .semibold, color: Tokens.text, lineHeight: .factor(1.21))
                                 .frame(maxWidth: .infinity, alignment: .leading)
                             Icon(.chevronRightW22, size: 16, color: Tokens.muted.color)
                         }

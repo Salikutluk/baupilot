@@ -65,6 +65,8 @@ struct DefectsScreen: View {
             border: late ? .overdue(Tokens.err.abnMaengel) : nil
         ) {
             VStack(alignment: .leading, spacing: 8) {
+                // DM-1: the texts stay one element (as before), the buttons beside them are their own.
+                VStack(alignment: .leading, spacing: 8) {
                 HStack {
                     Text(card.trade)
                         .interText(13, .semibold)
@@ -82,6 +84,8 @@ struct DefectsScreen: View {
                     .interText(13, .regular)
                     .foregroundStyle(Tokens.muted.color)
                     .scaledFrame(height: 15.73, alignment: .leading)
+                }
+                .accessibilityElement(children: .combine)
                 // UX-3: „Als behoben markieren“ does not fit beside the meta line; the buttons wrap to their own
                 // trailing row (IosAbnMaengel: `flex-wrap`, `row-gap: 8px`, `margin-left: auto`).
                 if card.showsActions {

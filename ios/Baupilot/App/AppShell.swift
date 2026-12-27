@@ -354,7 +354,7 @@ struct AppShell: View {
             if let model = data.selfTrades[id] {
                 selfTrade(model, backLabel: backLabel)
             } else if let model = data.trades[id] {
-                GewerkScreen(model: model, backLabel: backLabel, onBack: onBack, onAction: handle, onM10: openM10)
+                GewerkScreen(model: model, backLabel: backLabel, onBack: onBack, onAction: handle, onM10: openM10, showsMore: !craftsman)
             } else {
                 PlaceholderScreen(title: data.routeTitles.title(route), presentation: fallback)
                     .accessibilityIdentifier("screen.trade.\(id)")
@@ -611,6 +611,8 @@ struct AppShell: View {
 
     /// NV-7b: „Bauvorhaben wechseln“ is the sheet, not a page.
     private func openM10(_ screen: M10Screen) {
+        // DM-6 (Entscheidung G): the trade menu is empty for a Handwerker, so it never opens.
+        if screen == .gewerkMenue && craftsman { return }
         if screen == .projektWechseln {
             navigation.openProjects()
         } else {
@@ -714,12 +716,13 @@ struct AppShell: View {
         } else if screen == .gewerkMenue || screen == .planAnpassen, let model = data.selfTrades[currentTradeId ?? "screed"] {
             ZStack {
                 selfTrade(model, backLabel: backLabel)
-                view
+                // DM-6 (Entscheidung G): a Handwerker reaching the menu directly sees the trade, not an empty menu.
+                if !(screen == .gewerkMenue && craftsman) { view }
             }
         } else if screen == .gewerkMenue || screen == .planAnpassen, let model = data.trades[currentTradeId ?? "screed"] {
             ZStack {
-                GewerkScreen(model: model, backLabel: backLabel, onBack: { navigation.pop() }, onAction: handle)
-                view
+                GewerkScreen(model: model, backLabel: backLabel, onBack: { navigation.pop() }, onAction: handle, showsMore: !craftsman)
+                if !(screen == .gewerkMenue && craftsman) { view }
             }
         } else if screen == .hausFragen, actions.live, data.realProject {
             // docs/haus-fragen.md screens 65–67: the live questions. „Später“/„Überspringen“ return where they were opened
@@ -768,7 +771,7 @@ struct AppShell: View {
                 costExpense = nil
                 costExpenseTrade = model.tradeId
                 navigation.open(.m10(.ausgabe))
-            } : nil)
+            } : nil, showsMore: !craftsman)
     }
 
     private var costsLive: CostsLive {

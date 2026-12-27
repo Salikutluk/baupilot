@@ -14,7 +14,7 @@ final class M10SnapshotTests: XCTestCase {
     /// these screens may differ from the design up to the recorded value (rounded up to 0.1 %). The snapshot tolerance
     /// against the app goldens is unchanged.
     static let acceptedAbove: [M10Screen: Double] = [
-        .projektWechseln: 2.0, .mitgliedEinladen: 1.8, .firmaHinzufuegen: 1.9, .behobeneMaengel: 2.6,
+        .projektWechseln: 2.0, .mitgliedEinladen: 1.9, .firmaHinzufuegen: 1.9, .behobeneMaengel: 2.6,
         .dokumenteNachGewerk: 2.7, .vorlagen: 2.9, .anleitung: 3.0,
     ]
 
