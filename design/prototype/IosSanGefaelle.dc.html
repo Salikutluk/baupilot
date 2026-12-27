@@ -71,7 +71,7 @@ a{color:#C2410C}a:hover{color:#9A3412}
         <button type="button" aria-label="Foto aufnehmen" style="height: 50px; border-radius: 14px; border: 1.5px dashed {{t.accent}}; background: transparent; color: {{t.accent}}; display: flex; align-items: center; justify-content: center">
           <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"></path><circle cx="12" cy="13" r="3.5"></circle></svg>
         </button>
-        <a href="IosAbnMangel.dc.html" style="height: 50px; border-radius: 14px; border: 1.5px solid {{t.err}}; color: {{t.err}}; display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 600; text-decoration: none">Mangel</a>
+        <a href="IosAbnMangel.dc.html" style="height: 50px; border-radius: 14px; border: 1.5px solid {{t.wFg}}; color: {{t.wFg}}; display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 600; text-decoration: none">Mangel</a>
         <button type="button" style="height: 50px; border-radius: 14px; border: 0; background: {{t.ok}}; color: {{t.okInk}}; font: inherit; font-size: 15px; font-weight: 600">Speichern</button>
       </div>
     </div>
@@ -93,8 +93,8 @@ class Component extends DCLogic {
     const d = this.props.dark ?? false;
     const soll = this.props.soll ?? 1;
     const t = d
-      ? { bg: '#121417', surface: '#1C1F23', text: '#F2F2F0', muted: '#A3A8AE', accent: '#FB923C', chip: '#262A2F', ok: '#4ADE80', okInk: '#0B1F12', err: '#F87171', oSoft: '#16301F', oFg: '#86EFAC', eSoft: '#3B1717', eFg: '#FCA5A5', aSoft: '#3A2414', aFg: '#FDBA74' }
-      : { bg: '#F5F4F1', surface: '#FFFFFF', text: '#17191C', muted: '#5C6168', accent: '#C2410C', chip: '#F0EEEA', ok: '#15803D', okInk: '#FFFFFF', err: '#B91C1C', oSoft: '#E3F4E8', oFg: '#166534', eSoft: '#FDE7E7', eFg: '#991B1B', aSoft: '#FDEBDD', aFg: '#9A3412' };
+      ? { bg: '#121417', surface: '#1C1F23', text: '#F2F2F0', muted: '#A3A8AE', accent: '#FB923C', chip: '#262A2F', ok: '#4ADE80', okInk: '#0B1F12', err: '#F87171', oSoft: '#16301F', oFg: '#86EFAC', eSoft: '#3B1717', eFg: '#FCA5A5', aSoft: '#3A2414', aFg: '#FDBA74', wSoft: '#3A2E0E', wFg: '#FCD34D' }
+      : { bg: '#F5F4F1', surface: '#FFFFFF', text: '#17191C', muted: '#5C6168', accent: '#C2410C', chip: '#F0EEEA', ok: '#15803D', okInk: '#FFFFFF', err: '#B91C1C', oSoft: '#E3F4E8', oFg: '#166534', eSoft: '#FDE7E7', eFg: '#991B1B', aSoft: '#FDEBDD', aFg: '#9A3412', wSoft: '#FEF3C7', wFg: '#78350F' };
     const { lenDm, dropMm } = this.state;
     const de = (n, k) => n.toFixed(k).replace('.', ',');
     const pct = dropMm / lenDm;
@@ -102,7 +102,7 @@ class Component extends DCLogic {
     const angle = Math.atan((pct / 100) * 8) * 180 / Math.PI;
     const S = {
       ok: { label: '', bg: t.oSoft, fg: t.oFg, border: '0' },
-      m: { label: '', bg: t.eSoft, fg: t.eFg, border: '0' },
+      m: { label: '', bg: t.wSoft, fg: t.wFg, border: '0' },
       now: { label: 'jetzt', bg: t.aSoft, fg: t.aFg, border: '2px solid ' + t.accent },
       open: { label: 'offen', bg: t.chip, fg: t.muted, border: '0' }
     };
@@ -120,8 +120,8 @@ class Component extends DCLogic {
       res: {
         pct: de(pct, 2) + ' %',
         text: (good ? 'Ausreichend' : 'Zu flach') + ' · Soll ≥ ' + de(soll, 1) + ' %',
-        bg: good ? t.oSoft : t.eSoft,
-        fg: good ? t.oFg : t.eFg,
+        bg: good ? t.oSoft : t.wSoft,
+        fg: good ? t.oFg : t.wFg,
         y2: (12 + Math.min(26, Math.max(2, pct * 10))).toFixed(1)
       }
     };

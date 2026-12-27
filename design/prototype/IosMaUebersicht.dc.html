@@ -47,7 +47,7 @@ a{color:#C2410C}a:hover{color:#9A3412}
                 <span style="font-size: 15px; font-weight: 600">{{r.name}}</span>
                 <span style="font-size: 13px; color: {{t.muted}}">{{r.sub}}</span>
               </div>
-              <span style="font-size: 12px; font-weight: 600; padding: 4px 8px; border-radius: 7px; background: {{r.bg}}; color: {{r.fg}}; white-space: nowrap">{{r.status}}</span>
+              <span style="display: flex; align-items: center; gap: 4px; height: 24px; box-sizing: border-box; padding: 0 8px; border-radius: 7px; border: {{r.bd}}; background: {{r.bg}}; color: {{r.fg}}; font-size: 12px; font-weight: 600; white-space: nowrap; flex-shrink: 0"><sc-if value="{{r.ic === 'done'}}" hint-placeholder-val="{{ false }}"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M5 12l5 5l9-10"></path></svg></sc-if><sc-if value="{{r.ic === 'run'}}" hint-placeholder-val="{{ false }}"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M6 4l14 8l-14 8z"></path></svg></sc-if><sc-if value="{{r.ic === 'warn'}}" hint-placeholder-val="{{ false }}"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M12 9v4M12 17h0.01M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"></path></svg></sc-if>{{r.status}}</span>
             </a>
           </sc-for>
         </div>
@@ -61,12 +61,12 @@ class Component extends DCLogic {
   renderVals() {
     const d = this.props.dark ?? false;
     const t = d
-      ? { bg: '#121417', surface: '#1C1F23', text: '#F2F2F0', muted: '#A3A8AE', border: '#3A3F45', accent: '#FB923C', chip: '#262A2F', aSoft: '#3A2414', aFg: '#FDBA74', oSoft: '#16301F', oFg: '#86EFAC', eSoft: '#3B1717', eFg: '#FCA5A5' }
-      : { bg: '#F5F4F1', surface: '#FFFFFF', text: '#17191C', muted: '#5C6168', border: '#D6D3CC', accent: '#C2410C', chip: '#F0EEEA', aSoft: '#FDEBDD', aFg: '#9A3412', oSoft: '#E3F4E8', oFg: '#166534', eSoft: '#FDE7E7', eFg: '#991B1B' };
+      ? { bg: '#121417', surface: '#1C1F23', text: '#F2F2F0', muted: '#A3A8AE', border: '#3A3F45', accent: '#FB923C', chip: '#262A2F', aSoft: '#3A2414', aFg: '#FDBA74', oSoft: '#16301F', oFg: '#86EFAC', eSoft: '#3B1717', eFg: '#FCA5A5', iSoft: '#1A2740', iFg: '#93C5FD', open: '#33383E', wSoft: '#3A2E0E', wFg: '#FCD34D' }
+      : { bg: '#F5F4F1', surface: '#FFFFFF', text: '#17191C', muted: '#5C6168', border: '#D6D3CC', accent: '#C2410C', chip: '#F0EEEA', aSoft: '#FDEBDD', aFg: '#9A3412', oSoft: '#E3F4E8', oFg: '#166534', eSoft: '#FDE7E7', eFg: '#991B1B', iSoft: '#E3EBFC', iFg: '#1E40AF', open: '#E6E4DF', wSoft: '#FEF3C7', wFg: '#78350F' };
     const line = '1px solid ' + t.border;
-    const S = { ok: ['In Ordnung', t.oSoft, t.oFg], run: ['Läuft', t.aSoft, t.aFg], open: ['Offen', t.chip, t.muted], m: ['1 Mangel', t.eSoft, t.eFg] };
+    const S = { ok: ['In Ordnung', t.oSoft, t.oFg, 'done'], run: ['Läuft', t.iSoft, t.iFg, 'run'], open: ['Offen', t.chip, t.muted, ''], m: ['1 Mangel', t.wSoft, t.wFg, 'warn'] };
     const C = { weiss: '#F7F6F2', sand: '#E6DCC8', salbei: '#B9C4B0' };
-    const rows = (rs) => rs.map(([name, sub, col, k, href], i) => ({ name, sub, swatch: C[col], href: href || '#', status: S[k][0], bg: S[k][1], fg: S[k][2], divider: i ? line : '0' }));
+    const rows = (rs) => rs.map(([name, sub, col, k, href], i) => ({ name, sub, swatch: C[col], href: href || '#', status: S[k][0], bg: S[k][1], fg: S[k][2], ic: S[k][3], bd: '0', divider: i ? line : '0' }));
     return {
       t,
       facts: [

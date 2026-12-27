@@ -61,10 +61,10 @@ class Component extends DCLogic {
   renderVals() {
     const d = this.props.dark ?? false;
     const t = d
-      ? { bg: '#16130F', text: '#ECE0D8', muted: '#D7C3B8', divider: '#3A332E', primary: '#FFB68E', secondaryContainer: '#5C4032', onSecondaryContainer: '#FFDBCA', surfaceContainer: '#231F1B', hi: '#2A221C', okBg: '#1F3A22', okFg: '#A6F0A6', warnBg: '#3D3110', warnFg: '#F5D27A', nowBg: '#753400', nowFg: '#FFDBCA', planBg: '#2E2823' , primaryContainer: '#753400', onPrimaryContainer: '#FFDBCA'}
-      : { bg: '#FFF8F5', text: '#221A15', muted: '#52443C', divider: '#E4D7CF', primary: '#9C4300', secondaryContainer: '#FFDBCA', onSecondaryContainer: '#2B160B', surfaceContainer: '#F7ECE6', hi: '#FFEDE3', okBg: '#D7F5D3', okFg: '#14501C', warnBg: '#FCEBC0', warnFg: '#6B4A00', nowBg: '#FFDBCA', nowFg: '#331200', planBg: '#F0E6E0' , primaryContainer: '#FFDBCA', onPrimaryContainer: '#331200'};
+      ? { bg: '#16130F', text: '#ECE0D8', muted: '#D7C3B8', divider: '#3A332E', primary: '#FFB68E', secondaryContainer: '#5C4032', onSecondaryContainer: '#FFDBCA', surfaceContainer: '#231F1B', hi: '#2A221C', okBg: '#1F3A22', okFg: '#A6F0A6', warnBg: '#3D3110', warnFg: '#F5D27A', nowBg: '#753400', nowFg: '#FFDBCA', planBg: '#2E2823' , primaryContainer: '#753400', onPrimaryContainer: '#FFDBCA', infoBg: '#1E3150', infoFg: '#C7DBFF' }
+      : { bg: '#FFF8F5', text: '#221A15', muted: '#52443C', divider: '#E4D7CF', primary: '#9C4300', secondaryContainer: '#FFDBCA', onSecondaryContainer: '#2B160B', surfaceContainer: '#F7ECE6', hi: '#FFEDE3', okBg: '#D7F5D3', okFg: '#14501C', warnBg: '#FCEBC0', warnFg: '#6B4A00', nowBg: '#FFDBCA', nowFg: '#331200', planBg: '#F0E6E0' , primaryContainer: '#FFDBCA', onPrimaryContainer: '#331200', infoBg: '#DCE6FF', infoFg: '#163C7A' };
     const I = { ok: 'M5 12l5 5 9-10', vb: 'M12 8v5M12 16.5h.01M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20z', now: 'M9 3h6v4H9zM9 5H6a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-3', plan: 'M8 2v4M16 2v4M3 9h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z' };
-    const S = { ok: ['Abgenommen', t.okBg, t.okFg, t.okFg], vb: ['Vorbehalt', t.warnBg, t.warnFg, t.warnFg], now: ['Heute', t.nowBg, t.nowFg, t.primary], plan: ['Geplant', t.planBg, t.muted, t.muted] };
+    const S = { ok: ['Abgenommen', t.okBg, t.okFg, t.okFg], vb: ['Vorbehalt', t.warnBg, t.warnFg, t.warnFg], now: ['Heute', t.infoBg, t.infoFg, t.infoFg], plan: ['Geplant', t.planBg, t.muted, t.muted] };
     const rows = [
       ['Erdarbeiten', '9 Prüfschritte · 14.04.', 'ok'],
       ['Rohbau', '9 Prüfschritte · 1 Mangel offen', 'vb'],

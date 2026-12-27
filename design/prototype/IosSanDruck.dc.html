@@ -87,8 +87,8 @@ class Component extends DCLogic {
   renderVals() {
     const d = this.props.dark ?? false;
     const t = d
-      ? { bg: '#121417', surface: '#1C1F23', text: '#F2F2F0', muted: '#A3A8AE', accent: '#FB923C', onAccent: '#1A0E05', chip: '#262A2F', track: '#3A3F45', ok: '#4ADE80', okInk: '#0B1F12', eFg: '#FCA5A5' }
-      : { bg: '#F5F4F1', surface: '#FFFFFF', text: '#17191C', muted: '#5C6168', accent: '#C2410C', onAccent: '#FFFFFF', chip: '#F0EEEA', track: '#E4E1DB', ok: '#15803D', okInk: '#FFFFFF', eFg: '#991B1B' };
+      ? { bg: '#121417', surface: '#1C1F23', text: '#F2F2F0', muted: '#A3A8AE', accent: '#FB923C', onAccent: '#1A0E05', chip: '#262A2F', track: '#3A3F45', ok: '#4ADE80', okInk: '#0B1F12', eFg: '#FCA5A5', wSoft: '#3A2E0E', wFg: '#FCD34D' }
+      : { bg: '#F5F4F1', surface: '#FFFFFF', text: '#17191C', muted: '#5C6168', accent: '#C2410C', onAccent: '#FFFFFF', chip: '#F0EEEA', track: '#E4E1DB', ok: '#15803D', okInk: '#FFFFFF', eFg: '#991B1B', wSoft: '#FEF3C7', wFg: '#78350F' };
     return {
       t,
       done: [
@@ -97,7 +97,7 @@ class Component extends DCLogic {
       ],
       next: [
         { n: '4', label: 'Alle Verbindungen trocken', tag: '', tagColor: t.muted },
-        { n: '5', label: 'Druckprüfprotokoll unterschrieben', tag: 'Pflicht', tagColor: t.eFg }
+        { n: '5', label: 'Druckprüfprotokoll unterschrieben', tag: 'Pflicht', tagColor: t.wFg }
       ]
     };
   }

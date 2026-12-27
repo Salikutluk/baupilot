@@ -67,8 +67,8 @@ class Component extends DCLogic {
     const bang = 'M12 5v9M12 19h.01';
     const rows = (rs) => rs.map(([label, meta, k, href], i) => ({
       label, meta, href: href || '#', divider: i ? line : '0',
-      dot: k === 'm' ? t.err : t.ok, icon: k === 'm' ? bang : tick,
-      metaColor: k === 'm' ? t.eFg : t.muted, metaWeight: k === 'm' ? '700' : '400'
+      dot: k === 'm' ? t.wFg : t.ok, icon: k === 'm' ? bang : tick,
+      metaColor: k === 'm' ? t.wFg : t.muted, metaWeight: k === 'm' ? '700' : '400'
     }));
     return {
       t,

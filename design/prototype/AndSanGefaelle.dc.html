@@ -70,7 +70,7 @@ a{color:#9C4300}a:hover{color:#753400}
         <button type="button" aria-label="Foto aufnehmen" style="width: 48px; height: 48px; flex-shrink: 0; border-radius: 24px; border: 1px solid {{t.outline}}; background: transparent; color: {{t.primary}}; display: flex; align-items: center; justify-content: center">
           <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"></path><circle cx="12" cy="13" r="3.5"></circle></svg>
         </button>
-        <a href="AndAbnMangel.dc.html" style="flex: 1; height: 48px; border-radius: 24px; border: 1px solid {{t.outline}}; color: {{t.err}}; display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 500; text-decoration: none">Mangel</a>
+        <a href="AndAbnMangel.dc.html" style="flex: 1; height: 48px; border-radius: 24px; border: 1px solid {{t.outline}}; color: {{t.warnFg}}; display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 500; text-decoration: none">Mangel</a>
         <button type="button" style="flex: 1; height: 48px; border-radius: 24px; border: 0; background: {{t.primary}}; color: {{t.onPrimary}}; font: inherit; font-size: 15px; font-weight: 500">Speichern</button>
       </div>
     </div>
@@ -92,8 +92,8 @@ class Component extends DCLogic {
     const d = this.props.dark ?? false;
     const soll = this.props.soll ?? 1;
     const t = d
-      ? { bg: '#16130F', text: '#ECE0D8', muted: '#D7C3B8', outline: '#A08D83', primary: '#FFB68E', onPrimary: '#532200', primaryContainer: '#753400', onPrimaryContainer: '#FFDBCA', secondaryContainer: '#5C4032', onSecondaryContainer: '#FFDBCA', surfaceContainer: '#231F1B', err: '#FFB4AB', okBg: '#1F3A22', okFg: '#A6F0A6', errBg: '#5C1B16', errFg: '#FFDAD6', openBg: '#2E2925' }
-      : { bg: '#FFF8F5', text: '#221A15', muted: '#52443C', outline: '#85736A', primary: '#9C4300', onPrimary: '#FFFFFF', primaryContainer: '#FFDBCA', onPrimaryContainer: '#331200', secondaryContainer: '#FFDBCA', onSecondaryContainer: '#2B160B', surfaceContainer: '#F7ECE6', err: '#BA1A1A', okBg: '#D7F5D3', okFg: '#14501C', errBg: '#FFDAD6', errFg: '#410002', openBg: '#F1E6DF' };
+      ? { bg: '#16130F', text: '#ECE0D8', muted: '#D7C3B8', outline: '#A08D83', primary: '#FFB68E', onPrimary: '#532200', primaryContainer: '#753400', onPrimaryContainer: '#FFDBCA', secondaryContainer: '#5C4032', onSecondaryContainer: '#FFDBCA', surfaceContainer: '#231F1B', err: '#FFB4AB', okBg: '#1F3A22', okFg: '#A6F0A6', errBg: '#5C1B16', errFg: '#FFDAD6', openBg: '#2E2925', warnBg: '#3D3110', warnFg: '#F5D27A' }
+      : { bg: '#FFF8F5', text: '#221A15', muted: '#52443C', outline: '#85736A', primary: '#9C4300', onPrimary: '#FFFFFF', primaryContainer: '#FFDBCA', onPrimaryContainer: '#331200', secondaryContainer: '#FFDBCA', onSecondaryContainer: '#2B160B', surfaceContainer: '#F7ECE6', err: '#BA1A1A', okBg: '#D7F5D3', okFg: '#14501C', errBg: '#FFDAD6', errFg: '#410002', openBg: '#F1E6DF', warnBg: '#FCEBC0', warnFg: '#5C3F00' };
     const { lenDm, dropMm } = this.state;
     const de = (n, k) => n.toFixed(k).replace('.', ',');
     const pct = dropMm / lenDm;
@@ -101,7 +101,7 @@ class Component extends DCLogic {
     const angle = Math.atan((pct / 100) * 8) * 180 / Math.PI;
     const S = {
       ok: { label: '', bg: t.okBg, fg: t.okFg, border: '0' },
-      m: { label: '', bg: t.errBg, fg: t.errFg, border: '0' },
+      m: { label: '', bg: t.warnBg, fg: t.warnFg, border: '0' },
       now: { label: 'jetzt', bg: t.primaryContainer, fg: t.onPrimaryContainer, border: '2px solid ' + t.primary },
       open: { label: 'offen', bg: t.openBg, fg: t.muted, border: '0' }
     };
@@ -119,8 +119,8 @@ class Component extends DCLogic {
       res: {
         pct: de(pct, 2) + ' %',
         text: (good ? 'Ausreichend' : 'Zu flach') + ' · Soll ≥ ' + de(soll, 1) + ' %',
-        bg: good ? t.okBg : t.errBg,
-        fg: good ? t.okFg : t.errFg,
+        bg: good ? t.okBg : t.warnBg,
+        fg: good ? t.okFg : t.warnFg,
         y2: (12 + Math.min(26, Math.max(2, pct * 10))).toFixed(1)
       }
     };

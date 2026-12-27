@@ -39,7 +39,7 @@ a{color:#9C4300}a:hover{color:#753400}
       <h2 style="margin: 0; padding: 4px 0; font-size: 14px; font-weight: 500; color: {{t.primary}}">Vorbehaltene Mängel</h2>
       <sc-for list="{{defects}}" as="m" hint-placeholder-count="2">
         <div style="display: flex; align-items: center; gap: 16px; min-height: 56px">
-          <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="{{t.err}}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4M12 17h.01M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"></path></svg>
+          <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="{{t.warnFg}}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4M12 17h.01M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"></path></svg>
           <div style="flex: 1; display: flex; flex-direction: column; gap: 2px">
             <span style="font-size: 16px">{{m.title}}</span>
             <span style="font-size: 14px; color: {{t.muted}}">{{m.meta}}</span>
@@ -95,14 +95,14 @@ class Component extends DCLogic {
   renderVals() {
     const d = this.props.dark ?? false;
     const t = d
-      ? { bg: '#16130F', text: '#ECE0D8', muted: '#D7C3B8', outline: '#A08D83', outlineVariant: '#52443C', primary: '#FFB68E', onPrimary: '#532200', surfaceContainer: '#231F1B', surfaceContainerHigh: '#2E2925', err: '#FFB4AB', okBg: '#1F3A22', okFg: '#A6F0A6', errBg: '#5C1B16', errFg: '#FFDAD6' }
-      : { bg: '#FFF8F5', text: '#221A15', muted: '#52443C', outline: '#85736A', outlineVariant: '#D7C3B8', primary: '#9C4300', onPrimary: '#FFFFFF', surfaceContainer: '#F7ECE6', surfaceContainerHigh: '#F1E6DF', err: '#BA1A1A', okBg: '#D7F5D3', okFg: '#14501C', errBg: '#FFDAD6', errFg: '#410002' };
+      ? { bg: '#16130F', text: '#ECE0D8', muted: '#D7C3B8', outline: '#A08D83', outlineVariant: '#52443C', primary: '#FFB68E', onPrimary: '#532200', surfaceContainer: '#231F1B', surfaceContainerHigh: '#2E2925', err: '#FFB4AB', okBg: '#1F3A22', okFg: '#A6F0A6', errBg: '#5C1B16', errFg: '#FFDAD6', warnBg: '#3D3110', warnFg: '#F5D27A' }
+      : { bg: '#FFF8F5', text: '#221A15', muted: '#52443C', outline: '#85736A', outlineVariant: '#D7C3B8', primary: '#9C4300', onPrimary: '#FFFFFF', surfaceContainer: '#F7ECE6', surfaceContainerHigh: '#F1E6DF', err: '#BA1A1A', okBg: '#D7F5D3', okFg: '#14501C', errBg: '#FFDAD6', errFg: '#410002', warnBg: '#FCEBC0', warnFg: '#5C3F00' };
     return {
       t,
       stats: [
         { n: '13', label: 'geprüft', bg: t.surfaceContainerHigh, fg: t.text },
         { n: '12', label: 'in Ordnung', bg: t.okBg, fg: t.okFg },
-        { n: '1', label: 'Mangel', bg: t.errBg, fg: t.errFg }
+        { n: '1', label: 'Mangel', bg: t.warnBg, fg: t.warnFg }
       ],
       defects: [
         { title: 'F2 · Flügel fällt zu', meta: 'Mittel · 2 Fotos', due: '15.01.' }

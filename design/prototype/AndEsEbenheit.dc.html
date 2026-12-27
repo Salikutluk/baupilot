@@ -53,7 +53,7 @@ a{color:#9C4300}a:hover{color:#753400}
           <span style="height: 32px; padding: 0 12px; border-radius: 8px; background: {{p.bg}}; color: {{p.fg}}; display: flex; align-items: center; font-size: 14px; font-weight: 500">{{p.text}}</span>
         </sc-for>
       </div>
-      <a href="AndAbnMangel.dc.html" style="align-self: flex-start; min-height: 44px; display: flex; align-items: center; font-size: 14px; font-weight: 500; color: {{t.err}}; text-decoration: none">{{mangelLabel}}</a>
+      <a href="AndAbnMangel.dc.html" style="align-self: flex-start; min-height: 44px; display: flex; align-items: center; font-size: 14px; font-weight: 500; color: {{t.warnFg}}; text-decoration: none">{{mangelLabel}}</a>
     </div>
   </div>
 </div>
@@ -68,8 +68,8 @@ class Component extends DCLogic {
     const d = this.props.dark ?? false;
     const limit = this.props.grenzwert ?? 4;
     const t = d
-      ? { bg: '#16130F', text: '#ECE0D8', muted: '#D7C3B8', outline: '#A08D83', primary: '#FFB68E', onPrimary: '#532200', secondaryContainer: '#5C4032', onSecondaryContainer: '#FFDBCA', surfaceContainer: '#231F1B', err: '#FFB4AB', okBg: '#1F3A22', okFg: '#A6F0A6', errBg: '#5C1B16', errFg: '#FFDAD6' }
-      : { bg: '#FFF8F5', text: '#221A15', muted: '#52443C', outline: '#85736A', primary: '#9C4300', onPrimary: '#FFFFFF', secondaryContainer: '#FFDBCA', onSecondaryContainer: '#2B160B', surfaceContainer: '#F7ECE6', err: '#BA1A1A', okBg: '#D7F5D3', okFg: '#14501C', errBg: '#FFDAD6', errFg: '#410002' };
+      ? { bg: '#16130F', text: '#ECE0D8', muted: '#D7C3B8', outline: '#A08D83', primary: '#FFB68E', onPrimary: '#532200', secondaryContainer: '#5C4032', onSecondaryContainer: '#FFDBCA', surfaceContainer: '#231F1B', err: '#FFB4AB', okBg: '#1F3A22', okFg: '#A6F0A6', errBg: '#5C1B16', errFg: '#FFDAD6', warnBg: '#3D3110', warnFg: '#F5D27A' }
+      : { bg: '#FFF8F5', text: '#221A15', muted: '#52443C', outline: '#85736A', primary: '#9C4300', onPrimary: '#FFFFFF', secondaryContainer: '#FFDBCA', onSecondaryContainer: '#2B160B', surfaceContainer: '#F7ECE6', err: '#BA1A1A', okBg: '#D7F5D3', okFg: '#14501C', errBg: '#FFDAD6', errFg: '#410002', warnBg: '#FCEBC0', warnFg: '#5C3F00' };
     const { gap, points } = this.state;
     const ok = gap <= limit;
     const bad = points.filter((p) => p > limit).length;
@@ -82,8 +82,8 @@ class Component extends DCLogic {
       down: () => this.setState({ gap: Math.max(0, gap - 1) }),
       up: () => this.setState({ gap: Math.min(20, gap + 1) }),
       save: () => this.setState({ points: points.concat([gap]) }),
-      res: ok ? { text: 'Innerhalb der Toleranz', bg: t.okBg, fg: t.okFg } : { text: 'Über Grenzwert – als Mangel erfassen', bg: t.errBg, fg: t.errFg },
-      points: points.map((p, i) => ({ id: i + 1, text: 'M' + (i + 1) + ' · ' + p + ' mm', bg: p > limit ? t.errBg : t.okBg, fg: p > limit ? t.errFg : t.okFg })),
+      res: ok ? { text: 'Innerhalb der Toleranz', bg: t.okBg, fg: t.okFg } : { text: 'Über Grenzwert – als Mangel erfassen', bg: t.warnBg, fg: t.warnFg },
+      points: points.map((p, i) => ({ id: i + 1, text: 'M' + (i + 1) + ' · ' + p + ' mm', bg: p > limit ? t.warnBg : t.okBg, fg: p > limit ? t.warnFg : t.okFg })),
       mangelLabel: bad ? bad + ' Messpunkt' + (bad > 1 ? 'e' : '') + ' über Grenzwert → Mangel erfassen' : 'Kein Messpunkt über Grenzwert'
     };
   }

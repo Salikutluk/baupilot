@@ -89,8 +89,8 @@ class Component extends DCLogic {
   renderVals() {
     const d = this.props.dark ?? false;
     const t = d
-      ? { bg: '#16130F', text: '#ECE0D8', muted: '#D7C3B8', outline: '#A08D83', primary: '#FFB68E', onPrimary: '#532200', track: '#3E3630', surfaceContainer: '#231F1B', err: '#FFB4AB' }
-      : { bg: '#FFF8F5', text: '#221A15', muted: '#52443C', outline: '#85736A', primary: '#9C4300', onPrimary: '#FFFFFF', track: '#F0E0D6', surfaceContainer: '#F7ECE6', err: '#BA1A1A' };
+      ? { bg: '#16130F', text: '#ECE0D8', muted: '#D7C3B8', outline: '#A08D83', primary: '#FFB68E', onPrimary: '#532200', track: '#3E3630', surfaceContainer: '#231F1B', err: '#FFB4AB', warnBg: '#3D3110', warnFg: '#F5D27A' }
+      : { bg: '#FFF8F5', text: '#221A15', muted: '#52443C', outline: '#85736A', primary: '#9C4300', onPrimary: '#FFFFFF', track: '#F0E0D6', surfaceContainer: '#F7ECE6', err: '#BA1A1A', warnBg: '#FCEBC0', warnFg: '#5C3F00' };
     return {
       t,
       done: [
@@ -99,7 +99,7 @@ class Component extends DCLogic {
       ],
       next: [
         { n: '4', label: 'Alle Verbindungen trocken', tag: '', tagColor: t.muted },
-        { n: '5', label: 'Druckprüfprotokoll unterschrieben', tag: 'Pflicht', tagColor: t.err }
+        { n: '5', label: 'Druckprüfprotokoll unterschrieben', tag: 'Pflicht', tagColor: t.warnFg }
       ]
     };
   }

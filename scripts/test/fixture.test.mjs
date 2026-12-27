@@ -258,7 +258,7 @@ test('anti-invention: display text wrapped in a PlatformText under an exempt key
 const CHROME = {
   // UX-Review 14 (NV-3, NV-4): switcher and avatar labels are composed from the project and user names.
   'IosHome.dc.html': ['Bauvorhaben wechseln, aktuell Einfamilienhaus · Musterweg 12', 'Profil, Max Mustermann', 'Aktuelle Phase', 'Als Nächstes benötigt', 'Kosten', 'Hauptnavigation'],
-  'AndHome.dc.html': ['Übersicht, Bauvorhaben wechseln, aktuell Einfamilienhaus · Musterweg 12', 'Profil, Max Mustermann', 'Aktuelle Phase', 'Als Nächstes benötigt', 'Kosten', 'Hauptnavigation'],
+  'AndHome.dc.html': ['Übersicht, Bauvorhaben wechseln, aktuell Einfamilienhaus · Musterweg 12', 'Profil, Max Mustermann', 'Aktuelle Phase', 'Als Nächstes benötigt', 'Kosten', 'Hauptnavigation', 'Dokument hinzufügen'],
   'IosDokViewer.dc.html': ['Teilen', 'Gesamt brutto', 'Im Vergleich ansehen'],
   'AndDokViewer.dc.html': ['Zurück', 'Teilen', 'Gesamt brutto', 'Gewerk oder Typ ändern', 'Im Vergleich ansehen'],
   'IosAbnSignatur.dc.html': ['Eigene Prüfpunkte', 'Prüfpunkt hinzufügen', 'Unterschrift Handwerker', 'Hier unterschreiben', 'Protokoll abschließen'],

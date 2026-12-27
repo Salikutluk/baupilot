@@ -49,7 +49,7 @@ a{color:#C2410C}a:hover{color:#9A3412}
                 <span style="font-size: 15px; font-weight: 600">{{r.name}}</span>
                 <span style="font-size: 13px; color: {{t.muted}}">{{r.sub}}</span>
               </div>
-              <span style="font-size: 12px; font-weight: 600; padding: 4px 8px; border-radius: 7px; background: {{r.bg}}; color: {{r.fg}}; white-space: nowrap">{{r.status}}</span>
+              <span style="display: flex; align-items: center; gap: 4px; height: 24px; box-sizing: border-box; padding: 0 8px; border-radius: 7px; border: {{r.bd}}; background: {{r.bg}}; color: {{r.fg}}; font-size: 12px; font-weight: 600; white-space: nowrap; flex-shrink: 0"><sc-if value="{{r.ic === 'done'}}" hint-placeholder-val="{{ false }}"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M5 12l5 5l9-10"></path></svg></sc-if><sc-if value="{{r.ic === 'run'}}" hint-placeholder-val="{{ false }}"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M6 4l14 8l-14 8z"></path></svg></sc-if><sc-if value="{{r.ic === 'plan'}}" hint-placeholder-val="{{ false }}"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M8 2v4M16 2v4M3 9h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"></path></svg></sc-if><sc-if value="{{r.ic === 'warn'}}" hint-placeholder-val="{{ false }}"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M12 9v4M12 17h0.01M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"></path></svg></sc-if>{{r.status}}</span>
             </a>
           </sc-for>
         </div>
@@ -68,11 +68,11 @@ class Component extends DCLogic {
   renderVals() {
     const d = this.props.dark ?? false;
     const t = d
-      ? { bg: '#121417', surface: '#1C1F23', text: '#F2F2F0', muted: '#A3A8AE', border: '#2A2E33', accent: '#FB923C', chip: '#262A2F', track: '#3A3F45', aSoft: '#3A2414', aFg: '#FDBA74', oSoft: '#16301F', oFg: '#86EFAC', eSoft: '#3B1717', eFg: '#FCA5A5', wSoft: '#3A2E0E', wFg: '#FCD34D' }
-      : { bg: '#F5F4F1', surface: '#FFFFFF', text: '#17191C', muted: '#5C6168', border: '#E2E0DB', accent: '#C2410C', chip: '#F0EEEA', track: '#E4E1DB', aSoft: '#FDEBDD', aFg: '#9A3412', oSoft: '#E3F4E8', oFg: '#166534', eSoft: '#FDE7E7', eFg: '#991B1B', wSoft: '#FEF3C7', wFg: '#78350F' };
+      ? { bg: '#121417', surface: '#1C1F23', text: '#F2F2F0', muted: '#A3A8AE', border: '#2A2E33', accent: '#FB923C', chip: '#262A2F', track: '#3A3F45', aSoft: '#3A2414', aFg: '#FDBA74', oSoft: '#16301F', oFg: '#86EFAC', eSoft: '#3B1717', eFg: '#FCA5A5', wSoft: '#3A2E0E', wFg: '#FCD34D', iSoft: '#1A2740', iFg: '#93C5FD', open: '#33383E' }
+      : { bg: '#F5F4F1', surface: '#FFFFFF', text: '#17191C', muted: '#5C6168', border: '#E2E0DB', accent: '#C2410C', chip: '#F0EEEA', track: '#E4E1DB', aSoft: '#FDEBDD', aFg: '#9A3412', oSoft: '#E3F4E8', oFg: '#166534', eSoft: '#FDE7E7', eFg: '#991B1B', wSoft: '#FEF3C7', wFg: '#78350F', iSoft: '#E3EBFC', iFg: '#1E40AF', open: '#E6E4DF' };
     const line = '1px solid ' + t.border;
-    const S = { ok: ['In Ordnung', t.oSoft, t.oFg], run: ['Läuft', t.aSoft, t.aFg], open: ['Offen', t.chip, t.muted], plan: ['Geplant', t.chip, t.muted], m: ['1 Mangel', t.eSoft, t.eFg], must: ['Pflicht', t.eSoft, t.eFg] };
-    const rows = (rs) => rs.map(([name, sub, k, href], i) => ({ name, sub, href: href || '#', status: S[k][0], bg: S[k][1], fg: S[k][2], divider: i ? line : '0' }));
+    const S = { ok: ['In Ordnung', t.oSoft, t.oFg, 'done'], run: ['Läuft', t.iSoft, t.iFg, 'run'], open: ['Offen', t.chip, t.muted, ''], plan: ['Geplant', t.open, t.text, 'plan'], m: ['1 Mangel', t.wSoft, t.wFg, 'warn'], must: ['Pflicht', t.wSoft, t.wFg, 'warn'] };
+    const rows = (rs) => rs.map(([name, sub, k, href], i) => ({ name, sub, href: href || '#', status: S[k][0], bg: S[k][1], fg: S[k][2], ic: S[k][3], bd: '0', divider: i ? line : '0' }));
     return {
       t,
       groups: [

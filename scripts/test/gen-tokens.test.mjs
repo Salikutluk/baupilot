@@ -226,7 +226,10 @@ test('check reports a hand-edited file as stale, a missing file too', () => {
 test('Swift output: literals, alpha last, keyword backticks', () => {
   const swift = generateSwift(real);
   assert.ok(swift.includes('static let accent = ColorToken(light: 0xC2410CFF, dark: 0xFB923CFF)'));
-  assert.ok(swift.includes('0xFFFFFFF2'));
+  // Alpha last: the real tokens have no translucent core colour since P2 (opaque `bar`), so a synthetic one.
+  const json = clone(real);
+  json.ios.colors.core.bar = { light: '#FFFFFFF2', dark: '#17191CF2' };
+  assert.ok(generateSwift(json).includes('0xFFFFFFF2'));
   assert.ok(swift.includes('static let `open` = ColorToken('));
   assert.ok(swift.includes('static let cardHero: CGFloat = 18'));
 });

@@ -32,8 +32,8 @@ class Component extends DCLogic {
   renderVals() {
     const d = this.props.dark ?? false;
     const t = d
-      ? { bg: '#121417', surface: '#1C1F23', text: '#F2F2F0', muted: '#A3A8AE', border: '#30353B', accent: '#FB923C', onAccent: '#1A0E05', chip: '#262A2F', bar: '#17191CF2', ok: '#4ADE80', okInk: '#0B1F12', err: '#F87171', sheet: '#2C2C2EF2', sep: '#3A3A3C' }
-      : { bg: '#F5F4F1', surface: '#FFFFFF', text: '#17191C', muted: '#5C6168', border: '#E2E0DB', accent: '#C2410C', onAccent: '#FFFFFF', chip: '#F0EEEA', bar: '#FFFFFFF2', ok: '#15803D', okInk: '#FFFFFF', err: '#B91C1C', sheet: '#F9F9F9F2', sep: '#D1D1D6' };
+      ? { bg: '#121417', surface: '#1C1F23', text: '#F2F2F0', muted: '#A3A8AE', border: '#30353B', accent: '#FB923C', onAccent: '#1A0E05', chip: '#262A2F', bar: '#17191C', ok: '#4ADE80', okInk: '#0B1F12', err: '#F87171', sheet: '#2C2C2EF2', sep: '#3A3A3C' }
+      : { bg: '#F5F4F1', surface: '#FFFFFF', text: '#17191C', muted: '#5C6168', border: '#E2E0DB', accent: '#C2410C', onAccent: '#FFFFFF', chip: '#F0EEEA', bar: '#FFFFFF', ok: '#15803D', okInk: '#FFFFFF', err: '#B91C1C', sheet: '#F9F9F9F2', sep: '#D1D1D6' };
     return { t, dark: d };
   }
 }

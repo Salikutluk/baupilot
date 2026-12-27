@@ -64,7 +64,7 @@ a{color:#C2410C}a:hover{color:#9A3412}
         </sc-for>
       </div>
       <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
-        <a href="IosAbnMangel.dc.html" style="height: 50px; border-radius: 14px; border: 1.5px solid {{t.err}}; color: {{t.err}}; display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 600; text-decoration: none">Löst nicht aus</a>
+        <a href="IosAbnMangel.dc.html" style="height: 50px; border-radius: 14px; border: 1.5px solid {{t.wFg}}; color: {{t.wFg}}; display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 600; text-decoration: none">Löst nicht aus</a>
         <button type="button" style="height: 50px; border-radius: 14px; border: 0; background: {{t.ok}}; color: {{t.okInk}}; font: inherit; font-size: 15px; font-weight: 600">FI 2 ausgelöst</button>
       </div>
     </div>
@@ -101,7 +101,7 @@ class Component extends DCLogic {
       ].map((f, i) => ({ ...f, divider: i ? line : '0' })),
       next: [
         { n: '4', label: 'Überspannungsschutz vorhanden', tag: '', tagColor: t.muted },
-        { n: '5', label: 'Prüfprotokoll VDE 0100-600 erhalten', tag: 'Pflicht', tagColor: t.eFg }
+        { n: '5', label: 'Prüfprotokoll VDE 0100-600 erhalten', tag: 'Pflicht', tagColor: t.wFg }
       ]
     };
   }
