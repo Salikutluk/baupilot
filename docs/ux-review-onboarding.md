@@ -30,5 +30,5 @@ Die neue Frage 6 nutzt das Layout von Screen 65 (eigene Varianten im Prototyp, k
 
 ## Nicht umgesetzt (offene Entscheidungen für den Nutzer)
 
-- Punkt 37: „geplanter Einzug“ abfragen braucht ein neues gespeichertes Feld (Schema). Bauweise/Fertighaus soll die Gewerkliste ändern: fachliche Entscheidung.
+- Punkt 37: ~~„geplanter Einzug“ abfragen braucht ein neues gespeichertes Feld (Schema).~~ Entschieden am 27.12.2026: Fragen „Wann soll es losgehen?“ und „Wann möchten Sie einziehen?“ (`projects.constructionStart`, `projects.moveIn`) und Warnung in „Ihr Zeitplan“, [ux-review-2-felder.md](ux-review-2-felder.md) FE-1 bis FE-3 (ersetzt bei OB-36 den Zähler: 7 mit Keller, sonst 8; bei OB-38 „Das Wort Einzug kommt nicht vor“ für die Warnung). Bauweise/Fertighaus soll die Gewerkliste ändern: fachliche Entscheidung.
 - Prüfung der Standard-Gewerkliste (Innenputz, Außenputz/Fassade, Innentüren, Gerüst, Garage/Carport): fachliche Entscheidung.

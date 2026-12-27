@@ -225,9 +225,10 @@ function findInvented(data) {
     } else if (key === 'email' && path.startsWith('firms[')) {
       // M9: firm contacts are contact data, not prototype text; only example.com addresses are allowed.
       if (!/^[a-z0-9.-]+@example\.com$/.test(value)) bad.push(`${path}: ${value} is not an example.com address`);
-    } else if (key === 'deadline' || key === 'date' || key === 'paidAt' || key === 'freeUntil') {
+    } else if (key === 'deadline' || key === 'date' || key === 'paidAt' || key === 'dueDate' || key === 'freeUntil') {
       // `date`: docs/kosten-endpreis.md, the ISO date of an expense (the screens show it as dd.MM.yyyy).
       // `paidAt`: docs/abschlagszahlungen.md, the ISO date an installment was paid.
+      // `dueDate`: docs/ux-review-2-felder.md FE-4, the ISO date an installment is due („Fällig am“).
       // `freeUntil`: docs/finanzierung.md, the last day of a loan without Bereitstellungszinsen.
       if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) bad.push(`${path}: ${value} is not an ISO date`);
     } else if (key === 'screen') {
@@ -257,9 +258,10 @@ test('anti-invention: display text wrapped in a PlatformText under an exempt key
 // UI chrome of the sampled screens that is not data: headings, button and field labels.
 const CHROME = {
   // UX-Review 14 (NV-3, NV-4): switcher and avatar labels are composed from the project and user names.
-  // UX-Review 2 · P3 (DM-2): the „Heute wichtig“ rows are composed from the fixture's defects and inspections (MA-21a).
-  'IosHome.dc.html': ['Bauvorhaben wechseln, aktuell Einfamilienhaus · Musterweg 12', 'Profil, Max Mustermann', 'Heute wichtig', 'Mangel überfällig: Riss in Kellerwand Nord', 'Abnahme fällig: Fenster & Türen', 'Aktuelle Phase', 'Als Nächstes benötigt', 'Kosten', 'Hauptnavigation'],
-  'AndHome.dc.html': ['Übersicht, Bauvorhaben wechseln, aktuell Einfamilienhaus · Musterweg 12', 'Profil, Max Mustermann', 'Heute wichtig', 'Mangel überfällig: Riss in Kellerwand Nord', 'Abnahme fällig: Fenster & Türen', 'Aktuelle Phase', 'Als Nächstes benötigt', 'Kosten', 'Hauptnavigation', 'Dokument hinzufügen'],
+  // UX-Review 2 · P3 (DM-2): the „Heute wichtig“ rows are composed from the fixture's defects and inspections (MA-21a);
+  // P4 (docs/ux-review-2-felder.md FE-5): the „Abschlag fällig“ row from the due, unpaid installment.
+  'IosHome.dc.html': ['Bauvorhaben wechseln, aktuell Einfamilienhaus · Musterweg 12', 'Profil, Max Mustermann', 'Heute wichtig', 'Mangel überfällig: Riss in Kellerwand Nord', 'Abnahme fällig: Fenster & Türen', 'Abschlag fällig: Fenster & Türen · 11.040 €', 'Aktuelle Phase', 'Als Nächstes benötigt', 'Kosten', 'Hauptnavigation'],
+  'AndHome.dc.html': ['Übersicht, Bauvorhaben wechseln, aktuell Einfamilienhaus · Musterweg 12', 'Profil, Max Mustermann', 'Heute wichtig', 'Mangel überfällig: Riss in Kellerwand Nord', 'Abnahme fällig: Fenster & Türen', 'Abschlag fällig: Fenster & Türen · 11.040 €', 'Aktuelle Phase', 'Als Nächstes benötigt', 'Kosten', 'Hauptnavigation', 'Dokument hinzufügen'],
   'IosDokViewer.dc.html': ['Teilen', 'Gesamt brutto', 'Im Vergleich ansehen'],
   'AndDokViewer.dc.html': ['Zurück', 'Teilen', 'Gesamt brutto', 'Gewerk oder Typ ändern', 'Im Vergleich ansehen'],
   'IosAbnSignatur.dc.html': ['Eigene Prüfpunkte', 'Prüfpunkt hinzufügen', 'Unterschrift Handwerker', 'Hier unterschreiben', 'Protokoll abschließen'],
