@@ -15,7 +15,21 @@ a{color:#C2410C}a:hover{color:#9A3412}
 </style>
 </helmet>
 <div style="width: 390px; height: 844px; position: relative; box-sizing: border-box; background: {{t.bg}}; color: {{t.text}}; font-family: Inter, -apple-system, system-ui, sans-serif; overflow: hidden">
-  <div style="padding: 50px 20px 100px; display: flex; flex-direction: column; gap: 18px">
+  <!-- docs/ux-review-2-erster-start.md ES-6: Beispielmodus (ohne Konto), Streifen über dem Kopf jeder Tab-Wurzel. -->
+  <sc-if value="{{state === 'beispiel'}}" hint-placeholder-val="{{ false }}">
+    <div role="status" style="padding: 47px 12px 0 20px; background: {{t.aSoft}}; color: {{t.aFg}}; display: flex; align-items: center; gap: 8px">
+      <span style="flex: 1; font-size: 13px; font-weight: 600">Beispielprojekt</span>
+      <a href="IosRegistrieren.dc.html" style="min-height: 44px; display: flex; align-items: center; text-decoration: none"><span style="height: 32px; box-sizing: border-box; padding: 0 12px; border-radius: 16px; background: {{t.accent}}; color: {{t.onAccent}}; display: flex; align-items: center; font-size: 13px; font-weight: 600; white-space: nowrap">Eigenes Bauvorhaben anlegen</span></a>
+    </div>
+  </sc-if>
+  <!-- ES-9: Sync-Banner (FB-17b) mit endgültig fehlgeschlagenen Änderungen. -->
+  <sc-if value="{{state === 'fehler'}}" hint-placeholder-val="{{ false }}">
+    <div role="status" style="padding: 47px 12px 0 20px; background: {{t.eSoft}}; color: {{t.eFg}}; display: flex; align-items: center; gap: 8px">
+      <span style="flex: 1; padding: 7px 0; font-size: 13px; line-height: 1.4">2 Änderungen konnten nicht gesendet werden.</span>
+      <button type="button" style="min-height: 44px; border: 0; padding: 0; background: transparent; display: flex; align-items: center; font: inherit"><span style="height: 32px; box-sizing: border-box; padding: 0 12px; border-radius: 16px; border: 1px solid {{t.eFg}}; color: {{t.eFg}}; display: flex; align-items: center; font-size: 13px; font-weight: 600; white-space: nowrap">Erneut senden</span></button>
+    </div>
+  </sc-if>
+  <div style="padding: {{top}} 20px 100px; display: flex; flex-direction: column; gap: 18px">
     <div style="display: flex; flex-direction: column">
       <a href="IosProjektWechseln.dc.html" aria-label="Bauvorhaben wechseln, aktuell Einfamilienhaus · Musterweg 12" style="align-self: flex-start; max-width: 100%; min-height: 44px; display: flex; align-items: center; gap: 4px; text-decoration: none; color: {{t.text}}">
         <span style="font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Einfamilienhaus · Musterweg 12</span>
@@ -51,6 +65,39 @@ a{color:#C2410C}a:hover{color:#9A3412}
         </a>
       </div>
     </div>
+
+    <!-- ES-1…ES-4: „Erste Schritte“, nur in einem neuen echten Bauvorhaben; Galerie-Zustand state = 'schritte' (Tag 1). -->
+    <sc-if value="{{state === 'schritte'}}" hint-placeholder-val="{{ false }}">
+      <section aria-label="Erste Schritte, 1 von 4 erledigt" style="display: flex; flex-direction: column; gap: 6px">
+        <div style="display: flex; align-items: center; gap: 8px; padding: 0 4px">
+          <h2 style="margin: 0; font-size: 13px; font-weight: 600; color: {{t.muted}}">Erste Schritte</h2>
+          <span style="flex: 1; font-size: 13px; color: {{t.muted}}">1 von 4 erledigt</span>
+          <button type="button" aria-label="Erste Schritte ausblenden" style="min-height: 44px; margin: -14px 0; border: 0; padding: 0; background: transparent; font: inherit; font-size: 13px; font-weight: 600; color: {{t.accent}}">Ausblenden</button>
+        </div>
+        <div style="background: {{t.surface}}; border-radius: 14px; overflow: hidden">
+          <a href="IosHausFragen.dc.html" aria-label="Erledigt: Fragen zum Haus beantworten" style="display: flex; align-items: center; gap: 10px; min-height: 48px; box-sizing: border-box; padding: 8px 14px; text-decoration: none; color: {{t.muted}}">
+            <span style="width: 22px; height: 22px; border-radius: 11px; background: {{t.oSoft}}; color: {{t.oFg}}; display: flex; align-items: center; justify-content: center; flex: none"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"></path></svg></span>
+            <span style="flex: 1; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 15px; font-weight: 600">Fragen zum Haus beantworten</span><span style="font-size: 13px">Erledigt</span></span>
+            <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="{{t.muted}}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"></path></svg>
+          </a>
+          <a href="IosFirmaHinzufuegen.dc.html" aria-label="Offen: Erste Firma hinzufügen" style="display: flex; align-items: center; gap: 10px; min-height: 48px; box-sizing: border-box; padding: 8px 14px; border-top: 1px solid {{t.border}}; text-decoration: none; color: {{t.text}}">
+            <span style="width: 22px; height: 22px; box-sizing: border-box; border-radius: 11px; border: 2px solid {{t.off}}; flex: none"></span>
+            <span style="flex: 1; font-size: 15px; font-weight: 600">Erste Firma hinzufügen</span>
+            <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="{{t.muted}}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"></path></svg>
+          </a>
+          <a href="IosMitgliedEinladen.dc.html" aria-label="Offen: Beteiligte einladen" style="display: flex; align-items: center; gap: 10px; min-height: 48px; box-sizing: border-box; padding: 8px 14px; border-top: 1px solid {{t.border}}; text-decoration: none; color: {{t.text}}">
+            <span style="width: 22px; height: 22px; box-sizing: border-box; border-radius: 11px; border: 2px solid {{t.off}}; flex: none"></span>
+            <span style="flex: 1; font-size: 15px; font-weight: 600">Beteiligte einladen</span>
+            <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="{{t.muted}}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"></path></svg>
+          </a>
+          <a href="IosDokumente.dc.html" aria-label="Offen: Erstes Dokument hinzufügen" style="display: flex; align-items: center; gap: 10px; min-height: 48px; box-sizing: border-box; padding: 8px 14px; border-top: 1px solid {{t.border}}; text-decoration: none; color: {{t.text}}">
+            <span style="width: 22px; height: 22px; box-sizing: border-box; border-radius: 11px; border: 2px solid {{t.off}}; flex: none"></span>
+            <span style="flex: 1; font-size: 15px; font-weight: 600">Erstes Dokument hinzufügen</span>
+            <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="{{t.muted}}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"></path></svg>
+          </a>
+        </div>
+      </section>
+    </sc-if>
 
     <div style="background: {{t.surface}}; border-radius: 18px; padding: 18px; display: flex; flex-direction: column; gap: 12px">
       <div style="display: flex; justify-content: space-between; align-items: center">
@@ -123,8 +170,12 @@ class Component extends DCLogic {
   renderVals() {
     const d = this.props.dark ?? false;
     const t = d
-      ? { bg: '#121417', surface: '#1C1F23', text: '#F2F2F0', muted: '#A3A8AE', border: '#2A2E33', accent: '#FB923C', chip: '#262A2F', track: '#30353B', bar: '#17191C', aSoft: '#3A2414', aFg: '#FDBA74', iSoft: '#1A2740', iFg: '#93C5FD', oSoft: '#16301F', oFg: '#86EFAC', wSoft: '#3A2E0E', wFg: '#FCD34D', err: '#F87171', danger: '#F87171', onAccent: '#1A0E05' }
-      : { bg: '#F5F4F1', surface: '#FFFFFF', text: '#17191C', muted: '#5C6168', border: '#E2E0DB', accent: '#C2410C', chip: '#F0EEEA', track: '#ECEAE5', bar: '#FFFFFF', aSoft: '#FDEBDD', aFg: '#9A3412', iSoft: '#E3EBFC', iFg: '#1E40AF', oSoft: '#E3F4E8', oFg: '#166534', wSoft: '#FEF3C7', wFg: '#78350F', err: '#B91C1C', danger: '#B91C1C', onAccent: '#FFFFFF' };
+      ? { bg: '#121417', surface: '#1C1F23', text: '#F2F2F0', muted: '#A3A8AE', border: '#2A2E33', accent: '#FB923C', chip: '#262A2F', track: '#30353B', bar: '#17191C', aSoft: '#3A2414', aFg: '#FDBA74', iSoft: '#1A2740', iFg: '#93C5FD', oSoft: '#16301F', oFg: '#86EFAC', wSoft: '#3A2E0E', wFg: '#FCD34D', err: '#F87171', danger: '#F87171', onAccent: '#1A0E05', eSoft: '#3B1717', eFg: '#FCA5A5', off: '#6B7178' }
+      : { bg: '#F5F4F1', surface: '#FFFFFF', text: '#17191C', muted: '#5C6168', border: '#E2E0DB', accent: '#C2410C', chip: '#F0EEEA', track: '#ECEAE5', bar: '#FFFFFF', aSoft: '#FDEBDD', aFg: '#9A3412', iSoft: '#E3EBFC', iFg: '#1E40AF', oSoft: '#E3F4E8', oFg: '#166534', wSoft: '#FEF3C7', wFg: '#78350F', err: '#B91C1C', danger: '#B91C1C', onAccent: '#FFFFFF', eSoft: '#FDE7E7', eFg: '#991B1B', off: '#8E8A82' };
+    // docs/ux-review-2-erster-start.md: Galerie-Zustände ohne eigenen Screen. '' = Standard (Demo-Projekt),
+    // 'schritte' = „Erste Schritte“ (ES-1), 'beispiel' = Beispielmodus (ES-6), 'fehler' = Sync-Banner mit Fehlern (ES-9).
+    const state = '';
+    const top = state === 'beispiel' || state === 'fehler' ? '8px' : '50px';
     const line = '1px solid ' + t.border;
     const trades = [
       { name: 'Elektriker', kw: 'KW 3', when: 'Rohinstallation', status: 'Beauftragt', badgeBg: t.iSoft, badgeFg: t.iFg },
@@ -136,6 +187,8 @@ class Component extends DCLogic {
     const tab = (label, icon, href, on, tabBadge = '') => ({ label, icon, href, color: on ? t.accent : t.muted, tabBadge, tabAria: tabBadge ? label + ', ' + tabBadge + ' fällig' : label });
     return {
       t,
+      state,
+      top,
       trades,
       docs: [
         { label: 'Angebote', count: '7', icon: 'M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6' },
