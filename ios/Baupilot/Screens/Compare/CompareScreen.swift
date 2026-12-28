@@ -29,14 +29,14 @@ struct CompareScreen: View {
 
     private var awardLabel: String {
         guard model.selectable, let picked else { return model.awardLabel }
-        let label = "\(model.columns[picked].name) beauftragen"
-        return label.count <= 22 ? label : "Beauftragen"
+        let label = String(localized: "\(model.columns[picked].name) beauftragen")
+        return label.count <= 22 ? label : String(localized: "Beauftragen")
     }
 
     private var awardTitle: String {
         guard model.selectable, let picked else { return model.awardTitle ?? model.awardLabel + "?" }
-        let price = model.rows.first?.values[safe: picked].map { " für \($0)" } ?? ""
-        return "\(model.columns[picked].name)\(price) beauftragen?"
+        let price = model.rows.first?.values[safe: picked].map { String(localized: " für \($0)") } ?? ""
+        return String(localized: "\(model.columns[picked].name)\(price) beauftragen?")
     }
 
     /// Card width 350 = 390 - 2 x 20 gutter; padding 14, gap 10, label column 104 (IosVergleich.dc.html:33).
@@ -62,7 +62,7 @@ struct CompareScreen: View {
                 badgeBackground: Tokens.chip.vergleich,
                 accessibilityLabel: model.tableLabel,
                 selection: model.selectable
-                    ? ComparisonTable.Selection(label: "Auswahl", selected: picked) { picked = $0 } : nil)
+                    ? ComparisonTable.Selection(label: String(localized: "Auswahl"), selected: picked) { picked = $0 } : nil)
             InfoCallout(text: model.note, icon: .infoW22, tone: .info, radius: .r14, textSize: 14, textLines: .block)
             if let pending = model.pending {
                 ActionRow(

@@ -9,21 +9,21 @@ enum FieldRules {
 
     /// The sentences under the fields.
     enum Copy {
-        static let email = "Bitte geben Sie eine gültige E-Mail-Adresse ein."
-        static let amount = "Bitte geben Sie einen Betrag wie 1.250,00 ein."
-        static let share = "Bitte geben Sie einen Anteil wie 30 % ein."
-        static let date = "Bitte wählen Sie ein Datum."
-        static let password = "Mindestens \(minPassword) Zeichen."
+        static let email = String(localized: "Bitte geben Sie eine gültige E-Mail-Adresse ein.")
+        static let amount = String(localized: "Bitte geben Sie einen Betrag wie 1.250,00 ein.")
+        static let share = String(localized: "Bitte geben Sie einen Anteil wie 30 % ein.")
+        static let date = String(localized: "Bitte wählen Sie ein Datum.")
+        static let password = String(localized: "Mindestens \(minPassword) Zeichen.")
 
         // „Bitte geben Sie <Feldname> ein.“, the field name in the accusative the sentence needs.
-        static let name = "Bitte geben Sie Ihren Namen ein."
-        static let projectName = "Bitte geben Sie einen Namen ein."
-        static let firmName = "Bitte geben Sie den Namen der Firma ein."
-        static let expenseTitle = "Bitte geben Sie ein, was gekauft wurde."
-        static let paymentTitle = "Bitte geben Sie ein, wofür der Abschlag ist."
-        static let sourceTitle = "Bitte geben Sie eine Bezeichnung ein."
-        static let amountMissing = "Bitte geben Sie einen Betrag ein."
-        static let shareMissing = "Bitte geben Sie einen Anteil ein."
+        static let name = String(localized: "Bitte geben Sie Ihren Namen ein.")
+        static let projectName = String(localized: "Bitte geben Sie einen Namen ein.")
+        static let firmName = String(localized: "Bitte geben Sie den Namen der Firma ein.")
+        static let expenseTitle = String(localized: "Bitte geben Sie ein, was gekauft wurde.")
+        static let paymentTitle = String(localized: "Bitte geben Sie ein, wofür der Abschlag ist.")
+        static let sourceTitle = String(localized: "Bitte geben Sie eine Bezeichnung ein.")
+        static let amountMissing = String(localized: "Bitte geben Sie einen Betrag ein.")
+        static let shareMissing = String(localized: "Bitte geben Sie einen Anteil ein.")
     }
 
     private static func blank(_ value: String) -> Bool { value.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }

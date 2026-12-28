@@ -11,7 +11,7 @@ struct ImportantItem: Equatable, Sendable {
 /// (overdue defects + due inspections). A due inspection has the status `today`. docs/ux-review-2-felder.md FE-5: due
 /// installments come third (only for roles that see costs; the badge leaves them out).
 enum TodayImportant {
-    static let title = "Heute wichtig"
+    static let title = String(localized: "Heute wichtig")
     static let max = 3
 
     private static func overdue(_ defects: [Defect]) -> [Defect] {
@@ -23,9 +23,9 @@ enum TodayImportant {
     }
 
     static func items(defects: [Defect], rows: [InspectionTradeRow], payments: [ImportantItem] = []) -> [ImportantItem] {
-        let late = overdue(defects).map { ImportantItem(text: "Mangel überfällig: \($0.title)", target: .defects) }
+        let late = overdue(defects).map { ImportantItem(text: String(localized: "Mangel überfällig: \($0.title)"), target: .defects) }
         let inspections = due(rows).prefix(1).map { row in
-            ImportantItem(text: "Abnahme fällig: \(row.name)", target: .push(row.target ?? .inspection(tradeId: row.tradeId)))
+            ImportantItem(text: String(localized: "Abnahme fällig: \(row.name)"), target: .push(row.target ?? .inspection(tradeId: row.tradeId)))
         }
         return Array((late + inspections + payments).prefix(max))
     }
@@ -40,7 +40,7 @@ enum TodayImportant {
                 let (trade, payment) = pair
                 let amount = payment.amountCents != nil || trade.awardCents != nil ? CostModel.sum(payment.cents(trade.awardCents)) : nil
                 return ImportantItem(
-                    text: "Abschlag fällig: \(trade.name)" + (amount.map { " · \($0)" } ?? ""), target: .payments(tradeId: trade.tradeId))
+                    text: String(localized: "Abschlag fällig: \(trade.name)") + (amount.map { " · \($0)" } ?? ""), target: .payments(tradeId: trade.tradeId))
             }
     }
 
@@ -49,14 +49,14 @@ enum TodayImportant {
     /// The badge text: none at 0, „9+“ above nine.
     static func badgeText(_ count: Int) -> String? { count <= 0 ? nil : count > 9 ? "9+" : String(count) }
 
-    static func badgeLabel(_ count: Int) -> String { "Abnahmen, \(count) fällig" }
+    static func badgeLabel(_ count: Int) -> String { String(localized: "Abnahmen, \(count) fällig") }
 }
 
 /// docs/ux-review-maengel.md MA-22a, as Android `TemplateOrder`: the choices of „Vorlage einfügen“: the trade's
 /// templates first (own ones by trade id, the prototype's by their „<Gewerk> · “ prefix), then all others; own before
 /// the prototype's in each part.
 enum TemplateOrder {
-    static let button = "Vorlage einfügen"
+    static let button = String(localized: "Vorlage einfügen")
 
     static func of(own: [(title: String, text: String, tradeId: String)], tradeId: String, tradeName: String) -> [(String, String)] {
         let all = own.map { ($0.title, $0.text, $0.tradeId == tradeId) }

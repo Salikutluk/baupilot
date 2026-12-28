@@ -285,15 +285,15 @@ struct MeasureCheckModel: Sendable, Equatable {
 
 /// docs/ux-review-maengel.md MA-22c: „Behoben am“ of „Als behoben markieren“.
 enum DefectResolve {
-    static let title = "Mangel als behoben markieren?"
-    static let dateLabel = "Behoben am"
-    static let confirm = "Als behoben markieren"
-    static let cancel = "Abbrechen"
-    static let future = "Bitte wählen Sie ein Datum bis heute."
+    static let title = String(localized: "Mangel als behoben markieren?")
+    static let dateLabel = String(localized: "Behoben am")
+    static let confirm = String(localized: "Als behoben markieren")
+    static let cancel = String(localized: "Abbrechen")
+    static let future = String(localized: "Bitte wählen Sie ein Datum bis heute.")
     /// docs/ux-review-2-felder.md FE-7 (IosBehobenMarkieren.dc.html).
-    static let addPhoto = "Foto hinzufügen"
-    static let photo = "Foto der Behebung"
-    static let removePhoto = "Foto entfernen"
+    static let addPhoto = String(localized: "Foto hinzufügen")
+    static let photo = String(localized: "Foto der Behebung")
+    static let removePhoto = String(localized: "Foto entfernen")
 
     private static var berlin: Calendar {
         var calendar = Calendar(identifier: .gregorian)

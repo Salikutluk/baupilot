@@ -703,7 +703,7 @@ struct AppData: Sendable {
         data.selfTrades = Dictionary(data.costs.trades.filter { $0.kind == .selfPerformed }.compactMap { cost in
             trades.first { $0.id == cost.tradeId }.map { trade in
                 (cost.tradeId, SelfTradeModel(
-                    tradeId: cost.tradeId, name: cost.name, phaseLabel: "Phase \(trade.phase) · \(trade.name)",
+                    tradeId: cost.tradeId, name: cost.name, phaseLabel: String(localized: "Phase \(trade.phase) · \(trade.name)"),
                     // The demo's weeks are the prototype's (EL-A2); a real project counts from its Baubeginn.
                     window: real == nil ? CostCopy.selfSampleWindow : real?.weeks(of: trade) ?? CostCopy.noValue,
                     materialCents: cost.materialCents, estimateCents: cost.estimateCents,
@@ -1755,7 +1755,7 @@ struct AppData: Sendable {
                 awardedFirm: real?.awarded[trade.id],
                 awardOfferId: single?.id,
                 awardTitle: single.map { offer in
-                    "\(offer.firm)\(Money.parse(offer.price) != nil ? " für \(offer.price)" : "") beauftragen?"
+                    String(localized: "\(offer.firm)\(Money.parse(offer.price) != nil ? String(localized: " für \(offer.price)") : "") beauftragen?")
                 })
         }
         return models
@@ -1790,7 +1790,7 @@ struct AppData: Sendable {
                 title: ScreenCopy.Vergleich.title,
                 subtitle: subtitle,
                 deadlineNote: realTradeNames == nil ? ScreenCopy.Vergleich.deadlineNote : "",
-                tableLabel: realTradeNames.map { "Vergleich der Angebote für \($0[comparison.tradeId] ?? comparison.tradeId)" }
+                tableLabel: realTradeNames.map { String(localized: "Vergleich der Angebote für \($0[comparison.tradeId] ?? comparison.tradeId)") }
                     ?? ScreenCopy.Vergleich.tableLabel,
                 columns: zip(comparison.columns, columnOffers).map { name, offer in
                     CompareModel.Column(
@@ -1806,7 +1806,7 @@ struct AppData: Sendable {
                 pending: pending,
                 remindLabel: ScreenCopy.Vergleich.remindLabel,
                 askLabel: ScreenCopy.Vergleich.askLabel,
-                awardLabel: realTradeNames == nil ? ScreenCopy.Vergleich.awardLabel : "Angebot auswählen",
+                awardLabel: realTradeNames == nil ? ScreenCopy.Vergleich.awardLabel : String(localized: "Angebot auswählen"),
                 awardOfferId: realTradeNames == nil ? best?.id : nil,
                 selectable: realTradeNames != nil)
         }
@@ -1958,7 +1958,7 @@ nonisolated struct RealProject: Sendable {
     }
 
     private static func offersText(_ count: Int) -> String {
-        count == 0 ? "Noch keine Angebote" : count == 1 ? "1 Angebot da" : "\(count) Angebote da"
+        count == 0 ? String(localized: "Noch keine Angebote") : count == 1 ? String(localized: "1 Angebot da") : String(localized: "\(count) Angebote da")
     }
 
     /// „KW 8“: the week the trade starts in, counted from the Baubeginn; `nil` without a readable one.
@@ -1999,7 +1999,7 @@ nonisolated struct RealProject: Sendable {
         next.map { trade, count in
             HomeModel.TradeRow(
                 tradeId: trade.id, name: trade.name, kw: week(of: trade) ?? "Ph. \(trade.phase)",
-                when: Self.offersText(count), statusLabel: count >= 2 ? "Vergleichen" : "Anfragen",
+                when: Self.offersText(count), statusLabel: count >= 2 ? String(localized: "Vergleichen") : String(localized: "Anfragen"),
                 tone: .attention)
         } + awardedTrades.prefix(3).map { trade, firm in
             HomeModel.TradeRow(
@@ -2013,7 +2013,7 @@ nonisolated struct RealProject: Sendable {
         awardedTrades.map { trade, firm in
             ScheduleModel.AskRow(
                 name: trade.name,
-                sub: ["✓ " + firm, week(of: trade).map { "Start " + $0 }].compactMap { $0 }
+                sub: ["✓ " + firm, week(of: trade).map { String(localized: "Start ") + $0 }].compactMap { $0 }
                     .joined(separator: ScreenCopy.RealProject.separator),
                 target: .trade(id: trade.id))
         }
@@ -2024,7 +2024,7 @@ nonisolated struct RealProject: Sendable {
         next.map { trade, count in
             ScheduleModel.AskRow(
                 name: trade.name,
-                sub: [week(of: trade).map { "Start " + $0 }, Self.offersText(count)].compactMap { $0 }
+                sub: [week(of: trade).map { String(localized: "Start ") + $0 }, Self.offersText(count)].compactMap { $0 }
                     .joined(separator: ScreenCopy.RealProject.separator),
                 target: .trade(id: trade.id))
         }
@@ -2035,19 +2035,19 @@ nonisolated struct RealProject: Sendable {
         let awarded = trade.statusLabel == DocumentDetails.awarded
         let count = offers.filter { $0.tradeId == trade.id }.count
         return [
-            GewerkModel.Step(label: "Angebote einholen", done: awarded || count >= 2),
-            GewerkModel.Step(label: "Angebote vergleichen", done: awarded),
-            GewerkModel.Step(label: "Auftrag vergeben, Termin fixieren", done: awarded),
+            GewerkModel.Step(label: String(localized: "Angebote einholen"), done: awarded || count >= 2),
+            GewerkModel.Step(label: String(localized: "Angebote vergleichen"), done: awarded),
+            GewerkModel.Step(label: String(localized: "Auftrag vergeben, Termin fixieren"), done: awarded),
         ]
     }
 
     var projectLabel: String {
         [project.buildingType, project.address].filter { !$0.isEmpty }.joined(separator: ScreenCopy.RealProject.separator)
     }
-    var phaseLabel: String { "Phase \(project.phase.current) von \(project.phase.total)" }
-    var constructionLabel: String { project.constructionStart.isEmpty ? "" : "Baubeginn \(project.constructionStart)" }
-    var moveInLabel: String { project.moveIn.isEmpty ? "" : "Einzug geplant \(project.moveIn)" }
-    var documentsKicker: String { "\(documents.counts.all) Dokumente · \(documents.counts.trades) Gewerke" }
+    var phaseLabel: String { String(localized: "Phase \(project.phase.current) von \(project.phase.total)") }
+    var constructionLabel: String { project.constructionStart.isEmpty ? "" : String(localized: "Baubeginn \(project.constructionStart)") }
+    var moveInLabel: String { project.moveIn.isEmpty ? "" : String(localized: "Einzug geplant \(project.moveIn)") }
+    var documentsKicker: String { String(localized: "\(documents.counts.all) Dokumente · \(documents.counts.trades) Gewerke") }
 
     /// Zeitplan: the axis starts at the project's Baubeginn („Mai 2027“, „05.2027“) and today is counted from it; a
     /// Baubeginn that does not parse gives no axis labels and no today line. No asks.
@@ -2068,7 +2068,7 @@ nonisolated struct RealProject: Sendable {
         return Schedule(originLabel: project.constructionStart, spanMonths: base.spanMonths, todayMonth: elapsed, axis: axis, asks: [])
     }
 
-    static let monthNames = ["Jan", "Feb", "Mär", "Apr", "Mai", "Jun", "Jul", "Aug", "Sep", "Okt", "Nov", "Dez"]
+    static let monthNames = [String(localized: "Jan"), String(localized: "Feb"), String(localized: "Mär"), String(localized: "Apr"), String(localized: "Mai"), String(localized: "Jun"), String(localized: "Jul"), String(localized: "Aug"), String(localized: "Sep"), String(localized: "Okt"), String(localized: "Nov"), String(localized: "Dez")]
 
     /// „März 2026“, „Mär 2026“, „3.2026“, „03/2026“, „01.03.2026“ → months since year 0 (year·12 + month−1); anything else `nil`.
     static func month(_ text: String) -> Int? {

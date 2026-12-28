@@ -111,12 +111,12 @@ public struct ValueStepper: View {
     public var body: some View {
         HStack(spacing: 4) {
             StepButton(
-                glyph: Self.minusGlyph, label: "\(label) verringern", identifier: identifiers?.dec,
+                glyph: Self.minusGlyph, label: String(localized: "\(label) verringern"), identifier: identifiers?.dec,
                 action: onDecrement)
             valueEntry
                 .accessibilityIdentifier(identifiers?.value ?? "")
             StepButton(
-                glyph: Self.plusGlyph, label: "\(label) erhöhen", identifier: identifiers?.inc, action: onIncrement)
+                glyph: Self.plusGlyph, label: String(localized: "\(label) erhöhen"), identifier: identifiers?.inc, action: onIncrement)
         }
         .padding(.horizontal, 4)
         .frame(maxWidth: fillsWidth ? .infinity : nil)

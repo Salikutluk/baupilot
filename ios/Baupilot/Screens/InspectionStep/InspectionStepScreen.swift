@@ -113,7 +113,7 @@ struct InspectionStepScreen: View {
                         let file = model.photoFiles.indices.contains(index) ? model.photoFiles[index] : nil
                         PhotoTile(
                             kind: file.map { .file($0) } ?? .icon(.image), height: .h84, chip: Tokens.chip.abnMangel,
-                            accessibilityLabel: "Foto \(index + 1) von \(photos)")
+                            accessibilityLabel: String(localized: "Foto \(index + 1) von \(photos)"))
                     }
                 } else {
                     PhotoTile(
@@ -234,7 +234,7 @@ struct InspectionStepScreen: View {
         }
     }
 
-    static func dayAction(_ n: Int) -> String { "Tag \(n) eintragen" }
+    static func dayAction(_ n: Int) -> String { String(localized: "Tag \(n) eintragen") }
 
     private func enter(_ n: Int, _ measure: StepMeasure) {
         reading = measure.stored.days[n].map(String.init) ?? ""

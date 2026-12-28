@@ -16,26 +16,26 @@ struct SyncStatus: Equatable, Sendable {
 }
 
 enum SyncText {
-    static let never = "Noch nicht synchronisiert"
-    private static let last = "Zuletzt synchronisiert"
-    private static let whenOnline = "sobald Sie wieder Netz haben."
+    static let never = String(localized: "Noch nicht synchronisiert")
+    private static let last = String(localized: "Zuletzt synchronisiert")
+    private static let whenOnline = String(localized: "sobald Sie wieder Netz haben.")
 
     private static func changes(_ count: Int) -> String {
-        count == 1 ? "1 Änderung wird gesendet" : "\(count) Änderungen werden gesendet"
+        count == 1 ? String(localized: "1 Änderung wird gesendet") : String(localized: "\(count) Änderungen werden gesendet")
     }
 
-    static let retry = "Erneut senden"
+    static let retry = String(localized: "Erneut senden")
 
     /// FB-17b, ES-8: the banner text, or `nil` when it is not shown (online, nothing waiting, nothing failed). Failed
     /// changes are named only online and when nothing waits.
     static func banner(offline: Bool, pending: Int, failed: Int = 0) -> String? {
         switch (offline, pending > 0) {
-        case (true, true): "Offline. \(changes(pending)), \(whenOnline)"
-        case (true, false): "Offline. Änderungen werden gesendet, \(whenOnline)"
+        case (true, true): String(localized: "Offline. \(changes(pending)), \(whenOnline)")
+        case (true, false): String(localized: "Offline. Änderungen werden gesendet, \(whenOnline)")
         case (false, true): "\(changes(pending)) …"
         case (false, false):
             failed <= 0 ? nil
-                : failed == 1 ? "1 Änderung konnte nicht gesendet werden." : "\(failed) Änderungen konnten nicht gesendet werden."
+                : failed == 1 ? String(localized: "1 Änderung konnte nicht gesendet werden.") : String(localized: "\(failed) Änderungen konnten nicht gesendet werden.")
         }
     }
 
@@ -44,14 +44,14 @@ enum SyncText {
         guard let at else { return never }
         let seconds = max(0, Int(now.timeIntervalSince(at)))
         switch seconds {
-        case ..<60: return "\(last) gerade eben"
-        case ..<3600: return "\(last) vor \(seconds / 60) Min."
-        case ..<86_400: return "\(last) vor \(seconds / 3600) Std."
+        case ..<60: return String(localized: "\(last) gerade eben")
+        case ..<3600: return String(localized: "\(last) vor \(seconds / 60) Min.")
+        case ..<86_400: return String(localized: "\(last) vor \(seconds / 3600) Std.")
         default:
             var calendar = Calendar(identifier: .gregorian)
             calendar.timeZone = timeZone
             let p = calendar.dateComponents([.day, .month, .hour, .minute], from: at)
-            return String(format: "%@ am %02d.%02d. um %02d:%02d", last, p.day ?? 0, p.month ?? 0, p.hour ?? 0, p.minute ?? 0)
+            return String(format: String(localized: "%@ am %02d.%02d. um %02d:%02d"), last, p.day ?? 0, p.month ?? 0, p.hour ?? 0, p.minute ?? 0)
         }
     }
 }

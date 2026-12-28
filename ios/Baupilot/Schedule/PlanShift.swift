@@ -4,8 +4,8 @@ import Foundation
 /// Baubeginn as `year·12 + month−1` (`RealProject.month`). Days are UTC midnights of the Gregorian calendar.
 nonisolated enum PlanShift {
     static let done = "done"
-    static let signed = "Abgenommen"
-    static let keep = "Plan lassen"
+    static let signed = String(localized: "Abgenommen")
+    static let keep = String(localized: "Plan lassen")
 
     static let calendar: Calendar = {
         var calendar = Calendar(identifier: .gregorian)
@@ -83,16 +83,16 @@ nonisolated enum PlanShift {
     /// „1 Tag“, „N Tage“ below a week, else rounded „1 Woche“/„N Wochen“.
     static func duration(_ days: Int) -> String {
         let n = abs(days)
-        if n < 7 { return n == 1 ? "1 Tag" : "\(n) Tage" }
+        if n < 7 { return n == 1 ? String(localized: "1 Tag") : String(localized: "\(n) Tage") }
         let weeks = Int((Double(n) / 7).rounded(.toNearestOrAwayFromZero))
-        return weeks == 1 ? "1 Woche" : "\(weeks) Wochen"
+        return weeks == 1 ? String(localized: "1 Woche") : String(localized: "\(weeks) Wochen")
     }
 
     /// „A“, „A und B“, „A, B und C“, „A, B und N weitere Gewerke“.
     static func names(_ names: [String]) -> String {
         if names.count <= 1 { return names.joined() }
-        if names.count <= 3 { return names.dropLast().joined(separator: ", ") + " und " + names.last! }
-        return "\(names[0]), \(names[1]) und \(names.count - 2) weitere Gewerke"
+        if names.count <= 3 { return names.dropLast().joined(separator: ", ") + String(localized: " und ") + names.last! }
+        return String(localized: "\(names[0]), \(names[1]) und \(names.count - 2) weitere Gewerke")
     }
 
     struct Dialog: Equatable, Sendable {
@@ -109,13 +109,13 @@ nonisolated enum PlanShift {
         let who = names(followers)
         if days < 0 {
             return Dialog(
-                title: "Folgende Gewerke vorziehen?",
-                body: "\(trade) ist am \(date) fertig, \(span) früher als geplant. \(who) auch \(span) früher einplanen?",
-                keep: keep, move: "Vorziehen")
+                title: String(localized: "Folgende Gewerke vorziehen?"),
+                body: String(localized: "\(trade) ist am \(date) fertig, \(span) früher als geplant. \(who) auch \(span) früher einplanen?"),
+                keep: keep, move: String(localized: "Vorziehen"))
         }
         return Dialog(
-            title: "Folgende Gewerke verschieben?",
-            body: "\(trade) endet jetzt am \(date), \(span) später als geplant. \(who) auch \(span) später einplanen?",
-            keep: keep, move: "Verschieben")
+            title: String(localized: "Folgende Gewerke verschieben?"),
+            body: String(localized: "\(trade) endet jetzt am \(date), \(span) später als geplant. \(who) auch \(span) später einplanen?"),
+            keep: keep, move: String(localized: "Verschieben"))
     }
 }

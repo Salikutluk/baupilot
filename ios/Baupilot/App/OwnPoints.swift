@@ -18,11 +18,11 @@ struct OwnPoint: Sendable, Equatable {
 
     /// „In Ordnung · 2 Fotos“, „Mangel · 1 Foto“; without photos only the result.
     var meta: String {
-        let result = status == .defect ? "Mangel" : "In Ordnung"
+        let result = status == .defect ? String(localized: "Mangel") : String(localized: "In Ordnung")
         switch photoFiles.count {
         case 0: return result
-        case 1: return "\(result) · 1 Foto"
-        default: return "\(result) · \(photoFiles.count) Fotos"
+        case 1: return String(localized: "\(result) · 1 Foto")
+        default: return String(localized: "\(result) · \(photoFiles.count) Fotos")
         }
     }
 
@@ -132,7 +132,7 @@ extension DefectFormModel {
         var model = DefectFormModel(
             tradeId: tradeId, title: self.title, saveLabel: saveLabel, cancelLabel: cancelLabel,
             context: "\(tradeName) · \(OwnPointCopy.title)", finding: title, descriptionLabel: descriptionLabel,
-            description: text, photosLabel: "Fotos", photoLabels: [], addPhotoLabel: addPhotoLabel,
+            description: text, photosLabel: String(localized: "Fotos"), photoLabels: [], addPhotoLabel: addPhotoLabel,
             severityLabel: severityLabel, severities: severities, initialSeverity: initialSeverity,
             deadlineLabel: deadlineLabel, deadlineOptions: deadlineOptions, deadlineBase: deadlineBase,
             initialDeadline: ownProject ? 0 : initialDeadline, responsibleLabel: responsibleLabel, responsible: responsible,

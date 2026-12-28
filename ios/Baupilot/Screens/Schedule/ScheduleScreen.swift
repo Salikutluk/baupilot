@@ -67,7 +67,7 @@ struct ScheduleScreen: View {
                     .locked(locked)
                     .accessibilityIdentifier("schedule.add")
             }
-            if locked { QuietLine(AppAlert.tradeAddForbidden.rawValue, identifier: "schedule.add.locked") }
+            if locked { QuietLine(AppAlert.tradeAddForbidden.text, identifier: "schedule.add.locked") }
         }
     }
 
@@ -226,6 +226,6 @@ private struct ScheduleStatusChip: View {
         case .selfPerformed: .selfWork
         case .planned: .planned
         }
-        StatusChip(status.rawValue, kind: kind)
+        StatusChip(status.label, kind: kind)
     }
 }

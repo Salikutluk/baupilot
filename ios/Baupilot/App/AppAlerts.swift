@@ -1,6 +1,7 @@
 import Foundation
 
-/// The fixed German alert texts of the app (D15, §5.10). The raw value is the text shown.
+/// The fixed German alert texts of the app (D15, §5.10). The raw value is the German text; `text` looks it up in
+/// Localizable.xcstrings (P9: key = German text).
 enum AppAlert: String, CaseIterable, Sendable {
     case loginInvalidCredentials = "Anmeldung fehlgeschlagen. E-Mail und Passwort prüfen."
     /// docs/ux-review-feedback.md FB-18d: a missing network, a silent server (408, 5xx), a 403 and an expired session,
@@ -104,7 +105,7 @@ enum AppAlert: String, CaseIterable, Sendable {
     case payUnbalanced = "Bitte den ganzen Betrag auf die Geldquellen verteilen."
     case paySaved = "Zahlung gesichert."
 
-    var text: String { rawValue }
+    var text: String { String(localized: String.LocalizationValue(rawValue)) }
 
     /// UX-4: success messages show as a toast for about 3 s (and are announced); errors and messages one must read stay
     /// alerts with „OK“.

@@ -17,25 +17,25 @@ struct FirmMail: Equatable, Sendable {
         title: String? = nil, deadlineLabel: String? = nil, price: String? = nil
     ) -> FirmMail? {
         let at = (address ?? "").isEmpty ? "" : " (\(address ?? ""))"
-        let hello = "Guten Tag \(firmName),"
-        let bye = "Mit freundlichen Grüßen\nIhr Bauherr über Baupilot"
+        let hello = String(localized: "Guten Tag \(firmName),")
+        let bye = String(localized: "Mit freundlichen Grüßen\nIhr Bauherr über Baupilot")
         switch kind {
         case defectReminder:
             let deadline = (deadlineLabel ?? "").isEmpty ? "" : "\(deadlineLabel ?? ""). "
             return FirmMail(
-                subject: "Erinnerung: Mangel „\(title ?? "")“",
-                content: "\(hello)\n\nwir erinnern an den offenen Mangel „\(title ?? "")“ am Bauvorhaben\(at). "
-                    + "\(deadline)Bitte melden Sie sich zur Behebung.\n\n\(bye)")
+                subject: String(localized: "Erinnerung: Mangel „\(title ?? "")“"),
+                content: String(localized: "\(hello)\n\nwir erinnern an den offenen Mangel „\(title ?? "")“ am Bauvorhaben\(at). ")
+                    + String(localized: "\(deadline)Bitte melden Sie sich zur Behebung.\n\n\(bye)"))
         case offerReminder:
             return FirmMail(
-                subject: "Erinnerung: Angebot",
-                content: "\(hello)\n\nwir warten noch auf Ihr Angebot für das Bauvorhaben\(at). Bitte senden Sie es uns zu.\n\n\(bye)")
+                subject: String(localized: "Erinnerung: Angebot"),
+                content: String(localized: "\(hello)\n\nwir warten noch auf Ihr Angebot für das Bauvorhaben\(at). Bitte senden Sie es uns zu.\n\n\(bye)"))
         case award:
-            let over = (price ?? "").isEmpty ? "" : " über \(price ?? "")"
+            let over = (price ?? "").isEmpty ? "" : String(localized: " über \(price ?? "")")
             return FirmMail(
-                subject: "Auftragserteilung",
-                content: "\(hello)\n\nwir beauftragen Sie auf Grundlage Ihres Angebots\(over) "
-                    + "für das Bauvorhaben\(at). Die schriftliche Bestätigung folgt.\n\n\(bye)")
+                subject: String(localized: "Auftragserteilung"),
+                content: String(localized: "\(hello)\n\nwir beauftragen Sie auf Grundlage Ihres Angebots\(over) ")
+                    + String(localized: "für das Bauvorhaben\(at). Die schriftliche Bestätigung folgt.\n\n\(bye)"))
         default:
             return nil
         }

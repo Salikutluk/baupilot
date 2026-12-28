@@ -154,11 +154,11 @@ enum AppShellRouting {
     }
 
     /// M9 S3: the question before a sign-out that discards unsent captures.
-    static let unsentTitle = "Nicht übertragene Erfassungen verwerfen?"
-    static let unsentConfirm = "Verwerfen und abmelden"
+    static let unsentTitle = String(localized: "Nicht übertragene Erfassungen verwerfen?")
+    static let unsentConfirm = String(localized: "Verwerfen und abmelden")
     static func unsent(_ count: Int) -> String {
-        (count == 1 ? "1 Erfassung ist" : "\(count) Erfassungen sind")
-            + " noch nicht übertragen. Beim Abmelden werden sie und alle Daten auf diesem Gerät gelöscht."
+        (count == 1 ? String(localized: "1 Erfassung ist") : String(localized: "\(count) Erfassungen sind"))
+            + String(localized: " noch nicht übertragen. Beim Abmelden werden sie und alle Daten auf diesem Gerät gelöscht.")
     }
 
     static func signOut(actions: any AppActions, navigation: Binding<AppNavigation>) async {

@@ -6,35 +6,35 @@ enum ScreenCopy {
     enum Roles {
         /// RO-24f: what the chosen role of „Beteiligte einladen“ (Bauherr, Bauleitung, Handwerker) may do.
         static let lines = [
-            "Plant mit Ihnen Gewerke, Kosten und Budget.",
-            "Plant Gewerke und Termine, trägt Kosten und Angebote ein.",
-            "Sieht Zeitplan, Dokumente und Mängel, aber keine Kosten.",
+            String(localized: "Plant mit Ihnen Gewerke, Kosten und Budget."),
+            String(localized: "Plant Gewerke und Termine, trägt Kosten und Angebote ein."),
+            String(localized: "Sieht Zeitplan, Dokumente und Mängel, aber keine Kosten."),
         ]
         /// RO-24b: the second sentence of `AppAlert.offerForbidden`, under the locked price.
-        static let offerPrice = "Angebote mit Preis eintragen können Bauherr und Bauleitung."
+        static let offerPrice = String(localized: "Angebote mit Preis eintragen können Bauherr und Bauleitung.")
     }
 
     /// docs/ux-review-rollen.md MA-23a/b: screen 70 „E-Mail-Vorschau“ (IosMailVorschau.dc.html).
     enum Mail {
-        static let title = "E-Mail-Vorschau"
-        static let cancel = "Abbrechen"
-        static let send = "Senden"
+        static let title = String(localized: "E-Mail-Vorschau")
+        static let cancel = String(localized: "Abbrechen")
+        static let send = String(localized: "Senden")
         static let to = "An"
-        static let subject = "Betreff"
-        static let text = "Text"
-        static let note = "Baupilot sendet diesen Text in Ihrem Namen an die Firma."
+        static let subject = String(localized: "Betreff")
+        static let text = String(localized: "Text")
+        static let note = String(localized: "Baupilot sendet diesen Text in Ihrem Namen an die Firma.")
     }
 
     // IosMitteilungen.dc.html:26 (title of the notifications placeholder; the fixture carries no text for it)
-    static let notificationsTitle = "Mitteilungen"
+    static let notificationsTitle = String(localized: "Mitteilungen")
 
     // Main.dc.html:48 (iOS login password input placeholder)
     static let passwordPlaceholder = "••••••••"
 
     enum Signature {
         // M7 D11, no prototype text (role=img); state for VoiceOver/TalkBack
-        static let empty = "leer"
-        static let signed = "unterschrieben"
+        static let empty = String(localized: "leer")
+        static let signed = String(localized: "unterschrieben")
     }
 
     enum Login {
@@ -49,37 +49,37 @@ enum ScreenCopy {
     /// M10 A-P8: texts a real project builds from its own record.
     /// docs/ux-review-feedback.md FB-19b–e: the empty lists (the demo has content everywhere).
     enum Empty {
-        static let documents = "Hier erscheinen Angebote, Rechnungen, Pläne und Fotos zu Ihrem Bauvorhaben."
-        static let documentsAction = "Erstes Dokument hinzufügen"
-        static let filter = "Keine Dokumente in dieser Kategorie."
-        static let filterAction = "Alle Dokumente zeigen"
-        static let notifications = "Hier erscheinen Hinweise zu Terminen, Abnahmen und Nachrichten Ihrer Handwerker."
-        static let notificationsAction = "Zum Zeitplan"
-        static let defects = "Keine offenen Mängel. Mängel, die Sie bei einer Abnahme erfassen, erscheinen hier."
-        static let defectsAction = "Zu den Abnahmen"
-        static let costs = "Hier sehen Sie Budget, Angebote und Zahlungen. Legen Sie zuerst eine Geldquelle an."
-        static let costsAction = "Geldquelle hinzufügen"
+        static let documents = String(localized: "Hier erscheinen Angebote, Rechnungen, Pläne und Fotos zu Ihrem Bauvorhaben.")
+        static let documentsAction = String(localized: "Erstes Dokument hinzufügen")
+        static let filter = String(localized: "Keine Dokumente in dieser Kategorie.")
+        static let filterAction = String(localized: "Alle Dokumente zeigen")
+        static let notifications = String(localized: "Hier erscheinen Hinweise zu Terminen, Abnahmen und Nachrichten Ihrer Handwerker.")
+        static let notificationsAction = String(localized: "Zum Zeitplan")
+        static let defects = String(localized: "Keine offenen Mängel. Mängel, die Sie bei einer Abnahme erfassen, erscheinen hier.")
+        static let defectsAction = String(localized: "Zu den Abnahmen")
+        static let costs = String(localized: "Hier sehen Sie Budget, Angebote und Zahlungen. Legen Sie zuerst eine Geldquelle an.")
+        static let costsAction = String(localized: "Geldquelle hinzufügen")
     }
 
     enum RealProject {
         static let separator = " · "
-        static let scheduleAria = "Zeitplan aller Gewerke"
-        static let profileGroup = "Bauvorhaben"
+        static let scheduleAria = String(localized: "Zeitplan aller Gewerke")
+        static let profileGroup = String(localized: "Bauvorhaben")
     }
 
     enum Home {
         // IosHome.dc.html:22
-        static let title = "Übersicht"
+        static let title = String(localized: "Übersicht")
         // IosHome.dc.html:32
-        static let currentPhase = "Aktuelle Phase"
+        static let currentPhase = String(localized: "Aktuelle Phase")
         // IosHome.dc.html:47
-        static let nextNeeded = "Als Nächstes benötigt"
+        static let nextNeeded = String(localized: "Als Nächstes benötigt")
         // IosHome.dc.html:48 (link to the schedule tab)
-        static let scheduleLink = "Zeitplan"
+        static let scheduleLink = String(localized: "Zeitplan")
         // IosHome.dc.html:66
-        static let documents = "Dokumente"
+        static let documents = String(localized: "Dokumente")
         /// M10 A-P8: the trade card of a real project that has asked for nothing yet (no prototype text).
-        static let nothingNeeded = "Noch nichts angefragt"
+        static let nothingNeeded = String(localized: "Noch nichts angefragt")
 
         /// Status tone per trade row, keyed by tradeId (IosHome.dc.html:100-102):
         /// Beauftragt uses the ok tone, Vergleichen the info tone, Anfragen the accent tone.
@@ -97,99 +97,99 @@ enum ScreenCopy {
 
     enum Zeitplan {
         // IosZeitplan.dc.html:22
-        static let title = "Zeitplan"
+        static let title = String(localized: "Zeitplan")
         // IosZeitplan.dc.html:32
-        static let askHeading = "Jetzt Handwerker anfragen"
+        static let askHeading = String(localized: "Jetzt Handwerker anfragen")
         // IosZeitplanBalken.dc.html:46
-        static let legendDone = "Erledigt"
+        static let legendDone = String(localized: "Erledigt")
         // IosZeitplanBalken.dc.html:47
-        static let legendRunning = "Läuft"
+        static let legendRunning = String(localized: "Läuft")
         // IosZeitplanBalken.dc.html:48
-        static let legendPlanned = "Geplant"
+        static let legendPlanned = String(localized: "Geplant")
         // IosZeitplanBalken.dc.html:49
-        static let legendAsk = "Anfragen"
+        static let legendAsk = String(localized: "Anfragen")
         // IosZeitplanBalken.dc.html:80
-        static let today = "Heute"
+        static let today = String(localized: "Heute")
         // IosZeitplan.dc.html:26-28 (ZP-1: the segment)
-        static let views = ["Liste", "Balken"]
-        static let viewsLabel = "Ansicht"
+        static let views = [String(localized: "Liste"), String(localized: "Balken")]
+        static let viewsLabel = String(localized: "Ansicht")
         /// ZP-7: the hint of a list row (docs/ux-review-zeitplan.md).
-        static let rowHint = "Öffnet die Gewerk-Seite"
+        static let rowHint = String(localized: "Öffnet die Gewerk-Seite")
     }
 
     enum Profil {
         // IosProfil.dc.html:19
-        static let title = "Profil"
+        static let title = String(localized: "Profil")
         /// M10 I-P2: the link next to the title (IosProfil.dc.html:21), opens Hilfe.
-        static let help = "Hilfe"
+        static let help = String(localized: "Hilfe")
         /// docs/ux-review-2-navigation.md NV-8: closes the Profil sheet (IosProfil.dc.html:23).
-        static let done = "Fertig"
+        static let done = String(localized: "Fertig")
         // IosProfil.dc.html:25 (separator between e-mail and role)
         /// M10 A-P3: the appearance row and its choice.
-        static let appearance = "Darstellung"
-        static let appearances = [("System", "system"), ("Hell", "light"), ("Dunkel", "dark")]
+        static let appearance = String(localized: "Darstellung")
+        static let appearances = [(String(localized: "System"), "system"), (String(localized: "Hell"), "light"), (String(localized: "Dunkel"), "dark")]
         static let contactSeparator = " · "
         /// Row whose label takes the danger tone (IosProfil.dc.html:80, `link('Abmelden', '', t.danger)`).
-        static let signOut = "Abmelden"
+        static let signOut = String(localized: "Abmelden")
     }
 
     enum Gewerk {
         // IosGewerk.dc.html:54
-        static let offersHeading = "Angebote"
+        static let offersHeading = String(localized: "Angebote")
         // IosGewerk.dc.html:70
-        static let bestLabel = "Günstigstes"
+        static let bestLabel = String(localized: "Günstigstes")
         // IosGewerk.dc.html:79
-        static let stepsHeading = "Nächste Schritte"
+        static let stepsHeading = String(localized: "Nächste Schritte")
         // IosGewerk.dc.html:94
-        static let compareLabel = "Angebote vergleichen"
+        static let compareLabel = String(localized: "Angebote vergleichen")
         /// A real project with a single offer: the compare button awards it instead (no prototype copy).
-        static let awardLabel = "Angebot beauftragen"
+        static let awardLabel = String(localized: "Angebot beauftragen")
         // IosGewerk.dc.html:79 (UX-11)
-        static let addLabel = "Angebot hinzufügen"
+        static let addLabel = String(localized: "Angebot hinzufügen")
         // IosGewerk.dc.html:24
-        static let moreLabel = "Weitere Aktionen"
+        static let moreLabel = String(localized: "Weitere Aktionen")
         /// Done state of each step by position (IosGewerk.dc.html:118-120): step 1 done, steps 2 and 3 open.
         static let stepsDone = [true, false, false]
         /// A trade of a real project without offers (no prototype text).
-        static let noOffers = "Noch keine Angebote"
+        static let noOffers = String(localized: "Noch keine Angebote")
     }
 
     enum Vergleich {
         // IosVergleich.dc.html:28
-        static let title = "Angebote vergleichen"
+        static let title = String(localized: "Angebote vergleichen")
         // IosVergleich.dc.html:24
-        static let deadlineNote = "Frist 15.01."
+        static let deadlineNote = String(localized: "Frist 15.01.")
         // IosVergleich.dc.html:32
-        static let tableLabel = "Vergleich der Estrich-Angebote"
+        static let tableLabel = String(localized: "Vergleich der Estrich-Angebote")
         // IosVergleich.dc.html:36
-        static let bestLabel = "Günstigstes"
+        static let bestLabel = String(localized: "Günstigstes")
         // IosVergleich.dc.html:62
-        static let remindLabel = "Erinnern"
+        static let remindLabel = String(localized: "Erinnern")
         // IosVergleich.dc.html:67
-        static let askLabel = "Rückfrage"
+        static let askLabel = String(localized: "Rückfrage")
         // IosVergleich.dc.html:68
-        static let awardLabel = "Wagner beauftragen"
+        static let awardLabel = String(localized: "Wagner beauftragen")
     }
 
     enum Dokumente {
         // IosDokumente.dc.html:24
-        static let addLabel = "Dokument hinzufügen"
+        static let addLabel = String(localized: "Dokument hinzufügen")
         // IosDokumente.dc.html:34
-        static let filtersLabel = "Dokumenttyp"
+        static let filtersLabel = String(localized: "Dokumenttyp")
     }
 
     enum DokViewer {
         // IosDokViewer.dc.html:57
-        static let totalLabel = "Gesamt brutto"
+        static let totalLabel = String(localized: "Gesamt brutto")
         // IosDokViewer.dc.html:76
-        static let compareLabel = "Im Vergleich ansehen"
+        static let compareLabel = String(localized: "Im Vergleich ansehen")
         // IosDokViewer.dc.html:24
-        static let shareLabel = "Teilen"
+        static let shareLabel = String(localized: "Teilen")
     }
 
     enum Mitteilungen {
         // IosMitteilungen.dc.html:24
-        static let markAllLabel = "Alle gelesen"
+        static let markAllLabel = String(localized: "Alle gelesen")
 
         /// Icon tile per notification kind (IosMitteilungen.dc.html:43-46): alert triangle, receipt, document, calendar.
         static func tile(_ kind: NotificationKind) -> (icon: BaupilotIcon, background: ColorToken, foreground: ColorToken) {
@@ -204,55 +204,55 @@ enum ScreenCopy {
 
     enum AbnGewerke {
         // IosAbnGewerke.dc.html:21
-        static let templatesLabel = "Vorlagen"
+        static let templatesLabel = String(localized: "Vorlagen")
         // IosAbnGewerke.dc.html:25 (first segment of the view tablist)
-        static let tradesView = "Gewerke"
+        static let tradesView = String(localized: "Gewerke")
         // IosAbnGewerke.dc.html:26 (second segment; the count is the number of open defects)
-        static let defectsViewFormat = "Offene Mängel (%d)"
+        static let defectsViewFormat = String(localized: "Offene Mängel (%d)")
         // IosAbnGewerke.dc.html:24 (aria-label of the view tablist)
-        static let viewsLabel = "Ansicht"
+        static let viewsLabel = String(localized: "Ansicht")
     }
 
     enum AbnMaengel {
         // IosAbnMaengel.dc.html:21
-        static let templatesLabel = "Vorlagen"
+        static let templatesLabel = String(localized: "Vorlagen")
         // IosAbnMaengel.dc.html:24 (aria-label of the view tablist)
-        static let viewsLabel = "Ansicht"
+        static let viewsLabel = String(localized: "Ansicht")
         // IosAbnMaengel.dc.html:40 (own entry: Vergleich.remindLabel cites the other prototype)
-        static let remindLabel = "Erinnern"
+        static let remindLabel = String(localized: "Erinnern")
         // IosAbnMaengel.dc.html:41
-        static let resolveLabel = "Als behoben markieren"
+        static let resolveLabel = String(localized: "Als behoben markieren")
         // IosAbnMaengel.dc.html:50
-        static let resolvedLabel = "Behobene Mängel"
+        static let resolvedLabel = String(localized: "Behobene Mängel")
     }
 
     enum AbnElemente {
         // IosAbnElemente.dc.html:34
-        static let guideLinkLabel = "Anleitung"
+        static let guideLinkLabel = String(localized: "Anleitung")
     }
 
     enum AbnPruefung {
         // IosAbnPruefung.dc.html:50
-        static let guideLabel = "So prüfen"
+        static let guideLabel = String(localized: "So prüfen")
     }
 
     enum AbnMangel {
         // IosAbnMangel.dc.html:21
-        static let title = "Mangel erfassen"
+        static let title = String(localized: "Mangel erfassen")
         // IosAbnMangel.dc.html:22
-        static let saveLabel = "Sichern"
+        static let saveLabel = String(localized: "Sichern")
         // IosAbnMangel.dc.html:20
-        static let cancelLabel = "Abbrechen"
+        static let cancelLabel = String(localized: "Abbrechen")
         // IosAbnMangel.dc.html:34
-        static let descriptionLabel = "Beschreibung"
+        static let descriptionLabel = String(localized: "Beschreibung")
         // IosAbnMangel.dc.html:54
-        static let severityLabel = "Schwere"
+        static let severityLabel = String(localized: "Schwere")
         // IosAbnMangel.dc.html:63
-        static let deadlineLabel = "Behebung bis"
+        static let deadlineLabel = String(localized: "Behebung bis")
         // IosAbnMangel.dc.html:74
-        static let responsibleLabel = "Zuständig"
+        static let responsibleLabel = String(localized: "Zuständig")
         // IosAbnMangel.dc.html:47 (aria-label of the add-photo button)
-        static let addPhotoLabel = "Foto aufnehmen"
+        static let addPhotoLabel = String(localized: "Foto aufnehmen")
         /// Days added to the base day by deadline chip position; the third chip ("Eigenes Datum") has no offset
         /// (D9; the chips are drawn at IosAbnMangel.dc.html:63-72).
         static let deadlineOffsets: [Int?] = [14, 28, nil]
@@ -260,19 +260,19 @@ enum ScreenCopy {
 
     enum AbnSignatur {
         // IosAbnSignatur.dc.html:55
-        static let craftsmanLabel = "Handwerker"
+        static let craftsmanLabel = String(localized: "Handwerker")
         // IosAbnSignatur.dc.html:63
-        static let ownerLabel = "Bauherr"
+        static let ownerLabel = String(localized: "Bauherr")
         // IosAbnSignatur.dc.html:66
-        static let ownerPending = "Ausstehend"
+        static let ownerPending = String(localized: "Ausstehend")
         // IosAbnSignatur.dc.html:64
-        static let signHereLabel = "Hier unterschreiben"
+        static let signHereLabel = String(localized: "Hier unterschreiben")
         // IosAbnSignatur.dc.html:47 (prefix of the deadline, followed by a space and the fixture date)
-        static let duePrefix = "bis"
+        static let duePrefix = String(localized: "bis")
         // IosAbnSignatur.dc.html:72
-        static let finishLabel = "Protokoll abschließen"
+        static let finishLabel = String(localized: "Protokoll abschließen")
         // IosAbnSignatur.dc.html:57 (aria-label of the craftsman's signature)
-        static let signatureLabel = "Unterschrift Handwerker"
+        static let signatureLabel = String(localized: "Unterschrift Handwerker")
         /// Tone of the three stat tiles by position: surface, ok, error (renderVals of IosAbnSignatur.dc.html:81-83).
         static let statTones: [CountTone] = [.surface, .ok, .error]
     }
@@ -298,29 +298,29 @@ enum ScreenCopy {
 
     enum RohbauMasse {
         // IosRohbauMasse.dc.html:28 (subtitle, with the tolerance in mm)
-        static let subtitleFormat = "OG Schlafen · Toleranz laut Vertrag ± %d mm"
+        static let subtitleFormat = String(localized: "OG Schlafen · Toleranz laut Vertrag ± %d mm")
         // IosRohbauMasse.dc.html:32
-        static let instruction = "Zollstock oben, mittig und unten anlegen. Den kleinsten Wert eintragen – das Fenster muss überall passen."
+        static let instruction = String(localized: "Zollstock oben, mittig und unten anlegen. Den kleinsten Wert eintragen – das Fenster muss überall passen.")
         // IosRohbauMasse.dc.html:37 (prefix of the target line, followed by the diff)
-        static let targetFormat = "Soll %d mm · "
+        static let targetFormat = String(localized: "Soll %d mm · ")
         // IosRohbauMasse.dc.html:40 (stepper glyph, U+2212)
         static let decrementGlyph = "−"
         // IosRohbauMasse.dc.html:42
         static let incrementGlyph = "+"
         // IosRohbauMasse.dc.html:40 (aria-label of the decrement button)
-        static let decrementAriaFormat = "%@ verringern"
+        static let decrementAriaFormat = String(localized: "%@ verringern")
         // IosRohbauMasse.dc.html:42 (aria-label of the increment button)
-        static let incrementAriaFormat = "%@ erhöhen"
+        static let incrementAriaFormat = String(localized: "%@ erhöhen")
         // IosRohbauMasse.dc.html:48 (aria-label of the photo button)
-        static let photoLabel = "Foto aufnehmen"
+        static let photoLabel = String(localized: "Foto aufnehmen")
         // IosRohbauMasse.dc.html:52
-        static let saveLabel = "Speichern"
+        static let saveLabel = String(localized: "Speichern")
         // IosRohbauMasse.dc.html:57
-        static let measuredHeading = "Bereits gemessen"
+        static let measuredHeading = String(localized: "Bereits gemessen")
         // IosRohbauMasse.dc.html:70
-        static let plumbTitle = "Wände im Lot"
+        static let plumbTitle = String(localized: "Wände im Lot")
         // IosRohbauMasse.dc.html:71
-        static let plumbSubtitle = "2-m-Wasserwaage an allen Außenecken"
+        static let plumbSubtitle = String(localized: "2-m-Wasserwaage an allen Außenecken")
         // IosRohbauMasse.dc.html:73
         static let plumbValue = "8 / 8"
     }
@@ -391,7 +391,7 @@ enum ScreenCopy {
         static let trades = ["plumbing", "screed", "tiles", "painting"]
 
         // IosSanGefaelle.dc.html:22, IosSanDruck.dc.html:22, IosSanBad.dc.html:22 (back label of a plumbing check screen)
-        static let backLabels = ["plumbing": "Sanitär"]
+        static let backLabels = ["plumbing": String(localized: "Sanitär")]
 
         /// Width of the active phase bar, hard-coded by the prototype (IosSanUebersicht.dc.html:34 50 %,
         /// IosEsUebersicht.dc.html:34 75 %, IosFlUebersicht.dc.html:39 50 %).
@@ -433,63 +433,63 @@ enum ScreenCopy {
 
     enum SanGefaelle {
         // IosSanGefaelle.dc.html:45
-        static let lengthLabel = "Länge"
+        static let lengthLabel = String(localized: "Länge")
         // IosSanGefaelle.dc.html:53 (label of the drop stepper, aria-label "Höhenunterschied verringern" at :55)
-        static let dropLabel = "Höhenunterschied"
+        static let dropLabel = String(localized: "Höhenunterschied")
         // IosSanGefaelle.dc.html:47 (stepper glyph, U+2212)
         static let decrementGlyph = "−"
         // IosSanGefaelle.dc.html:49
         static let incrementGlyph = "+"
         // IosSanGefaelle.dc.html:47 (aria-label of the decrement button)
-        static let decrementAriaFormat = "%@ verringern"
+        static let decrementAriaFormat = String(localized: "%@ verringern")
         // IosSanGefaelle.dc.html:49 (aria-label of the increment button)
-        static let incrementAriaFormat = "%@ erhöhen"
+        static let incrementAriaFormat = String(localized: "%@ erhöhen")
         // IosSanGefaelle.dc.html:63 (schema label of the level line)
-        static let schemaLevelLabel = "waagerecht"
+        static let schemaLevelLabel = String(localized: "waagerecht")
         // IosSanGefaelle.dc.html:63 (schema label of the drop, U+0394)
         static let schemaDeltaLabel = "Δh"
         // IosSanGefaelle.dc.html:71 (aria-label of the photo button)
-        static let photoLabel = "Foto aufnehmen"
+        static let photoLabel = String(localized: "Foto aufnehmen")
         // IosSanGefaelle.dc.html:75
-        static let saveLabel = "Speichern"
+        static let saveLabel = String(localized: "Speichern")
         // IosSanGefaelle.dc.html:106 (label of the section that is checked now)
-        static let nowLabel = "jetzt"
+        static let nowLabel = String(localized: "jetzt")
         // IosSanGefaelle.dc.html:107 (label of a section that is not checked yet)
-        static let openLabel = "offen"
+        static let openLabel = String(localized: "offen")
     }
 
     enum SanDruck {
         // IosSanDruck.dc.html:69
-        static let photoLabel = "Manometer fotografieren"
+        static let photoLabel = String(localized: "Manometer fotografieren")
         // IosSanDruck.dc.html:49 (conic gradient to 58 %)
         static let ringFraction = 0.58
     }
 
     enum SanBad {
         // IosSanBad.dc.html:31 (aria-label of the object tabs)
-        static let tabsLabel = "Objekte"
+        static let tabsLabel = String(localized: "Objekte")
     }
 
     enum EsEbenheit {
         // IosEsEbenheit.dc.html:28 (subtitle, with the limit text)
-        static let subtitleFormat = "Grenzwert laut Vertrag: %@ Spalt unter 2-m-Latte"
+        static let subtitleFormat = String(localized: "Grenzwert laut Vertrag: %@ Spalt unter 2-m-Latte")
         // IosEsEbenheit.dc.html:38
-        static let instruction = "Richtlatte in mehreren Richtungen auflegen. Größten Spalt darunter mit dem Messkeil ablesen und eintragen."
+        static let instruction = String(localized: "Richtlatte in mehreren Richtungen auflegen. Größten Spalt darunter mit dem Messkeil ablesen und eintragen.")
         // IosEsEbenheit.dc.html:40 (stepper label, followed by the point number)
-        static let stepperLabelPrefix = "Spalt Messpunkt M"
+        static let stepperLabelPrefix = String(localized: "Spalt Messpunkt M")
         // IosEsEbenheit.dc.html:42 (noun of the stepper aria-labels "Spalt verringern" / "Spalt erhöhen")
-        static let stepperAccessibilityNoun = "Spalt"
+        static let stepperAccessibilityNoun = String(localized: "Spalt")
         // IosEsEbenheit.dc.html:49 (aria-label of the photo button)
-        static let photoLabel = "Foto aufnehmen"
+        static let photoLabel = String(localized: "Foto aufnehmen")
         // IosEsEbenheit.dc.html:52
-        static let saveLabel = "Messpunkt speichern"
+        static let saveLabel = String(localized: "Messpunkt speichern")
         // IosEsEbenheit.dc.html:57 (heading of the measured list, with the count)
-        static let measuredFormat = "Gemessen (%d)"
+        static let measuredFormat = String(localized: "Gemessen (%d)")
     }
 
     enum EsBelegreife {
         // IosEsBelegreife.dc.html:25 (h1 of the screen)
-        static let screenTitle = "Aufheizen & Belegreife"
+        static let screenTitle = String(localized: "Aufheizen & Belegreife")
         // IosEsBelegreife.dc.html:82 (bar height `round(v / 45 × 72)`)
         static let barScaleValue = 45
         // IosEsBelegreife.dc.html:82
@@ -498,9 +498,9 @@ enum ScreenCopy {
 
     enum FlBad {
         // IosFlBad.dc.html:56
-        static let defectLabel = "Als Mangel"
+        static let defectLabel = String(localized: "Als Mangel")
         // IosFlBad.dc.html:57
-        static let noneLabel = "Keine Hohlstellen"
+        static let noneLabel = String(localized: "Keine Hohlstellen")
         // IosFlBad.dc.html:49 (grid-template-columns: repeat(8, …); three rows of tiles)
         static let columns = 8
         static let rows = 3
@@ -508,59 +508,59 @@ enum ScreenCopy {
 
     enum MaRaum {
         // IosMaRaum.dc.html:50 (aria-label of the wall tabs)
-        static let wallsLabel = "Flächen"
+        static let wallsLabel = String(localized: "Flächen")
         // IosMaRaum.dc.html:36 (swatch of the done row)
         static let doneSwatch = PaintColor.sand
         // IosMaRaum.dc.html:56 (aria-label of the photo button)
-        static let photoLabel = "Foto aufnehmen"
+        static let photoLabel = String(localized: "Foto aufnehmen")
     }
 }
 
 /// docs/eigene-pruefpunkte.md screen 60 (IosFotoQuelle.dc.html:22-25) and the hint of a refused camera access.
 enum PhotoSourceCopy {
-    static let title = "Foto hinzufügen"
-    static let camera = "Foto aufnehmen"
-    static let library = "Aus Fotos wählen"
-    static let cancel = "Abbrechen"
-    static let denied = "Kein Zugriff auf die Kamera. Sie können ihn in den Einstellungen erlauben."
-    static let settings = "Einstellungen"
+    static let title = String(localized: "Foto hinzufügen")
+    static let camera = String(localized: "Foto aufnehmen")
+    static let library = String(localized: "Aus Fotos wählen")
+    static let cancel = String(localized: "Abbrechen")
+    static let denied = String(localized: "Kein Zugriff auf die Kamera. Sie können ihn in den Einstellungen erlauben.")
+    static let settings = String(localized: "Einstellungen")
 }
 
 /// docs/ux-review-2-scannen.md screen 74 (IosDokQuelle.dc.html), the receipt row of screen 54 (IosAusgabe.dc.html) and
 /// the hints of SC-6.
 enum DocumentSourceCopy {
-    static let title = "Dokument hinzufügen"
-    static let receiptTitle = "Beleg hinzufügen"
-    static let scan = "Dokument scannen"
-    static let library = "Aus Fotos wählen"
-    static let file = "Datei wählen"
-    static let cancel = "Abbrechen"
-    static let scanPrefix = "Scan"
-    static let photoPrefix = "Foto"
-    static let scannerFailed = "Der Scanner ist gerade nicht verfügbar. Wählen Sie ein Foto oder eine Datei."
-    static let photoFailed = "Das Foto konnte nicht gelesen werden."
-    static let receiptAdd = "Beleg hinzufügen"
-    static let receiptRemove = "Beleg entfernen"
-    static func receiptOpen(_ title: String) -> String { "Beleg ansehen, \(title)" }
-    static func receiptName(_ what: String) -> String { "Beleg · " + what }
-    static let sampleReceipt = (title: "Beleg · Fliesenkleber und Silikon", meta: "PDF · 12.12.2026")
+    static let title = String(localized: "Dokument hinzufügen")
+    static let receiptTitle = String(localized: "Beleg hinzufügen")
+    static let scan = String(localized: "Dokument scannen")
+    static let library = String(localized: "Aus Fotos wählen")
+    static let file = String(localized: "Datei wählen")
+    static let cancel = String(localized: "Abbrechen")
+    static let scanPrefix = String(localized: "Scan")
+    static let photoPrefix = String(localized: "Foto")
+    static let scannerFailed = String(localized: "Der Scanner ist gerade nicht verfügbar. Wählen Sie ein Foto oder eine Datei.")
+    static let photoFailed = String(localized: "Das Foto konnte nicht gelesen werden.")
+    static let receiptAdd = String(localized: "Beleg hinzufügen")
+    static let receiptRemove = String(localized: "Beleg entfernen")
+    static func receiptOpen(_ title: String) -> String { String(localized: "Beleg ansehen, \(title)") }
+    static func receiptName(_ what: String) -> String { String(localized: "Beleg · ") + what }
+    static let sampleReceipt = (title: String(localized: "Beleg · Fliesenkleber und Silikon"), meta: "PDF · 12.12.2026")
 }
 
 /// docs/eigene-pruefpunkte.md screen 59 (IosEigenerPruefpunkt.dc.html) and the section of screen 14.
 enum OwnPointCopy {
-    static let section = "Eigene Prüfpunkte"
-    static let add = "Prüfpunkt hinzufügen"
-    static let title = "Eigener Prüfpunkt"
-    static let back = "Abnahme"
-    static let delete = "Löschen"
-    static let what = "Was wurde geprüft?"
-    static let description = "Beschreibung"
-    static let photo = "Foto"
-    static let note = "Kommt mit Text und Fotos ins Abnahmeprotokoll."
-    static let defect = "Mangel"
-    static let ok = "In Ordnung"
-    static let deleteQuestion = "Prüfpunkt löschen?"
-    static let cancel = "Abbrechen"
+    static let section = String(localized: "Eigene Prüfpunkte")
+    static let add = String(localized: "Prüfpunkt hinzufügen")
+    static let title = String(localized: "Eigener Prüfpunkt")
+    static let back = String(localized: "Abnahme")
+    static let delete = String(localized: "Löschen")
+    static let what = String(localized: "Was wurde geprüft?")
+    static let description = String(localized: "Beschreibung")
+    static let photo = String(localized: "Foto")
+    static let note = String(localized: "Kommt mit Text und Fotos ins Abnahmeprotokoll.")
+    static let defect = String(localized: "Mangel")
+    static let ok = String(localized: "In Ordnung")
+    static let deleteQuestion = String(localized: "Prüfpunkt löschen?")
+    static let cancel = String(localized: "Abbrechen")
 
-    static func photos(_ count: Int) -> String { "Fotos (\(count))" }
+    static func photos(_ count: Int) -> String { String(localized: "Fotos (\(count))") }
 }

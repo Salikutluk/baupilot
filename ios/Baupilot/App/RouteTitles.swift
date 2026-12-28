@@ -3,7 +3,7 @@ import Foundation
 /// Titles of the pushed screens and the back-button labels derived from them.
 struct RouteTitles: Sendable, Equatable {
     /// IosGewerk.dc.html:94 (title of the comparison screen; the fixture carries no text for it)
-    static let compareTitle = "Angebote vergleichen"
+    static let compareTitle = String(localized: "Angebote vergleichen")
 
     let tabLabels: [AppTab: String]
     let tradeNames: [String: String]

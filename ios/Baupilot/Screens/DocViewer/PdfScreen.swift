@@ -5,8 +5,8 @@ import SwiftUI
 /// with the share icon of the Dokument-Viewer, the title, then the pages in PDFKit on `well`. The loading and failure
 /// texts are not in the prototype.
 struct PdfScreen: View {
-    static let loadingText = "PDF wird geladen …"
-    static let failedText = "Die PDF-Datei kann nicht angezeigt werden."
+    static let loadingText = String(localized: "PDF wird geladen …")
+    static let failedText = String(localized: "Die PDF-Datei kann nicht angezeigt werden.")
 
     let route: AppRoute
     let title: String

@@ -82,8 +82,8 @@ struct SanBadScreen: View {
     }
 
     /// IosSanBad:57-61 `aria-label`s: the check label plus these.
-    private static let okSuffix = ": in Ordnung"
-    private static let defectSuffix = ": Mangel"
+    private static let okSuffix = String(localized: ": in Ordnung")
+    private static let defectSuffix = String(localized: ": Mangel")
 
     private static func state(_ state: CheckItemState) -> SelectionChip.State {
         switch state {

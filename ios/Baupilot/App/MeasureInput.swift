@@ -14,10 +14,10 @@ nonisolated struct MeasureSpec: Decodable, Sendable, Equatable {
 
 /// MS-5: the format check of a measured value (no judgement of the value itself). Port of Android `MeasureInput`.
 nonisolated enum MeasureInput {
-    static let notANumber = "Bitte eine Zahl eingeben."
-    static let wholeNumber = "Bitte eine ganze Zahl eingeben."
+    static let notANumber = String(localized: "Bitte eine Zahl eingeben.")
+    static let wholeNumber = String(localized: "Bitte eine ganze Zahl eingeben.")
     static func tooManyDecimals(_ decimals: Int) -> String {
-        decimals == 1 ? "Höchstens 1 Nachkommastelle." : "Höchstens \(decimals) Nachkommastellen."
+        decimals == 1 ? String(localized: "Höchstens 1 Nachkommastelle.") : String(localized: "Höchstens \(decimals) Nachkommastellen.")
     }
 
     enum Result: Equatable {
@@ -74,7 +74,7 @@ nonisolated struct StoredMeasure: Sendable, Equatable {
     /// The done row's text: „1,4 %“, „3 Tage“; `nil` without a value.
     func summary(_ fallbackUnit: String) -> String? {
         if let measured { return MeasureInput.withUnit(measured, unit ?? fallbackUnit) }
-        if !days.isEmpty { return days.count == 1 ? "1 Tag" : "\(days.count) Tage" }
+        if !days.isEmpty { return days.count == 1 ? String(localized: "1 Tag") : String(localized: "\(days.count) Tage") }
         return nil
     }
 
@@ -83,8 +83,8 @@ nonisolated struct StoredMeasure: Sendable, Equatable {
         let unit = unit ?? fallbackUnit
         var parts: [String] = []
         if let measured { parts.append(MeasureInput.withUnit(measured, unit)) }
-        if let target { parts.append("Soll " + MeasureInput.withUnit(target, unit)) }
-        for day in days.keys.sorted() { parts.append("Tag \(day): \(days[day] ?? 0) \(unit)") }
+        if let target { parts.append(String(localized: "Soll ") + MeasureInput.withUnit(target, unit)) }
+        for day in days.keys.sorted() { parts.append(String(localized: "Tag \(day): \(days[day] ?? 0) \(unit)")) }
         return parts.isEmpty ? nil : parts.joined(separator: " · ")
     }
 
