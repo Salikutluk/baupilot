@@ -47,7 +47,7 @@ a{color:#9C4300}a:hover{color:#753400}
         <button type="button" aria-label="Foto aufnehmen" style="width: 48px; height: 48px; flex-shrink: 0; border-radius: 24px; border: 1px solid {{t.outline}}; background: transparent; color: {{t.primary}}; display: flex; align-items: center; justify-content: center">
           <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"></path><circle cx="12" cy="13" r="3.5"></circle></svg>
         </button>
-        <a href="AndAbnMangel.dc.html" style="flex: 1; height: 48px; border-radius: 24px; border: 1px solid {{t.outline}}; color: {{t.err}}; display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 500; text-decoration: none">Mangel</a>
+        <a href="AndAbnMangel.dc.html" style="flex: 1; height: 48px; border-radius: 24px; border: 1px solid {{t.outline}}; color: {{t.warnFg}}; display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 500; text-decoration: none">Mangel</a>
         <button type="button" style="flex: 1; height: 48px; border-radius: 24px; border: 0; background: {{t.primary}}; color: {{t.onPrimary}}; font: inherit; font-size: 15px; font-weight: 500">Speichern</button>
       </div>
     </div>
@@ -82,15 +82,15 @@ class Component extends DCLogic {
     const d = this.props.dark ?? false;
     const tol = this.props.toleranz ?? 12;
     const t = d
-      ? { bg: '#16130F', text: '#ECE0D8', muted: '#D7C3B8', outline: '#A08D83', divider: '#3A332E', primary: '#FFB68E', onPrimary: '#532200', secondaryContainer: '#5C4032', onSecondaryContainer: '#FFDBCA', surfaceContainer: '#231F1B', err: '#FFB4AB', ok: '#7FD889', okBg: '#1F3A22', okFg: '#A6F0A6', errBg: '#5C1B16', errFg: '#FFDAD6' }
-      : { bg: '#FFF8F5', text: '#221A15', muted: '#52443C', outline: '#85736A', divider: '#E4D7CF', primary: '#9C4300', onPrimary: '#FFFFFF', secondaryContainer: '#FFDBCA', onSecondaryContainer: '#2B160B', surfaceContainer: '#F7ECE6', err: '#BA1A1A', ok: '#2E7D32', okBg: '#D7F5D3', okFg: '#14501C', errBg: '#FFDAD6', errFg: '#410002' };
+      ? { bg: '#16130F', text: '#ECE0D8', muted: '#D7C3B8', outline: '#A08D83', divider: '#3A332E', primary: '#FFB68E', onPrimary: '#532200', secondaryContainer: '#5C4032', onSecondaryContainer: '#FFDBCA', surfaceContainer: '#231F1B', err: '#FFB4AB', ok: '#7FD889', okBg: '#1F3A22', okFg: '#A6F0A6', errBg: '#5C1B16', errFg: '#FFDAD6', warnBg: '#3D3110', warnFg: '#F5D27A' }
+      : { bg: '#FFF8F5', text: '#221A15', muted: '#52443C', outline: '#85736A', divider: '#E4D7CF', primary: '#9C4300', onPrimary: '#FFFFFF', secondaryContainer: '#FFDBCA', onSecondaryContainer: '#2B160B', surfaceContainer: '#F7ECE6', err: '#BA1A1A', ok: '#2E7D32', okBg: '#D7F5D3', okFg: '#14501C', errBg: '#FFDAD6', errFg: '#410002', warnBg: '#FCEBC0', warnFg: '#5C3F00' };
     const soll = { w: 1010, h: 1385 };
     const dim = (key, label) => {
       const diff = this.state[key] - soll[key];
       const ok = Math.abs(diff) <= tol;
       return {
         label, soll: soll[key], ist: this.state[key],
-        diff: (diff > 0 ? '+' : diff < 0 ? '−' : '±') + Math.abs(diff) + ' mm', fg: ok ? t.okFg : t.err, ok,
+        diff: (diff > 0 ? '+' : diff < 0 ? '−' : '±') + Math.abs(diff) + ' mm', fg: ok ? t.okFg : t.warnFg, ok,
         down: () => this.setState({ [key]: this.state[key] - 5 }),
         up: () => this.setState({ [key]: this.state[key] + 5 })
       };
@@ -101,7 +101,7 @@ class Component extends DCLogic {
       t,
       tol,
       dims,
-      res: allOk ? { text: 'Innerhalb der Toleranz', bg: t.okBg, fg: t.okFg } : { text: 'Außerhalb der Toleranz – Mangel erfassen', bg: t.errBg, fg: t.errFg },
+      res: allOk ? { text: 'Innerhalb der Toleranz', bg: t.okBg, fg: t.okFg } : { text: 'Außerhalb der Toleranz – Mangel erfassen', bg: t.warnBg, fg: t.warnFg },
       done: ['F1', 'F2', 'F3', 'F4', 'F5', 'F6', 'F7']
     };
   }

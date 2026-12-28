@@ -17,6 +17,8 @@ object RouteParser {
         if (raw == "defects") return NavigationTarget.Defects
         tabs[raw]?.let { return NavigationTarget.Tab(it) }
         if (raw == "notifications") return NavigationTarget.Push(AppRoute.Notifications)
+        // docs/ux-review-2-navigation.md NV-13: `profile` opens Profil (a push), `costs` is a tab.
+        if (raw == "profile") return NavigationTarget.Push(AppRoute.Profile)
         val parts = raw.split("/")
         val route = when {
             parts.size == 2 && parts[0] == "trade" && ID.matches(parts[1]) -> AppRoute.Trade(parts[1])

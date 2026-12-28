@@ -56,7 +56,7 @@ struct ElRaumScreen: View {
                 Spacer(minLength: 0)
                 Text(model.defectNote)
                     .interText(13, .semibold)
-                    .foregroundStyle(Tokens.eFg.color)
+                    .foregroundStyle(Tokens.wFg.core.color)
             }
             HStack(alignment: .top, spacing: 10) {
                 DefectButton(
@@ -83,7 +83,7 @@ struct ElRaumScreen: View {
     private static func style(_ status: SocketStatus) -> SocketTile.Style {
         switch status {
         case .ok: return SocketTile.Style(background: Tokens.oSoft, foreground: Tokens.oFg)
-        case .defect: return SocketTile.Style(background: Tokens.eSoft.core, foreground: Tokens.eFg)
+        case .defect: return SocketTile.Style(background: Tokens.wSoft, foreground: Tokens.wFg.core)
         case .now: return SocketTile.Style(background: Tokens.aSoft, foreground: Tokens.aFg, border: Tokens.accent)
         case .open: return SocketTile.Style(background: Tokens.chip.core, foreground: Tokens.muted)
         }

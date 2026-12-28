@@ -1,5 +1,11 @@
 package de.baupilot.designsystem.components
 
+import androidx.compose.ui.unit.Density
+
+import androidx.compose.ui.platform.LocalDensity
+
+import androidx.compose.runtime.CompositionLocalProvider
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -21,7 +27,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -127,6 +136,30 @@ enum class BarPadding(val start: Dp, val end: Dp, val gap: Dp) {
     TopLevelAction(16.dp, 4.dp, 0.dp),
     TitleOnly(16.dp, 16.dp, 0.dp),
     Modal(4.dp, 8.dp, 4.dp),
+
+    /** UX-Review 2 NV-4: a tab root's header (padding 0 4 0 16, gap 8). */
+    TabRoot(16.dp, 4.dp, 8.dp),
+}
+
+/**
+ * UX-Review 2 NV-4/NV-5 (docs/ux-review-2-navigation.md): the project switcher and the avatar of every tab root.
+ * [project] stands under the title with a chevron, the whole title block opens [onProject]; the avatar shows [initials]
+ * (`ic_user` when [name] is blank) and opens [onAvatar].
+ */
+data class TabHeader(
+    val project: String = "",
+    val initials: String = "",
+    val name: String = "",
+    val onProject: (() -> Unit)? = null,
+    val onAvatar: (() -> Unit)? = null,
+)
+
+/** NV-4: the Small Top App Bar of a tab root: title 22/28, the switcher, [actions], then the avatar. */
+@Composable
+fun TabRootTopAppBar(title: String, header: TabHeader, actions: List<Action> = emptyList()) {
+    baupilotTopAppBarMeasured(
+        title = title, padding = BarPadding.TabRoot, titleStyle = TitleStyle.LargeTall, actions = actions, header = header,
+    )
 }
 
 private fun Modifier.optionalClick(onClick: (() -> Unit)?): Modifier =
@@ -168,6 +201,12 @@ fun BaupilotTopAppBar(
     )
 }
 
+/**
+ * The status bar the top bar keeps free. docs/ux-review-2-erster-start.md ES-6/ES-9: a strip above a tab root (Sync-Banner,
+ * „Beispielprojekt“) sits under the status bar itself, so the bar below it starts at 0.
+ */
+val LocalStatusBarInset = androidx.compose.runtime.compositionLocalOf { Tokens.Layout.statusBar }
+
 /** Same bar with layout hooks for the metric tests: [headerModifier] sits on the 64 high header, [titleModifier] on the title column. */
 @Composable
 internal fun baupilotTopAppBarMeasured(
@@ -186,9 +225,10 @@ internal fun baupilotTopAppBarMeasured(
     actionColor: ColorToken = Tokens.primary,
     badgeColor: ColorToken = Tokens.error,
     onBadgeColor: ColorToken = Tokens.onError,
+    header: TabHeader? = null,
 ) {
     Column(Modifier.fillMaxWidth()) {
-        Spacer(Modifier.height(Tokens.Layout.statusBar))
+        Spacer(Modifier.height(LocalStatusBarInset.current))
         Row(
             modifier = headerModifier
                 .fillMaxWidth()
@@ -199,7 +239,9 @@ internal fun baupilotTopAppBarMeasured(
         ) {
             if (navigation is Nav.Text) TextAction(navigation.label, 48, navigation.onClick, "nav.text", actionColor)
             else if (navigation != null) NavButton(navigation, iconColor)
-            Column(Modifier.weight(1f).then(titleModifier).then(wholeDpCentered())) {
+            if (header != null) {
+                SwitcherBlock(title, header, Modifier.weight(1f).then(titleModifier), titleColor, mutedColor)
+            } else Column(Modifier.weight(1f).then(titleModifier).then(wholeDpCentered())) {
                 BaupilotText(
                     text = title,
                     size = titleStyle.size,
@@ -235,6 +277,59 @@ internal fun baupilotTopAppBarMeasured(
 
                     is Action.Text -> TextAction(action.label, action.height, action.onClick, action.testTag, actionColor)
                 }
+            }
+            if (header != null) AvatarButton(header)
+        }
+    }
+}
+
+/** NV-4: title and project with chevron 18 in one ≥ 64 high button (a11y: „<Titel>, Bauvorhaben wechseln, aktuell <Projekt>“). */
+@Composable
+private fun SwitcherBlock(title: String, header: TabHeader, modifier: Modifier, titleColor: ColorToken, mutedColor: ColorToken) {
+    Row(
+        modifier
+            .heightIn(min = Tokens.Layout.topAppBar)
+            .testTag("nav.project")
+            .optionalClick(header.onProject)
+            .clearAndSetSemantics {
+                contentDescription = "$title, Bauvorhaben wechseln, aktuell ${header.project}"
+                role = Role.Button
+            },
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(wholeDpCentered()) {
+            BaupilotText(text = title, size = 22.sp, lineHeight = 28.sp, color = titleColor)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                BaupilotText(
+                    text = header.project, size = 13.sp, color = mutedColor, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false).testTag("nav.project.name"),
+                )
+                Icon(BaupilotIcon.ChevronDown, 18.dp, mutedColor.color())
+            }
+        }
+    }
+}
+
+/** NV-5: a 32 circle in `primaryContainer` with the initials 14/500 in a 48 target; a11y „Profil, <Name>“. */
+@Composable
+private fun AvatarButton(header: TabHeader) {
+    Box(
+        Modifier
+            .size(48.dp)
+            .testTag("nav.avatar")
+            .clip(RoundedCornerShape(24.dp))
+            .optionalClick(header.onAvatar)
+            .clearAndSetSemantics {
+                contentDescription = if (header.name.isBlank()) "Profil" else "Profil, ${header.name}"
+                role = Role.Button
+            },
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(Modifier.size(32.dp).background(Tokens.primaryContainer.color(), RoundedCornerShape(16.dp)), contentAlignment = Alignment.Center) {
+            if (header.name.isBlank() || header.initials.isBlank()) Icon(BaupilotIcon.User, 18.dp, Tokens.onPrimaryContainer.color())
+            // The initials sit in a fixed 32-dp disc (NV-5) and do not grow with the font scale; the label carries the name.
+            else CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale = 1f)) {
+                BaupilotText(text = header.initials, size = 14.sp, weight = 500, color = Tokens.onPrimaryContainer, maxLines = 1)
             }
         }
     }

@@ -31,17 +31,19 @@ import de.baupilot.designsystem.components.StatusChipColors
 import de.baupilot.designsystem.components.StatusChipSize
 import de.baupilot.designsystem.components.TitleStyle
 import de.baupilot.designsystem.components.Trailing
+import de.baupilot.designsystem.components.StatusKind
 
-private fun OverviewTone.chipColors(): StatusChipColors = when (this) {
-    OverviewTone.Ok -> StatusChipColors.Ok()
-    OverviewTone.Running, OverviewTone.Today -> StatusChipColors.Running
-    OverviewTone.Open, OverviewTone.Planned -> StatusChipColors.Open
-    OverviewTone.Defect, OverviewTone.Required -> StatusChipColors.Error
-}
+/** docs/ux-review-2-farbe.md FA-5: the status chip of a row; „Offen“ keeps the plan colours without an icon. */
+private fun OverviewTone.chip(label: String): Trailing.StatusChip = when (this) {
+    OverviewTone.Ok -> StatusKind.Done
+    OverviewTone.Running, OverviewTone.Today -> StatusKind.Running
+    OverviewTone.Open, OverviewTone.Planned -> null
+    OverviewTone.Defect, OverviewTone.Required -> StatusKind.Finding
+}.let { kind -> Trailing.StatusChip(label, kind?.colors ?: StatusChipColors.Open, StatusChipSize.Status, kind?.icon) }
 
 /**
  * Fliesen overview (AndFlUebersicht.dc.html): a phase card pair (done, active with the 0.5 bar), per group a
- * 14 / 500 `primary` header and 64 high rows with a 28 high status chip.
+ * 14 / 500 `primary` header and 64 high rows with the 24 high status chip (FA-5).
  * A row with a target opens it; a row without one has no click handler (M6 section 6).
  */
 @Composable
@@ -108,7 +110,7 @@ private fun OverviewRow(row: TradeOverviewRow, modifier: Modifier, onAction: (Ov
         title = row.name,
         subtitle = row.sub,
         modifier = modifier,
-        trailing = Trailing.StatusChip(row.statusLabel, row.tone.chipColors(), StatusChipSize.H28),
+        trailing = row.tone.chip(row.statusLabel),
         minHeight = ListItemHeight.H64,
         onClick = target?.let { route -> { onAction(OverviewAction.Open(route)) } },
     )

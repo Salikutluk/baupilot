@@ -46,7 +46,7 @@ a{color:#9C4300}a:hover{color:#753400}
             <span style="font-size: 16px">{{r.name}}</span>
             <span style="font-size: 14px; color: {{t.muted}}">{{r.sub}}</span>
           </div>
-          <span style="height: 28px; box-sizing: border-box; padding: 0 10px; border-radius: 8px; display: flex; align-items: center; font-size: 12px; font-weight: 500; background: {{r.bg}}; color: {{r.fg}}; white-space: nowrap">{{r.status}}</span>
+          <span style="display: flex; align-items: center; gap: 4px; height: 24px; box-sizing: border-box; padding: 0 8px; border-radius: 8px; border: {{r.bd}}; background: {{r.bg}}; color: {{r.fg}}; font-size: 12px; font-weight: 500; white-space: nowrap; flex-shrink: 0"><sc-if value="{{r.ic === 'done'}}" hint-placeholder-val="{{ false }}"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M5 12l5 5l9-10"></path></svg></sc-if><sc-if value="{{r.ic === 'run'}}" hint-placeholder-val="{{ false }}"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M6 4l14 8l-14 8z"></path></svg></sc-if><sc-if value="{{r.ic === 'warn'}}" hint-placeholder-val="{{ false }}"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M12 9v4M12 17h0.01M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"></path></svg></sc-if>{{r.status}}</span>
         </a>
       </sc-for>
     </section>
@@ -63,10 +63,10 @@ class Component extends DCLogic {
   renderVals() {
     const d = this.props.dark ?? false;
     const t = d
-      ? { bg: '#16130F', text: '#ECE0D8', muted: '#D7C3B8', outlineVariant: '#52443C', primary: '#FFB68E', primaryContainer: '#753400', onPrimaryContainer: '#FFDBCA', track: '#5A2800', okBg: '#1F3A22', okFg: '#A6F0A6', errBg: '#5C1B16', errFg: '#FFDAD6', planBg: '#2E2823', warnBg: '#3D3110', warnFg: '#F5D27A' }
-      : { bg: '#FFF8F5', text: '#221A15', muted: '#52443C', outlineVariant: '#D7C3B8', primary: '#9C4300', primaryContainer: '#FFDBCA', onPrimaryContainer: '#331200', track: '#F5B892', okBg: '#D7F5D3', okFg: '#14501C', errBg: '#FFDAD6', errFg: '#410002', planBg: '#F0E6E0', warnBg: '#FCEBC0', warnFg: '#5C3F00' };
-    const S = { ok: ['In Ordnung', t.okBg, t.okFg], run: ['Läuft', t.primaryContainer, t.onPrimaryContainer], open: ['Offen', t.planBg, t.muted], m: ['1 Mangel', t.errBg, t.errFg], must: ['Pflicht', t.errBg, t.errFg] };
-    const rows = (rs) => rs.map(([name, sub, k, href]) => ({ name, sub, href: href || '#', status: S[k][0], bg: S[k][1], fg: S[k][2] }));
+      ? { bg: '#16130F', text: '#ECE0D8', muted: '#D7C3B8', outlineVariant: '#52443C', primary: '#FFB68E', primaryContainer: '#753400', onPrimaryContainer: '#FFDBCA', track: '#5A2800', okBg: '#1F3A22', okFg: '#A6F0A6', errBg: '#5C1B16', errFg: '#FFDAD6', planBg: '#2E2823', warnBg: '#3D3110', warnFg: '#F5D27A', infoBg: '#1E3150', infoFg: '#C7DBFF' }
+      : { bg: '#FFF8F5', text: '#221A15', muted: '#52443C', outlineVariant: '#D7C3B8', primary: '#9C4300', primaryContainer: '#FFDBCA', onPrimaryContainer: '#331200', track: '#F5B892', okBg: '#D7F5D3', okFg: '#14501C', errBg: '#FFDAD6', errFg: '#410002', planBg: '#F0E6E0', warnBg: '#FCEBC0', warnFg: '#5C3F00', infoBg: '#DCE6FF', infoFg: '#163C7A' };
+    const S = { ok: ['In Ordnung', t.okBg, t.okFg, 'done'], run: ['Läuft', t.infoBg, t.infoFg, 'run'], open: ['Offen', t.planBg, t.muted, ''], m: ['1 Mangel', t.warnBg, t.warnFg, 'warn'], must: ['Pflicht', t.warnBg, t.warnFg, 'warn'] };
+    const rows = (rs) => rs.map(([name, sub, k, href]) => ({ name, sub, href: href || '#', status: S[k][0], bg: S[k][1], fg: S[k][2], ic: S[k][3], bd: '0' }));
     return {
       t,
       groups: [

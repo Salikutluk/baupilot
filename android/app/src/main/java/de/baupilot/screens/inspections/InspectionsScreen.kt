@@ -24,6 +24,8 @@ import de.baupilot.designsystem.components.Leading
 import de.baupilot.designsystem.components.ListItemHeight
 import de.baupilot.designsystem.components.TabLabelAlignment
 import de.baupilot.designsystem.components.TabScreenScaffold
+import de.baupilot.designsystem.components.TabHeader
+import de.baupilot.designsystem.components.TabRootTopAppBar
 import de.baupilot.designsystem.components.TitleStyle
 import de.baupilot.designsystem.components.Trailing
 
@@ -49,7 +51,8 @@ private fun InspectionStatus.style(): StatusStyle = when (this) {
         Tokens.warnFg.abnGewerke,
         Tokens.warnFg.abnGewerke,
     )
-    InspectionStatus.Today -> StatusStyle(BaupilotIcon.ClipboardW22, Tokens.nowBg, Tokens.nowFg, Tokens.primary)
+    // docs/ux-review-2-farbe.md FA-2: „Heute“ is the running role (info).
+    InspectionStatus.Today -> StatusStyle(BaupilotIcon.ClipboardW22, Tokens.infoBg, Tokens.infoFg, Tokens.infoFg)
     InspectionStatus.Planned -> StatusStyle(BaupilotIcon.CalendarW22, Tokens.planBg, Tokens.muted, Tokens.muted)
 }
 
@@ -65,16 +68,17 @@ fun InspectionsScreen(
     onAction: (InspectionsAction) -> Unit = {},
     /** M10 N5: „Vorlagen“. */
     onTemplates: (() -> Unit)? = null,
+    header: TabHeader = TabHeader(),
 ) {
     val views = listOf(InspectionsView.Trades, InspectionsView.Defects)
     TabScreenScaffold(
         topBar = {
             Column {
-                BaupilotTopAppBar(
+                TabRootTopAppBar(
                     title = model.title,
-                    padding = BarPadding.TopLevelAction,
-                    titleStyle = TitleStyle.Large,
-                    actions = listOf(Action.Text(model.templatesLabel, 40, onClick = onTemplates, testTag = "ph.AbnGewerke.vorlagen")),
+                    header = header,
+                    // NV-12: „Vorlagen“ 48 high, left of the avatar.
+                    actions = listOf(Action.Text(model.templatesLabel, 48, onClick = onTemplates, testTag = "ph.AbnGewerke.vorlagen")),
                 )
                 BaupilotTabRow(
                     tabs = model.views,

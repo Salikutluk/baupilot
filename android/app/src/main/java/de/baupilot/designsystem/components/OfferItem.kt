@@ -21,9 +21,9 @@ import de.baupilot.designsystem.ColorToken
 import de.baupilot.designsystem.Tokens
 
 /**
- * Offer row (AndGewerk:55): padding 12 16, radius 12, 1 border (`okBorder` when [best], else `divider`),
- * [bestBackground] fill when [best]. Firm 16 over meta 14 `muted`; price 16 / 500 (`muted` when [pending])
- * over the 12 / 500 `okFg` [bestLabel] for the best offer. Without [onClick] the row is not a button.
+ * Offer row (AndGewerk:55): padding 12 16, radius 12, 1 `divider` border. Firm 16 over meta 14 `muted`; price
+ * 16 / 500 (`muted` when [pending]) over the neutral tag [bestLabel] for the best offer (docs/ux-review-2-farbe.md
+ * FA-3: „Günstigstes“ is neutral, no green card). Without [onClick] the row is not a button.
  */
 @Composable
 fun OfferItem(
@@ -33,14 +33,12 @@ fun OfferItem(
     best: Boolean,
     bestLabel: String,
     pending: Boolean,
-    bestBackground: ColorToken,
     onClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     val shape = RoundedCornerShape(Tokens.Radius.listCard)
     var frame = modifier.fillMaxWidth()
-    if (best) frame = frame.background(bestBackground.color(), shape)
-    frame = frame.border(1.dp, (if (best) Tokens.okBorder else Tokens.divider).color(), shape).clip(shape)
+    frame = frame.border(1.dp, Tokens.divider.color(), shape).clip(shape)
     if (onClick != null) frame = frame.clickable(role = Role.Button, onClick = onClick)
     Row(
         modifier = frame.padding(horizontal = 16.dp, vertical = 12.dp).padding(1.dp),
@@ -53,7 +51,7 @@ fun OfferItem(
         }
         Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(2.dp)) {
             BaupilotText(text = price, size = 16.sp, weight = 500, color = if (pending) Tokens.muted else Tokens.text)
-            if (best) BaupilotText(text = bestLabel, size = 12.sp, weight = 500, color = Tokens.okFg)
+            if (best) StatusChip(bestLabel, StatusChipColors.Tag, StatusChipSize.Badge)
         }
     }
 }

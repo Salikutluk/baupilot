@@ -42,15 +42,15 @@ final class OnboardingTests: XCTestCase {
         return try XCTUnwrap(found, name)
     }
 
-    // MARK: - OB-36 question 6
+    // MARK: - OB-36 „Wie weit sind Sie?“ (question 8 since FE-1/FE-2)
 
-    func testQuestionSixIsLastAndAlwaysAnswered() {
-        XCTAssertEqual(HausAnswers(basement: 0).questions.count, 5)
-        XCTAssertEqual(HausAnswers(basement: 1).questions.count, 6)
-        XCTAssertEqual(HausAnswers().questions.last, 6)
-        XCTAssertEqual(HausAnswers().answer(6), 0)
-        XCTAssertEqual(HausCopy.questions[5].title, "Wie weit sind Sie?")
-        XCTAssertEqual(HausCopy.questions[5].options.map(\.0), ["Wir haben noch nicht begonnen"])
+    func testTheProgressQuestionIsLastAndAlwaysAnswered() {
+        XCTAssertEqual(HausAnswers(basement: 0).questions.count, 7)
+        XCTAssertEqual(HausAnswers(basement: 1).questions.count, 8)
+        XCTAssertEqual(HausAnswers().questions.last, 8)
+        XCTAssertEqual(HausAnswers().answer(8), 0)
+        XCTAssertEqual(HausCopy.questions[7].title, "Wie weit sind Sie?")
+        XCTAssertEqual(HausCopy.questions[7].options.map(\.0), ["Wir haben noch nicht begonnen"])
         XCTAssertEqual(HausCopy.runningHeader, "Aktuell läuft:")
     }
 

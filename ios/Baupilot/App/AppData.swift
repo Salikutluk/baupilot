@@ -1,14 +1,15 @@
 import Foundation
 
 /// Sendable stand-in for `StatusBadge.Tone`, which is not `Sendable`.
+/// docs/ux-review-2-farbe.md FA-3: „Beauftragt“ is running/open (blue), „Vergleichen“ and „Anfragen“ ask for attention
+/// (amber).
 enum TradeTone: Sendable, Equatable {
-    case ok, info, accent
+    case ordered, attention
 
     var badgeTone: StatusBadge.Tone {
         switch self {
-        case .ok: return .ok
-        case .info: return .info
-        case .accent: return .accent
+        case .ordered: return .info
+        case .attention: return .warn()
         }
     }
 }
@@ -116,7 +117,6 @@ struct ProfileModel: Sendable {
     let name: String
     let contact: String
     var groups: [Group]
-    let tabs: [AppTabItem]
     /// M10 N4: the saved phone; the prototype's sample until the user saves one.
     var phone = "+49 170 1234567"
     /// M10 „Foto ändern“: the profile photo and its modification date (a new photo is a new model); none shows the initials.
@@ -367,8 +367,10 @@ struct AppData: Sendable {
     var appearance = "system"
     /// The repository's clock at load (MA-22c: „Behoben am“ is refused after this day).
     var now = Date()
-    /// MA-21a/b (real projects only): „Heute wichtig“ and the Abnahmen badge.
+    /// MA-21a/b, DM-2/3: „Heute wichtig“ and the Abnahmen badge (every project).
     var important: [ImportantItem] = []
+    /// FE-5: `important` with the due installments.
+    var importantWithCosts: [ImportantItem] = []
     var inspectionsBadge = 0
     /// M10 A-P10: the device has no project; the logged-in app shows the empty state (the rest is the fixture).
     var noProject = false
@@ -392,6 +394,8 @@ struct AppData: Sendable {
     var optionalTrades: Set<String> = []
     /// docs/ux-review-onboarding.md OB-35a/b: the Zeitplan shows „Zeitplan an Ihr Haus anpassen“.
     var showsHausCard = false
+    /// docs/ux-review-2-erster-start.md ES-1: `nil` hides the card (demo, older or joined projects, hidden, done).
+    var firstSteps: FirstSteps?
     /// docs/eigene-pruefpunkte.md: the saved own points by trade, and the street for screen 59's subtitle.
     var ownPoints: [String: [OwnPoint]] = [:]
     var projectStreet = ""
@@ -610,7 +614,6 @@ struct AppData: Sendable {
                             ? [ProfileModel.Row(label: HausCopy.profileRow, value: nil, isLink: true, isToggle: false, checked: nil)] : []),
                         link: group.link)
                 },
-                tabs: try tabItems(profilText.tabs, in: "Profil"),
                 phone: saved?.phone ?? "+49 170 1234567",
                 photo: avatar,
                 photoStamp: avatar.flatMap { try? $0.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate }),
@@ -658,10 +661,9 @@ struct AppData: Sendable {
             paintChecks: LiveValues.apply(later.paint, steps, LiveValues.paint))
         data.appearance = appearance
         data.now = now
-        if real != nil {
-            data.important = TodayImportant.items(defects: defects, rows: data.inspections.rows)
-            data.inspectionsBadge = TodayImportant.badge(defects: defects, rows: data.inspections.rows)
-        }
+        // docs/ux-review-2-demo.md DM-2–4: every project, the demo included.
+        data.important = TodayImportant.items(defects: defects, rows: data.inspections.rows)
+        data.inspectionsBadge = TodayImportant.badge(defects: defects, rows: data.inspections.rows)
         data.projectInspections = own?.models() ?? [:]
         data.defectForms = own?.defectForms(form) ?? [:]
         data.documentDetails = Dictionary(documents.items.map { item in
@@ -680,6 +682,10 @@ struct AppData: Sendable {
         costInputs.trades.removeAll { flags.optional.contains($0.id) }
         data.costs = CostModel.summary(costInputs)
         data.costs.optional = optionalCosts
+        // FE-5: due installments, shown only to roles that see costs (the shell picks).
+        data.importantWithCosts = TodayImportant.items(
+            defects: defects, rows: data.inspections.rows,
+            payments: TodayImportant.payments(data.costs.trades, today: DueLabels.isoDay(now)))
         // ZP-2: the awarded firm per trade (demo and real project), Eigenleistung from the cost inputs.
         let firms = Dictionary(
             costInputs.offers.filter { costInputs.awardedOfferIds.contains($0.id) }.map { ($0.tradeId, $0.firm) },
@@ -691,6 +697,7 @@ struct AppData: Sendable {
         data.optionalTrades = flags.optional
         data.realProject = real != nil
         data.showsHausCard = await repo.hausCard()
+        data.firstSteps = await repo.firstSteps()
         data.ownPoints = ownPoints
         data.projectStreet = project.address.split(separator: ",").first.map { $0.trimmingCharacters(in: .whitespaces) } ?? ""
         data.selfTrades = Dictionary(data.costs.trades.filter { $0.kind == .selfPerformed }.compactMap { cost in
@@ -766,8 +773,8 @@ struct AppData: Sendable {
                 return DefectCard(
                     id: defect.id, trade: try iosText(defect.trade, "defects.trade"), title: defect.title,
                     dueLabel: defect.dueLabel, meta: defect.meta, urgency: urgency,
-                    // docs/ux-review-maengel.md MA-22b: every open card in a real project; the demo keeps row 15.
-                    showsActions: real || ScreenCopy.AbnMaengel.showsActions(urgency))
+                    // docs/ux-review-2-demo.md DM-1: every open card, the demo included.
+                    showsActions: true)
             },
             remindLabel: ScreenCopy.AbnMaengel.remindLabel,
             resolveLabel: ScreenCopy.AbnMaengel.resolveLabel,
@@ -1993,11 +2000,11 @@ nonisolated struct RealProject: Sendable {
             HomeModel.TradeRow(
                 tradeId: trade.id, name: trade.name, kw: week(of: trade) ?? "Ph. \(trade.phase)",
                 when: Self.offersText(count), statusLabel: count >= 2 ? "Vergleichen" : "Anfragen",
-                tone: count >= 2 ? .info : .accent)
+                tone: .attention)
         } + awardedTrades.prefix(3).map { trade, firm in
             HomeModel.TradeRow(
                 tradeId: trade.id, name: trade.name, kw: week(of: trade) ?? "Ph. \(trade.phase)",
-                when: firm, statusLabel: DocumentDetails.awarded, tone: .ok)
+                when: firm, statusLabel: DocumentDetails.awarded, tone: .ordered)
         }
     }
 

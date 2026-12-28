@@ -52,6 +52,14 @@ abstract class OutboxDao {
     @Query("SELECT COUNT(*) FROM outbox WHERE state = 'PENDING'")
     abstract fun observePending(): Flow<Int>
 
+    /** docs/ux-review-2-erster-start.md ES-8: finally failed entries (parked ones are not counted). */
+    @Query("SELECT COUNT(*) FROM outbox WHERE state = 'FAILED'")
+    abstract fun observeFailed(): Flow<Int>
+
+    /** ES-9 „Erneut senden“: failed entries wait again; attempts and the last error stay, as [requeueParked]. */
+    @Query("UPDATE outbox SET state = 'PENDING' WHERE state = 'FAILED'")
+    abstract suspend fun requeueFailed()
+
     @Query("DELETE FROM outbox WHERE seq = :seq")
     abstract suspend fun deleteBySeq(seq: Long)
 

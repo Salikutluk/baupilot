@@ -59,7 +59,7 @@ fun BaupilotVerticalStepper(
     variant: StepperVariant,
     modifier: Modifier = Modifier,
     lineColor: ColorToken = Tokens.outlineVariant,
-    tagColor: ColorToken = Tokens.err,
+    tagColor: ColorToken = Tokens.warnFg,
     currentSpacing: Dp = 12.dp,
     openMinHeight: Dp = 44.dp,
 ) {
@@ -82,7 +82,7 @@ internal fun baupilotVerticalStepperMeasured(
     modifier: Modifier = Modifier,
     circleModifier: Modifier = Modifier,
     lineColor: ColorToken = Tokens.outlineVariant,
-    tagColor: ColorToken = Tokens.err,
+    tagColor: ColorToken = Tokens.warnFg,
     currentSpacing: Dp = 12.dp,
     openMinHeight: Dp = 44.dp,
 ) {

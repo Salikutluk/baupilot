@@ -69,7 +69,7 @@ a{color:#9C4300}a:hover{color:#753400}
   </div>
   <a href="AndAbschlag.dc.html" style="position: absolute; right: 16px; bottom: 24px; height: 56px; box-sizing: border-box; padding: 0 20px 0 16px; border-radius: 16px; background: {{t.primaryContainer}}; color: {{t.onPrimaryContainer}}; display: flex; align-items: center; gap: 10px; text-decoration: none; font-size: 15px; font-weight: 500; box-shadow: 0 3px 8px rgba(0,0,0,0.18)">
     <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"></path></svg>
-    Abschlag
+    Abschlag hinzufügen
   </a>
 </div>
 </x-dc>
@@ -83,7 +83,7 @@ class Component extends DCLogic {
     const rates = [
       { name: 'Anzahlung', sub: '30 % · bezahlt am 02.10.2026', value: '11.040 €', paid: true },
       { name: 'Material geliefert', sub: '40 % · bezahlt am 28.11.2026 · Eigenkapital + Darlehen', value: '14.720 €', paid: true },
-      { name: 'Nach Abnahme', sub: '30 % · noch offen', value: '11.040 €', paid: false }
+      { name: 'Nach Abnahme', sub: '30 % · fällig am 18.12.2026', value: '11.040 €', paid: false }
     ];
     return {
       t,

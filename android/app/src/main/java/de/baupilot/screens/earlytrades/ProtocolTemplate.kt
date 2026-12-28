@@ -78,12 +78,12 @@ internal fun ProtocolTemplate(
                     modifier = Modifier.testTag("protocol.row.$groupIndex.$rowIndex"),
                     leading = Leading.Icon(
                         if (defect) BaupilotIcon.AlertCircleW24 else BaupilotIcon.CheckCircleW24,
-                        if (defect) Tokens.err else Tokens.ok,
+                        if (defect) Tokens.warnFg else Tokens.ok,
                     ),
                     trailing = Trailing.Text(
                         text = row.meta,
                         size = 13.sp,
-                        color = if (defect) Tokens.err else Tokens.muted,
+                        color = if (defect) Tokens.warnFg else Tokens.muted,
                         weight = if (defect) 500 else 400,
                     ),
                     minHeight = ListItemHeight.H48,

@@ -3,29 +3,26 @@ import SwiftUI
 /// Count tile of the signature summary (IosAbnSignatur:32): large value over a label.
 public struct CountTile: View {
     public enum Tone {
-        case surface, ok, error
+        case surface, ok
+        /// docs/ux-review-2-farbe.md FA-3: a finding (Mangel) is warning amber.
+        case finding
     }
 
     private let value: String
     private let label: String
     private let tone: Tone
-    private let errorBackground: ColorToken
 
-    public init(
-        value: String, label: String, tone: Tone,
-        errorBackground: ColorToken = Tokens.eSoft.core
-    ) {
+    public init(value: String, label: String, tone: Tone) {
         self.value = value
         self.label = label
         self.tone = tone
-        self.errorBackground = errorBackground
     }
 
     private var background: ColorToken {
         switch tone {
         case .surface: return Tokens.surface
         case .ok: return Tokens.oSoft
-        case .error: return errorBackground
+        case .finding: return Tokens.wSoft
         }
     }
 
@@ -33,7 +30,7 @@ public struct CountTile: View {
         switch tone {
         case .surface: return Tokens.text
         case .ok: return Tokens.oFg
-        case .error: return Tokens.eFg
+        case .finding: return Tokens.wFg.core
         }
     }
 

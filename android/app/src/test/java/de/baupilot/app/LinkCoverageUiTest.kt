@@ -7,6 +7,7 @@ import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.assertIsSelected
 import de.baupilot.snapshot.ScreenCatalog
 import de.baupilot.snapshot.TestAppData
@@ -63,9 +64,11 @@ class LinkCoverageUiTest {
     private val tabScreens = mapOf(
         "tab.home" to "screen.home",
         "tab.schedule" to "screen.schedule",
+        "tab.costs" to "screen.costs",
         "tab.inspections" to "screen.inspections",
         "tab.documents" to "screen.documents",
-        "tab.profile" to "screen.profile",
+        // docs/ux-review-2-navigation.md NV-8: Profil is no tab any more; every tab root opens it with the avatar.
+        "nav.avatar" to "screen.profile",
     )
 
     /**
@@ -73,10 +76,11 @@ class LinkCoverageUiTest {
      * Every tab is tapped from a fresh start at [source]: the source screen is awaited before the tap, so a tab that
      * is only reachable from the screen just left cannot pass.
      */
-    private fun tabsOpen(source: String, sourceTags: List<String>, tabs: List<String>) {
+    private fun tabsOpen(source: String, sourceTags: List<String>, tabs: List<String>, before: () -> Unit = {}) {
         tabs.forEach { tab ->
             startAt(source)
             sourceTags.forEach { awaitScreen(it) }
+            before()
             tap(tab)
             awaitScreen(tabScreens.getValue(tab))
             if (tab == "tab.inspections") awaitScreen("inspections.view.trades")
@@ -111,7 +115,7 @@ class LinkCoverageUiTest {
     }
 
     @Test
-    fun scheduleTabsOpenEveryTab() = tabsOpen("Zeitplan", listOf("screen.schedule"), listOf("tab.home", "tab.profile", "tab.documents"))
+    fun scheduleTabsOpenEveryTab() = tabsOpen("Zeitplan", listOf("screen.schedule"), listOf("tab.home", "nav.avatar", "tab.documents"))
 
     @Test
     fun scheduleAskOpensScreedTrade() {
@@ -123,7 +127,12 @@ class LinkCoverageUiTest {
     }
 
     @Test
-    fun profileTabsOpenEveryTab() = tabsOpen("Profil", listOf("screen.profile"), listOf("tab.schedule", "tab.documents", "tab.inspections"))
+    fun profileTabsOpenEveryTab() =
+        // NV-8: Profil is pushed without the bar; its back arrow returns to the tab root, whose bar opens every tab.
+        tabsOpen("Profil", listOf("screen.profile"), listOf("tab.schedule", "tab.documents", "tab.inspections", "tab.costs")) {
+            tap("nav.back")
+            awaitScreen("screen.home")
+        }
 
     @Test
     fun documentsTabsOpenScheduleAndInspections() =
@@ -131,7 +140,7 @@ class LinkCoverageUiTest {
 
     @Test
     fun inspectionsTabsOpenHomeScheduleProfile() =
-        tabsOpen("AbnGewerke", listOf("screen.inspections", "inspections.view.trades"), listOf("tab.home", "tab.schedule", "tab.profile"))
+        tabsOpen("AbnGewerke", listOf("screen.inspections", "inspections.view.trades"), listOf("tab.home", "tab.schedule", "nav.avatar"))
 
     @Test
     fun carpentryRowOpensZimmererAndBack() {
@@ -155,7 +164,7 @@ class LinkCoverageUiTest {
 
     @Test
     fun defectsViewTabsOpenEveryTab() {
-        listOf("tab.home", "tab.schedule", "tab.profile", "tab.documents").forEach { tab ->
+        listOf("tab.home", "tab.schedule", "nav.avatar", "tab.documents", "tab.costs").forEach { tab ->
             startAt("AbnMaengel")
             awaitScreen("inspections.view.defects")
             tap(tab)
@@ -207,7 +216,12 @@ class LinkCoverageUiTest {
         startAt("Home")
         val data = TestAppData.load()
         (0..3).forEach { index ->
-            scrollAndTap("home.doc.$index")
+            // DM-2: with „Heute wichtig“ the scrolled-to tiles end at the bottom edge, under the FAB; the link is the
+            // tile's click action, so it is invoked directly.
+            awaitScreen("home.doc.$index")
+            rule.onNodeWithTag("home.doc.$index").performScrollTo()
+                .performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+            rule.waitForIdle()
             awaitScreen("screen.documents")
             assertAbsent("screen.home")
             // UX-7: the tile's category is the selected chip.

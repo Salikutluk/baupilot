@@ -144,8 +144,8 @@ private fun MeasureCardBody(
             title = if (within) model.withinLabel else model.outsideLabel,
             subtitle = null,
             modifier = Modifier.testTag("measure.result"),
-            background = if (within) Tokens.okBg else Tokens.errBg,
-            foreground = if (within) Tokens.okFg else Tokens.errFg,
+            background = if (within) Tokens.okBg else Tokens.warnBg,
+            foreground = if (within) Tokens.okFg else Tokens.warnFg,
         )
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Top) {
             OutlinedIconButton(
@@ -156,7 +156,7 @@ private fun MeasureCardBody(
             OutlinedButton(
                 label = model.defectLabel,
                 modifier = Modifier.weight(DEFECT_BUTTON_WEIGHT).testTag("measure.defect"),
-                contentColor = Tokens.err,
+                contentColor = Tokens.warnFg, // docs/ux-review-2-farbe.md FA-3: findings are amber
                 borderColor = Tokens.outline,
                 borderOutside = true,
                 onClick = { onAction(MeasureAction.Open(model.defectTarget)) },
@@ -195,7 +195,7 @@ private fun DimensionRow(
                     text = measure.diffText(key),
                     size = 13.sp,
                     weight = 500,
-                    color = if (measure.isWithin(key)) Tokens.okFg else Tokens.err,
+                    color = if (measure.isWithin(key)) Tokens.okFg else Tokens.warnFg,
                     modifier = Modifier.testTag("measure.$name.diff"),
                 )
             }

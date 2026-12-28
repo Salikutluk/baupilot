@@ -1,6 +1,7 @@
 import Foundation
 
-enum AppTab: String, CaseIterable, Sendable { case home, schedule, inspections, documents, profile }
+/// docs/ux-review-2-navigation.md NV-1: Übersicht · Zeitplan · Kosten · Abnahmen · Dokumente. Profil is a sheet (NV-8).
+enum AppTab: String, CaseIterable, Sendable { case home, schedule, costs, inspections, documents }
 
 enum AppRoute: Hashable, Sendable {
     case trade(id: String)
@@ -38,6 +39,10 @@ enum NavigationTarget: Equatable, Sendable {
     case tab(AppTab)
     /// The open-defects view of the Abnahmen tab root.
     case defects
+    /// docs/ux-review-2-felder.md FE-5: the trade's Abschläge (the shell keeps the trade, so it opens them itself).
+    case payments(tradeId: String)
+    /// NV-13: `profile` opens the Profil sheet; NV-7b: `projects` opens „Bauvorhaben wechseln“.
+    case profile, projects
 }
 
 struct AppNavigation: Equatable, Sendable {
@@ -49,6 +54,14 @@ struct AppNavigation: Equatable, Sendable {
     var scheduleBars = false
     /// „Konto erstellen“ (screen 51) over the login.
     var registering = false
+    /// docs/ux-review-2-erster-start.md ES-6: after „Eigenes Bauvorhaben anlegen“ → Konto erstellen, the empty state
+    /// opens „Bauvorhaben anlegen“ once.
+    var createsProject = false
+    /// NV-8: the Profil page sheet and its own stack (its pages push inside the sheet, NV-8a).
+    var showsProfile = false
+    var profilePath: [AppRoute] = []
+    /// NV-7: the „Bauvorhaben wechseln“ sheet over the current screen.
+    var showsProjects = false
 
     mutating func logIn() {
         isLoggedIn = true
@@ -56,6 +69,8 @@ struct AppNavigation: Equatable, Sendable {
         selectedTab = .home
         paths = [:]
         inspectionsView = .trades
+        closeProfile()
+        showsProjects = false
     }
 
     /// Signing out: back to the initial logged-out state (home tab, no stacks, trades view).
@@ -63,8 +78,39 @@ struct AppNavigation: Equatable, Sendable {
         self = AppNavigation()
     }
 
-    /// Another tab: switch only. The same tab: pop to its root.
+    /// The stack pushes and pops act on: the Profil sheet's while it shows, else the selected tab's.
+    var currentPath: [AppRoute] {
+        get { showsProfile ? profilePath : path(for: selectedTab) }
+        set {
+            if showsProfile {
+                profilePath = newValue
+            } else {
+                paths[selectedTab] = newValue.isEmpty ? nil : newValue
+            }
+        }
+    }
+
+    mutating func openProfile() {
+        guard isLoggedIn else { return }
+        showsProjects = false
+        showsProfile = true
+        profilePath = []
+    }
+
+    mutating func closeProfile() {
+        showsProfile = false
+        profilePath = []
+    }
+
+    mutating func openProjects() {
+        guard isLoggedIn else { return }
+        showsProjects = true
+    }
+
+    /// Another tab: switch only. The same tab: pop to its root. The sheets close.
     mutating func select(_ tab: AppTab) {
+        closeProfile()
+        showsProjects = false
         if tab == selectedTab {
             paths[tab] = nil
         } else {
@@ -74,18 +120,18 @@ struct AppNavigation: Equatable, Sendable {
 
     mutating func push(_ route: AppRoute) {
         guard isLoggedIn else { return }
-        paths[selectedTab, default: []].append(route)
+        currentPath.append(route)
     }
 
-    /// Pushes `route` on the selected tab. A route already on that stack is not added again: the stack is
+    /// Pushes `route` on the current stack. A route already on that stack is not added again: the stack is
     /// truncated after it, so a path built here never holds a route twice.
     mutating func open(_ route: AppRoute) {
         guard isLoggedIn else { return }
-        let path = path(for: selectedTab)
+        let path = currentPath
         if let index = path.firstIndex(of: route) {
-            paths[selectedTab] = Array(path[...index])
+            currentPath = Array(path[...index])
         } else {
-            paths[selectedTab] = path + [route]
+            currentPath = path + [route]
         }
     }
 
@@ -105,6 +151,8 @@ struct AppNavigation: Equatable, Sendable {
     /// The open-defects list is a root view: selects the Abnahmen tab, clears its stack and shows that view.
     mutating func showDefects() {
         guard isLoggedIn else { return }
+        closeProfile()
+        showsProjects = false
         selectedTab = .inspections
         paths[.inspections] = nil
         inspectionsView = .defects
@@ -115,20 +163,23 @@ struct AppNavigation: Equatable, Sendable {
         case let .push(route): open(route)
         case let .tab(tab): select(tab)
         case .defects: showDefects()
+        case .profile: openProfile()
+        case .projects: openProjects()
+        case .payments: break
         }
     }
 
     mutating func pop() {
-        guard isLoggedIn, var path = paths[selectedTab], !path.isEmpty else { return }
-        path.removeLast()
-        paths[selectedTab] = path.isEmpty ? nil : path
+        guard isLoggedIn, !currentPath.isEmpty else { return }
+        currentPath.removeLast()
     }
 
     /// Saving the defect form: pops it. Opened from the element list or a step of `formTradeId`, the M4 flow
     /// continues instead (sign-off above the list when the trade has one, else the list). No-op unless
     /// `.newDefect` is on top of the selected tab's stack.
     mutating func saveDefect(formTradeId: String, hasSignOff: Bool) {
-        guard isLoggedIn, let path = paths[selectedTab], path.last == .newDefect else { return }
+        let path = currentPath
+        guard isLoggedIn, path.last == .newDefect else { return }
         let below = path.count >= 2 ? path[path.count - 2] : nil
         switch below {
         case .inspection(formTradeId), .inspectionStep(formTradeId, _, _):
@@ -151,6 +202,12 @@ struct AppNavigation: Equatable, Sendable {
     mutating func setPath(_ path: [AppRoute], for tab: AppTab) {
         guard isLoggedIn else { return }
         paths[tab] = path.isEmpty ? nil : path
+    }
+
+    /// The Profil sheet's `NavigationStack(path:)` binding writes.
+    mutating func setProfilePath(_ path: [AppRoute]) {
+        guard isLoggedIn else { return }
+        profilePath = path
     }
 
     func path(for tab: AppTab) -> [AppRoute] { paths[tab] ?? [] }

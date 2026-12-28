@@ -68,6 +68,7 @@ import de.baupilot.screens.login.LoginScreen
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.FileNotFoundException
@@ -107,9 +108,19 @@ fun BaupilotRoot(
     val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { actions.onPhotoResult(it) }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { actions.onDocumentResult(it) }
     val gallery = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { actions.onGalleryResult(it) }
+    // docs/ux-review-2-scannen.md SC-2: the ML Kit scanner's PDF; a cancelled scan gives null.
+    val scanner = rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { result ->
+        val pdf = if (result.resultCode == android.app.Activity.RESULT_OK) {
+            com.google.mlkit.vision.documentscanner.GmsDocumentScanningResult.fromActivityResultIntent(result.data)?.pdf?.uri
+        } else {
+            null
+        }
+        actions.onScanResult(pdf)
+    }
     environment.camera = camera
     environment.picker = picker
     environment.gallery = gallery
+    environment.scanner = scanner
     val notificationPermission =
         rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
     val change: (AppNavigationState) -> Unit = { next ->
@@ -173,10 +184,40 @@ fun BaupilotRoot(
         lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) { ForegroundPoll.run(services.sync) }
     }
 
-    BackHandler(enabled = state.canPop) { change(state.pop()) }
+    // docs/ux-review-2-erster-start.md ES-6: the bundled demo project without account, backend or local writes.
+    var example by services.example
+    var exampleData by remember(services) { mutableStateOf<AppData?>(null) }
+    var exampleState by remember(services) { mutableStateOf(AppNavigationState(isLoggedIn = true)) }
+    val exampleOn = example && !state.isLoggedIn
+    LaunchedEffect(exampleOn) {
+        if (exampleOn && exampleData == null) exampleData = loadOrNull { services.repository.fixtureRepository() }
+    }
+
+    BackHandler(enabled = !exampleOn && state.canPop) { change(state.pop()) }
+    BackHandler(enabled = exampleOn && exampleState.canPop) { exampleState = exampleState.pop() }
 
     val loaded = data
-    if (loaded == null) {
+    val shown = exampleData
+    if (exampleOn && shown != null) {
+        val mode = remember(services) {
+            ExampleMode(
+                onCreate = {
+                    example = false
+                    exampleState = AppNavigationState(isLoggedIn = true)
+                    change(state.register())
+                },
+                onExit = {
+                    example = false
+                    exampleState = AppNavigationState(isLoggedIn = true)
+                },
+            )
+        }
+        // ES-6: writes stay silent (AppActions.None); „Abmelden“ in Profil ends the mode.
+        val exampleActions = remember(mode) { ExampleActions(mode) }
+        CompositionLocalProvider(LocalExampleMode provides mode) {
+            BaupilotAppContent(state = exampleState, onStateChange = { exampleState = it }, data = shown, actions = exampleActions)
+        }
+    } else if (loaded == null) {
         Box(Modifier.fillMaxSize().background(Tokens.bg.color()))
     } else {
         // M10 A-P3: Profil → Design overrides the system's light/dark setting (the tokens read the configuration).
@@ -194,7 +235,10 @@ fun BaupilotRoot(
         // docs/ux-review-feedback.md FB-17: the sync state only in a real project with a backend (never the demo).
         val sync = rememberSyncStatus(services, state.isLoggedIn && !noProject && loaded.realProject)
         CompositionLocalProvider(LocalConfiguration provides themed, LocalSyncStatus provides sync) {
-            BaupilotAppContent(state = state, onStateChange = change, data = loaded, actions = actions, noProject = noProject)
+            BaupilotAppContent(
+                state = state, onStateChange = change, data = loaded, actions = actions, noProject = noProject,
+                onExample = { example = true },
+            )
         }
     }
 }
@@ -205,7 +249,13 @@ private fun rememberSyncStatus(services: AppServices, shown: Boolean): SyncStatu
     val online by services.online.collectAsState(initial = true)
     val pending by remember(services) { services.database.outbox().observePending() }.collectAsState(initial = 0)
     val last by remember(services) { services.database.state().observe(SyncEngine.LAST_SYNC_KEY) }.collectAsState(initial = null)
-    return SyncStatus(offline = !online, pending = pending, lastSyncAt = last?.toLongOrNull(), clock = services.clock)
+    val failed by remember(services) { services.database.outbox().observeFailed() }.collectAsState(initial = 0)
+    val scope = rememberCoroutineScope()
+    return SyncStatus(
+        offline = !online, pending = pending, lastSyncAt = last?.toLongOrNull(), clock = services.clock, failed = failed,
+        // ES-9: failed entries wait again and the sync starts; the banner turns to „… werden gesendet …“.
+        onRetry = { scope.launch { services.database.outbox().requeueFailed(); services.sync.requestSync() } },
+    )
 }
 
 /** The permission is asked once the user has just logged in, only with push configured and on API 33+. */
@@ -241,6 +291,11 @@ internal suspend fun loadOrNull(source: () -> BackendRepository): AppData? = wit
     }
 }
 
+/** ES-6: the example mode acts like the demo (no writes); „Abmelden“ ends it. */
+private class ExampleActions(private val mode: ExampleMode) : AppActions by AppActions.None {
+    override fun signOut(onDone: () -> Unit) = mode.onExit()
+}
+
 /** Snapshot entry point (I10): Login while logged out, else the tab shell. */
 @Composable
 fun BaupilotAppContent(
@@ -249,12 +304,15 @@ fun BaupilotAppContent(
     data: AppData,
     actions: AppActions = AppActions.None,
     noProject: Boolean = false,
+    /** docs/ux-review-2-erster-start.md ES-5: „Beispiel ansehen“ on Login and Konto erstellen (shown always). */
+    onExample: (() -> Unit)? = null,
 ) {
     val latestState by rememberUpdatedState(state)
     val latestChange by rememberUpdatedState(onStateChange)
+    // ES-6: after „Konto erstellen“ the empty state opens „Bauvorhaben anlegen“ right away.
+    var creating by rememberSaveable { mutableStateOf(false) }
     if (state.isLoggedIn && noProject) {
         // M10 A-P10: no project yet (or none left): create one or sign out; a created or joined project reloads the app.
-        var creating by rememberSaveable { mutableStateOf(false) }
         if (creating) {
             ProjectCreateScreen(
                 onClose = { creating = false },
@@ -272,14 +330,18 @@ fun BaupilotAppContent(
             )
         }
     } else if (state.isLoggedIn) {
-        AppShell(state = state, onStateChange = onStateChange, data = data, actions = actions)
+        AppShell(navigation = state, onStateChange = onStateChange, data = data, actions = actions)
     } else if (state.registering) {
         RegisterScreen(
             onClose = { latestChange(latestState.closeRegister()) },
             onRegister = if (actions.live) ({ first, last, email, password ->
-                actions.register(first, last, email, password) { latestChange(latestState.logIn()) }
+                actions.register(first, last, email, password) {
+                    creating = true
+                    latestChange(latestState.logIn())
+                }
             }) else null,
             sample = !actions.live,
+            onExample = onExample,
         )
     } else {
         LoginScreen(
@@ -289,6 +351,7 @@ fun BaupilotAppContent(
             onForgot = if (actions.live) actions::forgotPassword else null,
             onGoogle = if (actions.live) ({ actions.logInWithGoogle { latestChange(latestState.logIn()) } }) else null,
             showGoogle = de.baupilot.BuildConfig.GOOGLE_SIGN_IN,
+            onExample = onExample,
         )
     }
 }
@@ -313,6 +376,7 @@ private class AndroidRootEnvironment(private val context: Context, private val v
     var camera: ActivityResultLauncher<Uri>? = null
     var picker: ActivityResultLauncher<Array<String>>? = null
     var gallery: ActivityResultLauncher<androidx.activity.result.PickVisualMediaRequest>? = null
+    var scanner: ActivityResultLauncher<androidx.activity.result.IntentSenderRequest>? = null
     private val main = Handler(Looper.getMainLooper())
 
     override fun toast(text: String) {
@@ -348,6 +412,48 @@ private class AndroidRootEnvironment(private val context: Context, private val v
         false
     } catch (e: SecurityException) {
         false
+    }
+
+    /** SC-1: no row without a camera or without Google Play services (SC-O6). */
+    override val canScan: Boolean
+        get() = hasCamera && com.google.android.gms.common.GoogleApiAvailability.getInstance()
+            .isGooglePlayServicesAvailable(context) == com.google.android.gms.common.ConnectionResult.SUCCESS
+
+    /** SC-2: full mode, PDF only, no gallery import (screen 74 has its own row), the scanner's page limit. */
+    override fun launchScanner(onUnavailable: () -> Unit) {
+        val launcher = scanner ?: throw ActivityNotFoundException("No scanner launcher")
+        val activity = activity() ?: throw ActivityNotFoundException("No activity")
+        val options = com.google.mlkit.vision.documentscanner.GmsDocumentScannerOptions.Builder()
+            .setScannerMode(com.google.mlkit.vision.documentscanner.GmsDocumentScannerOptions.SCANNER_MODE_FULL)
+            .setResultFormats(com.google.mlkit.vision.documentscanner.GmsDocumentScannerOptions.RESULT_FORMAT_PDF)
+            .setGalleryImportAllowed(false)
+            .build()
+        com.google.mlkit.vision.documentscanner.GmsDocumentScanning.getClient(options).getStartScanIntent(activity)
+            .addOnSuccessListener { sender -> launcher.launch(androidx.activity.result.IntentSenderRequest.Builder(sender).build()) }
+            .addOnFailureListener { e ->
+                Log.w("RootEnvironment", "Scanner unavailable", e)
+                onUnavailable()
+            }
+    }
+
+    /** SC-3: rotated by its EXIF orientation and at most [GALLERY_MAX_EDGE] px, so the PDF page shows it upright. */
+    override fun copyUprightImage(uri: Uri, target: File): Boolean {
+        if (!copyImage(uri, target)) return false
+        val degrees = try {
+            androidx.exifinterface.media.ExifInterface(target).rotationDegrees
+        } catch (e: java.io.IOException) {
+            0
+        }
+        val bounds = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        android.graphics.BitmapFactory.decodeFile(target.path, bounds)
+        if (degrees == 0 && maxOf(bounds.outWidth, bounds.outHeight) <= GALLERY_MAX_EDGE) return true
+        var bitmap = de.baupilot.designsystem.components.PhotoDecoder.decode(target, GALLERY_MAX_EDGE) ?: return false
+        val edge = maxOf(bitmap.width, bitmap.height)
+        if (edge > GALLERY_MAX_EDGE) {
+            val scale = GALLERY_MAX_EDGE.toFloat() / edge
+            bitmap = android.graphics.Bitmap.createScaledBitmap(bitmap, (bitmap.width * scale).toInt(), (bitmap.height * scale).toInt(), true)
+        }
+        return target.outputStream().use { bitmap.compress(android.graphics.Bitmap.CompressFormat.JPEG, 90, it) }
     }
 
     override fun launchDocument(types: Array<String>) {

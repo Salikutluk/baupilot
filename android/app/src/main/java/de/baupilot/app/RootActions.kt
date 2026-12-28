@@ -3,6 +3,7 @@ package de.baupilot.app
 import android.content.ActivityNotFoundException
 import android.net.Uri
 import android.util.Log
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.listSaver
 import de.baupilot.AppServices
@@ -27,6 +28,7 @@ import de.baupilot.data.OfferTextReader
 import de.baupilot.data.RepositoryException
 import de.baupilot.inspection.SignatureStrokes
 import de.baupilot.screens.ScreenCopy
+import de.baupilot.screens.m10.ResolvedRow
 import de.baupilot.sync.RemoteErrorKind
 import de.baupilot.sync.RemoteException
 import de.baupilot.backend.Invitation
@@ -37,6 +39,7 @@ import de.baupilot.data.local.ProjectSummary
 import java.io.File
 import java.io.IOException
 import java.util.UUID
+import de.baupilot.protocol.ImagePdf
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
@@ -53,10 +56,16 @@ private const val TAG = "RootActions"
 /** What the activity-result launchers need to bring back (D12, §5.10): a camera shot or a picked document. */
 sealed interface PendingCapture {
     data class Photo(val photoId: String, val projectId: String, val owner: PhotoOwner) : PendingCapture
-    data class Import(val tradeId: String?, val kind: String) : PendingCapture
+    data class Import(val tradeId: String?, val kind: String, val source: DocumentSource = DocumentSource.File) : PendingCapture
+
+    /** docs/ux-review-2-scannen.md SC-4/SC-5: a receipt for „Ausgabe“, drafted until „Sichern“. */
+    data class Receipt(val source: DocumentSource) : PendingCapture
 
     /** M10 „Foto ändern“: the picker chooses the profile photo. */
     data object Avatar : PendingCapture
+
+    /** docs/ux-review-2-felder.md FE-6/FE-7: the photo of „Als behoben markieren“, held until the defect is resolved. */
+    data class Resolution(val photoId: String, val projectId: String, val defectId: String) : PendingCapture
 }
 
 /**
@@ -78,6 +87,8 @@ class CaptureSession {
         private const val DRAFT = "draft"
         private const val IMPORT = "import"
         private const val AVATAR = "avatar"
+        private const val RESOLUTION = "resolution"
+        private const val RECEIPT = "receipt"
 
         /** `[type, a, b, c, d, draftId]`, empty strings for null and unused slots. */
         val Saver: Saver<CaptureSession, Any> = listSaver<CaptureSession, Any>(
@@ -90,8 +101,10 @@ class CaptureSession {
                         is PhotoOwner.DefectDraft ->
                             listOf(DRAFT, pending.photoId, pending.projectId, owner.draftId, "", draft)
                     }
-                    is PendingCapture.Import -> listOf(IMPORT, pending.tradeId.orEmpty(), pending.kind, "", "", draft)
+                    is PendingCapture.Import -> listOf(IMPORT, pending.tradeId.orEmpty(), pending.kind, pending.source.name, "", draft)
+                    is PendingCapture.Receipt -> listOf(RECEIPT, pending.source.name, "", "", "", draft)
                     PendingCapture.Avatar -> listOf(AVATAR, "", "", "", "", draft)
+                    is PendingCapture.Resolution -> listOf(RESOLUTION, pending.photoId, pending.projectId, pending.defectId, "", draft)
                     null -> listOf("", "", "", "", "", draft)
                 }
             },
@@ -102,8 +115,13 @@ class CaptureSession {
                     pending = when (saved[0]) {
                         STEP -> PendingCapture.Photo(saved[1], saved[2], PhotoOwner.Step(saved[3], saved[4]))
                         DRAFT -> PendingCapture.Photo(saved[1], saved[2], PhotoOwner.DefectDraft(saved[3]))
-                        IMPORT -> PendingCapture.Import(saved[1].ifEmpty { null }, saved[2])
+                        IMPORT -> PendingCapture.Import(
+                            saved[1].ifEmpty { null }, saved[2],
+                            DocumentSource.entries.firstOrNull { it.name == saved[3] } ?: DocumentSource.File,
+                        )
+                        RECEIPT -> DocumentSource.entries.firstOrNull { it.name == saved[1] }?.let { PendingCapture.Receipt(it) }
                         AVATAR -> PendingCapture.Avatar
+                        RESOLUTION -> PendingCapture.Resolution(saved[1], saved[2], saved[3])
                         else -> null
                     }
                 }
@@ -134,6 +152,15 @@ interface RootEnvironment {
 
     /** Throws [ActivityNotFoundException] when no document app exists. */
     fun launchDocument(types: Array<String> = arrayOf("application/pdf"))
+
+    /** docs/ux-review-2-scannen.md SC-1: a camera and Google Play services, so the ML Kit scanner can run. */
+    val canScan: Boolean get() = false
+
+    /** SC-2: starts the ML Kit scanner; [onUnavailable] (main thread) when it cannot start, e.g. its module is not loaded. */
+    fun launchScanner(onUnavailable: () -> Unit) = onUnavailable()
+
+    /** SC-3/SC-5: like [copyImage], then upright (EXIF orientation applied) with at most 3000 px edge. */
+    fun copyUprightImage(uri: Uri, target: File): Boolean = copyImage(uri, target)
 
     /** docs/angebot-auslesen.md: the text of an imported PDF, read on the device; "" when none can be read. */
     suspend fun documentText(source: ImportSource): String = ""
@@ -272,6 +299,9 @@ object RootToasts {
     const val OWN_DELETE_TITLE = "Prüfpunkt löschen?"
     const val OWN_DELETE_CONFIRM = "Löschen"
     const val PHOTO_UNREADABLE = "Das Bild konnte nicht gelesen werden."
+    // docs/ux-review-2-scannen.md SC-6
+    const val SCANNER_UNAVAILABLE = "Der Scanner ist gerade nicht verfügbar. Wählen Sie ein Foto oder eine Datei."
+    const val PHOTO_PDF_UNREADABLE = "Das Foto konnte nicht gelesen werden."
     const val TRADE_DELETE_PHASE = "Das Gewerk der aktuellen Bauphase kann nicht gelöscht werden."
     // docs/gewerke-verwalten.md (GV-A3)
     const val TRADE_ADD_FORBIDDEN = "Gewerke hinzufügen können Bauherr und Bauleitung."
@@ -456,7 +486,9 @@ class RootActions(
     }
 
     override fun resolveDefect(defectId: String, on: java.time.LocalDate?) {
-        write { services.repository.resolveDefect(defectId, services.auth.cachedUserId, on) }
+        // FE-7: the held photo goes with it (its row and upload are written by the repository).
+        val photo = resolutionPhotos.remove(defectId)
+        write { services.repository.resolveDefect(defectId, services.auth.cachedUserId, on, photo?.first, photo?.second) }
     }
 
     override fun remindDefect(defectId: String, onPreview: (MailPreview) -> Unit) {
@@ -902,15 +934,30 @@ class RootActions(
         }
     }
 
-    override fun saveExpense(id: String?, title: String, vendor: String, amount: String, date: String, tradeId: String?, onDone: () -> Unit) {
+    override fun saveExpense(
+        id: String?, title: String, vendor: String, amount: String, date: String, tradeId: String?,
+        receipt: File?, unlinkReceipt: Boolean, onDone: () -> Unit,
+    ) {
         if (!mayEditCosts()) return
         if (title.isBlank()) return environment.toast(RootToasts.EXPENSE_TITLE_MISSING)
         val cents = de.baupilot.data.CostModel.parseInput(amount) ?: return environment.toast(RootToasts.AMOUNT_INVALID)
         val iso = de.baupilot.data.CostModel.isoDate(date) ?: return environment.toast(RootToasts.EXPENSE_DATE_INVALID)
-        val expense = de.baupilot.data.ExpenseRecord(id.orEmpty(), title.trim(), vendor.trim().ifEmpty { null }, cents, iso, tradeId)
-        val work = writeAsync { services.repository.saveExpense(expense, services.auth.cachedUserId) }
+        // SC-D1: „Beleg entfernen“ only unlinks (`documentId` ""); the document stays under Dokumente.
+        val expense = de.baupilot.data.ExpenseRecord(
+            id.orEmpty(), title.trim(), vendor.trim().ifEmpty { null }, cents, iso, tradeId,
+            documentId = if (unlinkReceipt && receipt == null) "" else null,
+        )
+        val source = receipt?.let { file ->
+            object : ImportSource {
+                override val displayName: String? = null
+                override fun open(): java.io.InputStream = file.inputStream()
+            }
+        }
+        val work = writeAsync { services.repository.saveExpense(expense, services.auth.cachedUserId, source) }
         startOnMain {
-            if (work.await() is CaptureResult.Ok) {
+            val result = work.await()
+            if (result is CaptureResult.Ok) receipt?.let { discardReceipt(it) }
+            if (result is CaptureResult.Ok) {
                 environment.toast(RootToasts.EXPENSE_SAVED)
                 onDone()
             }
@@ -969,7 +1016,9 @@ class RootActions(
         val percent = if (draft.fixed) null else de.baupilot.data.CostModel.parsePercent(draft.value) ?: return environment.toast(RootToasts.PERCENT_INVALID)
         val amount = if (!draft.fixed) null else de.baupilot.data.CostModel.parseInput(draft.value) ?: return environment.toast(RootToasts.AMOUNT_INVALID)
         val paidAt = if (!draft.paid) null else de.baupilot.data.CostModel.isoDate(draft.paidAt) ?: return environment.toast(RootToasts.EXPENSE_DATE_INVALID)
-        val payment = de.baupilot.data.PaymentRecord(id.orEmpty(), tradeId, draft.title.trim(), percent, amount, paidAt)
+        // FE-4: optional „Fällig am“ as ISO; empty clears it.
+        val dueDate = draft.dueDate.takeIf { it.isNotBlank() }?.let { de.baupilot.data.CostModel.isoDate(it) ?: return environment.toast(RootToasts.EXPENSE_DATE_INVALID) }
+        val payment = de.baupilot.data.PaymentRecord(id.orEmpty(), tradeId, draft.title.trim(), percent, amount, paidAt, dueDate = dueDate)
         val work = writeAsync { services.repository.savePayment(payment, services.auth.cachedUserId) }
         startOnMain {
             if (work.await() is CaptureResult.Ok) {
@@ -1043,6 +1092,14 @@ class RootActions(
     override fun dismissHouseQuestions() {
         write {
             services.repository.dismissHouseQuestions()
+            CaptureResult.Ok("")
+        }
+    }
+
+    /** ES-3: the device remembers it per project (no schema field). */
+    override fun hideFirstSteps() {
+        write {
+            services.repository.hideFirstSteps()
             CaptureResult.Ok("")
         }
     }
@@ -1257,18 +1314,19 @@ class RootActions(
         }
     }
 
-    override fun loadResolved(onReady: (rows: List<Triple<String, String, String>>, total: Int) -> Unit) {
+    override fun loadResolved(onReady: (rows: List<ResolvedRow>, total: Int) -> Unit) {
         services.appScope.launch {
             val (rows, total) = try {
-                val live = services.repository.resolvedDefectRows().map { (title, meta, day) ->
-                    Triple(title, meta, day?.let { "behoben " + RESOLVED_DAY.format(it) }.orEmpty())
+                val live = services.repository.resolvedDefectRowsWithPhotos().map { (row, photo) ->
+                    val (title, meta, day) = row
+                    ResolvedRow(title, meta, day?.let { "behoben " + RESOLVED_DAY.format(it) }.orEmpty(), photo.first, photo.second)
                 }
                 live to (services.repository.resolvedDefects().count.toIntOrNull() ?: live.size)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: RepositoryException) {
                 Log.w(TAG, "Resolved defects could not be read", e)
-                emptyList<Triple<String, String, String>>() to 0
+                emptyList<ResolvedRow>() to 0
             }
             withContext(Dispatchers.Main) { onReady(rows, total) }
         }
@@ -1312,6 +1370,8 @@ class RootActions(
                 services.repository.createProject(
                     projectId, project, services.auth.cachedUserId, ProjectRole.Bauherr.id, services.auth.account(),
                 )
+                // docs/ux-review-2-erster-start.md ES-3: „Erste Schritte“ for a project created on this device.
+                services.repository.openFirstSteps(projectId)
                 services.sync.requestSync()
                 null
             } catch (e: CancellationException) {
@@ -1359,6 +1419,12 @@ class RootActions(
         val work = inBackground(INVITE) {
             try {
                 services.projects.invite(services.repository.project().id, address, role, url)
+                // ES-2 step 3: open invitations are team memberships, not visible offline.
+                try {
+                    services.repository.markInvited()
+                } catch (e: RepositoryException) {
+                    Log.w(TAG, "Invitation flag not stored", e)
+                }
                 RootToasts.inviteSent(address)
             } catch (e: CancellationException) {
                 throw e
@@ -1427,10 +1493,10 @@ class RootActions(
         }
     }
 
-    override fun passStep(route: AppRoute.InspectionStep, onPassed: () -> Unit) {
+    override fun passStep(route: AppRoute.InspectionStep, values: JsonObject, onPassed: () -> Unit) {
         val stepKey = StepKeys.of(route) ?: return
         val work = writeAsync {
-            services.repository.recordStep(StepCapture(stepKey, route.tradeId, StepStatus.OK, JsonObject(emptyMap())))
+            services.repository.recordStep(StepCapture(stepKey, route.tradeId, StepStatus.OK, values))
         }
         startOnMain { if (work.await() is CaptureResult.Ok) onPassed() }
     }
@@ -1438,7 +1504,9 @@ class RootActions(
     override val hasCamera: Boolean get() = environment.hasCamera
 
     override fun capturePhoto(route: AppRoute, part: String?, fromGallery: Boolean) {
-        val owner = ownerOf(route, part) ?: return
+        // FE-7: the photo of a fix is only held (shown in the dialog) until „Als behoben markieren“.
+        val resolution = (route as? AppRoute.ResolveDefect)?.defectId
+        val owner = if (resolution != null) null else ownerOf(route, part) ?: return
         // Taps while a camera is open or its target is being looked up would overwrite the pending capture (M8).
         if (session.pending != null || session.resolving) return
         session.resolving = true
@@ -1453,7 +1521,8 @@ class RootActions(
                 }
                 val photoId = newId("ph_")
                 val target = services.files.newPhotoFile(projectId, photoId)
-                launchPending(PendingCapture.Photo(photoId, projectId, owner)) {
+                val pending = if (owner != null) PendingCapture.Photo(photoId, projectId, owner) else PendingCapture.Resolution(photoId, projectId, resolution!!)
+                launchPending(pending) {
                     if (fromGallery) environment.launchGallery() else environment.launchCamera(environment.uriFor(target))
                 }
             } finally {
@@ -1462,8 +1531,28 @@ class RootActions(
         }
     }
 
+    /** FE-6/FE-7: per defect the held photo of the fix (id and file); Compose state, so the dialog follows it. */
+    private val resolutionPhotos = mutableStateMapOf<String, Pair<String, File>>()
+
+    override fun resolutionPhoto(defectId: String): File? = resolutionPhotos[defectId]?.second
+
+    /** FE-7: „Foto entfernen“ or „Abbrechen“: the held file goes, no row is written. */
+    override fun discardResolutionPhoto(defectId: String) {
+        resolutionPhotos.remove(defectId)?.second?.delete()
+    }
+
+    private fun holdResolution(pending: PendingCapture.Resolution, file: File) {
+        resolutionPhotos.put(pending.defectId, pending.photoId to file)?.second?.takeIf { it != file }?.delete()
+    }
+
     /** The camera's answer; a cancelled or failed shot leaves no file behind. */
     fun onPhotoResult(success: Boolean) {
+        (session.pending as? PendingCapture.Resolution)?.let { pending ->
+            session.pending = null
+            val file = services.files.newPhotoFile(pending.projectId, pending.photoId)
+            if (success) holdResolution(pending, file) else file.delete()
+            return
+        }
         val pending = session.pending as? PendingCapture.Photo ?: return
         session.pending = null
         val file = services.files.newPhotoFile(pending.projectId, pending.photoId)
@@ -1477,6 +1566,34 @@ class RootActions(
 
     /** docs/eigene-pruefpunkte.md: the picked image is copied into the photo store, then stored like a camera shot. */
     fun onGalleryResult(uri: Uri?) {
+        when (val pending = session.pending) {
+            is PendingCapture.Import -> if (pending.source == DocumentSource.Photo) {
+                session.pending = null
+                if (uri != null) onPhotoPdf(uri) { storeImport(pending, it, ImportLabels.PHOTO) }
+                return
+            }
+            is PendingCapture.Receipt -> if (pending.source == DocumentSource.Photo) {
+                session.pending = null
+                if (uri != null) onPhotoPdf(uri) { holdReceipt(it) }
+                return
+            }
+            else -> Unit
+        }
+        (session.pending as? PendingCapture.Resolution)?.let { pending ->
+            session.pending = null
+            if (uri == null) return
+            val file = services.files.newPhotoFile(pending.projectId, pending.photoId)
+            services.appScope.launch {
+                val copied = withContext(services.io) { environment.copyImage(uri, file) }
+                withContext(Dispatchers.Main) {
+                    if (copied) holdResolution(pending, file) else {
+                        file.delete()
+                        environment.toast(RootToasts.PHOTO_UNREADABLE)
+                    }
+                }
+            }
+            return
+        }
         val pending = session.pending as? PendingCapture.Photo ?: return
         session.pending = null
         if (uri == null) return
@@ -1631,10 +1748,42 @@ class RootActions(
         return suggestion?.takeUnless { it.isEmpty }?.also { suggestions[documentId] = it }
     }
 
-    override fun importDocument(tradeId: String?, kind: String?, onStored: (String) -> Unit) {
+    override fun importDocument(tradeId: String?, kind: String?, onStored: (String) -> Unit) =
+        importFrom(DocumentSource.File, tradeId, kind, onStored)
+
+    override val canScan: Boolean get() = environment.canScan
+
+    /** docs/ux-review-2-scannen.md SC-1–SC-3: the pick of screen 74; every source ends as one stored PDF. */
+    override fun importFrom(source: DocumentSource, tradeId: String?, kind: String?, onStored: (String) -> Unit) {
         if (session.pending != null || session.resolving) return
         onImported = onStored
-        launchPending(PendingCapture.Import(tradeId, kind ?: "plan")) { environment.launchDocument() }
+        launchSource(PendingCapture.Import(tradeId, kind ?: "plan", source), source)
+    }
+
+    /** Not in [session], like [onImported]: after a recreation the draft is dropped with the form. */
+    private var onReceipt: (File) -> Unit = {}
+
+    /** SC-4/SC-5: a receipt drafted from [source] into the app's draft folder; nothing is stored or uploaded yet. */
+    override fun draftReceipt(source: DocumentSource, onReady: (File) -> Unit) {
+        if (!mayEditCosts()) return
+        if (session.pending != null || session.resolving) return
+        onReceipt = onReady
+        launchSource(PendingCapture.Receipt(source), source)
+    }
+
+    override fun discardReceipt(file: File) {
+        services.appScope.launch(services.io) { file.delete() }
+    }
+
+    private fun launchSource(pending: PendingCapture, source: DocumentSource) = when (source) {
+        DocumentSource.File -> launchPending(pending) { environment.launchDocument() }
+        DocumentSource.Photo -> launchPending(pending) { environment.launchGallery() }
+        DocumentSource.Scan -> launchPending(pending) {
+            environment.launchScanner {
+                if (session.pending == pending) session.pending = null
+                environment.toast(RootToasts.SCANNER_UNAVAILABLE)
+            }
+        }
     }
 
     /** The picker's answer; no pick (null) imports nothing. */
@@ -1644,18 +1793,81 @@ class RootActions(
             if (uri != null) storeAvatar(environment.source(uri))
             return
         }
-        val pending = session.pending as? PendingCapture.Import ?: return
-        session.pending = null
-        if (uri == null) return
+        onPdfResult(uri, DocumentSource.File)
+    }
+
+    /** SC-2: the scanner's PDF; a cancelled scan (null) stores nothing and says nothing. */
+    fun onScanResult(uri: Uri?) = onPdfResult(uri, DocumentSource.Scan)
+
+    private fun onPdfResult(uri: Uri?, from: DocumentSource) {
+        when (val pending = session.pending) {
+            is PendingCapture.Import -> if (pending.source == from) {
+                session.pending = null
+                if (uri != null) {
+                    val label = if (from == DocumentSource.Scan) ImportLabels.SCAN else null
+                    storeImport(pending, environment.source(uri), label)
+                }
+            }
+            is PendingCapture.Receipt -> if (pending.source == from) {
+                session.pending = null
+                if (uri != null) holdReceipt(environment.source(uri))
+            }
+            else -> Unit
+        }
+    }
+
+    /** SC-3: the picked photo as a one-page PDF (EXIF removed), then stored or drafted like a PDF. */
+    private fun onPhotoPdf(uri: Uri, then: (ImportSource) -> Unit) {
+        val image = services.files.newDraftFile("${UUID.randomUUID()}.jpg")
+        services.appScope.launch {
+            val pdf = withContext(services.io) {
+                try {
+                    if (environment.copyUprightImage(uri, image)) ImagePdf.of(image.readBytes(), ImportLabels.PHOTO, image.name) else null
+                } catch (e: java.io.IOException) {
+                    null
+                } finally {
+                    image.delete()
+                }
+            }
+            withContext(Dispatchers.Main) {
+                if (pdf == null) environment.toast(RootToasts.PHOTO_PDF_UNREADABLE) else then(BytesSource(pdf))
+            }
+        }
+    }
+
+    private fun storeImport(pending: PendingCapture.Import, source: ImportSource, label: String?) {
         val done = onImported
         onImported = {}
-        val source = environment.source(uri)
-        val work = writeAsync { services.repository.importDocument(source, ImportRequest(pending.tradeId, pending.kind)) }
+        val work = writeAsync { services.repository.importDocument(source, ImportRequest(pending.tradeId, pending.kind, label)) }
         startOnMain {
             val id = (work.await() as? CaptureResult.Ok)?.id ?: return@startOnMain
             // docs/angebot-auslesen.md: „Zuordnen“ opens at once and reads firm and price through [readDocument].
             unread[id] = source
             done(id)
+        }
+    }
+
+    /** SC-5: the receipt's PDF copied into the draft folder after the import checks (`%PDF-`, at most 50 MB). */
+    private fun holdReceipt(source: ImportSource) {
+        val ready = onReceipt
+        onReceipt = {}
+        val draft = services.files.newDraftFile("${UUID.randomUUID()}.pdf")
+        services.appScope.launch {
+            val refusal = withContext(services.io) {
+                try {
+                    ReceiptDrafts.copy(source, draft)
+                } catch (e: java.io.IOException) {
+                    CaptureRefusal.StorageFailed
+                } catch (e: SecurityException) {
+                    CaptureRefusal.StorageFailed
+                }
+            }
+            withContext(Dispatchers.Main) {
+                if (refusal == null) ready(draft) else {
+                    draft.delete()
+                    environment.toast(RootToasts.of(refusal))
+                }
+            }
         }
     }
 
@@ -1818,5 +2030,44 @@ class RootActions(
         val EMAIL = de.baupilot.screens.FieldRules.EMAIL_PATTERN
         const val REMINDER_HOUR = 9
         val BERLIN: java.time.ZoneId = java.time.ZoneId.of("Europe/Berlin")
+    }
+}
+
+/** docs/ux-review-2-scannen.md SC-5: the title words of a scanned or photographed document („Scan 27.12.2026“). */
+object ImportLabels {
+    const val SCAN = "Scan"
+    const val PHOTO = "Foto"
+}
+
+/** A PDF made in memory (a photo's page), readable more than once (storing, then reading for „Zuordnen“). */
+private class BytesSource(private val bytes: ByteArray) : ImportSource {
+    override val displayName: String? = null
+    override fun open(): java.io.InputStream = bytes.inputStream()
+}
+
+/** SC-5: the import checks for a receipt draft, before anything is stored. */
+internal object ReceiptDrafts {
+    private val MAGIC = "%PDF-".toByteArray(Charsets.US_ASCII)
+
+    /** Like the import and the `pdfs` bucket (LocalRepository.MAX_IMPORT_BYTES). */
+    private const val MAX_BYTES = 52_428_800L
+
+    /** Copies [source] into [target]; the refusal instead when it is no PDF or larger than 50 MB. */
+    fun copy(source: ImportSource, target: File): CaptureRefusal? = source.open().use { input ->
+        target.parentFile?.mkdirs()
+        var total = 0L
+        var head = ByteArray(0)
+        target.outputStream().use { out ->
+            val buffer = ByteArray(64 * 1024)
+            while (true) {
+                val n = input.read(buffer)
+                if (n < 0) break
+                if (head.size < MAGIC.size) head += buffer.copyOf(minOf(n, MAGIC.size - head.size))
+                total += n
+                if (total > MAX_BYTES) return CaptureRefusal.TooLarge
+                out.write(buffer, 0, n)
+            }
+        }
+        if (!head.contentEquals(MAGIC)) CaptureRefusal.NotPdf else null
     }
 }

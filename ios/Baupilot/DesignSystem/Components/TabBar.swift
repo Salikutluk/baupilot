@@ -1,18 +1,18 @@
 import SwiftUI
 
-/// Bottom tab bar: 84 tall, border-box including the 1 pt top border, five equal columns.
-/// Taps only report the selection; navigation is the caller's job.
+/// Bottom tab bar: 84 tall, border-box including the 1 pt top border, equal columns (five; four without Kosten,
+/// docs/ux-review-2-navigation.md NV-2). Taps only report the selection; navigation is the caller's job.
 public struct TabBar: View {
     public enum Tab: CaseIterable {
-        case overview, schedule, inspections, documents, profile
+        case overview, schedule, costs, inspections, documents
 
         var title: String {
             switch self {
             case .overview: return "Übersicht"
             case .schedule: return "Zeitplan"
+            case .costs: return "Kosten"
             case .inspections: return "Abnahmen"
             case .documents: return "Dokumente"
-            case .profile: return "Profil"
             }
         }
 
@@ -21,9 +21,9 @@ public struct TabBar: View {
             switch self {
             case .overview: return "tab.home"
             case .schedule: return "tab.schedule"
+            case .costs: return "tab.costs"
             case .inspections: return "tab.inspections"
             case .documents: return "tab.documents"
-            case .profile: return "tab.profile"
             }
         }
 
@@ -31,13 +31,14 @@ public struct TabBar: View {
             switch self {
             case .overview: return .home
             case .schedule: return .calendar
+            case .costs: return .euro
             case .inspections: return .clipboardCheck
             case .documents: return .folder
-            case .profile: return .user
             }
         }
     }
 
+    private let tabs: [Tab]
     private let selected: Tab
     private let border: ColorToken
     private let badges: [Tab: (text: String, label: String)]
@@ -45,9 +46,10 @@ public struct TabBar: View {
 
     /// `badges` (docs/ux-review-maengel.md MA-21b): a count on a tab's icon and the tab's spoken label.
     public init(
-        selected: Tab, border: ColorToken = Tokens.border.core, badges: [Tab: (text: String, label: String)] = [:],
+        tabs: [Tab] = Tab.allCases, selected: Tab, border: ColorToken = Tokens.border.core, badges: [Tab: (text: String, label: String)] = [:],
         onSelect: @escaping (Tab) -> Void
     ) {
+        self.tabs = tabs
         self.selected = selected
         self.border = border
         self.badges = badges
@@ -60,7 +62,7 @@ public struct TabBar: View {
                 .fill(border.color)
                 .frame(height: 1)
             HStack(alignment: .top, spacing: 0) {
-                ForEach(Tab.allCases, id: \.self) { tab in
+                ForEach(tabs, id: \.self) { tab in
                     item(tab)
                 }
             }

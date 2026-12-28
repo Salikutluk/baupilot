@@ -200,6 +200,8 @@ enum SyncSchema {
             [
                 Column("id", id), Column("title", .text(255)), Column("vendor", .text(128)), Column("amountCents", .long),
                 Column("date", .text(10)), Column("tradeId", id),
+                // Backend column of P4 (docs/ux-review-2-felder.md); no screen reads it yet.
+                Column("documentId", id),
             ]
         case .budget:
             [Column("ownCents", .long), Column("loanCents", .long), Column("otherCents", .long)]
@@ -209,6 +211,8 @@ enum SyncSchema {
                 Column("amountCents", .long), Column("paidAt", .text(10)),
                 // docs/rechnungen.md: the assigned invoice, its amount (cents) and the split over the Geldquellen (JSON).
                 Column("documentId", id), Column("invoiceCents", .long), Column("splits", longText),
+                // docs/ux-review-2-felder.md FE-4.
+                Column("dueDate", .text(10)),
             ]
         case .funding:
             [
@@ -245,6 +249,8 @@ enum SyncSchema {
                 Column("status", .text(16)),
                 Column("resolvedAt", timestamp),
                 Column("resolvedBy", id),
+                // docs/ux-review-2-felder.md FE-7: the fileId of the resolution's photo.
+                Column("resolvedPhotoId", .text(64)),
             ]
         case .notifications:
             [Column("group", .text(128)), Column("readAt", timestamp)]

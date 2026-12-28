@@ -31,12 +31,17 @@ protocol AppActions: Sendable {
     /// M9 F4: "In Ordnung" on an element step. `true` once the capture is stored: the shell then opens the next open
     /// step. The default only records and returns `false`, so `NoAppActions` and test doubles never navigate.
     func passStep(route: AppRoute) async -> Bool
+    /// docs/ux-review-2-messschritte.md MS-6: the same with the measured values, written with the status at once.
+    func passStep(route: AppRoute, values: [String: WireJSON]) async -> Bool
     /// M9: true when screens may act on their own (search). `NoAppActions` keeps every M9 control without action.
     var live: Bool { get }
     /// W2: a settings switch changed; `key` is a `LocalRepository.preferenceKeys` key.
     func setPreference(_ key: String, _ on: Bool) async
     /// W4: "Behoben". MA-22c: `day` is „Behoben am“ (`nil` today).
-    func resolveDefect(_ defectId: String, on day: Date?) async
+    /// FE-6/FE-7: `photo` (JPEG) is the one held by screen 73 until „Als behoben markieren“.
+    func resolveDefect(_ defectId: String, on day: Date?, photo: Data?) async
+    /// FE-7: a photo for screen 73 (screen 60 and the camera or library), held by the caller; `nil` on cancel.
+    func takeResolutionPhoto() async -> Data?
     /// W5: "Erinnern" on an open defect; MA-23a: a firm with an address gives the „E-Mail-Vorschau“ to show (nothing
     /// is written yet), one without it the hint and `nil`.
     func remindDefect(_ defectId: String) async -> MailPreview?
@@ -101,6 +106,8 @@ protocol AppActions: Sendable {
     func applyHausPlan(_ answers: HausAnswers) async -> HausApplied?
     /// OB-35a „Nicht mehr anzeigen“ and OB-35e the draft of the questions (device only, per project).
     func dismissHausCard() async
+    /// docs/ux-review-2-erster-start.md ES-3 „Ausblenden“.
+    func hideFirstSteps() async
     func hausDraft() async -> HausDraft?
     func saveHausDraft(_ draft: HausDraft?) async
     func setTradeOptional(_ tradeId: String, optional: Bool) async -> Bool
@@ -128,7 +135,7 @@ protocol AppActions: Sendable {
     /// „Konto erstellen“ (screen 51): creates the account and signs in; `true` once signed in.
     func register(firstName: String, lastName: String, email: String, password: String) async -> Bool
     /// M10 N6: the defects resolved in the app (title, meta, „behoben dd.MM.“) and the total resolved count.
-    func loadResolved() async -> (rows: [(String, String, String)], total: Int)?
+    func loadResolved() async -> (rows: [ResolvedRow], total: Int)?
     /// M10 A-P3: stores „system“, „light“ or „dark“.
     func setAppearance(_ value: String) async
     /// M10 A-P2: Appwrite checks `old` and sets `new`; the result is an alert.
@@ -138,7 +145,12 @@ protocol AppActions: Sendable {
     /// „Speichern“ of „Endpreis eintragen“, „Sichern“ of „Ausgabe“ (`id` nil: a new one) and „Budget“, „Löschen“.
     /// `true` once stored.
     func setFinalPrice(tradeId: String, text: String) async -> Bool
-    func saveExpense(id: String?, title: String, vendor: String, amount: String, date: String, tradeId: String?) async -> Bool
+    func saveExpense(
+        id: String?, title: String, vendor: String, amount: String, date: String, tradeId: String?, receipt: ReceiptChange
+    ) async -> Bool
+    /// docs/ux-review-2-scannen.md SC-4: screen 74 titled „Beleg hinzufügen“; a checked PDF (`%PDF-`, ≤ 50 MB), not
+    /// stored until „Sichern“. `nil` on cancel or a refused file.
+    func pickReceipt() async -> PickedDocument?
     func deleteExpense(_ id: String) async -> Bool
     /// docs/finanzierung.md „Geldquelle → Sichern“ (`id` nil: a new one) and „Löschen“; `true` once stored.
     func saveFunding(id: String?, draft: FundingDraft) async -> Bool
@@ -158,6 +170,8 @@ protocol AppActions: Sendable {
     /// docs/ux-review-feedback.md FB-17: network, waiting changes and the last sync; `nil` without a backend (demo,
     /// snapshots, a build without Appwrite ids). The shell asks only in a real project.
     func syncStatus() async -> SyncStatus?
+    /// ES-9 „Erneut senden“: the failed changes wait again and a sync starts.
+    func retrySync() async
     /// docs/rechnungen.md screen 71/72: assigns the invoice (and with `pay` marks it paid with its split); screen 72
     /// from „Abschlag“: the paid date and split of an installment (`reopen`: open again). `true` once stored.
     func saveInvoice(_ submission: InvoiceSubmission) async -> Bool
@@ -179,7 +193,8 @@ extension AppActions {
     func readDocument(_ id: String) async -> DocumentSuggestion? { nil }
     var live: Bool { false }
     func setPreference(_ key: String, _ on: Bool) async {}
-    func resolveDefect(_ defectId: String, on day: Date?) async {}
+    func resolveDefect(_ defectId: String, on day: Date?, photo: Data?) async {}
+    func takeResolutionPhoto() async -> Data? { nil }
     func remindDefect(_ defectId: String) async -> MailPreview? { nil }
     func remindOffer(_ offerId: String) async -> MailPreview? { nil }
     func awardOffer(_ offerId: String) async -> MailPreview? { nil }
@@ -211,6 +226,7 @@ extension AppActions {
     func hausPlan(_ answers: HausAnswers) async -> HausPlan? { nil }
     func applyHausPlan(_ answers: HausAnswers) async -> HausApplied? { nil }
     func dismissHausCard() async {}
+    func hideFirstSteps() async {}
     func hausDraft() async -> HausDraft? { nil }
     func saveHausDraft(_ draft: HausDraft?) async {}
     func setTradeOptional(_ tradeId: String, optional: Bool) async -> Bool { false }
@@ -229,12 +245,15 @@ extension AppActions {
     func changePhoto(_ bytes: Data) async {}
     func exportProject() async {}
     func register(firstName: String, lastName: String, email: String, password: String) async -> Bool { false }
-    func loadResolved() async -> (rows: [(String, String, String)], total: Int)? { nil }
+    func loadResolved() async -> (rows: [ResolvedRow], total: Int)? { nil }
     func setAppearance(_ value: String) async {}
     func changePassword(old: String, new: String) async {}
     func showsCosts() async -> Bool { false }
     func setFinalPrice(tradeId: String, text: String) async -> Bool { false }
-    func saveExpense(id: String?, title: String, vendor: String, amount: String, date: String, tradeId: String?) async -> Bool { false }
+    func saveExpense(
+        id: String?, title: String, vendor: String, amount: String, date: String, tradeId: String?, receipt: ReceiptChange
+    ) async -> Bool { false }
+    func pickReceipt() async -> PickedDocument? { nil }
     func deleteExpense(_ id: String) async -> Bool { false }
     func saveFunding(id: String?, draft: FundingDraft) async -> Bool { false }
     func deleteFunding(_ id: String) async -> Bool { false }
@@ -247,9 +266,15 @@ extension AppActions {
     func saveInvoice(_ submission: InvoiceSubmission) async -> Bool { false }
     func savePaymentSplit(paymentId: String, paidAt: String, amounts: [(fundingId: String, text: String)], cents: Int64, reopen: Bool) async -> Bool { false }
     func syncStatus() async -> SyncStatus? { nil }
+    func retrySync() async {}
 
     func passStep(route: AppRoute) async -> Bool {
         await recordStep(route: route, part: nil, status: .ok, values: [:])
+        return false
+    }
+
+    func passStep(route: AppRoute, values: [String: WireJSON]) async -> Bool {
+        await recordStep(route: route, part: nil, status: .ok, values: values)
         return false
     }
 }

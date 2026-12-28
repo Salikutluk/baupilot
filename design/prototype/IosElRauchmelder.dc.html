@@ -45,7 +45,7 @@ a{color:#C2410C}a:hover{color:#9A3412}
         </div>
       </sc-for>
       <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
-        <a href="IosAbnMangel.dc.html" style="height: 50px; border-radius: 14px; border: 1.5px solid {{t.err}}; color: {{t.err}}; display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 600; text-decoration: none">Kein Piepton</a>
+        <a href="IosAbnMangel.dc.html" style="height: 50px; border-radius: 14px; border: 1.5px solid {{t.wFg}}; color: {{t.wFg}}; display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 600; text-decoration: none">Kein Piepton</a>
         <button type="button" style="height: 50px; border-radius: 14px; border: 0; background: {{t.ok}}; color: {{t.okInk}}; font: inherit; font-size: 15px; font-weight: 600">Piept – OK</button>
       </div>
     </div>
@@ -77,8 +77,8 @@ class Component extends DCLogic {
   renderVals() {
     const d = this.props.dark ?? false;
     const t = d
-      ? { bg: '#121417', surface: '#1C1F23', text: '#F2F2F0', muted: '#A3A8AE', border: '#2A2E33', accent: '#FB923C', ok: '#22A355', okInk: '#FFFFFF', okText: '#86EFAC', err: '#F87171', aFg: '#FDBA74', track: '#4A5057' }
-      : { bg: '#F5F4F1', surface: '#FFFFFF', text: '#17191C', muted: '#5C6168', border: '#E2E0DB', accent: '#C2410C', ok: '#15803D', okInk: '#FFFFFF', okText: '#166534', err: '#B91C1C', aFg: '#9A3412', track: '#C9C6BF' };
+      ? { bg: '#121417', surface: '#1C1F23', text: '#F2F2F0', muted: '#A3A8AE', border: '#2A2E33', accent: '#FB923C', ok: '#22A355', okInk: '#FFFFFF', okText: '#86EFAC', err: '#F87171', aFg: '#FDBA74', track: '#4A5057', wSoft: '#3A2E0E', wFg: '#FCD34D' }
+      : { bg: '#F5F4F1', surface: '#FFFFFF', text: '#17191C', muted: '#5C6168', border: '#E2E0DB', accent: '#C2410C', ok: '#15803D', okInk: '#FFFFFF', okText: '#166534', err: '#B91C1C', aFg: '#9A3412', track: '#C9C6BF', wSoft: '#FEF3C7', wFg: '#78350F' };
     const line = '1px solid ' + t.border;
     const chk = (label, hint, done) => ({ label, hint, ring: done ? t.ok : t.track, fill: done ? t.ok : 'transparent', tick: done ? t.okInk : 'transparent' });
     const R = { ok: ['Getestet', t.ok, t.okText], now: ['Jetzt', t.accent, t.aFg], open: ['Offen', t.track, t.muted] };

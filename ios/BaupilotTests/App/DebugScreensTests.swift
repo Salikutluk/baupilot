@@ -10,7 +10,7 @@ final class DebugScreensTests: XCTestCase {
         let lines = try String(contentsOf: url, encoding: .utf8).split(separator: "\n").map(String.init)
             .filter { line in
                 let row = line.trimmingCharacters(in: .whitespaces)
-                return (row.hasSuffix("| M10 |") || row.range(of: #"\| UX-[A-Z]+ \|$"#, options: .regularExpression) != nil) == m10
+                return (row.hasSuffix("| M10 |") || row.range(of: #"\| UX-[A-Z0-9]+ \|$"#, options: .regularExpression) != nil) == m10
             }
         let regex = try NSRegularExpression(pattern: #"reference/\{ios,android\}/(\w+)_\{light,dark\}\.png"#)
         return lines.compactMap { line in
@@ -38,9 +38,11 @@ final class DebugScreensTests: XCTestCase {
         // Rows 59/60 (docs/eigene-pruefpunkte.md) are DebugScreens.extra, snapshotted by OwnPointSnapshotTests; row 68
         // (docs/ux-review-zeitplan.md) is the Zeitplan tab as „Balken“, snapshotted by ZeitplanSnapshotTests; row 69
         // (docs/ux-review-maengel.md) is DebugScreens.extra, snapshotted by ProtocolReviewSnapshotTests; row 70
-        // (docs/ux-review-rollen.md) is a sheet, snapshotted by MailPreviewSnapshotTests.
+        // (docs/ux-review-rollen.md) is a sheet, snapshotted by MailPreviewSnapshotTests. Rows 73–75 (UX-2) are a sheet
+        // (FieldsSnapshotTests), a sheet (ScanSnapshotTests) and an inspection step (MeasureStepSnapshotTests).
         let rows = try screensMdNames(m10: true).filter {
-            !["EigenerPruefpunkt", "FotoQuelle", "ZeitplanBalken", "ProtokollPruefen", "MailVorschau"].contains($0)
+            !["EigenerPruefpunkt", "FotoQuelle", "ZeitplanBalken", "ProtokollPruefen", "MailVorschau", "BehobenMarkieren",
+              "DokQuelle", "Messschritt"].contains($0)
         }
         XCTAssertEqual(rows.count, 33)
         XCTAssertEqual(M10Screen.allCases.map(\.name), rows)

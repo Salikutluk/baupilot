@@ -15,7 +15,7 @@ import org.junit.runners.Parameterized
  * (same tolerance as every snapshot); [M10DesignCheckTest] keeps every golden within 1.5 % of the approved design PNG.
  */
 private fun Paparazzi.snapshotScreen(name: String) {
-    val data = TestAppData.load()
+    val data = ScreenCatalog.data(name, TestAppData.load())
     val state = ScreenCatalog.state(name)
     snapshot(name = name) { BaupilotAppContent(state = state, onStateChange = {}, data = data) }
 }

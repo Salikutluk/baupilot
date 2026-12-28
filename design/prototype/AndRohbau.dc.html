@@ -59,8 +59,8 @@ class Component extends DCLogic {
     const mIcon = 'M12 8v5M12 16.5h.01M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20z';
     const rows = (rs) => rs.map(([label, meta, k, href]) => ({
       label, meta, href: href || '#',
-      icon: k === 'm' ? mIcon : okIcon, iconColor: k === 'm' ? t.err : t.ok,
-      metaColor: k === 'm' ? t.err : t.muted, metaWeight: k === 'm' ? '500' : '400'
+      icon: k === 'm' ? mIcon : okIcon, iconColor: k === 'm' ? t.warnFg : t.ok,
+      metaColor: k === 'm' ? t.warnFg : t.muted, metaWeight: k === 'm' ? '500' : '400'
     }));
     return {
       t,

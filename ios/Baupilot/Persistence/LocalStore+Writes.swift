@@ -169,7 +169,9 @@ extension LocalStore {
     /// name, phases 1…n, windows and `optional` as planned, `basement` on the project. Only changed records are written.
     /// OB-36: the trades before `running` (an index of the entries) become done like „Als erledigt markieren“ (dates and
     /// windows stay, done ones are never reopened), the running one „running“. `nil` without the project.
-    func applyHausPlan(projectId: String, plan: HausPlan, basement: String, running: Int? = nil, stamp: FieldStamp) throws -> HausApplied? {
+    func applyHausPlan(
+        projectId: String, plan: HausPlan, basement: String, running: Int? = nil, fields: [String: String] = [:], stamp: FieldStamp
+    ) throws -> HausApplied? {
         try write {
             guard let project = try record(table: .projects, id: projectId), !project.deleted else { return nil }
             let live = try liveTrades(projectId: projectId)
@@ -231,7 +233,10 @@ extension LocalStore {
                 }
                 try enqueueUpsertInTransaction(table: .trades, rowId: rowId, projectId: projectId)
             }
-            try putInTransaction(table: .projects, id: projectId, projectId: projectId, changes: ["basement": .string(basement)], stamp: stamp)
+            // FE-1/FE-2: `constructionStart`/`moveIn` come in `fields` only when the answer changed them.
+            var projectChanges: [String: WireJSON] = ["basement": .string(basement)]
+            for (key, value) in fields { projectChanges[key] = .string(value) }
+            try putInTransaction(table: .projects, id: projectId, projectId: projectId, changes: projectChanges, stamp: stamp)
             try enqueueUpsertInTransaction(table: .projects, rowId: projectId, projectId: projectId)
             try bumpDataVersionInTransaction()
             // OB-41a: the running trade, else the first fixed trade not done.
@@ -406,6 +411,12 @@ extension LocalStore {
     /// The Baubeginn of `projectId` as `year·12 + month−1`, or nil.
     /// OB-38: the Baubeginn of `projectId` as months since year 0, `nil` when it does not read.
     func constructionStartMonth(projectId: String) throws -> Int? { try constructionStartInTransaction(projectId) }
+
+    /// docs/ux-review-2-felder.md FE-1/FE-2: a text column of the project („“ when empty or unknown).
+    func projectText(projectId: String, key: String) throws -> String {
+        let project = try records(projectId: projectId, table: .projects).first { $0.id == projectId }
+        return Self.text(project?.fields[key]) ?? ""
+    }
 
     private func constructionStartInTransaction(_ projectId: String) throws -> Int? {
         let project = try records(projectId: projectId, table: .projects).first { $0.id == projectId }

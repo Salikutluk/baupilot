@@ -56,9 +56,9 @@ class Component extends DCLogic {
   renderVals() {
     const d = this.props.dark ?? false;
     const t = d
-      ? { bg: '#16130F', text: '#ECE0D8', muted: '#D7C3B8', outlineVariant: '#52443C', primary: '#FFB68E', surfaceContainer: '#231F1B', okFg: '#A6F0A6', err: '#FFB4AB' }
-      : { bg: '#FFF8F5', text: '#221A15', muted: '#52443C', outlineVariant: '#D7C3B8', primary: '#9C4300', surfaceContainer: '#F7ECE6', okFg: '#14501C', err: '#BA1A1A' };
-    const S = { ok: ['In Ordnung', t.okFg], run: ['Läuft', t.primary], open: ['Offen', t.muted], m: ['1 Mangel', t.err] };
+      ? { bg: '#16130F', text: '#ECE0D8', muted: '#D7C3B8', outlineVariant: '#52443C', primary: '#FFB68E', surfaceContainer: '#231F1B', okFg: '#A6F0A6', err: '#FFB4AB', infoFg: '#C7DBFF', warnFg: '#F5D27A' }
+      : { bg: '#FFF8F5', text: '#221A15', muted: '#52443C', outlineVariant: '#D7C3B8', primary: '#9C4300', surfaceContainer: '#F7ECE6', okFg: '#14501C', err: '#BA1A1A', infoFg: '#163C7A', warnFg: '#5C3F00' };
+    const S = { ok: ['In Ordnung', t.okFg], run: ['Läuft', t.infoFg], open: ['Offen', t.muted], m: ['1 Mangel', t.warnFg] };
     const C = { weiss: '#F7F6F2', sand: '#E6DCC8', salbei: '#B9C4B0' };
     const rows = (rs) => rs.map(([name, sub, col, k, href]) => ({ name, sub, swatch: C[col], href: href || '#', status: S[k][0], fg: S[k][1] }));
     return {

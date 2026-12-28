@@ -24,7 +24,7 @@ class HouseQuestionsTest {
         val result = plan(HouseAnswers())
         assertEquals(standard, result.trades)
         assertEquals(emptyList<RemovedTrade>(), result.removed)
-        assertEquals("", result.basement)
+        assertEquals("open", result.basement) // ES-2: a skipped question 1
     }
 
     @Test
@@ -41,12 +41,13 @@ class HouseQuestionsTest {
     /** UX-31: „Frage n von N“ counts only the asked questions. */
     @Test
     fun theCounterCountsOnlyAskedQuestions() {
+        // FE-1/FE-2: 7 with a basement (question 2 falls away), else 8.
         val basement = HouseAnswers(basement = 0)
-        assertEquals(5, HouseQuestions.asked(basement))
-        assertEquals(listOf(1, 2, 3, 4, 5), listOf(1, 3, 4, 5, 6).map { HouseQuestions.position(it, basement) })
+        assertEquals(7, HouseQuestions.asked(basement))
+        assertEquals((1..7).toList(), listOf(1, 3, 4, 5, 6, 7, 8).map { HouseQuestions.position(it, basement) })
         for (answers in listOf(HouseAnswers(), HouseAnswers(basement = 1), HouseAnswers(basement = 2))) {
-            assertEquals(6, HouseQuestions.asked(answers))
-            assertEquals(listOf(1, 2, 3, 4, 5, 6), (1..6).map { HouseQuestions.position(it, answers) })
+            assertEquals(8, HouseQuestions.asked(answers))
+            assertEquals((1..8).toList(), (1..8).map { HouseQuestions.position(it, answers) })
         }
     }
 
@@ -147,5 +148,47 @@ class HouseQuestionsTest {
         assertEquals(HouseAnswers(), HouseAnswers.decode(listOf("1", "2")))
         val own = HouseQuestions.choose(answers.copy(progress = "shell", added = listOf("Gerüstbau")), "painting", PlanChoice.Optional)
         assertEquals(own, HouseAnswers.decode(own.encode()))
+    }
+
+    // ---- docs/ux-review-2-felder.md FE-1 to FE-3 ----
+
+    private val march2026 = 2026 * 12 + 2
+
+    @Test
+    fun theWarningComesOnlyWhenThePlanEndsAfterTheMoveIn() {
+        val base = HouseQuestions.plan(standard, HouseAnswers.SAMPLE, start = march2026)
+        val end = base.endMonth!!
+        fun late(moveIn: String) = HouseQuestions.plan(standard, HouseAnswers.SAMPLE.copy(moveIn = moveIn), start = march2026).late
+        val endText = HouseQuestions.monthLabel("${end % 12 + 1}.${end / 12}")
+        val before = HouseQuestions.monthLabel("${(end - 1) % 12 + 1}.${(end - 1) / 12}")
+        assertEquals("Ihr Zeitplan endet nach dem geplanten Einzug im $before.", late(before))
+        assertEquals(null, late(endText))
+        assertEquals(null, late(""))
+        // Without a Baubeginn (durations) there is nothing to compare.
+        assertEquals(null, HouseQuestions.plan(standard, HouseAnswers.SAMPLE.copy(moveIn = before)).late)
+        assertEquals(null, HouseQuestions.plan(standard, HouseAnswers.SAMPLE.copy(start = "", moveIn = before), start = march2026).late)
+    }
+
+    @Test
+    fun theWarningFollowsTheChoices() {
+        // OB-39: taking the last trade out moves the end month before the Einzug.
+        val answers = HouseAnswers.SAMPLE.copy(moveIn = "Juni 2027")
+        val plan = HouseQuestions.plan(standard, answers, start = march2026)
+        assertTrue(plan.late != null)
+        val last = plan.trades.filter { !it.optional }.maxBy { it.window.endMonth }
+        val without = HouseQuestions.plan(standard, HouseQuestions.choose(answers, last.key, PlanChoice.Excluded), start = march2026)
+        assertTrue(without.endMonth!! < plan.endMonth!!)
+    }
+
+    @Test
+    fun startAndMoveInComeFromTheAnswersElseTheProject() {
+        val stored = HouseQuestions.plan(standard, HouseAnswers.SAMPLE, start = march2026, moveIn = "01.09.2027")
+        assertEquals("September 2027", stored.moveInText)
+        val changed = HouseQuestions.plan(standard, HouseAnswers.SAMPLE.copy(start = "März 2027"), start = march2026)
+        assertEquals(2027 * 12 + 2, changed.start)
+        assertEquals("", HouseQuestions.monthLabel("bald"))
+        // Both survive the saver (OB-35e).
+        val answers = HouseAnswers.SAMPLE.copy(start = "", moveIn = "Mai 2028")
+        assertEquals(answers, HouseAnswers.decode(answers.encode()))
     }
 }

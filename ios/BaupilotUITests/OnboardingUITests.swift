@@ -1,7 +1,7 @@
 import XCTest
 
 /// docs/ux-review-onboarding.md: the questions again in a created project (`-BaupilotOwnProject`, Baubeginn 01.01.2027):
-/// the Zeitplan card → questions 1–6 → „Ihr Zeitplan“ (months, a choice, „+ Gewerk“) → „Zeitplan übernehmen“ →
+/// the Zeitplan card → questions 1–6 → „Ihr Zeitplan“ (months, a choice, „Gewerk hinzufügen“) → „Zeitplan übernehmen“ →
 /// „Ihr Plan steht“ → the trade; „Nicht mehr anzeigen“; the Profil row; the answers after a relaunch.
 @MainActor
 final class OnboardingUITests: XCTestCase {
@@ -39,22 +39,29 @@ final class OnboardingUITests: XCTestCase {
         XCTAssertEqual(result, .completed, "\(identifier): \(element(identifier).label)", line: line)
     }
 
-    /// Questions 1–5: no basement, own earthworks firm, Steildach, no PV, the defaults of question 5.
+    /// Questions 1–7: no basement, own earthworks firm, Steildach, no PV, the defaults of question 5, no months.
     private func answerToQuestionSix() {
         expect("screen.m10.hausFragen")
-        text("Frage 1 von 6")
+        text("Frage 1 von 8")
         tap("haus.option.1")
         tap("haus.next")
-        text("Frage 2 von 6")
+        text("Frage 2 von 8")
         tap("haus.option.0")
         tap("haus.next")
         tap("haus.option.0")
         tap("haus.next")
         tap("haus.option.1")
         tap("haus.next")
-        text("Frage 5 von 6")
+        text("Frage 5 von 8")
         tap("haus.next")
-        text("Frage 6 von 6")
+        // FE-1/FE-2: Baubeginn and Einzug are optional; „Weiter“ keeps them untouched.
+        text("Frage 6 von 8")
+        text("Wann soll es losgehen?")
+        tap("haus.next")
+        text("Frage 7 von 8")
+        text("Wann möchten Sie einziehen?")
+        tap("haus.next")
+        text("Frage 8 von 8")
         text("Wie weit sind Sie?")
         text("Aktuell läuft:")
     }
@@ -78,11 +85,11 @@ final class OnboardingUITests: XCTestCase {
         tap("haus.choice.optional")
         expectLabel("haus.plan.9", contains: "Optional")
         tap("nav.back")
-        text("Frage 6 von 6")
+        text("Frage 8 von 8")
         tap("haus.next")
         expect("screen.m10.zeitplanVorschau")
         expectLabel("haus.plan.9", contains: "Optional")
-        // „+ Gewerk“: Gerüstbau goes to the end.
+        // „Gewerk hinzufügen“: Gerüstbau goes to the end.
         tap("haus.plan.add")
         let scaffold = app.buttons["Gerüstbau"]
         XCTAssertTrue(scaffold.waitForExistence(timeout: 10))
@@ -110,7 +117,7 @@ final class OnboardingUITests: XCTestCase {
         let gone = NSPredicate(format: "exists == false")
         expectation(for: gone, evaluatedWith: element("schedule.haus"))
         waitForExpectations(timeout: 10)
-        tap("tab.profile")
+        tap("nav.avatar")
         // Profil rows are one element each (StaticText, `ph.Profil.row.<group>.<row>`); this one is the last of „Bauvorhaben“.
         let row = app.staticTexts["Fragen zum Bauvorhaben"].firstMatch
         XCTAssertTrue(row.waitForExistence(timeout: 10))
@@ -127,13 +134,13 @@ final class OnboardingUITests: XCTestCase {
         expect("screen.m10.hausFragen")
         tap("haus.option.0")
         tap("haus.next")
-        text("Frage 2 von 5")
+        text("Frage 2 von 7")
         app.terminate()
         // The same simulator keeps the draft; the probe's store is new, the flags of the device stay for this run only.
         app.launchArguments = ["-BaupilotProbe", "-BaupilotOwnProject", "-BaupilotScreen", "Zeitplan", "-BaupilotKeepHausPrefs"]
         app.launch()
         tap("schedule.haus.answer")
-        text("Frage 2 von 5")
+        text("Frage 2 von 7")
         tap("nav.back")
         XCTAssertTrue(element("haus.option.0").waitForExistence(timeout: 10))
         XCTAssertTrue(element("haus.option.0").isSelected)

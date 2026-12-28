@@ -811,6 +811,23 @@ final class CaptureRepositoryTests: XCTestCase {
         XCTAssertEqual(row.fields["resolvedAt"], .string("2026-12-14T11:00:00Z"))
     }
 
+    /// docs/ux-review-2-felder.md FE-7: with a photo the photo row (owner the defect), its upload and `resolvedPhotoId`
+    /// are written together with the resolution.
+    func testResolveWithAPhotoWritesPhotoUploadAndResolvedPhotoId() async throws {
+        let h = try await harness()
+        try await h.repo.resolveDefect(projectId: projectId, defectId: "defect-shell-crack", userId: "u1", at: nil, photo: jpeg)
+        let all = try await ops(h)
+        XCTAssertEqual(all, ["uploadFile /ph_1", "upsert photos/ph_1", "upsert defects/defect-shell-crack"])
+        let photo = try await record(h, .photos, "ph_1")
+        XCTAssertEqual(photo.fields["ownerTable"], .string("defects"))
+        XCTAssertEqual(photo.fields["ownerId"], .string("defect-shell-crack"))
+        let row = try await record(h, .defects, "defect-shell-crack")
+        XCTAssertEqual(row.fields["status"], .string("resolved"))
+        XCTAssertEqual(row.fields["resolvedPhotoId"], .string("ph_1"))
+        let file = try h.files.resolve(relative: "projects/\(projectId)/photos/ph_1.jpg")
+        XCTAssertTrue(FileManager.default.fileExists(atPath: file.path))
+    }
+
     /// MA-16a: the craftsman's strokes write a second signatures row with role `craftsman`; empty strokes write none.
     func testSignOffWithACraftsmanWritesTwoSignatures() async throws {
         let h = try await harness()

@@ -112,8 +112,15 @@ data class HousePlanInput(
     val live: List<LiveTrade>? = null,
     val start: Int? = null,
     val suggestions: List<String> = emptyList(),
+    /** FE-1/FE-2: `projects.constructionStart` and `projects.moveIn` as stored. */
+    val storedStart: String = "",
+    val storedMoveIn: String = "",
 ) {
-    fun plan(answers: HouseAnswers): HousePlan = HouseQuestions.plan(template, answers, live, start)
+    fun plan(answers: HouseAnswers): HousePlan = HouseQuestions.plan(template, answers, live, start, storedMoveIn)
+
+    /** FE-1/FE-2: the month fields' values: the answer once touched, else the stored month („März 2027“, unreadable empty). */
+    fun startLabel(answers: HouseAnswers): String = answers.start ?: HouseQuestions.monthLabel(storedStart)
+    fun moveInLabel(answers: HouseAnswers): String = answers.moveIn ?: HouseQuestions.monthLabel(storedMoveIn)
 }
 
 data class ScheduleAskRow(val name: String, val sub: String, val target: AppRoute?)
@@ -408,6 +415,8 @@ data class AppData(
     val followers: Map<String, List<String>> = emptyMap(),
     /** docs/kosten-endpreis.md: the cost overview (Kosten, Endpreis, Ausgaben, Budget). */
     val costs: de.baupilot.data.CostSummary? = null,
+    /** docs/ux-review-2-scannen.md SC-4: the receipts linked to expenses, by document id. */
+    val receipts: Map<String, Receipt> = emptyMap(),
     /** A created or synced project (not the demo): „Endpreis eintragen“ follows its sign-offs. */
     val realProject: Boolean = false,
     /** docs/eigenleistung.md: the Eigenleistung trades (screen 58), by trade id. */
@@ -418,9 +427,11 @@ data class AppData(
     val housePlan: HousePlanInput = HousePlanInput(),
     /** OB-35b: the Zeitplan card „Zeitplan an Ihr Haus anpassen“ shows. */
     val houseQuestionsOpen: Boolean = false,
+    /** docs/ux-review-2-erster-start.md ES-1–ES-3: „Erste Schritte“ of a new real project, else `null`. */
+    val firstSteps: FirstSteps? = null,
     /** The repository's today (Europe/Berlin): „Behoben am“ (MA-22c) and „Heute wichtig“ (MA-21a). */
     val today: java.time.LocalDate = java.time.LocalDate.now(),
-    /** MA-21a/b, real projects only: the lines of „Heute wichtig“ and the Abnahmen badge count. */
+    /** MA-21a/b (docs/ux-review-2-demo.md DM-2/DM-3: every project): the lines of „Heute wichtig“ and the Abnahmen badge count. */
     val important: List<ImportantItem> = emptyList(),
     val inspectionsBadge: Int = 0,
 ) {
@@ -817,11 +828,16 @@ data class AppData(
                 )
             }
             val inspectionRows = own?.let { inspection.inspections.copy(rows = it.rows()) } ?: inspection.inspections
-            val liveDefects = if (real == null) emptyList() else repository.defects()
+            // docs/ux-review-2-demo.md DM-2/DM-3: card and badge in every project, the demo included.
+            val liveDefects = repository.defects()
             return AppData(
-                important = if (real == null) emptyList() else TodayImportant.items(liveDefects, inspectionRows.rows),
-                inspectionsBadge = if (real == null) 0 else TodayImportant.badge(liveDefects, inspectionRows.rows),
+                important = TodayImportant.items(liveDefects, inspectionRows.rows, costs, repository.now()),
+                inspectionsBadge = TodayImportant.badge(liveDefects, inspectionRows.rows),
                 documentDetails = documentDetails,
+                receipts = costs.expenses.mapNotNull { it.receiptId }.mapNotNull { id ->
+                    val item = documentItems.items.firstOrNull { it.id == id } ?: return@mapNotNull null
+                    id to Receipt(item.title, item.meta.value.orEmpty(), repository.documentFile(id), documentTarget(id))
+                }.toMap(),
                 tradeOrder = trades.sortedBy { it.phase }.map { it.id },
                 doneTrades = trades.filter { it.scheduleState == PlanShift.DONE }.map { it.id }.toSet(),
                 followers = trades.associate { t -> t.id to PlanShift.followers(trades, t.id).map { it.name } },
@@ -836,10 +852,13 @@ data class AppData(
                         template = template,
                         live = repository.liveTrades(),
                         start = RealProject.month(project.constructionStart),
+                        storedStart = project.constructionStart,
+                        storedMoveIn = project.moveIn,
                         suggestions = repository.deletedTrades().map { it.second } + template.map { it.name } + ScreenCopy.TradeNew.EXTRA,
                     )
                 },
                 houseQuestionsOpen = repository.houseQuestionsOpen(),
+                firstSteps = repository.firstSteps(),
                 selfTrades = costs.trades.filter { it.kind == de.baupilot.data.CostKind.Self }.mapNotNull { cost ->
                     val trade = trades.firstOrNull { it.id == cost.tradeId } ?: return@mapNotNull null
                     cost.tradeId to de.baupilot.screens.costs.SelfTradeModel(
@@ -868,11 +887,8 @@ data class AppData(
                 notifications = notificationsModel,
                 tradeNames = trades.associate { it.id to it.name },
                 inspections = inspectionRows,
-                // MA-22b: a real project's open cards all carry the actions (the demo keeps row 15 as it is).
-                defectsBoard = if (real == null) inspection.defectsBoard else inspection.defectsBoard.copy(
-                    resolveLabel = ScreenCopy.AbnMaengel.RESOLVE_LIVE,
-                    cards = inspection.defectsBoard.cards.map { it.copy(showsActions = true) },
-                ),
+                // MA-22b, docs/ux-review-2-demo.md DM-1: every open card carries the actions, the demo included.
+                defectsBoard = inspection.defectsBoard,
                 inspectionElements = mapOf(INSPECTED_TRADE to inspection.elements),
                 inspectionSteps = own?.stepScreens() ?: (inspection.steps + early.steps + later.steps),
                 defectForm = inspection.defectForm,
@@ -962,11 +978,11 @@ data class AppData(
                         dueLabel = defect.dueLabel,
                         meta = defect.meta,
                         urgency = urgency,
-                        showsActions = urgency == DefectUrgency.Late,
+                        showsActions = true, // DM-1: every open card
                     )
                 },
                 remindLabel = ScreenCopy.AbnMaengel.REMIND,
-                resolveLabel = ScreenCopy.AbnMaengel.RESOLVE,
+                resolveLabel = ScreenCopy.AbnMaengel.RESOLVE_LIVE,
                 resolvedLabel = ScreenCopy.AbnMaengel.RESOLVED,
                 resolvedCount = resolved.count,
             )
@@ -2040,7 +2056,7 @@ internal class RealProject(
             `when` = listOfNotNull(week(trade)?.let { "ab $it" }, offersText(count)).joinToString(" · "),
             statusLabel = if (count >= 2) "Vergleichen" else "Anfragen",
             tradeId = trade.id,
-            colors = if (count >= 2) StatusChipColors.Info else StatusChipColors.Outline,
+            colors = StatusChipColors.Warn(), // FA-3: Vergleichen and Anfragen are warn
         )
     } + awardedHomeRows()
 
@@ -2055,9 +2071,9 @@ internal class RealProject(
             initial = trade.name.take(2),
             name = trade.name,
             `when` = listOfNotNull(week(trade)?.let { "ab $it" }, firm).joinToString(" · "),
-            statusLabel = DocumentDetails.AWARDED,
+            statusLabel = DocumentDetails.AWARDED, // FA-3: „Beauftragt“ is the running role (info)
             tradeId = trade.id,
-            colors = StatusChipColors.Ok(),
+            colors = StatusChipColors.Info,
         )
     }
 
@@ -2110,3 +2126,6 @@ internal class RealProject(
         }
     }
 }
+
+/** docs/ux-review-2-scannen.md SC-4: a saved receipt on „Ausgabe“; [target] opens it („Dokument ansehen“). */
+data class Receipt(val title: String, val meta: String, val file: java.io.File?, val target: AppRoute?)

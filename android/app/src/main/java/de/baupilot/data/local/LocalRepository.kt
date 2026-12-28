@@ -475,20 +475,33 @@ class LocalRepository(
      * M10 N6 (A-P6, W4): the defects resolved in the app, newest first: title, „<Gewerk> · <zuständig>“ and the day of
      * „Behoben“ (Europe/Berlin). Records without a parseable `resolvedAt` sort last and show no day.
      */
-    suspend fun resolvedDefectRows(): List<Triple<String, String, LocalDate?>> =
-        decodeRecords(SyncTable.Defects, Defect.serializer())
+    suspend fun resolvedDefectRows(): List<Triple<String, String, LocalDate?>> = resolvedDefects(withPhotos = false).map { it.first }
+
+    /**
+     * [resolvedDefectRows] with docs/ux-review-2-felder.md FE-8: per row whether it was closed with a photo
+     * (`resolvedPhotoId`) and that photo's file on this device (`null` until loaded).
+     */
+    suspend fun resolvedDefectRowsWithPhotos(): List<Pair<Triple<String, String, LocalDate?>, Pair<Boolean, File?>>> =
+        resolvedDefects(withPhotos = true)
+
+    private suspend fun resolvedDefects(withPhotos: Boolean): List<Pair<Triple<String, String, LocalDate?>, Pair<Boolean, File?>>> {
+        val projectId = activeProjectId()
+        return decodeRecords(SyncTable.Defects, Defect.serializer())
             .filter { it.fields["status"].asContent() == STATUS_RESOLVED }
             .map { record ->
+                val photoId = if (withPhotos) record.fields["resolvedPhotoId"].asContent()?.takeIf { it.isNotEmpty() } else null
+                val photo = (photoId != null) to photoId?.let { photoFileOrNull(projectId, it) }
                 val at = try {
                     record.fields["resolvedAt"].asContent()?.let { Instant.parse(it) }
                 } catch (e: DateTimeException) {
                     null
                 }
                 val meta = listOfNotNull(record.value.trade.value, record.value.responsible).filter { it.isNotBlank() }.joinToString(" · ")
-                Triple(record.value.title, meta, at) to at
+                Triple(Triple(record.value.title, meta, at), at, photo)
             }
             .sortedByDescending { it.second }
-            .map { (row, at) -> Triple(row.first, row.second, at?.let { LocalDate.ofInstant(it, BERLIN) }) }
+            .map { (row, at, photo) -> Triple(row.first, row.second, at?.let { LocalDate.ofInstant(it, BERLIN) }) to photo }
+    }
 
     /** Firm contacts (M9). */
     suspend fun firms(): List<Firm> = decodeRecords(SyncTable.Firms, Firm.serializer()).map { it.value }
@@ -939,7 +952,7 @@ class LocalRepository(
                 FixtureJson.encodeToJsonElement(de.baupilot.data.PaymentRecord.serializer(), payment.copy(id = id)).jsonObject,
             )
             // Percent and fixed amount exclude each other; a cleared field is written as null so the merge clears it.
-            for (key in listOf("percentBp", "amountCents", "paidAt")) if (changes[key] == null) changes[key] = JsonNull
+            for (key in listOf("percentBp", "amountCents", "paidAt", "dueDate")) if (changes[key] == null) changes[key] = JsonNull
             // docs/rechnungen.md: an installment marked open again was paid from nothing.
             if (payment.paidAt == null) changes["splits"] = JsonNull
             if (row == null && userId != null) changes["createdBy"] = JsonPrimitive(userId)
@@ -1121,8 +1134,74 @@ class LocalRepository(
     /** OB-35b: the local flag „house questions done or dismissed“ of a project (device only, no schema field). */
     private fun houseKey(projectId: String) = HOUSE_DONE_PREFIX + projectId
 
+    /**
+     * OB-35b, ES-4: the Zeitplan card: not applied (`projects.basement` empty, synced), not dismissed on this device
+     * (the local flag now means only „Nicht mehr anzeigen“) and „Erste Schritte“ not showing.
+     */
     override suspend fun houseQuestionsOpen(): Boolean =
-        !isDemoProject() && storage { db.state().get(houseKey(activeProjectId())) } == null
+        !isDemoProject() && basement().isEmpty() && storage { db.state().get(houseKey(activeProjectId())) } == null &&
+            firstSteps() == null
+
+    /** docs/ux-review-2-erster-start.md ES-3: „open“ after „Bauvorhaben anlegen“ on this device, then „hidden“ or „done“. */
+    private fun firstStepsKey(projectId: String) = FIRST_STEPS_PREFIX + projectId
+
+    /** ES-3: set by a successful „Bauvorhaben anlegen“ (device only, no schema field). */
+    suspend fun openFirstSteps(projectId: String) = storage {
+        db.state().put(SyncStateEntity(firstStepsKey(projectId), FIRST_STEPS_OPEN))
+        bumpDataVersion()
+    }
+
+    /** ES-3 „Ausblenden“: gone for good on this device. */
+    suspend fun hideFirstSteps() {
+        val projectId = activeProjectId()
+        transaction {
+            db.state().put(SyncStateEntity(firstStepsKey(projectId), FIRST_STEPS_HIDDEN))
+            bumpDataVersion()
+        }
+    }
+
+    /** ES-2 step 3: an invitation was sent from this device (open invitations are not visible offline). */
+    suspend fun markInvited() {
+        val projectId = activeProjectId()
+        transaction {
+            db.state().put(SyncStateEntity(FIRST_STEPS_INVITED_PREFIX + projectId, "1"))
+            bumpDataVersion()
+        }
+    }
+
+    /**
+     * ES-2/ES-3: the four steps of a project created on this device, or `null` (demo, never opened, hidden, done). All
+     * four done turns the state into „done“, so the card stays away even when e.g. the only document is deleted later.
+     */
+    override suspend fun firstSteps(): de.baupilot.app.FirstSteps? {
+        if (isDemoProject()) return null
+        val projectId = activeProjectId()
+        if (storage { db.state().get(firstStepsKey(projectId)) } != FIRST_STEPS_OPEN) return null
+        val basement = basement().isNotEmpty()
+        val (firmTarget, firms, members, documents, invited) = storage {
+            suspend fun live(table: SyncTable) = db.records().list(table.id, projectId).filter { !it.deleted }
+            val firmRows = live(SyncTable.Firms).map { Converters.stringToFields(it.fields) }
+            val withFirm = firmRows.mapNotNull { it["tradeId"].asContent() }.toSet()
+            // Step 2: the first trade in phase order that is not done, not self-performed and has no firm.
+            val target = liveTradeRows(projectId).map { it.second }.firstOrNull { f ->
+                val id = f["id"].asContent()
+                id != null && id !in withFirm && f["scheduleState"].asContent() != PlanShift.DONE &&
+                    (f["selfPerformed"] as? JsonPrimitive)?.takeIf { !it.isString }?.booleanOrNull != true
+            }?.get("id").asContent()
+            FirstStepsRead(
+                target, firmRows.isNotEmpty(), live(SyncTable.Members).size, live(SyncTable.Documents).isNotEmpty(),
+                db.state().get(FIRST_STEPS_INVITED_PREFIX + projectId) != null,
+            )
+        }
+        val done = listOf(basement, firms, members > 1 || invited, documents)
+        if (done.all { it }) {
+            storage { db.state().put(SyncStateEntity(firstStepsKey(projectId), FIRST_STEPS_DONE)) }
+            return null
+        }
+        return de.baupilot.app.FirstSteps(done, firmTarget)
+    }
+
+    private data class FirstStepsRead(val firmTarget: String?, val firms: Boolean, val members: Int, val documents: Boolean, val invited: Boolean)
 
     /** OB-35a „Nicht mehr anzeigen“: the Zeitplan card stays away for this project on this device. */
     suspend fun dismissHouseQuestions() {
@@ -1185,12 +1264,19 @@ class LocalRepository(
         if (isDemoProject()) return@refusable CaptureResult.Refused(CaptureRefusal.UnknownProject)
         val projectId = activeProjectId()
         val template = planTemplate()
-        val start = de.baupilot.app.RealProject.month(project().constructionStart)
+        val stored = project()
+        val start = de.baupilot.app.RealProject.month(stored.constructionStart)
+        // FE-1/FE-2: questions 6 and 7 write `constructionStart` / `moveIn` only when changed („März 2027“, cleared `""`).
+        val projectChanges = linkedMapOf<String, JsonElement>()
+        answers.start?.takeIf { it != de.baupilot.app.HouseQuestions.monthLabel(stored.constructionStart) }
+            ?.let { projectChanges["constructionStart"] = JsonPrimitive(it) }
+        answers.moveIn?.takeIf { it != de.baupilot.app.HouseQuestions.monthLabel(stored.moveIn) }
+            ?.let { projectChanges["moveIn"] = JsonPrimitive(it) }
         val first = transaction {
             requireProject(projectId)
             val live = liveTradeRows(projectId)
             val rows = live.mapNotNull { pair -> pair.second["id"].asContent()?.let { it to pair } }.toMap()
-            val plan = de.baupilot.app.HouseQuestions.plan(template, answers, liveTradesOf(projectId, live), start)
+            val plan = de.baupilot.app.HouseQuestions.plan(template, answers, liveTradesOf(projectId, live), start, stored.moveIn)
             for (gone in plan.removed) {
                 val row = gone.liveId?.let(rows::get)?.first ?: continue
                 db.records().upsert(Converters.toEntity(FieldMerge.touch(Converters.toRecord(row), emptyMap(), stamps.next(), deleted = true)))
@@ -1256,8 +1342,9 @@ class LocalRepository(
                 put(SyncTable.Trades, rowId, projectId, changes, nextSortKey(SyncTable.Trades, projectId))
                 enqueueUpsert(SyncTable.Trades, rowId, projectId)
             }
-            if (plan.basement.isNotEmpty()) {
-                put(SyncTable.Projects, projectId, projectId, mapOf("basement" to JsonPrimitive(plan.basement)))
+            if (plan.basement.isNotEmpty()) projectChanges["basement"] = JsonPrimitive(plan.basement)
+            if (projectChanges.isNotEmpty()) {
+                put(SyncTable.Projects, projectId, projectId, projectChanges)
                 enqueueUpsert(SyncTable.Projects, projectId, projectId)
             }
             db.state().put(SyncStateEntity(houseKey(projectId), "1"))
@@ -1292,13 +1379,23 @@ class LocalRepository(
     }
 
     /** „Ausgabe hinzufügen“ ([expense] id empty: a new one) or its edit; [userId] becomes `createdBy` of a new one. */
-    suspend fun saveExpense(expense: ExpenseRecord, userId: String?): CaptureResult = refusable {
+    suspend fun saveExpense(expense: ExpenseRecord, userId: String?, receipt: ImportSource? = null): CaptureResult = refusable { created ->
         val projectId = activeProjectId()
         val id = expense.id.ifEmpty { newId("expense_") }
+        // docs/ux-review-2-scannen.md SC-5: the drafted receipt is filed only now, with the expense in one transaction.
+        val stored = receipt?.let { source ->
+            val (pdf, refusal) = storeDocumentFile(projectId, source, created)
+            pdf ?: return@refusable CaptureResult.Refused(refusal ?: CaptureRefusal.StorageFailed)
+        }
+        val record = if (stored != null) expense.copy(id = id, documentId = stored.id) else expense.copy(id = id)
         val saved = transaction {
             requireProject(projectId)
             val row = if (expense.id.isEmpty()) null else expenseRow(projectId, expense.id) ?: return@transaction false
-            val fields = FixtureJson.encodeToJsonElement(ExpenseRecord.serializer(), expense.copy(id = id)).jsonObject
+            if (stored != null) {
+                val title = ("Beleg · " + expense.title.trim()).take(TITLE_MAX)
+                putDocument(projectId, stored, "invoice", expense.tradeId, title)
+            }
+            val fields = FixtureJson.encodeToJsonElement(ExpenseRecord.serializer(), record).jsonObject
             val changes = LinkedHashMap<String, JsonElement>(fields)
             // An optional field the user cleared is written as null, so the merge clears it everywhere.
             if (expense.vendor == null) changes["vendor"] = JsonNull
@@ -1726,39 +1823,56 @@ class LocalRepository(
 
     override suspend fun importDocument(source: ImportSource, request: ImportRequest): CaptureResult = refusable { created ->
         val projectId = activeProjectId()
+        val (stored, refusal) = storeDocumentFile(projectId, source, created)
+        if (stored == null) return@refusable CaptureResult.Refused(refusal ?: CaptureRefusal.StorageFailed)
+        val day = DeadlineMath.label(LocalDate.ofInstant(stored.importedAt, BERLIN), 0)
+        // docs/ux-review-2-scannen.md SC-5: „Scan TT.MM.JJJJ“ / „Foto TT.MM.JJJJ“, else the file name.
+        val title = request.label?.let { "$it $day" } ?: titleOf(source.displayName)
+        transaction {
+            requireProject(projectId)
+            putDocument(projectId, stored, request.kind, request.tradeId, title)
+            bumpDataVersion()
+        }
+        onOutboxChanged()
+        CaptureResult.Ok(stored.id)
+    }
+
+    /** A checked PDF copied to `documents/<id>.pdf` of [projectId], not yet in the database. */
+    private class StoredPdf(val id: String, val file: File, val sha: String, val size: Long, val importedAt: java.time.Instant)
+
+    /** Copies [source] (`%PDF-`, at most 50 MB) into the project; the [CaptureRefusal] instead when it is refused. */
+    private fun storeDocumentFile(projectId: String, source: ImportSource, created: MutableList<File>): Pair<StoredPdf?, CaptureRefusal?> {
         val id = newId("dc_")
         val target = files.documentFile(projectId, id)
         val temp = File(target.parentFile, "$id.part")
         created += temp
         created += target
-        copyPdf(source, temp)?.let { return@refusable CaptureResult.Refused(it) }
+        copyPdf(source, temp)?.let { return null to it }
         if (!temp.renameTo(target)) throw IOException("Cannot move ${temp.name} to ${target.name}")
-        val sha = files.sha256(target)
-        val size = target.length()
-        val path = files.relative(target)
-        val importedAt = clock.instant()
+        return StoredPdf(id, target, files.sha256(target), target.length(), clock.instant()) to null
+    }
+
+    /** The `documents` row of [stored], its upload into `pdfs` and its outbox entry; inside a transaction. */
+    private suspend fun putDocument(projectId: String, stored: StoredPdf, kind: String, tradeId: String?, title: String) {
         val item = DocumentItem(
-            id = id,
-            kind = request.kind,
-            tradeId = request.tradeId,
-            title = titleOf(source.displayName),
-            meta = PlatformText(null, "PDF · " + DeadlineMath.label(LocalDate.ofInstant(importedAt, BERLIN), 0)),
+            id = stored.id,
+            kind = kind,
+            tradeId = tradeId,
+            title = title,
+            meta = PlatformText(null, "PDF · " + DeadlineMath.label(LocalDate.ofInstant(stored.importedAt, BERLIN), 0)),
         )
-        transaction {
-            requireProject(projectId)
-            val changes = LinkedHashMap(FixtureJson.encodeToJsonElement(DocumentItem.serializer(), item).jsonObject)
-            changes["fileId"] = JsonPrimitive(id)
-            changes["fileSha256"] = JsonPrimitive(sha)
-            changes["sizeBytes"] = JsonPrimitive(size)
-            changes["origin"] = JsonPrimitive(ORIGIN_IMPORT)
-            changes["importedAt"] = JsonPrimitive(importedAt.toString())
-            put(SyncTable.Documents, id, projectId, changes, nextSortKey(SyncTable.Documents, projectId))
-            enqueueUpload(SyncBucket.Pdfs, id, projectId, path, remoteName(projectId, "documents", id, "pdf"), PDF_MIME, sha)
-            enqueueUpsert(SyncTable.Documents, id, projectId)
-            bumpDataVersion()
-        }
-        onOutboxChanged()
-        CaptureResult.Ok(id)
+        val changes = LinkedHashMap(FixtureJson.encodeToJsonElement(DocumentItem.serializer(), item).jsonObject)
+        changes["fileId"] = JsonPrimitive(stored.id)
+        changes["fileSha256"] = JsonPrimitive(stored.sha)
+        changes["sizeBytes"] = JsonPrimitive(stored.size)
+        changes["origin"] = JsonPrimitive(ORIGIN_IMPORT)
+        changes["importedAt"] = JsonPrimitive(stored.importedAt.toString())
+        put(SyncTable.Documents, stored.id, projectId, changes, nextSortKey(SyncTable.Documents, projectId))
+        enqueueUpload(
+            SyncBucket.Pdfs, stored.id, projectId, files.relative(stored.file),
+            remoteName(projectId, "documents", stored.id, "pdf"), PDF_MIME, stored.sha,
+        )
+        enqueueUpsert(SyncTable.Documents, stored.id, projectId)
     }
 
     override suspend fun ensureMember(userId: String, role: String) {
@@ -1787,16 +1901,49 @@ class LocalRepository(
         return true
     }
 
-    override suspend fun resolveDefect(defectId: String, userId: String?, on: LocalDate?): CaptureResult = refusable {
+    override suspend fun resolveDefect(defectId: String, userId: String?, on: LocalDate?, photoId: String?, photo: File?): CaptureResult = refusable { created ->
         val projectId = activeProjectId()
         // MA-22c: an earlier „Behoben am“ is stored at noon of that day (Europe/Berlin); today keeps the moment.
         val now = (if (on == null || on == now()) clock.instant() else on.atTime(12, 0).atZone(BERLIN).toInstant()).toString()
+        // FE-7: the photo of the fix, prepared like [addPhoto] (EXIF location removed, hashed, inside the project).
+        val shot = if (photoId != null && photo != null) {
+            created += photo
+            if (!photo.isFile || photo.length() == 0L) return@refusable CaptureResult.Refused(CaptureRefusal.StorageFailed)
+            ExifScrubber.stripLocation(photo)
+            val path = try {
+                files.relative(photo)
+            } catch (e: IllegalArgumentException) {
+                return@refusable CaptureResult.Refused(CaptureRefusal.StorageFailed)
+            }
+            if (!path.startsWith("projects/$projectId/")) return@refusable CaptureResult.Refused(CaptureRefusal.StorageFailed)
+            Triple(photoId, path, files.sha256(photo))
+        } else {
+            null
+        }
         val known = transaction {
             requireProject(projectId)
             val row = db.records().get(SyncTable.Defects.id, defectId)
             if (row == null || row.deleted || row.projectId != projectId) return@transaction false
             val changes = linkedMapOf<String, JsonElement>("status" to JsonPrimitive(STATUS_RESOLVED), "resolvedAt" to JsonPrimitive(now))
             userId?.let { changes["resolvedBy"] = JsonPrimitive(it) }
+            if (shot != null && photo != null) {
+                val (id, path, sha) = shot
+                put(
+                    SyncTable.Photos, id, projectId,
+                    mapOf(
+                        "ownerTable" to JsonPrimitive(SyncTable.Defects.id),
+                        "ownerId" to JsonPrimitive(defectId),
+                        "fileId" to JsonPrimitive(id),
+                        "sha256" to JsonPrimitive(sha),
+                        "takenAt" to JsonPrimitive(clock.instant().toString()),
+                        "bytes" to JsonPrimitive(photo.length()),
+                    ),
+                    sortKey = nextSortKey(SyncTable.Photos, projectId),
+                )
+                enqueueUpload(SyncBucket.Photos, id, projectId, path, remoteName(projectId, "photos", id, "jpg"), "image/jpeg", sha)
+                enqueueUpsert(SyncTable.Photos, id, projectId)
+                changes["resolvedPhotoId"] = JsonPrimitive(id)
+            }
             put(SyncTable.Defects, defectId, projectId, changes)
             enqueueUpsert(SyncTable.Defects, defectId, projectId)
             bumpDataVersion()
@@ -2008,6 +2155,12 @@ class LocalRepository(
         files.resolve("projects/$projectId/photos/$fileId.jpg").takeIf { it.isFile }
     } catch (e: IllegalArgumentException) {
         null
+    }
+
+    override suspend fun documentFile(documentId: String): File? = storage {
+        val row = db.records().get(SyncTable.Documents.id, documentId)?.takeIf { !it.deleted } ?: return@storage null
+        val fileId = Converters.stringToFields(row.fields)["fileId"].asContent() ?: return@storage null
+        files.documentFile(row.projectId, fileId).takeIf { it.isFile }
     }
 
     override suspend fun documentFiles(): Set<String> =
@@ -2424,6 +2577,11 @@ class LocalRepository(
 
         /** OB-35b: the house questions of a project are answered or dismissed (device only). */
         const val HOUSE_DONE_PREFIX = "houseQuestions:"
+        const val FIRST_STEPS_PREFIX = "firstSteps:"
+        const val FIRST_STEPS_INVITED_PREFIX = "firstStepsInvited:"
+        const val FIRST_STEPS_OPEN = "open"
+        const val FIRST_STEPS_HIDDEN = "hidden"
+        const val FIRST_STEPS_DONE = "done"
         const val DISCARDED_PREFIX = "discarded:"
         const val VIEWER_FACTS = 3
         val DOCUMENT_KINDS = setOf("offer", "contract", "invoice", "plan")

@@ -121,7 +121,7 @@ enum AppShellRouting {
         navigation: Binding<AppNavigation>
     ) async {
         let nav = navigation.wrappedValue
-        let stepRoute = stepRoute(below: nav.path(for: nav.selectedTab))
+        let stepRoute = stepRoute(below: nav.currentPath)
         guard await actions.saveDefect(tradeId: tradeId, stepRoute: stepRoute, values: values) else { return }
         navigation.wrappedValue.saveDefect(formTradeId: tradeId, hasSignOff: hasSignOff)
     }
@@ -132,7 +132,7 @@ enum AppShellRouting {
     ) async {
         guard await actions.finishSignOff(inspectionId: inspectionId, strokes: strokes, craftsman: craftsman) else { return }
         // MA-16b: from „Protokoll prüfen“ the review leaves first, so the target opens above the sign-off as before.
-        if case .signOffReview = navigation.wrappedValue.path(for: navigation.wrappedValue.selectedTab).last {
+        if case .signOffReview = navigation.wrappedValue.currentPath.last {
             navigation.wrappedValue.pop()
         }
         navigation.wrappedValue.go(target)
@@ -141,11 +141,13 @@ enum AppShellRouting {
     /// M9 F4: after a stored "In Ordnung" the step is replaced by `next`, or popped back to the element list without
     /// one. Nothing moves when the write was not stored (`false`, also from `NoAppActions`) or the step is no longer on top.
     static func passStep(
-        route: AppRoute, next: AppRoute?, actions: any AppActions, navigation: Binding<AppNavigation>
+        route: AppRoute, next: AppRoute?, values: [String: WireJSON] = [:], actions: any AppActions,
+        navigation: Binding<AppNavigation>
     ) async {
-        guard await actions.passStep(route: route) else { return }
+        let passed = values.isEmpty ? await actions.passStep(route: route) : await actions.passStep(route: route, values: values)
+        guard passed else { return }
         var nav = navigation.wrappedValue
-        guard nav.path(for: nav.selectedTab).last == route else { return }
+        guard nav.currentPath.last == route else { return }
         nav.pop()
         if let next { nav.open(next) }
         navigation.wrappedValue = nav

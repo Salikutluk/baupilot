@@ -164,7 +164,7 @@ private fun CalculatorBody(
             OutlinedButton(
                 label = model.defectLabel,
                 modifier = Modifier.weight(DEFECT_BUTTON_WEIGHT).testTag("slope.defect"),
-                contentColor = Tokens.err,
+                contentColor = Tokens.warnFg, // docs/ux-review-2-farbe.md FA-3: findings are amber
                 borderColor = Tokens.outline,
                 borderOutside = true,
                 onClick = { onAction(SlopeAction.Open(model.defectTarget)) },
@@ -208,7 +208,7 @@ private fun LabelledStepper(
 /** The section status map `S` (AndSanGefaelle:100-107): the current section has a 2 `primary` border inside. */
 private fun SectionStatus.style(): SocketTileStyle = when (this) {
     SectionStatus.Ok -> SocketTileStyle(Tokens.okBg, Tokens.okFg)
-    SectionStatus.Defect -> SocketTileStyle(Tokens.errBg, Tokens.errFg)
+    SectionStatus.Defect -> SocketTileStyle(Tokens.warnBg, Tokens.warnFg)
     SectionStatus.Now -> SocketTileStyle(Tokens.primaryContainer, Tokens.onPrimaryContainer, Tokens.primary)
     SectionStatus.Open -> SocketTileStyle(Tokens.openBg, Tokens.muted)
 }

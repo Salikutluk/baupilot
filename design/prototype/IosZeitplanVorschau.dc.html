@@ -30,14 +30,20 @@ a{color:#C2410C}
             <sc-if value="{{r.hint}}" hint-placeholder-val="{{ false }}"><span style="font-size: 13px; color: {{t.muted}}; padding-bottom: 6px">{{r.hint}}</span></sc-if>
           </span>
           <sc-if value="{{r.opt}}" hint-placeholder-val="{{ false }}">
-            <span style="height: 22px; padding: 0 8px; box-sizing: border-box; border-radius: 11px; border: 1px dashed {{t.muted}}; font-size: 12px; font-weight: 600; color: {{t.muted}}; display: flex; align-items: center">Optional</span>
+            <span style="display: flex; align-items: center; gap: 4px; height: 24px; box-sizing: border-box; padding: 0 8px; border-radius: 7px; border: 1px dashed {{t.fieldBorder}}; background: transparent; color: {{t.muted}}; font-size: 12px; font-weight: 600; white-space: nowrap; flex-shrink: 0"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M12 5v14M5 12h14"></path></svg>Optional</span>
           </sc-if>
           <span style="font-size: 13px; color: {{t.muted}}">{{r.when}}</span>
         </a>
       </sc-for>
-      <a href="#" style="display: flex; align-items: center; gap: 12px; height: 34px; padding: 0 16px; border-top: 1px solid {{t.border}}; color: {{t.accent}}; text-decoration: none; font-size: 16px; font-weight: 600"><span style="width: 20px"></span>+ Gewerk</a>
+      <a href="#" style="display: flex; align-items: center; gap: 12px; height: 34px; padding: 0 16px; border-top: 1px solid {{t.border}}; color: {{t.accent}}; text-decoration: none; font-size: 16px; font-weight: 600"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"></path></svg>Gewerk hinzufügen</a>
     </div>
     <span style="font-size: 13px; color: {{t.muted}}">{{end}}</span>
+    <sc-if value="{{late}}" hint-placeholder-val="{{ false }}">
+      <div role="status" style="display: flex; align-items: flex-start; gap: 10px; padding: 12px 14px; border-radius: 12px; background: {{t.wSoft}}; color: {{t.wFg}}">
+        <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M12 9v4M12 17h0.01M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"></path></svg>
+        <span style="font-size: 14px; line-height: 1.4">{{late}}</span>
+      </div>
+    </sc-if>
     <span style="font-size: 13px; font-weight: 600; color: {{t.muted}}">Nicht im Zeitplan</span>
     <div style="display: flex; flex-direction: column; border-radius: 12px; background: {{t.surface}}; overflow: hidden">
       <sc-for list="{{removed}}" as="x" hint-placeholder-count="1">
@@ -63,8 +69,8 @@ class Component extends DCLogic {
   renderVals() {
     const d = this.props.dark ?? false;
     const t = d
-      ? { bg: '#121417', surface: '#1C1F23', text: '#F2F2F0', muted: '#A3A8AE', border: '#2A2E33', accent: '#FB923C', onAccent: '#1A0E05', aSoft: '#3A2414', aFg: '#FDBA74', chip: '#262A2F', danger: '#F87171', ok: '#4ADE80', oSoft: '#16301F', oFg: '#86EFAC', iSoft: '#1A2740', iFg: '#93C5FD', seg: '#262A2F', on: '#4ADE80', off: '#3A3F45', wSoft: '#3A2E0E', wFg: '#FCD34D', bar: '#17191CF2' }
-      : { bg: '#F5F4F1', surface: '#FFFFFF', text: '#17191C', muted: '#5C6168', border: '#E2E0DB', accent: '#C2410C', onAccent: '#FFFFFF', aSoft: '#FDEBDD', aFg: '#9A3412', chip: '#F0EEEA', danger: '#B91C1C', ok: '#15803D', oSoft: '#E3F4E8', oFg: '#166534', iSoft: '#E3EBFC', iFg: '#1E40AF', seg: '#E6E4DF', on: '#15803D', off: '#D6D4CF', wSoft: '#FEF3C7', wFg: '#78350F', bar: '#FFFFFFF2' };
+      ? { bg: '#121417', surface: '#1C1F23', text: '#F2F2F0', muted: '#A3A8AE', border: '#2A2E33', accent: '#FB923C', onAccent: '#1A0E05', aSoft: '#3A2414', aFg: '#FDBA74', chip: '#262A2F', danger: '#F87171', ok: '#4ADE80', oSoft: '#16301F', oFg: '#86EFAC', iSoft: '#1A2740', iFg: '#93C5FD', seg: '#262A2F', on: '#4ADE80', off: '#6B7178', wSoft: '#3A2E0E', wFg: '#FCD34D', bar: '#17191C', fieldBorder: '#6B7178' }
+      : { bg: '#F5F4F1', surface: '#FFFFFF', text: '#17191C', muted: '#5C6168', border: '#E2E0DB', accent: '#C2410C', onAccent: '#FFFFFF', aSoft: '#FDEBDD', aFg: '#9A3412', chip: '#F0EEEA', danger: '#B91C1C', ok: '#15803D', oSoft: '#E3F4E8', oFg: '#166534', iSoft: '#E3EBFC', iFg: '#1E40AF', seg: '#E6E4DF', on: '#15803D', off: '#8E8A82', wSoft: '#FEF3C7', wFg: '#78350F', bar: '#FFFFFF', fieldBorder: '#8E8A82' };
     // docs/ux-review-onboarding.md OB-38: Baubeginn März 2027; each row shows its months (without a Baubeginn the
     // duration, e.g. '7 Monate', and the end line reads 'Mit einem Baubeginn zeigen wir hier Monate statt Dauern.').
     // OB-35d: a trade with data shows its hint under the name (e.g. 'bleibt, weil bereits Angebote vorliegen') and offers
@@ -72,10 +78,15 @@ class Component extends DCLogic {
     const rows = [['Rohbau', '', 'Mär – Sep 2027'], ['Zimmerer', '', 'Sep – Okt 2027'], ['Dachdecker', '', 'Okt 2027'], ['Photovoltaik', 'opt', 'Nov 2027'], ['Fenster & Türen', '', 'Okt – Nov 2027'], ['Elektro', '', 'Nov 2027 – Jan 2028'], ['Sanitär & Heizung', '', 'Dez 2027 – Jan 2028'], ['Estrich', '', 'Jan – Feb 2028'], ['Fliesen', '', 'Feb – Mär 2028'], ['Maler', '', 'Feb – Apr 2028'], ['Bodenleger', 'opt', 'Apr – Mai 2028'], ['Außenanlagen', '', 'Mai – Jul 2028']]
       .map(([name, k, when], i) => ({ n: i + 1, name, opt: k === 'opt', when, hint: '' }));
     const end = 'Letztes Gewerk endet voraussichtlich Juli 2028';
+    // docs/ux-review-2-felder.md FE-3: the Einzug from question 7 (projects.moveIn). Only when the last trade ends in a
+    // later month a warning follows the end line; without an Einzug, or with one in or after the end month, nothing.
+    // Gallery state „Einzug vor Planende“: moveIn = 'Mai 2028'.
+    const moveIn = '';
+    const late = moveIn ? 'Ihr Zeitplan endet nach dem geplanten Einzug im ' + moveIn + '.' : '';
     const removed = [{ name: 'Erdarbeiten', why: 'keine Erdarbeiten' }];
     const line = '1px solid ' + t.border;
     rows.forEach((r, i) => { r.divider = i ? line : '0'; });
-    return { t, rows, removed, end };
+    return { t, rows, removed, end, late };
   }
 }
 </script>

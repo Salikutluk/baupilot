@@ -67,6 +67,12 @@ final class ProbeCaptureTap: CaptureRepository, @unchecked Sendable {
         return id
     }
 
+    func stageReceipt(projectId: String, tradeId: String?, title: String, data: Data) async throws -> DocumentWrite {
+        try await inner.stageReceipt(projectId: projectId, tradeId: tradeId, title: title, data: data)
+    }
+
+    func discardStaged(_ document: DocumentWrite) { inner.discardStaged(document) }
+
     func saveSignOff(
         projectId: String, inspectionId: String, strokes: SignatureStrokes, protocol: ExportedProtocol
     ) async throws -> String {
@@ -91,8 +97,8 @@ final class ProbeCaptureTap: CaptureRepository, @unchecked Sendable {
         try await inner.deleteProject(projectId: projectId)
     }
 
-    func resolveDefect(projectId: String, defectId: String, userId: String?, at: Date?) async throws {
-        try await inner.resolveDefect(projectId: projectId, defectId: defectId, userId: userId, at: at)
+    func resolveDefect(projectId: String, defectId: String, userId: String?, at: Date?, photo: Data?) async throws {
+        try await inner.resolveDefect(projectId: projectId, defectId: defectId, userId: userId, at: at, photo: photo)
         note("resolve:\(defectId)")
     }
 
@@ -146,7 +152,7 @@ struct ProbePhotoSource: PhotoSource {
 struct ProbeDocumentSource: DocumentSource {
     /// One blank A4 page, so the PDF viewer (W9) has a page to show; `-BaupilotProbePdf <path>` picks that file instead
     /// (manual checks of the PDF reader, docs/rechnungen.md).
-    func pick() async -> PickedDocument? {
+    func pick(title: String) async -> PickedDocument? {
         let arguments = ProcessInfo.processInfo.arguments
         if let flag = arguments.firstIndex(of: "-BaupilotProbePdf"), arguments.indices.contains(flag + 1),
            let data = FileManager.default.contents(atPath: arguments[flag + 1]) {
@@ -212,9 +218,11 @@ final class ProbeActions: AppActions {
     }
 
     /// M9 F4: same log line as `recordStep` with `.ok`; the real result decides the navigation.
-    func passStep(route: AppRoute) async -> Bool {
+    func passStep(route: AppRoute) async -> Bool { await passStep(route: route, values: [:]) }
+
+    func passStep(route: AppRoute, values: [String: WireJSON]) async -> Bool {
         let mark = tap.eventCount
-        let ok = await inner.passStep(route: route)
+        let ok = await inner.passStep(route: route, values: values)
         let recorded = Self.id(of: "step", in: tap.events(since: mark)) != nil
         append("step \(StepKeys.of(route) ?? "-") \(recorded ? "ok" : "refused")")
         return ok
@@ -296,11 +304,13 @@ final class ProbeActions: AppActions {
         append("pref \(key) \(on)")
     }
 
-    func resolveDefect(_ defectId: String, on day: Date?) async {
+    func resolveDefect(_ defectId: String, on day: Date?, photo: Data?) async {
         let mark = tap.eventCount
-        await inner.resolveDefect(defectId, on: day)
+        await inner.resolveDefect(defectId, on: day, photo: photo)
         append("resolve \(Self.id(of: "resolve", in: tap.events(since: mark)) ?? "refused")")
     }
+
+    func takeResolutionPhoto() async -> Data? { await inner.takeResolutionPhoto() }
 
     func remindDefect(_ defectId: String) async -> MailPreview? {
         let preview = await inner.remindDefect(defectId)
@@ -406,8 +416,10 @@ final class ProbeActions: AppActions {
         return ok
     }
 
+    func pickReceipt() async -> PickedDocument? { await inner.pickReceipt() }
     func showsCosts() async -> Bool { await inner.showsCosts() }
     func syncStatus() async -> SyncStatus? { await inner.syncStatus() }
+    func retrySync() async { await inner.retrySync() }
 
     func setFinalPrice(tradeId: String, text: String) async -> Bool {
         let ok = await inner.setFinalPrice(tradeId: tradeId, text: text)
@@ -415,8 +427,11 @@ final class ProbeActions: AppActions {
         return ok
     }
 
-    func saveExpense(id: String?, title: String, vendor: String, amount: String, date: String, tradeId: String?) async -> Bool {
-        let ok = await inner.saveExpense(id: id, title: title, vendor: vendor, amount: amount, date: date, tradeId: tradeId)
+    func saveExpense(
+        id: String?, title: String, vendor: String, amount: String, date: String, tradeId: String?, receipt: ReceiptChange
+    ) async -> Bool {
+        let ok = await inner.saveExpense(
+            id: id, title: title, vendor: vendor, amount: amount, date: date, tradeId: tradeId, receipt: receipt)
         append("expense \(ok ? "ok" : "refused")")
         return ok
     }
@@ -478,6 +493,7 @@ final class ProbeActions: AppActions {
     }
 
     func dismissHausCard() async { await inner.dismissHausCard() }
+    func hideFirstSteps() async { await inner.hideFirstSteps() }
     func hausDraft() async -> HausDraft? { await inner.hausDraft() }
     func saveHausDraft(_ draft: HausDraft?) async { await inner.saveHausDraft(draft) }
     func loadTradeSuggestions() async -> [String] { await inner.loadTradeSuggestions() }

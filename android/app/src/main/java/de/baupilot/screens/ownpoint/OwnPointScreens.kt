@@ -122,7 +122,7 @@ fun OwnPointScreen(
                 OutlinedButton(
                     label = OwnPoints.DEFECT,
                     modifier = Modifier.weight(1f).testTag("own.defect"),
-                    contentColor = Tokens.err,
+                    contentColor = Tokens.warnFg, // docs/ux-review-2-farbe.md FA-3: findings are amber
                     icon = BaupilotIcon.AlertTriangleW22,
                     onClick = { onAction(OwnPointAction.Save(title, text, StepStatus.DEFECT)) },
                 )
@@ -201,7 +201,44 @@ fun OwnPointScreen(
  */
 @Composable
 fun PhotoSourceSheet(onCamera: () -> Unit, onGallery: () -> Unit, onDismiss: () -> Unit) {
-    Box(Modifier.fillMaxSize().testTag("photo.source")) {
+    SourceSheet(OwnPointCopy.SHEET_TITLE, "photo.source", onDismiss) {
+        SheetRow(BaupilotIcon.Camera, OwnPointCopy.CAMERA, "photo.source.camera", onCamera)
+        SheetRow(BaupilotIcon.Gallery, OwnPointCopy.GALLERY, "photo.source.gallery", onGallery)
+    }
+}
+
+/** Texts of screen 74 (AndDokQuelle.dc.html). */
+object DocumentSourceCopy {
+    const val TITLE = "Dokument hinzufügen"
+    const val RECEIPT_TITLE = "Beleg hinzufügen"
+    const val SCAN = "Dokument scannen"
+    const val PHOTO = "Aus Galerie wählen"
+    const val FILE = "Datei wählen"
+}
+
+/**
+ * docs/ux-review-2-scannen.md SC-1, „Dokument hinzufügen“ (screen 74, AndDokQuelle.dc.html): the sheet of screen 60 with
+ * „Dokument scannen“ (only where [canScan]), „Aus Galerie wählen“ and „Datei wählen“; [title] „Beleg hinzufügen“ over „Ausgabe“.
+ */
+@Composable
+fun DocumentSourceSheet(
+    onScan: () -> Unit,
+    onPhoto: () -> Unit,
+    onFile: () -> Unit,
+    onDismiss: () -> Unit,
+    title: String = DocumentSourceCopy.TITLE,
+    canScan: Boolean = true,
+) {
+    SourceSheet(title, "documentSource", onDismiss) {
+        if (canScan) SheetRow(BaupilotIcon.Camera, DocumentSourceCopy.SCAN, "documentSource.scan", onScan)
+        SheetRow(BaupilotIcon.Gallery, DocumentSourceCopy.PHOTO, "documentSource.photo", onPhoto)
+        SheetRow(BaupilotIcon.Document, DocumentSourceCopy.FILE, "documentSource.file", onFile)
+    }
+}
+
+@Composable
+private fun SourceSheet(title: String, tag: String, onDismiss: () -> Unit, rows: @Composable () -> Unit) {
+    Box(Modifier.fillMaxSize().testTag(tag)) {
         // A tap on the scrim closes the sheet; screen readers close it with Back (the scrim has no label of its own).
         Box(
             Modifier.fillMaxSize().background(Tokens.scrim.color())
@@ -212,7 +249,7 @@ fun PhotoSourceSheet(onCamera: () -> Unit, onGallery: () -> Unit, onDismiss: () 
                 .background(Tokens.surfaceContainerLow.color(), RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp))
                 // Taps on the sheet's own blank area do not reach the scrim.
                 .pointerInput(Unit) { detectTapGestures { } }
-                .semantics { paneTitle = OwnPointCopy.SHEET_TITLE }
+                .semantics { paneTitle = title }
                 .padding(bottom = 32.dp),
         ) {
             Box(
@@ -220,14 +257,13 @@ fun PhotoSourceSheet(onCamera: () -> Unit, onGallery: () -> Unit, onDismiss: () 
                     .background(Tokens.outline.color(), RoundedCornerShape(2.dp)),
             )
             BaupilotText(
-                text = OwnPointCopy.SHEET_TITLE,
+                text = title,
                 size = 16.sp,
                 weight = 500,
                 color = Tokens.text,
                 modifier = Modifier.padding(start = 24.dp, end = 24.dp, bottom = 8.dp),
             )
-            SheetRow(BaupilotIcon.Camera, OwnPointCopy.CAMERA, "photo.source.camera", onCamera)
-            SheetRow(BaupilotIcon.Gallery, OwnPointCopy.GALLERY, "photo.source.gallery", onGallery)
+            rows()
         }
     }
 }
@@ -269,7 +305,7 @@ fun OwnPointsSection(
                 horizontalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 if (point.status == StepStatus.DEFECT) {
-                    Icon(BaupilotIcon.AlertTriangleW22, 22.dp, Tokens.err.color())
+                    Icon(BaupilotIcon.AlertTriangleW22, 22.dp, Tokens.warnFg.color())
                 } else {
                     Icon(BaupilotIcon.CircleCheckW22, 22.dp, Tokens.okFg.color())
                 }

@@ -101,6 +101,19 @@ enum class GalleryPage(val goldenName: String) {
 
     /** docs/ux-review-rollen.md RO-24b: a control the role may not use, with its quiet line. */
     Roles("GalleryRoles"),
+
+    /** docs/ux-review-2-navigation.md NV-1–NV-5: tab-root header with switcher and avatar, bar with Kosten. */
+    Navigation("GalleryNavigation"),
+
+    /** docs/ux-review-2-farbe.md FA-5–FA-7: status chips, head tags, add styles, button rule. */
+    Status("GalleryStatus"),
+
+    /** docs/ux-review-2-erster-start.md ES-1, ES-6, ES-9: „Erste Schritte“, the example strip, the sync banner with failures. */
+    FirstRun("GalleryFirstRun"),
+
+    /** docs/ux-review-2-scannen.md SC-4: „Beleg hinzufügen“ and the attached receipt with its remove button. */
+    Receipt("GalleryReceipt"),
+    MeasureField("GalleryMeasureField"),
 }
 
 @Composable
@@ -135,6 +148,11 @@ fun GalleryPageContent(page: GalleryPage) {
                 GalleryPage.Checkbox -> CheckboxPage()
                 GalleryPage.Feedback -> FeedbackPage()
                 GalleryPage.Roles -> RolesPage()
+                GalleryPage.Navigation -> NavigationPage()
+                GalleryPage.Status -> StatusPage()
+                GalleryPage.FirstRun -> FirstRunPage()
+                GalleryPage.Receipt -> ReceiptPage()
+                GalleryPage.MeasureField -> MeasureFieldPage()
                 GalleryPage.Protocol -> ProtocolPage()
                 GalleryPage.Measure -> MeasurePage()
                 GalleryPage.Electrical -> ElectricalPage()

@@ -18,8 +18,8 @@ import de.baupilot.designsystem.BaupilotText
 import de.baupilot.designsystem.Tokens
 
 /**
- * Legend line above the tile grid (AndFlBad:50): [direction] on the left, the swatch (12 square, radius 2, `errBg`
- * with a 2 `err` border inside) and [mark] on the right, gap 6. Text 12 / 600 `muted` (renders Bold). The row takes
+ * Legend line above the tile grid (AndFlBad:50): [direction] on the left, the swatch (12 square, radius 2, `warnBg`
+ * with a 2 `warnFg` border inside, FA-3) and [mark] on the right, gap 6. Text 12 / 600 `muted` (renders Bold). The row takes
  * 6 less height than it draws, the prototype's `margin-bottom: -6px`, so the grid sits 6 closer. The row is 15 tall:
  * Roboto has no up arrow, Chrome draws it from a fallback font whose line box is 1 taller than Roboto's 14
  * (measured on the reference: swatch 2 below the row top, grid 9 below the row top).
@@ -44,8 +44,8 @@ fun LegendRow(direction: String, mark: String, modifier: Modifier = Modifier) {
             Row(
                 Modifier
                     .size(12.dp)
-                    .background(Tokens.errBg.color(), shape)
-                    .border(2.dp, Tokens.err.color(), shape),
+                    .background(Tokens.warnBg.color(), shape)
+                    .border(2.dp, Tokens.warnFg.color(), shape),
             ) {}
             BaupilotText(text = mark, size = 12.sp, weight = 600, color = Tokens.muted)
         }

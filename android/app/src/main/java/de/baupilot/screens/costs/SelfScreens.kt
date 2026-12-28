@@ -51,6 +51,8 @@ import de.baupilot.screens.ScreenCopy
 import de.baupilot.screens.projects.Frame
 import de.baupilot.screens.projects.Note
 import de.baupilot.screens.ScreenCopy.Costs as Copy
+import de.baupilot.designsystem.components.SecondaryIconButton
+import de.baupilot.designsystem.components.StatusChipSize
 
 /** An estimate for the field: whole euros as „3.500 €“, else with cents. */
 fun estimateText(cents: Long): String = if (cents % 100 == 0L) CostModel.sum(cents) else CostModel.exact(cents)
@@ -127,12 +129,14 @@ fun SelfTradeScreen(
     onAttach: () -> Unit = {},
     onAdd: (() -> Unit)? = null,
     onExpense: ((String) -> Unit)? = null,
+    /** RO-24c, docs/ux-review-2-demo.md DM-6: false drops „…“ (the role's trade menu would be empty). */
+    showMore: Boolean = true,
 ) {
     DetailScreenScaffold(
         topBar = {
             BaupilotTopAppBar(
                 title = model.name, padding = BarPadding.Nav, navigation = Nav.Back(onClick = onBack),
-                actions = listOf(Action.Icon(BaupilotIcon.MoreVertical, ScreenCopy.Gewerk.MORE, onMore, testTag = "ph.Gewerk.more")),
+                actions = if (showMore) listOf(Action.Icon(BaupilotIcon.MoreVertical, ScreenCopy.Gewerk.MORE, onMore, testTag = "ph.Gewerk.more")) else emptyList(),
             )
         },
         contentPadding = PaddingValues(start = 16.dp, top = 4.dp, end = 16.dp),
@@ -140,7 +144,7 @@ fun SelfTradeScreen(
         modifier = Modifier.testTag("screen.trade.${model.tradeId}"),
         bottomBar = {
             BottomActionBar {
-                TonalIconButton(BaupilotIcon.Paperclip, Copy.ATTACH, Modifier.testTag("ph.Gewerk.add"), onClick = onAttach)
+                SecondaryIconButton(BaupilotIcon.Plus, Copy.ATTACH, Modifier.testTag("ph.Gewerk.add"), onClick = onAttach)
                 FilledButton(
                     label = Copy.MATERIAL_ADD, size = ButtonSize.Regular, container = FilledContainer.Primary,
                     modifier = Modifier.weight(1f).testTag("trade.self.material.add"), onClick = onAdd,
@@ -149,7 +153,8 @@ fun SelfTradeScreen(
         },
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            StatusChip(Copy.SELF_CHIP, StatusChipColors.Info)
+            // docs/ux-review-2-farbe.md FA-5: head tag in the Eigenleistung role with the 12-dp user icon.
+            StatusChip(Copy.SELF_CHIP, StatusChipColors.Self, StatusChipSize.H32Body, icon = BaupilotIcon.UserW26)
             TagChip(model.phaseLabel, TagChipStyle.Outlined)
         }
         BaupilotCard(padding = PaddingValues(0.dp)) {
@@ -169,7 +174,7 @@ fun SelfTradeScreen(
             model.estimateCents?.takeIf { it > 0 }?.let { estimate ->
                 val share = (model.materialCents.toFloat() / estimate).coerceIn(0f, 1f)
                 Box(Modifier.fillMaxWidth().height(4.dp).background(Tokens.secondaryContainer.color(), RoundedCornerShape(2.dp))) {
-                    if (share > 0f) Box(Modifier.fillMaxWidth(share).height(4.dp).background(Tokens.primary.color(), RoundedCornerShape(2.dp)))
+                    if (share > 0f) Box(Modifier.fillMaxWidth(share).height(4.dp).background(Tokens.plFg.color(), RoundedCornerShape(2.dp)))
                 }
             }
             model.material.forEach { expense ->

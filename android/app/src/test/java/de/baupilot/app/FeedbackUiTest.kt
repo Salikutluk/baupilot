@@ -48,6 +48,9 @@ class FieldChecksScreenTest {
     @get:Rule
     val rule = createComposeRule()
 
+    /** UX-Review 2 NV-4: the project name is part of the switcher label „…, aktuell <Projekt>“. */
+    private fun headerShows(project: String) =
+        rule.onAllNodes(hasContentDescription(project, substring = true)).fetchSemanticsNodes().isNotEmpty()
     private fun shows(text: String) = rule.onAllNodes(hasText(text)).fetchSemanticsNodes().isNotEmpty()
 
     private fun error(tag: String): String? = rule.onNodeWithTag(tag).fetchSemanticsNode().config.getOrNull(SemanticsProperties.Error)
@@ -141,6 +144,9 @@ class FeedbackUiTest {
 
     private fun exists(tag: String) = rule.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty()
 
+    /** UX-Review 2 NV-4: the project name is part of the switcher label „…, aktuell <Projekt>“. */
+    private fun headerShows(project: String) =
+        rule.onAllNodes(hasContentDescription(project, substring = true)).fetchSemanticsNodes().isNotEmpty()
     private fun shows(text: String) = rule.onAllNodes(hasText(text, substring = true)).fetchSemanticsNodes().isNotEmpty()
 
     private fun await(condition: () -> Boolean) = rule.waitUntil(10_000) {
@@ -160,7 +166,7 @@ class FeedbackUiTest {
             services.repository.createProject("pnew", NewProject("Haus", "Lindenweg 3", "März 2027", "Massiv"), null, null)
         }
         tap("login.submit")
-        await { shows("Haus · Lindenweg 3") }
+        await { headerShows("Haus · Lindenweg 3") }
     }
 
     private fun pending() = runBlocking { services.database.outbox().all().count { it.state.name == "PENDING" } }
@@ -185,8 +191,10 @@ class FeedbackUiTest {
         assertTrue(shows(ScreenCopy.Empty.COSTS))
         tap("costs.empty.action")
         await { exists("screen.funding") }
+        // UX-Review 2 NV-9: Finanzierung is pushed on the Kosten tab; back returns to its root.
         rule.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
-        rule.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+        await { exists("screen.costs") }
+        tap("tab.home")
         await { exists("screen.home") }
 
         rule.onNode(hasContentDescription("Mitteilungen", substring = true) and hasClickAction()).performClick()
@@ -219,16 +227,19 @@ class FeedbackUiTest {
         val count = pending()
         assertTrue(count > 0)
         assertTrue(shows(SyncText.banner(offline = false, pending = count)!!))
-        // A pushed screen has no banner.
+        // UX-Review 2: the Kosten tab root keeps the banner; a pushed screen (Profil) has none.
         tap("home.costs")
         await { exists("screen.costs") }
+        assertTrue(exists("sync.banner"))
+        tap("nav.avatar")
+        await { exists("screen.profile") }
         assertFalse(exists("sync.banner"))
     }
 
     @Test
     fun profilShowsTheLastSyncOnlyInARealProject() {
         openRealProject()
-        tap("tab.profile")
+        tap("nav.avatar")
         await { exists("profile.sync") }
         assertTrue(shows(SyncText.NEVER))
         val fiveMinutesAgo = Instant.parse("2026-12-18T08:55:00Z").toEpochMilli()
@@ -241,7 +252,7 @@ class FeedbackUiTest {
         tap("login.submit")
         await { exists("screen.home") }
         assertFalse(exists("sync.banner"))
-        tap("tab.profile")
+        tap("nav.avatar")
         await { exists("screen.profile") }
         assertFalse(exists("profile.sync"))
     }

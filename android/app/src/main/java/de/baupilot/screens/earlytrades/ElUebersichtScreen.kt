@@ -46,9 +46,10 @@ private class ToneStyle(val avatarBackground: ColorToken, val avatarForeground: 
 
 private fun ElectricalTone.style(): ToneStyle = when (this) {
     ElectricalTone.Open -> ToneStyle(Tokens.planBg, Tokens.muted, Tokens.muted)
-    ElectricalTone.Running -> ToneStyle(Tokens.primaryContainer, Tokens.onPrimaryContainer, Tokens.primary)
+    // docs/ux-review-2-farbe.md FA-5: running is info, missing a finding (warn).
+    ElectricalTone.Running -> ToneStyle(Tokens.infoBg, Tokens.infoFg, Tokens.infoFg)
     ElectricalTone.Ok -> ToneStyle(Tokens.okBg, Tokens.okFg, Tokens.okFg)
-    ElectricalTone.Missing -> ToneStyle(Tokens.errBg, Tokens.errFg, Tokens.err)
+    ElectricalTone.Missing -> ToneStyle(Tokens.warnBg, Tokens.warnFg, Tokens.warnFg)
 }
 
 /**

@@ -1,6 +1,18 @@
 package de.baupilot.screens.projects
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.paneTitle
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -57,6 +69,7 @@ import de.baupilot.designsystem.components.Trailing
 import de.baupilot.designsystem.components.rememberFieldChecks
 import de.baupilot.screens.FieldRules
 import de.baupilot.screens.ScreenCopy.Projekte as Copy
+import de.baupilot.screens.ScreenCopy.FirstRun
 import de.baupilot.screens.profile.M10_SUB_LINE_HEIGHT
 
 /**
@@ -105,49 +118,96 @@ data class ProjectRowModel(val id: String, val title: String, val subtitle: Stri
 /** One member of „Beteiligte einladen“ (S1); [pending] until the invitation is accepted. */
 data class MemberRowModel(val title: String, val subtitle: String, val pending: Boolean)
 
-/** M10 N3 „Bauvorhaben wechseln“ (AndProjektWechseln.dc.html): own projects (active one ticked) and invitations. */
+/**
+ * M10 N3 „Bauvorhaben wechseln“ as the sheet of docs/ux-review-2-navigation.md NV-7/NV-7a (AndProjektWechseln.dc.html):
+ * scrim 0.32 over the screen below, `surfaceContainerLow` with radius 28 and drag handle, own projects (active one ticked),
+ * „Neues Bauvorhaben anlegen“ as their last row, then the invitations. The scrim and system back close it ([onDismiss]).
+ */
 @Composable
-fun ProjectsScreen(
-    onBack: () -> Unit = {},
+fun ProjectsSheet(
+    onDismiss: () -> Unit = {},
     onNew: (() -> Unit)? = null,
     projects: List<ProjectRowModel>? = null,
     onOpen: ((String) -> Unit)? = null,
+    /** docs/ux-review-2-erster-start.md ES-7: the example mode: only the example project, „Eigenes Bauvorhaben anlegen“ ([onNew]). */
+    example: Boolean = false,
 ) {
     // `null`: the prototype's content (snapshots); a live list has no invitation section (invitations come by e-mail).
-    val rows = projects ?: Copy.PROJECTS.mapIndexed { index, (title, sub) -> ProjectRowModel("sample-$index", title, sub, index == 0) }
-    Frame("screen.projects") {
-        BaupilotTopAppBar(title = Copy.LIST_TITLE, padding = BarPadding.Nav, navigation = Nav.Back(onClick = onBack))
-        Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())) {
-            Column(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
-                SectionHeader(Copy.MINE, SectionHeaderStyle.Settings)
-                rows.forEachIndexed { index, row ->
-                    Divided(index > 0) {
-                        BaupilotListItem(
-                            title = row.title, subtitle = row.subtitle, leading = Leading.Icon(BaupilotIcon.Home),
-                            trailing = if (row.active) Trailing.Switch { Icon(BaupilotIcon.CheckW22, 24.dp, Tokens.primary.color()) } else null,
-                            minHeight = ListItemHeight.H40,
-                            subtitleLineHeight = M10_SUB_LINE_HEIGHT,
-                            modifier = Modifier.padding(vertical = 8.dp).testTag("projects.row.$index"),
-                            onClick = onOpen?.let { open -> { open(row.id) } },
-                        )
-                    }
-                }
+    val rows = if (example) {
+        listOf(ProjectRowModel("example", FirstRun.SHEET_TITLE, FirstRun.SHEET_ROW_SUB, true))
+    } else {
+        projects ?: Copy.PROJECTS.mapIndexed { index, (title, sub) -> ProjectRowModel("sample-$index", title, sub, index == 0) }
+    }
+    Box(Modifier.fillMaxSize().testTag("projects.sheet")) {
+        Box(Modifier.fillMaxSize().background(Tokens.scrim.color()).pointerInput(onDismiss) { detectTapGestures { onDismiss() } })
+        Column(
+            Modifier.align(Alignment.BottomCenter).padding(top = SHEET_TOP_GAP).fillMaxWidth()
+                .background(Tokens.surfaceContainerLow.color(), RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp))
+                .pointerInput(Unit) { detectTapGestures { } }
+                .semantics { paneTitle = Copy.SHEET_LABEL }
+                .verticalScroll(rememberScrollState())
+                .padding(bottom = 24.dp),
+        ) {
+            Box(
+                Modifier.align(Alignment.CenterHorizontally).padding(top = 22.dp, bottom = 14.dp).width(32.dp).height(4.dp)
+                    .background(Tokens.outline.color(), RoundedCornerShape(2.dp)),
+            )
+            Column(Modifier.padding(start = 24.dp, end = 24.dp, bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                BaupilotText(text = Copy.LIST_TITLE, size = 22.sp, lineHeight = 28.sp, color = Tokens.text, modifier = Modifier.semantics { heading() })
+                BaupilotText(text = if (example) FirstRun.SHEET_SUB else Copy.count(rows.size), size = 14.sp, color = Tokens.muted)
             }
-            if (projects == null) {
-                Column(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
-                    SectionHeader(Copy.INVITES, SectionHeaderStyle.Settings)
+            if (!example) SheetHeader(Copy.MINE)
+            rows.forEachIndexed { index, row ->
+                Divided(index > 0) {
                     BaupilotListItem(
-                        title = Copy.INVITE_PROJECT, subtitle = Copy.INVITE_SUB, leading = Leading.Icon(BaupilotIcon.Mail),
-                        trailing = Trailing.Switch { StatusChip(Copy.ACCEPT, StatusChipColors.Running, StatusChipSize.Auto) },
+                        title = row.title, subtitle = row.subtitle, leading = Leading.Icon(BaupilotIcon.Home),
+                        trailing = if (row.active) Trailing.Switch { Icon(BaupilotIcon.CheckW22, 24.dp, Tokens.primary.color()) } else null,
                         minHeight = ListItemHeight.H40,
+                        horizontalPadding = 24.dp,
                         subtitleLineHeight = M10_SUB_LINE_HEIGHT,
-                        modifier = Modifier.padding(vertical = 8.dp),
+                        modifier = Modifier.padding(vertical = 8.dp).testTag("projects.row.$index")
+                            .then(if (row.active) Modifier.semantics { selected = true } else Modifier),
+                        onClick = onOpen?.let { open -> { open(row.id) } },
                     )
                 }
             }
+            Divided(true) {
+                Row(
+                    Modifier.fillMaxWidth().heightIn(min = 56.dp).testTag("projects.new")
+                        .then(if (onNew != null) Modifier.clickable(role = Role.Button, onClick = onNew) else Modifier)
+                        .padding(horizontal = 24.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                ) {
+                    Icon(BaupilotIcon.PlusW22, 22.dp, Tokens.primary.color())
+                    BaupilotText(text = if (example) FirstRun.CREATE_OWN else Copy.NEW, size = 16.sp, weight = 500, color = Tokens.primary)
+                }
+            }
+            if (projects == null && !example) {
+                SheetHeader(Copy.INVITES)
+                BaupilotListItem(
+                    title = Copy.INVITE_PROJECT, subtitle = Copy.INVITE_SUB, leading = Leading.Icon(BaupilotIcon.Mail),
+                    trailing = Trailing.Switch { StatusChip(Copy.ACCEPT, StatusChipColors.Running, StatusChipSize.Auto) },
+                    minHeight = ListItemHeight.H40,
+                    horizontalPadding = 24.dp,
+                    subtitleLineHeight = M10_SUB_LINE_HEIGHT,
+                    modifier = Modifier.padding(vertical = 8.dp),
+                )
+            }
         }
-        Bar(Copy.NEW, "projects.new", onNew)
     }
+}
+
+/** The sheet keeps at least this much of the screen below visible. */
+private val SHEET_TOP_GAP = 72.dp
+
+/** h2 of the sheet: padding 12 24 4, 14 / 500 `primary`. */
+@Composable
+private fun SheetHeader(text: String) {
+    BaupilotText(
+        text = text, size = 14.sp, weight = 500, color = Tokens.primary,
+        modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 12.dp, bottom = 4.dp).semantics { heading() },
+    )
 }
 
 /** M10 N3 „Beteiligte einladen“ (AndMitgliedEinladen.dc.html): e-mail, role chips, note and the members. */

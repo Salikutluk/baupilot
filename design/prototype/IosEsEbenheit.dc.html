@@ -60,7 +60,7 @@ a{color:#C2410C}a:hover{color:#9A3412}
           <span style="height: 36px; padding: 0 12px; border-radius: 10px; background: {{p.bg}}; color: {{p.fg}}; display: flex; align-items: center; font-size: 14px; font-weight: 600">{{p.text}}</span>
         </sc-for>
       </div>
-      <a href="IosAbnMangel.dc.html" style="align-self: flex-start; min-height: 44px; display: flex; align-items: center; font-size: 15px; font-weight: 600; color: {{t.err}}; text-decoration: none">{{mangelLabel}}</a>
+      <a href="IosAbnMangel.dc.html" style="align-self: flex-start; min-height: 44px; display: flex; align-items: center; font-size: 15px; font-weight: 600; color: {{t.wFg}}; text-decoration: none">{{mangelLabel}}</a>
     </div>
   </div>
 </div>
@@ -75,8 +75,8 @@ class Component extends DCLogic {
     const d = this.props.dark ?? false;
     const limit = this.props.grenzwert ?? 4;
     const t = d
-      ? { bg: '#121417', surface: '#1C1F23', text: '#F2F2F0', muted: '#A3A8AE', accent: '#FB923C', onAccent: '#1A0E05', chip: '#262A2F', track: '#3A3F45', err: '#F87171', oSoft: '#16301F', oFg: '#86EFAC', eSoft: '#3B1717', eFg: '#FCA5A5' }
-      : { bg: '#F5F4F1', surface: '#FFFFFF', text: '#17191C', muted: '#5C6168', accent: '#C2410C', onAccent: '#FFFFFF', chip: '#F0EEEA', track: '#D6D3CC', err: '#B91C1C', oSoft: '#E3F4E8', oFg: '#166534', eSoft: '#FDE7E7', eFg: '#991B1B' };
+      ? { bg: '#121417', surface: '#1C1F23', text: '#F2F2F0', muted: '#A3A8AE', accent: '#FB923C', onAccent: '#1A0E05', chip: '#262A2F', track: '#3A3F45', err: '#F87171', oSoft: '#16301F', oFg: '#86EFAC', eSoft: '#3B1717', eFg: '#FCA5A5', wSoft: '#3A2E0E', wFg: '#FCD34D' }
+      : { bg: '#F5F4F1', surface: '#FFFFFF', text: '#17191C', muted: '#5C6168', accent: '#C2410C', onAccent: '#FFFFFF', chip: '#F0EEEA', track: '#D6D3CC', err: '#B91C1C', oSoft: '#E3F4E8', oFg: '#166534', eSoft: '#FDE7E7', eFg: '#991B1B', wSoft: '#FEF3C7', wFg: '#78350F' };
     const { gap, points } = this.state;
     const ok = gap <= limit;
     const bad = points.filter((p) => p > limit).length;
@@ -93,8 +93,8 @@ class Component extends DCLogic {
       save: () => this.setState({ points: points.concat([gap]) }),
       res: ok
         ? { text: 'Innerhalb der Toleranz', bg: t.oSoft, fg: t.oFg }
-        : { text: 'Über Grenzwert – als Mangel erfassen', bg: t.eSoft, fg: t.eFg },
-      points: points.map((p, i) => ({ id: i + 1, text: 'M' + (i + 1) + ' · ' + p + ' mm', bg: p > limit ? t.eSoft : t.oSoft, fg: p > limit ? t.eFg : t.oFg })),
+        : { text: 'Über Grenzwert – als Mangel erfassen', bg: t.wSoft, fg: t.wFg },
+      points: points.map((p, i) => ({ id: i + 1, text: 'M' + (i + 1) + ' · ' + p + ' mm', bg: p > limit ? t.wSoft : t.oSoft, fg: p > limit ? t.wFg : t.oFg })),
       mangelLabel: bad ? bad + ' Messpunkt' + (bad > 1 ? 'e' : '') + ' über Grenzwert → Mangel erfassen' : 'Kein Messpunkt über Grenzwert'
     };
   }

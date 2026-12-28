@@ -22,7 +22,12 @@ enum HausCopy {
         let title: String
         let sub: String
         let options: [(String, String)]
+        /// FE-1/FE-2: the month field's label („Baubeginn“, „Einzug“).
+        var month: String?
     }
+
+    /// FE-1/FE-2: the empty month field.
+    static let chooseMonth = "Monat wählen"
 
     /// docs/ux-review-onboarding.md OB-36: question 6.
     static let notBegun = "Wir haben noch nicht begonnen"
@@ -55,6 +60,14 @@ enum HausCopy {
         Question(
             title: "Was gehört noch dazu?",
             sub: "Optionale Gewerke stehen im Zeitplan, zählen aber erst mit, wenn Sie sie fest einplanen.", options: []),
+        // docs/ux-review-2-felder.md FE-1/FE-2.
+        Question(
+            title: "Wann soll es losgehen?",
+            sub: "Ab diesem Monat zeigen wir Ihren Zeitplan in Monaten. Sie können den Baubeginn später ändern.", options: [],
+            month: "Baubeginn"),
+        Question(
+            title: "Wann möchten Sie einziehen?", sub: "Optional. Wir vergleichen den Monat mit dem Ende Ihres Zeitplans.",
+            options: [], month: "Einzug"),
         Question(title: "Wie weit sind Sie?", sub: "", options: [(notBegun, "")]),
     ]
 
@@ -74,8 +87,8 @@ enum HausCopy {
     static let apply = "Zeitplan übernehmen"
     /// OB-38: without a readable Baubeginn the rows show durations.
     static let noStart = "Mit einem Baubeginn zeigen wir hier Monate statt Dauern."
-    /// OB-39: the choice per row and „+ Gewerk“.
-    static let addTrade = "+ Gewerk"
+    /// OB-39: the choice per row and the add row (FA-7: „Gewerk hinzufügen“).
+    static let addTrade = "Gewerk hinzufügen"
     static func choice(_ choice: HausChoice) -> String {
         switch choice {
         case .fixed: "Fest einplanen"
@@ -111,14 +124,17 @@ enum HausCopy {
 
 /// Screen 65: one question per page. `answers` drive the marks; the callbacks are `nil` in the prototype sample.
 struct HausFragenScreen: View {
-    /// 1…5.
+    /// 1…8.
     let question: Int
     let answers: HausAnswers
     /// OB-36: the trades of the plan for question 6 (fixed and optional, in plan order).
     var running: [String] = []
     var onPick: ((Int) -> Void)?
-    /// OB-36: a trade of question 6 (`nil`: „Wir haben noch nicht begonnen“).
+    /// OB-36: a trade of question 8 (`nil`: „Wir haben noch nicht begonnen“).
     var onRunning: ((String?) -> Void)?
+    /// FE-1/FE-2: the month of question 6 or 7 as shown (the answer, else the stored value; "" none), and its change.
+    var month: String?
+    var onMonth: ((String) -> Void)?
     var onExtra: ((Int, Int) -> Void)?
     var onNext: (() -> Void)?
     var onBack: (() -> Void)?
@@ -149,8 +165,8 @@ struct HausFragenScreen: View {
                         }
                     }
                     .padding(.top, 8)
-                    if q.options.isEmpty { extras } else { options(q) }
-                    if question == 6, !running.isEmpty { runningList }
+                    if let label = q.month { monthField(label) } else if q.options.isEmpty { extras } else { options(q) }
+                    if question == HausAnswers.progressQuestion, !running.isEmpty { runningList }
                 }
                 .padding(EdgeInsets(top: 50, leading: 20, bottom: 120, trailing: 20))
                 .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
@@ -187,8 +203,8 @@ struct HausFragenScreen: View {
     private func options(_ q: HausCopy.Question) -> some View {
         VStack(spacing: 8) {
             ForEach(Array(q.options.enumerated()), id: \.offset) { index, option in
-                let on = question == 6 ? answers.progress == nil : answers.answer(question) == index
-                Button { if question == 6 { onRunning?(nil) } else { onPick?(index) } } label: {
+                let on = question == HausAnswers.progressQuestion ? answers.progress == nil : answers.answer(question) == index
+                Button { if question == HausAnswers.progressQuestion { onRunning?(nil) } else { onPick?(index) } } label: {
                     HStack(spacing: 12) {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(option.0).interText(17, on ? .semibold : .regular)
@@ -214,6 +230,27 @@ struct HausFragenScreen: View {
         }
         .accessibilityElement(children: .contain)
         .accessibilityLabel(q.title)
+    }
+
+    /// FE-1/FE-2 (IosHausFragen:32-37): the label 13/600 `muted`, 6 above the 48 high field (radius 12, 1 `fieldBorder`,
+    /// `surface`, padding 0 14, 16 `text`; empty „Monat wählen“ `muted`). A tap opens the month picker with „Entfernen“.
+    private func monthField(_ label: String) -> some View {
+        let value = month ?? (question == 6 ? answers.start : answers.moveIn) ?? ""
+        return VStack(alignment: .leading, spacing: 6) {
+            Text(label).interText(13, .semibold).foregroundStyle(Tokens.muted.color)
+            DateEntryButton(
+                title: label, entry: .month(removable: true),
+                text: Binding(get: { value }, set: { onMonth?($0) }), identifier: "haus.month"
+            ) {
+                Text(value.isEmpty ? HausCopy.chooseMonth : value).interText(16, .regular)
+                    .foregroundStyle((value.isEmpty ? Tokens.muted : Tokens.text).color)
+                    .padding(.horizontal, 14)
+                    .frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
+                    .background(Tokens.surface.color, in: RoundedRectangle(cornerRadius: 12))
+                    .overlay { RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.fieldBorder.color, lineWidth: 1) }
+            }
+            .accessibilityValue(value.isEmpty ? HausCopy.chooseMonth : value)
+        }
     }
 
     /// OB-36: „Aktuell läuft:“ 13 600 `muted`, then one 48 high row per trade in a `surface` card; the chosen one `aSoft`,
@@ -319,6 +356,7 @@ struct ZeitplanVorschauScreen: View {
                         })
                     } + [AnyView(addRow)])
                     Text(plan.lastEnd ?? HausCopy.noStart).interText(13, .regular, lines: .greedy).foregroundStyle(Tokens.muted.color)
+                    if let late = plan.late { lateBanner(late) }
                     if !plan.removed.isEmpty {
                         Text(HausCopy.removed).interText(13, .semibold).foregroundStyle(Tokens.muted.color)
                         card(plan.removed.enumerated().map { index, gone in
@@ -344,6 +382,20 @@ struct ZeitplanVorschauScreen: View {
         .ignoresSafeArea()
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier(M10Screen.zeitplanVorschau.identifier)
+    }
+
+    /// FE-3 (IosZeitplanVorschau:41-46): padding 12 14, radius 12, `wSoft`, the 20 pt triangle and 14 / 1.4 `wFg`, 10 apart.
+    private func lateBanner(_ text: String) -> some View {
+        HStack(alignment: .top, spacing: 10) {
+            Icon(.alertTriangleW22, size: 20, color: Tokens.wFg.color)
+            Text(text).interText(14, .regular, lineHeight: .factor(1.4), lines: .block).foregroundStyle(Tokens.wFg.color)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .padding(EdgeInsets(top: 12, leading: 14, bottom: 12, trailing: 14))
+        .background(Tokens.wSoft.color, in: RoundedRectangle(cornerRadius: 12))
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.updatesFrequently)
+        .accessibilityIdentifier("haus.plan.late")
     }
 
     /// At least 34 high rows, padding 0 16, a 1 `border` top line on all but the first (CSS: the line adds to the height).
@@ -380,30 +432,17 @@ struct ZeitplanVorschauScreen: View {
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            if entry.optional {
-                Text(HausCopy.optional).interText(12, .semibold).foregroundStyle(Tokens.muted.color)
-                    .padding(.horizontal, 8)
-                    .frame(height: 22)
-                    .overlay(Capsule().strokeBorder(Tokens.muted.color, style: StrokeStyle(lineWidth: 1, dash: [3, 2])))
-            }
+            if entry.optional { StatusChip(HausCopy.optional, kind: .optional) }
             // Chrome draws the 13er months 1 pt below the row's centre (the 16er name sits where SwiftUI puts it).
             Text(plan.label(entry)).interText(13, .regular).foregroundStyle(Tokens.muted.color).fixedSize().offset(y: 1)
         }
     }
 
-    /// OB-39 „+ Gewerk“: 16 600 `accent` after the number column.
+    /// OB-39, FA-7 (IosZeitplanVorschau:33): „Gewerk hinzufügen“ with the 20 pt plus in the number column.
     private var addRow: some View {
-        Button { onAdd?() } label: {
-            HStack(spacing: 12) {
-                Color.clear.frame(width: 20, height: 1)
-                Text(HausCopy.addTrade).interText(16, .semibold).foregroundStyle(Tokens.accent.color)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-            }
+        AddRow(HausCopy.addTrade, action: onAdd)
             .frame(maxWidth: .infinity, minHeight: 34)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(TradeNewCopy.addLabel)
+            .accessibilityLabel(TradeNewCopy.addLabel)
         .accessibilityIdentifier("haus.plan.add")
     }
 }
@@ -452,7 +491,7 @@ struct HausFragenFlow: View {
 
     @State private var answers = HausAnswers()
     @State private var step = 0
-    /// The plan of question 6 and screen 66.
+    /// The plan of questions 6–8 and screen 66.
     @State private var plan: HausPlan?
     @State private var preview = false
     @State private var applied: HausApplied?
@@ -471,7 +510,7 @@ struct HausFragenFlow: View {
                 if let draft = await actions.hausDraft() {
                     answers = draft.answers
                     step = min(draft.step, draft.answers.questions.count - 1)
-                    if draft.preview || answers.questions[step] == 6 { makePlan(thenPreview: draft.preview) }
+                    if draft.preview || answers.questions[step] >= 6 { makePlan(thenPreview: draft.preview) }
                 }
             }
             .onChange(of: answers) { save() }
@@ -527,9 +566,16 @@ struct HausFragenFlow: View {
                 running: plan?.entries.map(\.name) ?? [],
                 onPick: { answers.set(question, $0) },
                 onRunning: { answers.progress = $0 },
+                // FE-1/FE-2: preset from the project (the plan reads the stored Baubeginn and Einzug).
+                month: question == 6 ? answers.start ?? plan?.startMonth.map(HausPlan.monthLabel) ?? ""
+                    : answers.moveIn ?? plan?.moveInMonth.map(HausPlan.monthLabel) ?? "",
+                onMonth: { if question == 6 { answers.start = $0 } else { answers.moveIn = $0 } },
                 onExtra: { answers.extras[$0] = $1 },
                 onNext: {
-                    if questions[safe: step + 1] == 6 { makePlan(thenStep: step + 1) }
+                    // The plan comes before question 6 (the stored months) and again before question 8 (its trades).
+                    if let next = questions[safe: step + 1], next == 6 || next == HausAnswers.progressQuestion {
+                        makePlan(thenStep: step + 1)
+                    }
                     else if step + 1 < questions.count { step += 1 }
                     else { makePlan(thenPreview: true) }
                 },
@@ -545,7 +591,7 @@ struct HausFragenFlow: View {
         Task { await actions.saveHausDraft(draft) }
     }
 
-    /// The plan of the answers; then question 6 (`thenStep`) or screen 66.
+    /// The plan of the answers; then question 6 or 8 (`thenStep`) or screen 66.
     private func makePlan(thenStep: Int? = nil, thenPreview: Bool = false) {
         guard !working else { return }
         working = true

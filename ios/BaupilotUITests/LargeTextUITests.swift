@@ -32,9 +32,14 @@ final class LargeTextUITests: XCTestCase {
     /// The pairs of visible static texts (label, frame) that overlap.
     private func overlappingTexts() -> [String] {
         let screen = app.windows.firstMatch.frame
+        // docs/ux-review-2-farbe.md FA-4: the tab bar is opaque, so content scrolled behind it is hidden, not overlapping.
+        let tabs = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'tab.'")).allElementsBoundByIndex
+        let barTop = tabs.map(\.frame.minY).min()
+        let tabTexts = Set(tabs.flatMap { [$0.frame] + $0.staticTexts.allElementsBoundByIndex.map(\.frame) }.map { "\($0)" })
         let texts = app.staticTexts.allElementsBoundByIndex.compactMap { element -> (String, CGRect)? in
             guard element.exists, element.frame.width > 0, element.frame.height > 0, element.frame.intersects(screen)
             else { return nil }
+            if let barTop, element.frame.maxY > barTop, !tabTexts.contains("\(element.frame)") { return nil }
             return (element.label, element.frame)
         }
         var found: [String] = []
@@ -72,7 +77,7 @@ final class LargeTextUITests: XCTestCase {
                     .firstMatch.waitForExistence(timeout: 10),
                 name)
             for pass in ["top", "scrolled"] {
-                if pass == "scrolled" { app.swipeUp() }
+                if pass == "scrolled" { app.swipeUpAndSettleScreen() }
                 do {
                     try app.performAccessibilityAudit(for: [.textClipped, .dynamicType]) { issue in
                         Self.filtered(issue, screen: name)

@@ -29,7 +29,7 @@ a{color:#C2410C}a:hover{color:#9A3412}
     <div style="display: flex; flex-direction: column; gap: 10px">
       <h1 style="margin: 0; font-size: 32px; font-weight: 700; letter-spacing: -0.6px">Estrich</h1>
       <div style="display: flex; gap: 8px; flex-wrap: wrap">
-        <span style="font-size: 13px; font-weight: 600; padding: 6px 10px; border-radius: 8px; background: {{t.aSoft}}; color: {{t.aFg}}">Angebote einholen</span>
+        <span style="display: flex; align-items: center; gap: 4px; font-size: 13px; font-weight: 600; padding: 6px 10px; border-radius: 8px; background: {{t.iSoft}}; color: {{t.iFg}}"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M6 4l14 8l-14 8z"></path></svg>Angebote einholen</span>
         <span style="font-size: 13px; font-weight: 600; padding: 6px 10px; border-radius: 8px; background: {{t.chip}}; color: {{t.muted}}">Phase 8 · Estrich</span>
       </div>
     </div>
@@ -67,7 +67,7 @@ a{color:#C2410C}a:hover{color:#9A3412}
             <div style="display: flex; flex-direction: column; align-items: flex-end; gap: 4px">
               <span style="font-size: 15px; font-weight: 700; color: {{o.priceColor}}">{{o.price}}</span>
               <sc-if value="{{o.best}}" hint-placeholder-val="{{ false }}">
-                <span style="font-size: 11px; font-weight: 700; padding: 3px 7px; border-radius: 6px; background: {{t.oSoft}}; color: {{t.oFg}}">Günstigstes</span>
+                <span style="font-size: 11px; font-weight: 700; padding: 3px 7px; border-radius: 6px; background: {{t.chip}}; color: {{t.text}}">Günstigstes</span>
               </sc-if>
             </div>
           </a>
@@ -106,8 +106,8 @@ class Component extends DCLogic {
   renderVals() {
     const d = this.props.dark ?? false;
     const t = d
-      ? { bg: '#121417', surface: '#1C1F23', text: '#F2F2F0', muted: '#A3A8AE', border: '#2A2E33', accent: '#FB923C', onAccent: '#1A0E05', chip: '#262A2F', bar: '#17191CF2', aSoft: '#3A2414', aFg: '#FDBA74', oSoft: '#16301F', oFg: '#86EFAC', ok: '#4ADE80', okInk: '#0B1F12' }
-      : { bg: '#F5F4F1', surface: '#FFFFFF', text: '#17191C', muted: '#5C6168', border: '#E2E0DB', accent: '#C2410C', onAccent: '#FFFFFF', chip: '#F0EEEA', bar: '#FFFFFFF2', aSoft: '#FDEBDD', aFg: '#9A3412', oSoft: '#E3F4E8', oFg: '#166534', ok: '#15803D', okInk: '#FFFFFF' };
+      ? { bg: '#121417', surface: '#1C1F23', text: '#F2F2F0', muted: '#A3A8AE', border: '#2A2E33', accent: '#FB923C', onAccent: '#1A0E05', chip: '#262A2F', bar: '#17191C', aSoft: '#3A2414', aFg: '#FDBA74', oSoft: '#16301F', oFg: '#86EFAC', ok: '#4ADE80', okInk: '#0B1F12', iSoft: '#1A2740', iFg: '#93C5FD' }
+      : { bg: '#F5F4F1', surface: '#FFFFFF', text: '#17191C', muted: '#5C6168', border: '#E2E0DB', accent: '#C2410C', onAccent: '#FFFFFF', chip: '#F0EEEA', bar: '#FFFFFF', aSoft: '#FDEBDD', aFg: '#9A3412', oSoft: '#E3F4E8', oFg: '#166534', ok: '#15803D', okInk: '#FFFFFF', iSoft: '#E3EBFC', iFg: '#1E40AF' };
     const line = '1px solid ' + t.border;
     const offers = [
       { firm: 'Estrichbau Wagner', meta: 'PDF · eingegangen 10.12.', price: '9.800 €', best: true },

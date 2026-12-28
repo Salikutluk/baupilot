@@ -66,7 +66,7 @@ a{color:#9C4300}a:hover{color:#753400}
         </sc-for>
       </div>
       <div style="display: flex; gap: 8px">
-        <a href="AndAbnMangel.dc.html" style="flex: 1; height: 48px; border-radius: 24px; border: 1px solid {{t.outline}}; color: {{t.err}}; display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 500; text-decoration: none">Löst nicht aus</a>
+        <a href="AndAbnMangel.dc.html" style="flex: 1; height: 48px; border-radius: 24px; border: 1px solid {{t.outline}}; color: {{t.warnFg}}; display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 500; text-decoration: none">Löst nicht aus</a>
         <button type="button" style="flex: 1; height: 48px; border-radius: 24px; border: 0; background: {{t.primary}}; color: {{t.onPrimary}}; font: inherit; font-size: 15px; font-weight: 500">FI 2 ausgelöst</button>
       </div>
     </div>
@@ -103,7 +103,7 @@ class Component extends DCLogic {
       ].map((f, i) => ({ ...f, divider: i ? line : '0' })),
       next: [
         { n: '4', label: 'Überspannungsschutz vorhanden', tag: '', tagColor: t.muted },
-        { n: '5', label: 'Prüfprotokoll VDE 0100-600 erhalten', tag: 'Pflicht', tagColor: t.err }
+        { n: '5', label: 'Prüfprotokoll VDE 0100-600 erhalten', tag: 'Pflicht', tagColor: t.warnFg }
       ]
     };
   }

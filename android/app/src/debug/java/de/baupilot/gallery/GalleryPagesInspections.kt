@@ -28,6 +28,7 @@ import de.baupilot.designsystem.components.StatusChipColors
 import de.baupilot.designsystem.components.StatusChipSize
 import de.baupilot.designsystem.components.TabLabelAlignment
 import de.baupilot.designsystem.components.Trailing
+import de.baupilot.designsystem.components.SecondaryButton
 
 @Composable
 internal fun InspectionsPage() {
@@ -110,13 +111,14 @@ private fun DefectCardSample(late: Boolean) {
             }
             BaupilotText("Riss in Kellerwand Nord", 16.sp, color = Tokens.text)
             BaupilotText("Frist 15.12.2026", 14.sp, color = Tokens.muted)
+            // docs/ux-review-2-demo.md DM-1: both buttons secondary (FA-6); shown on one card (page height).
             if (late) {
                 Row(
                     modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
                 ) {
-                    OutlinedButton("Erinnern", size = ButtonSize.Compact)
-                    FilledButton("Behoben prüfen", ButtonSize.Compact, FilledContainer.Primary)
+                    SecondaryButton("Erinnern", size = ButtonSize.Compact)
+                    SecondaryButton("Als behoben markieren", size = ButtonSize.Compact)
                 }
             }
         }

@@ -33,7 +33,7 @@ a{color:#C2410C}a:hover{color:#9A3412}
       <div role="row" style="display: grid; grid-template-columns: 104px minmax(0, 1fr) minmax(0, 1fr); align-items: end; padding: 12px 14px 10px; gap: 10px">
         <span role="columnheader"></span>
         <a role="columnheader" href="IosDokViewer.dc.html" style="display: flex; flex-direction: column; gap: 4px; text-decoration: none; color: {{t.text}}">
-          <span style="font-size: 11px; font-weight: 700; align-self: flex-start; padding: 2px 6px; border-radius: 5px; background: {{t.oSoft}}; color: {{t.oFg}}">Günstigstes</span>
+          <span style="font-size: 11px; font-weight: 700; align-self: flex-start; padding: 2px 6px; border-radius: 5px; background: {{t.chip}}; color: {{t.text}}">Günstigstes</span>
           <span style="font-size: 14px; font-weight: 700; line-height: 1.25">Estrichbau Wagner</span>
         </a>
         <a role="columnheader" href="#" style="display: flex; flex-direction: column; gap: 4px; text-decoration: none; color: {{t.text}}">
@@ -49,7 +49,7 @@ a{color:#C2410C}a:hover{color:#9A3412}
       </sc-for>
     </div>
 
-    <div style="display: flex; gap: 10px; padding: 12px 14px; border-radius: 14px; background: {{t.aSoft}}; color: {{t.aFg}}">
+    <div style="display: flex; gap: 10px; padding: 12px 14px; border-radius: 14px; background: {{t.iSoft}}; color: {{t.iFg}}">
       <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0; margin-top: 1px"><path d="M12 16v-4M12 8h.01M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20z"></path></svg>
       <span style="font-size: 14px; line-height: 1.4">Hahn enthält das Belegreifheizen (ca. 600 €). Rechnet man es heraus, liegen beide nur rund 50 € auseinander.</span>
     </div>
@@ -64,7 +64,7 @@ a{color:#C2410C}a:hover{color:#9A3412}
   </div>
 
   <div style="position: absolute; left: 0; right: 0; bottom: 0; box-sizing: border-box; padding: 12px 20px 34px; background: {{t.bar}}; border-top: 1px solid {{t.border}}; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 10px">
-    <a href="#" style="height: 50px; border-radius: 14px; background: {{t.chip}}; color: {{t.text}}; display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 600; text-decoration: none">Rückfrage</a>
+    <a href="#" style="height: 50px; box-sizing: border-box; border-radius: 14px; border: 1px solid {{t.fieldBorder}}; background: transparent; color: {{t.text}}; display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 600; text-decoration: none">Rückfrage</a>
     <a href="#" style="height: 50px; border-radius: 14px; background: {{t.accent}}; color: {{t.onAccent}}; display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 600; text-decoration: none">Wagner beauftragen</a>
   </div>
 </div>
@@ -74,8 +74,8 @@ class Component extends DCLogic {
   renderVals() {
     const d = this.props.dark ?? false;
     const t = d
-      ? { bg: '#121417', surface: '#1C1F23', text: '#F2F2F0', muted: '#A3A8AE', border: '#2A2E33', accent: '#FB923C', onAccent: '#1A0E05', chip: '#262A2F', bar: '#17191CF2', aSoft: '#3A2414', aFg: '#FDBA74', oSoft: '#16301F', oFg: '#86EFAC', diff: '#22262B' }
-      : { bg: '#F5F4F1', surface: '#FFFFFF', text: '#17191C', muted: '#5C6168', border: '#E2E0DB', accent: '#C2410C', onAccent: '#FFFFFF', chip: '#ECEAE5', bar: '#FFFFFFF2', aSoft: '#FDEBDD', aFg: '#9A3412', oSoft: '#E3F4E8', oFg: '#166534', diff: '#FAF8F4' };
+      ? { bg: '#121417', surface: '#1C1F23', text: '#F2F2F0', muted: '#A3A8AE', border: '#2A2E33', accent: '#FB923C', onAccent: '#1A0E05', chip: '#262A2F', bar: '#17191C', aSoft: '#3A2414', aFg: '#FDBA74', oSoft: '#16301F', oFg: '#86EFAC', diff: '#22262B', iSoft: '#1A2740', iFg: '#93C5FD', fieldBorder: '#6B7178' }
+      : { bg: '#F5F4F1', surface: '#FFFFFF', text: '#17191C', muted: '#5C6168', border: '#E2E0DB', accent: '#C2410C', onAccent: '#FFFFFF', chip: '#ECEAE5', bar: '#FFFFFF', aSoft: '#FDEBDD', aFg: '#9A3412', oSoft: '#E3F4E8', oFg: '#166534', diff: '#FAF8F4', iSoft: '#E3EBFC', iFg: '#1E40AF', fieldBorder: '#8E8A82' };
     const rows = [
       ['Preis brutto', '9.800 €', '10.450 €', true],
       ['Pro m²', '87,50 €', '93,30 €', true],

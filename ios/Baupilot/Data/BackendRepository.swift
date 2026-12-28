@@ -38,6 +38,8 @@ protocol BackendRepository: Sendable {
     func planFlags() async -> (optional: Set<String>, basement: String)
     /// docs/ux-review-onboarding.md OB-35a/b: the Zeitplan offers „Zeitplan an Ihr Haus anpassen“ (real projects only).
     func hausCard() async -> Bool
+    /// docs/ux-review-2-erster-start.md ES-1–ES-3: „Erste Schritte“ (real projects created on this device only).
+    func firstSteps() async -> FirstSteps?
 }
 
 extension BackendRepository {
@@ -52,6 +54,7 @@ extension BackendRepository {
     func awardedFirms() async -> [String: String] { [:] }
     func planFlags() async -> (optional: Set<String>, basement: String) { ([], "") }
     func hausCard() async -> Bool { false }
+    func firstSteps() async -> FirstSteps? { nil }
 }
 
 /// M10 N4: what „Profil bearbeiten“ stores on the device (Android: `SavedProfile`).

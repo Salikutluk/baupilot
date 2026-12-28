@@ -1,12 +1,17 @@
 import SwiftUI
 
-/// Five navigation stacks, one per tab, with the tab bar drawn over them while the selected stack is at its root.
+/// Five navigation stacks, one per tab, with the tab bar drawn over them while the selected stack is at its root;
+/// the Profil page sheet and „Bauvorhaben wechseln“ over them (docs/ux-review-2-navigation.md).
 struct AppShell: View {
     @Binding var navigation: AppNavigation
     let data: AppData
     @State private var profileToggles: [String: Bool]
     @State private var documentsFilter: Int
     @Environment(\.appActions) private var actions
+    /// docs/ux-review-2-erster-start.md ES-6: set only in the example mode.
+    @Environment(\.exampleMode) private var exampleMode
+    /// The gallery states of docs/ux-review-2-erster-start.md (snapshots only).
+    @Environment(\.shellStates) private var shellStates
     /// M9 S3: the number of unsent captures while the sign-out asks whether to discard them.
     @State private var unsent: Int?
     /// M10 S1: the live content of the project screens, loaded when one opens.
@@ -21,6 +26,7 @@ struct AppShell: View {
     @State private var defectTemplates: [(String, String)] = []
     /// MA-22c: the defect of „Mangel als behoben markieren?“.
     @State private var resolving: String?
+    @State private var resolvePhoto: Data?
     /// The photos taken for the open defect form (their files, for the thumbnails).
     @State private var draftFiles: [URL] = []
     /// docs/eigene-pruefpunkte.md: the own point whose „Mangel“ opened the defect form (title and text).
@@ -75,22 +81,49 @@ struct AppShell: View {
 
     var body: some View {
         ZStack(alignment: .bottom) {
-            ZStack {
-                ForEach(AppTab.allCases, id: \.self) { tab in
-                    stack(for: tab)
-                        .opacity(tab == navigation.selectedTab ? 1 : 0)
-                        .allowsHitTesting(tab == navigation.selectedTab)
-                        .hiddenUnless(tab == navigation.selectedTab)
-                        .accessibilityHidden(tab != navigation.selectedTab)
+            ProfilePresenter(showsProfile: navigation.showsProfile) {
+                ZStack(alignment: .bottom) {
+                    ZStack {
+                        ForEach(AppTab.allCases, id: \.self) { tab in
+                            stack(for: tab)
+                                .opacity(tab == navigation.selectedTab ? 1 : 0)
+                                .allowsHitTesting(tab == navigation.selectedTab)
+                                .hiddenUnless(tab == navigation.selectedTab)
+                                .accessibilityHidden(tab != navigation.selectedTab)
+                        }
+                    }
+                    if navigation.showsTabBar {
+                        TabBar(
+                            tabs: TabBar.Tab.allCases.filter { $0 != .costs || costsTab },
+                            selected: Self.barTab(navigation.selectedTab), border: tabBarBorder,
+                            badges: TodayImportant.badgeText(data.inspectionsBadge).map {
+                                [.inspections: ($0, TodayImportant.badgeLabel(data.inspectionsBadge))]
+                            } ?? [:],
+                            onSelect: { navigation.select(Self.appTab($0)) })
+                    }
                 }
+            } sheet: {
+                profileStack
             }
-            if navigation.showsTabBar {
-                TabBar(
-                    selected: Self.barTab(navigation.selectedTab), border: tabBarBorder,
-                    badges: TodayImportant.badgeText(data.inspectionsBadge).map {
-                        [.inspections: ($0, TodayImportant.badgeLabel(data.inspectionsBadge))]
-                    } ?? [:],
-                    onSelect: { navigation.select(Self.appTab($0)) })
+            if navigation.showsProjects {
+                projectsSheet
+            }
+            if let id = resolving {
+                // FE-6/FE-7: the photo is held here until „Als behoben markieren“; cancel or × drops it.
+                ResolveDefectSheet(
+                    title: data.defectsBoard.cards.first { $0.id == id }?.title ?? "", now: data.now, photo: resolvePhoto,
+                    onAddPhoto: { Task { if let jpeg = await actions.takeResolutionPhoto() { resolvePhoto = jpeg } } },
+                    onRemovePhoto: { resolvePhoto = nil },
+                    onConfirm: { day in
+                        let photo = resolvePhoto
+                        resolving = nil
+                        resolvePhoto = nil
+                        run { await $0.resolveDefect(id, on: day, photo: photo) }
+                    },
+                    onCancel: {
+                        resolving = nil
+                        resolvePhoto = nil
+                    })
             }
             if let preview = mailPreview {
                 MailPreviewSheet(
@@ -102,6 +135,9 @@ struct AppShell: View {
                     onCancel: { mailPreview = nil })
             }
         }
+        .environment(\.tabHeader, TabHeaderContext(
+            project: data.home.projectLabel, name: data.profile.name, initials: data.profile.initials,
+            onProject: { navigation.openProjects() }, onAvatar: { navigation.openProfile() }))
         .ignoresSafeArea()
         .task(id: data.realProject) {
             showsCosts = await actions.showsCosts()
@@ -120,7 +156,7 @@ struct AppShell: View {
         }
         .onChange(of: navigation) { _, new in
             actions.navigationChanged(new)
-            if !new.path(for: new.selectedTab).contains(.newDefect) { draftFiles = [] }
+            if !new.currentPath.contains(.newDefect) { draftFiles = [] }
         }
         .alert(
             AppShellRouting.unsentTitle,
@@ -167,16 +203,6 @@ struct AppShell: View {
                 templateTitle = ""
                 templateBody = ""
             }
-        }
-        .sheet(isPresented: Binding(get: { resolving != nil }, set: { if !$0 { resolving = nil } })) {
-            ResolveDefectSheet(
-                title: data.defectsBoard.cards.first { $0.id == resolving }?.title ?? "", now: data.now,
-                onConfirm: { day in
-                    guard let id = resolving else { return }
-                    resolving = nil
-                    run { await $0.resolveDefect(id, on: day) }
-                },
-                onCancel: { resolving = nil })
         }
         .sheet(item: $filing) { draft in
             DocumentDetailsSheet(
@@ -239,7 +265,9 @@ struct AppShell: View {
     private func stack(for tab: AppTab) -> some View {
         NavigationStack(path: pathBinding(for: tab)) {
             root(for: tab)
-                .modifier(SyncBannerSlot(text: syncStatus?.banner, offline: syncStatus?.offline ?? false))
+                .modifier(SyncBannerSlot(
+                    status: shellStates?.sync ?? syncStatus, onRetry: { run { await $0.retrySync() } },
+                    onCreate: exampleMode?.onCreate))
                 .toolbar(.hidden, for: .navigationBar)
                 .navigationDestination(for: AppRoute.self) { route in
                     destination(route, from: tab)
@@ -247,6 +275,70 @@ struct AppShell: View {
                 }
         }
     }
+
+    /// NV-8/NV-8a: the Profil sheet with its own stack; its pages push inside the sheet.
+    private var profileStack: some View {
+        NavigationStack(path: Binding(get: { navigation.profilePath }, set: { navigation.setProfilePath($0) })) {
+            ProfileScreen(
+                model: profileModel, toggles: $profileToggles, onAction: handle, onM10: openM10,
+                // FB-17a: as fresh as the last drawing of the Profil.
+                syncLine: syncStatus.map { SyncText.lastSync($0.lastSyncAt, now: Date()) },
+                onDone: { navigation.closeProfile() })
+            .toolbar(.hidden, for: .navigationBar)
+            .navigationDestination(for: AppRoute.self) { route in
+                destination(route, from: nil)
+                    .toolbar(.hidden, for: .navigationBar)
+            }
+        }
+    }
+
+    /// NV-7: „Bauvorhaben wechseln“ over the current screen; a project switches, „Neues Bauvorhaben anlegen“ opens
+    /// screen 35 on the current stack.
+    private var projectsSheet: some View {
+        M10ScreenView(screen: .projektWechseln, live: actions.live ? liveContent : nil) { action in
+            switch action {
+            case let .open(target):
+                navigation.showsProjects = false
+                navigation.open(.m10(target))
+            case let .switchProject(id):
+                Task { if await actions.switchProject(id) { navigation.logIn() } }
+            default:
+                navigation.showsProjects = false
+            }
+        }
+        .task { if actions.live { await loadProjectsLive(.projektWechseln) } }
+    }
+
+    /// NV-2: the Kosten tab where the costs show (`showsCosts`); without live actions (snapshots, gallery) like the design.
+    private var costsTab: Bool { !actions.live || showsCosts }
+
+    /// docs/ux-review-2-erster-start.md ES-3: real projects created on this device, lead roles (like OB-35a) only.
+    private var firstSteps: FirstSteps? {
+        shellStates?.firstSteps ?? (actions.live && data.realProject && showsCosts ? data.firstSteps : nil)
+    }
+
+    /// ES-2: the targets of the four steps (done steps open the same).
+    private func openFirstStep(_ index: Int) {
+        switch index {
+        case 0: openM10(.hausFragen)
+        case 1:
+            // „Firma hinzufügen“ of the first open trade (phase order) that is neither Eigenleistung nor has a firm.
+            let firms = data.firstSteps?.firmTrades ?? []
+            if let tradeId = data.tradeOrder.first(where: {
+                !data.doneTrades.contains($0) && data.selfTrades[$0] == nil && !firms.contains($0)
+            }) {
+                navigation.open(.trade(id: tradeId))
+                navigation.open(.m10(.firmaHinzufuegen))
+            } else {
+                navigation.select(.schedule)
+            }
+        case 2: openM10(.mitgliedEinladen)
+        default: importDocument(tradeId: nil, kind: DocumentKind.plan.rawValue)
+        }
+    }
+
+    /// FE-5: „Abschlag fällig“ only for roles that see costs.
+    private var important: [ImportantItem] { costsTab ? data.importantWithCosts : data.important }
 
     private func pathBinding(for tab: AppTab) -> Binding<[AppRoute]> {
         Binding(
@@ -260,20 +352,23 @@ struct AppShell: View {
         case .home:
             HomeScreen(
                 model: data.home, onAction: handle,
-                costsLabel: showsCosts ? CostCopy.paidLabel(data.costs.paidCents) : nil,
-                important: data.important.map(\.text),
-                onImportant: { index in if let item = data.important[safe: index] { navigation.go(item.target) } })
+                costsLabel: costsTab ? CostCopy.paidLabel(data.costs.paidCents) : nil,
+                important: important.map(\.text),
+                onImportant: { index in
+                    guard let item = important[safe: index] else { return }
+                    // FE-5: the Abschläge need the shell's trade.
+                    if case let .payments(id) = item.target { handle(CostAction.trade(id)) } else { navigation.go(item.target) }
+                },
+                firstSteps: firstSteps, onFirstStep: openFirstStep, onHideFirstSteps: { run { await $0.hideFirstSteps() } })
         case .schedule:
             ScheduleScreen(
                 model: data.schedule, onAction: handle, canAdd: actions.live && data.realProject, locked: craftsman,
                 // OB-35a/b: like the costs, Bauherr and Architekt (or an unknown role) only.
-                showsHausCard: actions.live && data.realProject && data.showsHausCard && showsCosts,
+                // ES-4: not while „Erste Schritte“ show (step 1 takes its role).
+                showsHausCard: actions.live && data.realProject && data.showsHausCard && showsCosts && firstSteps == nil,
                 showsBars: navigation.scheduleBars)
-        case .profile:
-            ProfileScreen(
-                model: profileModel, toggles: $profileToggles, onAction: handle, onM10: openM10,
-                // FB-17a: as fresh as the last drawing of the Profil.
-                syncLine: syncStatus.map { SyncText.lastSync($0.lastSyncAt, now: Date()) })
+        case .costs:
+            CostsScreen(summary: data.costs, onAction: handle)
         case .documents:
             DocumentsScreen(model: documentsModel, filter: $documentsFilter, onAction: handle, live: actions.live, onM10: openM10)
         case .inspections:
@@ -295,7 +390,7 @@ struct AppShell: View {
     }
 
     @ViewBuilder
-    private func destination(_ route: AppRoute, from tab: AppTab) -> some View {
+    private func destination(_ route: AppRoute, from tab: AppTab?) -> some View {
         let backLabel = backLabel(for: route, from: tab)
         let onBack = { navigation.pop() }
         let fallback = PlaceholderScreen.Presentation.pushed(backLabel: backLabel, onBack: onBack)
@@ -307,7 +402,7 @@ struct AppShell: View {
             if let model = data.selfTrades[id] {
                 selfTrade(model, backLabel: backLabel)
             } else if let model = data.trades[id] {
-                GewerkScreen(model: model, backLabel: backLabel, onBack: onBack, onAction: handle, onM10: openM10)
+                GewerkScreen(model: model, backLabel: backLabel, onBack: onBack, onAction: handle, onM10: openM10, showsMore: !craftsman)
             } else {
                 PlaceholderScreen(title: data.routeTitles.title(route), presentation: fallback)
                     .accessibilityIdentifier("screen.trade.\(id)")
@@ -336,8 +431,9 @@ struct AppShell: View {
                     model: model, backLabel: backLabel, onBack: onBack,
                     onAction: { action in
                         // M9 F4: "In Ordnung" moves on to the next open step, after the last back to the elements.
-                        if case .record(status: .ok, values: let values) = action, values.isEmpty {
-                            passStep(route: route, next: model.nextOpen)
+                        // MS-6: with its measured values in the same capture.
+                        if case .record(status: .ok, values: let values) = action {
+                            passStep(route: route, next: model.nextOpen, values: values)
                         } else {
                             perform(AppShellRouting.effect(action), route: route)
                         }
@@ -457,7 +553,9 @@ struct AppShell: View {
                 filing: source == .document ? data.documentDetails[id].map { details in
                     (text: filingText(details), action: { filing = DocumentDraft(id: id, details: details) })
                 } : nil,
+                // docs/ux-review-2-scannen.md SC-5: a receipt of an expense belongs to no installment.
                 checkInvoice: source == .document && showsCosts && data.documentDetails[id]?.kind == DocumentKind.invoice.rawValue
+                    && !data.costs.expenses.contains { $0.documentId == id }
                     ? { navigation.open(.invoice(documentId: id)) } : nil)
         case let .inspectionCheckItem(tradeId, check, item):
             if let model = data.slopeChecks[route] {
@@ -530,10 +628,12 @@ struct AppShell: View {
         }
     }
 
-    /// Title of the screen below `route` on its stack, or the tab label for the first entry.
-    private func backLabel(for route: AppRoute, from tab: AppTab) -> String {
-        let path = navigation.path(for: tab)
-        return data.routeTitles.backLabel(path: path, index: path.firstIndex(of: route) ?? 0, tab: tab)
+    /// Title of the screen below `route` on its stack, or the tab label for the first entry („Profil“ in the sheet).
+    private func backLabel(for route: AppRoute, from tab: AppTab?) -> String {
+        let path = tab.map(navigation.path(for:)) ?? navigation.profilePath
+        let index = path.firstIndex(of: route) ?? 0
+        guard let tab else { return index > 0 ? data.routeTitles.backLabel(path: path, index: index, tab: .home) : ScreenCopy.Profil.title }
+        return data.routeTitles.backLabel(path: path, index: index, tab: tab)
     }
 
     private func handle(_ action: HomeAction) {
@@ -544,7 +644,8 @@ struct AppShell: View {
         case let .openDocuments(category):
             documentsFilter = data.documents.filterIndex(category: category)
             navigation.go(.tab(.documents))
-        case .openCosts: navigation.open(.m10(.kosten))
+        // NV-10: the Kosten row switches to the Kosten tab and pushes nothing.
+        case .openCosts: navigation.go(.tab(.costs))
         }
     }
 
@@ -559,8 +660,15 @@ struct AppShell: View {
         return model
     }
 
+    /// NV-7b: „Bauvorhaben wechseln“ is the sheet, not a page.
     private func openM10(_ screen: M10Screen) {
-        navigation.open(.m10(screen))
+        // DM-6 (Entscheidung G): the trade menu is empty for a Handwerker, so it never opens.
+        if screen == .gewerkMenue && craftsman { return }
+        if screen == .projektWechseln {
+            navigation.openProjects()
+        } else {
+            navigation.open(.m10(screen))
+        }
     }
 
     /// M10 screens; the trade menu replaces itself with the form it opens, so „Zurück“ returns to the Gewerk.
@@ -581,7 +689,7 @@ struct AppShell: View {
                 navigation.pop()
             case let .open(target):
                 if screen == .gewerkMenue { navigation.pop() }
-                navigation.open(.m10(target))
+                openM10(target)
             case .signOut:
                 handle(ProfileAction.signOut)
             case let .createProject(project):
@@ -659,12 +767,13 @@ struct AppShell: View {
         } else if screen == .gewerkMenue || screen == .planAnpassen, let model = data.selfTrades[currentTradeId ?? "screed"] {
             ZStack {
                 selfTrade(model, backLabel: backLabel)
-                view
+                // DM-6 (Entscheidung G): a Handwerker reaching the menu directly sees the trade, not an empty menu.
+                if !(screen == .gewerkMenue && craftsman) { view }
             }
         } else if screen == .gewerkMenue || screen == .planAnpassen, let model = data.trades[currentTradeId ?? "screed"] {
             ZStack {
-                GewerkScreen(model: model, backLabel: backLabel, onBack: { navigation.pop() }, onAction: handle)
-                view
+                GewerkScreen(model: model, backLabel: backLabel, onBack: { navigation.pop() }, onAction: handle, showsMore: !craftsman)
+                if !(screen == .gewerkMenue && craftsman) { view }
             }
         } else if screen == .hausFragen, actions.live, data.realProject {
             // docs/haus-fragen.md screens 65–67: the live questions. „Später“/„Überspringen“ return where they were opened
@@ -713,7 +822,7 @@ struct AppShell: View {
                 costExpense = nil
                 costExpenseTrade = model.tradeId
                 navigation.open(.m10(.ausgabe))
-            } : nil)
+            } : nil, showsMore: !craftsman)
     }
 
     private var costsLive: CostsLive {
@@ -722,6 +831,9 @@ struct AppShell: View {
         if let id = costExpense, let expense = data.costs.expenses.first(where: { $0.id == id }) {
             live.expense = .of(expense)
             live.editing = true
+            live.receipt = expense.documentId.flatMap { id in
+                data.documents.rows.first { $0.id == id }.map { ReceiptInfo(id: id, title: $0.title, meta: $0.meta) }
+            }
         } else {
             live.expense = .new(today: Date())
             live.expense.tradeId = costExpenseTrade
@@ -836,16 +948,17 @@ struct AppShell: View {
     /// Under „Endpreis eintragen“: the sign-off it follows, else the cost overview.
     @ViewBuilder
     private func finalPriceBase() -> some View {
-        let path = navigation.path(for: navigation.selectedTab)
+        let path = navigation.currentPath
         if path.count > 1, path[path.count - 2] == .m10(.abschlaege),
            let trade = costTrade.flatMap({ id in data.costs.trades.first { $0.tradeId == id } }) {
             PaymentsScreen(trade: trade)
         } else if path.count > 1, case let .signOff(id) = path[path.count - 2], let model = data.signOffs[id] {
             SignOffScreen(
-                model: model, backLabel: self.backLabel(for: .signOff(inspectionId: id), from: navigation.selectedTab),
+                model: model, backLabel: self.backLabel(
+                    for: .signOff(inspectionId: id), from: navigation.showsProfile ? nil : navigation.selectedTab),
                 onBack: {}, onAction: { _ in })
         } else {
-            CostsScreen(summary: data.costs, projectLabel: data.home.projectLabel)
+            CostsScreen(summary: data.costs)
         }
     }
 
@@ -889,11 +1002,14 @@ struct AppShell: View {
             costExpense = nil
             costExpenseTrade = nil
             navigation.open(.m10(.ausgabe))
-        case let .saveExpense(fields, tradeId):
+        case let .openReceipt(id):
+            navigation.open(.pdf(source: .document, id: id))
+        case let .saveExpense(fields, tradeId, receipt):
             let id = costExpense
             Task {
                 if await actions.saveExpense(
-                    id: id, title: fields[0], vendor: fields[1], amount: fields[2], date: fields[3], tradeId: tradeId) {
+                    id: id, title: fields[0], vendor: fields[1], amount: fields[2], date: fields[3], tradeId: tradeId,
+                    receipt: receipt) {
                     navigation.pop()
                 }
             }
@@ -968,7 +1084,7 @@ struct AppShell: View {
         navigation.pop()
         if let target = finishTarget {
             finishTarget = nil
-            if case .signOff = navigation.path(for: navigation.selectedTab).last { navigation.go(target) }
+            if case .signOff = navigation.currentPath.last { navigation.go(target) }
         }
     }
 
@@ -1022,7 +1138,7 @@ struct AppShell: View {
 
     /// M10 N5: the defect form, with the chosen template's text as its description.
     private var templatedDefectForm: DefectFormModel {
-        let path = navigation.path(for: navigation.selectedTab)
+        let path = navigation.currentPath
         let below = AppShellRouting.stepRoute(below: path)
         var model = below.flatMap { data.defectForms[$0] } ?? data.defectForm
         if case let .ownPoint(tradeId, _)? = below {
@@ -1296,6 +1412,11 @@ struct AppShell: View {
     private func handle(_ action: ProfileAction) {
         switch action {
         case .signOut:
+            // docs/ux-review-2-erster-start.md ES-6: „Abmelden“ ends the example mode and shows the login.
+            if let exampleMode {
+                exampleMode.onEnd()
+                return
+            }
             // S3: with unsent captures a system dialog asks first.
             let actions = actions
             Task {
@@ -1319,10 +1440,12 @@ struct AppShell: View {
         AppShellRouting.run(effect, route: route, actions: actions, navigation: $navigation)
     }
 
-    private func passStep(route: AppRoute, next: AppRoute?) {
+    private func passStep(route: AppRoute, next: AppRoute?, values: [String: WireJSON] = [:]) {
         let actions = actions
         let navigation = $navigation
-        Task { await AppShellRouting.passStep(route: route, next: next, actions: actions, navigation: navigation) }
+        Task {
+            await AppShellRouting.passStep(route: route, next: next, values: values, actions: actions, navigation: navigation)
+        }
     }
 
     /// The document is stored first; the form that files it follows and can be cancelled without losing it.
@@ -1345,7 +1468,7 @@ struct AppShell: View {
 
     /// The trade whose screen lies on the current stack; the trade menu and its forms act on it.
     private var currentTradeId: String? {
-        navigation.path(for: navigation.selectedTab).reversed().lazy.compactMap { route -> String? in
+        navigation.currentPath.reversed().lazy.compactMap { route -> String? in
             if case let .trade(id) = route { id } else { nil }
         }.first
     }
@@ -1354,9 +1477,9 @@ struct AppShell: View {
         switch tab {
         case .home: return .overview
         case .schedule: return .schedule
+        case .costs: return .costs
         case .inspections: return .inspections
         case .documents: return .documents
-        case .profile: return .profile
         }
     }
 
@@ -1364,9 +1487,9 @@ struct AppShell: View {
         switch tab {
         case .overview: return .home
         case .schedule: return .schedule
+        case .costs: return .costs
         case .inspections: return .inspections
         case .documents: return .documents
-        case .profile: return .profile
         }
     }
 }
@@ -1382,30 +1505,155 @@ private extension View {
     }
 }
 
-/// docs/ux-review-feedback.md FB-17b: the `SyncBanner` over a tab's root. It colours the status bar too and moves the
-/// screen down, so the title starts 8 pt under it.
-private struct SyncBannerSlot: ViewModifier {
-    let text: String?
-    let offline: Bool
-    @State private var height: CGFloat = 0
+/// docs/ux-review-2-navigation.md NV-8 (IosProfil.dc.html:16-20): the Profil as a page sheet. The screen below moves 12
+/// down, scales to 0.92 from its top centre with radius 12 and fades to 0.6 over black; the sheet starts 58 from the top
+/// with r12 top corners.
+/// IosProfil.dc.html:18: the Profil sheet's top edge. The sheet's stack fills the screen (clipped from here down).
+/// The Profil page ignores the safe area and starts this far down; a pushed page keeps the safe area and starts under
+/// the status bar (59), about where the sheet starts. (A padding on the stack moved the pages differently on a device
+/// and in the snapshot host, which keeps the hidden navigation bar.)
+enum ProfileSheetLayout {
+    static let top: CGFloat = 58
+}
 
-    private var statusBar: CGFloat {
-        UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.keyWindow }.first?.safeAreaInsets.top
-            ?? Tokens.Layout.topInsetDetail
+private struct ProfilePresenter<Content: View, Sheet: View>: View {
+    let showsProfile: Bool
+    @ViewBuilder let content: () -> Content
+    @ViewBuilder let sheet: () -> Sheet
+
+    var body: some View {
+        ZStack(alignment: .top) {
+            if showsProfile {
+                // IosProfil.dc.html:17 draws the system's black page-sheet backdrop. tokens.json has no opaque black;
+                // the `scrim` token is that black at 40 %, so its colour is used fully opaque.
+                ColorToken(light: Tokens.scrim.light | 0xFF, dark: Tokens.scrim.dark | 0xFF).color
+                    .accessibilityHidden(true)
+            }
+            // Under the sheet only the screen's top 12 pt of `bg` show (its header starts at 50, under the sheet's 58).
+            // So the tab content is hidden (`.hidden()` also takes its UIKit-hosted stacks out of the accessibility
+            // tree, see `hiddenUnless`) and a `bg` page stands in for it; tab paths live in `AppNavigation`.
+            ZStack {
+                if showsProfile { Tokens.bg.color.accessibilityHidden(true) }
+                content().hiddenUnless(!showsProfile)
+            }
+            .clipShape(RoundedRectangle(cornerRadius: showsProfile ? 12 : 0))
+            .scaleEffect(showsProfile ? 0.92 : 1, anchor: .top)
+            .offset(y: showsProfile ? 12 : 0)
+            .opacity(showsProfile ? 0.6 : 1)
+            .allowsHitTesting(!showsProfile)
+            if showsProfile {
+                sheet()
+                    .clipShape(
+                        UnevenRoundedRectangle(topLeadingRadius: 12, topTrailingRadius: 12)
+                            .offset(y: ProfileSheetLayout.top))
+                    .transition(.move(edge: .bottom))
+            }
+        }
+        .ignoresSafeArea()
+        .animation(.default, value: showsProfile)
     }
+}
+
+/// docs/ux-review-2-erster-start.md: the gallery states `Home_Schritte` and `Home_SyncFehler` drawn by the real shell
+/// (snapshots set it; the app never does).
+struct ShellStates {
+    var firstSteps: FirstSteps?
+    var sync: SyncStatus?
+}
+
+private struct ShellStatesKey: EnvironmentKey {
+    nonisolated(unsafe) static let defaultValue: ShellStates? = nil
+}
+
+extension EnvironmentValues {
+    var shellStates: ShellStates? {
+        get { self[ShellStatesKey.self] }
+        set { self[ShellStatesKey.self] = newValue }
+    }
+}
+
+/// docs/ux-review-feedback.md FB-17b: the `SyncBanner` over a tab's root. It colours the status bar too and moves the
+/// screen down, so the header (switcher row, NV-3) starts 8 pt under it. docs/ux-review-2-erster-start.md: the failed
+/// variant with „Erneut senden“ (ES-9) and, in the example mode, the `ExampleBanner` in its place (ES-6).
+private struct SyncBannerSlot: ViewModifier {
+    let status: SyncStatus?
+    var onRetry: () -> Void = {}
+    /// ES-6: the example mode's strip (`nil` outside it).
+    var onCreate: (() -> Void)?
+
+    /// The prototype's status bar (47 pt), used where the view has no safe area (snapshots).
+    private static let designStatusBar: CGFloat = 47
+    /// The strip's height; starts at the one-line height (44 pt) so the first layout pass is already right.
+    @State private var height: CGFloat = 44
+    /// The status bar's height in this view's window (0 in snapshots, whose windows have no safe area).
+    @State private var windowTop: CGFloat = 0
+    /// The tab root's top on the screen.
+    @State private var rootTop: CGFloat = 0
 
     func body(content: Content) -> some View {
-        if let text {
+        if let onCreate {
+            slot(content, fill: Tokens.aSoft) { ExampleBanner(onCreate: onCreate) }
+        } else if let status, let text = status.banner {
+            let failed = status.showsFailed
+            slot(content, fill: SyncBanner.fill(offline: status.offline, failed: failed)) {
+                SyncBanner(text, offline: status.offline, onRetry: failed ? onRetry : nil)
+            }
+        } else {
+            // docs/ux-review-2-farbe.md (28.12.2026, beside decision E): the status bar of a tab root is opaque in the
+            // page colour, so scrolled content never shows under the clock. As high as the top safe area: nothing in
+            // snapshots (no safe area), the page colour itself at scroll offset 0.
+            // From the screen top, as high as the prototype's status bar (47 pt; the tab root's header starts there,
+            // inside the device's larger safe area), and only in a window with a safe area (none in snapshots).
+            // Only the strip itself overlays the root.
+            content
+                .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: { rootTop = $0 }
+                .overlay(alignment: .top) {
+                    Tokens.bg.color.frame(height: min(windowTop, Self.designStatusBar))
+                        .background(WindowTopInsetReader { windowTop = $0 })
+                        .offset(y: -rootTop)
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
+                }
+        }
+    }
+
+    /// The strip fills the status bar and pushes the tab root down: its title starts 8 pt under the strip.
+    private func slot(_ content: Content, fill: ColorToken, @ViewBuilder strip: () -> some View) -> some View {
+        let strip = strip()
+        return GeometryReader { proxy in
+            let statusBar = proxy.safeAreaInsets.top > 0 ? proxy.safeAreaInsets.top : Self.designStatusBar
             ZStack(alignment: .top) {
-                content.padding(.top, max(0, statusBar + height + 8 - Tokens.Layout.topInsetLargeTitle))
-                SyncBanner(text, offline: offline)
+                content.environment(\.tabRootStrip, max(0, statusBar + height + 8 - Tokens.Layout.topInsetDetail))
+                strip
                     .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
                     .padding(.top, statusBar)
-                    .background((offline ? Tokens.wSoft : Tokens.iSoft).color)
+                    .background(fill.color)
             }
-            .ignoresSafeArea()
-        } else {
-            content
+        }
+        .ignoresSafeArea()
+    }
+}
+
+/// Reports the top safe-area inset of the window the view is in.
+private struct WindowTopInsetReader: UIViewRepresentable {
+    let onChange: (CGFloat) -> Void
+
+    func makeUIView(context: Context) -> Probe { Probe(onChange: onChange) }
+    func updateUIView(_ view: Probe, context: Context) { view.onChange = onChange }
+
+    final class Probe: UIView {
+        var onChange: (CGFloat) -> Void
+        init(onChange: @escaping (CGFloat) -> Void) {
+            self.onChange = onChange
+            super.init(frame: .zero)
+            isUserInteractionEnabled = false
+        }
+        required init?(coder: NSCoder) { nil }
+        override func safeAreaInsetsDidChange() { report() }
+        override func didMoveToWindow() { report() }
+        private func report() {
+            let top = window?.safeAreaInsets.top ?? 0
+            DispatchQueue.main.async { [onChange] in onChange(top) }
         }
     }
 }

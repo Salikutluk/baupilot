@@ -89,7 +89,7 @@ fun CompareScreen(
                 OutlinedButton(
                     label = model.askLabel,
                     modifier = Modifier.weight(ASK_WEIGHT).testTag("ph.Vergleich.ask"),
-                    contentColor = Tokens.primary,
+                    contentColor = Tokens.text, // FA-6: „Rückfrage“ is secondary
                     borderOutside = true,
                     onClick = offerId?.let { id -> { onAction(CompareAction.Ask(id)) } },
                 )
@@ -118,7 +118,7 @@ fun CompareScreen(
             contentDescription = model.tableLabel,
             selection = if (model.selectable) ComparisonSelection("Auswahl", pick) { picked = it } else null,
         )
-        InfoCallout(model.note)
+        InfoCallout(model.note, container = Tokens.infoBg, content = Tokens.infoFg) // FA-2: info, not accent
         model.pending?.let { pending ->
             ActionRow(
                 pending.firm,

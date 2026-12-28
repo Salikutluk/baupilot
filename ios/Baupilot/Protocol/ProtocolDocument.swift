@@ -51,6 +51,15 @@ struct ProtocolOwnPoint: Equatable, Sendable {
     }
 }
 
+/// docs/ux-review-2-messschritte.md MS-D1: a measured value next to its step, „Gefälle Abwasser · Gefälle jeder Leitung
+/// messen“ and „1,4 % · Soll 1 %“.
+struct ProtocolMeasurement: Equatable, Sendable {
+    let step: String
+    let value: String
+
+    func wire() -> WireJSON { .object(["step": .string(step), "value": .string(value)]) }
+}
+
 /// The protocol as it is hashed and rendered, ported 1:1 from Android `protocol/ProtocolDocument.kt`.
 struct ProtocolDocument: Equatable, Sendable {
     let protocolId: String
@@ -69,6 +78,8 @@ struct ProtocolDocument: Equatable, Sendable {
     let createdLocal: String
     /// docs/eigene-pruefpunkte.md: left out of the JSON when empty, so older protocols keep their hash.
     var ownPoints: [ProtocolOwnPoint] = []
+    /// Left out when empty like `ownPoints`: protocols without measured steps keep their content hash.
+    var measurements: [ProtocolMeasurement] = []
 
     /// Every key, nulls included (Kotlin `encodeDefaults = true`); `ownPoints` only when there are any.
     func wire() -> WireJSON {
@@ -87,6 +98,7 @@ struct ProtocolDocument: Equatable, Sendable {
             "createdLocal": .string(createdLocal),
         ]
         if !ownPoints.isEmpty { members["ownPoints"] = .array(ownPoints.map { $0.wire() }) }
+        if !measurements.isEmpty { members["measurements"] = .array(measurements.map { $0.wire() }) }
         return .object(members)
     }
 }

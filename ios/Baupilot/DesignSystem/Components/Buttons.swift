@@ -165,20 +165,16 @@ public struct InvertedButton: View {
     }
 }
 
-/// Chip-filled button, 50 tall, radius 14.
+/// docs/ux-review-2-farbe.md FA-6: secondary button, 50 tall, radius 14, a 1 pt `fieldBorder` outline inside the box
+/// (border-box `<a>`, IosProtokollPruefen:62), transparent inside, label in `text`.
 public struct SecondaryButton: View {
     private let title: String
     private let size: ButtonSize
-    private let chip: ColorToken
     private let action: (() -> Void)?
 
-    public init(
-        _ title: String, size: ButtonSize = .large, chip: ColorToken = Tokens.chip.core,
-        action: (() -> Void)?
-    ) {
+    public init(_ title: String, size: ButtonSize = .large, action: (() -> Void)?) {
         self.title = title
         self.size = size
-        self.chip = chip
         self.action = action
     }
 
@@ -186,42 +182,36 @@ public struct SecondaryButton: View {
         FlatButton(action: action) {
             TextButtonFace(
                 title: title, size: size, icon: nil, iconSize: 0,
-                foreground: Tokens.text, background: chip, outline: nil)
+                foreground: Tokens.text, background: nil, outline: Tokens.fieldBorder, outlineInside: true)
         }
     }
 }
 
-/// Square 50 x 50 chip-filled icon button.
+/// FA-6: square 50 x 50 secondary icon button, 1 pt `fieldBorder` outline inside, transparent (IosGewerkEigen:84).
 public struct SecondaryIconButton: View {
     private let icon: BaupilotIcon
     private let label: String
-    private let chip: ColorToken
     private let action: (() -> Void)?
 
-    public init(
-        icon: BaupilotIcon = .plusW22, label: String, chip: ColorToken = Tokens.chip.core,
-        action: (() -> Void)?
-    ) {
+    public init(icon: BaupilotIcon = .plusW22, label: String, action: (() -> Void)?) {
         self.icon = icon
         self.label = label
-        self.chip = chip
         self.action = action
     }
 
     public var body: some View {
         FlatButton(action: action) {
+            let shape = RoundedRectangle(cornerRadius: ButtonMetrics.radius)
             Icon(icon, size: 22, color: Tokens.text.color)
                 .frame(width: ButtonMetrics.height, height: ButtonMetrics.height)
-                .background(
-                    RoundedRectangle(cornerRadius: ButtonMetrics.radius)
-                        .fill(chip.color))
-                .contentShape(RoundedRectangle(cornerRadius: ButtonMetrics.radius))
+                .overlay(shape.strokeBorder(Tokens.fieldBorder.color, lineWidth: ButtonMetrics.outlineWidth))
+                .contentShape(shape)
         }
         .accessibilityLabel(label)
     }
 }
 
-/// Error button ("Mangel"): outlined by default (50 pt content plus an outer 1 pt border, 52 pt tall), or `.filled`
+/// Finding button ("Mangel", FA-3: warning amber `wFg`, not red): outlined by default (50 pt content plus an outer 1 pt border, 52 pt tall), or `.filled`
 /// (50 tall, `fill` background, `ink` label, no border; FlBad "Als Mangel").
 public struct DefectButton: View {
     public enum Style {
@@ -243,7 +233,7 @@ public struct DefectButton: View {
         _ title: String,
         size: ButtonSize = .small,
         showsIcon: Bool = false,
-        errColor: ColorToken = Tokens.err.core,
+        errColor: ColorToken = Tokens.wFg.core,
         style: Style = .outlined,
         iconSize: CGFloat = 18,
         outlineInside: Bool = false,

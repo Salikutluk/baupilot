@@ -22,6 +22,11 @@ export const PRESENTATION_KEYS = new Set([
   'pill', 'avBg', 'avFg', 'rowBg', 'cardBg', 'line', 'metaColor', 'tagColor', 'c', 'swatch',
   'okAria', 'mAria', 'y2', 'h', 'floorH', 'gapLine', 'sel', 'selected', 'checked', 'bar',
   'okIcon', 'mIcon', 'okBg', 'okFg', 'okBorder', 'mBg', 'mBorder', 'todayFrac', 'todayPct',
+  // UX-Review 2 · P2 (docs/ux-review-2-farbe.md FA-5): StatusChip icon kind and border.
+  'ic', 'bd', 'chipBd', 'badgeIc', 'badgeBd',
+  // UX-Review 2 · P3 (docs/ux-review-2-demo.md DM-3): the Abnahmen badge and its spoken label, computed from the
+  // fixture's defects and inspections (MA-21b), as the apps do.
+  'tabBadge', 'tabAria',
 ]);
 
 // Computed from the interactive inputs; the fixture stores the inputs and the label literals.

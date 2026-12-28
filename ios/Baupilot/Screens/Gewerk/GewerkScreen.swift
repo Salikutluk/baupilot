@@ -17,6 +17,8 @@ struct GewerkScreen: View {
     let onAction: (GewerkAction) -> Void
     /// M10 N9: „…“ opens the trade menu.
     var onM10: ((M10Screen) -> Void)?
+    /// DM-6 (Entscheidung G): no ⋯ when the trade menu would be empty (Handwerker).
+    var showsMore = true
     @State private var confirmingAward = false
 
     /// The single offer the bottom button awards; a comparison wins once there are two.
@@ -26,7 +28,9 @@ struct GewerkScreen: View {
         ScreenScaffold(kind: .detail, sectionSpacing: .medium) {
             BackBar(
                 label: backLabel, action: onBack,
-                trailing: .icon(.moreHorizontal, size: 22, label: model.moreLabel, action: onM10.map { open in { open(.gewerkMenue) } }),
+                trailing: showsMore
+                    ? .icon(.moreHorizontal, size: 22, label: model.moreLabel, action: onM10.map { open in { open(.gewerkMenue) } })
+                    : .none,
                 trailingIdentifier: "ph.Gewerk.more")
             titleBlock
             FactStrip(items: model.facts.map { (label: $0.label, value: $0.value) }, style: .divided)
@@ -66,9 +70,10 @@ struct GewerkScreen: View {
                 .accessibilityAddTraits(.isHeader)
             FlowLayout(spacing: 8, lineSpacing: 8) {
                 if let firm = model.awardedFirm {
-                    Chip("\(DocumentDetails.awarded): \(firm)", tone: .ok)
+                    // FA-3: „Beauftragt“ is running/open (blue), like on the Übersicht.
+                    StatusChip("\(DocumentDetails.awarded): \(firm)", kind: .running, size: .header)
                 } else {
-                    Chip(model.statusLabel, tone: .accent)
+                    StatusChip(model.statusLabel, kind: .running, size: .header)
                 }
                 Chip(model.phaseLabel, tone: .neutral())
             }
@@ -129,8 +134,8 @@ struct GewerkScreen: View {
                 offer.price, size: 15, weight: .bold,
                 color: offer.pending ? Tokens.muted : Tokens.text,
                 badge: model.awardedFirm != nil && offer.firm == model.awardedFirm
-                    ? StatusBadge(DocumentDetails.awarded, tone: .ok, size: .mini, weight: .bold)
-                    : offer.best ? StatusBadge(model.bestLabel, tone: .ok, size: .mini, weight: .bold) : nil),
+                    ? StatusBadge(DocumentDetails.awarded, tone: .info, size: .mini, weight: .bold)
+                    : offer.best ? StatusBadge(model.bestLabel, tone: .tag(), size: .mini, weight: .bold) : nil),
             density: .padded(v: 12), showsDivider: index > 0,
             action: documentAction(offer.target)
         )

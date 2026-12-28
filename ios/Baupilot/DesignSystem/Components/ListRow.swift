@@ -75,6 +75,9 @@ public struct ListRow: View {
         case badge(StatusBadge)
         case chevron(ChevronSize)
         case badgeAndChevron(StatusBadge, ChevronSize)
+        /// docs/ux-review-2-farbe.md FA-5: a status word as `StatusChip`.
+        case chip(StatusChip)
+        case chipAndChevron(StatusChip, ChevronSize)
         case value(String, InterWeight)
         case valueAndChevron(String, InterWeight, ChevronSize)
         /// Amount over an optional badge, trailing aligned, gap 4.
@@ -228,6 +231,11 @@ public struct ListRow: View {
             chevron(size)
         case .badgeAndChevron(let badge, let size):
             badge
+            chevron(size)
+        case .chip(let chip):
+            chip
+        case .chipAndChevron(let chip, let size):
+            chip
             chevron(size)
         case .value(let text, let weight):
             value(text, weight)

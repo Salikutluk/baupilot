@@ -3,6 +3,7 @@ package de.baupilot.app
 import android.os.Looper
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasTestTag
@@ -48,6 +49,9 @@ class OwnProjectUiTest {
 
     private fun exists(tag: String): Boolean = rule.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty()
 
+    /** UX-Review 2 NV-4: the project name is part of the switcher label „…, aktuell <Projekt>“. */
+    private fun headerShows(project: String) =
+        rule.onAllNodes(hasContentDescription(project, substring = true)).fetchSemanticsNodes().isNotEmpty()
     private fun shows(text: String): Boolean =
         rule.onAllNodes(hasText(text, substring = true)).fetchSemanticsNodes().isNotEmpty()
 
@@ -68,7 +72,7 @@ class OwnProjectUiTest {
             repository.createProject("pnew", NewProject("Haus", "Lindenweg 3", "01.03.2026", "Massiv"), null, null)
         }
         tap("login.submit")
-        await { shows("Haus · Lindenweg 3") }
+        await { headerShows("Haus · Lindenweg 3") }
     }
 
     private fun importPdf(name: String): String {

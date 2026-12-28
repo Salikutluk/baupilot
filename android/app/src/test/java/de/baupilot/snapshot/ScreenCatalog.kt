@@ -1,7 +1,9 @@
 package de.baupilot.snapshot
 
 import de.baupilot.app.AppNavigationState
+import de.baupilot.app.AppData
 import de.baupilot.app.AppRoute
+import de.baupilot.app.MeasureSamples
 import de.baupilot.data.InvoiceTarget
 import de.baupilot.app.AppTab
 import de.baupilot.app.FirmMail
@@ -10,12 +12,14 @@ import de.baupilot.app.NavigationTarget
 import de.baupilot.screens.profile.SettingsPage
 
 /** Navigation state of every screen, by reference name, in `design/screens.md` order. */
+private val MESS_ROUTE = AppRoute.InspectionStep("plumbing", "slope", 1)
+
 object ScreenCatalog {
     val all: List<Pair<String, AppNavigationState>> = listOf(
         "Login" to AppNavigationState(),
         "Home" to AppNavigationState().logIn(),
         "Zeitplan" to AppNavigationState().logIn().select(AppTab.Schedule),
-        "Profil" to AppNavigationState().logIn().select(AppTab.Profile),
+        "Profil" to AppNavigationState().logIn().open(AppRoute.Profile),
         "Gewerk" to AppNavigationState().logIn().open(AppRoute.Trade("screed")),
         "Dokumente" to AppNavigationState().logIn().select(AppTab.Documents),
         "DokViewer" to AppNavigationState().logIn().select(AppTab.Documents).open(AppRoute.Document("doc-offer-wagner")),
@@ -78,15 +82,16 @@ object ScreenCatalog {
     )
 
     val m10: List<Pair<String, AppNavigationState>> = listOf(
-        "ProjektAnlegen" to AppNavigationState().logIn().select(AppTab.Profile).open(AppRoute.Projects).open(AppRoute.ProjectNew),
-        "ProjektWechseln" to AppNavigationState().logIn().select(AppTab.Profile).open(AppRoute.Projects),
-        "MitgliedEinladen" to AppNavigationState().logIn().select(AppTab.Profile).open(AppRoute.Invite),
-        "ProfilBearbeiten" to AppNavigationState().logIn().select(AppTab.Profile).open(AppRoute.ProfileEdit),
-        "Konto" to AppNavigationState().logIn().select(AppTab.Profile).open(AppRoute.ProfileEdit)
+        "ProjektAnlegen" to AppNavigationState().logIn().open(AppRoute.ProjectNew),
+        // docs/ux-review-2-navigation.md NV-7b: the sheet over the Übersicht.
+        "ProjektWechseln" to AppNavigationState().logIn().open(AppRoute.Projects),
+        "MitgliedEinladen" to AppNavigationState().logIn().open(AppRoute.Profile).open(AppRoute.Invite),
+        "ProfilBearbeiten" to AppNavigationState().logIn().open(AppRoute.Profile).open(AppRoute.ProfileEdit),
+        "Konto" to AppNavigationState().logIn().open(AppRoute.Profile).open(AppRoute.ProfileEdit)
             .open(AppRoute.Settings(SettingsPage.Account)),
-        "Benachrichtigungen" to AppNavigationState().logIn().select(AppTab.Profile).open(AppRoute.Settings(SettingsPage.Notifications)),
-        "Datenexport" to AppNavigationState().logIn().select(AppTab.Profile).open(AppRoute.Settings(SettingsPage.Export)),
-        "Hilfe" to AppNavigationState().logIn().select(AppTab.Profile).open(AppRoute.Settings(SettingsPage.Help)),
+        "Benachrichtigungen" to AppNavigationState().logIn().open(AppRoute.Profile).open(AppRoute.Settings(SettingsPage.Notifications)),
+        "Datenexport" to AppNavigationState().logIn().open(AppRoute.Profile).open(AppRoute.Settings(SettingsPage.Export)),
+        "Hilfe" to AppNavigationState().logIn().open(AppRoute.Profile).open(AppRoute.Settings(SettingsPage.Help)),
         "Vorlagen" to AppNavigationState().logIn().select(AppTab.Inspections).open(AppRoute.Templates),
         "BehobeneMaengel" to AppNavigationState().logIn().select(AppTab.Inspections).open(AppRoute.ResolvedDefects),
         "Anleitung" to AppNavigationState().logIn().select(AppTab.Inspections).open(AppRoute.Inspection("windows"))
@@ -100,12 +105,12 @@ object ScreenCatalog {
         // docs/gewerk-erledigt.md: Estrich done on 15.12.2026, 4 weeks early (AndPlanAnpassen.dc.html).
         "PlanAnpassen" to AppNavigationState().logIn().open(AppRoute.Trade("screed"))
             .open(AppRoute.TradeReplan("screed", -28, "2026-12-15")),
-        // docs/kosten-endpreis.md: Kosten from the Home phase card; the sheet over „Abnahme abschließen“ (Fenster & Türen).
-        "Kosten" to AppNavigationState().logIn().open(AppRoute.Costs),
-        "Ausgabe" to AppNavigationState().logIn().open(AppRoute.Costs).open(AppRoute.Expense()),
+        // docs/ux-review-2-navigation.md NV-9: the Kosten tab root; the sheet over „Abnahme abschließen“ (Fenster & Türen).
+        "Kosten" to AppNavigationState().logIn().select(AppTab.Costs),
+        "Ausgabe" to AppNavigationState().logIn().select(AppTab.Costs).open(AppRoute.Expense()),
         "Endpreis" to AppNavigationState().logIn().select(AppTab.Inspections).open(AppRoute.Inspection("windows"))
             .open(AppRoute.SignOff("windows")).open(AppRoute.FinalPrice("windows")),
-        "Budget" to AppNavigationState().logIn().open(AppRoute.Costs).open(AppRoute.CostBudget),
+        "Budget" to AppNavigationState().logIn().select(AppTab.Costs).open(AppRoute.CostBudget),
         // docs/eigenleistung.md: Maler (Eigenleistung in the demo) and its form.
         "Eigenleistung" to AppNavigationState().logIn().open(AppRoute.Trade("painting")).open(AppRoute.TradeSelf("painting")),
         "GewerkEigen" to AppNavigationState().logIn().open(AppRoute.Trade("painting")),
@@ -113,13 +118,13 @@ object ScreenCatalog {
         "EigenerPruefpunkt" to OWN_POINT,
         "FotoQuelle" to OWN_POINT.open(AppRoute.PhotoSource),
         // docs/abschlagszahlungen.md: Fenster & Türen from Kosten, and its installment „Material geliefert“.
-        "Abschlaege" to AppNavigationState().logIn().open(AppRoute.Costs).open(AppRoute.TradePayments("windows")),
-        "Abschlag" to AppNavigationState().logIn().open(AppRoute.Costs).open(AppRoute.TradePayments("windows"))
+        "Abschlaege" to AppNavigationState().logIn().select(AppTab.Costs).open(AppRoute.TradePayments("windows")),
+        "Abschlag" to AppNavigationState().logIn().select(AppTab.Costs).open(AppRoute.TradePayments("windows"))
             .open(AppRoute.Payment("windows", "pay-windows-2")),
         // docs/gewerke-verwalten.md: „Gewerk hinzufügen“ from the Zeitplan „+“ (the prototype's sample).
         "GewerkHinzufuegen" to AppNavigationState().logIn().select(AppTab.Schedule).open(AppRoute.TradeNew),
         // docs/finanzierung.md: a new Geldquelle from „Finanzierung“ with the prototype's sample (Sparkasse Baudarlehen).
-        "Geldquelle" to AppNavigationState().logIn().open(AppRoute.Costs).open(AppRoute.CostBudget).open(AppRoute.FundingSource()),
+        "Geldquelle" to AppNavigationState().logIn().select(AppTab.Costs).open(AppRoute.CostBudget).open(AppRoute.FundingSource()),
         // docs/haus-fragen.md: after „Bauvorhaben anlegen“, question 1 and the plan of the prototype's sample answers.
         "HausFragen" to AppNavigationState().logIn().open(AppRoute.HouseQuestions),
         "ZeitplanVorschau" to AppNavigationState().logIn().open(AppRoute.HouseQuestions).open(AppRoute.HousePlan),
@@ -135,16 +140,51 @@ object ScreenCatalog {
         // docs/rechnungen.md: the demo invoice „2. Abschlagsrechnung“ from Dokumente, then „Als bezahlt markieren“ (Nach Abnahme, 18.400 €).
         "RechnungPruefen" to INVOICE,
         "BezahltAus" to INVOICE.open(AppRoute.InvoicePay("doc-invoice-windows-2", InvoiceTarget.Payment("pay-windows-3"), 1_840_000)),
+        // docs/ux-review-2-felder.md FE-6: „Als behoben markieren“ over „Offene Mängel“ (F2 · Flügel fällt zu).
+        "BehobenMarkieren" to AppNavigationState().logIn().go(NavigationTarget.Defects).open(AppRoute.ResolveDefect("defect-window-f2")),
+        // docs/ux-review-2-scannen.md SC-1: „Dokument hinzufügen“ over Dokumente (`document/source`).
+        "DokQuelle" to AppNavigationState().logIn().select(AppTab.Documents).open(AppRoute.DocumentSource()),
+        // docs/ux-review-2-messschritte.md MS-2: a created project's „Gefälle Abwasser“, step 1 (data from [data]).
+        "Messschritt" to AppNavigationState().logIn().select(AppTab.Inspections).open(MESS_ROUTE),
     )
+
+    /** The data a catalog screen is drawn with: the demo, plus the created project's step for „Messschritt“. */
+    fun data(name: String, base: AppData): AppData =
+        if (name == "Messschritt") base.copy(inspectionSteps = base.inspectionSteps + (MESS_ROUTE to MeasureSamples.slope())) else base
 
     /** Screens of rows 1–34 whose snapshot follows M10-D5 since docs/eigene-pruefpunkte.md changed them (EP-A1). */
     val goldenLegacy: List<String> = listOf("AbnSignatur")
 
     /**
      * Rows of [all] whose design changed after M10 and that now follow M10-D5 too (docs/gewerke-verwalten.md: Zeitplan „+“;
-     * docs/ux-review-fixes/android.md UX-A7: Gewerk, decision of 25.12.2026).
+     * docs/ux-review-fixes/android.md UX-A7: Gewerk, decision of 25.12.2026; docs/ux-review-2-navigation.md „Präzisierungen
+     * Android“: Home, Profil, Dokumente, AbnGewerke, AbnMaengel, decision B of 27.12.2026; docs/ux-review-2-farbe.md
+     * „App-Goldens Android“: every further row whose reference P2 replaced, owner decision of 27.12.2026;
+     * docs/ux-review-2-erster-start.md: Login, same rule).
      */
-    val changed: List<String> = listOf("Zeitplan", "Gewerk")
+    val changed: List<String> = listOf(
+        "Zeitplan", "Gewerk", "Home", "Profil", "Dokumente", "AbnGewerke", "AbnMaengel",
+        "Vergleich",
+        "AbnElemente",
+        "AbnPruefung",
+        "AbnMangel",
+        "Rohbau",
+        "RohbauMasse",
+        "ElUebersicht",
+        "ElRaum",
+        "ElVerteiler",
+        "SanUebersicht",
+        "SanGefaelle",
+        "SanDruck",
+        "EsUebersicht",
+        "EsEbenheit",
+        "EsBelegreife",
+        "FlUebersicht",
+        "FlBad",
+        "MaUebersicht",
+        "MaRaum",
+        "Login",
+    )
 
     fun state(name: String): AppNavigationState =
         (all + m10).firstOrNull { it.first == name }?.second ?: throw IllegalArgumentException("unknown screen $name")

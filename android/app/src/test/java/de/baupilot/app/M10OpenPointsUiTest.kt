@@ -93,7 +93,7 @@ class M10OpenPointsUiTest {
     @Test
     fun designStoresTheAppearance() {
         logIn()
-        tap("tab.profile")
+        tap("nav.avatar")
         tap("ph.Profil.row.5")
         await { ShadowAlertDialog.getLatestAlertDialog() != null }
         shadowOf(ShadowAlertDialog.getLatestAlertDialog()).clickOnItem(2)
@@ -105,7 +105,7 @@ class M10OpenPointsUiTest {
     @Test
     fun passwordChangeAsksTwiceAndReports() {
         logIn()
-        tap("tab.profile")
+        tap("nav.avatar")
         tap("ph.Profil.card")
         tap("profile.edit.account")
         await { exists("screen.settings.account") }

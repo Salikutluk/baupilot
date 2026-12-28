@@ -49,7 +49,8 @@ data class DefectDraft(
     val responsible: String,
 )
 
-data class ImportRequest(val tradeId: String?, val kind: String)
+/** [label]: docs/ux-review-2-scannen.md SC-5, „Scan“ or „Foto“ titles the document „<label> TT.MM.JJJJ“; null keeps the file name. */
+data class ImportRequest(val tradeId: String?, val kind: String, val label: String? = null)
 
 /** A document the user picked; [open] is called once and the stream closed by the repository. */
 interface ImportSource {

@@ -63,7 +63,7 @@ final class M9SignOutUITests: XCTestCase {
     }
 
     private func signOut() {
-        app.buttons["tab.profile"].tap()
+        app.buttons["nav.avatar"].tap()
         let row = element("ph.Profil.row.2.2").firstMatch
         XCTAssertTrue(row.waitForExistence(timeout: 10))
         for _ in 0..<4 where !app.frame.contains(row.frame) { app.swipeUpAndSettle(row) }

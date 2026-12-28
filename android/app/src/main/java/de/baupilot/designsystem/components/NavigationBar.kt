@@ -29,13 +29,13 @@ import de.baupilot.designsystem.ColorToken
 import de.baupilot.designsystem.Icon
 import de.baupilot.designsystem.Tokens
 
-/** The five top-level destinations of the bottom navigation bar. */
+/** The five top-level destinations of the bottom navigation bar (UX-Review 2 NV-1: Kosten in place of Profil). */
 enum class Tab(val icon: BaupilotIcon, val label: String) {
     Overview(BaupilotIcon.Home, "Übersicht"),
     Schedule(BaupilotIcon.Calendar, "Zeitplan"),
+    Costs(BaupilotIcon.Euro, "Kosten"),
     Acceptance(BaupilotIcon.ClipboardCheck, "Abnahmen"),
     Documents(BaupilotIcon.Folder, "Dokumente"),
-    Profile(BaupilotIcon.User, "Profil"),
 }
 
 /** UI-test identifier of the tab item (§5.6); the strings equal the iOS identifiers. */
@@ -43,12 +43,12 @@ private val Tab.testTag: String
     get() = when (this) {
         Tab.Overview -> "tab.home"
         Tab.Schedule -> "tab.schedule"
+        Tab.Costs -> "tab.costs"
         Tab.Acceptance -> "tab.inspections"
         Tab.Documents -> "tab.documents"
-        Tab.Profile -> "tab.profile"
     }
 
-/** Bottom navigation: 80 high, five equal columns, 56 x 32 pill behind the active icon. */
+/** Bottom navigation: 80 high, one equal column per tab of [tabs], 56 x 32 pill behind the active icon. */
 @Composable
 fun BaupilotNavigationBar(
     selected: Tab,
@@ -59,8 +59,11 @@ fun BaupilotNavigationBar(
     inactiveColor: ColorToken = Tokens.muted,
     /** MA-21b: a tab's badge text („3“, „9+“) and the tab's accessibility label with it („Abnahmen, 3 fällig“). */
     badges: Map<Tab, Pair<String, String>> = emptyMap(),
+    /** NV-2: without Kosten for a role that may not see costs (four tabs). */
+    tabs: List<Tab> = Tab.entries,
 ) {
     baupilotNavigationBarMeasured(
+        tabs = tabs,
         selected = selected,
         onSelect = onSelect,
         background = background,
@@ -83,6 +86,7 @@ internal fun baupilotNavigationBarMeasured(
     activeColor: ColorToken = Tokens.text,
     inactiveColor: ColorToken = Tokens.muted,
     badges: Map<Tab, Pair<String, String>> = emptyMap(),
+    tabs: List<Tab> = Tab.entries,
 ) {
     Row(
         modifier = modifier
@@ -92,7 +96,7 @@ internal fun baupilotNavigationBarMeasured(
             .padding(top = 12.dp)
             .semantics { contentDescription = "Hauptnavigation" },
     ) {
-        Tab.entries.forEach { tab ->
+        tabs.forEach { tab ->
             val active = tab == selected
             val badge = badges[tab]
             Column(

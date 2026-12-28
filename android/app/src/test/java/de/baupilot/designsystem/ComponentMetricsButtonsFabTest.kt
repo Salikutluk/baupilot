@@ -169,7 +169,7 @@ class ComponentMetricsButtonsFabTest {
         paparazzi.snapshot {
             Column {
                 TonalIconButton(
-                    icon = BaupilotIcon.Paperclip,
+                    icon = BaupilotIcon.Plus,
                     contentDescription = "Dokument hinzufügen",
                     modifier = Modifier.record("tonal"),
                 )

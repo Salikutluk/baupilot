@@ -242,6 +242,9 @@ enum class StatusChipSize(
 
     /** Padding 2 x 8, height from content (AndKosten:76, the Gewerk badges). */
     Badge(null, PaddingValues(horizontal = 8.dp, vertical = 2.dp), 12.sp, 8.dp),
+
+    /** docs/ux-review-2-farbe.md FA-5: the one status chip, 24 high, padding 0 8, 12 / 500, radius 8. */
+    Status(24.dp, PaddingValues(horizontal = 8.dp), 12.sp, 8.dp),
 }
 
 /** Fill, text and border of a [StatusChip]. A null [background] or [border] is not drawn. */
@@ -261,7 +264,33 @@ sealed class StatusChipColors(
     object Pending : StatusChipColors(Tokens.openBg, Tokens.text)
     object Neutral : StatusChipColors(Tokens.surfaceContainerHigh, Tokens.muted)
     object Outline : StatusChipColors(null, Tokens.primary, Tokens.outline)
+    object Self : StatusChipColors(Tokens.plBg, Tokens.plFg)
+
+    /** FA-3 „Günstigstes“ (AndGewerk:58, AndVergleich): `surfaceContainerHigh` with `text`. */
+    object Tag : StatusChipColors(Tokens.surfaceContainerHigh, Tokens.text)
+
+    /** FA-5 „Optional“: no fill, a 1-dp dashed `outline`, `muted` text. */
+    object Dashed : StatusChipColors(null, Tokens.muted, Tokens.outline)
 }
+
+/** docs/ux-review-2-farbe.md FA-5: the kinds of the one status chip, each with its role colours and 12-dp icon. */
+enum class StatusKind(val colors: StatusChipColors, val icon: BaupilotIcon?) {
+    Done(StatusChipColors.Ok(), BaupilotIcon.CheckW26),
+    Running(StatusChipColors.Info, BaupilotIcon.PlayW26),
+    Planned(StatusChipColors.Open, BaupilotIcon.CalendarW26),
+    Optional(StatusChipColors.Dashed, BaupilotIcon.PlusW26),
+    Self(StatusChipColors.Self, BaupilotIcon.UserW26),
+    Overdue(StatusChipColors.Error, BaupilotIcon.AlertTriangleW26),
+    Finding(StatusChipColors.Warn(), BaupilotIcon.AlertTriangleW26),
+    DueSoon(StatusChipColors.Warn(), BaupilotIcon.ClockW26),
+    Later(StatusChipColors.Neutral, BaupilotIcon.ClockW26),
+    Neutral(StatusChipColors.Neutral, null),
+}
+
+/** FA-5: [text] in the chip of [kind] (24 high, icon 12, gap 4). */
+@Composable
+fun StatusChip(text: String, kind: StatusKind, modifier: Modifier = Modifier) =
+    StatusChip(text, kind.colors, StatusChipSize.Status, modifier, kind.icon)
 
 /** The only status chip. Text weight is 500; the size sets height, padding, text size and radius. */
 @Composable
@@ -270,16 +299,22 @@ fun StatusChip(
     colors: StatusChipColors,
     size: StatusChipSize = StatusChipSize.H32,
     modifier: Modifier = Modifier,
+    icon: BaupilotIcon? = null,
 ) {
     val shape = RoundedCornerShape(size.radius)
     var frame = modifier
     if (size.height != null) frame = frame.heightIn(min = size.height)
     if (colors.background != null) frame = frame.background(colors.background.color(), shape)
-    if (colors.border != null) frame = frame.border(1.dp, colors.border.color(), shape)
+    if (colors is StatusChipColors.Dashed) frame = frame.dashedBorder(1.dp, colors.border!!, size.radius)
+    else if (colors.border != null) frame = frame.border(1.dp, colors.border.color(), shape)
+    // CSS border-box (FA-5 chips): the padding starts inside the 1-dp border.
+    if (size == StatusChipSize.Status && colors.border != null) frame = frame.padding(1.dp)
     Row(
         modifier = frame.padding(size.padding),
         verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(if (size == StatusChipSize.Status) 4.dp else 6.dp),
     ) {
-        BaupilotText(text = text, size = size.textSize, weight = 500, color = colors.foreground)
+        if (icon != null) Icon(icon, 12.dp, colors.foreground.color())
+        BaupilotText(text = text, size = size.textSize, weight = 500, color = colors.foreground, maxLines = 1)
     }
 }

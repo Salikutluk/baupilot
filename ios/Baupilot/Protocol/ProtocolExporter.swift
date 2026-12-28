@@ -67,6 +67,7 @@ enum ProtocolExporter {
             createdAt: createdAt,
             createdLocal: createdLocal)
         doc.ownPoints = points
+        doc.measurements = signOff.measurements
 
         let contentJson = CanonicalJSON.encode(doc.wire())
         let contentSha256 = sha256Hex(Data(contentJson.utf8))

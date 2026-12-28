@@ -39,6 +39,17 @@ final class RoleGatingUITests: XCTestCase {
         XCTAssertFalse(element("screen.m10.gewerkHinzufuegen").waitForExistence(timeout: 2))
     }
 
+    /// docs/ux-review-2-navigation.md NV-2: the Kosten tab follows the cost view; a Handwerker has four tabs, a lead five.
+    func testTheCostsTabFollowsTheRole() {
+        for (role, shows) in [("handwerker", false), ("architekt", true)] {
+            launch("Home", role: role)
+            expect("tab.documents")
+            XCTAssertEqual(element("tab.costs").waitForExistence(timeout: 3), shows, role)
+            XCTAssertEqual(element("home.costs").exists, shows, role)
+            app.terminate()
+        }
+    }
+
     /// RO-24a: Bauleitung, the demo and an unknown role keep the „+“ as before.
     func testLeadsTheDemoAndAnUnknownRoleKeepTheAddButton() {
         for (role, own) in [("architekt", true), (nil, true), ("handwerker", false)] as [(String?, Bool)] {
@@ -49,14 +60,19 @@ final class RoleGatingUITests: XCTestCase {
         }
     }
 
-    /// RO-24c: the Gewerk menu shows a Handwerker only „Firma hinzufügen“.
-    func testTheTradeMenuKeepsOnlyTheFirm() {
+    /// RO-24c, docs/ux-review-2-demo.md DM-6 (Entscheidung G): a Handwerker has no Gewerk menu, so no ⋯; opening the
+    /// menu directly shows the trade without it. A lead keeps the ⋯ and the full menu.
+    func testACraftsmanHasNoTradeMenu() {
         launch("Gewerk")
+        expect("trade.compare")
+        // The role arrives after the first frame (AppShell asks the server), so ⋯ goes away a moment later.
+        let more = element("ph.Gewerk.more")
+        expectation(for: NSPredicate(format: "exists == false"), evaluatedWith: more)
+        waitForExpectations(timeout: 10)
+        launch("Gewerk", role: "architekt")
         tap("ph.Gewerk.more")
         expect("trade.menu.firmaHinzufuegen")
-        for hidden in ["trade.menu.done", "trade.menu.eigenleistung", "trade.menu.optional", "trade.menu.termineBearbeiten", "trade.menu.delete"] {
-            XCTAssertFalse(element(hidden).exists, hidden)
-        }
+        expect("trade.menu.done")
     }
 
     /// RO-24d: a member who did not create the project sees the line instead of the form; the members stay listed.

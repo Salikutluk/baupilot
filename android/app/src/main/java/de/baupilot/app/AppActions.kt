@@ -20,6 +20,20 @@ interface AppActions {
     /** [onStored] gets the id of the stored document. */
     fun importDocument(tradeId: String?, kind: String?, onStored: (String) -> Unit = {})
 
+    /** docs/ux-review-2-scannen.md SC-1: the pick of „Dokument hinzufügen“ (screen 74); „Datei wählen“ is [importDocument]. */
+    fun importFrom(source: DocumentSource, tradeId: String?, kind: String?, onStored: (String) -> Unit = {}) {
+        if (source == DocumentSource.File) importDocument(tradeId, kind, onStored)
+    }
+
+    /** SC-1: „Dokument scannen“ is offered (camera and Google Play services). */
+    val canScan: Boolean get() = true
+
+    /** SC-4/SC-5: drafts a receipt for „Ausgabe“ from [source]; [onReady] gets the PDF, kept only until „Sichern“. */
+    fun draftReceipt(source: DocumentSource, onReady: (java.io.File) -> Unit) = Unit
+
+    /** SC-5: drops a receipt draft („Abbrechen“, „Beleg entfernen“ before „Sichern“). */
+    fun discardReceipt(file: java.io.File) = Unit
+
     /** True for a document imported in this run, whose firm and price [readDocument] reads (docs/angebot-auslesen.md). */
     fun canReadDocument(documentId: String): Boolean = false
 
@@ -44,8 +58,14 @@ interface AppActions {
     /** W2: a settings switch changed; [key] is a [de.baupilot.capture.Preferences] key. */
     fun setPreference(key: String, on: Boolean) = Unit
 
-    /** W4: "Behoben" on an open defect; MA-22c: [on] is the „Behoben am“ day. */
+    /** W4: "Behoben" on an open defect; MA-22c: [on] is the „Behoben am“ day; FE-7: with the held photo, if any. */
     fun resolveDefect(defectId: String, on: java.time.LocalDate? = null) = Unit
+
+    /** docs/ux-review-2-felder.md FE-6: the photo held for „Als behoben markieren“ of [defectId], `null` without one. */
+    fun resolutionPhoto(defectId: String): java.io.File? = null
+
+    /** FE-7: „Foto entfernen“ / „Abbrechen“ drop the held photo. */
+    fun discardResolutionPhoto(defectId: String) = Unit
 
     /** W5: "Erinnern" on an open defect; MA-23a: a firm with an address gets [onPreview] („E-Mail-Vorschau“) first. */
     fun remindDefect(defectId: String, onPreview: (MailPreview) -> Unit = {}) = Unit
@@ -96,8 +116,8 @@ interface AppActions {
      * F4: "In Ordnung" on an element step; [onPassed] runs once the capture is stored and opens the next step. The
      * default only records, so [None] and test doubles keep the placeholder rule (no navigation).
      */
-    fun passStep(route: AppRoute.InspectionStep, onPassed: () -> Unit) =
-        recordStep(route, null, StepStatus.OK, JsonObject(emptyMap()))
+    fun passStep(route: AppRoute.InspectionStep, values: JsonObject, onPassed: () -> Unit) =
+        recordStep(route, null, StepStatus.OK, values)
 
     /** N3 (S1): the user's projects for „Bauvorhaben wechseln“; [onReady] gets them on the main thread. */
     fun loadProjects(onReady: (List<de.baupilot.data.local.ProjectSummary>) -> Unit) = Unit
@@ -136,7 +156,7 @@ interface AppActions {
     fun addFirm(name: String, email: String, phone: String, onDone: () -> Unit) = Unit
 
     /** M10 N6: the defects resolved in the app (title, meta, „behoben dd.MM.“) and the total resolved count. */
-    fun loadResolved(onReady: (rows: List<Triple<String, String, String>>, total: Int) -> Unit) = Unit
+    fun loadResolved(onReady: (rows: List<de.baupilot.screens.m10.ResolvedRow>, total: Int) -> Unit) = Unit
 
     /** M10 A-P3: Profil → Design asks Hell, Dunkel or Systemstandard in a system dialog. */
     fun chooseAppearance() = Unit
@@ -165,11 +185,24 @@ interface AppActions {
     /** docs/kosten-endpreis.md (KO-D2): the „Kosten“ entry shows only in the running app and for bauherr/architekt. */
     val showsCosts: Boolean get() = false
 
+    /**
+     * docs/ux-review-2-navigation.md NV-2: the Kosten tab and the Übersicht's Kosten row follow [showsCosts]; without live
+     * actions (snapshots, gallery, placeholder tests) they show like the prototype.
+     */
+    val costsShown: Boolean get() = showsCosts || !live
+
     /** „Endpreis eintragen → Speichern“: [text] is a German amount („37.450,00 €“); [onDone] closes the sheet. */
     fun setFinalPrice(tradeId: String, text: String, onDone: () -> Unit) = Unit
 
     /** „Ausgabe hinzufügen → Sichern“ ([id] `null`: new) with the four fields and the optional trade. */
-    fun saveExpense(id: String?, title: String, vendor: String, amount: String, date: String, tradeId: String?, onDone: () -> Unit) = Unit
+    fun saveExpense(
+        id: String?, title: String, vendor: String, amount: String, date: String, tradeId: String?,
+        /** SC-5: a drafted receipt, filed with the expense in one transaction. */
+        receipt: java.io.File? = null,
+        /** SC-D1: „Beleg entfernen“ on a saved receipt: `documentId` becomes "", the document stays. */
+        unlinkReceipt: Boolean = false,
+        onDone: () -> Unit,
+    ) = Unit
 
     /** „Löschen“ on an expense. */
     fun deleteExpense(id: String, onDone: () -> Unit) = Unit
@@ -203,6 +236,9 @@ interface AppActions {
 
     /** docs/ux-review-onboarding.md OB-35a „Nicht mehr anzeigen“: the Zeitplan card stays away for this project. */
     fun dismissHouseQuestions() = Unit
+
+    /** docs/ux-review-2-erster-start.md ES-3 „Ausblenden“. */
+    fun hideFirstSteps() = Unit
 
     /** docs/ux-review-rollen.md RO-24a: the signed-in role where it is known (backend); null keeps every control as today. */
     val knownRole: de.baupilot.backend.ProjectRole? get() = null
@@ -261,3 +297,6 @@ interface AppActions {
         override fun importDocument(tradeId: String?, kind: String?, onStored: (String) -> Unit) = Unit
     }
 }
+
+/** docs/ux-review-2-scannen.md SC-1: the three rows of „Dokument hinzufügen“ (screen 74). */
+enum class DocumentSource { Scan, Photo, File }

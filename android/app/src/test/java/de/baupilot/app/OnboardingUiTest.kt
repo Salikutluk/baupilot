@@ -1,6 +1,7 @@
 package de.baupilot.app
 
 import android.os.Looper
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
@@ -35,12 +36,19 @@ class OnboardingUiTest {
     private val repository get() = (RuntimeEnvironment.getApplication() as BaupilotApplication).services.repository
 
     private fun exists(tag: String) = rule.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty()
+    /** UX-Review 2 NV-4: the project name is part of the switcher label „…, aktuell <Projekt>“. */
+    private fun headerShows(project: String) =
+        rule.onAllNodes(hasContentDescription(project, substring = true)).fetchSemanticsNodes().isNotEmpty()
     private fun shows(text: String) = rule.onAllNodes(hasText(text, substring = true)).fetchSemanticsNodes().isNotEmpty()
 
     private fun await(condition: () -> Boolean) = rule.waitUntil(10_000) {
         shadowOf(Looper.getMainLooper()).idle()
         condition()
     }
+
+    /** The picker field's value (its state description; the field itself is hidden from semantics). */
+    private fun monthState(): String =
+        rule.onNodeWithTag("house.month").fetchSemanticsNode().config[androidx.compose.ui.semantics.SemanticsProperties.StateDescription]
 
     private fun tap(tag: String) {
         await { exists(tag) }
@@ -54,7 +62,7 @@ class OnboardingUiTest {
             repository.createProject("pnew", NewProject("Haus", "Lindenweg 3", "März 2027", "Massiv"), null, null)
         }
         tap("login.submit")
-        await { shows(if (own) "Haus · Lindenweg 3" else "Musterweg") }
+        await { headerShows(if (own) "Haus · Lindenweg 3" else "Musterweg") }
         tap(tab)
     }
 
@@ -64,16 +72,29 @@ class OnboardingUiTest {
         await { exists("schedule.house") }
         assertTrue(shows(ScreenCopy.HouseQuestions.CARD_TITLE))
         tap("schedule.house.answer")
-        await { shows("Frage 1 von 6") }
+        await { shows("Frage 1 von 8") }
         tap("house.option.0")
         tap("house.next")
         tap("house.option.0")
         tap("house.next")
         tap("house.option.1")
         tap("house.next")
-        await { shows("Frage 4 von 5") }
+        await { shows("Frage 4 von 7") }
         tap("house.next")
-        await { shows("Frage 5 von 5") }
+        // FE-1: the Baubeginn is preset from the project and stays untouched.
+        await { shows("Frage 5 von 7") }
+        val startBefore = runBlocking { repository.project() }.constructionStart
+        tap("house.next")
+        // FE-2: an Einzug in January of this year, long before the plan ends.
+        await { shows("Frage 6 von 7") }
+        assertEquals(ScreenCopy.HouseQuestions.PICK_MONTH, monthState())
+        tap("house.month")
+        await { exists("month.0") }
+        tap("month.0")
+        tap("month.ok")
+        await { monthState().startsWith("Januar ") }
+        tap("house.next")
+        await { shows("Frage 7 von 7") }
         assertTrue(shows(ScreenCopy.HouseQuestions.NOT_BEGUN))
         assertTrue(shows(ScreenCopy.HouseQuestions.RUNNING_NOW))
         // Rohbau runs now: Erdarbeiten before it is done afterwards.
@@ -83,6 +104,9 @@ class OnboardingUiTest {
         assertTrue(shows("11 Gewerke"))
         assertTrue(shows("Mär – Apr 2027"))
         assertTrue(shows("Letztes Gewerk endet voraussichtlich"))
+        // FE-3: the plan ends after the Einzug.
+        assertTrue(exists("house.plan.late"))
+        assertTrue(shows("Ihr Zeitplan endet nach dem geplanten Einzug im Januar "))
 
         // OB-39: Erdarbeiten optional, Photovoltaik from „+ Gewerk“.
         tap("house.plan.row.0")
@@ -94,9 +118,9 @@ class OnboardingUiTest {
         await { exists("house.suggestion") }
         tap("house.suggestion.0")
         await { shows("12 Gewerke · davon 1 optional") }
-        // Back to question 6 and forward again: the own choices stay.
+        // Back to question 8 and forward again: the own choices stay.
         tap("nav.back")
-        await { shows("Frage 5 von 5") }
+        await { shows("Frage 7 von 7") }
         tap("house.next")
         await { shows("12 Gewerke · davon 1 optional") }
 
@@ -109,6 +133,10 @@ class OnboardingUiTest {
         assertTrue("earthworks" in runBlocking { repository.optionalTrades() })
         assertTrue(trades.any { it.name == "Photovoltaik" })
         assertFalse(runBlocking { repository.houseQuestionsOpen() })
+        // FE-1/FE-2: only the changed Einzug is written, as „Januar <Jahr>“.
+        val project = runBlocking { repository.project() }
+        assertTrue(project.moveIn, project.moveIn.matches(Regex("Januar \\d{4}")))
+        assertEquals(startBefore, project.constructionStart)
 
         tap("house.done.trade")
         await { exists("screen.trade.shell") }
@@ -132,19 +160,19 @@ class OnboardingUiTest {
         start(own = false, tab = "tab.schedule")
         await { exists("screen.schedule") }
         assertFalse(exists("schedule.house"))
-        tap("tab.profile")
+        tap("nav.avatar")
         await { exists("screen.profile") }
         assertFalse(exists("profile.house"))
     }
 
     @Test
     fun theProfileRowOpensTheQuestionsAlsoAfterApplying() {
-        start(own = true, tab = "tab.profile")
+        start(own = true, tab = "nav.avatar")
         runBlocking { repository.dismissHouseQuestions() }
         await { exists("profile.house") }
         assertTrue(shows(ScreenCopy.HouseQuestions.PROFILE_ROW))
         tap("profile.house")
-        await { shows("Frage 1 von 6") }
+        await { shows("Frage 1 von 8") }
         tap("nav.text")
         await { exists("screen.profile") }
     }

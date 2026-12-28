@@ -32,6 +32,13 @@ class FileStore(private val root: File) {
         return child(dir, name)
     }
 
+    /** docs/ux-review-2-scannen.md SC-5: a receipt drafted before „Sichern“, outside every project (never uploaded). */
+    fun newDraftFile(name: String): File {
+        val dir = File(canonicalRoot, "drafts")
+        dir.mkdirs()
+        return child(dir, name)
+    }
+
     /** Path of [file] relative to the root, with `/` separators. Throws when [file] lies outside the root. */
     fun relative(file: File): String {
         val canonical = file.canonicalFile

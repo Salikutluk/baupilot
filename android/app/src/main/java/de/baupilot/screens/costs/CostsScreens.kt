@@ -1,5 +1,7 @@
 package de.baupilot.screens.costs
 
+import de.baupilot.designsystem.components.AddRow
+import de.baupilot.designsystem.components.AttachmentRow
 import de.baupilot.designsystem.components.EmptyState
 import de.baupilot.designsystem.components.rememberFieldChecks
 import de.baupilot.screens.FieldRules
@@ -25,6 +27,7 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -72,6 +75,8 @@ import de.baupilot.designsystem.components.StatusChipColors
 import de.baupilot.designsystem.components.StatusChipSize
 import de.baupilot.designsystem.components.TextButton
 import de.baupilot.designsystem.components.TitleStyle
+import de.baupilot.designsystem.components.TabHeader
+import de.baupilot.designsystem.components.TabRootTopAppBar
 import de.baupilot.screens.projects.Field
 import de.baupilot.screens.projects.Frame
 import de.baupilot.screens.projects.Note
@@ -93,8 +98,8 @@ internal fun Text14(text: String, color: ColorToken, modifier: Modifier = Modifi
 @Composable
 fun CostsScreen(
     summary: CostSummary,
-    subtitle: String,
-    onBack: () -> Unit = {},
+    /** docs/ux-review-2-navigation.md NV-9: a tab root with switcher and avatar, no back arrow. */
+    header: TabHeader = TabHeader(),
     onBudget: (() -> Unit)? = null,
     onTrade: ((String) -> Unit)? = null,
     onExpense: ((String) -> Unit)? = null,
@@ -105,14 +110,11 @@ fun CostsScreen(
     val funding = summary.funding(today).takeIf { summary.sources.isNotEmpty() }
     Box(Modifier.fillMaxSize().background(Tokens.bg.color()).testTag("screen.costs")) {
         Column(Modifier.fillMaxSize()) {
-            BaupilotTopAppBar(
-                title = Copy.TITLE, padding = BarPadding.Nav, navigation = Nav.Back(onClick = onBack),
-                subtitle = subtitle, titleStyle = TitleStyle.LargeTall,
-            )
+            TabRootTopAppBar(title = Copy.TITLE, header = header)
             Column(
                 Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())
-                    // Bottom: room for the FAB (bottom 24 + 56) over the last row.
-                    .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 96.dp),
+                    // Bottom: room for the FAB (bottom 96 + 56, over the navigation bar) under the last row.
+                    .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 168.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 // docs/ux-review-feedback.md FB-19e: no money source, no offer and no payment yet.
@@ -154,7 +156,8 @@ fun CostsScreen(
         }
         ExtendedFab(
             label = Copy.ADD, icon = FabIcon.Plus, onClick = onAdd,
-            modifier = Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = 24.dp).testTag("costs.add"),
+            // NV-9: above the navigation bar (AndKosten:98, bottom 96).
+            modifier = Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = 96.dp).testTag("costs.add"),
         )
     }
 }
@@ -178,10 +181,11 @@ private fun BudgetCard(summary: CostSummary, budget: FundingSummary?, onBudget: 
                 }
             }
             val parts = listOf(
-                Triple(Copy.PAID, summary.paidCents, Tokens.primary as ColorToken),
-                Triple(Copy.OPEN, summary.openCents, Tokens.track.home as ColorToken),
+                // docs/ux-review-2-farbe.md FA-3: paid = done, ordered-open = running (info), Eigenleistung = purple.
+                Triple(Copy.PAID, summary.paidCents, Tokens.done as ColorToken),
+                Triple(Copy.OPEN, summary.openCents, Tokens.infoFg as ColorToken),
                 Triple(Copy.CHEAPEST, summary.cheapestCents, Tokens.outline as ColorToken),
-            ) + if (summary.hasSelf) listOf(Triple(Copy.SELF_OPEN, summary.selfOpenCents, Tokens.okFg as ColorToken)) else emptyList()
+            ) + if (summary.hasSelf) listOf(Triple(Copy.SELF_OPEN, summary.selfOpenCents, Tokens.plFg as ColorToken)) else emptyList()
             // Shares of the budget, or of the forecast while there is none.
             val whole = (budget?.committedCents?.takeIf { it > 0 } ?: summary.forecastCents).coerceAtLeast(1)
             Row(Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp)).background(Tokens.offTrack.color())) {
@@ -216,7 +220,8 @@ private fun BudgetCard(summary: CostSummary, budget: FundingSummary?, onBudget: 
                 }
                 budget?.let { funding ->
                     // docs/finanzierung.md: a negative buffer is a Finanzierungslücke, shown without its sign.
-                    val color = if (funding.gap) Tokens.error else Tokens.okFg
+                    // FA-3: „Puffer“ is neutral (`text`); a gap stays `error`.
+                    val color = if (funding.gap) Tokens.error else Tokens.text
                     Row(Modifier.fillMaxWidth().heightIn(min = 28.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text14(if (funding.gap) Copy.GAP else Copy.BUFFER, color, Modifier.weight(1f), weight = 500)
                         Text14(CostModel.sum(Math.abs(funding.bufferCents)), color, Modifier.testTag("costs.buffer"), weight = 500)
@@ -239,7 +244,7 @@ private fun TradeRow(trade: TradeCost, onTrade: ((String) -> Unit)?) {
         CostKind.Paid -> Copy.subPaid(trade.offerCents?.let(CostModel::sum)) to trade.deltaCents?.let { delta ->
             CostModel.delta(delta) to when {
                 delta > 0 -> StatusChipColors.Warn()
-                delta < 0 -> StatusChipColors.Ok()
+                delta < 0 -> StatusChipColors.Neutral // FA-3: a falling Δ is neutral
                 else -> StatusChipColors.Neutral
             }
         }
@@ -252,7 +257,7 @@ private fun TradeRow(trade: TradeCost, onTrade: ((String) -> Unit)?) {
         CostKind.Forecast -> Copy.subForecast(trade.pricedOffers) to (Copy.BADGE_FORECAST to StatusChipColors.Neutral)
         CostKind.Missing -> Copy.SUB_MISSING to (Copy.BADGE_MISSING to StatusChipColors.Warn())
         CostKind.Self -> Copy.subSelf(CostModel.exact(trade.materialCents), trade.estimateCents?.let(::estimateText)) to
-            (Copy.BADGE_SELF to StatusChipColors.Info)
+            (Copy.BADGE_SELF to StatusChipColors.Self)
     }
     Row(
         Modifier.fillMaxWidth().heightIn(min = 64.dp).testTag("costs.trade.${trade.tradeId}")
@@ -269,7 +274,10 @@ private fun TradeRow(trade: TradeCost, onTrade: ((String) -> Unit)?) {
                 text = trade.cents?.let(CostModel::sum) ?: Copy.NO_VALUE, size = 16.sp, maxLines = 1,
                 color = if (trade.kind == CostKind.Paid) Tokens.text else Tokens.muted,
             )
-            badge?.let { (text, colors) -> StatusChip(text, colors, StatusChipSize.Badge) }
+            // FA-5: the 24-high status chip; Eigenleistung with the 12-dp user icon.
+            badge?.let { (text, colors) ->
+                StatusChip(text, colors, StatusChipSize.Status, icon = BaupilotIcon.UserW26.takeIf { colors == StatusChipColors.Self })
+            }
         }
     }
 }
@@ -302,7 +310,21 @@ data class ExpenseDraft(val fields: List<String>, val tradeId: String?) {
     }
 }
 
-/** „Ausgabe hinzufügen“ (AndAusgabe.dc.html, screen 54); with [onDelete] the edit of an existing expense. */
+/**
+ * docs/ux-review-2-scannen.md SC-4: the receipt shown on „Ausgabe“, saved or drafted; a draft has no [title] yet (it
+ * becomes „Beleg · <Was wurde gekauft?>“ on „Sichern“). [file] is the PDF for the preview of its first page.
+ */
+data class ExpenseReceipt(val title: String?, val meta: String, val file: java.io.File? = null) {
+    companion object {
+        /** AndAusgabe.dc.html:84, gallery state „mit Beleg“. */
+        val SAMPLE = ExpenseReceipt("Beleg · Fliesenkleber und Silikon", "PDF · 12.12.2026")
+    }
+}
+
+/**
+ * „Ausgabe hinzufügen“ (AndAusgabe.dc.html, screen 54); with [onDelete] the edit of an existing expense. Below „Gewerk“
+ * the [receipt] or „Beleg hinzufügen“, which opens screen 74 titled „Beleg hinzufügen“ ([onReceiptSource] gets the pick).
+ */
 @Composable
 fun ExpenseScreen(
     initial: ExpenseDraft,
@@ -311,6 +333,42 @@ fun ExpenseScreen(
     onClose: () -> Unit = {},
     onSave: ((fields: List<String>, tradeId: String?) -> Unit)? = null,
     onDelete: (() -> Unit)? = null,
+    receipt: ExpenseReceipt? = null,
+    canScan: Boolean = true,
+    onReceiptSource: ((de.baupilot.app.DocumentSource) -> Unit)? = null,
+    onOpenReceipt: (() -> Unit)? = null,
+    onRemoveReceipt: (() -> Unit)? = null,
+) {
+    var sheet by rememberSaveable { mutableStateOf(false) }
+    Box(Modifier.fillMaxSize()) {
+        ExpenseForm(initial, trades, editing, onClose, onSave, onDelete, receipt, onReceiptSource?.let { { sheet = true } }, onOpenReceipt, onRemoveReceipt)
+        if (sheet && onReceiptSource != null) {
+            androidx.activity.compose.BackHandler { sheet = false }
+            val pick = { source: de.baupilot.app.DocumentSource -> sheet = false; onReceiptSource(source) }
+            de.baupilot.screens.ownpoint.DocumentSourceSheet(
+                onScan = { pick(de.baupilot.app.DocumentSource.Scan) },
+                onPhoto = { pick(de.baupilot.app.DocumentSource.Photo) },
+                onFile = { pick(de.baupilot.app.DocumentSource.File) },
+                onDismiss = { sheet = false },
+                title = de.baupilot.screens.ownpoint.DocumentSourceCopy.RECEIPT_TITLE,
+                canScan = canScan,
+            )
+        }
+    }
+}
+
+@Composable
+private fun ExpenseForm(
+    initial: ExpenseDraft,
+    trades: List<Pair<String, String>>,
+    editing: Boolean,
+    onClose: () -> Unit,
+    onSave: ((fields: List<String>, tradeId: String?) -> Unit)?,
+    onDelete: (() -> Unit)?,
+    receipt: ExpenseReceipt?,
+    onAddReceipt: (() -> Unit)?,
+    onOpenReceipt: (() -> Unit)?,
+    onRemoveReceipt: (() -> Unit)?,
 ) {
     val values = remember(initial) { androidx.compose.runtime.mutableStateListOf(*initial.fields.toTypedArray()) }
     var tradeId by rememberSaveable(initial) { mutableStateOf(initial.tradeId) }
@@ -373,6 +431,24 @@ fun ExpenseScreen(
                     }
                 }
             }
+            if (receipt == null) {
+                AddRow(Copy.RECEIPT_ADD, Modifier.padding(bottom = 8.dp).testTag("expense.receipt.add"), onAddReceipt, divider = false)
+            } else {
+                val title = receipt.title ?: (Copy.RECEIPT_PREFIX + values[0].trim()).trimEnd(' ', '·')
+                val preview by produceState<androidx.compose.ui.graphics.ImageBitmap?>(null, receipt.file) {
+                    value = receipt.file?.let { file ->
+                        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                            de.baupilot.screens.pdf.render(file, RECEIPT_PREVIEW_PX, 1)?.firstOrNull()
+                        }
+                    }
+                }
+                AttachmentRow(
+                    title = title, meta = receipt.meta,
+                    openLabel = Copy.receiptOpen(title), removeLabel = Copy.RECEIPT_REMOVE,
+                    modifier = Modifier.padding(bottom = 8.dp),
+                    preview = preview, onOpen = onOpenReceipt, onRemove = onRemoveReceipt, tag = "expense.receipt",
+                )
+            }
             Note(Copy.EXPENSE_NOTE, BaupilotIcon.Info, modifier = Modifier.padding(horizontal = 16.dp))
             if (onDelete != null) {
                 TextButton(
@@ -383,6 +459,9 @@ fun ExpenseScreen(
         }
     }
 }
+
+/** Pixel width of the receipt preview's first page (56 dp at up to 3x). */
+private const val RECEIPT_PREVIEW_PX = 168
 
 /** The trade's numbers for „Endpreis eintragen“. */
 data class FinalPriceModel(

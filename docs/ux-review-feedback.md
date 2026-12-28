@@ -49,7 +49,7 @@ Sichtbare Änderung im Standardzustand nur durch die Pflicht-Markierung „ *“
 ## Offene Entscheidungen
 
 - Feldfehler in der Fehlerfarbe des Systems (Android M3 `error`) statt der in FB-18b genannten Warnfarbe: die Warnfarbe wirkt als Rahmen bräunlich. Bitte bestätigen.
-- „Offline“ kommt aus dem Netzstatus der Plattform, nicht aus der Sync-Schicht. Wartende Änderungen zählen nur Einträge im Zustand „wartet“; endgültig fehlgeschlagene oder geparkte Einträge erscheinen nicht im Banner. Sollen fehlgeschlagene sichtbar werden, braucht es einen eigenen Hinweis.
+- „Offline“ kommt aus dem Netzstatus der Plattform, nicht aus der Sync-Schicht. Wartende Änderungen zählen nur Einträge im Zustand „wartet“; endgültig fehlgeschlagene oder geparkte Einträge erscheinen nicht im Banner. Sollen fehlgeschlagene sichtbar werden, braucht es einen eigenen Hinweis. → Entschieden am 27.12.2026: [ux-review-2-erster-start.md](ux-review-2-erster-start.md) ES-8/ES-9 (fehlgeschlagene mit „Erneut senden“, geparkte weiter nicht).
 - Neuer Text, im Review nicht genannt: „Bitte geben Sie einen Anteil wie 30 % ein.“ (nach dem Muster des Betrag-Fehlers).
 - Banner ohne Symbol: unter den vorhandenen Prototyp-Symbolen gibt es keine Wolke. Farbe und Text tragen die Bedeutung.
 - iOS: Das Banner färbt die Statusleiste und schiebt die Tab-Wurzel nach unten; auf der Übersicht rutscht „Kosten“ dann unter den sichtbaren Bereich.

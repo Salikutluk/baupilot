@@ -113,8 +113,8 @@ struct SanGefaelleScreen: View {
         return SlopeResult(
             percent: slope.percentText, verdict: slope.verdictText, schemaY2: CGFloat(slope.schemaY2),
             levelLabel: model.schemaLevelLabel, deltaLabel: model.schemaDeltaLabel,
-            background: sufficient ? Tokens.oSoft : Tokens.eSoft.core,
-            foreground: sufficient ? Tokens.oFg : Tokens.eFg,
+            background: sufficient ? Tokens.oSoft : Tokens.wSoft,
+            foreground: sufficient ? Tokens.oFg : Tokens.wFg.core,
             identifier: "slope.result")
     }
 
@@ -133,7 +133,7 @@ struct SanGefaelleScreen: View {
     private static func style(_ status: SectionStatus) -> SocketTile.Style {
         switch status {
         case .ok: return SocketTile.Style(background: Tokens.oSoft, foreground: Tokens.oFg)
-        case .defect: return SocketTile.Style(background: Tokens.eSoft.core, foreground: Tokens.eFg)
+        case .defect: return SocketTile.Style(background: Tokens.wSoft, foreground: Tokens.wFg.core)
         case .now: return SocketTile.Style(background: Tokens.aSoft, foreground: Tokens.aFg, border: Tokens.accent)
         case .open: return SocketTile.Style(background: Tokens.chip.core, foreground: Tokens.muted)
         }

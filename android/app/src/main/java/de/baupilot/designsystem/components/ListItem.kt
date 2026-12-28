@@ -75,6 +75,12 @@ sealed interface Leading {
 
     /** Round status dot of [size] (10), [start] (7) in from the row's edge (AndElRauchmelder:57). */
     class Dot(val color: ColorToken, val size: Dp = 10.dp, val start: Dp = 7.dp) : Leading
+
+    /**
+     * docs/ux-review-2-felder.md FE-8: a 48 photo tile (radius 12, `surfaceContainerHigh` placeholder with the 22 image
+     * icon until [file] is decoded), read as [label] (AndBehobeneMaengel).
+     */
+    class Photo(val file: java.io.File?, val label: String) : Leading
 }
 
 /** Trailing element of a list row. */
@@ -83,6 +89,7 @@ sealed interface Trailing {
         val text: String,
         val colors: StatusChipColors,
         val size: StatusChipSize = StatusChipSize.H32,
+        val icon: BaupilotIcon? = null,
     ) : Trailing
 
     /** Text with size 14, 13 or 12 at [weight] 500 (400 for the "Behobene Mängel" count, AndAbnMaengel:46). */
@@ -191,13 +198,17 @@ private fun LeadingContent(leading: Leading) {
         is Leading.Dot -> Box(
             Modifier.padding(start = leading.start).size(leading.size).background(leading.color.color(), CircleShape),
         )
+
+        is Leading.Photo -> PhotoTile(
+            PhotoTileKind.Icon(BaupilotIcon.Image), 48.dp, Modifier.size(48.dp), contentDescription = leading.label, file = leading.file,
+        )
     }
 }
 
 @Composable
 private fun TrailingContent(trailing: Trailing) {
     when (trailing) {
-        is Trailing.StatusChip -> StatusChip(trailing.text, trailing.colors, trailing.size)
+        is Trailing.StatusChip -> StatusChip(trailing.text, trailing.colors, trailing.size, icon = trailing.icon)
         is Trailing.Text -> BaupilotText(
             text = trailing.text,
             size = trailing.size,

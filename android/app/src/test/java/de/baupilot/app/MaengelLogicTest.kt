@@ -5,6 +5,7 @@ import de.baupilot.data.PlatformText
 import de.baupilot.data.TemplateRecord
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** docs/ux-review-maengel.md MA-21a/b (Heute wichtig, badge) and MA-22a (Vorlage einfügen). */
@@ -51,5 +52,52 @@ class MaengelLogicTest {
         assertEquals(8, choices.size)
         assertEquals("Neu", TemplateOrder.insert("  ", "Neu"))
         assertEquals("Alt\nNeu", TemplateOrder.insert("Alt\n", "Neu"))
+    }
+
+    // ---- docs/ux-review-2-felder.md FE-5 ----
+
+    private val today = java.time.LocalDate.of(2026, 12, 18)
+
+    private fun costs(vararg payments: de.baupilot.data.PaymentRecord, award: Long? = 3_680_000) = de.baupilot.data.CostSummary(
+        trades = listOf(
+            de.baupilot.data.TradeCost(
+                "windows", "Fenster & Türen", de.baupilot.data.CostKind.Open, award, award, "Weber", award != null, 1,
+                payments = payments.toList(),
+            ),
+        ),
+        expenses = emptyList(), paidCents = 0, openCents = 0, cheapestCents = 0, sources = emptyList(), extraCents = 0,
+    )
+
+    private fun pay(id: String, due: String?, paid: String? = null, bp: Long? = 3000, cents: Long? = null) =
+        de.baupilot.data.PaymentRecord(id, "windows", id, percentBp = bp, amountCents = cents, paidAt = paid, dueDate = due)
+
+    @Test
+    fun duePaymentsAreTodayOrOverdueUnpaidOldestFirst() {
+        val items = TodayImportant.duePayments(
+            costs(pay("future", "2026-12-19"), pay("today", "2026-12-18"), pay("old", "2026-12-01", bp = 1000), pay("paid", "2026-12-01", paid = "2026-12-02"), pay("none", null)),
+            today,
+        )
+        assertEquals(listOf("Abschlag fällig: Fenster & Türen · 3.680 €", "Abschlag fällig: Fenster & Türen · 11.040 €"), items.map { it.text })
+        assertEquals(NavigationTarget.Push(AppRoute.TradePayments("windows")), items.first().target)
+        assertTrue(items.all { it.payment })
+    }
+
+    @Test
+    fun aDuePaymentWithoutAmountNamesOnlyTheTrade() {
+        val items = TodayImportant.duePayments(costs(pay("x", "2026-12-18"), award = null), today)
+        assertEquals(listOf("Abschlag fällig: Fenster & Türen"), items.map { it.text })
+    }
+
+    @Test
+    fun paymentsComeAfterDefectsAndInspectionsAndCountTowardsThree() {
+        val defects = listOf(defect("a", "2026-12-01", "late"), defect("b", "2026-12-02", "late"))
+        val rows = listOf(row("windows", InspectionStatus.Today))
+        val items = TodayImportant.items(defects, rows, costs(pay("x", "2026-12-18")), today)
+        assertEquals(3, items.size)
+        assertTrue(items.none { it.payment })
+        // The badge counts only defects and inspections (MA-21b).
+        assertEquals(TodayImportant.badge(defects, rows), 3)
+        val one = TodayImportant.items(emptyList(), rows, costs(pay("x", "2026-12-18")), today)
+        assertEquals(listOf(false, true), one.map { it.payment })
     }
 }

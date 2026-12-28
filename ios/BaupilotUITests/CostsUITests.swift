@@ -31,6 +31,42 @@ final class CostsUITests: XCTestCase {
         app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch
     }
 
+    /// docs/ux-review-2-scannen.md SC-4/SC-5: a receipt (the probe's PDF) is saved with its expense, opens without
+    /// „Rechnung prüfen“, and „Beleg entfernen“ only unlinks it: the document stays under Dokumente.
+    func testAReceiptIsSavedWithItsExpenseAndRemovingItKeepsTheDocument() {
+        app.launchArguments = ["-BaupilotProbe", "-BaupilotOwnProject", "-BaupilotScreen", "Home"]
+        app.launch()
+        tap("home.costs")
+        tap("costs.add")
+        // The receipt first: the keyboard of the amount field covers its row.
+        tap("expense.receipt.add")
+        XCTAssertTrue(labelled("expense.receipt.open", "Beleg ansehen, probe.pdf").waitForExistence(timeout: 10))
+        type("costs.expense.field.0", "Silikon")
+        type("costs.expense.field.2", "42,15")
+        tap("costs.expense.save")
+        XCTAssertTrue(app.staticTexts["Ausgabe gesichert."].waitForExistence(timeout: 10))
+
+        let row = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'costs.expense.expense_'")).firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 10))
+        row.tap()
+        XCTAssertTrue(labelled("expense.receipt.open", "Beleg ansehen, Beleg · Silikon").waitForExistence(timeout: 10))
+        tap("expense.receipt.open")
+        XCTAssertTrue(element("nav.back").waitForExistence(timeout: 10))
+        XCTAssertFalse(element("pdf.invoice").exists)
+        tap("nav.back")
+        tap("expense.receipt.remove")
+        XCTAssertTrue(element("expense.receipt.add").waitForExistence(timeout: 10))
+        tap("costs.expense.save")
+        XCTAssertTrue(app.staticTexts["Ausgabe gesichert."].waitForExistence(timeout: 10))
+        row.tap()
+        XCTAssertTrue(element("expense.receipt.add").waitForExistence(timeout: 10))
+        tap("m10.cancel")
+
+        for _ in 0..<5 where !element("tab.documents").exists { tap("nav.back") }
+        tap("tab.documents")
+        XCTAssertTrue(label("Beleg · Silikon").waitForExistence(timeout: 10))
+    }
+
     func testFinalPriceExpenseAndBudget() {
         app.launchArguments = ["-BaupilotProbe", "-BaupilotOwnProject", "-BaupilotScreen", "AbnGewerke"]
         app.launch()
@@ -167,7 +203,11 @@ final class CostsUITests: XCTestCase {
         type("payment.value", "10")
         XCTAssertTrue(element("payment.converted").label.contains("3.680 €"))
         XCTAssertTrue(element("payment.over").label.contains("110 %"))
-        tap("payment.paid")
+        // Since „Fällig am“ (docs/ux-review-2-felder.md FE-4) the switch sits under the keyboard: dragging the form
+        // puts the keyboard away.
+        let paid = app.switches["payment.paid"]
+        if !paid.isHittable { app.swipeDown() }
+        paid.tap()
         tap("payment.save")
         XCTAssertTrue(app.staticTexts["Abschlag gesichert."].waitForExistence(timeout: 10))
         // The toast does not wait for a tap, so wait for the list to show the new sum.

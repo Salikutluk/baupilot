@@ -38,14 +38,14 @@ a{color:#C2410C}a:hover{color:#9A3412}
   <form style="display: flex; flex-direction: column; gap: 12px; margin-top: 4px">
     <div style="display: flex; flex-direction: column; gap: 6px">
       <label for="ios-mail" style="font-size: 13px; font-weight: 600; color: {{t.muted}}">E-Mail</label>
-      <input id="ios-mail" type="email" placeholder="name@beispiel.de" style="height: 48px; box-sizing: border-box; border-radius: 12px; border: 1px solid {{t.border}}; background: {{t.surface}}; color: {{t.text}}; padding: 0 14px; font: inherit; font-size: 16px">
+      <input id="ios-mail" type="email" placeholder="name@beispiel.de" style="height: 48px; box-sizing: border-box; border-radius: 12px; border: 1px solid {{t.fieldBorder}}; background: {{t.surface}}; color: {{t.text}}; padding: 0 14px; font: inherit; font-size: 16px">
     </div>
     <div style="display: flex; flex-direction: column; gap: 6px">
       <div style="display: flex; justify-content: space-between; align-items: baseline">
         <label for="ios-pw" style="font-size: 13px; font-weight: 600; color: {{t.muted}}">Passwort</label>
         <a href="#" style="font-size: 13px; font-weight: 600; color: {{t.accent}}; text-decoration: none; min-height: 44px; display: flex; align-items: center; margin: -14px 0">Vergessen?</a>
       </div>
-      <input id="ios-pw" type="password" placeholder="••••••••" style="height: 48px; box-sizing: border-box; border-radius: 12px; border: 1px solid {{t.border}}; background: {{t.surface}}; color: {{t.text}}; padding: 0 14px; font: inherit; font-size: 16px">
+      <input id="ios-pw" type="password" placeholder="••••••••" style="height: 48px; box-sizing: border-box; border-radius: 12px; border: 1px solid {{t.fieldBorder}}; background: {{t.surface}}; color: {{t.text}}; padding: 0 14px; font: inherit; font-size: 16px">
     </div>
   </form>
   <div style="display: flex; flex-direction: column; gap: 10px; margin-top: auto">
@@ -58,6 +58,8 @@ a{color:#C2410C}a:hover{color:#9A3412}
       </button>
     </sc-if>
     <p style="margin: 6px 0 0; text-align: center; font-size: 14px; color: {{t.muted}}">Neu hier? <a href="#" style="color: {{t.accent}}; font-weight: 600; text-decoration: none">Konto erstellen</a></p>
+    <!-- docs/ux-review-2-erster-start.md ES-5: Beispielprojekt ohne Konto (Beispielmodus, ES-6). -->
+    <p style="margin: -6px 0 0; min-height: 44px; display: flex; align-items: center; justify-content: center; font-size: 14px; color: {{t.muted}}">Erst umschauen?&nbsp;<a href="IosHome.dc.html" style="color: {{t.accent}}; font-weight: 600; text-decoration: none">Beispiel ansehen</a></p>
   </div>
 </div>
 </x-dc>
@@ -66,8 +68,8 @@ class Component extends DCLogic {
   renderVals() {
     const d = this.props.dark ?? false;
     const t = d
-      ? { bg: '#121417', surface: '#1C1F23', text: '#F2F2F0', muted: '#A3A8AE', border: '#30353B', accent: '#FB923C', onAccent: '#1A0E05', accentSoft: '#3A2414' }
-      : { bg: '#F5F4F1', surface: '#FFFFFF', text: '#17191C', muted: '#5C6168', border: '#DCDAD4', accent: '#C2410C', onAccent: '#FFFFFF', accentSoft: '#FDEBDD' };
+      ? { bg: '#121417', surface: '#1C1F23', text: '#F2F2F0', muted: '#A3A8AE', border: '#30353B', accent: '#FB923C', onAccent: '#1A0E05', accentSoft: '#3A2414', fieldBorder: '#6B7178' }
+      : { bg: '#F5F4F1', surface: '#FFFFFF', text: '#17191C', muted: '#5C6168', border: '#DCDAD4', accent: '#C2410C', onAccent: '#FFFFFF', accentSoft: '#FDEBDD', fieldBorder: '#8E8A82' };
     // UX-1: BAUPILOT_APPLE_SIGNIN, off by default.
     const appleSignIn = false;
     return {

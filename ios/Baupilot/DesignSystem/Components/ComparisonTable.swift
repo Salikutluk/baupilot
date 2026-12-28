@@ -52,6 +52,7 @@ public struct ComparisonTable: View {
     struct HeaderCell: View {
         let column: Column
         let width: CGFloat
+        var badgeBackground: ColorToken = Tokens.chip.core
 
         /// A header cell shorter than 44 pt grows its hit shape to 44 pt without moving the layout; a taller one (XL
         /// text) keeps its own height, so its frame never reaches into the next row.
@@ -74,7 +75,7 @@ public struct ComparisonTable: View {
         private var content: some View {
             VStack(alignment: .leading, spacing: 4) {
                 if let badge = column.badge {
-                    StatusBadge(badge, tone: .ok, size: .micro, weight: .bold)
+                    StatusBadge(badge, tone: .tag(bg: badgeBackground), size: .micro, weight: .bold)
                 }
                 Text(column.name)
                     .interText(14, .bold, lineHeight: .factor(1.25), lines: .block)
@@ -142,13 +143,16 @@ public struct ComparisonTable: View {
     private let widths: ComparisonLayout.Widths
     private let rowMinHeight: CGFloat
     private let highlight: ColorToken
+    private var badgeBackground: ColorToken = Tokens.chip.core
     private let accessibilityLabel: String
     private let selection: Selection?
 
     public init(
         columns: [Column], rows: [Row], widths: ComparisonLayout.Widths, rowMinHeight: CGFloat = 40,
-        highlight: ColorToken = Tokens.diff, accessibilityLabel: String, selection: Selection? = nil
+        highlight: ColorToken = Tokens.diff, badgeBackground: ColorToken = Tokens.chip.core,
+        accessibilityLabel: String, selection: Selection? = nil
     ) {
+        self.badgeBackground = badgeBackground
         self.selection = selection
         self.columns = columns
         self.rows = rows
@@ -180,7 +184,7 @@ public struct ComparisonTable: View {
             HStack(alignment: .bottom, spacing: 10) {
                 Color.clear.frame(width: widths.label, height: 0)
                 ForEach(Array(columns.enumerated()), id: \.offset) { _, column in
-                    HeaderCell(column: column, width: widths.value)
+                    HeaderCell(column: column, width: widths.value, badgeBackground: badgeBackground)
                 }
             }
             .padding(EdgeInsets(top: 12, leading: 14, bottom: 10, trailing: 14))

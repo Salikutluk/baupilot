@@ -22,7 +22,7 @@ a{color:#C2410C}a:hover{color:#9A3412}
       <a href="IosAbnElemente.dc.html" style="justify-self: end; color: {{t.accent}}; text-decoration: none; font-size: 17px; font-weight: 600; min-height: 44px; display: flex; align-items: center">Sichern</a>
     </div>
 
-    <div style="display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 12px; background: {{t.eSoft}}; color: {{t.eFg}}">
+    <div style="display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 12px; background: {{t.wSoft}}; color: {{t.wFg}}">
       <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4M12 17h.01M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"></path></svg>
       <div style="display: flex; flex-direction: column; gap: 1px">
         <span style="font-size: 15px; font-weight: 600">F2 · Wohnen · Schritt 1</span>
@@ -32,7 +32,7 @@ a{color:#C2410C}a:hover{color:#9A3412}
 
     <div style="display: flex; flex-direction: column; gap: 6px">
       <label for="m-desc" style="font-size: 13px; font-weight: 600; color: {{t.muted}}">Beschreibung</label>
-      <textarea id="m-desc" rows="3" style="box-sizing: border-box; border-radius: 12px; border: 1px solid {{t.border}}; background: {{t.surface}}; color: {{t.text}}; padding: 12px 14px; font: inherit; font-size: 16px; line-height: 1.4; resize: none">Flügel fällt ab ca. 45° Öffnung selbstständig wieder zu.</textarea>
+      <textarea id="m-desc" rows="3" style="display: block; box-sizing: border-box; border-radius: 12px; border: 1px solid {{t.fieldBorder}}; background: {{t.surface}}; color: {{t.text}}; padding: 12px 14px; font: inherit; font-size: 16px; line-height: 1.4; resize: none">Flügel fällt ab ca. 45° Öffnung selbstständig wieder zu.</textarea>
     </div>
 
     <div style="display: flex; flex-direction: column; gap: 6px">
@@ -61,11 +61,11 @@ a{color:#C2410C}a:hover{color:#9A3412}
 
     <div style="display: flex; flex-direction: column; gap: 8px">
       <label for="m-date" style="font-size: 13px; font-weight: 600; color: {{t.muted}}">Behebung bis</label>
-      <input id="m-date" type="text" value="Fr, 15.01.2027" style="height: 48px; box-sizing: border-box; border-radius: 12px; border: 1px solid {{t.border}}; background: {{t.surface}}; color: {{t.text}}; padding: 0 14px; font: inherit; font-size: 16px; font-weight: 600">
+      <input id="m-date" type="text" value="Fr, 15.01.2027" style="height: 48px; box-sizing: border-box; border-radius: 12px; border: 1px solid {{t.fieldBorder}}; background: {{t.surface}}; color: {{t.text}}; padding: 0 14px; font: inherit; font-size: 16px; font-weight: 600">
       <div style="display: flex; gap: 8px">
-        <button type="button" style="height: 34px; padding: 0 12px; border-radius: 17px; border: 1px solid {{t.border}}; background: transparent; color: {{t.text}}; font: inherit; font-size: 14px">+ 14 Tage</button>
+        <button type="button" style="height: 34px; padding: 0 12px; border-radius: 17px; border: 1px solid {{t.fieldBorder}}; background: transparent; color: {{t.text}}; font: inherit; font-size: 14px">+ 14 Tage</button>
         <button type="button" style="height: 34px; padding: 0 12px; border-radius: 17px; border: 0; background: {{t.aSoft}}; color: {{t.aFg}}; font: inherit; font-size: 14px; font-weight: 600">+ 4 Wochen</button>
-        <button type="button" style="height: 34px; padding: 0 12px; border-radius: 17px; border: 1px solid {{t.border}}; background: transparent; color: {{t.text}}; font: inherit; font-size: 14px">Eigenes Datum</button>
+        <button type="button" style="height: 34px; padding: 0 12px; border-radius: 17px; border: 1px solid {{t.fieldBorder}}; background: transparent; color: {{t.text}}; font: inherit; font-size: 14px">Eigenes Datum</button>
       </div>
     </div>
 
@@ -89,8 +89,8 @@ class Component extends DCLogic {
   renderVals() {
     const d = this.props.dark ?? false;
     const t = d
-      ? { bg: '#121417', surface: '#1C1F23', text: '#F2F2F0', muted: '#A3A8AE', border: '#30353B', accent: '#FB923C', chip: '#262A2F', seg: '#262A2F', aSoft: '#3A2414', aFg: '#FDBA74', eSoft: '#3B1717', eFg: '#FCA5A5', ok: '#22A355' }
-      : { bg: '#F5F4F1', surface: '#FFFFFF', text: '#17191C', muted: '#5C6168', border: '#DCDAD4', accent: '#C2410C', chip: '#ECEAE5', seg: '#E6E4DF', aSoft: '#FDEBDD', aFg: '#9A3412', eSoft: '#FDE7E7', eFg: '#991B1B', ok: '#15803D' };
+      ? { bg: '#121417', surface: '#1C1F23', text: '#F2F2F0', muted: '#A3A8AE', border: '#30353B', accent: '#FB923C', chip: '#262A2F', seg: '#262A2F', aSoft: '#3A2414', aFg: '#FDBA74', eSoft: '#3B1717', eFg: '#FCA5A5', ok: '#22A355', fieldBorder: '#6B7178', wSoft: '#3A2E0E', wFg: '#FCD34D' }
+      : { bg: '#F5F4F1', surface: '#FFFFFF', text: '#17191C', muted: '#5C6168', border: '#DCDAD4', accent: '#C2410C', chip: '#ECEAE5', seg: '#E6E4DF', aSoft: '#FDEBDD', aFg: '#9A3412', eSoft: '#FDE7E7', eFg: '#991B1B', ok: '#15803D', fieldBorder: '#8E8A82', wSoft: '#FEF3C7', wFg: '#78350F' };
     return { t };
   }
 }

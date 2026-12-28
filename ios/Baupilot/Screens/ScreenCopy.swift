@@ -84,12 +84,12 @@ enum ScreenCopy {
         /// Status tone per trade row, keyed by tradeId (IosHome.dc.html:100-102):
         /// Beauftragt uses the ok tone, Vergleichen the info tone, Anfragen the accent tone.
         static let tradeTones: [String: TradeTone] = [
-            "electrical": .ok,
-            "plumbing": .info,
-            "screed": .accent,
+            "electrical": .ordered,
+            "plumbing": .attention,
+            "screed": .attention,
         ]
         /// Tone of a trade that the prototype template does not list.
-        static let defaultTradeTone: TradeTone = .accent
+        static let defaultTradeTone: TradeTone = .attention
 
         /// Doc tile icons by position (IosHome.dc.html:109-112): Angebote, Verträge, Rechnungen, Pläne.
         static let docIcons: [DocIcon] = [.document, .contract, .receipt, .map]
@@ -122,6 +122,8 @@ enum ScreenCopy {
         static let title = "Profil"
         /// M10 I-P2: the link next to the title (IosProfil.dc.html:21), opens Hilfe.
         static let help = "Hilfe"
+        /// docs/ux-review-2-navigation.md NV-8: closes the Profil sheet (IosProfil.dc.html:23).
+        static let done = "Fertig"
         // IosProfil.dc.html:25 (separator between e-mail and role)
         /// M10 A-P3: the appearance row and its choice.
         static let appearance = "Darstellung"
@@ -222,8 +224,6 @@ enum ScreenCopy {
         static let resolveLabel = "Als behoben markieren"
         // IosAbnMaengel.dc.html:50
         static let resolvedLabel = "Behobene Mängel"
-        /// Buttons "Erinnern" and "Als behoben markieren" only on a late card (IosAbnMaengel.dc.html:38-42, `late` flag of the template).
-        static func showsActions(_ urgency: DefectUrgency) -> Bool { urgency == .late }
     }
 
     enum AbnElemente {
@@ -524,6 +524,26 @@ enum PhotoSourceCopy {
     static let cancel = "Abbrechen"
     static let denied = "Kein Zugriff auf die Kamera. Sie können ihn in den Einstellungen erlauben."
     static let settings = "Einstellungen"
+}
+
+/// docs/ux-review-2-scannen.md screen 74 (IosDokQuelle.dc.html), the receipt row of screen 54 (IosAusgabe.dc.html) and
+/// the hints of SC-6.
+enum DocumentSourceCopy {
+    static let title = "Dokument hinzufügen"
+    static let receiptTitle = "Beleg hinzufügen"
+    static let scan = "Dokument scannen"
+    static let library = "Aus Fotos wählen"
+    static let file = "Datei wählen"
+    static let cancel = "Abbrechen"
+    static let scanPrefix = "Scan"
+    static let photoPrefix = "Foto"
+    static let scannerFailed = "Der Scanner ist gerade nicht verfügbar. Wählen Sie ein Foto oder eine Datei."
+    static let photoFailed = "Das Foto konnte nicht gelesen werden."
+    static let receiptAdd = "Beleg hinzufügen"
+    static let receiptRemove = "Beleg entfernen"
+    static func receiptOpen(_ title: String) -> String { "Beleg ansehen, \(title)" }
+    static func receiptName(_ what: String) -> String { "Beleg · " + what }
+    static let sampleReceipt = (title: "Beleg · Fliesenkleber und Silikon", meta: "PDF · 12.12.2026")
 }
 
 /// docs/eigene-pruefpunkte.md screen 59 (IosEigenerPruefpunkt.dc.html) and the section of screen 14.

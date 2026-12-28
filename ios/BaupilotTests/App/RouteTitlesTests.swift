@@ -32,7 +32,7 @@ final class RouteTitlesTests: XCTestCase {
         XCTAssertEqual(titles.title(.trade(id: "unknown")), "unknown")
         XCTAssertEqual(titles.title(.document(id: "dx")), "dx")
         XCTAssertEqual(titles.title(.notifications), "Mitteilungen")
-        XCTAssertEqual(titles.backLabel(path: [], index: 0, tab: .profile), "")
+        XCTAssertEqual(titles.backLabel(path: [], index: 0, tab: .costs), "")
     }
 
     func testInspectionTitlesAndFallbacks() {

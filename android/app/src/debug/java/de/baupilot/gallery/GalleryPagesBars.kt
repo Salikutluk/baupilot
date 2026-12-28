@@ -7,6 +7,8 @@ import de.baupilot.designsystem.components.BaupilotNavigationBar
 import de.baupilot.designsystem.components.BaupilotTopAppBar
 import de.baupilot.designsystem.components.Nav
 import de.baupilot.designsystem.components.Tab
+import de.baupilot.designsystem.components.TabHeader
+import de.baupilot.designsystem.components.TabRootTopAppBar
 import de.baupilot.designsystem.components.TitleStyle
 import de.baupilot.designsystem.BaupilotIcon
 
@@ -82,4 +84,20 @@ internal fun BarsMorePage() {
     )
     Caption("NavigationBar · Abnahmen mit Fällig-Badge (MA-21b)")
     BaupilotNavigationBar(selected = Tab.Overview, onSelect = {}, badges = mapOf(Tab.Acceptance to ("9+" to "Abnahmen, 12 fällig")))
+}
+
+/** docs/ux-review-2-navigation.md: the header of every tab root (NV-4/NV-5) and the bar with Kosten (NV-1/NV-2). */
+@Composable
+internal fun NavigationPage() {
+    val header = TabHeader(project = "Einfamilienhaus · Musterweg 12", initials = "MM", name = "Max Mustermann")
+    Caption("TabRootTopAppBar · Übersicht: Wechsler, Glocke, Avatar")
+    TabRootTopAppBar(title = "Übersicht", header = header, actions = listOf(Action.Bell(label = "Mitteilungen, 2 neu", badge = "2")))
+    Caption("TabRootTopAppBar · Abnahmen: Vorlagen (48), Avatar")
+    TabRootTopAppBar(title = "Abnahmen", header = header, actions = listOf(Action.Text("Vorlagen", height = 48)))
+    Caption("TabRootTopAppBar · ohne Namen (ic_user), langer Projektname mit Ellipse")
+    TabRootTopAppBar(title = "Kosten", header = TabHeader(project = "Mehrfamilienhaus mit Tiefgarage · Lange Straße 123, Musterstadt"))
+    Caption("NavigationBar · Kosten aktiv")
+    BaupilotNavigationBar(selected = Tab.Costs, onSelect = {})
+    Caption("NavigationBar · ohne Kosten (Handwerker, vier Tabs)")
+    BaupilotNavigationBar(selected = Tab.Overview, onSelect = {}, tabs = Tab.entries - Tab.Costs)
 }

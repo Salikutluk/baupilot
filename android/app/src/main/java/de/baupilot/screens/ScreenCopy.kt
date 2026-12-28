@@ -70,17 +70,17 @@ object ScreenCopy {
         /** AndHome.dc.html:60 */
         const val DOCUMENTS = "Dokumente"
 
-        /** AndHome.dc.html:75; UX-6: imports a document */
-        const val DOCUMENT_FAB = "Dokument"
+        /** AndHome.dc.html:75; UX-6: imports a document; docs/ux-review-2-farbe.md FA-7: full label. */
+        const val DOCUMENT_FAB = "Dokument hinzufügen"
 
         /**
-         * Status chip by `tradeId`, as the three rows of AndHome.dc.html:101-103 (Beauftragt ok, Vergleichen info,
-         * Anfragen outline). A trade not listed here has no prototype tone.
+         * Status chip by `tradeId`, as the three rows of AndHome.dc.html:101-103 (docs/ux-review-2-farbe.md FA-3:
+         * Beauftragt info, Vergleichen and Anfragen warn). A trade not listed here has no prototype tone.
          */
         fun tone(tradeId: String): StatusChipColors? = when (tradeId) {
-            "electrical" -> StatusChipColors.Ok()
-            "plumbing" -> StatusChipColors.Info
-            "screed" -> StatusChipColors.Outline
+            "electrical" -> StatusChipColors.Info
+            "plumbing" -> StatusChipColors.Warn()
+            "screed" -> StatusChipColors.Warn()
             else -> null
         }
     }
@@ -158,11 +158,14 @@ object ScreenCopy {
     }
 
     object Dokumente {
+        /** AndDokumente.dc.html:20 (UX-Review 2 NV-4: the new Top App Bar). */
+        const val TITLE = "Dokumente"
+
         /** AndDokumente.dc.html:25 */
         const val FILTERS = "Dokumenttyp"
 
-        /** AndDokumente.dc.html:63 */
-        const val UPLOAD = "Hochladen"
+        /** AndDokumente.dc.html:63 (FA-7) */
+        const val UPLOAD = "Dokument hinzufügen"
     }
 
     object DokViewer {
@@ -311,6 +314,24 @@ object ScreenCopy {
         const val PASSWORD_VALUE = "baupilot"
     }
 
+    /** docs/ux-review-2-erster-start.md ES-1/ES-2, ES-5–ES-7 (AndHome, AndLogin, AndRegistrieren, AndProjektWechseln). */
+    object FirstRun {
+        const val STEPS_TITLE = "Erste Schritte"
+        const val HIDE = "Ausblenden"
+        const val HIDE_LABEL = "Erste Schritte ausblenden"
+        const val DONE = "Erledigt"
+        const val OPEN = "Offen"
+        val STEPS = listOf("Fragen zum Haus beantworten", "Erste Firma hinzufügen", "Beteiligte einladen", "Erstes Dokument hinzufügen")
+        fun progress(done: Int) = "$done von ${STEPS.size} erledigt"
+
+        const val EXAMPLE = "Beispiel ansehen"
+        const val EXAMPLE_BANNER = "Beispielprojekt"
+        const val CREATE_OWN = "Eigenes Bauvorhaben anlegen"
+        const val SHEET_SUB = "Beispiel ohne Konto. Hier wird nichts gespeichert."
+        const val SHEET_TITLE = "Einfamilienhaus Musterweg 12"
+        const val SHEET_ROW_SUB = "Beispielprojekt · Baubeginn März 2026"
+    }
+
     object Projekte {
         const val CREATE_TITLE = "Bauvorhaben anlegen"
         const val NAME = "Name"
@@ -339,6 +360,10 @@ object ScreenCopy {
         const val INVITE_SUB = "Einladung von P. Hoffmann · als Handwerker"
         const val ACCEPT = "Annehmen"
         const val NEW = "Neues Bauvorhaben anlegen"
+
+        /** UX-Review 2 NV-7: the sheet's label and its line „3 Bauvorhaben, eines aktiv“. */
+        const val SHEET_LABEL = "Bauvorhaben wechseln"
+        fun count(projects: Int): String = "$projects Bauvorhaben, eines aktiv"
 
         const val INVITE_TITLE = "Beteiligte einladen"
         const val SEND = "Senden"
@@ -418,7 +443,19 @@ object ScreenCopy {
                 "Optionale Gewerke stehen im Zeitplan, zählen aber erst mit, wenn Sie sie fest einplanen.",
                 emptyList(),
             ),
+            // docs/ux-review-2-felder.md FE-1/FE-2: questions 6 and 7, each a month field.
+            Question(
+                "Wann soll es losgehen?",
+                "Ab diesem Monat zeigen wir Ihren Zeitplan in Monaten. Sie können den Baubeginn später ändern.",
+                emptyList(),
+            ),
+            Question("Wann möchten Sie einziehen?", "Optional. Wir vergleichen den Monat mit dem Ende Ihres Zeitplans.", emptyList()),
         )
+
+        /** FE-1/FE-2: the month fields of questions 6 and 7 and their empty value. */
+        const val START = "Baubeginn"
+        const val MOVE_IN = "Einzug"
+        const val PICK_MONTH = "Monat wählen"
 
         /** Question 5: the subtitle per row of [de.baupilot.app.HouseQuestions.EXTRAS]. */
         val EXTRA_SUBS = listOf("Garten, Einfahrt, Terrasse", "Parkett, Vinyl, Teppich", "Dachausbau, Vorwände", "Montage der Küche", "Innentreppe")
@@ -452,7 +489,8 @@ object ScreenCopy {
         const val CHOOSE_OPTIONAL = "Optional"
         const val CHOOSE_EXCLUDED = "Nicht einplanen"
         const val CANCEL = "Abbrechen"
-        const val ADD_TRADE = "+ Gewerk"
+        /** AndZeitplanVorschau (FA-7): the list row „+ Gewerk hinzufügen“; the `+` is the icon. */
+        const val ADD_TRADE = "Gewerk hinzufügen"
 
         /** OB-35a: the Zeitplan card. */
         const val CARD_TITLE = "Zeitplan an Ihr Haus anpassen"
@@ -595,10 +633,7 @@ object ScreenCopy {
         /** AndAbnMaengel.dc.html:39 (own entry; the Vergleich prototype has its own, placeholder, no action) */
         const val REMIND = "Erinnern"
 
-        /** AndAbnMaengel.dc.html:40 (placeholder, no action) */
-        const val RESOLVE = "Behoben prüfen"
-
-        /** docs/ux-review-maengel.md MA-22b: a real project's label, on every open card (the demo keeps row 15) */
+        /** MA-22b, docs/ux-review-2-demo.md DM-1: on every open card, the demo included (AndAbnMaengel.dc.html) */
         const val RESOLVE_LIVE = "Als behoben markieren"
 
         /** AndAbnMaengel.dc.html:47 (placeholder row, no action) */
@@ -986,6 +1021,13 @@ object ScreenCopy {
         const val PROGRESS = 0.30f
     }
 
+    /** docs/ux-review-2-messschritte.md MS-3/MS-4 (AndMessschritt.dc.html). */
+    object Messschritt {
+        const val OPTIONAL = "Optional"
+        fun day(n: Int) = "Tag $n"
+        fun addDay(n: Int) = "Tag $n eintragen"
+    }
+
     /** docs/kosten-endpreis.md: Kosten, Ausgabe hinzufügen, Budget, Endpreis eintragen (And*.dc.html, screens 53–56). */
     object Costs {
         /** AndHome.dc.html:42: the phase card's row. */
@@ -1009,7 +1051,7 @@ object ScreenCopy {
         const val BUFFER = "Puffer"
         const val TRADES = "Gewerke"
         const val EXPENSES = "Weitere Ausgaben"
-        const val ADD = "Ausgabe"
+        const val ADD = "Ausgabe hinzufügen" // FA-7
         const val BADGE_OPEN = "Offen"
         const val BADGE_FORECAST = "Prognose"
         const val BADGE_MISSING = "Fehlt"
@@ -1042,6 +1084,12 @@ object ScreenCopy {
         const val TRADE_SUB = "Optional, für die Übersicht je Gewerk"
         const val NO_TRADE = "Kein Gewerk"
         const val EXPENSE_NOTE = "Die Ausgabe zählt sofort zu „Bisher bezahlt“."
+
+        /** docs/ux-review-2-scannen.md SC-4 (AndAusgabe.dc.html:52-63). */
+        const val RECEIPT_ADD = "Beleg hinzufügen"
+        const val RECEIPT_REMOVE = "Beleg entfernen"
+        const val RECEIPT_PREFIX = "Beleg · "
+        fun receiptOpen(title: String) = "Beleg ansehen, $title"
         /** The prototype's sample (snapshots only). */
         val EXPENSE_SAMPLE = listOf("Fliesenkleber und Silikon", "Bauhaus", "86,40 €", "12.12.2026")
         const val EXPENSE_SAMPLE_TRADE = "tiles"
@@ -1055,7 +1103,7 @@ object ScreenCopy {
         const val SOURCES = "Geldquellen"
         const val FUNDING_HINT = "Zweites Darlehen oder Geld von der Familie? Einfach als weitere Geldquelle eintragen."
         const val BUDGET_NOTE = "Budget und Kosten sehen nur Bauherr und Bauleitung."
-        const val SOURCE_ADD = "Geldquelle"
+        const val SOURCE_ADD = "Geldquelle hinzufügen" // FA-7
         /** FI (spec): own money used up while a loan is not drawn yet. */
         const val LOAN_NEXT = "Nächste Zahlungen kommen aus dem Darlehen. Auszahlung rechtzeitig bei der Bank anfordern."
         /** Committed groups: „Eigenkapital 250.000 € · Darlehen 442.000 €“ (zero groups left out). */
@@ -1149,7 +1197,12 @@ object ScreenCopy {
         const val STILL_OPEN = "Noch offen"
         const val PAYMENTS = "Abschläge"
         fun planned(percent: String) = "$percent verplant"
-        fun paymentSub(share: String, paidAt: String?) = if (paidAt == null) "$share · noch offen" else "$share · bezahlt am $paidAt"
+        fun paymentSub(share: String, paidAt: String?, dueAt: String? = null) = when {
+            paidAt != null -> "$share · bezahlt am $paidAt"
+            // FE-4: an open installment with a due date names it.
+            dueAt != null -> "$share · fällig am $dueAt"
+            else -> "$share · noch offen"
+        }
         /** AZ-A (Claude): a fixed amount names itself instead of a share. */
         const val FIXED_SHARE = "Fester Betrag"
         const val FINAL_ROW = "Endpreis"
@@ -1157,7 +1210,7 @@ object ScreenCopy {
         /** AZ-A (Claude): with a final price the row shows the final payment. */
         fun finalRowSub(rest: String) = "Schlusszahlung $rest"
         const val PAYMENTS_NOTE = "Nach der Abnahme bleibt nur die Schlusszahlung: Endpreis minus Abschläge."
-        const val PAYMENT_ADD = "Abschlag"
+        const val PAYMENT_ADD = "Abschlag hinzufügen" // FA-7
         const val PAYMENT_TITLE = "Abschlag"
         const val PAYMENT_FIELD = "Wofür?"
         val PAYMENT_CHIPS = listOf("Anzahlung", "Material geliefert", "Geschoss fertig", "Nach Abnahme")
@@ -1172,6 +1225,8 @@ object ScreenCopy {
         const val PAID_SWITCH = "Bezahlt"
         const val PAID_SWITCH_SUB = "Zählt dann zu „Bezahlt“ in den Kosten"
         const val PAID_AT = "Bezahlt am"
+        /** docs/ux-review-2-felder.md FE-4: the optional due date. */
+        const val DUE_AT = "Fällig am"
         const val PAYMENT_NOTE = "Steht so im Vertrag? Beim Rohbau z. B. je Geschoss einen Abschlag anlegen."
         fun alreadyPaid(count: Int) = "Schon bezahlt ($count ${if (count == 1) "Abschlag" else "Abschläge"})"
         const val FINAL_PAYMENT = "Schlusszahlung"

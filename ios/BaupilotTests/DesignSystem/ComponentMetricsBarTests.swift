@@ -10,6 +10,13 @@ final class ComponentMetricsBarTests: XCTestCase {
         XCTAssertEqual(size(of: bar, width: 390).height, 84)
     }
 
+    /// docs/ux-review-2-navigation.md NV-3: the switcher row (44) above the 44 high title row.
+    func testTabRootHeaderIs88TallWithoutSubLine() {
+        let header = TabRootHeader(title: "Übersicht")
+            .environment(\.tabHeader, TabHeaderContext(project: "Einfamilienhaus · Musterweg 12", name: "Max Mustermann", initials: "MM"))
+        XCTAssertEqual(size(of: header, width: 350).height, 88)
+    }
+
     /// 1 (top border) + 12 + 50 (button) + 34.
     func testBottomActionBarIs97TallWithOneButton() {
         let bar = BottomActionBar { PrimaryButton("Weiter", action: nil) }

@@ -124,11 +124,25 @@
         "steps": [
           {
             "label": "Breite der Öffnungen",
-            "text": "Zollstock oben, mittig und unten anlegen. Den kleinsten Wert mit dem Plan vergleichen."
+            "text": "Zollstock oben, mittig und unten anlegen. Den kleinsten Wert mit dem Plan vergleichen.",
+            "measure": {
+              "kind": "value",
+              "unit": "mm",
+              "decimals": 0,
+              "label": "Kleinster Wert",
+              "target": "Soll laut Plan"
+            }
           },
           {
             "label": "Höhe der Öffnungen",
-            "text": "Links, mittig und rechts messen. Den kleinsten Wert mit dem Plan vergleichen."
+            "text": "Links, mittig und rechts messen. Den kleinsten Wert mit dem Plan vergleichen.",
+            "measure": {
+              "kind": "value",
+              "unit": "mm",
+              "decimals": 0,
+              "label": "Kleinster Wert",
+              "target": "Soll laut Plan"
+            }
           },
           {
             "label": "Wände im Lot",
@@ -566,7 +580,14 @@
         "steps": [
           {
             "label": "Gefälle jeder Leitung messen",
-            "text": "Digitale Wasserwaage aufs Rohr legen und Prozent ablesen. Sollwert vom Installateur nennen lassen."
+            "text": "Digitale Wasserwaage aufs Rohr legen und Prozent ablesen. Sollwert vom Installateur nennen lassen.",
+            "measure": {
+              "kind": "value",
+              "unit": "%",
+              "decimals": 1,
+              "label": "Gemessen",
+              "target": "Soll laut Installateur"
+            }
           },
           {
             "label": "Fotos vor dem Verschließen",
@@ -584,11 +605,23 @@
           },
           {
             "label": "Manometer zu Beginn",
-            "text": "Druck ablesen und fotografieren."
+            "text": "Druck ablesen und fotografieren.",
+            "measure": {
+              "kind": "value",
+              "unit": "bar",
+              "decimals": 1,
+              "label": "Druck"
+            }
           },
           {
             "label": "Manometer am Ende ablesen",
-            "text": "Prüfdruck und Dauer legt der Installateur fest. Der Druck darf nicht abfallen."
+            "text": "Prüfdruck und Dauer legt der Installateur fest. Der Druck darf nicht abfallen.",
+            "measure": {
+              "kind": "value",
+              "unit": "bar",
+              "decimals": 1,
+              "label": "Druck"
+            }
           },
           {
             "label": "Protokoll erhalten",
@@ -830,7 +863,14 @@
         "steps": [
           {
             "label": "2-m-Richtlatte in jedem Raum auflegen",
-            "text": "An mehreren Stellen und Richtungen den größten Spalt messen."
+            "text": "An mehreren Stellen und Richtungen den größten Spalt messen.",
+            "measure": {
+              "kind": "value",
+              "unit": "mm",
+              "decimals": 0,
+              "label": "Größter Spalt",
+              "target": "Vereinbart"
+            }
           },
           {
             "label": "Spalt im vereinbarten Maß",
@@ -870,7 +910,13 @@
           },
           {
             "label": "Vorlauftemperatur täglich notiert",
-            "text": "Am Verteiler ablesen und fotografieren."
+            "text": "Am Verteiler ablesen und fotografieren.",
+            "measure": {
+              "kind": "days",
+              "unit": "°C",
+              "decimals": 0,
+              "label": "Vorlauf"
+            }
           },
           {
             "label": "Protokoll unterschrieben",

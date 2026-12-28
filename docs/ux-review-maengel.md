@@ -28,7 +28,7 @@ Plattform-Entscheidungen, Golden-Abweichungen und Tests: [Android (MA-A1 …)](u
 |---|---|
 | MA-21a | Übersicht: Karte „Heute wichtig“ ganz oben, höchstens drei Einträge in dieser Reihenfolge: überfällige Mängel (älteste zuerst, „Mangel überfällig: <Titel>“), fällige Abnahme der aktuellen Phase („Abnahme fällig: <Gewerk>“), fälliger Abschlag (unbezahlt, fällig in den nächsten 7 Tagen oder überfällig: „Abschlag fällig: <Gewerk> · <Betrag>“). Jeder Eintrag öffnet sein Ziel. Ohne Einträge keine Karte. |
 | MA-21b | Abnahmen-Tab: Zahl-Badge mit überfälligen Mängeln + fälligen Abnahmen (ab 1; über 9 „9+“), Accessibility-Label „Abnahmen, <n> fällig“. |
-| MA-21c | Karte und Badge nur in echten Projekten; im Demo-Projekt nicht (die Tab-Leiste steht auf jedem Screen, sonst änderten sich alle Goldens). Ob das Demo beides zeigen soll, ist eine offene Entscheidung. |
+| MA-21c | ~~Karte und Badge nur in echten Projekten.~~ Ersetzt durch Entscheidung B des Nutzers vom 27.12.2026: auch das Demo-Projekt zeigt Karte und Badge, siehe [ux-review-2-demo.md](ux-review-2-demo.md) DM-2 bis DM-4. |
 
 ## Screens und Referenzen
 
@@ -37,18 +37,18 @@ Sichtbar geändert im Demo: die Mangelkarten (MA-22b) und, falls im Demo erreich
 ## Präzisierungen nach der Umsetzung
 
 - MA-22a: Das Mangel-Formular hat kein Titelfeld; die Vorlage füllt nur die Beschreibung (leer → einsetzen, sonst neue Zeile).
-- MA-22b: In der Demo (Zeile 15, Abnahme-Mängel) bleiben die Karten wie im Design-Canvas („Behoben prüfen“ nur an der überfälligen Karte). Die sichtbare Änderung bräuchte dort eine Golden-Ausnahme wie bei Zeitplan/Gewerk (direkter Vergleich ergab 1,65 % bei 0,5 % Grenze); siehe „Offene Entscheidungen“. In echten Projekten gelten MA-22b/c voll.
-- MA-22c: „Foto hinzufügen“ entfällt; eine Behebung hat keinen Foto-Besitzer. „Behoben am“ wird in `defects.resolvedAt` gespeichert (heute = genauer Zeitpunkt, früherer Tag = 12:00 Europe/Berlin); ein Tag nach heute wird mit „Bitte wählen Sie ein Datum bis heute.“ abgelehnt.
+- MA-22b: Seit Entscheidung B (27.12.2026) tragen auch in der Demo alle offenen Karten beide Aktionen, siehe [ux-review-2-demo.md](ux-review-2-demo.md) DM-1. Früherer Stand: In der Demo (Zeile 15, Abnahme-Mängel) blieben die Karten wie im Design-Canvas („Behoben prüfen“ nur an der überfälligen Karte). Die sichtbare Änderung bräuchte dort eine Golden-Ausnahme wie bei Zeitplan/Gewerk (direkter Vergleich ergab 1,65 % bei 0,5 % Grenze); siehe „Offene Entscheidungen“. In echten Projekten gelten MA-22b/c voll.
+- MA-22c: „Foto hinzufügen“ entfällt; eine Behebung hat keinen Foto-Besitzer. *Überholt durch [ux-review-2-felder.md](ux-review-2-felder.md) FE-6 bis FE-8 (`defects.resolvedPhotoId`, 27.12.2026).* „Behoben am“ wird in `defects.resolvedAt` gespeichert (heute = genauer Zeitpunkt, früherer Tag = 12:00 Europe/Berlin); ein Tag nach heute wird mit „Bitte wählen Sie ein Datum bis heute.“ abgelehnt.
 - MA-16a: Handwerker-Unterschrift als zweite Zeile in `signatures` mit `role = "craftsman"` (vorhandene Spalte, kein Schema).
 - MA-16b: „Verbindlich abschließen“ ist nie deaktiviert; fehlt die Bauherren-Unterschrift, erscheint der heutige Hinweis und der Schritt bleibt offen.
-- MA-21a: „Abnahme fällig“ = Abnahme mit Status `today` (es gibt kein eigenes Fälligkeitsdatum). „Abschlag fällig“ entfällt: Abschläge haben kein Fälligkeitsdatum.
+- MA-21a: „Abnahme fällig“ = Abnahme mit Status `today` (es gibt kein eigenes Fälligkeitsdatum). „Abschlag fällig“ entfällt: Abschläge haben kein Fälligkeitsdatum. *Überholt durch [ux-review-2-felder.md](ux-review-2-felder.md) FE-4/FE-5 (`payments.dueDate`, 27.12.2026).*
 
 - MA-16b: „Protokoll prüfen“ ist kein Link-Ziel (die Unterschriften liegen nur im Speicher der laufenden Sitzung); nach einem Neustart der App zeigt der Schritt „fehlt“ (Android) bzw. ist nicht direkt erreichbar (iOS).
 
 ## Offene Entscheidungen
 
 - MA-16c: Wortlaut zur Abnahme (rechtlich).
-- MA-21c: Karte „Heute wichtig“ und Badge auch im Demo-Projekt zeigen?
-- Zeile 15 (Abnahme-Mängel) in der Demo: Aktionen an jeder Karte nur mit einer Golden-Ausnahme wie bei Zeitplan/Gewerk.
-- „Abschlag fällig“ in „Heute wichtig“: braucht ein Fälligkeitsdatum je Abschlag (Schemaänderung an `payments`).
-- Foto zur Behebung: braucht eine Schemaänderung oder eine neue Besitzer-Art für `photos`.
+- ~~MA-21c: Karte „Heute wichtig“ und Badge auch im Demo-Projekt zeigen?~~ Ja (Entscheidung B, 27.12.2026, [ux-review-2-demo.md](ux-review-2-demo.md)).
+- ~~Zeile 15 (Abnahme-Mängel) in der Demo: Aktionen an jeder Karte nur mit einer Golden-Ausnahme wie bei Zeitplan/Gewerk.~~ Entschieden am 27.12.2026: Aktionen an jeder Karte, Android-Golden aus der App ≤ 1,5 % ([ux-review-2-demo.md](ux-review-2-demo.md) DM-1).
+- ~~„Abschlag fällig“ in „Heute wichtig“: braucht ein Fälligkeitsdatum je Abschlag (Schemaänderung an `payments`).~~ Entschieden am 27.12.2026: [ux-review-2-felder.md](ux-review-2-felder.md) FE-5.
+- ~~Foto zur Behebung: braucht eine Schemaänderung oder eine neue Besitzer-Art für `photos`.~~ Entschieden am 27.12.2026: [ux-review-2-felder.md](ux-review-2-felder.md) FE-6 bis FE-9 (Protokoll-PDF offen, FE-O1).

@@ -49,7 +49,7 @@ a{color:#9C4300}a:hover{color:#753400}
     <div style="border-radius: 16px; border: 1px solid {{t.outlineVariant}}; padding: 16px; display: flex; flex-direction: column; gap: 8px">
       <div style="display: flex; justify-content: space-between; align-items: center">
         <h2 style="margin: 0; font-size: 18px; font-weight: 500">CM-Messung</h2>
-        <span style="height: 24px; padding: 0 8px; border-radius: 6px; display: flex; align-items: center; font-size: 12px; font-weight: 500; background: {{t.errBg}}; color: {{t.errFg}}">Pflicht</span>
+        <span style="height: 24px; padding: 0 8px; border-radius: 6px; display: flex; align-items: center; font-size: 12px; font-weight: 500; background: {{t.warnBg}}; color: {{t.warnFg}}">Pflicht</span>
       </div>
       <span style="font-size: 14px; line-height: 20px; color: {{t.muted}}">Der Bodenleger misst die Restfeuchte, bevor er verlegt. Ergebnis und Grenzwert lassen Sie hier eintragen.</span>
       <sc-for list="{{cm}}" as="c" hint-placeholder-count="3">
@@ -75,8 +75,8 @@ class Component extends DCLogic {
   renderVals() {
     const d = this.props.dark ?? false;
     const t = d
-      ? { bg: '#16130F', text: '#ECE0D8', muted: '#D7C3B8', outline: '#A08D83', outlineVariant: '#52443C', primary: '#FFB68E', onPrimary: '#532200', surfaceContainer: '#231F1B', track: '#3E3630', ok: '#7FD889', errBg: '#5C1B16', errFg: '#FFDAD6' }
-      : { bg: '#FFF8F5', text: '#221A15', muted: '#52443C', outline: '#85736A', outlineVariant: '#D7C3B8', primary: '#9C4300', onPrimary: '#FFFFFF', surfaceContainer: '#F7ECE6', track: '#E4D7CF', ok: '#2E7D32', errBg: '#FFDAD6', errFg: '#410002' };
+      ? { bg: '#16130F', text: '#ECE0D8', muted: '#D7C3B8', outline: '#A08D83', outlineVariant: '#52443C', primary: '#FFB68E', onPrimary: '#532200', surfaceContainer: '#231F1B', track: '#3E3630', ok: '#7FD889', errBg: '#5C1B16', errFg: '#FFDAD6', warnBg: '#3D3110', warnFg: '#F5D27A' }
+      : { bg: '#FFF8F5', text: '#221A15', muted: '#52443C', outline: '#85736A', outlineVariant: '#D7C3B8', primary: '#9C4300', onPrimary: '#FFFFFF', surfaceContainer: '#F7ECE6', track: '#E4D7CF', ok: '#2E7D32', errBg: '#FFDAD6', errFg: '#410002', warnBg: '#FCEBC0', warnFg: '#5C3F00' };
     const plan = [25, 25, 25, 30, 35, 35, 40, 45, 45, 45, 45, 45, 45, 40, 35, 30, 25, 25, 25, 25, 25];
     const bars = plan.map((v, i) => ({ h: Math.round((v / 45) * 72), c: i < 5 ? t.ok : i === 5 ? t.primary : t.track }));
     const chk = (label, meta, done) => ({ label, meta, ring: done ? t.primary : t.outline, fill: done ? t.primary : 'transparent', tick: done ? t.onPrimary : 'transparent' });

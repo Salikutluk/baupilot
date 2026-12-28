@@ -57,11 +57,11 @@ struct OwnPointScreen: View {
             M10Field(
                 label: OwnPointCopy.what, value: "",
                 text: Binding(get: { title }, set: { title = String($0.prefix(OwnPoint.maxTitle)) }),
-                identifier: "ownPoint.title", border: Tokens.border.abnSignatur, labelSpacing: 5, inset: 15)
+                identifier: "ownPoint.title", border: Tokens.fieldBorder, labelSpacing: 5, inset: 15)
             TextAreaField(
                 label: OwnPointCopy.description,
                 text: Binding(get: { text }, set: { text = String($0.prefix(OwnPoint.maxText)) }),
-                border: Tokens.border.abnSignatur, accessibilityLabel: OwnPointCopy.description, minHeight: 120)
+                border: Tokens.fieldBorder, accessibilityLabel: OwnPointCopy.description, minHeight: 120)
             photoGrid
             Text(OwnPointCopy.note)
                 .interText(13, .regular, lineHeight: .factor(1.4), lines: .block)

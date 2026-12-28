@@ -60,6 +60,10 @@ public struct HintCard: View {
                     .interText(13, .regular)
                     .foregroundStyle(subtitleColor.color)
             }
+            // 15 + 2 + 13 pt Inter is 35.88 high in the prototype, under the 36 tile, so the card is 60 high
+            // (IosDokumente.dc.html, design/reference 275.67–335.67). SwiftUI rounds both line heights up to the
+            // pixel (36.33); the half point keeps the tile the tallest part, as in the browser.
+            .padding(.vertical, -0.5)
             .frame(maxWidth: .infinity, alignment: .leading)
             Text(amount)
                 .interText(15, .bold)

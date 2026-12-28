@@ -70,7 +70,7 @@ class M9SignOutUiTest {
     }
 
     private fun signOut() {
-        tap("tab.profile")
+        tap("nav.avatar")
         tap("ph.Profil.row.7")
     }
 

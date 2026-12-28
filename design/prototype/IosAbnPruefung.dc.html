@@ -52,7 +52,7 @@ a{color:#C2410C}a:hover{color:#9A3412}
           <button type="button" style="height: 84px; border-radius: 10px; border: 1.5px dashed {{t.accent}}; background: transparent; color: {{t.accent}}; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font: inherit; font-size: 12px; font-weight: 600"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"></path><circle cx="12" cy="13" r="3.5"></circle></svg>Foto seitlich</button>
         </div>
         <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
-          <a href="IosAbnMangel.dc.html" style="height: 50px; border-radius: 14px; border: 1.5px solid {{t.err}}; color: {{t.err}}; display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 16px; font-weight: 600; text-decoration: none">
+          <a href="IosAbnMangel.dc.html" style="height: 50px; border-radius: 14px; border: 1.5px solid {{t.wFg}}; color: {{t.wFg}}; display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 16px; font-weight: 600; text-decoration: none">
             <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4M12 17h.01M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"></path></svg>
             Mangel
           </a>
@@ -78,8 +78,8 @@ class Component extends DCLogic {
   renderVals() {
     const d = this.props.dark ?? false;
     const t = d
-      ? { bg: '#121417', surface: '#1C1F23', text: '#F2F2F0', muted: '#A3A8AE', accent: '#FB923C', onAccent: '#1A0E05', chip: '#262A2F', track: '#4A5057', ok: '#4ADE80', okInk: '#0B1F12', err: '#F87171' }
-      : { bg: '#F5F4F1', surface: '#FFFFFF', text: '#17191C', muted: '#5C6168', accent: '#C2410C', onAccent: '#FFFFFF', chip: '#F0EEEA', track: '#C9C6BF', ok: '#15803D', okInk: '#FFFFFF', err: '#B91C1C' };
+      ? { bg: '#121417', surface: '#1C1F23', text: '#F2F2F0', muted: '#A3A8AE', accent: '#FB923C', onAccent: '#1A0E05', chip: '#262A2F', track: '#4A5057', ok: '#4ADE80', okInk: '#0B1F12', err: '#F87171', wSoft: '#3A2E0E', wFg: '#FCD34D' }
+      : { bg: '#F5F4F1', surface: '#FFFFFF', text: '#17191C', muted: '#5C6168', accent: '#C2410C', onAccent: '#FFFFFF', chip: '#F0EEEA', track: '#C9C6BF', ok: '#15803D', okInk: '#FFFFFF', err: '#B91C1C', wSoft: '#FEF3C7', wFg: '#78350F' };
     return {
       t,
       done: [

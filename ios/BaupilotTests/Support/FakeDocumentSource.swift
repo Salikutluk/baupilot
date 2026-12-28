@@ -6,13 +6,15 @@ import Foundation
 final class FakeDocumentSource: DocumentSource {
     var result: PickedDocument?
     private(set) var pickCount = 0
+    private(set) var titles: [String] = []
 
     init(result: PickedDocument?) {
         self.result = result
     }
 
-    func pick() async -> PickedDocument? {
+    func pick(title: String) async -> PickedDocument? {
         pickCount += 1
+        titles.append(title)
         return result
     }
 }

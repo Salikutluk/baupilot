@@ -5,6 +5,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
@@ -42,6 +43,9 @@ class CostsUiTest {
 
     private fun exists(tag: String): Boolean = rule.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty()
 
+    /** UX-Review 2 NV-4: the project name is part of the switcher label „…, aktuell <Projekt>“. */
+    private fun headerShows(project: String) =
+        rule.onAllNodes(hasContentDescription(project, substring = true)).fetchSemanticsNodes().isNotEmpty()
     private fun shows(text: String): Boolean = rule.onAllNodes(hasText(text, substring = true)).fetchSemanticsNodes().isNotEmpty()
 
     private fun await(condition: () -> Boolean) = rule.waitUntil(10_000) {
@@ -88,7 +92,7 @@ class CostsUiTest {
             repository.createProject("pnew", NewProject("Haus", "Lindenweg 3", "01.03.2026", "Massiv"), null, null)
         }
         tap("login.submit")
-        await { shows("Haus · Lindenweg 3") }
+        await { headerShows("Haus · Lindenweg 3") }
 
         // Sign off Erdarbeiten; the sheet asks for the final price (no offer: empty, no hint).
         tap("tab.inspections")
@@ -223,6 +227,36 @@ class CostsUiTest {
         assertEquals(before.paidCents, summary().paidCents)
     }
 
+    /**
+     * docs/ux-review-2-felder.md FE-4/FE-5: „Nach Abnahme“ is due today: the Übersicht names it, its row says
+     * „fällig am“; a due date picked in „Abschlag“ is stored as ISO and „Entfernen“ clears it.
+     */
+    @Test
+    fun dueInstallmentShowsOnTheOverviewAndInTheList() {
+        runBlocking { repository.ensureSeeded() }
+        tap("login.submit")
+        await { shows("Abschlag fällig: Fenster & Türen · 11.040 €") }
+        tap("home.costs")
+        await { exists("screen.costs") }
+        tap("costs.trade.windows")
+        await { exists("screen.payments") && shows("30 % · fällig am 18.12.2026") }
+        tap("payments.row.pay-windows-2")
+        await { exists("screen.payment") }
+        pickDay("payment.dueDate", "22")
+        tap("payment.save")
+        await { exists("screen.payments") && !exists("screen.payment") }
+        val due = runBlocking { repository.costInputs() }.payments.single { it.id == "pay-windows-2" }.dueDate
+        assertTrue(due!!, due.endsWith("-22"))
+        // Paid stays „bezahlt am“; the due date stays as it is.
+        assertTrue(shows("40 % · bezahlt am 28.11.2026"))
+        tap("payments.row.pay-windows-2")
+        tap("payment.dueDate")
+        tap("date.clear")
+        tap("payment.save")
+        await { exists("screen.payments") && !exists("screen.payment") }
+        assertEquals(null, runBlocking { repository.costInputs() }.payments.single { it.id == "pay-windows-2" }.dueDate)
+    }
+
     /** docs/rechnungen.md: Dokumente → the demo invoice → „Rechnung prüfen“ → „Bezahlt aus“ 50/50, then Finanzierung counts it. */
     @Test
     fun demoInvoiceIsCheckedAndPaidFromTwoSources() {
@@ -258,7 +292,7 @@ class CostsUiTest {
             repository.createProject("pnew", NewProject("Haus", "Lindenweg 3", "01.03.2026", "Massiv"), null, null)
         }
         tap("login.submit")
-        await { shows("Haus · Lindenweg 3") }
+        await { headerShows("Haus · Lindenweg 3") }
         tap("home.trade.earthworks")
         tap("ph.Gewerk.more")
         await { shows(de.baupilot.screens.ScreenCopy.M10Lists.MENU_SELF) }

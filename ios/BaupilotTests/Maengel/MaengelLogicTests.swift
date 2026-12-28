@@ -27,6 +27,35 @@ final class MaengelLogicTests: XCTestCase {
         XCTAssertEqual(TodayImportant.items(defects: [], rows: [row("shell", .accepted)]), [])
     }
 
+    /// docs/ux-review-2-felder.md FE-5: unpaid installments due on or before today, oldest first, after the others.
+    func testDueInstallmentsComeLastOldestFirst() {
+        func pay(_ id: String, due: String?, paid: Bool = false, amount: Int64? = nil) -> PaymentRecord {
+            PaymentRecord(
+                id: id, tradeId: "t", title: id, percentBp: amount == nil ? 3000 : nil, amountCents: amount,
+                paidAt: paid ? "2026-12-01" : nil, dueDate: due)
+        }
+        var windows = TradeCost(
+            tradeId: "windows", name: "Fenster & Türen", kind: .open, cents: 3_680_000, offerCents: 3_680_000, offerFirm: "W",
+            offerAwarded: true, pricedOffers: 1)
+        windows.payments = [
+            pay("late", due: "2026-12-10"), pay("paid", due: "2026-12-01", paid: true), pay("future", due: "2026-12-19"),
+            pay("none", due: nil),
+        ]
+        var shell = TradeCost(
+            tradeId: "shell", name: "Rohbau", kind: .forecast, cents: nil, offerCents: nil, offerFirm: nil, offerAwarded: false,
+            pricedOffers: 0)
+        shell.payments = [pay("old", due: "2026-12-02"), pay("fixed", due: "2026-12-18", amount: 50_000)]
+        let items = TodayImportant.payments([windows, shell], today: "2026-12-18")
+        XCTAssertEqual(items.map(\.text), [
+            "Abschlag fällig: Rohbau", "Abschlag fällig: Fenster & Türen · 11.040 €", "Abschlag fällig: Rohbau · 500 €",
+        ])
+        XCTAssertEqual(items.first?.target, .payments(tradeId: "shell"))
+        let rows = [row("windows", .today)]
+        XCTAssertEqual(
+            TodayImportant.items(defects: [], rows: rows, payments: items).map(\.text).first, "Abnahme fällig: Windows")
+        XCTAssertEqual(TodayImportant.items(defects: [], rows: rows, payments: items).count, 3)
+    }
+
     func testBadgeCountsOverdueDefectsAndDueInspections() throws {
         let defects = [try defect("a", "2026-12-01", "late"), try defect("c", "2026-12-30", "later")]
         XCTAssertEqual(TodayImportant.badge(defects: defects, rows: [row("w", .today), row("t", .today), row("s", .reserved)]), 3)

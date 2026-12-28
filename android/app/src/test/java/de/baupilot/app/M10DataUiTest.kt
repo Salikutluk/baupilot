@@ -145,7 +145,7 @@ class M10DataUiTest {
     @Test
     fun accountDeletionWithoutABackendFailsWithAHint() {
         logIn()
-        tap("tab.profile")
+        tap("nav.avatar")
         tap("ph.Profil.card")
         tap("profile.edit.account")
         rule.onNode(hasText("Konto löschen")).performClick()
@@ -172,7 +172,7 @@ class M10DataUiTest {
         val bitmap = android.graphics.Bitmap.createBitmap(8, 8, android.graphics.Bitmap.Config.ARGB_8888)
         services.files.avatarFile().outputStream().use { bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
         runBlocking { services.repository.bumpAvatar() }
-        tap("tab.profile")
+        tap("nav.avatar")
         await { exists("avatar.photo") }
     }
 }

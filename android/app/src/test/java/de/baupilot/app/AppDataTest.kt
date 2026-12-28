@@ -75,9 +75,27 @@ class AppDataTest {
         assertEquals(listOf("electrical", "plumbing", "screed"), trades.map { it.tradeId })
         assertEquals("ab KW 3 · Rohinstallation", trades[0].`when`)
         assertEquals("Beauftragt", trades[0].statusLabel)
-        assertTrue(trades[0].colors is StatusChipColors.Ok)
-        assertSame(StatusChipColors.Info, trades[1].colors)
-        assertSame(StatusChipColors.Outline, trades[2].colors)
+        // docs/ux-review-2-farbe.md FA-3: Beauftragt info, Vergleichen and Anfragen warn.
+        assertSame(StatusChipColors.Info, trades[0].colors)
+        assertTrue(trades[1].colors is StatusChipColors.Warn)
+        assertTrue(trades[2].colors is StatusChipColors.Warn)
+    }
+
+    /** docs/ux-review-2-demo.md DM-2/DM-3: the demo yields exactly the two lines of „Heute wichtig“ and the badge 2. */
+    @Test
+    fun demoHasThreeImportantLinesAndBadgeTwo() = runTest {
+        val data = AppData.load(repository)
+        // docs/ux-review-2-felder.md FE-5: the demo's „Nach Abnahme“ is due on meta.now.
+        assertEquals(
+            listOf(
+                ImportantItem("Mangel überfällig: Riss in Kellerwand Nord", NavigationTarget.Defects),
+                ImportantItem("Abnahme fällig: Fenster & Türen", NavigationTarget.Push(AppRoute.Inspection("windows"))),
+                ImportantItem("Abschlag fällig: Fenster & Türen · 11.040 €", NavigationTarget.Push(AppRoute.TradePayments("windows")), payment = true),
+            ),
+            data.important,
+        )
+        assertEquals(2, data.inspectionsBadge)
+        assertEquals("Abnahmen, 2 fällig", TodayImportant.badgeLabel(data.inspectionsBadge))
     }
 
     @Test
@@ -94,7 +112,7 @@ class AppDataTest {
     @Test
     fun tabsComeFromTheFixture() = runTest {
         val tabs = AppData.load(repository).home.tabs
-        assertEquals(listOf("Übersicht", "Zeitplan", "Abnahmen", "Dokumente", "Profil"), tabs.map { it.label })
+        assertEquals(listOf("Übersicht", "Zeitplan", "Kosten", "Abnahmen", "Dokumente"), tabs.map { it.label })
         assertEquals(AppTab.entries.map { it.route }, tabs.map { it.route })
     }
 
@@ -338,8 +356,8 @@ class AppDataTest {
     fun documentsHeaderAndSearch() = runTest {
         val documents = AppData.load(repository).documents
         assertEquals("26", documents.countBadge)
-        assertEquals("Hochladen", documents.addLabel)
-        assertEquals("Hochladen", documents.uploadLabel)
+        assertEquals("Dokument hinzufügen", documents.addLabel)
+        assertEquals("Dokument hinzufügen", documents.uploadLabel)
         assertEquals("Dokumente durchsuchen", documents.searchLabel)
         assertEquals("Dokumenttyp", documents.filtersLabel)
         assertEquals("Zuletzt hinzugefügt", documents.recentLabel)
@@ -533,12 +551,12 @@ class AppDataTest {
         assertEquals(listOf("Gewerke", "Offene Mängel (3)"), board.views)
         assertEquals(listOf("defect-shell-crack", "defect-roof-verge", "defect-window-f2"), board.cards.map { it.id })
         assertEquals(listOf(DefectUrgency.Late, DefectUrgency.Soon, DefectUrgency.Later), board.cards.map { it.urgency })
-        assertEquals(listOf(true, false, false), board.cards.map { it.showsActions })
+        assertEquals(listOf(true, true, true), board.cards.map { it.showsActions })
         assertEquals("ROHBAU", board.cards[0].trade)
         assertEquals("3 Tage überfällig", board.cards[0].dueLabel)
         assertEquals("Frist 15.01.2027 · 2 Fotos", board.cards[2].meta)
         assertEquals("Erinnern", board.remindLabel)
-        assertEquals("Behoben prüfen", board.resolveLabel)
+        assertEquals("Als behoben markieren", board.resolveLabel)
         assertEquals("Behobene Mängel", board.resolvedLabel)
         assertEquals("3", board.resolvedCount)
     }

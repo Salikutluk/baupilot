@@ -5,6 +5,8 @@ nonisolated struct ProjectChecklists: Decodable, Sendable {
     struct Step: Decodable, Sendable {
         let label: String
         let text: String
+        /// docs/ux-review-2-messschritte.md MS-1: the seven measured steps.
+        var measure: MeasureSpec? = nil
     }
 
     struct Check: Decodable, Sendable {
@@ -161,6 +163,20 @@ nonisolated struct ProjectInspections: Sendable {
                     let step = steps.first { $0.key == StepKeys.of(route) }
                     model.photos = step?.photos ?? 0
                     model.photoFiles = step?.photoFiles ?? []
+                    // docs/ux-review-2-messschritte.md MS-2, MS-D2: the measurement, read-only once the trade is signed.
+                    model.measure = check.steps[n - 1].measure.map {
+                        StepMeasure(spec: $0, stored: stored(trade, check, n), locked: signedRow(trade) != nil)
+                    }
+                    // MS-2: a done measured step shows its value, „1,4 %“ or „3 Tage“, with its photos „1,4 % · 1 Foto“.
+                    for index in model.done.indices {
+                        guard let spec = check.steps[index].measure,
+                              let value = stored(trade, check, index + 1).summary(spec.unit) else { continue }
+                        let photos = steps.first {
+                            $0.key == StepKeys.of(.inspectionStep(tradeId: trade.id, elementId: check.id, step: index + 1))
+                        }?.photos ?? 0
+                        let meta = photos == 0 ? value : "\(value) · \(photos == 1 ? "1 Foto" : "\(photos) Fotos")"
+                        model.done[index] = StepModel.Done(label: model.done[index].label, meta: meta)
+                    }
                     out[route] = model
                 }
             }
@@ -219,8 +235,25 @@ nonisolated struct ProjectInspections: Sendable {
                 ownerPending: ScreenCopy.AbnSignatur.ownerPending, signHereLabel: ScreenCopy.AbnSignatur.signHereLabel,
                 signatureLabel: ScreenCopy.AbnSignatur.signatureLabel, finishLabel: ScreenCopy.AbnSignatur.finishLabel,
                 note: "Das Protokoll wird als PDF gespeichert", craftsmanSample: false,
-                finishTarget: .push(.inspection(tradeId: trade.id)), checkedTotal: all.count)
+                finishTarget: .push(.inspection(tradeId: trade.id)), checkedTotal: all.count,
+                measurements: measurements(trade))
         }
         return out
+    }
+
+    /// The stored values of a step of `trade`'s `check`.
+    private func stored(_ trade: Trade, _ check: ProjectChecklists.Check, _ n: Int) -> StoredMeasure {
+        let route = AppRoute.inspectionStep(tradeId: trade.id, elementId: check.id, step: n)
+        return steps.first { $0.key == StepKeys.of(route) }.map { StoredMeasure($0.values) } ?? .none
+    }
+
+    /// MS-D1: „<Prüfung> · <Schritt>“ and its value, for every measured step with a value.
+    private func measurements(_ trade: Trade) -> [ProtocolMeasurement] {
+        checks(trade).flatMap { check in
+            check.steps.enumerated().compactMap { index, step -> ProtocolMeasurement? in
+                guard let spec = step.measure, let text = stored(trade, check, index + 1).protocolText(spec.unit) else { return nil }
+                return ProtocolMeasurement(step: "\(check.name) · \(step.label)", value: text)
+            }
+        }
     }
 }

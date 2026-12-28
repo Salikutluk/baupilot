@@ -15,16 +15,17 @@ a{color:#C2410C}a:hover{color:#9A3412}
 </style>
 </helmet>
 <div style="width: 390px; height: 844px; position: relative; box-sizing: border-box; background: {{t.bg}}; color: {{t.text}}; font-family: Inter, -apple-system, system-ui, sans-serif; overflow: hidden">
-  <div style="padding: 50px 20px 120px; display: flex; flex-direction: column; gap: 14px">
-    <div style="display: flex; align-items: center; height: 44px">
-      <a href="IosHome.dc.html" style="display: flex; align-items: center; gap: 2px; color: {{t.accent}}; text-decoration: none; font-size: 17px; min-height: 44px; margin-left: -6px">
-        <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"></path></svg>
-        Übersicht
+  <div style="padding: 50px 20px 100px; display: flex; flex-direction: column; gap: 14px">
+    <div style="display: flex; flex-direction: column">
+      <a href="IosProjektWechseln.dc.html" aria-label="Bauvorhaben wechseln, aktuell Einfamilienhaus · Musterweg 12" style="align-self: flex-start; max-width: 100%; min-height: 44px; display: flex; align-items: center; gap: 4px; text-decoration: none; color: {{t.text}}">
+        <span style="font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Einfamilienhaus · Musterweg 12</span>
+        <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="{{t.accent}}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M7 10l5 5 5-5"></path></svg>
       </a>
-    </div>
-    <div style="display: flex; flex-direction: column; gap: 2px">
-      <h1 style="margin: 0; font-size: 32px; font-weight: 700; letter-spacing: -0.6px">Kosten</h1>
-      <span style="font-size: 13px; font-weight: 600; color: {{t.muted}}">Einfamilienhaus · Musterweg 12</span>
+      <div style="display: flex; align-items: center; gap: 8px">
+        <h1 style="flex: 1; margin: 0; font-size: 32px; font-weight: 700; letter-spacing: -0.6px">Kosten</h1>
+        <a href="IosAusgabe.dc.html" aria-label="Ausgabe hinzufügen" style="width: 44px; height: 44px; border-radius: 22px; background: {{t.surface}}; color: {{t.accent}}; display: flex; align-items: center; justify-content: center; flex: none"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"></path></svg></a>
+        <a href="IosProfil.dc.html" aria-label="Profil, Max Mustermann" style="width: 44px; height: 44px; border-radius: 22px; background: {{t.aSoft}}; color: {{t.aFg}}; display: flex; align-items: center; justify-content: center; text-decoration: none; font-size: 15px; font-weight: 700; flex: none">MM</a>
+      </div>
     </div>
 
     <div style="background: {{t.surface}}; border-radius: 18px; padding: 18px; display: flex; flex-direction: column; gap: 12px">
@@ -54,7 +55,7 @@ a{color:#C2410C}a:hover{color:#9A3412}
           <span>{{forecast}}</span>
         </div>
         <sc-if value="{{optionalLine}}" hint-placeholder-val="{{ false }}"><div style="padding: 2px 0; font-size: 13px; line-height: 1.4; color: {{t.muted}}">{{optionalLine}}</div></sc-if>
-        <div style="display: flex; align-items: center; gap: 8px; min-height: 26px; font-size: 15px; font-weight: 600; color: {{t.ok}}">
+        <div style="display: flex; align-items: center; gap: 8px; min-height: 26px; font-size: 15px; font-weight: 600; color: {{t.text}}">
           <span style="flex: 1">Puffer</span>
           <span>{{buffer}}</span>
         </div>
@@ -84,7 +85,7 @@ a{color:#C2410C}a:hover{color:#9A3412}
             </div>
             <div style="display: flex; flex-direction: column; align-items: flex-end; gap: 3px">
               <span style="font-size: 15px; font-weight: 600; color: {{g.valueColor}}; white-space: nowrap">{{g.value}}</span>
-              <span style="font-size: 12px; font-weight: 600; padding: 2px 7px; border-radius: 7px; background: {{g.badgeBg}}; color: {{g.badgeFg}}; white-space: nowrap">{{g.badge}}</span>
+              <span style="display: flex; align-items: center; gap: 4px; height: 24px; box-sizing: border-box; padding: 0 8px; border-radius: 7px; border: {{g.badgeBd}}; background: {{g.badgeBg}}; color: {{g.badgeFg}}; font-size: 12px; font-weight: 600; white-space: nowrap; flex-shrink: 0"><sc-if value="{{g.ic === 'self'}}" hint-placeholder-val="{{ false }}"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M20 21a8 8 0 0 0-16 0M12 13a5 5 0 1 0 0-10a5 5 0 0 0 0 10z"></path></svg></sc-if>{{g.badge}}</span>
             </div>
             <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="{{t.muted}}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"></path></svg>
           </a>
@@ -108,12 +109,14 @@ a{color:#C2410C}a:hover{color:#9A3412}
     </div>
   </div>
 
-  <div style="position: absolute; left: 0; right: 0; bottom: 0; padding: 12px 20px 34px; background: {{t.barSolid}}; border-top: 1px solid {{t.border}}">
-    <a href="IosAusgabe.dc.html" style="height: 54px; border-radius: 16px; background: {{t.accent}}; color: {{t.onAccent}}; display: flex; align-items: center; justify-content: center; gap: 8px; text-decoration: none; font-size: 17px; font-weight: 600">
-      <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"></path></svg>
-      Ausgabe hinzufügen
-    </a>
-  </div>
+  <nav aria-label="Hauptnavigation" style="position: absolute; left: 0; right: 0; bottom: 0; height: 84px; box-sizing: border-box; padding: 8px 4px 0; background: {{t.bar}}; border-top: 1px solid {{t.border}}; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr))">
+    <sc-for list="{{tabs}}" as="b" hint-placeholder-count="5">
+      <a href="{{b.href}}" aria-label="{{b.tabAria}}" style="display: flex; flex-direction: column; align-items: center; gap: 4px; text-decoration: none; color: {{b.color}}; font-size: 10px; font-weight: 600; min-height: 44px">
+        <span style="position: relative; display: flex"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="{{b.icon}}"></path></svg><sc-if value="{{b.tabBadge !== ''}}" hint-placeholder-val="{{ false }}"><span style="position: absolute; top: -4px; right: -12px; min-width: 18px; height: 18px; box-sizing: border-box; padding: 0 5px; border-radius: 9px; background: {{t.danger}}; color: {{t.onAccent}}; font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center; white-space: nowrap">{{b.tabBadge}}</span></sc-if></span>
+        {{b.label}}
+      </a>
+    </sc-for>
+  </nav>
 </div>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":false},"$preview":{"width":390,"height":844}}'>
@@ -121,8 +124,8 @@ class Component extends DCLogic {
   renderVals() {
     const d = this.props.dark ?? false;
     const t = d
-      ? { bg: '#121417', surface: '#1C1F23', text: '#F2F2F0', muted: '#A3A8AE', border: '#2A2E33', accent: '#FB923C', onAccent: '#1A0E05', aSoft: '#3A2414', aFg: '#FDBA74', chip: '#262A2F', danger: '#F87171', ok: '#4ADE80', oSoft: '#16301F', oFg: '#86EFAC', iSoft: '#1A2740', iFg: '#93C5FD', seg: '#262A2F', on: '#4ADE80', off: '#3A3F45', wSoft: '#3A2E0E', wFg: '#FCD34D', bar: '#17191CF2', barSolid: '#17191C', track: '#30353B' }
-      : { bg: '#F5F4F1', surface: '#FFFFFF', text: '#17191C', muted: '#5C6168', border: '#E2E0DB', accent: '#C2410C', onAccent: '#FFFFFF', aSoft: '#FDEBDD', aFg: '#9A3412', chip: '#F0EEEA', danger: '#B91C1C', ok: '#15803D', oSoft: '#E3F4E8', oFg: '#166534', iSoft: '#E3EBFC', iFg: '#1E40AF', seg: '#E6E4DF', on: '#15803D', off: '#D6D4CF', wSoft: '#FEF3C7', wFg: '#78350F', bar: '#FFFFFFF2', barSolid: '#FFFFFF', track: '#ECEAE5' };
+      ? { bg: '#121417', surface: '#1C1F23', text: '#F2F2F0', muted: '#A3A8AE', border: '#2A2E33', accent: '#FB923C', onAccent: '#1A0E05', aSoft: '#3A2414', aFg: '#FDBA74', chip: '#262A2F', danger: '#F87171', ok: '#4ADE80', oSoft: '#16301F', oFg: '#86EFAC', iSoft: '#1A2740', iFg: '#93C5FD', seg: '#262A2F', on: '#4ADE80', off: '#6B7178', wSoft: '#3A2E0E', wFg: '#FCD34D', bar: '#17191C', barSolid: '#17191C', track: '#30353B', pSoft: '#2B2440', pFg: '#C4B5FD' }
+      : { bg: '#F5F4F1', surface: '#FFFFFF', text: '#17191C', muted: '#5C6168', border: '#E2E0DB', accent: '#C2410C', onAccent: '#FFFFFF', aSoft: '#FDEBDD', aFg: '#9A3412', chip: '#F0EEEA', danger: '#B91C1C', ok: '#15803D', oSoft: '#E3F4E8', oFg: '#166534', iSoft: '#E3EBFC', iFg: '#1E40AF', seg: '#E6E4DF', on: '#15803D', off: '#8E8A82', wSoft: '#FEF3C7', wFg: '#78350F', bar: '#FFFFFF', barSolid: '#FFFFFF', track: '#ECEAE5', pSoft: '#EEEAFB', pFg: '#5B21B6' };
     const trades = [
       { name: 'Erdarbeiten', sub: 'Angebot 14.200 € · abgenommen', value: '15.380 €', delta: '+1.180 €', up: true },
       { name: 'Rohbau', sub: 'Angebot 112.500 € · abgenommen', value: '114.900 €', delta: '+2.400 €', up: true },
@@ -143,22 +146,32 @@ class Component extends DCLogic {
       { name: 'Bautrockner, Miete 7 Tage', sub: 'Mietpark · 18.10.2026', value: '189,00 €' }
     ];
     const line = '1px solid ' + t.border;
-    const badge = (g) => g.self ? [t.iSoft, t.iFg, 'Eigenleistung'] : g.open ? [t.iSoft, t.iFg, g.rates || 'Offen'] : g.cheapest ? [t.chip, t.muted, 'Prognose'] : g.none ? [t.wSoft, t.wFg, 'Fehlt'] : g.up ? [t.wSoft, t.wFg, g.delta] : g.down ? [t.oSoft, t.oFg, g.delta] : [t.chip, t.muted, g.delta];
+    const badge = (g) => g.self ? [t.pSoft, t.pFg, 'Eigenleistung', 'self'] : g.open ? [t.iSoft, t.iFg, g.rates || 'Offen'] : g.cheapest ? [t.chip, t.muted, 'Prognose'] : g.none ? [t.wSoft, t.wFg, 'Fehlt'] : g.up ? [t.wSoft, t.wFg, g.delta] : g.down ? [t.chip, t.muted, g.delta] : [t.chip, t.muted, g.delta];
+    // UX-Review 14: Kosten is a tab root; Profil leaves the tab bar.
+    // UX-Review 2 · P3 (docs/ux-review-2-demo.md DM-3): the Abnahmen badge of the demo (1 overdue defect + 1 due inspection).
+    const tab = (label, icon, href, on, tabBadge = '') => ({ label, icon, href, color: on ? t.accent : t.muted, tabBadge, tabAria: tabBadge ? label + ', ' + tabBadge + ' fällig' : label });
     return {
       t,
+      tabs: [
+        tab('Übersicht', 'M3 11l9-7 9 7M5 10v10h14V10', 'IosHome.dc.html', false),
+        tab('Zeitplan', 'M8 2v4M16 2v4M3 9h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z', 'IosZeitplan.dc.html', false),
+        tab('Kosten', 'M17 6.5A7 7 0 1 0 17 17.5M4 10h9M4 14h9', 'IosKosten.dc.html', true),
+        tab('Abnahmen', 'M9 3h6v4H9zM9 5H6a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-3M9 14l2 2 4-4', 'IosAbnGewerke.dc.html', false, '2'),
+        tab('Dokumente', 'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z', 'IosDokumente.dc.html', false)
+      ],
       budget: '692.000 €', sources: 'Eigenkapital 250.000 € · Darlehen 442.000 €',
       parts: [
-        { label: 'Bezahlt', value: '202.520 €', width: '29.3%', color: t.accent },
+        { label: 'Bezahlt', value: '202.520 €', width: '29.3%', color: t.ok },
         { label: 'Beauftragt, noch offen', value: '32.640 €', width: '4.7%', color: t.iFg },
         { label: 'Günstigste Angebote', value: '48.700 €', width: '7%', color: t.off },
-        { label: 'Eigenleistung, Material offen', value: '3.087 €', width: '0.5%', color: t.oFg }
+        { label: 'Eigenleistung, Material offen', value: '3.087 €', width: '0.5%', color: t.pFg }
       ],
       forecast: '286.948 €', buffer: '405.052 €', withPlanned: '425.052 €',
       interest: 'Ab 15.02.2027 Bereitstellungszinsen für Sparkasse Baudarlehen',
       // docs/ux-review-onboarding.md OB-40: only with optional trades, e.g. 'Optional, nicht eingerechnet: Photovoltaik ab 12.400 €, Küche'; the demo has none.
       optionalLine: '',
       note: 'Noch ohne Angebot: Fliesen, Außenanlagen. Bisher 3.230 € mehr als in den Angeboten.',
-      trades: trades.map((g, i) => { const [badgeBg, badgeFg, b] = badge(g); return { ...g, href: g.cheapest || g.none ? 'IosEndpreis.dc.html' : g.self ? 'IosGewerkEigen.dc.html' : 'IosAbschlaege.dc.html', badge: b, badgeBg, badgeFg, valueColor: g.open || g.cheapest || g.none || g.self ? t.muted : t.text, divider: i ? line : '0' }; }),
+      trades: trades.map((g, i) => { const [badgeBg, badgeFg, b, badgeIc] = badge(g); return { ...g, badgeBd: '0', badgeIc, href: g.cheapest || g.none ? 'IosEndpreis.dc.html' : g.self ? 'IosGewerkEigen.dc.html' : 'IosAbschlaege.dc.html', badge: b, badgeBg, badgeFg, valueColor: g.open || g.cheapest || g.none || g.self ? t.muted : t.text, divider: i ? line : '0' }; }),
       expenses: expenses.map((e, i) => ({ ...e, divider: i ? line : '0' }))
     };
   }

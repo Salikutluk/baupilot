@@ -21,7 +21,7 @@ import de.baupilot.designsystem.wholeDpCentered
 
 /**
  * Alert banner (AndAbnMangel.dc.html:27-33): radius 12, padding 12 16, gap 12, a 20 [icon] and the 15 / 500 [title]
- * above the 13 [subtitle] (gap 2). [background] and [foreground] are the `errBg` / `errFg` pair. A null [icon] or
+ * above the 13 [subtitle] (gap 2). [background] and [foreground] default to the `warnBg` / `warnFg` pair (a finding, docs/ux-review-2-farbe.md FA-3). A null [icon] or
  * [subtitle] hides its slot (the Maße & Lot result is the title alone).
  */
 @Composable
@@ -30,8 +30,8 @@ fun AlertBanner(
     title: String,
     subtitle: String?,
     modifier: Modifier = Modifier,
-    background: ColorToken = Tokens.errBg,
-    foreground: ColorToken = Tokens.errFg,
+    background: ColorToken = Tokens.warnBg,
+    foreground: ColorToken = Tokens.warnFg,
 ) {
     Row(
         modifier = modifier

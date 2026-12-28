@@ -35,6 +35,7 @@ import de.baupilot.designsystem.components.BaupilotListItem
 import de.baupilot.designsystem.components.BaupilotSwitch
 import de.baupilot.designsystem.components.BaupilotTopAppBar
 import de.baupilot.designsystem.components.Leading
+import de.baupilot.designsystem.components.Nav
 import de.baupilot.designsystem.components.ListItemHeight
 import de.baupilot.designsystem.components.SectionHeader
 import de.baupilot.designsystem.components.SectionHeaderStyle
@@ -58,12 +59,14 @@ private val TOGGLE_SAVER = listSaver<SnapshotStateList<Boolean>, Boolean>(
 )
 
 /**
- * Profil (AndProfil.dc.html): title bar, profile row and three settings sections. The switches flip local,
+ * Profil (AndProfil.dc.html): title bar with back arrow (NV-8), profile row and three settings sections. The switches flip local,
  * non-persisted state (D16); the settings rows and "Bearbeiten" have no action; only row 6, "Abmelden", raises [onSignOut].
  */
 @Composable
 fun ProfileScreen(
     model: ProfileModel,
+    /** docs/ux-review-2-navigation.md NV-8: pushed from the avatar, the back arrow closes it. */
+    onBack: (() -> Unit)? = null,
     onSignOut: () -> Unit = {},
     onToggle: (key: String, on: Boolean) -> Unit = { _, _ -> },
     onEdit: (() -> Unit)? = null,
@@ -85,7 +88,8 @@ fun ProfileScreen(
         Column(Modifier.fillMaxSize()) {
             BaupilotTopAppBar(
                 title = ScreenCopy.Profil.TITLE,
-                padding = BarPadding.TitleOnly,
+                padding = BarPadding.Nav,
+                navigation = Nav.Back(onClick = onBack),
                 titleStyle = TitleStyle.Large,
             )
             Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {

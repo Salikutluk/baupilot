@@ -174,7 +174,7 @@ final class AppShellActionTests: XCTestCase {
 
     func testSignOutResetsNavigationAfterTheLogOut() async {
         var state = loggedInNavigation()
-        state.select(.profile)
+        state.openProfile()
         let binding = Binding(get: { state }, set: { state = $0 })
         let actions = RecordingActions()
         await AppShellRouting.signOut(actions: actions, navigation: binding)
@@ -184,7 +184,7 @@ final class AppShellActionTests: XCTestCase {
 
     func testSignOutDoesNotNavigateWhenTheLogOutWasDropped() async {
         var state = loggedInNavigation()
-        state.select(.profile)
+        state.openProfile()
         let before = state
         let binding = Binding(get: { state }, set: { state = $0 })
         let actions = RecordingActions()
@@ -196,7 +196,7 @@ final class AppShellActionTests: XCTestCase {
 
     func testSignOutStaysInertInTheDemoEnvironment() async {
         var state = loggedInNavigation()
-        state.select(.profile)
+        state.openProfile()
         let before = state
         let binding = Binding(get: { state }, set: { state = $0 })
         await AppShellRouting.signOut(actions: NoAppActions(), navigation: binding)

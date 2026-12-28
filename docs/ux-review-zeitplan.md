@@ -25,7 +25,7 @@ Plattform-Entscheidungen, Golden-Abweichungen und Tests: [Android (ZP-A1 …)](u
 | 3 | Zeitplan (Liste, neu Standard) | reference/{ios,android}/Zeitplan_{light,dark}.png | **ersetzt**, Prototyp Ios/AndZeitplan.dc.html zeigt die Liste mit dem Demo-Projekt |
 | 68 | Zeitplan · Balken | reference/{ios,android}/ZeitplanBalken_{light,dark}.png | neu: bisheriger Zeitplan + Segment, Prototypen Ios/AndZeitplanBalken.dc.html, Route `schedule?view=bars`, Meilenstein `UX-D` |
 
-Golden-Regel: Zeitplan nutzt auf beiden Plattformen schon App-Goldens (Android GV-A7, iOS snapshot-goldens.md); neue Goldens höchstens 1,5 % gegen die neue Vorlage. Meilenstein `UX-D` zählt in den Skripten wie `UX-C`/M10.
+Golden-Regel: Zeitplan nutzt auf beiden Plattformen schon App-Goldens (Android GV-A7, iOS snapshot-goldens.md); auf Android seit 27.12.2026 auch Home, Profil, Dokumente, AbnGewerke und AbnMaengel (Entscheidung B, `docs/ux-review-2-navigation.md` NV-A8); neue Goldens höchstens 1,5 % gegen die neue Vorlage. Meilenstein `UX-D` zählt in den Skripten wie `UX-C`/M10.
 
 Die Listenzeilen berechnen ihre Texte (Monatsbereich, Firma, Status); die renderVals-Prüfung (AC3, `scripts/lib/fixture-check.mjs`) nimmt dafür nur die Schlüssel `sub`, `label`, `status` der Zeitplan-Prototypen aus, Gewerknamen werden weiter geprüft.
 

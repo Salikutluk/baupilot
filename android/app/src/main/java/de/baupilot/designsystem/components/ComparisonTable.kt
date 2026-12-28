@@ -59,7 +59,7 @@ data class ComparisonSelection(val label: String, val selected: Int?, val onSele
 
 /**
  * Comparison table (AndVergleich:22): `surfaceContainer`, radius 16, clipped. The header (padding 12 16 10, gap 10,
- * bottom-aligned) holds an empty label cell and the two [columns]: [ComparisonColumn.badge] as 12 / 500 `okFg`
+ * bottom-aligned) holds an empty label cell and the two [columns]: [ComparisonColumn.badge] as the neutral 12 / 500 tag (FA-3)
  * above the 14 / 500 name (line height 18, gap 4). Each row has a 1 `divider` line above it, a [rowMinHeight]
  * minimum, padding 0 16, a 13 `muted` label and 14 values at 500 ([ComparisonRow.strong]) or 400, on [highlight]
  * when [ComparisonRow.highlighted]. All widths come from [widths].
@@ -148,7 +148,7 @@ private fun HeaderCell(column: ComparisonColumn, modifier: Modifier) {
     }
     Column(frame, verticalArrangement = Arrangement.spacedBy(4.dp)) {
         if (column.badge != null) {
-            BaupilotText(text = column.badge, size = 12.sp, weight = 500, color = Tokens.okFg)
+            StatusChip(column.badge, StatusChipColors.Tag, StatusChipSize.Badge) // FA-3: neutral tag
         }
         BaupilotText(text = column.name, size = 14.sp, weight = 500, color = Tokens.text, lineHeight = 18.sp)
     }

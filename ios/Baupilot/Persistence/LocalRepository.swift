@@ -182,10 +182,33 @@ final class LocalRepository: BackendRepository {
         return flags
     }
 
-    /// OB-35b: every real project until its questions were applied or „Nicht mehr anzeigen“ was chosen; never the demo.
+    /// OB-35b, ES-4: every real project until its questions were applied (`basement` set, synced) or „Nicht mehr
+    /// anzeigen“ was chosen; never the demo. The shell also hides it while „Erste Schritte“ shows.
     func hausCard() async -> Bool {
         guard !(await isDemoProject()), let projectId = try? await store.activeProjectId() else { return false }
-        return !hausPrefs.isSettled(projectId)
+        return await planFlags().basement.isEmpty && !hausPrefs.isSettled(projectId)
+    }
+
+    /// ES-2/ES-3: the steps of a project created on this device while its state is `open`; once all four are done the
+    /// state becomes `done` and the card never returns.
+    func firstSteps() async -> FirstSteps? {
+        guard !(await isDemoProject()), let projectId = try? await store.activeProjectId(),
+              hausPrefs.firstSteps(projectId) == .open else { return nil }
+        func rows(_ table: SyncSchema.Table) async -> [SyncRecord] {
+            ((try? await store.records(projectId: projectId, table: table)) ?? []).filter { !$0.deleted }
+        }
+        let firms = await rows(.firms)
+        let steps = FirstSteps(
+            done: [
+                !(await planFlags().basement.isEmpty), !firms.isEmpty,
+                await rows(.members).count > 1 || hausPrefs.invited(projectId), !(await rows(.documents).isEmpty),
+            ],
+            firmTrades: Set(firms.compactMap { LocalStore.string($0.fields["tradeId"]) }))
+        guard !steps.allDone else {
+            hausPrefs.setFirstSteps(.done, projectId: projectId)
+            return nil
+        }
+        return steps
     }
 
     private func snapshot() async throws -> MockRepository {

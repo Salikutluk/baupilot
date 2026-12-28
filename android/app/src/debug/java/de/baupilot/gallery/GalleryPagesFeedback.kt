@@ -43,3 +43,23 @@ internal fun RolesPage() {
         QuietLine(RootToasts.TRADE_ADD_FORBIDDEN)
     }
 }
+
+/** docs/ux-review-2-erster-start.md ES-1 (day 1 and two done), ES-6 (example strip), ES-9 (failed: 2 and 1). */
+@Composable
+internal fun FirstRunPage() {
+    val copy = ScreenCopy.FirstRun
+    Caption("FirstStepsCard · Tag 1 (1 von 4), 2 von 4")
+    for (done in listOf(listOf(true, false, false, false), listOf(true, true, false, false))) {
+        de.baupilot.designsystem.components.FirstStepsCard(
+            title = copy.STEPS_TITLE, progress = copy.progress(done.count { it }), hide = copy.HIDE, hideLabel = copy.HIDE_LABEL,
+            doneLabel = copy.DONE, openLabel = copy.OPEN,
+            steps = copy.STEPS.mapIndexed { index, title -> de.baupilot.designsystem.components.FirstStep(title, done[index]) },
+            onStep = {}, onHide = {},
+        )
+    }
+    Caption("ExampleBanner · Beispielprojekt (ES-6)")
+    de.baupilot.designsystem.components.ExampleBanner(copy.EXAMPLE_BANNER, copy.CREATE_OWN, onCreate = {})
+    Caption("SyncBanner · 2 und 1 fehlgeschlagen, Erneut senden (ES-9)")
+    SyncBanner(SyncText.banner(offline = false, pending = 0, failed = 2)!!, offline = false, retry = SyncText.RETRY, onRetry = {})
+    SyncBanner(SyncText.banner(offline = false, pending = 0, failed = 1)!!, offline = false, retry = SyncText.RETRY, onRetry = {})
+}

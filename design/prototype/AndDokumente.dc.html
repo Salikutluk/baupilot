@@ -15,7 +15,14 @@ a{color:#9C4300}a:hover{color:#753400}
 </style>
 </helmet>
 <div style="width: 390px; height: 844px; position: relative; box-sizing: border-box; background: {{t.bg}}; color: {{t.text}}; font-family: Roboto, system-ui, sans-serif; overflow: hidden">
-  <div style="padding: 40px 16px 0; display: flex; flex-direction: column; gap: 12px">
+  <header style="height: 64px; margin-top: 32px; padding: 0 4px 0 16px; display: flex; align-items: center; gap: 8px">
+    <a href="AndProjektWechseln.dc.html" aria-label="Dokumente, Bauvorhaben wechseln, aktuell Einfamilienhaus · Musterweg 12" style="flex: 1; min-width: 0; align-self: stretch; display: flex; flex-direction: column; justify-content: center; text-decoration: none; color: {{t.text}}">
+      <span style="font-size: 22px; line-height: 28px">Dokumente</span>
+      <span style="display: flex; align-items: center; gap: 2px; font-size: 13px; color: {{t.muted}}"><span style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Einfamilienhaus · Musterweg 12</span><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M7 10l5 5 5-5"></path></svg></span>
+    </a>
+    <a href="AndProfil.dc.html" aria-label="Profil, Max Mustermann" style="width: 48px; height: 48px; display: flex; align-items: center; justify-content: center; text-decoration: none; flex: none"><span style="width: 32px; height: 32px; border-radius: 16px; background: {{t.primaryContainer}}; color: {{t.onPrimaryContainer}}; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 500">MM</span></a>
+  </header>
+  <div style="padding: 8px 16px 0; display: flex; flex-direction: column; gap: 12px">
     <label style="height: 56px; box-sizing: border-box; padding: 0 16px; border-radius: 28px; background: {{t.surfaceContainerHigh}}; display: flex; align-items: center; gap: 16px; color: {{t.muted}}">
       <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM21 21l-4.3-4.3"></path></svg>
       <input type="search" placeholder="Dokumente durchsuchen" aria-label="Dokumente durchsuchen" style="flex: 1; min-width: 0; border: 0; background: transparent; font: inherit; font-size: 16px; color: {{t.text}}; outline: none">
@@ -28,7 +35,7 @@ a{color:#9C4300}a:hover{color:#753400}
       </sc-for>
     </div>
 
-    <a href="#" style="border-radius: 16px; background: {{t.primaryContainer}}; color: {{t.onPrimaryContainer}}; padding: 12px 16px; display: flex; align-items: center; gap: 16px; text-decoration: none">
+    <a href="#" style="border-radius: 16px; background: {{t.warnBg}}; color: {{t.warnFg}}; padding: 12px 16px; display: flex; align-items: center; gap: 16px; text-decoration: none">
       <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6v6l4 2M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20z"></path></svg>
       <span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px">
         <span style="font-size: 16px; font-weight: 500">Rechnung prüfen &amp; zahlen</span>
@@ -60,14 +67,14 @@ a{color:#9C4300}a:hover{color:#753400}
 
   <a href="#" style="position: absolute; right: 16px; bottom: 96px; height: 56px; box-sizing: border-box; padding: 0 20px 0 16px; border-radius: 16px; background: {{t.primaryContainer}}; color: {{t.onPrimaryContainer}}; display: flex; align-items: center; gap: 10px; text-decoration: none; font-size: 15px; font-weight: 500; box-shadow: 0 3px 8px rgba(0,0,0,0.18)">
     <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"></path></svg>
-    Hochladen
+    Dokument hinzufügen
   </a>
 
   <nav aria-label="Hauptnavigation" style="position: absolute; left: 0; right: 0; bottom: 0; height: 80px; box-sizing: border-box; padding-top: 12px; background: {{t.surfaceContainer}}; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr))">
     <sc-for list="{{tabs}}" as="b" hint-placeholder-count="5">
-      <a href="{{b.href}}" style="display: flex; flex-direction: column; align-items: center; gap: 4px; text-decoration: none; color: {{b.color}}; font-size: 12px; font-weight: {{b.weight}}">
-        <span style="width: 56px; height: 32px; border-radius: 16px; background: {{b.pill}}; display: flex; align-items: center; justify-content: center">
-          <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="{{b.icon}}"></path></svg>
+      <a href="{{b.href}}" aria-label="{{b.tabAria}}" style="display: flex; flex-direction: column; align-items: center; gap: 4px; text-decoration: none; color: {{b.color}}; font-size: 12px; font-weight: {{b.weight}}">
+        <span style="position: relative; width: 56px; height: 32px; border-radius: 16px; background: {{b.pill}}; display: flex; align-items: center; justify-content: center">
+          <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="{{b.icon}}"></path></svg><sc-if value="{{b.tabBadge !== ''}}" hint-placeholder-val="{{ false }}"><span style="position: absolute; top: 0; right: 6px; min-width: 16px; height: 16px; box-sizing: border-box; padding: 0 4px; border-radius: 8px; background: {{t.error}}; color: {{t.onError}}; font-size: 11px; font-weight: 500; display: flex; align-items: center; justify-content: center; white-space: nowrap">{{b.tabBadge}}</span></sc-if>
         </span>
         {{b.label}}
       </a>
@@ -80,8 +87,8 @@ class Component extends DCLogic {
   renderVals() {
     const d = this.props.dark ?? false;
     const t = d
-      ? { bg: '#16130F', text: '#ECE0D8', muted: '#D7C3B8', outline: '#A08D83', primary: '#FFB68E', primaryContainer: '#753400', onPrimaryContainer: '#FFDBCA', secondaryContainer: '#5C4032', onSecondaryContainer: '#FFDBCA', surfaceContainer: '#231F1B', surfaceContainerHigh: '#2E2925', okBg: '#1F3A22', okFg: '#A6F0A6', infoBg: '#1E3150', infoFg: '#C7DBFF', plBg: '#33294A', plFg: '#DCCBFF' }
-      : { bg: '#FFF8F5', text: '#221A15', muted: '#52443C', outline: '#85736A', primary: '#9C4300', primaryContainer: '#FFDBCA', onPrimaryContainer: '#331200', secondaryContainer: '#FFDBCA', onSecondaryContainer: '#2B160B', surfaceContainer: '#F7ECE6', surfaceContainerHigh: '#F1E6DF', okBg: '#D7F5D3', okFg: '#14501C', infoBg: '#DCE6FF', infoFg: '#163C7A', plBg: '#EBE1FF', plFg: '#3D2A73' };
+      ? { bg: '#16130F', text: '#ECE0D8', muted: '#D7C3B8', outline: '#A08D83', primary: '#FFB68E', primaryContainer: '#753400', onPrimaryContainer: '#FFDBCA', secondaryContainer: '#5C4032', onSecondaryContainer: '#FFDBCA', surfaceContainer: '#231F1B', surfaceContainerHigh: '#2E2925', okBg: '#1F3A22', okFg: '#A6F0A6', infoBg: '#1E3150', infoFg: '#C7DBFF', plBg: '#33294A', plFg: '#DCCBFF', warnBg: '#3D3110', warnFg: '#F5D27A', error: '#FFB4AB', onError: '#690005' }
+      : { bg: '#FFF8F5', text: '#221A15', muted: '#52443C', outline: '#85736A', primary: '#9C4300', primaryContainer: '#FFDBCA', onPrimaryContainer: '#331200', secondaryContainer: '#FFDBCA', onSecondaryContainer: '#2B160B', surfaceContainer: '#F7ECE6', surfaceContainerHigh: '#F1E6DF', okBg: '#D7F5D3', okFg: '#14501C', infoBg: '#DCE6FF', infoFg: '#163C7A', plBg: '#EBE1FF', plFg: '#3D2A73', warnBg: '#FCEBC0', warnFg: '#5C3F00', error: '#BA1A1A', onError: '#FFFFFF' };
     const I = {
       angebot: ['M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6', t.infoBg, t.infoFg],
       vertrag: ['M9 12l2 2 4-4M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z', t.okBg, t.okFg],
@@ -96,7 +103,8 @@ class Component extends DCLogic {
       ['plan', 'Grundriss Obergeschoss', 'Architekt · Index C · 20.11.', '', '#']
     ].map(([k, title, meta, right, href]) => ({ title, meta, right, href, icon: I[k][0], iconBg: I[k][1], iconFg: I[k][2], rightColor: k === 'rechnung' ? t.primary : t.text }));
     const f = (label, n, on) => ({ text: label + ' ' + n, selected: on ? 'true' : 'false', bg: on ? t.secondaryContainer : 'transparent', fg: on ? t.onSecondaryContainer : t.muted, border: on ? '0' : '1px solid ' + t.outline });
-    const tab = (label, icon, href, on) => ({ label, icon, href, color: on ? t.text : t.muted, weight: on ? '700' : '500', pill: on ? t.secondaryContainer : 'transparent' });
+    // UX-Review 2 · P3 (docs/ux-review-2-demo.md DM-3): the Abnahmen badge of the demo (1 overdue defect + 1 due inspection).
+    const tab = (label, icon, href, on, tabBadge = '') => ({ label, icon, href, color: on ? t.text : t.muted, weight: on ? '700' : '500', pill: on ? t.secondaryContainer : 'transparent', tabBadge, tabAria: tabBadge ? label + ', ' + tabBadge + ' fällig' : label });
     return {
       t,
       docs,
@@ -104,9 +112,9 @@ class Component extends DCLogic {
       tabs: [
         tab('Übersicht', 'M3 11l9-7 9 7M5 10v10h14V10', 'AndHome.dc.html', false),
         tab('Zeitplan', 'M8 2v4M16 2v4M3 9h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z', 'AndZeitplan.dc.html', false),
-        tab('Abnahmen', 'M9 3h6v4H9zM9 5H6a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-3M9 14l2 2 4-4', 'AndAbnGewerke.dc.html', false),
-        tab('Dokumente', 'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z', 'AndDokumente.dc.html', true),
-        tab('Profil', 'M20 21a8 8 0 0 0-16 0M12 13a5 5 0 1 0 0-10 5 5 0 0 0 0 10z', 'AndProfil.dc.html', false)
+        tab('Kosten', 'M17 6.5A7 7 0 1 0 17 17.5M4 10h9M4 14h9', 'AndKosten.dc.html', false),
+        tab('Abnahmen', 'M9 3h6v4H9zM9 5H6a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-3M9 14l2 2 4-4', 'AndAbnGewerke.dc.html', false, '2'),
+        tab('Dokumente', 'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z', 'AndDokumente.dc.html', true)
       ]
     };
   }

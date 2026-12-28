@@ -21,12 +21,14 @@ class RouteParserTest {
         mapOf(
             "home" to AppTab.Home,
             "schedule" to AppTab.Schedule,
+            "costs" to AppTab.Costs,
             "inspections" to AppTab.Inspections,
             "documents" to AppTab.Documents,
-            "profile" to AppTab.Profile,
         ).forEach { (raw, tab) ->
             assertEquals(NavigationTarget.Tab(tab), RouteParser.target(raw, "f"))
         }
+        // docs/ux-review-2-navigation.md NV-13: `profile` opens Profil as a push.
+        assertEquals(NavigationTarget.Push(AppRoute.Profile), RouteParser.target("profile", "f"))
     }
 
     @Test

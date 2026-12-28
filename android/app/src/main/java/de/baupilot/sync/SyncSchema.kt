@@ -224,6 +224,8 @@ object SyncSchema {
                 "status" to ColumnKind.Text(16),
                 "resolvedAt" to TIMESTAMP,
                 "resolvedBy" to ID,
+                // docs/ux-review-2-felder.md FE-7 (PR 112): fileId of the `photos` row of the fix.
+                "resolvedPhotoId" to ID,
             ),
         ),
         TableSpec(
@@ -318,6 +320,7 @@ object SyncSchema {
                 "amountCents" to ColumnKind.Long_,
                 "date" to ColumnKind.Text(10),
                 "tradeId" to ID,
+                "documentId" to ID,
             ),
             extraFields = linkedMapOf("createdBy" to ID),
         ),
@@ -343,6 +346,8 @@ object SyncSchema {
                 "documentId" to ID,
                 "invoiceCents" to ColumnKind.Long_,
                 "splits" to LONG_TEXT,
+                // docs/ux-review-2-felder.md FE-4 (PR 112): ISO due date.
+                "dueDate" to ColumnKind.Text(10),
             ),
             extraFields = linkedMapOf("createdBy" to ID),
         ),

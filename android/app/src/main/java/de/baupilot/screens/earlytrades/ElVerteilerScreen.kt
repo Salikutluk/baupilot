@@ -124,7 +124,7 @@ private fun CurrentBody(model: PanelCheckModel, onAction: (CheckStepAction) -> U
             OutlinedButton(
                 label = model.outcomes[0],
                 modifier = Modifier.weight(DEFECT_BUTTON_WEIGHT).testTag("step.defect"),
-                contentColor = Tokens.err,
+                contentColor = Tokens.warnFg, // docs/ux-review-2-farbe.md FA-3: findings are amber
                 borderOutside = true,
                 onClick = { onAction(CheckStepAction.Open(model.defectTarget)) },
             )

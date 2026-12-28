@@ -159,7 +159,7 @@ private fun ChartRow(row: ScheduleRowLayout, index: Int) {
         }
         val barColor = when (row.state) {
             ScheduleState.Done -> Tokens.done
-            ScheduleState.Running -> Tokens.primary
+            ScheduleState.Running -> Tokens.infoFg // docs/ux-review-2-farbe.md FA-3
             ScheduleState.Planned -> Tokens.plan
             ScheduleState.Overdue -> Tokens.warnFg
         }

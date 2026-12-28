@@ -1,6 +1,18 @@
 package de.baupilot.screens
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.paneTitle
+import de.baupilot.designsystem.BaupilotIcon
+import de.baupilot.designsystem.Icon
+import de.baupilot.designsystem.components.TextButtonSize
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
@@ -281,49 +293,109 @@ fun ChoiceDialog(title: String, tag: String, options: List<String>, onPick: (Int
 }
 
 /**
- * docs/ux-review-maengel.md MA-22c: „Mangel als behoben markieren?“ with the field „Behoben am“ (today, picker from
- * UX-5). [onConfirm] gets the chosen day; a day after [today] is refused at the field.
+ * docs/ux-review-maengel.md MA-22c and docs/ux-review-2-felder.md FE-6 (AndBehobenMarkieren.dc.html, screen 73):
+ * „Mangel als behoben markieren?“ over the screen below (scrim 32 %): „Behoben am“ (today, picker from UX-5; a day
+ * after [today] is refused at the field), then „Foto hinzufügen“ ([onAddPhoto]) or, with [photo], its thumbnail with
+ * „Foto entfernen“ ([onRemovePhoto]). Drawn in the layout (not a window) like „E-Mail-Vorschau“; [onConfirm] gets the
+ * chosen day, null actions draw the controls without action. [photo] `true` without a [photoFile] shows the placeholder.
  */
 @Composable
-fun ResolveDefectDialog(today: LocalDate, onConfirm: (LocalDate) -> Unit, onClose: () -> Unit) {
-    var day by remember { mutableStateOf(germanDay(today)) }
+fun ResolveDefectDialog(
+    today: LocalDate,
+    onConfirm: ((LocalDate) -> Unit)?,
+    onClose: () -> Unit,
+    photo: Boolean = false,
+    photoFile: java.io.File? = null,
+    onAddPhoto: (() -> Unit)? = null,
+    onRemovePhoto: (() -> Unit)? = null,
+) {
+    var day by rememberSaveable { mutableStateOf(germanDay(today)) }
     var picking by remember { mutableStateOf(false) }
     val date = germanDay(day)
     val error = if (date == null || date.isAfter(today)) ResolveCopy.DATE_ERROR else null
-    DialogTheme {
-        AlertDialog(
-            onDismissRequest = onClose,
-            modifier = Modifier.testTag("resolve.dialog"),
-            title = { BaupilotText(text = ResolveCopy.TITLE, size = 24.sp, lineHeight = 32.sp, color = Tokens.text) },
-            // A row, not a text field: Compose never idles in tests while a field sits in a dialog window.
-            text = {
-                Column(
-                    Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("resolve.date")
-                        .semantics(mergeDescendants = true) { if (error != null) error(error) }
-                        .clickable(role = Role.Button) { picking = true },
-                    verticalArrangement = Arrangement.spacedBy(2.dp),
+    Box(Modifier.fillMaxSize()) {
+        Box(Modifier.fillMaxSize().background(Tokens.scrim.color()).pointerInput(onClose) { detectTapGestures { onClose() } })
+        Column(
+            Modifier.align(Alignment.Center).padding(horizontal = 39.dp).fillMaxWidth()
+                .background(Tokens.surfaceContainerHigh.color(), RoundedCornerShape(28.dp))
+                .pointerInput(Unit) { detectTapGestures { } }
+                .semantics { paneTitle = ResolveCopy.TITLE }
+                .testTag("resolve.dialog")
+                .padding(24.dp),
+        ) {
+            BaupilotText(text = ResolveCopy.TITLE, size = 24.sp, lineHeight = 32.sp, color = Tokens.text)
+            Column(
+                Modifier.padding(top = 16.dp).fillMaxWidth().heightIn(min = 48.dp).testTag("resolve.date")
+                    .clickable(role = Role.Button) { picking = true }
+                    .clearAndSetSemantics {
+                        contentDescription = "${ResolveCopy.DATE}, $day"
+                        if (error != null) error(error)
+                    },
+                verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
+            ) {
+                BaupilotText(text = ResolveCopy.DATE, size = 12.sp, color = Tokens.muted)
+                BaupilotText(text = day, size = 16.sp, color = Tokens.text)
+                if (error != null) BaupilotText(text = error, size = 12.sp, color = Tokens.error)
+            }
+            if (!photo) {
+                Row(
+                    Modifier.padding(top = 8.dp).fillMaxWidth().height(48.dp).testTag("resolve.photo.add")
+                        .then(if (onAddPhoto != null) Modifier.clickable(role = Role.Button, onClick = onAddPhoto) else Modifier),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    BaupilotText(text = ResolveCopy.DATE, size = 12.sp, color = Tokens.muted)
-                    BaupilotText(text = day, size = 16.sp, color = Tokens.text)
-                    if (error != null) BaupilotText(text = error, size = 12.sp, color = Tokens.error)
+                    Icon(BaupilotIcon.PlusW22, 20.dp, Tokens.primary.color())
+                    BaupilotText(text = ResolveCopy.ADD_PHOTO, size = 14.sp, weight = 500, color = Tokens.primary)
                 }
-                if (picking) DayPickerDialog(day, { day = it }, { picking = false })
-            },
-            confirmButton = {
-                TextButton(ResolveCopy.CONFIRM, Modifier.testTag("resolve.confirm"), onClick = {
-                    if (date != null && error == null) {
-                        onConfirm(date)
-                        onClose()
+            } else {
+                Row(
+                    Modifier.padding(top = 8.dp).fillMaxWidth().testTag("resolve.photo"),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    de.baupilot.designsystem.components.PhotoTile(
+                        de.baupilot.designsystem.components.PhotoTileKind.Icon(BaupilotIcon.Image), 56.dp, Modifier.size(56.dp),
+                        fill = Tokens.surfaceContainer, contentDescription = ResolveCopy.PHOTO, file = photoFile,
+                    )
+                    BaupilotText(text = ResolveCopy.PHOTO, size = 16.sp, color = Tokens.text, modifier = Modifier.weight(1f))
+                    Box(
+                        Modifier.offset(x = 12.dp).size(48.dp).testTag("resolve.photo.remove")
+                            .then(if (onRemovePhoto != null) Modifier.clickable(role = Role.Button, onClick = onRemovePhoto) else Modifier)
+                            .semantics { contentDescription = ResolveCopy.REMOVE_PHOTO },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(BaupilotIcon.X, 24.dp, Tokens.muted.color())
                     }
-                })
-            },
-            dismissButton = { TextButton(DialogCopy.CANCEL, Modifier.testTag("resolve.cancel"), onClick = onClose) },
-        )
+                }
+            }
+            // The prototype's buttons never wrap (white-space: nowrap) and overflow to the left when the row is too narrow.
+            Row(
+                Modifier.padding(top = 24.dp).fillMaxWidth().wrapContentWidth(Alignment.End, unbounded = true),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                TextButton(DialogCopy.CANCEL, Modifier.testTag("resolve.cancel"), size = TextButtonSize.Compact40, onClick = onClose)
+                TextButton(
+                    ResolveCopy.CONFIRM, Modifier.testTag("resolve.confirm"), size = TextButtonSize.Compact40,
+                    onClick = onConfirm?.let { confirm ->
+                        {
+                            if (date != null && error == null) {
+                                confirm(date)
+                                onClose()
+                            }
+                        }
+                    },
+                )
+            }
+        }
+        if (picking) DayPickerDialog(day, { day = it }, { picking = false })
     }
 }
 
 object ResolveCopy {
     const val TITLE = "Mangel als behoben markieren?"
+    const val ADD_PHOTO = "Foto hinzufügen"
+    const val PHOTO = "Foto der Behebung"
+    const val REMOVE_PHOTO = "Foto entfernen"
     const val DATE = "Behoben am"
     const val CONFIRM = "Als behoben markieren"
     const val DATE_ERROR = "Bitte wählen Sie ein Datum bis heute."
