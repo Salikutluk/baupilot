@@ -4,8 +4,10 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import de.baupilot.R
 import de.baupilot.data.DocumentDetails
 import de.baupilot.data.DocumentSuggestion
+import de.baupilot.text
 import java.math.BigDecimal
 import kotlinx.coroutines.CompletableDeferred
 import org.junit.Rule
@@ -33,7 +35,7 @@ class DocumentDetailsReadingTest {
                 onSave = {},
             )
         }
-        rule.onNodeWithTag("document.details.reading").assertIsDisplayed().assertTextContains(READING_TITLE)
+        rule.onNodeWithTag("document.details.reading").assertIsDisplayed().assertTextContains(text(R.string.doc_details_pdf_wird_gelesen))
         rule.onNodeWithTag("document.details.firm").assertDoesNotExist()
 
         result.complete(DocumentSuggestion("Muster GmbH", BigDecimal("9793.70")))

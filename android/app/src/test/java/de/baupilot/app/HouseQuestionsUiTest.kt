@@ -16,16 +16,17 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.test.ext.junit.rules.ActivityScenarioRule
 import de.baupilot.BaupilotApplication
 import de.baupilot.MainActivity
+import de.baupilot.R
 import de.baupilot.TestHandwerkerApplication
 import de.baupilot.capture.StepStatus
 import de.baupilot.data.local.NewProject
 import de.baupilot.inspection.SignatureStrokes
+import de.baupilot.text
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.JsonObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
-import de.baupilot.screens.ScreenCopy
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -128,7 +129,7 @@ class HouseQuestionsUiTest {
         tap("house.next")
         // OB-36: question 8, not begun by default.
         assertTrue(shows("Frage 8 von 8"))
-        assertTrue(shows(ScreenCopy.HouseQuestions.PROGRESS_TITLE))
+        assertTrue(shows(text(R.string.house_questions_progress_title)))
         assertTrue(shows("Zeitplan ansehen"))
         tap("house.next")
         rule.waitUntil(5_000) { exists("screen.house.plan") }
@@ -155,8 +156,8 @@ class HouseQuestionsUiTest {
         rule.waitUntil(5_000) { exists("screen.house.plan") }
         tap("house.apply")
         rule.waitUntil(5_000) { exists("house.apply.failed") }
-        assertTrue(shows(ScreenCopy.HouseQuestions.APPLY_FAILED))
-        assertTrue(shows(ScreenCopy.HouseQuestions.RETRY))
+        assertTrue(shows(text(R.string.house_questions_apply_failed)))
+        assertTrue(shows(text(R.string.house_questions_retry)))
         tap("house.apply")
         rule.waitUntil(5_000) { exists("screen.house.done") }
         assertEquals(2, actions.applied.size)
@@ -192,7 +193,7 @@ class HouseQuestionsUiTest {
         start()
         // UX-34: question 1 has „Später“ instead of the arrow.
         assertFalse(exists("nav.back"))
-        assertTrue(shows(ScreenCopy.HouseQuestions.LATER))
+        assertTrue(shows(text(R.string.house_questions_later)))
         tap("nav.text")
         rule.waitUntil(5_000) { exists("screen.home") }
         assertTrue(actions.applied.isEmpty())

@@ -19,7 +19,8 @@ import androidx.compose.ui.test.swipe
 import androidx.compose.ui.geometry.Offset
 import de.baupilot.BaupilotApplication
 import de.baupilot.MainActivity
-import de.baupilot.screens.ScreenCopy
+import de.baupilot.R
+import de.baupilot.text
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Rule
@@ -142,9 +143,9 @@ class InspectionFlowUiTest {
                 hasAnyAncestor(hasTestTag("sign.owner")),
             useUnmergedTree = true,
         )
-        padWith(ScreenCopy.Signature.STATE_EMPTY).assertExists()
+        padWith(text(R.string.signature_state_empty)).assertExists()
         drawOnOwnerTile()
-        padWith(ScreenCopy.Signature.STATE_SIGNED).assertExists()
+        padWith(text(R.string.signature_state_signed)).assertExists()
     }
 
     @Test
