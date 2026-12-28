@@ -168,6 +168,19 @@ Der Nutzer hat am 27.12.2026 entschieden („Ja, für jeden ersetzten Screen“)
 - Schon vorher auf App-Goldens, Golden neu aufgenommen (27.12.2026): Home, Zeitplan, Gewerk, Dokumente, AbnGewerke, AbnMaengel, AbnSignatur.
 - Weiter direkt gegen die Referenz (Referenz nicht ersetzt): Login, DokViewer, Mitteilungen, Erd, Zimmerer, ElRauchmelder, SanBad.
 - Zurückgehalten, weil über 1,5 % gegen die neue Referenz (Entscheidung des Nutzers offen; Grenze bleibt): Home hell 1,568 %, ZeitplanBalken hell 1,537 %, MailVorschau hell 1,512 %, AbnMangel hell 2,581 % / dunkel 2,561 %, Rohbau hell 1,857 % / dunkel 1,764 %. Die Abweichung ist Renderer-Drift der neuen Referenzen (Text schwerer und 1–4 px tiefer, bei AbnMangel ab „Fotos“ aufsummiert); Farben und Layout stimmen, siehe Seite-an-Seite-Bilder.
+- **Eigene Grenzen je Screen (Entscheidung des Nutzers vom 28.12.2026, „Per screen, these 24 only“):** Die sieben nach P7 zurückgehaltenen Android-Bilder sind als Goldens übernommen. Jedes hat eine eigene Grenze knapp über dem gemessenen Wert (der höhere von hell/dunkel, auf 0,05 % aufgerundet), eingetragen in `M10DesignCheckTest.SCREEN_LIMITS` und von `StateDesignCheckTest` mitbenutzt:
+
+  | Screen | hell / dunkel (%, nach P7) | Grenze (%) |
+  |---|---|---|
+  | Home | 1,645 / 1,548 | 1,65 |
+  | AbnMaengel | 1,966 / 1,900 | 2,00 |
+  | Rohbau | 1,857 / 1,764 | 1,90 |
+  | ZeitplanBalken | 1,538 / 1,447 | 1,55 |
+  | MailVorschau | 1,531 / 1,449 | 1,55 |
+  | Zustand Home_Beispiel | 1,794 / 1,668 | 1,80 |
+  | Zustand Home_SyncFehler | 1,851 / 1,728 | 1,90 |
+
+  Keine Android-Grenze über 2,0 %. Alle anderen Screens und Zustände behalten 1,5 %; es gibt keine allgemein höhere Grenze, auch nicht für künftige Screens.
 
 ## Präzisierungen iOS
 
