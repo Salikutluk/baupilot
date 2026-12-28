@@ -1584,7 +1584,19 @@ private struct SyncBannerSlot: ViewModifier {
                 SyncBanner(text, offline: status.offline, onRetry: failed ? onRetry : nil)
             }
         } else {
-            content
+            // docs/ux-review-2-farbe.md (28.12.2026, beside decision E): the status bar of a tab root is opaque in the
+            // page colour, so scrolled content never shows under the clock. As high as the top safe area: nothing in
+            // snapshots (no safe area), the page colour itself at scroll offset 0.
+            content.overlay(alignment: .top) {
+                // The tab root starts under the status bar, so its global top is the status bar's height; the
+                // strip sits above it (a view inside the safe area reads no inset of its own).
+                GeometryReader { proxy in
+                    let top = max(0, proxy.frame(in: .global).minY)
+                    Tokens.bg.color.frame(height: top).offset(y: -top)
+                }
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+            }
         }
     }
 

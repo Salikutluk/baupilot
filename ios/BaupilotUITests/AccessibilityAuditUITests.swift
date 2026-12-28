@@ -140,7 +140,9 @@ final class AccessibilityAuditUITests: XCTestCase {
                         try app.performAccessibilityAudit(for: Self.auditTypes) { issue in
                             AuditAllowlist.matches(issue, screen: name, dark: dark)
                         }
-                        app.swipeUp()
+                        // The audit measures at once; while the swipe still decelerates it compares text with the moved
+                        // background (Home: „Contrast failed“ on chips of 9:1).
+                        app.swipeUpAndSettleScreen()
                         try app.performAccessibilityAudit(for: Self.auditTypes) { issue in
                             AuditAllowlist.matches(issue, screen: name, dark: dark)
                         }

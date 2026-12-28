@@ -77,7 +77,7 @@ final class LargeTextUITests: XCTestCase {
                     .firstMatch.waitForExistence(timeout: 10),
                 name)
             for pass in ["top", "scrolled"] {
-                if pass == "scrolled" { app.swipeUp() }
+                if pass == "scrolled" { app.swipeUpAndSettleScreen() }
                 do {
                     try app.performAccessibilityAudit(for: [.textClipped, .dynamicType]) { issue in
                         Self.filtered(issue, screen: name)
