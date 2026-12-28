@@ -948,7 +948,7 @@ private fun TabContent(
                                 onBack()
                             }
                         },
-                        offerLocked = if (lead) null else RootToasts.OFFER_PRICE_FORBIDDEN,
+                        offerLocked = if (lead) null else stringResource(R.string.root_offer_price_forbidden),
                     )
                 }
             }
@@ -1219,7 +1219,7 @@ private fun TabContent(
                     onSend = if (actions.live) ({ email, role -> actions.invite(email, ProjectRole.entries[role]) { reload++ } }) else null,
                     members = if (actions.live) members else null,
                     membersTitle = if (actions.live) stringResource(R.string.shell_beteiligte) else ScreenCopy.Projekte.MEMBERS,
-                    inviteLocked = if (mayInvite) null else RootToasts.INVITE_FORBIDDEN,
+                    inviteLocked = if (mayInvite) null else stringResource(R.string.root_invite_forbidden),
                 )
             }
             AppRoute.Profile -> ProfileScreen(
@@ -1575,7 +1575,7 @@ private fun TabContent(
             },
             // docs/gewerke-verwalten.md (GV-A1): the „+“ adds only in a real project; the demo stays as it is.
             canAdd = actions.live && data.realProject && lead,
-            addLocked = if (lead) null else RootToasts.TRADE_ADD_FORBIDDEN,
+            addLocked = if (lead) null else stringResource(R.string.root_trade_add_forbidden),
             // OB-35a/b: the card in a real project until the questions are applied or dismissed; lead roles only.
             onHouseQuestions = if (actions.live && data.realProject && data.houseQuestionsOpen && actions.mayPlan) {
                 {

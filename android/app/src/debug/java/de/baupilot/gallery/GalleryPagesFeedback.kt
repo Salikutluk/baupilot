@@ -3,8 +3,9 @@ package de.baupilot.gallery
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import de.baupilot.app.RootToasts
+import de.baupilot.R
 import de.baupilot.app.SyncText
 import androidx.compose.ui.Modifier
 import de.baupilot.designsystem.components.OutlinedButton
@@ -40,7 +41,7 @@ internal fun RolesPage() {
     Caption("Gesperrt · Schaltfläche der Rolle mit stiller Zeile (RO-24b)")
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         OutlinedButton(ScreenCopy.TradeNew.ADD_LABEL, modifier = Modifier.locked())
-        QuietLine(RootToasts.TRADE_ADD_FORBIDDEN)
+        QuietLine(stringResource(R.string.root_trade_add_forbidden))
     }
 }
 
