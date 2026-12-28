@@ -58,7 +58,7 @@ struct SanUebersichtScreen: View {
                         ListRow(
                             title: row.name, subtitle: row.sub,
                             leading: leading(row.leading),
-                            trailing: .badge(StatusBadge(row.statusLabel, tone: badgeTone(row.tone))),
+                            trailing: .chip(StatusChip(row.statusLabel, kind: chipKind(row.tone))),
                             density: .minHeight(52), showsDivider: rowIndex > 0,
                             subtitleLines: .greedy, textGap: 1, titleLines: .greedy,
                             action: openAction(row.target)
@@ -77,14 +77,14 @@ struct SanUebersichtScreen: View {
         }
     }
 
-    /// The prototype's status map `S` (IosSanUebersicht:72): defect eSoft/eFg, Heute and Läuft aSoft/aFg, ok oSoft/oFg,
-    /// Offen and Geplant chip/muted.
-    private func badgeTone(_ tone: OverviewTone) -> StatusBadge.Tone {
+    /// docs/ux-review-2-farbe.md FA-5: the kind of each status word (prototype map `S`).
+    private func chipKind(_ tone: OverviewTone) -> StatusChip.Kind {
         switch tone {
-        case .defect: return .error()
-        case .today, .running: return .accent
-        case .ok: return .ok
-        case .open, .planned, .required: return .neutral()
+        case .defect, .required: return .finding
+        case .today, .running: return .running
+        case .ok: return .done
+        case .open: return .neutral
+        case .planned: return .planned
         }
     }
 

@@ -8,7 +8,8 @@ enum ProfileAction {
     case appearance
 }
 
-/// Profil (IosProfil.dc.html): title, profile card and three settings groups. The card and the link
+/// Profil (IosProfil.dc.html): the content of the page sheet (docs/ux-review-2-navigation.md NV-8): „Fertig“, title,
+/// profile card and three settings groups. The card and the link
 /// rows have no action except Abmelden (`ProfileAction.signOut`); toggles flip local, non-persisted state seeded from the fixture (D16).
 struct ProfileScreen: View {
     let model: ProfileModel
@@ -21,6 +22,8 @@ struct ProfileScreen: View {
     var onM10: ((M10Screen) -> Void)?
     /// docs/ux-review-feedback.md FB-17a: „Zuletzt synchronisiert …“ under the list; `nil` in the demo and snapshots.
     var syncLine: String?
+    /// NV-8: „Fertig“ closes the sheet.
+    var onDone: () -> Void = {}
 
     private static let m10Rows: [String: M10Screen] = ["0.0": .projektWechseln, "0.2": .mitgliedEinladen, "2.1": .datenexport]
 
@@ -111,25 +114,45 @@ struct ProfileScreen: View {
     }
 
     var body: some View {
-        ScreenScaffold(kind: .tabRoot, sectionSpacing: .loose) {
-            // M10 I-P2: „Hilfe“ beside the title (margin -12 in the prototype: the 44 pt hit area leaves the row height).
-            LargeTitleHeader(title: ScreenCopy.Profil.title)
-                .overlay(alignment: .trailing) {
-                    LargeTitleHeader.TrailingView(
-                        trailing: .link(text: ScreenCopy.Profil.help, action: onM10.map { open in { open(.hilfe) } }),
-                        identifier: "profile.help")
+        ScrollView(.vertical) {
+            VStack(alignment: .leading, spacing: 18) {
+                // IosProfil:22-24: a 56 high row with „Fertig“ (17/600 `accent`, ≥ 44), margin-bottom -14.
+                Button(action: onDone) {
+                    Text(ScreenCopy.Profil.done).interText(17, .semibold).foregroundStyle(Tokens.accent.color)
+                        .frame(minWidth: 44, minHeight: 44, alignment: .trailing)
+                        .contentShape(Rectangle())
                 }
-            profileCard
-            ForEach(Array(model.groups.enumerated()), id: \.offset) { index, group in
-                section(group, index: index)
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("profile.done")
+                .frame(maxWidth: .infinity, minHeight: 56, alignment: .trailing)
+                .padding(.bottom, -14)
+                // M10 I-P2: „Hilfe“ beside the title (margin -12 in the prototype: the 44 pt hit area leaves the row height).
+                LargeTitleHeader(title: ScreenCopy.Profil.title)
+                    .overlay(alignment: .trailing) {
+                        LargeTitleHeader.TrailingView(
+                            trailing: .link(text: ScreenCopy.Profil.help, action: onM10.map { open in { open(.hilfe) } }),
+                            identifier: "profile.help")
+                    }
+                profileCard
+                ForEach(Array(model.groups.enumerated()), id: \.offset) { index, group in
+                    section(group, index: index)
+                }
+                if let syncLine {
+                    Text(syncLine).interText(13, .regular).foregroundStyle(Tokens.muted.color)
+                        .padding(.horizontal, 14)
+                        .padding(.top, -6)
+                        .accessibilityIdentifier("profile.sync")
+                }
             }
-            if let syncLine {
-                Text(syncLine).interText(13, .regular).foregroundStyle(Tokens.muted.color)
-                    .padding(.horizontal, 14)
-                    .padding(.top, -6)
-                    .accessibilityIdentifier("profile.sync")
-            }
+            .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
+            .padding(EdgeInsets(
+                top: ProfileSheetLayout.top, leading: Tokens.Layout.gutter, bottom: 34, trailing: Tokens.Layout.gutter))
         }
+        .scrollIndicators(.hidden)
+        .background(Tokens.bg.color)
+        .foregroundStyle(Tokens.text.color)
+        // The page fills the sheet's stack and starts at the sheet's edge (`ProfileSheetLayout`).
+        .ignoresSafeArea()
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("screen.profile")
     }

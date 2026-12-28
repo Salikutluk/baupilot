@@ -8,6 +8,8 @@ struct ExpenseRecord: Codable, Equatable, Sendable {
     let amountCents: Int64
     let date: String
     let tradeId: String?
+    /// docs/ux-review-2-scannen.md SC-4: the receipt (`documents` id); `nil` or empty: none.
+    var documentId: String? = nil
 }
 
 /// docs/kosten-endpreis.md: the project's money (`budget` table, one row per project), integer cents.
@@ -33,6 +35,11 @@ struct PaymentRecord: Codable, Equatable, Sendable {
     var invoiceCents: Int64?
     /// docs/rechnungen.md: how the paid amount was split over the Geldquellen (`nil`/empty: not split).
     var splits: [PaymentSplit]?
+    /// docs/ux-review-2-felder.md FE-4: the due date, ISO `yyyy-MM-dd` (`nil`: none).
+    var dueDate: String?
+
+    /// FE-5: unpaid and due on or before `today` (ISO).
+    func isDue(today: String) -> Bool { !paid && (dueDate.map { !$0.isEmpty && $0 <= today } ?? false) }
 
     var paid: Bool { paidAt != nil }
 

@@ -49,7 +49,22 @@ enum DebugScreens {
         (name: "EigenerPruefpunkt", navigation: eigenerPruefpunkt),
         (name: "ZeitplanBalken", navigation: zeitplanBalken),
         (name: "ProtokollPruefen", navigation: protokollPruefen),
+        // docs/ux-review-2-navigation.md: screen 36 as the sheet over the Übersicht, screen 53 as the Kosten tab.
+        (name: "ProjektWechseln", navigation: projektWechseln),
+        (name: "Kosten", navigation: kosten),
     ]
+
+    private static var projektWechseln: AppNavigation {
+        var navigation = home
+        navigation.openProjects()
+        return navigation
+    }
+
+    private static var kosten: AppNavigation {
+        var navigation = home
+        navigation.select(.costs)
+        return navigation
+    }
 
     private static var zeitplanBalken: AppNavigation {
         var navigation = schedule
@@ -95,7 +110,7 @@ enum DebugScreens {
 
     private static var profile: AppNavigation {
         var navigation = home
-        navigation.select(.profile)
+        navigation.openProfile()
         return navigation
     }
 

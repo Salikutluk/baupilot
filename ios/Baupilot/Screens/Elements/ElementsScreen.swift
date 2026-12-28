@@ -83,7 +83,7 @@ struct ElementsScreen: View {
         return ListRow(
             title: item.room, subtitle: item.type,
             leading: .textTile(item.id, .s36),
-            trailing: .badge(StatusBadge(item.label, tone: tone(item.status))),
+            trailing: .chip(chip(item)),
             density: .minHeight(54), showsDivider: index > 0,
             action: target.map { route in { onAction(.open(route)) } }
         )
@@ -91,22 +91,22 @@ struct ElementsScreen: View {
         .accessibilityIdentifier("inspection.element.\(item.id)")
     }
 
-    /// IosAbnElemente:25-27, `segs`: ok `ok`, defect `err`, open `track`.
+    /// IosAbnElemente:25-27, `segs`: ok `ok`, defect `wFg` (FA-3), open `track`.
     private func segmentColor(_ status: ElementStatus) -> ColorToken {
         switch status {
         case .ok: return Tokens.ok.core
-        case .defect: return Tokens.err.abnElemente
+        case .defect: return Tokens.wFg.core
         case .now, .open: return Tokens.track.abnElemente
         }
     }
 
-    /// IosAbnElemente:61, `S`: ok `oSoft/oFg`, defect `eSoft/eFg`, now `aSoft/aFg`, open `chip/muted`.
-    private func tone(_ status: ElementStatus) -> StatusBadge.Tone {
-        switch status {
-        case .ok: return .ok
-        case .defect: return .error()
-        case .now: return .accent
-        case .open: return .neutral(bg: Tokens.chip.core)
+    /// IosAbnElemente:61, `S` (FA-5): ok done, defect finding, now running, open neutral.
+    private func chip(_ item: ElementsModel.ElementRow) -> StatusChip {
+        switch item.status {
+        case .ok: return StatusChip(item.label, kind: .done)
+        case .defect: return StatusChip(item.label, kind: .finding)
+        case .now: return StatusChip(item.label, kind: .running)
+        case .open: return StatusChip(item.label, kind: .neutral)
         }
     }
 }

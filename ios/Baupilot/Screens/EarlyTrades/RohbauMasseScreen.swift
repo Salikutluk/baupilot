@@ -96,7 +96,7 @@ struct RohbauMasseScreen: View {
                         .foregroundStyle(Tokens.muted.color)
                     Text(measure.diffText(dimension.key))
                         .interText(13, .bold)
-                        .foregroundStyle((measure.isWithin(dimension.key) ? Tokens.oFg : Tokens.eFg).color)
+                        .foregroundStyle((measure.isWithin(dimension.key) ? Tokens.oFg : Tokens.wFg.core).color)
                         .accessibilityIdentifier("measure.\(key).diff")
                 }
             }
@@ -120,8 +120,8 @@ struct RohbauMasseScreen: View {
         let within = measure.isWithinTolerance
         return AlertBanner(
             icon: nil, title: within ? model.withinLabel : model.outsideLabel, subtitle: nil,
-            background: within ? Tokens.oSoft : Tokens.eSoft.core,
-            foreground: within ? Tokens.oFg : Tokens.eFg)
+            background: within ? Tokens.oSoft : Tokens.wSoft,
+            foreground: within ? Tokens.oFg : Tokens.wFg.core)
             .accessibilityIdentifier("measure.result")
     }
 

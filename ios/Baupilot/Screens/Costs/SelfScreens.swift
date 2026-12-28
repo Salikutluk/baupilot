@@ -82,12 +82,14 @@ struct SelfTradeScreen: View {
     var onMore: (() -> Void)?
     var onExpense: ((String) -> Void)?
     var onAdd: (() -> Void)?
+    /// DM-6 (Entscheidung G): a Handwerker has no trade menu, so no ⋯.
+    var showsMore = true
 
     var body: some View {
         ScreenScaffold(kind: .detail, sectionSpacing: .medium) {
             BackBar(
                 label: backLabel, action: onBack,
-                trailing: .icon(.moreHorizontal, size: 22, label: ScreenCopy.Gewerk.moreLabel, action: onMore),
+                trailing: showsMore ? .icon(.moreHorizontal, size: 22, label: ScreenCopy.Gewerk.moreLabel, action: onMore) : .none,
                 trailingIdentifier: "ph.Gewerk.more")
             VStack(alignment: .leading, spacing: 10) {
                 Text(model.name).interText(32, .bold, tracking: -0.6).foregroundStyle(Tokens.text.color)
@@ -95,7 +97,7 @@ struct SelfTradeScreen: View {
                 // Wraps like the prototype's `flex-wrap: wrap`. CSS box of the 13 px chips: 6 + 15.73 (Chrome's normal
                 // line) + 6 (EL-I2).
                 FlowLayout(spacing: 8, lineSpacing: 8) {
-                    Chip(CostCopy.selfChip, tone: .info).frame(height: 27.73)
+                    StatusChip(CostCopy.selfChip, kind: .selfWork, size: .header).frame(height: 27.73)
                     Chip(model.phaseLabel, tone: .neutral()).frame(height: 27.73)
                 }
             }
@@ -138,7 +140,7 @@ struct SelfTradeScreen: View {
                 }
             }
             GeometryReader { proxy in
-                Tokens.accent.color.frame(width: proxy.size.width * Double(model.percent ?? 0) / 100)
+                Tokens.pFg.color.frame(width: proxy.size.width * Double(model.percent ?? 0) / 100)
                     .clipShape(RoundedRectangle(cornerRadius: 4))
             }
             .frame(height: 8)

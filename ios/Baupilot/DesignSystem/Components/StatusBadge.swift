@@ -10,6 +10,8 @@ public struct StatusBadge: View {
         case warn(fg: ColorToken = Tokens.wFg.core)
         case neutral(bg: ColorToken = Tokens.chip.core)
         case open
+        /// docs/ux-review-2-farbe.md FA-3: a neutral tag in `text` („Günstigstes“).
+        case tag(bg: ColorToken = Tokens.chip.core)
 
         var background: ColorToken {
             switch self {
@@ -20,6 +22,7 @@ public struct StatusBadge: View {
             case .warn: return Tokens.wSoft
             case .neutral(let bg): return bg
             case .open: return Tokens.open
+            case .tag(let bg): return bg
             }
         }
 
@@ -31,7 +34,7 @@ public struct StatusBadge: View {
             case .error: return Tokens.eFg
             case .warn(let fg): return fg
             case .neutral: return Tokens.muted
-            case .open: return Tokens.text
+            case .open, .tag: return Tokens.text
             }
         }
     }

@@ -129,6 +129,8 @@ struct StepModel: Sendable, Equatable {
     var photos: Int? = nil
     /// The files of those photos (`nil`: none on the device); the tiles show them as thumbnails.
     var photoFiles: [URL?] = []
+    /// docs/ux-review-2-messschritte.md: the current step's measurement (screen 75); `nil` for every other step.
+    var measure: StepMeasure? = nil
 }
 
 struct DefectFormModel: Sendable, Equatable {
@@ -213,6 +215,8 @@ struct SignOffModel: Sendable, Equatable {
     var checkedTotal: Int?
     /// docs/eigene-pruefpunkte.md: the trade's own points („Eigene Prüfpunkte“).
     var ownPoints: [OwnPointRow] = []
+    /// docs/ux-review-2-messschritte.md MS-D1: the measured values for the protocol.
+    var measurements: [ProtocolMeasurement] = []
 }
 
 enum ProtocolTone: Sendable, Equatable { case ok, warn }
@@ -286,6 +290,10 @@ enum DefectResolve {
     static let confirm = "Als behoben markieren"
     static let cancel = "Abbrechen"
     static let future = "Bitte wählen Sie ein Datum bis heute."
+    /// docs/ux-review-2-felder.md FE-7 (IosBehobenMarkieren.dc.html).
+    static let addPhoto = "Foto hinzufügen"
+    static let photo = "Foto der Behebung"
+    static let removePhoto = "Foto entfernen"
 
     private static var berlin: Calendar {
         var calendar = Calendar(identifier: .gregorian)

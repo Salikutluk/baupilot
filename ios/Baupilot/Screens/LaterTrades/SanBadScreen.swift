@@ -46,7 +46,7 @@ struct SanBadScreen: View {
         FlowLayout(spacing: 8, lineSpacing: 8) {
             ForEach(Array(model.objects.enumerated()), id: \.offset) { index, object in
                 SelectionChip(
-                    object.name, state: Self.state(object.state), openBorder: Tokens.outline, showsTick: true,
+                    object.name, state: Self.state(object.state), openBorder: Tokens.fieldBorder, showsTick: true,
                     borderBox: true, accessibilityLabel: object.name, isButton: true)
                     .accessibilityIdentifier("object.tab.\(index)")
             }
@@ -69,7 +69,7 @@ struct SanBadScreen: View {
                 ForEach(Array(model.checks.enumerated()), id: \.offset) { index, check in
                     ObjectCheckRow(
                         title: check.label, hint: check.hint, ok: check.ok, showsDivider: index > 0,
-                        okFill: Tokens.ok.sanBad, okInk: Tokens.okInk.sanBad, outline: Tokens.outline,
+                        okFill: Tokens.ok.sanBad, okInk: Tokens.okInk.sanBad, outline: Tokens.fieldBorder,
                         divider: Tokens.border.core,
                         okAccessibilityLabel: "\(check.label)\(Self.okSuffix)",
                         defectAccessibilityLabel: "\(check.label)\(Self.defectSuffix)",

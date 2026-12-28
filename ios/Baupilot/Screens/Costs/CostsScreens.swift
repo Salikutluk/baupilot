@@ -22,6 +22,15 @@ struct CostsLive {
     var pay: PayLive?
     /// The Übersicht row is shown (lead roles, real data; KO-D2).
     var shown = false
+    /// docs/ux-review-2-scannen.md SC-4: the saved receipt of the edited expense.
+    var receipt: ReceiptInfo?
+}
+
+/// A receipt row's document: id, title and `meta`.
+struct ReceiptInfo: Equatable {
+    let id: String
+    let title: String
+    let meta: String
 }
 
 /// What „Ausgabe“ starts with: title, vendor, amount, date (TT.MM.JJJJ) and the trade.
@@ -86,7 +95,6 @@ enum CostCopy {
     static func paidLabel(_ cents: Int64) -> String { "\(CostModel.sum(cents)) bezahlt" }
 
     static let title = "Kosten"
-    static let back = "Übersicht"
     static let edit = "Bearbeiten"
     static let paid = "Bezahlt"
     static let open = "Beauftragt, noch offen"
@@ -197,9 +205,13 @@ enum CostCopy {
     static let stillOpen = "Noch offen"
     static let payments = "Abschläge"
     static func planned(_ percent: String) -> String { "\(percent) verplant" }
-    static func paymentSub(_ share: String, _ paidAt: String?) -> String {
-        paidAt.map { "\(share) · bezahlt am \($0)" } ?? "\(share) · noch offen"
+    /// FE-4: an unpaid installment with a due date shows „fällig am …“ instead of „noch offen“.
+    static func paymentSub(_ share: String, _ paidAt: String?, due: String? = nil) -> String {
+        paidAt.map { "\(share) · bezahlt am \($0)" } ?? due.map { "\(share) · fällig am \($0)" } ?? "\(share) · noch offen"
     }
+    /// FE-4.
+    static let dueAt = "Fällig am"
+    static let optionalValue = "Optional"
     /// AZ-A3: a fixed amount names itself instead of a share.
     static let fixedShare = "Fester Betrag"
     static let finalRow = "Endpreis"
@@ -329,8 +341,8 @@ enum CostCopy {
     static let paySaved = "Zahlung gesichert."
     static let payUnbalanced = "Bitte den ganzen Betrag auf die Geldquellen verteilen."
     /// docs/rechnungen.md screen 61: „40 % · bezahlt am 28.11.2026 · Eigenkapital + Darlehen · Rechnung 18.400 €“.
-    static func paymentSub(_ share: String, _ paidAt: String?, groups: String?, invoice: String?) -> String {
-        ([paymentSub(share, paidAt)] + [groups, invoice.map { "Rechnung \($0)" }].compactMap { $0 }).joined(separator: " · ")
+    static func paymentSub(_ share: String, _ paidAt: String?, due: String? = nil, groups: String?, invoice: String?) -> String {
+        ([paymentSub(share, paidAt, due: due)] + [groups, invoice.map { "Rechnung \($0)" }].compactMap { $0 }).joined(separator: " · ")
     }
 }
 
@@ -340,7 +352,9 @@ enum CostAction: Equatable {
     case trade(String)
     case expense(String)
     case add
-    case saveExpense([String], tradeId: String?)
+    case saveExpense([String], tradeId: String?, receipt: ReceiptChange)
+    /// SC-4: the saved receipt in „Dokument ansehen“.
+    case openReceipt(String)
     case deleteExpense
     case saveFinalPrice(String)
     case later
@@ -365,23 +379,23 @@ enum CostAction: Equatable {
 
 // MARK: - Kosten (IosKosten.dc.html, screen 53)
 
+/// NV-9: a tab root (no back), header with switcher, the „+“ („Ausgabe hinzufügen“) and the avatar; the tab bar below.
 struct CostsScreen: View {
     let summary: CostSummary
-    let projectLabel: String
     var onAction: (CostAction) -> Void = { _ in }
+    @Environment(\.tabRootStrip) private var strip
 
     var body: some View {
         ZStack(alignment: .bottom) {
             Tokens.bg.color
             ScrollView(.vertical) {
                 VStack(alignment: .leading, spacing: 14) {
-                    BackBar(label: CostCopy.back, action: { onAction(.back) })
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(CostCopy.title).interText(32, .bold, tracking: -0.6).browserLineBox(32).accessibilityAddTraits(.isHeader)
-                        Text(projectLabel).interText(13, .semibold).browserLineBox(13).foregroundStyle(Tokens.muted.color)
+                    TabRootHeader(title: CostCopy.title) {
+                        AddButton(label: CostCopy.add, action: { onAction(.add) })
+                            .accessibilityIdentifier("costs.add")
                     }
                     if summary.isEmpty {
-                        // docs/ux-review-feedback.md FB-19e: nothing yet; the bar „Ausgabe hinzufügen“ stays.
+                        // docs/ux-review-feedback.md FB-19e: nothing yet; the „+“ stays.
                         EmptyState(
                             ScreenCopy.Empty.costs, action: ScreenCopy.Empty.costsAction, identifier: "costs.empty",
                             onAction: { onAction(.budget) })
@@ -389,11 +403,10 @@ struct CostsScreen: View {
                         content
                     }
                 }
-                .padding(EdgeInsets(top: 50, leading: 20, bottom: 120, trailing: 20))
+                .padding(EdgeInsets(top: 50 + strip, leading: 20, bottom: 100, trailing: 20))
                 .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
             }
             .scrollIndicators(.hidden)
-            CostButtonBar(label: CostCopy.add, icon: .plusW24, identifier: "costs.add", background: Tokens.barSolid) { onAction(.add) }
         }
         .foregroundStyle(Tokens.text.color)
         .ignoresSafeArea()
@@ -424,10 +437,11 @@ struct CostsScreen: View {
     private var budgetCard: some View {
         let funded = !summary.sources.isEmpty
         let parts: [(String, Int64, ColorToken)] = [
-            (CostCopy.paid, summary.paidCents, Tokens.accent),
+            // docs/ux-review-2-farbe.md FA-3: paid = done, ordered-open = running, self = Eigenleistung.
+            (CostCopy.paid, summary.paidCents, Tokens.ok.core),
             (CostCopy.open, summary.openCents, Tokens.iFg),
             (CostCopy.cheapest, summary.cheapestCents, Tokens.off),
-        ] + (summary.hasSelf ? [(CostCopy.selfOpen, summary.selfOpenCents, Tokens.oFg)] : [])
+        ] + (summary.hasSelf ? [(CostCopy.selfOpen, summary.selfOpenCents, Tokens.pFg)] : [])
         // Shares of the budget, or of the forecast while there is none.
         let whole = Double(max(summary.committedCents > 0 ? summary.committedCents : summary.forecastCents, 1))
         let extra = summary.extraCents == 0 ? nil : summary.extraCents
@@ -500,7 +514,7 @@ struct CostsScreen: View {
                         Text(CostModel.sum(abs(buffer))).accessibilityIdentifier("costs.buffer")
                     }
                     .interText(15, .semibold)
-                    .foregroundStyle((buffer < 0 ? Tokens.danger : Tokens.ok.core).color)
+                    .foregroundStyle((buffer < 0 ? Tokens.danger : Tokens.text).color)
                     .frame(minHeight: 26)
                     .accessibilityElement(children: .combine)
                 }
@@ -543,24 +557,29 @@ struct CostsScreen: View {
 
     private func tradeRow(_ trade: TradeCost, divider: Bool) -> some View {
         let sub: String
-        let badge: (String, ColorToken, ColorToken)?
+        let badge: StatusChip?
+        // FA-5: the badges as `StatusChip`; only Eigenleistung has an icon. A falling Δ is neutral (FA-3).
+        func chip(_ text: String, _ bg: ColorToken, _ fg: ColorToken) -> StatusChip {
+            StatusChip(text, kind: .neutral, background: bg, foreground: fg)
+        }
         switch trade.kind {
         case .paid:
             sub = CostCopy.subPaid(trade.offerCents.map(CostModel.sum))
             badge = trade.deltaCents.map { delta in
-                (CostModel.delta(delta), delta > 0 ? Tokens.wSoft : delta < 0 ? Tokens.oSoft : Tokens.chip.core,
-                 delta > 0 ? Tokens.wFg.core : delta < 0 ? Tokens.oFg : Tokens.muted)
+                delta > 0
+                    ? chip(CostModel.delta(delta), Tokens.wSoft, Tokens.wFg.core)
+                    : chip(CostModel.delta(delta), Tokens.chip.core, Tokens.muted)
             }
         case .open where !trade.payments.isEmpty:
             // docs/abschlagszahlungen.md: „2 von 3 Abschlägen bezahlt“, „71 % bezahlt“.
             sub = CostCopy.subPayments(trade.payments.filter(\.paid).count, trade.payments.count)
-            badge = (CostCopy.badgePaid(wholePercent(trade.paidBp)), Tokens.iSoft, Tokens.iFg)
-        case .open: (sub, badge) = (CostCopy.subOpen, (CostCopy.badgeOpen, Tokens.iSoft, Tokens.iFg))
-        case .forecast: (sub, badge) = (CostCopy.subForecast(trade.pricedOffers), (CostCopy.badgeForecast, Tokens.chip.core, Tokens.muted))
-        case .missing: (sub, badge) = (CostCopy.subMissing, (CostCopy.badgeMissing, Tokens.wSoft, Tokens.wFg.core))
+            badge = chip(CostCopy.badgePaid(wholePercent(trade.paidBp)), Tokens.iSoft, Tokens.iFg)
+        case .open: (sub, badge) = (CostCopy.subOpen, chip(CostCopy.badgeOpen, Tokens.iSoft, Tokens.iFg))
+        case .forecast: (sub, badge) = (CostCopy.subForecast(trade.pricedOffers), chip(CostCopy.badgeForecast, Tokens.chip.core, Tokens.muted))
+        case .missing: (sub, badge) = (CostCopy.subMissing, chip(CostCopy.badgeMissing, Tokens.wSoft, Tokens.wFg.core))
         case .selfPerformed:
             sub = CostCopy.subSelf(CostModel.exact(trade.materialCents), trade.estimateCents.map(CostCopy.estimate))
-            badge = (CostCopy.badgeSelf, Tokens.iSoft, Tokens.iFg)
+            badge = StatusChip(CostCopy.badgeSelf, kind: .selfWork)
         }
         return Button { onAction(.trade(trade.tradeId)) } label: {
             row(divider: divider) {
@@ -568,11 +587,7 @@ struct CostsScreen: View {
                 VStack(alignment: .trailing, spacing: 3) {
                     Text(trade.cents.map(CostModel.sum) ?? CostCopy.noValue).interText(15, .semibold)
                         .foregroundStyle((trade.kind == .paid ? Tokens.text : Tokens.muted).color)
-                    if let (text, bg, fg) = badge {
-                        Text(text).interText(12, .semibold).foregroundStyle(fg.color)
-                            .padding(.horizontal, 7).padding(.vertical, 2)
-                            .background(bg.color, in: RoundedRectangle(cornerRadius: 7))
-                    }
+                    if let badge { badge }
                 }
                 .fixedSize()
                 Icon(.chevronRightW22, size: 16, color: Tokens.muted.color)
@@ -644,6 +659,10 @@ struct ExpenseScreen: View {
     /// `nil`: the prototype's fixed sample (snapshots).
     var live: CostsLive?
     var onAction: (CostAction) -> Void = { _ in }
+    @Environment(\.appActions) private var actions
+    /// SC-4: the saved receipt (until „Beleg entfernen“) and a picked one, kept until „Sichern“.
+    @State private var saved: ReceiptInfo?
+    @State private var draft: PickedDocument?
 
     @State private var fields: [String]
     @State private var tradeId: String?
@@ -660,11 +679,19 @@ struct ExpenseScreen: View {
          ("costs.expense.field.2", FieldRules.amount(fields[2])), ("costs.expense.field.3", FieldRules.date(fields[3]))]
     }
 
-    init(live: CostsLive?, onAction: @escaping (CostAction) -> Void = { _ in }) {
+    /// `sampleReceipt`: the gallery state „mit Beleg“ (IosAusgabe `beleg = true`).
+    init(live: CostsLive?, sampleReceipt: Bool = false, onAction: @escaping (CostAction) -> Void = { _ in }) {
         self.live = live
         self.onAction = onAction
         _fields = State(initialValue: live?.expense.fields ?? CostCopy.expenseSample)
         _tradeId = State(initialValue: live?.expense.tradeId)
+        let sample = DocumentSourceCopy.sampleReceipt
+        _saved = State(initialValue: live?.receipt ?? (sampleReceipt ? ReceiptInfo(id: "", title: sample.title, meta: sample.meta) : nil))
+    }
+
+    private var receiptChange: ReceiptChange {
+        if let draft { return .add(draft) }
+        return live?.receipt != nil && saved == nil ? .remove : .keep
     }
 
     private static let labels = [CostCopy.fieldTitle, CostCopy.fieldVendor, CostCopy.fieldAmount, CostCopy.fieldDate]
@@ -674,7 +701,9 @@ struct ExpenseScreen: View {
             BackBar.modal(
                 cancel: CostCopy.cancel, title: CostCopy.expenseTitle, confirm: CostCopy.save, onCancel: { onAction(.back) },
                 onConfirm: live == nil ? nil : {
-                    checks.check(errors, focus: { focused = $0 }) { onAction(.saveExpense(fields, tradeId: tradeId)) }
+                    checks.check(errors, focus: { focused = $0 }) {
+                        onAction(.saveExpense(fields, tradeId: tradeId, receipt: receiptChange))
+                    }
                 },
                 cancelIdentifier: "m10.cancel", confirmIdentifier: "costs.expense.save")
             ForEach(0..<4, id: \.self) { index in
@@ -689,6 +718,7 @@ struct ExpenseScreen: View {
                 }
             }
             tradeRow
+            receiptRow
             M10Note(text: CostCopy.expenseNote)
                 .onChange(of: focused) { old, _ in checks.leave(old) }
             if live?.editing == true {
@@ -704,6 +734,32 @@ struct ExpenseScreen: View {
             Button(CostCopy.delete, role: .destructive) { onAction(.deleteExpense) }
                 .accessibilityIdentifier("costs.expense.delete.confirm")
             Button(CostCopy.deleteCancel, role: .cancel) {}
+        }
+    }
+
+    /// SC-4 (IosAusgabe.dc.html:52-69): „Beleg hinzufügen“ or the receipt with its first page and „Beleg entfernen“.
+    @ViewBuilder
+    private var receiptRow: some View {
+        if let draft {
+            ReceiptRow(
+                title: draft.name, meta: "PDF · " + LocalCaptureRepository.berlinDay(Date()), pdf: { draft.data },
+                onOpen: nil, onRemove: { self.draft = nil })
+        } else if let saved {
+            ReceiptRow(
+                title: saved.title, meta: saved.meta,
+                pdf: saved.id.isEmpty ? nil : { [actions] in
+                    await actions.pdfFile(.document, saved.id).flatMap { try? Data(contentsOf: $0) }
+                },
+                onOpen: live == nil ? nil : { onAction(.openReceipt(saved.id)) },
+                onRemove: live == nil ? nil : { self.saved = nil })
+        } else {
+            AddRow(DocumentSourceCopy.receiptAdd, spacing: 10, action: live == nil ? nil : {
+                Task { if let picked = await actions.pickReceipt() { draft = picked } }
+            })
+            .padding(.horizontal, 14)
+            .frame(minHeight: 50)
+            .background(Tokens.surface.color, in: RoundedRectangle(cornerRadius: 16))
+            .accessibilityIdentifier("expense.receipt.add")
         }
     }
 

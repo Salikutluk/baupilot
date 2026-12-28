@@ -19,6 +19,15 @@ final class RouteParserTests: XCTestCase {
         XCTAssertEqual(try RouteParser.target("defects", field: field), .defects)
     }
 
+    /// docs/ux-review-2-navigation.md NV-13/NV-7b: `costs` is a tab, `profile` and `projects` are the sheets.
+    func testCostsIsATabProfileAndProjectsAreSheets() throws {
+        XCTAssertEqual(try RouteParser.target("costs", field: field), .tab(.costs))
+        XCTAssertEqual(try RouteParser.target("profile", field: field), .profile)
+        XCTAssertEqual(try RouteParser.target("projects", field: field), .projects)
+        XCTAssertThrowsError(try RouteParser.route("profile", field: field))
+        XCTAssertThrowsError(try RouteParser.inspectionLink("projects", field: field))
+    }
+
     func testParsesInspectionRoutes() throws {
         XCTAssertEqual(
             try RouteParser.target("inspection/windows", field: field), .push(.inspection(tradeId: "windows")))

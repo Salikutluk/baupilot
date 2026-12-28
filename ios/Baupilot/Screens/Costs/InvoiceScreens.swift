@@ -156,7 +156,7 @@ struct InvoiceScreen: View {
                 .padding(.horizontal, 15)
                 .frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
                 .background(Tokens.surface.color, in: RoundedRectangle(cornerRadius: 12))
-                .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.border.color, lineWidth: 1))
+                .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.fieldBorder.color, lineWidth: 1))
                 if model.fromPdf {
                     Text(CostCopy.invoiceFromPdf).interText(13, .regular).browserLineBox(13).foregroundStyle(Tokens.muted.color)
                         .accessibilityIdentifier("invoice.fromPdf")
@@ -174,7 +174,7 @@ struct InvoiceScreen: View {
                                 .padding(.horizontal, on ? 12 : 13)
                                 .frame(height: 34)
                                 .background((on ? Tokens.aSoft : Tokens.bg).color, in: Capsule())
-                                .overlay { if !on { Capsule().strokeBorder(Tokens.border.color, lineWidth: 1) } }
+                                .overlay { if !on { Capsule().strokeBorder(Tokens.fieldBorder.color, lineWidth: 1) } }
                         }
                         .buttonStyle(.plain)
                         .accessibilityAddTraits(on ? .isSelected : [])
@@ -361,7 +361,7 @@ struct PayScreen: View {
             .foregroundStyle((zero ? Tokens.muted : Tokens.text).color)
             .padding(.horizontal, 11)
             .frame(width: 96, height: 40, alignment: .trailing)
-            .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Tokens.border.color, lineWidth: 1))
+            .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Tokens.fieldBorder.color, lineWidth: 1))
         }
         .padding(EdgeInsets(top: 8, leading: 14, bottom: 8, trailing: 14))
         .frame(minHeight: 64)

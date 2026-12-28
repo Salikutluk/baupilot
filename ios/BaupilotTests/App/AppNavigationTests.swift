@@ -34,8 +34,8 @@ final class AppNavigationTests: XCTestCase {
         nav.select(.schedule)
         nav.push(.trade(id: "screed"))
         let before = nav.paths
-        nav.select(.profile)
-        XCTAssertEqual(nav.selectedTab, .profile)
+        nav.select(.costs)
+        XCTAssertEqual(nav.selectedTab, .costs)
         XCTAssertEqual(nav.paths, before)
         nav.select(.home)
         XCTAssertEqual(nav.paths, before)
@@ -362,5 +362,57 @@ final class AppNavigationTests: XCTestCase {
         XCTAssertEqual(nav.selectedTab, AppNavigation().selectedTab)
         XCTAssertEqual(nav.inspectionsView, AppNavigation().inspectionsView)
         XCTAssertEqual(nav, AppNavigation())
+    }
+
+    // MARK: - docs/ux-review-2-navigation.md
+
+    func testTabsAreTheFiveOfNV1() {
+        XCTAssertEqual(AppTab.allCases.map(\.rawValue), ["home", "schedule", "costs", "inspections", "documents"])
+        XCTAssertNil(AppTab(rawValue: "profile"), "a stored „profile“ is no tab (NV-13)")
+    }
+
+    func testProfileSheetHasItsOwnStack() {
+        var nav = loggedIn()
+        nav.open(.notifications)
+        nav.go(.profile)
+        XCTAssertTrue(nav.showsProfile)
+        nav.open(.m10(.konto))
+        nav.push(.m10(.hilfe))
+        XCTAssertEqual(nav.profilePath, [.m10(.konto), .m10(.hilfe)])
+        XCTAssertEqual(nav.path(for: .home), [.notifications], "the tab keeps its stack")
+        nav.pop()
+        XCTAssertEqual(nav.currentPath, [.m10(.konto)])
+        nav.closeProfile()
+        XCTAssertFalse(nav.showsProfile)
+        XCTAssertEqual(nav.profilePath, [])
+        XCTAssertEqual(nav.currentPath, [.notifications])
+    }
+
+    func testSelectAndDefectsCloseTheSheets() {
+        var nav = loggedIn()
+        nav.openProfile()
+        nav.go(.projects)
+        XCTAssertTrue(nav.showsProjects)
+        XCTAssertTrue(nav.showsProfile, "NV-7b: Profil → Projekt opens the switcher over the Profil")
+        nav.openProfile()
+        nav.select(.costs)
+        XCTAssertFalse(nav.showsProfile)
+        XCTAssertFalse(nav.showsProjects)
+        XCTAssertEqual(nav.selectedTab, .costs)
+        nav.openProfile()
+        nav.showDefects()
+        XCTAssertFalse(nav.showsProfile)
+        XCTAssertEqual(nav.selectedTab, .inspections)
+    }
+
+    func testSheetsNeedALogin() {
+        var nav = AppNavigation()
+        nav.openProfile()
+        nav.openProjects()
+        XCTAssertEqual(nav, AppNavigation())
+        var logged = loggedIn()
+        logged.openProjects()
+        logged.logIn()
+        XCTAssertFalse(logged.showsProjects)
     }
 }

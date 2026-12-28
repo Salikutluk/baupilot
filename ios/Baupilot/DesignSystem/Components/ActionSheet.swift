@@ -20,15 +20,31 @@ public struct ActionSheet: View {
     private let items: [Item]
     private let cancel: String
     private let onCancel: () -> Void
+    private let identifier: String?
+    private let cancelIdentifier: String
 
-    public init(title: String, items: [Item], cancel: String, onCancel: @escaping () -> Void) {
+    public init(
+        title: String, items: [Item], cancel: String, onCancel: @escaping () -> Void, identifier: String? = nil,
+        cancelIdentifier: String = "sheet.cancel"
+    ) {
         self.title = title
         self.items = items
         self.cancel = cancel
         self.onCancel = onCancel
+        self.identifier = identifier
+        self.cancelIdentifier = cancelIdentifier
     }
 
+    @ViewBuilder
     public var body: some View {
+        if let identifier {
+            sheet.accessibilityLabel(title).accessibilityIdentifier(identifier)
+        } else {
+            sheet
+        }
+    }
+
+    private var sheet: some View {
         ZStack(alignment: .bottom) {
             Tokens.scrim.color
                 .onTapGesture(perform: onCancel)
@@ -50,7 +66,7 @@ public struct ActionSheet: View {
                 }
                 .background(Tokens.actionSheet.color, in: RoundedRectangle(cornerRadius: 14))
                 .clipShape(RoundedRectangle(cornerRadius: 14))
-                row(cancel, weight: .semibold, identifier: "sheet.cancel", action: onCancel)
+                row(cancel, weight: .semibold, identifier: cancelIdentifier, action: onCancel)
                     .background(Tokens.surface.color, in: RoundedRectangle(cornerRadius: 14))
             }
             .padding(.horizontal, 8)
@@ -59,6 +75,7 @@ public struct ActionSheet: View {
         .ignoresSafeArea()
         .accessibilityElement(children: .contain)
         .accessibilityAddTraits(.isModal)
+
     }
 
     private func row(_ text: String, weight: InterWeight, identifier: String, action: @escaping () -> Void) -> some View {

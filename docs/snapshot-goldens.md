@@ -21,38 +21,40 @@ des Prototyps, CoreText zeichnet dieselben Glyphen mit anderen Kanten. Layout, F
 
 | Screen | hell | dunkel |
 |---|---|---|
-| AbnElemente | 0.55 | 0.46 |
-| AbnGewerke | 0.60 | 0.52 |
-| AbnMaengel | 0.51 | 0.44 |
-| AbnMangel | 0.57 | 0.53 |
-| AbnPruefung | 0.67 | 0.61 |
-| DokViewer | 0.48 | 0.44 |
-| Dokumente | 0.67 | 0.59 |
-| ElRauchmelder | 0.86 | 0.76 |
-| ElRaum | 0.73 | 0.67 |
-| ElUebersicht | 0.46 | 0.41 |
-| ElVerteiler | 0.99 | 0.88 |
+| AbnElemente | 1.47 | 1.29 |
+| AbnGewerke | 1.24 | 1.17 |
+| AbnMaengel | 2.51 | 2.22 |
+| AbnMangel | 2.67 | 2.42 |
+| AbnPruefung | 1.30 | 1.22 |
+| DokViewer | 0.45 | 1.20 |
+| Dokumente | 1.02 | 1.00 |
+| ElRauchmelder | 2.16 | 1.80 |
+| ElRaum | 1.12 | 1.03 |
+| ElUebersicht | 2.27 | 2.03 |
+| ElVerteiler | 1.21 | 1.11 |
 | Erd | 0.70 | 0.64 |
-| EsBelegreife | 0.96 | 0.86 |
-| EsEbenheit | 0.35 | 0.32 |
-| EsUebersicht | 0.54 | 0.49 |
-| FlBad | 0.99 | 0.89 |
-| FlUebersicht | 0.47 | 0.42 |
-| Gewerk | 0.64 | 0.59 |
-| Home | 0.56 | 0.49 |
-| Login | 0.46 | 0.45 |
-| MaRaum | 0.71 | 0.66 |
-| MaUebersicht | 0.34 | 0.31 |
+| EsBelegreife | 1.97 | 1.79 |
+| EsEbenheit | 1.16 | 1.03 |
+| EsUebersicht | 1.89 | 1.67 |
+| FlBad | 1.71 | 1.61 |
+| FlUebersicht | 2.23 | 1.97 |
+| Gewerk | 2.23 | 2.05 |
+| Home | 1.53 | 1.42 |
+| Login | 1.98 | 1.86 |
+| MaRaum | 1.02 | 0.97 |
+| MaUebersicht | 1.05 | 0.98 |
 | Mitteilungen | 0.71 | 0.63 |
-| Profil | 0.54 | 0.46 |
-| Rohbau | 0.67 | 0.61 |
-| RohbauMasse | 0.70 | 0.61 |
-| SanBad | 1.05 | 0.93 |
-| SanDruck | 0.74 | 0.67 |
-| SanGefaelle | 0.79 | 0.68 |
-| SanUebersicht | 0.56 | 0.51 |
-| Vergleich | 0.60 | 0.55 |
+| Profil | 1.25 | 1.08 |
+| Rohbau | 2.50 | 2.23 |
+| RohbauMasse | 1.04 | 0.92 |
+| SanBad | 2.72 | 2.37 |
+| SanDruck | 1.34 | 1.22 |
+| SanGefaelle | 1.12 | 0.99 |
+| SanUebersicht | 3.14 | 2.84 |
+| Vergleich | 1.37 | 1.28 |
 | Zimmerer | 0.60 | 0.55 |
-| Zeitplan | 1.05 | 1.00 |
+| Zeitplan | 1.04 | 0.97 |
 
-Höchster Wert: SanBad und Zeitplan 1,05 %. Zeitplan seit docs/ux-review-zeitplan.md als Liste (vorher 1,49 / 1,48 % als Balken; die Balken sind jetzt Screen 68, siehe docs/ux-review-zeitplan/ios.md).
+Seit docs/ux-review-2-farbe.md (P2, Farbe) sind die Goldens aller Screens mit ersetzter Vorlage neu aufgenommen (Seite-an-Seite: docs/ux-review-2/farbe/golden-ios/). Dreizehn Screens der Zeilen 1–34 liegen über 1,5 %: AbnMaengel, AbnMangel, ElRauchmelder, ElUebersicht, EsBelegreife, EsUebersicht, FlBad, FlUebersicht, Gewerk, Login, Rohbau, SanBad, SanUebersicht (höchster Wert SanUebersicht hell 3,14 %). Die neuen Vorlagen sind mit einem anderen Renderer gezeichnet als die alten: Zeilen und Texte sitzen dort systematisch etwa 1 pt anders, die App liegt auf den alten Vorlagen. Details und Messwerte: „Präzisierungen iOS“ in docs/ux-review-2-farbe.md. Seit P3 (docs/ux-review-2-demo.md: Demo mit „Heute wichtig“, Abnahmen-Badge, Aktionen an allen Mangelkarten) sind Home, Zeitplan, ZeitplanBalken, Dokumente, AbnGewerke, AbnMaengel, Kosten und ProjektWechseln erneut aufgenommen (Seite-an-Seite: docs/ux-review-2/demo/golden-ios/). Seit P5 (docs/ux-review-2-erster-start.md) liegt Login bei 1,98 / 1,86 %. Seit P4 (docs/ux-review-2-felder.md) liegt Home bei 1,53 / 1,42 % (dritte Zeile „Abschlag fällig“) und damit ebenfalls über 1,5 %; der P4-Zustand BehobeneMaengel_Foto liegt bei 2,54 / 2,23 % (gegen docs/ux-review-2/felder/zustaende/, mit 1,5 % geprüft). Seit P6 (docs/ux-review-2-scannen.md) ist Ausgabe neu aufgenommen (1,19 / 1,11 %), neu sind DokQuelle (74) sowie die Zustände DokQuelle_Beleg und Ausgabe_Beleg; seit P7 (docs/ux-review-2-messschritte.md) Messschritt (75) und die Zustände Messschritt_Fehler und Messschritt_Tage, alle unter 1,5 %. Der Wert 1,5 % ist nicht erhöht; `testEveryGoldenIsWithinOnePointFivePercentOfItsDesign` ist für diese Screens rot. Home, Zeitplan, Profil, Dokumente, AbnGewerke und AbnMaengel seit docs/ux-review-2-navigation.md mit dem neuen Kopf der Tab-Wurzeln bzw. als Profil-Sheet (Seite-an-Seite: docs/ux-review-2/navigation/golden-ios/). Die M10/UX-Goldens desselben Reviews (Prüfung in `M10SnapshotTests`, hell / dunkel): ProjektWechseln 1,51 / 1,45 % seit P3 (docs/ux-review-2-demo.md; angenommen bis 2,0 %, nicht erhöht; Zeilen des Sheets mit Chromes Zeilenbox 19,36, vorher 2,11 / 1,95 %), Kosten 1,24 / 1,16, ZeitplanBalken 1,13 / 1,15, MailVorschau 1,29 / 1,37 %. Zeitplan seit docs/ux-review-zeitplan.md als Liste (vorher 1,49 / 1,48 % als Balken; die Balken sind jetzt Screen 68, siehe docs/ux-review-zeitplan/ios.md).
+
+MitgliedEinladen: Grenze seit 27.12.2026 1,9 % statt 1,8 % (Entscheidung des Nutzers F, docs/ux-review-2-demo.md DM-7), nur für diesen Screen, neben den Werten aus I-D1 (docs/m10-ios-offene-punkte.md). Die Toleranzen gegen die App-Goldens bleiben unverändert.

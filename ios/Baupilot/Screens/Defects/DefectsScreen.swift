@@ -21,9 +21,13 @@ struct DefectsScreen: View {
         ScreenScaffold(kind: .tabRoot) {
             // A content container of its own: on the scaffold the identifier would merge with `screen.inspections`.
             VStack(alignment: .leading, spacing: 14) {
-                LargeTitleHeader(
-                    title: model.title, trailing: .link(text: model.templatesLabel, action: onM10.map { open in { open(.vorlagen) } }),
-                    trailingIdentifier: "ph.AbnMaengel.vorlagen")
+                // NV-12: „Vorlagen“ (padding 0 4) beside the avatar (IosAbnMaengel:18-29).
+                TabRootHeader(title: model.title) {
+                    LargeTitleHeader.TrailingView(
+                        trailing: .link(text: model.templatesLabel, action: onM10.map { open in { open(.vorlagen) } }),
+                        identifier: "ph.AbnMaengel.vorlagen")
+                    .padding(.horizontal, 4)
+                }
                 SegmentedControl(
                     segments: model.views, selection: 1, height: .regular,
                     background: .chip(Tokens.chip.abnMaengel), accessibilityLabel: model.viewsLabel,
@@ -61,29 +65,38 @@ struct DefectsScreen: View {
             border: late ? .overdue(Tokens.err.abnMaengel) : nil
         ) {
             VStack(alignment: .leading, spacing: 8) {
+                // DM-1: the texts stay one element (as before), the buttons beside them are their own.
+                VStack(alignment: .leading, spacing: 8) {
                 HStack {
                     Text(card.trade)
                         .interText(13, .semibold)
                         .foregroundStyle(Tokens.muted.color)
                     Spacer(minLength: 0)
-                    StatusBadge(card.dueLabel, tone: tone(card.urgency), weight: .bold)
+                    chip(card)
                 }
+                // Inter's normal line height is 1.21 em (19.36 and 15.73 in Chrome); SwiftUI rounds each line up to
+                // the pixel, which made every card 1 pt taller than IosAbnMaengel:30-45.
                 Text(card.title)
                     .interText(16, .semibold)
                     .foregroundStyle(Tokens.text.color)
+                    .scaledFrame(height: 19.36, alignment: .leading)
                 Text(card.meta)
                     .interText(13, .regular)
                     .foregroundStyle(Tokens.muted.color)
+                    .scaledFrame(height: 15.73, alignment: .leading)
+                }
+                .accessibilityElement(children: .combine)
                 // UX-3: „Als behoben markieren“ does not fit beside the meta line; the buttons wrap to their own
                 // trailing row (IosAbnMaengel: `flex-wrap`, `row-gap: 8px`, `margin-left: auto`).
                 if card.showsActions {
                     HStack(spacing: 8) {
                         Spacer(minLength: 0)
                         PillButton(
-                            model.remindLabel, style: .outline(border: Tokens.border.abnMaengel),
+                            model.remindLabel, style: .outline(border: Tokens.fieldBorder),
                             action: live ? { onAction(.remind(card.id)) } : nil)
                         .accessibilityIdentifier("ph.AbnMaengel.remind.\(card.id)")
-                        PillButton(model.resolveLabel, style: .filled, action: live ? { onAction(.resolve(card.id)) } : nil)
+                        // FA-6: both are secondary (IosAbnMaengel:49-50).
+                        PillButton(model.resolveLabel, style: .outline(border: Tokens.fieldBorder), action: live ? { onAction(.resolve(card.id)) } : nil)
                             .accessibilityIdentifier("ph.AbnMaengel.resolve.\(card.id)")
                     }
                 }
@@ -94,11 +107,12 @@ struct DefectsScreen: View {
     }
 
     /// IosAbnMaengel:57-59: late `eSoft/eFg`, soon `wSoft/wFg`, later `chip/muted`.
-    private func tone(_ urgency: DefectUrgency) -> StatusBadge.Tone {
-        switch urgency {
-        case .late: return .error()
-        case .soon: return .warn(fg: Tokens.wFg.abnMaengel)
-        case .later: return .neutral(bg: Tokens.chip.abnMaengel)
+    /// FA-5 (IosAbnMaengel:80-82): overdue, due soon (the screen's `wFg`), later (the screen's `chip`).
+    private func chip(_ card: DefectCard) -> StatusChip {
+        switch card.urgency {
+        case .late: return StatusChip(card.dueLabel, kind: .overdue)
+        case .soon: return StatusChip(card.dueLabel, kind: .dueSoon, foreground: Tokens.wFg.abnMaengel)
+        case .later: return StatusChip(card.dueLabel, kind: .later, background: Tokens.chip.abnMaengel)
         }
     }
 }

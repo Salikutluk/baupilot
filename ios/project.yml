@@ -31,7 +31,7 @@ targets:
           - Inter-SemiBold.ttf
           - Inter-Bold.ttf
         UILaunchScreen: {}
-        NSCameraUsageDescription: Fotos zu Prüfschritten und Mängeln aufnehmen.
+        NSCameraUsageDescription: Fotos zu Prüfschritten und Mängeln aufnehmen und Dokumente scannen.
         BaupilotAppwriteProjectId: $(BAUPILOT_APPWRITE_PROJECT_ID)
         BaupilotApnsProviderId: $(BAUPILOT_APNS_PROVIDER_ID)
         BaupilotAppwriteResetUrl: $(BAUPILOT_APPWRITE_RESET_URL)

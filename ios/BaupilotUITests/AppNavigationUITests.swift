@@ -2,7 +2,8 @@ import XCTest
 
 @MainActor
 final class AppNavigationUITests: XCTestCase {
-    private static let tabs = ["home", "schedule", "inspections", "documents", "profile"]
+    /// docs/ux-review-2-navigation.md NV-1.
+    private static let tabs = ["home", "schedule", "costs", "inspections", "documents"]
 
     private var app: XCUIApplication!
 
@@ -76,19 +77,23 @@ final class AppNavigationUITests: XCTestCase {
         XCTAssertTrue(app.buttons["tab.documents"].isSelected)
     }
 
-    func testProfileSwitchSurvivesTabSwitch() {
+    /// NV-8: the avatar opens the Profil sheet; „Fertig“ closes it and the switch keeps its state.
+    func testProfileSwitchSurvivesClosingTheSheet() {
         logIn()
-        app.buttons["tab.profile"].tap()
+        app.buttons["nav.avatar"].tap()
         XCTAssertTrue(element("screen.profile").waitForExistence(timeout: 5))
+        XCTAssertEqual(app.buttons["nav.avatar"].firstMatch.exists, false, "the tab root is hidden under the sheet")
         let toggle = app.switches["Wochenrückblick"]
         XCTAssertTrue(toggle.waitForExistence(timeout: 5))
         if !toggle.isHittable { app.swipeUpAndSettle(toggle) }
         XCTAssertEqual(toggle.value as? String, "0")
         toggle.tap()
         XCTAssertEqual(toggle.value as? String, "1")
-        app.buttons["tab.home"].tap()
+        app.buttons["profile.done"].tap()
         XCTAssertTrue(element("screen.home").waitForExistence(timeout: 5))
-        app.buttons["tab.profile"].tap()
+        XCTAssertFalse(element("screen.profile").exists)
+        app.buttons["tab.schedule"].tap()
+        app.buttons["nav.avatar"].tap()
         XCTAssertTrue(element("screen.profile").waitForExistence(timeout: 5))
         let again = app.switches["Wochenrückblick"]
         XCTAssertTrue(again.waitForExistence(timeout: 5))
@@ -98,9 +103,45 @@ final class AppNavigationUITests: XCTestCase {
     func testOnlySelectedTabIsInAccessibilityTree() {
         logIn()
         XCTAssertEqual(screenIdentifiers(), ["screen.home"])
-        app.buttons["tab.profile"].tap()
+        app.buttons["tab.costs"].tap()
+        XCTAssertTrue(element("screen.costs").waitForExistence(timeout: 5))
+        XCTAssertEqual(screenIdentifiers(), ["screen.costs"])
+        app.buttons["nav.avatar"].tap()
         XCTAssertTrue(element("screen.profile").waitForExistence(timeout: 5))
         XCTAssertEqual(screenIdentifiers(), ["screen.profile"])
+    }
+
+    /// NV-3/NV-7: every tab root has the switcher and the avatar; the switcher opens the sheet, „Fertig“ closes it.
+    func testEveryTabRootHasSwitcherAndAvatar() {
+        logIn()
+        for tab in Self.tabs {
+            app.buttons["tab.\(tab)"].tap()
+            XCTAssertTrue(element("screen.\(tab)").waitForExistence(timeout: 5), "screen.\(tab)")
+            let project = app.buttons["nav.project"]
+            XCTAssertTrue(project.waitForExistence(timeout: 5), "nav.project on \(tab)")
+            XCTAssertEqual(project.label, "Bauvorhaben wechseln, aktuell Einfamilienhaus · Musterweg 12")
+            XCTAssertEqual(app.buttons["nav.avatar"].label, "Profil, Max Mustermann", tab)
+            // NV-8: the avatar opens Profil as a sheet; „Fertig“ returns to the same tab root.
+            app.buttons["nav.avatar"].tap()
+            XCTAssertTrue(element("screen.profile").waitForExistence(timeout: 5), "screen.profile from \(tab)")
+            app.buttons["profile.done"].tap()
+            XCTAssertTrue(element("screen.\(tab)").waitForExistence(timeout: 5), "back on \(tab)")
+        }
+        app.buttons["nav.project"].tap()
+        XCTAssertTrue(element("projects.sheet").waitForExistence(timeout: 5))
+        app.buttons["projects.done"].tap()
+        XCTAssertFalse(element("projects.sheet").waitForExistence(timeout: 2))
+        XCTAssertTrue(element("screen.documents").exists)
+    }
+
+    /// NV-10: the Kosten row of the phase card selects the Kosten tab (no back, the tab bar stays).
+    func testCostsRowSwitchesToTheCostsTab() {
+        logIn()
+        app.buttons["home.costs"].tap()
+        XCTAssertTrue(element("screen.costs").waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["tab.costs"].isSelected)
+        XCTAssertFalse(app.buttons["nav.back"].exists)
+        XCTAssertEqual(app.buttons["costs.add"].label, "Ausgabe hinzufügen")
     }
 
     func testPlaceholderLinkHasNoAction() {

@@ -57,6 +57,7 @@ final class RootActions: AppActions {
     @ObservationIgnored var outboxCount: @Sendable () async -> Int = { 0 }
     /// FB-17: reads the sync status; set by `AppServices` only with a backend.
     @ObservationIgnored var syncSource: (@Sendable () async -> SyncStatus)?
+    @ObservationIgnored var requeueFailed: (@Sendable () async -> Void)?
     @ObservationIgnored var wipe: @Sendable () async throws -> Void = {}
     /// M9 W18: the reset page the recovery mail links to; `nil` in a build without it.
     @ObservationIgnored var resetURL: URL?
@@ -204,6 +205,13 @@ final class RootActions: AppActions {
         await syncSource?()
     }
 
+    /// docs/ux-review-2-erster-start.md ES-9 „Erneut senden“.
+    func retrySync() async {
+        guard let requeueFailed else { return }
+        await requeueFailed()
+        await sync.requestSync()
+    }
+
     // MARK: - steps and photos
 
     func recordStep(route: AppRoute, part: String?, status: StepStatus?, values: [String: WireJSON]) async {
@@ -219,11 +227,13 @@ final class RootActions: AppActions {
     }
 
     /// M9 F4: like `recordStep` with `.ok`, but reports whether the capture was stored.
-    func passStep(route: AppRoute) async -> Bool {
+    func passStep(route: AppRoute) async -> Bool { await passStep(route: route, values: [:]) }
+
+    func passStep(route: AppRoute, values: [String: WireJSON]) async -> Bool {
         guard StepKeys.of(route) != nil else { return false }
         do {
             let projectId = try await project().id
-            _ = try await capture.recordStep(projectId: projectId, route: route, part: nil, status: .ok, values: [:])
+            _ = try await capture.recordStep(projectId: projectId, route: route, part: nil, status: .ok, values: values)
             await sync.requestSync()
             return true
         } catch {
@@ -394,7 +404,7 @@ final class RootActions: AppActions {
         guard begin("import") else { return nil }
         defer { finish("import") }
         presentation = .documentPicker(tradeId: tradeId, kind: kind)
-        let picked = await documents.pick()
+        let picked = await documents.pick(title: DocumentSourceCopy.title)
         presentation = nil
         guard let picked else { return nil }
         do {
@@ -412,6 +422,21 @@ final class RootActions: AppActions {
             fail("importDocument", error)
         }
         return nil
+    }
+
+    func pickReceipt() async -> PickedDocument? {
+        guard begin("import") else { return nil }
+        defer { finish("import") }
+        guard let picked = await documents.pick(title: DocumentSourceCopy.receiptTitle) else { return nil }
+        guard picked.data.prefix(5) == Data("%PDF-".utf8) else {
+            alert = .importNotPDF
+            return nil
+        }
+        guard picked.data.count <= LocalCaptureRepository.maxImportBytes else {
+            alert = .importTooLarge
+            return nil
+        }
+        return picked
     }
 
     func readDocument(_ id: String) async -> DocumentSuggestion? {
@@ -466,16 +491,22 @@ final class RootActions: AppActions {
         }
     }
 
-    func resolveDefect(_ defectId: String, on day: Date?) async {
+    func resolveDefect(_ defectId: String, on day: Date?, photo: Data?) async {
         do {
             let projectId = try await project().id
             try await capture.resolveDefect(
                 projectId: projectId, defectId: defectId, userId: await auth.cachedUser()?.id,
-                at: day.flatMap { DefectResolve.time(day: $0, now: clock()) })
+                at: day.flatMap { DefectResolve.time(day: $0, now: clock()) }, photo: photo)
             await sync.requestSync()
         } catch {
             fail("resolveDefect", error)
         }
+    }
+
+    func takeResolutionPhoto() async -> Data? {
+        guard begin("resolutionPhoto") else { return nil }
+        defer { finish("resolutionPhoto") }
+        return await takePhoto()
     }
 
     func remindDefect(_ defectId: String) async -> MailPreview? {
@@ -809,6 +840,13 @@ final class RootActions: AppActions {
         try? await projectStore.touch()
     }
 
+    /// docs/ux-review-2-erster-start.md ES-3 „Ausblenden“: „Erste Schritte“ stay away in this project (device only).
+    func hideFirstSteps() async {
+        guard let projectStore, let repository, let id = try? await project().id else { return }
+        repository.hausPrefs.setFirstSteps(.hidden, projectId: id)
+        try? await projectStore.touch()
+    }
+
     /// OB-35e: the draft of the active project's questions.
     func hausDraft() async -> HausDraft? {
         guard let repository, let id = try? await project().id else { return nil }
@@ -1025,7 +1063,9 @@ final class RootActions: AppActions {
         }
     }
 
-    func saveExpense(id: String?, title: String, vendor: String, amount: String, date: String, tradeId: String?) async -> Bool {
+    func saveExpense(
+        id: String?, title: String, vendor: String, amount: String, date: String, tradeId: String?, receipt: ReceiptChange
+    ) async -> Bool {
         guard await mayEditCosts() else { return false }
         let title = title.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !title.isEmpty else {
@@ -1042,10 +1082,25 @@ final class RootActions: AppActions {
         }
         let vendor = vendor.trimmingCharacters(in: .whitespacesAndNewlines)
         let expense = ExpenseRecord(
-            id: id ?? "", title: title, vendor: vendor.isEmpty ? nil : vendor, amountCents: cents, date: iso, tradeId: tradeId)
+            id: id ?? "", title: title, vendor: vendor.isEmpty ? nil : vendor, amountCents: cents, date: iso, tradeId: tradeId,
+            documentId: receipt == .remove ? "" : nil)
         let userId = await auth.cachedUser()?.id
+        let capture = capture
         return await writeCosts(.expenseSaved) { store, projectId in
-            try await store.saveExpense(projectId: projectId, expense: expense, userId: userId) != nil
+            // SC-5: the receipt's file first, then its row, its upload and the expense in one transaction.
+            guard case let .add(picked) = receipt else {
+                return try await store.saveExpense(projectId: projectId, expense: expense, userId: userId) != nil
+            }
+            let staged = try await capture.stageReceipt(
+                projectId: projectId, tradeId: tradeId, title: DocumentSourceCopy.receiptName(title), data: picked.data)
+            do {
+                let saved = try await store.saveExpense(projectId: projectId, expense: expense, userId: userId, receipt: staged)
+                if saved == nil { capture.discardStaged(staged) }
+                return saved != nil
+            } catch {
+                capture.discardStaged(staged)
+                throw error
+            }
         }
     }
 
@@ -1149,6 +1204,14 @@ final class RootActions: AppActions {
                 return false
             }
             payment.paidAt = iso
+        }
+        // FE-4: optional; the switch „Bezahlt“ leaves it alone.
+        if !draft.dueDate.isEmpty {
+            guard let iso = CostModel.isoDate(draft.dueDate) else {
+                alert = .expenseDateInvalid
+                return false
+            }
+            payment.dueDate = iso
         }
         let userId = await auth.cachedUser()?.id
         return await writeCosts(.paymentSaved) { store, projectId in
@@ -1398,15 +1461,25 @@ final class RootActions: AppActions {
         }
     }
 
-    func loadResolved() async -> (rows: [(String, String, String)], total: Int)? {
+    func loadResolved() async -> (rows: [ResolvedRow], total: Int)? {
         guard let projectStore else { return nil }
         do {
-            let live = try await projectStore.resolvedDefects(projectId: project().id)
+            let projectId = try await project().id
+            let live = try await projectStore.resolvedDefects(projectId: projectId)
             let day = DateFormatter()
             day.locale = Locale(identifier: "de_DE")
             day.timeZone = TimeZone(identifier: "Europe/Berlin")
             day.dateFormat = "dd.MM."
-            let rows = live.map { ($0.title, $0.meta, $0.resolvedAt.map { "behoben " + day.string(from: $0) } ?? "") }
+            let files = files
+            let rows: [ResolvedRow] = live.map { defect in
+                // FE-8: the photo's file when it is on this device, else the placeholder.
+                let photo: URL?? = defect.photoId.map { id in
+                    (try? files.url(projectId: projectId, kind: .photos, id: id)).flatMap {
+                        FileManager.default.fileExists(atPath: $0.path) ? $0 : nil
+                    }
+                }
+                return (defect.title, defect.meta, defect.resolvedAt.map { "behoben " + day.string(from: $0) } ?? "", photo: photo)
+            }
             let total = Int((try? await repository?.resolvedDefects().count) ?? "") ?? rows.count
             return (rows, total)
         } catch {
@@ -1464,6 +1537,8 @@ final class RootActions: AppActions {
             alert = .saveFailed
             return false
         }
+        // ES-3: a project created on this device shows „Erste Schritte“.
+        repository?.hausPrefs.setFirstSteps(.open, projectId: projectId)
         await sync.requestSync()
         return true
     }
@@ -1498,7 +1573,11 @@ final class RootActions: AppActions {
         guard begin("invite") else { return false }
         defer { finish("invite") }
         do {
-            try await projects.invite(projectId: project().id, email: address, role: role, url: inviteURL.absoluteString)
+            let projectId = try await project().id
+            try await projects.invite(projectId: projectId, email: address, role: role, url: inviteURL.absoluteString)
+            // ES-2 step 3: pending invitations are not visible offline, so this device remembers the invitation.
+            repository?.hausPrefs.markInvited(projectId)
+            try? await projectStore?.touch()
             alert = .inviteSent
             return true
         } catch RemoteError.forbidden {

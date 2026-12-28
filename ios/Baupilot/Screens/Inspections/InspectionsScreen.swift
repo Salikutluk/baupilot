@@ -16,9 +16,13 @@ struct InspectionsScreen: View {
         ScreenScaffold(kind: .tabRoot) {
             // A content container of its own: on the scaffold the identifier would merge with `screen.inspections`.
             VStack(alignment: .leading, spacing: 14) {
-                LargeTitleHeader(
-                    title: model.title, trailing: .link(text: model.templatesLabel, action: onM10.map { open in { open(.vorlagen) } }),
-                    trailingIdentifier: "ph.AbnGewerke.vorlagen")
+                // NV-12: „Vorlagen“ (padding 0 4) beside the avatar (IosAbnGewerke:18-29).
+                TabRootHeader(title: model.title) {
+                    LargeTitleHeader.TrailingView(
+                        trailing: .link(text: model.templatesLabel, action: onM10.map { open in { open(.vorlagen) } }),
+                        identifier: "ph.AbnGewerke.vorlagen")
+                    .padding(.horizontal, 4)
+                }
                 SegmentedControl(
                     segments: model.views, selection: 0, background: .chip(Tokens.chip.abnGewerke),
                     accessibilityLabel: model.viewsLabel,
@@ -46,7 +50,7 @@ struct InspectionsScreen: View {
         let target = row.target
         return ListRow(
             title: row.name, subtitle: row.subtitle,
-            trailing: .badgeAndChevron(StatusBadge(row.statusLabel, tone: tone(row.status)), .small),
+            trailing: .chipAndChevron(chip(row.statusLabel, row.status), .small),
             titleSize: .large, density: .minHeight(54), showsDivider: index > 0,
             background: row.status == .today ? Tokens.hi : nil, subtitleLines: .greedy,
             action: target.map { route in { onAction(.open(route)) } }
@@ -55,13 +59,14 @@ struct InspectionsScreen: View {
         .accessibilityIdentifier("inspections.trade.\(row.tradeId)")
     }
 
-    /// IosAbnGewerke:31-38, `S`: accepted `oSoft/oFg`, reserved `wSoft/wFg`, today `aSoft/aFg`, planned `chip/muted`.
-    private func tone(_ status: InspectionStatus) -> StatusBadge.Tone {
+    /// IosAbnGewerke:31-38, `S` (FA-5): accepted done, reserved finding (the screen's `wFg`), today running,
+    /// planned planned.
+    private func chip(_ label: String, _ status: InspectionStatus) -> StatusChip {
         switch status {
-        case .accepted: return .ok
-        case .reserved: return .warn(fg: Tokens.wFg.abnGewerke)
-        case .today: return .accent
-        case .planned: return .neutral(bg: Tokens.chip.abnGewerke)
+        case .accepted: return StatusChip(label, kind: .done)
+        case .reserved: return StatusChip(label, kind: .finding, foreground: Tokens.wFg.abnGewerke)
+        case .today: return StatusChip(label, kind: .running)
+        case .planned: return StatusChip(label, kind: .planned)
         }
     }
 }

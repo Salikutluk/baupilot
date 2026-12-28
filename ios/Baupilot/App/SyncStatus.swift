@@ -7,8 +7,12 @@ struct SyncStatus: Equatable, Sendable {
     var offline: Bool
     var pending: Int
     var lastSyncAt: Date?
+    /// docs/ux-review-2-erster-start.md ES-8: outbox entries that failed for good.
+    var failed = 0
 
-    var banner: String? { SyncText.banner(offline: offline, pending: pending) }
+    var banner: String? { SyncText.banner(offline: offline, pending: pending, failed: failed) }
+    /// ES-8: the banner names failed changes (online, nothing waiting).
+    var showsFailed: Bool { !offline && pending == 0 && failed > 0 }
 }
 
 enum SyncText {
@@ -20,13 +24,18 @@ enum SyncText {
         count == 1 ? "1 Änderung wird gesendet" : "\(count) Änderungen werden gesendet"
     }
 
-    /// FB-17b: the banner text, or `nil` when it is not shown (online and nothing waiting).
-    static func banner(offline: Bool, pending: Int) -> String? {
+    static let retry = "Erneut senden"
+
+    /// FB-17b, ES-8: the banner text, or `nil` when it is not shown (online, nothing waiting, nothing failed). Failed
+    /// changes are named only online and when nothing waits.
+    static func banner(offline: Bool, pending: Int, failed: Int = 0) -> String? {
         switch (offline, pending > 0) {
         case (true, true): "Offline. \(changes(pending)), \(whenOnline)"
         case (true, false): "Offline. Änderungen werden gesendet, \(whenOnline)"
         case (false, true): "\(changes(pending)) …"
-        case (false, false): nil
+        case (false, false):
+            failed <= 0 ? nil
+                : failed == 1 ? "1 Änderung konnte nicht gesendet werden." : "\(failed) Änderungen konnten nicht gesendet werden."
         }
     }
 

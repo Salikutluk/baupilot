@@ -8,6 +8,8 @@ public struct InfoCallout: View {
         case neutralSurface
         case locked
         case accent
+        /// docs/ux-review-2-farbe.md FA-2: running/open information (IosVergleich:52).
+        case info
 
         func background(chip: ColorToken) -> ColorToken {
             switch self {
@@ -15,6 +17,7 @@ public struct InfoCallout: View {
             case .neutralSurface: return Tokens.surface
             case .locked: return chip
             case .accent: return Tokens.aSoft
+            case .info: return Tokens.iSoft
             }
         }
 
@@ -23,6 +26,7 @@ public struct InfoCallout: View {
             case .warn: return warnFg
             case .neutralSurface, .locked: return Tokens.muted
             case .accent: return Tokens.aFg
+            case .info: return Tokens.iFg
             }
         }
     }

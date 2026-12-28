@@ -177,6 +177,24 @@ Vorher/Nachher: `docs/ux-review-2/scannen/Ausgabe_<ios|android>.png` (alt/neu, h
 - Galerie-Zustände (geprüft gegen `zustaende/` durch `StateDesignCheckTest`): Ausgabe_Beleg 0,851 / 0,824, DokQuelle_Beleg 0,668 / 0,646.
 - Seite-an-Seite-Bilder: `docs/ux-review-2/scannen/golden-android/`.
 
+## Präzisierungen iOS
+
+- Schema: `ExpenseRecord.documentId` (optional; "" nach „Beleg entfernen“, gelesen nur ein gesetzter Wert), `SyncSchema` `expenses.documentId`. Die Backend-Spalte kommt mit PR #112; `SyncSchemaTests` bleibt bis dahin rot (der Integrationszweig ändert `backend/` nicht).
+- SC-1: `DocumentPresenter.pick(title:)` zeigt Screen 74 (`DocumentSourceSheet` auf dem gemeinsamen `ActionSheet`, Kennungen `documentSource`, `documentSource.scan|photo|file|cancel`, Rolle Dialog mit Titel). Eine Stelle für alle Einstiege: `RootActions.importDocument`; „Beleg hinzufügen“ über `RootActions.pickReceipt` mit dem Titel „Beleg hinzufügen“. „Dokument scannen“ fehlt, wenn `VNDocumentCameraViewController.isSupported` falsch ist oder keine Kamera da ist (Simulator: zwei Zeilen). Mit `NoAppActions` und im Probe-Modus gibt es kein Blatt (Probe: festes PDF sofort).
+- SC-2: VisionKit-Scanner als `fullScreenCover`, Kamerazugriff wie „Foto aufnehmen“ (verweigert → vorhandener Hinweis mit „Einstellungen“). Scanner-Fehler → „Der Scanner ist gerade nicht verfügbar. Wählen Sie ein Foto oder eine Datei.“, Abbrechen → nichts.
+- SC-3/SC-5: `PhotosPicker` (ein Bild); Scan-Seiten und Foto werden über `ProtocolImage.thumbnail(maxPixels: 3000, quality: 0,8)` neu kodiert (Ausrichtung angewandt, sRGB, ohne EXIF/GPS) und von `ProtocolPDFWriter.imageDocument` je Bild auf eine Seite 595 pt breit im Seitenverhältnis gelegt (`DCTDecode`). Titel „Scan TT.MM.JJJJ“ / „Foto TT.MM.JJJJ“ (Europe/Berlin), dann der unveränderte Speicherweg. Unlesbares Foto → „Das Foto konnte nicht gelesen werden.“ Protokoll-PDFs sind byte-gleich (Seitengröße nur bei Bilddokumenten anders).
+- SC-4: Zeile „Beleg hinzufügen“ (`AddRow`, Abstand 10, `surface` r16, min. 50) bzw. Baustein `ReceiptRow` (Galerie-Seite `GalleryReceipt`) unter „Gewerk“; Vorschau der ersten Seite über PDFKit, sonst Platzhalter. Ein Entwurf zeigt den Namen der Quelle („Scan …“, Dateiname) und „PDF · <heute>“; Öffnen erst nach dem Sichern.
+- SC-5: Der Entwurf bleibt bis „Sichern“ im Speicher des Formulars (kein Temp-Ordner nötig; „Abbrechen“ verwirft ihn mit dem Formular). „Sichern“: `CaptureRepository.stageReceipt` prüft `%PDF-`/50 MB und schreibt die Datei, `LocalStore.saveExpense(receipt:)` schreibt `documents`-Zeile (`kind = "invoice"`, Gewerk der Ausgabe, „Beleg · <Was wurde gekauft?>“), Upload und `expenses.documentId` in **einer** Transaktion; scheitert sie, wird die Datei gelöscht. „Rechnung prüfen“ entfällt in „Dokument ansehen“ für Belege.
+- SC-D1/SC-D2 wie spezifiziert. `NSCameraUsageDescription` = „Fotos zu Prüfschritten und Mängeln aufnehmen und Dokumente scannen.“
+- Tests: `ScanTests` (Foto → eine Seite ohne GPS/EXIF, Seitengröße; Scan-Seiten in Reihenfolge; Scanner-Fehler und unlesbares Foto mit Text; Abbrechen, Kamera verweigert; Beleg in einer Transaktion, Entfernen entknüpft, Dokument bleibt; verworfener/abgelehnter Beleg schreibt nichts), `CostsUITests.testAReceiptIsSavedWithItsExpenseAndRemovingItKeepsTheDocument` (Probe: Beleg sichern, ohne „Rechnung prüfen“ öffnen, entfernen, Dokument bleibt), `MediaPresentersTests`, `ScanSnapshotTests`.
+- Das Blatt selbst ist ohne Backend nicht per UI-Test erreichbar (Probe hat kein Blatt); geprüft über Snapshot und `ScanTests`.
+
+### App-Goldens iOS (28.12.2026)
+
+- Ausgabe (54) neu aufgenommen: hell 1,19 % / dunkel 1,11 % (vorher 2,17 / 2,34 gegen die ersetzte Referenz); DokQuelle (74): 0,78 / 0,75.
+- Zustände gegen `zustaende/`: Ausgabe_Beleg 1,24 / 1,16, DokQuelle_Beleg 0,92 / 0,89.
+- Seite-an-Seite-Bilder: `docs/ux-review-2/scannen/golden-ios/`. Kein Bild über 1,5 % durch P6.
+
 ## Daten und Skripte (in diesem Commit)
 
 - `fixtures/baupilot.json`: unverändert.

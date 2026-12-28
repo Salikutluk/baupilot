@@ -82,7 +82,7 @@ public struct ScheduleChart: View {
     private func barColor(_ state: ScheduleState) -> ColorToken {
         switch state {
         case .done: return Tokens.done
-        case .running: return Tokens.accent
+        case .running: return Tokens.iFg
         case .planned: return Tokens.plan
         case .overdue: return Tokens.wFg.core
         }

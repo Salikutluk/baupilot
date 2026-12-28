@@ -59,10 +59,11 @@ struct CompareScreen: View {
                         label: $0.label, values: $0.values, strong: $0.strong, highlighted: $0.highlighted)
                 },
                 widths: widths,
+                badgeBackground: Tokens.chip.vergleich,
                 accessibilityLabel: model.tableLabel,
                 selection: model.selectable
                     ? ComparisonTable.Selection(label: "Auswahl", selected: picked) { picked = $0 } : nil)
-            InfoCallout(text: model.note, icon: .infoW22, tone: .accent, radius: .r14, textSize: 14, textLines: .block)
+            InfoCallout(text: model.note, icon: .infoW22, tone: .info, radius: .r14, textSize: 14, textLines: .block)
             if let pending = model.pending {
                 ActionRow(
                     title: pending.firm, subtitle: pending.text, actionTitle: model.remindLabel,
@@ -73,7 +74,7 @@ struct CompareScreen: View {
             BottomActionBar {
                 HStack(spacing: 10) {
                     SecondaryButton(
-                        model.askLabel, size: .medium, chip: Tokens.chip.vergleich,
+                        model.askLabel, size: .medium,
                         action: live ? offerId.map { id in { onAction(.ask(id)) } } : nil)
                         .frame(width: Self.barButtonWidths.ask)
                         .accessibilityIdentifier("ph.Vergleich.ask")

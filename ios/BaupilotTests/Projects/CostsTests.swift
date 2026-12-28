@@ -239,7 +239,9 @@ final class CostsTests: XCTestCase {
         let rows = try await store.records(projectId: pid, table: .payments)
         XCTAssertEqual(rows.first?.fields["createdBy"], .string("user"))
 
-        let edited = PaymentRecord(id: id, tradeId: "windows", title: "Anzahlung", amountCents: 500_000, paidAt: "2026-12-18")
+        // FE-4: the due date is stored with the installment.
+        let edited = PaymentRecord(
+            id: id, tradeId: "windows", title: "Anzahlung", amountCents: 500_000, paidAt: "2026-12-18", dueDate: "2026-12-20")
         let saved = try await projects.savePayment(projectId: pid, payment: edited, userId: "user")
         XCTAssertEqual(saved, id)
         payments = try await repository.costInputs().payments
@@ -253,6 +255,20 @@ final class CostsTests: XCTestCase {
         XCTAssertTrue(left.isEmpty)
         let gone = try await projects.deletePayment(projectId: pid, paymentId: id)
         XCTAssertFalse(gone)
+    }
+
+    /// FE-4/FE-5: „fällig am“ in the list for an open installment with a due date; due only when unpaid and not later.
+    func testTheDueDateNamesItselfInTheListAndMakesAnInstallmentDue() {
+        XCTAssertEqual(CostCopy.paymentSub("30 %", nil, due: "18.12.2026"), "30 % · fällig am 18.12.2026")
+        XCTAssertEqual(CostCopy.paymentSub("30 %", "01.12.2026", due: "18.12.2026"), "30 % · bezahlt am 01.12.2026")
+        XCTAssertEqual(CostCopy.paymentSub("30 %", nil), "30 % · noch offen")
+        let open = PaymentRecord(id: "p", tradeId: "t", title: "", percentBp: 3000, dueDate: "2026-12-18")
+        XCTAssertTrue(open.isDue(today: "2026-12-18"))
+        XCTAssertFalse(open.isDue(today: "2026-12-17"))
+        var paid = open
+        paid.paidAt = "2026-12-18"
+        XCTAssertFalse(paid.isDue(today: "2026-12-19"))
+        XCTAssertFalse(PaymentRecord(id: "p", tradeId: "t", title: "", percentBp: 3000).isDue(today: "2026-12-19"))
     }
 
     /// RE-I14: an invoice moved to another installment leaves the old one open, without link and split.

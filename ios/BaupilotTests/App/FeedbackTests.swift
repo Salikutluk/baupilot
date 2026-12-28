@@ -93,6 +93,15 @@ final class FeedbackTests: XCTestCase {
         XCTAssertEqual(
             SyncText.banner(offline: true, pending: 1), "Offline. 1 Änderung wird gesendet, sobald Sie wieder Netz haben.")
         XCTAssertEqual(SyncText.banner(offline: true, pending: 0), "Offline. Änderungen werden gesendet, sobald Sie wieder Netz haben.")
+        // docs/ux-review-2-erster-start.md ES-8: failed changes only online and when nothing waits.
+        XCTAssertEqual(SyncText.banner(offline: false, pending: 0, failed: 2), "2 Änderungen konnten nicht gesendet werden.")
+        XCTAssertEqual(SyncText.banner(offline: false, pending: 0, failed: 1), "1 Änderung konnte nicht gesendet werden.")
+        XCTAssertEqual(SyncText.banner(offline: false, pending: 1, failed: 2), "1 Änderung wird gesendet …")
+        XCTAssertEqual(
+            SyncText.banner(offline: true, pending: 0, failed: 2), "Offline. Änderungen werden gesendet, sobald Sie wieder Netz haben.")
+        XCTAssertNil(SyncText.banner(offline: false, pending: 0, failed: 0))
+        XCTAssertTrue(SyncStatus(offline: false, pending: 0, lastSyncAt: nil, failed: 1).showsFailed)
+        XCTAssertFalse(SyncStatus(offline: false, pending: 1, lastSyncAt: nil, failed: 1).showsFailed)
         XCTAssertEqual(SyncText.banner(offline: false, pending: 3), "3 Änderungen werden gesendet …")
         XCTAssertEqual(SyncText.banner(offline: false, pending: 1), "1 Änderung wird gesendet …")
         XCTAssertNil(SyncText.banner(offline: false, pending: 0))

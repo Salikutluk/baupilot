@@ -9,7 +9,7 @@ struct ProtocolImage: Equatable, Sendable {
     let width: Int
     let height: Int
 
-    static func thumbnail(of data: Data, maxPixels: Int = 360) -> ProtocolImage? {
+    static func thumbnail(of data: Data, maxPixels: Int = 360, quality: Double = 0.7) -> ProtocolImage? {
         guard let source = CGImageSourceCreateWithData(data as CFData, nil),
               let image = CGImageSourceCreateThumbnailAtIndex(source, 0, [
                   kCGImageSourceCreateThumbnailFromImageAlways: true,
@@ -26,7 +26,7 @@ struct ProtocolImage: Equatable, Sendable {
         guard let rgb = context.makeImage() else { return nil }
         let out = NSMutableData()
         guard let destination = CGImageDestinationCreateWithData(out, UTType.jpeg.identifier as CFString, 1, nil) else { return nil }
-        CGImageDestinationAddImage(destination, rgb, [kCGImageDestinationLossyCompressionQuality: 0.7] as CFDictionary)
+        CGImageDestinationAddImage(destination, rgb, [kCGImageDestinationLossyCompressionQuality: quality] as CFDictionary)
         guard CGImageDestinationFinalize(destination) else { return nil }
         return ProtocolImage(jpeg: out as Data, width: rgb.width, height: rgb.height)
     }
@@ -274,6 +274,12 @@ enum ProtocolPDFWriter {
             for defect in doc.defects { layout.text("\u{2013} \(defect)", size: 11, x: margin + 8) }
             layout.y -= 12
         }
+        // docs/ux-review-2-messschritte.md MS-D1: each measured value with its step.
+        if !doc.measurements.isEmpty {
+            layout.text("Messwerte", size: 13, bold: true, gapAfter: 2)
+            for item in doc.measurements { layout.text("\u{2013} \(item.step): \(item.value)", size: 11, x: margin + 8) }
+            layout.y -= 12
+        }
         if !doc.ownPoints.isEmpty {
             layout.text("Eigene Pr\u{FC}fpunkte", size: 13, bold: true, gapAfter: 2)
             for point in doc.ownPoints { layout.ownPoint(point, images: images) }
@@ -297,8 +303,18 @@ enum ProtocolPDFWriter {
             createdAt: doc.createdAt, id: contentSha256)
     }
 
+    /// docs/ux-review-2-scannen.md SC-5: one page per image, A4 wide (595 pt) and as high as the image's aspect ratio.
+    static func imageDocument(_ images: [ProtocolImage], title: String) -> Data {
+        let boxes = images.map { (595.0, (595 * Double($0.height) / Double(max($0.width, 1)) * 100).rounded() / 100) }
+        let pages = boxes.enumerated().map { i, box in
+            Array("q 595 0 0 \(num(box.1)) 0 0 cm /Im\(i + 1) Do Q\n".utf8)
+        }
+        return file(pages: pages, images: images, title: title, createdAt: "", id: UUID().uuidString, boxes: boxes)
+    }
+
     private static func file(
-        pages: [[UInt8]], images: [ProtocolImage] = [], title: String, createdAt: String, id: String
+        pages: [[UInt8]], images: [ProtocolImage] = [], title: String, createdAt: String, id: String,
+        boxes: [(Double, Double)]? = nil
     ) -> Data {
         var out: [UInt8] = []
         var offsets: [Int] = []
@@ -334,7 +350,7 @@ enum ProtocolPDFWriter {
             let pageNo = firstPage + i * 2
             obj(pageNo) {
                 ascii(
-                    "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] " +
+                    "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 \(boxes.map { num($0[i].0) + " " + num($0[i].1) } ?? "595 842")] " +
                     "/Resources << /Font << /F1 3 0 R /F2 4 0 R >>\(xObjects) >> /Contents \(pageNo + 1) 0 R >>\n")
             }
             obj(pageNo + 1) {

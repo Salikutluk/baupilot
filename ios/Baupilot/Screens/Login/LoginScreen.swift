@@ -18,6 +18,7 @@ struct LoginScreen: View {
     @State private var forgetting = false
     @State private var recoveryEmail = ""
     @Environment(\.appActions) private var appActions
+    @Environment(\.openExample) private var openExample
 
     /// M9 W18: the recovery prompt; its texts are not in the prototype.
     static let recoveryTitle = "Passwort vergessen?"
@@ -93,11 +94,11 @@ struct LoginScreen: View {
         VStack(alignment: .leading, spacing: 12) {
             FormField(
                 label: model.emailLabel, text: $email, placeholder: model.emailPlaceholder,
-                kind: .email, border: Tokens.border.login)
+                kind: .email, border: Tokens.fieldBorder)
             FormField(
                 label: model.passwordLabel, text: $password,
                 placeholder: ScreenCopy.passwordPlaceholder, kind: .password,
-                border: Tokens.border.login,
+                border: Tokens.fieldBorder,
                 trailingLink: FormField.Link(
                     title: model.forgot,
                     action: appActions.live ? { recoveryEmail = email; forgetting = true } : nil,
@@ -137,6 +138,9 @@ struct LoginScreen: View {
                     .accessibilityIdentifier("ph.Login.apple")
             }
             newHere
+            // ES-5: 4 pt under the line above (stack gap 10, −6).
+            ExampleLink(identifier: "login.example", onTap: { openExample?() })
+                .padding(.top, -6)
         }
     }
 

@@ -53,7 +53,7 @@ struct FlUebersichtScreen: View {
                     ForEach(Array(group.rows.enumerated()), id: \.offset) { rowIndex, row in
                         ListRow(
                             title: row.name, subtitle: row.sub, leading: .none,
-                            trailing: .badge(StatusBadge(row.statusLabel, tone: badgeTone(row.tone))),
+                            trailing: .chip(StatusChip(row.statusLabel, kind: chipKind(row.tone))),
                             density: .minHeight(56), showsDivider: rowIndex > 0,
                             subtitleLines: .greedy, textGap: 1,
                             action: openAction(row.target)
@@ -65,13 +65,14 @@ struct FlUebersichtScreen: View {
         }
     }
 
-    /// The prototype's status map `S` (IosFlUebersicht:70): ok oSoft/oFg, Läuft aSoft/aFg, Offen chip/muted.
-    private func badgeTone(_ tone: OverviewTone) -> StatusBadge.Tone {
+    /// docs/ux-review-2-farbe.md FA-5: the kind of each status word (prototype map `S`).
+    private func chipKind(_ tone: OverviewTone) -> StatusChip.Kind {
         switch tone {
-        case .defect, .required: return .error()
-        case .today, .running: return .accent
-        case .ok: return .ok
-        case .open, .planned: return .neutral()
+        case .defect, .required: return .finding
+        case .today, .running: return .running
+        case .ok: return .done
+        case .open: return .neutral
+        case .planned: return .planned
         }
     }
 

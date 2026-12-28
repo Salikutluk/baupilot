@@ -301,8 +301,10 @@ final class AppServices {
             rootActions.syncSource = {
                 SyncStatus(
                     offline: offline || !network.online, pending: (try? await store.pendingCount()) ?? 0,
-                    lastSyncAt: await store.lastSyncAt())
+                    lastSyncAt: await store.lastSyncAt(), failed: (try? await store.failedCount()) ?? 0)
             }
+            // ES-9: „Erneut senden“ queues the failed entries again; the caller asks for a sync.
+            rootActions.requeueFailed = { try? await store.requeueFailed() }
         }
         rootActions.wipe = {
             try await store.wipe(fixture: seedsDemo ? fixture : nil)

@@ -111,7 +111,7 @@ public struct StepRow: View {
             if let tag {
                 Text(tag)
                     .interText(12, .semibold)
-                    .foregroundStyle(Tokens.eFg.color)
+                    .foregroundStyle(Tokens.wFg.core.color)
             }
         }
         .padding(.horizontal, 14)
@@ -178,14 +178,19 @@ public struct CurrentStepCard<Content: View>: View {
     private let header: Header
     private let spacing: CGFloat
     private let content: Content
+    private let titleLines: TextLines
 
-    public init(number: Int, title: String, spacing: CGFloat = 14, @ViewBuilder content: () -> Content) {
-        self.init(header: .numbered(number, title: title), spacing: spacing, content: content)
+    public init(
+        number: Int, title: String, spacing: CGFloat = 14, titleLines: TextLines = .single,
+        @ViewBuilder content: () -> Content
+    ) {
+        self.init(header: .numbered(number, title: title), spacing: spacing, titleLines: titleLines, content: content)
     }
 
-    public init(header: Header, spacing: CGFloat = 14, @ViewBuilder content: () -> Content) {
+    public init(header: Header, spacing: CGFloat = 14, titleLines: TextLines = .single, @ViewBuilder content: () -> Content) {
         self.header = header
         self.spacing = spacing
+        self.titleLines = titleLines
         self.content = content()
     }
 
@@ -206,10 +211,15 @@ extension CurrentStepCard {
         case .numbered(let number, let title):
             HStack(spacing: 12) {
                 NumberCircle(number: number)
-                Text(title)
-                    .interText(19, .bold)
-                    .foregroundStyle(Tokens.text.color)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                if titleLines == .greedy {
+                    GreedyLabel(text: title, size: 19, weight: .bold, color: Tokens.text, lineHeight: .normal)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                } else {
+                    Text(title)
+                        .interText(19, .bold)
+                        .foregroundStyle(Tokens.text.color)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
             }
         case .note(let title, let note, let noteColor):
             HStack(alignment: .firstTextBaseline) {

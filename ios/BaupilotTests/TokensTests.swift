@@ -3,12 +3,15 @@ import XCTest
 @testable import Baupilot
 
 final class TokensTests: XCTestCase {
-    func testBarIsTranslucentWhite() {
-        XCTAssertEqual(Tokens.bar.light, 0xFFFFFFF2) // lint-hex: allow token value assertion
-        let resolved = UIColor(Tokens.bar.color(.light))
-        var alpha: CGFloat = 0
-        XCTAssertTrue(resolved.getRed(nil, green: nil, blue: nil, alpha: &alpha))
-        XCTAssertEqual(Double(alpha), 242.0 / 255.0, accuracy: 0.001)
+    /// docs/ux-review-2-farbe.md FA-4: tab bar and bottom action bars are opaque.
+    func testBarIsOpaque() {
+        XCTAssertEqual(Tokens.bar.light, 0xFFFFFFFF) // lint-hex: allow token value assertion
+        for scheme in [ColorScheme.light, .dark] {
+            let resolved = UIColor(Tokens.bar.color(scheme))
+            var alpha: CGFloat = 0
+            XCTAssertTrue(resolved.getRed(nil, green: nil, blue: nil, alpha: &alpha))
+            XCTAssertEqual(Double(alpha), 1, accuracy: 0.001)
+        }
     }
 
     func testTrackPerScreenVariantDiffersOnlyInDark() {

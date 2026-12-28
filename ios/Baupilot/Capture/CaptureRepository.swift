@@ -60,6 +60,11 @@ protocol CaptureRepository: Sendable {
         projectId: String, tradeId: String?, kind: String, fileName: String?, data: Data
     ) async throws -> String
 
+    /// docs/ux-review-2-scannen.md SC-5: checks and writes a receipt PDF (kind `invoice`) without a row; the expense's
+    /// save writes the row (`LocalStore.saveExpense(receipt:)`), `discardStaged` removes the file again.
+    func stageReceipt(projectId: String, tradeId: String?, title: String, data: Data) async throws -> DocumentWrite
+    func discardStaged(_ document: DocumentWrite)
+
     /// Persists a signed inspection: the owner signature, the protocol record and the inspection's sign-off fields,
     /// with the exported PDF queued for upload. Returns the protocol id. An inspection that is signed already writes
     /// nothing and returns its existing protocol id. The PDF at `protocol.fileURL` is deleted again on every
@@ -80,8 +85,9 @@ protocol CaptureRepository: Sendable {
     // MARK: M9 actions (one transaction each)
 
     /// W4: the defect becomes `resolved` (`resolvedAt`, `resolvedBy`) and leaves the open list. `at` (MA-22c, „Behoben
-    /// am“) is the stored time; `nil` is now.
-    func resolveDefect(projectId: String, defectId: String, userId: String?, at: Date?) async throws
+    /// am“) is the stored time; `nil` is now. docs/ux-review-2-felder.md FE-7: with `photo` (JPEG) the same transaction
+    /// writes the file's `photos` row (`ownerTable = "defects"`), its upload and `defects.resolvedPhotoId`.
+    func resolveDefect(projectId: String, defectId: String, userId: String?, at: Date?, photo: Data?) async throws
 
     /// W5/W7: an `outgoing` row for `firm-mail` (kind `defect-reminder`, `offer-reminder` or `award`); returns its id.
     func queueMail(projectId: String, kind: String, refId: String, firmId: String, userId: String?) async throws -> String
@@ -112,7 +118,12 @@ protocol CaptureRepository: Sendable {
 
 /// M9 actions are optional for test doubles: a repository that does not implement them refuses.
 extension CaptureRepository {
-    func resolveDefect(projectId: String, defectId: String, userId: String?, at: Date?) async throws { throw CaptureError.io("unsupported") }
+    func resolveDefect(projectId: String, defectId: String, userId: String?, at: Date?, photo: Data?) async throws {
+        throw CaptureError.io("unsupported")
+    }
+    func resolveDefect(projectId: String, defectId: String, userId: String?, at: Date?) async throws {
+        try await resolveDefect(projectId: projectId, defectId: defectId, userId: userId, at: at, photo: nil)
+    }
     func saveSignOff(
         projectId: String, inspectionId: String, strokes: SignatureStrokes, craftsman: SignatureStrokes?,
         protocol: ExportedProtocol
@@ -120,7 +131,7 @@ extension CaptureRepository {
         try await saveSignOff(projectId: projectId, inspectionId: inspectionId, strokes: strokes, protocol: `protocol`)
     }
     func resolveDefect(projectId: String, defectId: String, userId: String?) async throws {
-        try await resolveDefect(projectId: projectId, defectId: defectId, userId: userId, at: nil)
+        try await resolveDefect(projectId: projectId, defectId: defectId, userId: userId, at: nil, photo: nil)
     }
     func queueMail(projectId: String, kind: String, refId: String, firmId: String, userId: String?) async throws -> String {
         throw CaptureError.io("unsupported")

@@ -37,6 +37,25 @@ final class HausPrefs: @unchecked Sendable {
 
     func settle(_ projectId: String) { defaults.set(true, forKey: Self.settledKey(projectId)) }
 
+    /// docs/ux-review-2-erster-start.md ES-3: „Erste Schritte“ of a project created on this device (`nil`: never shown).
+    enum FirstSteps: String { case open, hidden, done }
+
+    private static func firstStepsKey(_ projectId: String) -> String { "firstSteps.\(projectId)" }
+    private static func invitedKey(_ projectId: String) -> String { "firstSteps.invited.\(projectId)" }
+
+    func firstSteps(_ projectId: String) -> FirstSteps? {
+        defaults.string(forKey: Self.firstStepsKey(projectId)).flatMap(FirstSteps.init(rawValue:))
+    }
+
+    func setFirstSteps(_ state: FirstSteps, projectId: String) {
+        defaults.set(state.rawValue, forKey: Self.firstStepsKey(projectId))
+    }
+
+    /// ES-2 step 3: an invitation was sent from this device.
+    func invited(_ projectId: String) -> Bool { defaults.bool(forKey: Self.invitedKey(projectId)) }
+
+    func markInvited(_ projectId: String) { defaults.set(true, forKey: Self.invitedKey(projectId)) }
+
     func draft(_ projectId: String) -> HausDraft? {
         defaults.data(forKey: Self.draftKey(projectId)).flatMap { try? JSONDecoder().decode(HausDraft.self, from: $0) }
     }
