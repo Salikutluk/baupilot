@@ -1256,13 +1256,6 @@
           "required": false,
           "array": false,
           "size": 64
-        },
-        {
-          "key": "resolvedPhotoId",
-          "type": "varchar",
-          "size": 64,
-          "required": false,
-          "array": false
         }
       ],
       "indexes": [
@@ -2009,13 +2002,6 @@
           "required": false,
           "array": false,
           "size": 64
-        },
-        {
-          "key": "documentId",
-          "type": "varchar",
-          "size": 64,
-          "required": false,
-          "array": false
         }
       ],
       "indexes": [
@@ -2200,13 +2186,6 @@
         {
           "key": "splits",
           "type": "longtext",
-          "required": false,
-          "array": false
-        },
-        {
-          "key": "dueDate",
-          "type": "varchar",
-          "size": 10,
           "required": false,
           "array": false
         }

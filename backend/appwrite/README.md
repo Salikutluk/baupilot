@@ -88,7 +88,6 @@ Das braucht Ihre Konten und wird nicht vom Entwicklungsteam ausgeführt.
 ## Hinweise zur Konfiguration
 
 - M9-Spalten: `defects.status` (`open` | `resolved`, Vorgabe `open`), `resolvedAt`, `resolvedBy`; `offers.state` (`pending` | `awarded` | `declined`), `awardedAt`, `firmId`; `notifications.readAt` (`unread` bleibt für alte Clients). `defects.responsible` nennt die Firma mit ihrem Namen aus `firms`.
-- UX-Review 2 (Entscheidung des Nutzers vom 27.12.2026): `payments.dueDate` (Fälligkeit eines Abschlags, `JJJJ-MM-TT`), `defects.resolvedPhotoId` (Foto zur Behebung: `fileId` einer `photos`-Zeile mit `ownerTable = defects`, `ownerId` = Mangel), `expenses.documentId` (Beleg einer Ausgabe, wie `payments.documentId`). Alle optional; der geplante Einzug steht schon in `projects.moveIn`.
 - Nutzer-Prefs der Benachrichtigungs-Schalter (W2): `notifyDeadlines` („Fristen & Termine“), `notifyDocuments` („Neue Dokumente“), `weeklyDigest` („Wochenrückblick“). `deadline-reminders` lässt Mitglieder mit `notifyDeadlines: false` aus; fehlende Prefs gelten als an.
 - `merge-row`: gleiche Regel wie die Apps (höherer Stempel `(at, by)` gewinnt, bei gleichem Stempel der größere kanonische JSON-Wert, `deleted` ist ein Feld). Gleichstand mit verschiedenem Wert vergleicht der Server die gespeicherte Form (JSON-Spalten als Text); das betrifft nur dasselbe Gerät mit derselben Millisekunde.
 
