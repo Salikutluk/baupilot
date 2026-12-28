@@ -1,5 +1,6 @@
 package de.baupilot.designsystem.components
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -17,12 +18,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import de.baupilot.R
 import de.baupilot.designsystem.BaupilotIcon
 import de.baupilot.designsystem.BaupilotText
 import de.baupilot.designsystem.ColorToken
@@ -30,12 +33,12 @@ import de.baupilot.designsystem.Icon
 import de.baupilot.designsystem.Tokens
 
 /** The five top-level destinations of the bottom navigation bar (UX-Review 2 NV-1: Kosten in place of Profil). */
-enum class Tab(val icon: BaupilotIcon, val label: String) {
-    Overview(BaupilotIcon.Home, "Übersicht"),
-    Schedule(BaupilotIcon.Calendar, "Zeitplan"),
-    Costs(BaupilotIcon.Euro, "Kosten"),
-    Acceptance(BaupilotIcon.ClipboardCheck, "Abnahmen"),
-    Documents(BaupilotIcon.Folder, "Dokumente"),
+enum class Tab(val icon: BaupilotIcon, @StringRes val label: Int) {
+    Overview(BaupilotIcon.Home, R.string.nav_tab_overview),
+    Schedule(BaupilotIcon.Calendar, R.string.nav_tab_schedule),
+    Costs(BaupilotIcon.Euro, R.string.nav_tab_costs),
+    Acceptance(BaupilotIcon.ClipboardCheck, R.string.nav_tab_acceptance),
+    Documents(BaupilotIcon.Folder, R.string.nav_tab_documents),
 }
 
 /** UI-test identifier of the tab item (§5.6); the strings equal the iOS identifiers. */
@@ -88,13 +91,14 @@ internal fun baupilotNavigationBarMeasured(
     badges: Map<Tab, Pair<String, String>> = emptyMap(),
     tabs: List<Tab> = Tab.entries,
 ) {
+    val mainNavigation = stringResource(R.string.nav_main)
     Row(
         modifier = modifier
             .fillMaxWidth()
             .heightIn(min = Tokens.Layout.navigationBar)
             .background(background.color())
             .padding(top = 12.dp)
-            .semantics { contentDescription = "Hauptnavigation" },
+            .semantics { contentDescription = mainNavigation },
     ) {
         tabs.forEach { tab ->
             val active = tab == selected
@@ -137,7 +141,7 @@ internal fun baupilotNavigationBarMeasured(
                     }
                 }
                 BaupilotText(
-                    text = tab.label,
+                    text = stringResource(tab.label),
                     size = 12.sp,
                     weight = if (active) 700 else 500,
                     color = if (active) activeColor else inactiveColor,

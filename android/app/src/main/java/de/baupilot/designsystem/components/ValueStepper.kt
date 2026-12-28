@@ -18,6 +18,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -26,6 +27,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import de.baupilot.R
 import de.baupilot.designsystem.BaupilotText
 import de.baupilot.designsystem.Tokens
 
@@ -81,14 +83,14 @@ fun ValueStepper(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = if (fillsWidth) Arrangement.SpaceBetween else Arrangement.spacedBy(4.dp),
     ) {
-        StepperButton("−", "$label verringern", onDecrement, tags?.decrement)
+        StepperButton("−", stringResource(R.string.ds_stepper_verringern, label), onDecrement, tags?.decrement)
         Box(
             modifier = Modifier
                 .then(if (fillsWidth) Modifier else Modifier.defaultMinSize(minWidth = valueMinWidth))
                 .then(if (tags != null) Modifier.testTag(tags.value) else Modifier)
                 .then(
                     if (entry == null) Modifier
-                    else Modifier.heightIn(min = 48.dp).clickable(role = Role.Button, onClickLabel = "$label eingeben") {
+                    else Modifier.heightIn(min = 48.dp).clickable(role = Role.Button, onClickLabel = stringResource(R.string.ds_stepper_eingeben, label)) {
                         if (entry != null) showNumberPrompt(context, label, entry.text, entry.decimal, entry.onEnter)
                     },
                 ),
@@ -96,7 +98,7 @@ fun ValueStepper(
         ) {
             BaupilotText(text = value, size = valueSize, weight = 500, color = Tokens.text)
         }
-        StepperButton("+", "$label erhöhen", onIncrement, tags?.increment)
+        StepperButton("+", stringResource(R.string.ds_stepper_erhoehen, label), onIncrement, tags?.increment)
     }
 }
 

@@ -23,12 +23,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import de.baupilot.R
 import de.baupilot.compare.ComparisonWidths
 import de.baupilot.designsystem.BaupilotText
 import de.baupilot.designsystem.ColorToken
@@ -125,7 +127,7 @@ private fun SelectionRow(selection: ComparisonSelection, columns: List<Compariso
                         if (picked) Box(Modifier.size(12.dp).clip(CircleShape).background(Tokens.primary.color()))
                     }
                     BaupilotText(
-                        text = if (picked) "Gewählt" else "Wählen", size = 14.sp, weight = if (picked) 500 else 400,
+                        text = if (picked) stringResource(R.string.ds_comparison_gewaehlt) else stringResource(R.string.ds_comparison_waehlen), size = 14.sp, weight = if (picked) 500 else 400,
                         color = if (picked) Tokens.primary else Tokens.text,
                     )
                 }

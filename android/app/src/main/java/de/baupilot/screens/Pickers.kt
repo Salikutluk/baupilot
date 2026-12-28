@@ -9,7 +9,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.paneTitle
+import de.baupilot.R
 import de.baupilot.designsystem.BaupilotIcon
 import de.baupilot.designsystem.Icon
 import de.baupilot.designsystem.components.TextButtonSize
@@ -200,18 +202,20 @@ fun MonthYearDialog(
     var year by remember { mutableIntStateOf((initial ?: fallback) / 12) }
     var month by remember { mutableIntStateOf(if (initial != null) initial % 12 else -1) }
     DialogTheme {
+        val prevYear = stringResource(R.string.picker_voriges_jahr)
+        val nextYear = stringResource(R.string.picker_naechstes_jahr)
         AlertDialog(
             onDismissRequest = onClose,
             title = { BaupilotText(text = title, size = 24.sp, lineHeight = 32.sp, color = Tokens.text) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        TextButton("‹", Modifier.testTag("month.prev").semantics { contentDescription = "Voriges Jahr" }, onClick = { year-- })
+                        TextButton("‹", Modifier.testTag("month.prev").semantics { contentDescription = prevYear }, onClick = { year-- })
                         BaupilotText(
                             text = "$year", size = 16.sp, weight = 500, color = Tokens.text,
                             modifier = Modifier.weight(1f).testTag("month.year"),
                         )
-                        TextButton("›", Modifier.testTag("month.next").semantics { contentDescription = "Nächstes Jahr" }, onClick = { year++ })
+                        TextButton("›", Modifier.testTag("month.next").semantics { contentDescription = nextYear }, onClick = { year++ })
                     }
                     months.chunked(3).forEachIndexed { row, three ->
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -313,13 +317,16 @@ fun ResolveDefectDialog(
     var picking by remember { mutableStateOf(false) }
     val date = germanDay(day)
     val error = if (date == null || date.isAfter(today)) ResolveCopy.DATE_ERROR else null
+    val resolveTitle = ResolveCopy.TITLE
+    val dateLabel = ResolveCopy.DATE
+    val removePhotoLabel = ResolveCopy.REMOVE_PHOTO
     Box(Modifier.fillMaxSize()) {
         Box(Modifier.fillMaxSize().background(Tokens.scrim.color()).pointerInput(onClose) { detectTapGestures { onClose() } })
         Column(
             Modifier.align(Alignment.Center).padding(horizontal = 39.dp).fillMaxWidth()
                 .background(Tokens.surfaceContainerHigh.color(), RoundedCornerShape(28.dp))
                 .pointerInput(Unit) { detectTapGestures { } }
-                .semantics { paneTitle = ResolveCopy.TITLE }
+                .semantics { paneTitle = resolveTitle }
                 .testTag("resolve.dialog")
                 .padding(24.dp),
         ) {
@@ -328,7 +335,7 @@ fun ResolveDefectDialog(
                 Modifier.padding(top = 16.dp).fillMaxWidth().heightIn(min = 48.dp).testTag("resolve.date")
                     .clickable(role = Role.Button) { picking = true }
                     .clearAndSetSemantics {
-                        contentDescription = "${ResolveCopy.DATE}, $day"
+                        contentDescription = "$dateLabel, $day"
                         if (error != null) error(error)
                     },
                 verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
@@ -361,7 +368,7 @@ fun ResolveDefectDialog(
                     Box(
                         Modifier.offset(x = 12.dp).size(48.dp).testTag("resolve.photo.remove")
                             .then(if (onRemovePhoto != null) Modifier.clickable(role = Role.Button, onClick = onRemovePhoto) else Modifier)
-                            .semantics { contentDescription = ResolveCopy.REMOVE_PHOTO },
+                            .semantics { contentDescription = removePhotoLabel },
                         contentAlignment = Alignment.Center,
                     ) {
                         Icon(BaupilotIcon.X, 24.dp, Tokens.muted.color())
@@ -392,11 +399,11 @@ fun ResolveDefectDialog(
 }
 
 object ResolveCopy {
-    const val TITLE = "Mangel als behoben markieren?"
-    const val ADD_PHOTO = "Foto hinzufügen"
-    const val PHOTO = "Foto der Behebung"
-    const val REMOVE_PHOTO = "Foto entfernen"
-    const val DATE = "Behoben am"
-    const val CONFIRM = "Als behoben markieren"
-    const val DATE_ERROR = "Bitte wählen Sie ein Datum bis heute."
+    val TITLE @Composable get() = stringResource(R.string.resolve_title)
+    val ADD_PHOTO @Composable get() = stringResource(R.string.resolve_add_photo)
+    val PHOTO @Composable get() = stringResource(R.string.resolve_photo)
+    val REMOVE_PHOTO @Composable get() = stringResource(R.string.resolve_remove_photo)
+    val DATE @Composable get() = stringResource(R.string.resolve_date)
+    val CONFIRM @Composable get() = stringResource(R.string.resolve_confirm)
+    val DATE_ERROR @Composable get() = stringResource(R.string.resolve_date_error)
 }

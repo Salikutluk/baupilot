@@ -11,8 +11,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import de.baupilot.R
 import de.baupilot.app.DocumentKind
 import de.baupilot.data.DocumentDetails
 import de.baupilot.data.Money
@@ -43,18 +45,18 @@ import de.baupilot.data.DocumentSuggestion
 
 /** The document kinds with their singular names. */
 val DOCUMENT_KIND_NAMES = listOf(
-    DocumentKind.Offer to "Angebot",
-    DocumentKind.Contract to "Vertrag",
-    DocumentKind.Invoice to "Rechnung",
-    DocumentKind.Plan to "Plan",
+    DocumentKind.Offer to R.string.doc_details_angebot,
+    DocumentKind.Contract to R.string.doc_details_vertrag,
+    DocumentKind.Invoice to R.string.doc_details_rechnung,
+    DocumentKind.Plan to R.string.doc_details_plan,
 )
 
 /** Under the fields when firm and/or price were read from the PDF. */
-const val READ_NOTE = "Aus dem PDF übernommen. Bitte kurz prüfen."
+val READ_NOTE @Composable get() = stringResource(R.string.doc_details_aus_dem_pdf_uebernommen)
 
 /** docs/angebot-auslesen.md AA-6: while the PDF is read. */
-const val READING_TITLE = "PDF wird gelesen …"
-const val READING_TEXT = "Firma und Preis werden aus dem Dokument übernommen. Das dauert nur einen Moment."
+val READING_TITLE @Composable get() = stringResource(R.string.doc_details_pdf_wird_gelesen)
+val READING_TEXT @Composable get() = stringResource(R.string.doc_details_firma_und_preis_werden)
 
 /** „Zuordnen“: kind, trade and, for an offer, firm and price. Not in the prototype; built from the M10 form parts. */
 @Composable
@@ -90,9 +92,9 @@ fun DocumentDetailsScreen(
     val hasAmount = kind != DocumentKind.Plan.key
     Frame("screen.document.details") {
         BaupilotTopAppBar(
-            title = "Zuordnen", padding = BarPadding.Modal, navigation = Nav.Close(onClick = onClose),
+            title = stringResource(R.string.doc_details_zuordnen), padding = BarPadding.Modal, navigation = Nav.Close(onClick = onClose),
             actions = listOf(
-                Action.Text("Sichern", testTag = "document.details.save", onClick = {
+                Action.Text(stringResource(R.string.doc_details_sichern), testTag = "document.details.save", onClick = {
                     if (!reading) {
                         priceError = hasAmount && amount.isNotBlank() && Money.parse(amount) == null
                         if (!priceError) onSave(DocumentDetails(kind, tradeId, if (isOffer) firm else "", if (hasAmount) amount else ""))
@@ -105,21 +107,21 @@ fun DocumentDetailsScreen(
             return@Frame
         }
         Body(Modifier.weight(1f)) {
-            Chips("Typ", DOCUMENT_KIND_NAMES.map { it.second }, DOCUMENT_KIND_NAMES.indexOfFirst { it.first.key == kind }) {
+            Chips(stringResource(R.string.doc_details_typ), DOCUMENT_KIND_NAMES.map { stringResource(it.second) }, DOCUMENT_KIND_NAMES.indexOfFirst { it.first.key == kind }) {
                 kind = DOCUMENT_KIND_NAMES[it].first.key
             }
             Box {
                 BaupilotListItem(
-                    title = "Gewerk",
-                    subtitle = trades.firstOrNull { it.first == tradeId }?.second ?: "Kein Gewerk",
-                    trailing = Trailing.Text("Wählen", 14.sp, Tokens.primary),
+                    title = stringResource(R.string.doc_details_gewerk),
+                    subtitle = trades.firstOrNull { it.first == tradeId }?.second ?: stringResource(R.string.doc_details_kein_gewerk),
+                    trailing = Trailing.Text(stringResource(R.string.doc_details_waehlen), 14.sp, Tokens.primary),
                     minHeight = ListItemHeight.H56,
                     horizontalPadding = 0.dp,
                     onClick = { choosing = true },
                     modifier = Modifier.testTag("document.details.trade"),
                 )
                 DropdownMenu(expanded = choosing, onDismissRequest = { choosing = false }) {
-                    (listOf(null to "Kein Gewerk") + trades).forEach { (id, name) ->
+                    (listOf(null to stringResource(R.string.doc_details_kein_gewerk)) + trades).forEach { (id, name) ->
                         DropdownMenuItem(
                             text = { BaupilotText(text = name, size = 16.sp, color = Tokens.text) },
                             onClick = {
@@ -131,11 +133,11 @@ fun DocumentDetailsScreen(
                     }
                 }
             }
-            if (isOffer) Field("Firma", firm, { firm = it }, "document.details.firm")
+            if (isOffer) Field(stringResource(R.string.doc_details_firma), firm, { firm = it }, "document.details.firm")
             if (hasAmount) {
                 val priceLocked = isOffer && offerLocked != null
                 Field(
-                    if (isOffer) "Preis brutto" else "Betrag brutto", amount, { amount = it }, "document.details.amount",
+                    if (isOffer) stringResource(R.string.doc_details_preis_brutto) else stringResource(R.string.doc_details_betrag_brutto), amount, { amount = it }, "document.details.amount",
                     readOnly = priceLocked, modifier = Modifier.locked(priceLocked),
                 )
             }
@@ -150,9 +152,9 @@ fun DocumentDetailsScreen(
                 )
             }
             BaupilotText(
-                text = if (priceError) "Bitte einen Betrag wie 9.800 oder 9.800,50 eingeben."
+                text = if (priceError) stringResource(R.string.doc_details_bitte_einen_betrag_wie)
                 else if (isOffer && offerLocked != null) offerLocked
-                else if (isOffer) "Ab zwei Angeboten mit Preis können Sie die Angebote eines Gewerks vergleichen." else "",
+                else if (isOffer) stringResource(R.string.doc_details_ab_zwei_angeboten_mit) else "",
                 size = 14.sp,
                 lineHeight = 20.sp,
                 color = if (priceError) Tokens.err else Tokens.muted,

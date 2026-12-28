@@ -13,8 +13,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import de.baupilot.R
 import de.baupilot.app.DefectFormModel
 import de.baupilot.app.DefectFormValues
 import de.baupilot.designsystem.BaupilotIcon
@@ -200,7 +202,7 @@ fun DefectFormScreen(
 }
 
 /** docs/ux-review-maengel.md MA-22a. */
-const val TEMPLATE_INSERT = "Vorlage einfügen"
+val TEMPLATE_INSERT @Composable get() = stringResource(R.string.defect_form_vorlage_einfuegen)
 
 /** Field label above a group (AndAbnMangel.dc.html:41, :56): 14 / 500 `muted`. */
 @Composable

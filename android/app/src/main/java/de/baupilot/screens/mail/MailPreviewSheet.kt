@@ -17,10 +17,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import de.baupilot.R
 import de.baupilot.app.MailPreview
 import de.baupilot.designsystem.BaupilotText
 import de.baupilot.designsystem.Tokens
@@ -32,13 +34,13 @@ import de.baupilot.designsystem.components.TextButton
 
 /** docs/ux-review-rollen.md MA-23 (screen 70, AndMailVorschau.dc.html). */
 object MailPreviewCopy {
-    const val TITLE = "E-Mail-Vorschau"
-    const val TO = "An"
-    const val SUBJECT = "Betreff"
-    const val TEXT = "Text"
-    const val NOTE = "Baupilot sendet diesen Text in Ihrem Namen an die Firma."
-    const val SEND = "Senden"
-    const val CANCEL = "Abbrechen"
+    val TITLE @Composable get() = stringResource(R.string.mail_preview_title)
+    val TO @Composable get() = stringResource(R.string.mail_preview_to)
+    val SUBJECT @Composable get() = stringResource(R.string.mail_preview_subject)
+    val TEXT @Composable get() = stringResource(R.string.mail_preview_text)
+    val NOTE @Composable get() = stringResource(R.string.mail_preview_note)
+    val SEND @Composable get() = stringResource(R.string.mail_preview_send)
+    val CANCEL @Composable get() = stringResource(R.string.mail_preview_cancel)
 }
 
 /**
@@ -47,13 +49,14 @@ object MailPreviewCopy {
  */
 @Composable
 fun MailPreviewSheet(preview: MailPreview, onSend: (() -> Unit)?, onCancel: () -> Unit) {
+    val sheetTitle = MailPreviewCopy.TITLE
     Box(Modifier.fillMaxSize().testTag("mail.preview")) {
         Box(Modifier.fillMaxSize().background(Tokens.scrim.color()).pointerInput(onCancel) { detectTapGestures { onCancel() } })
         Column(
             Modifier.align(Alignment.BottomCenter).fillMaxWidth()
                 .background(Tokens.surfaceContainerLow.color(), RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp))
                 .pointerInput(Unit) { detectTapGestures { } }
-                .semantics { paneTitle = MailPreviewCopy.TITLE }
+                .semantics { paneTitle = sheetTitle }
                 .padding(bottom = 24.dp),
         ) {
             Box(

@@ -23,11 +23,13 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import de.baupilot.R
 import de.baupilot.designsystem.BaupilotIcon
 import de.baupilot.designsystem.BaupilotText
 import de.baupilot.designsystem.Icon
@@ -65,8 +67,8 @@ fun ObjectCheckRow(
             VerdictToggle(
                 ok = ok,
                 tags = tags,
-                defectDescription = "$title: Mangel",
-                okDescription = "$title: in Ordnung",
+                defectDescription = stringResource(R.string.ds_check_row_mangel, title),
+                okDescription = stringResource(R.string.ds_check_row_in_ordnung, title),
                 onOk = onOk,
                 onDefect = onDefect,
             )
@@ -85,8 +87,8 @@ fun VerdictToggle(
     ok: Boolean,
     modifier: Modifier = Modifier,
     tags: ObjectCheckTags? = null,
-    defectDescription: String = "Mangel",
-    okDescription: String = "in Ordnung",
+    defectDescription: String = stringResource(R.string.ds_check_row_mangel_2),
+    okDescription: String = stringResource(R.string.ds_check_row_in_ordnung_2),
     onOk: () -> Unit = {},
     onDefect: () -> Unit = {},
 ) {

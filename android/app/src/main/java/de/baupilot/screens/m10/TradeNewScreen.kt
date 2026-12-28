@@ -73,9 +73,10 @@ fun TradeNewScreen(
                     readOnly = true, trailingIcon = BaupilotIcon.ArrowDropDown, trailingColor = Tokens.text,
                     modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
                 )
+                val afterLabel = Copy.AFTER
                 Box(
                     Modifier.matchParentSize().testTag("trade.new.after")
-                        .semantics { contentDescription = "${Copy.AFTER}: ${trades.getOrNull(after).orEmpty()}" }
+                        .semantics { contentDescription = "$afterLabel: ${trades.getOrNull(after).orEmpty()}" }
                         .clickable { if (trades.isNotEmpty()) choosing = true },
                 )
                 DropdownMenu(expanded = choosing, onDismissRequest = { choosing = false }) {

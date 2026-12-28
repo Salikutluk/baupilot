@@ -26,11 +26,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import de.baupilot.R
 import de.baupilot.app.OwnPoint
 import de.baupilot.app.OwnPoints
 import de.baupilot.capture.StepStatus
@@ -57,19 +59,19 @@ import de.baupilot.designsystem.components.TitleStyle
 /** Texts of screens 59 and 60 (AndEigenerPruefpunkt.dc.html, AndFotoQuelle.dc.html) and of the „Eigene Prüfpunkte“ section. */
 object OwnPointCopy {
     const val TITLE = "Eigener Prüfpunkt"
-    const val WHAT = "Was wurde geprüft?"
-    const val DESCRIPTION = "Beschreibung"
-    const val PHOTO = "Foto"
-    const val HINT = "Kommt mit Text und Fotos ins Abnahmeprotokoll."
-    const val DELETE = "Löschen"
-    const val BACK = "Zurück"
-    const val SECTION = "Eigene Prüfpunkte"
-    const val ADD = "Prüfpunkt hinzufügen"
-    const val SHEET_TITLE = "Foto hinzufügen"
-    const val CAMERA = "Foto aufnehmen"
-    const val GALLERY = "Aus Galerie wählen"
+    val WHAT @Composable get() = stringResource(R.string.own_point_what)
+    val DESCRIPTION @Composable get() = stringResource(R.string.own_point_description)
+    val PHOTO @Composable get() = stringResource(R.string.own_point_photo)
+    val HINT @Composable get() = stringResource(R.string.own_point_hint)
+    val DELETE @Composable get() = stringResource(R.string.own_point_delete)
+    val BACK @Composable get() = stringResource(R.string.own_point_back)
+    val SECTION @Composable get() = stringResource(R.string.own_point_section)
+    val ADD @Composable get() = stringResource(R.string.own_point_add)
+    val SHEET_TITLE @Composable get() = stringResource(R.string.own_point_sheet_title)
+    val CAMERA @Composable get() = stringResource(R.string.own_point_camera)
+    val GALLERY @Composable get() = stringResource(R.string.own_point_gallery)
 
-    fun photos(count: Int) = if (count == 0) "Fotos" else "Fotos ($count)"
+    @Composable fun photos(count: Int) = if (count == 0) stringResource(R.string.own_point_photos) else stringResource(R.string.own_point_photos_count, count)
 }
 
 /** What screen 59 shows: the saved point, or a new one ([existing] false) with the draft photos taken so far. */
@@ -176,7 +178,7 @@ fun OwnPointScreen(
                                 kind = PhotoTileKind.Sample,
                                 height = 80.dp,
                                 modifier = Modifier.weight(1f),
-                                contentDescription = "Foto ${index + 1}",
+                                contentDescription = stringResource(R.string.own_point_foto, index + 1),
                                 file = point.photoFiles.getOrNull(index),
                             )
                         }
@@ -209,11 +211,11 @@ fun PhotoSourceSheet(onCamera: () -> Unit, onGallery: () -> Unit, onDismiss: () 
 
 /** Texts of screen 74 (AndDokQuelle.dc.html). */
 object DocumentSourceCopy {
-    const val TITLE = "Dokument hinzufügen"
-    const val RECEIPT_TITLE = "Beleg hinzufügen"
-    const val SCAN = "Dokument scannen"
-    const val PHOTO = "Aus Galerie wählen"
-    const val FILE = "Datei wählen"
+    val TITLE @Composable get() = stringResource(R.string.document_source_title)
+    val RECEIPT_TITLE @Composable get() = stringResource(R.string.document_source_receipt_title)
+    val SCAN @Composable get() = stringResource(R.string.document_source_scan)
+    val PHOTO @Composable get() = stringResource(R.string.document_source_photo)
+    val FILE @Composable get() = stringResource(R.string.document_source_file)
 }
 
 /**

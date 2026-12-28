@@ -477,7 +477,7 @@ data class FinalPriceModel(
     /** The field's first text: the final price, else the offer (awarded, else cheapest), else empty. */
     val prefill: String get() = (finalCents ?: offerCents)?.let(CostModel::exact).orEmpty()
 
-    val from: String? get() = offerCents?.let(CostModel::sum)?.let { offer ->
+    val from: String? @Composable get() = offerCents?.let(CostModel::sum)?.let { offer ->
         when {
             finalCents != null -> Copy.offerWas(offer)
             awarded -> Copy.prefilledFromOrder(offer)
@@ -506,11 +506,12 @@ fun FinalPriceSheet(
 ) {
     var text by rememberSaveable(initial) { mutableStateOf(initial) }
     val delta = model.offerCents?.let { offer -> CostModel.parseInput(text)?.let { it - offer } }?.takeIf { it != 0L }
+    val finalTitle = Copy.FINAL_TITLE
     Box(Modifier.fillMaxSize().background(Tokens.scrim.color()).testTag("costs.finalPrice")) {
         Column(
             Modifier.align(Alignment.BottomCenter).fillMaxWidth()
                 .background(Tokens.surfaceContainerLow.color(), RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp))
-                .semantics { paneTitle = Copy.FINAL_TITLE }
+                .semantics { paneTitle = finalTitle }
                 .padding(start = 24.dp, end = 24.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {

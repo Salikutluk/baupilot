@@ -1,5 +1,7 @@
 package de.baupilot.screens.m10
 
+import androidx.compose.ui.res.stringResource
+import de.baupilot.R
 import de.baupilot.designsystem.components.rememberFieldChecks
 import de.baupilot.screens.FieldRules
 import androidx.compose.foundation.background
@@ -135,7 +137,7 @@ fun TemplatesScreen(
 data class ResolvedRow(val title: String, val meta: String, val date: String, val photo: Boolean = false, val photoFile: java.io.File? = null) {
     companion object {
         /** The prototype's rows; [photoRow] marks the FE-8 gallery state „mit Foto“. */
-        fun sample(photoRow: Int = -1) = Copy.RESOLVED_ROWS.mapIndexed { index, (title, meta, date) -> ResolvedRow(title, meta, date, index == photoRow) }
+        @Composable fun sample(photoRow: Int = -1) = Copy.RESOLVED_ROWS.mapIndexed { index, (title, meta, date) -> ResolvedRow(title, meta, date, index == photoRow) }
     }
 }
 
@@ -204,7 +206,7 @@ fun DocumentsByTradeScreen(
                     Divided(index > 0) {
                         BaupilotListItem(
                             title = group.name, titleWeight = 500, titleColor = Tokens.primary,
-                            subtitle = if (group.documents.isEmpty()) "Keine Dokumente" else null,
+                            subtitle = if (group.documents.isEmpty()) stringResource(R.string.m10_lists_keine_dokumente) else null,
                             minHeight = ListItemHeight.H48, onClick = group.target?.let { route -> { onOpen(route) } },
                             modifier = Modifier.testTag("bytrade.$index"),
                         )
@@ -334,7 +336,8 @@ fun TradeDatesScreen(
     title: String = Copy.DATES_TITLE,
     onSave: ((dates: List<String>, schedule: Boolean, remind: Boolean) -> Unit)? = null,
 ) {
-    val values = remember(initial) { mutableStateListOf(*(initial?.first ?: Copy.DATES.map { it.second }).toTypedArray()) }
+    val sampleDates = Copy.DATES.map { it.second }
+    val values = remember(initial) { mutableStateListOf(*(initial?.first ?: sampleDates).toTypedArray()) }
     val switches = remember(initial) { mutableStateListOf(*(initial?.second ?: listOf(true, true)).toTypedArray()) }
     Frame("screen.trade.dates") {
         BaupilotTopAppBar(
@@ -378,7 +381,8 @@ fun TradeFirmScreen(
     initialTrade: Int = 0,
 ) {
     // Live forms start empty; the prototype's sample stays for snapshots.
-    val values = remember { mutableStateListOf(*Copy.FIRM_FIELDS.map { if (sample) it.second else "" }.toTypedArray()) }
+    val sampleFields = Copy.FIRM_FIELDS.map { if (sample) it.second else "" }
+    val values = remember { mutableStateListOf(*sampleFields.toTypedArray()) }
     var trade by rememberSaveable { mutableIntStateOf(initialTrade) }
     // FB-18: the name is required, an e-mail address optional but checked (RootActions.addFirmWith).
     val checks = rememberFieldChecks(Copy.FIRM_FIELDS.size)

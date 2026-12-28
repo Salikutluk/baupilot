@@ -1,10 +1,14 @@
 package de.baupilot.designsystem.components
 
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
+import de.baupilot.R
+
 /** UX-5, UX-12: dialog texts (not in the prototypes). */
 object DialogCopy {
-    const val OK = "OK"
-    const val CANCEL = "Abbrechen"
-    const val CLEAR = "Entfernen"
+    val OK @Composable get() = stringResource(R.string.dialog_ok)
+    val CANCEL @Composable get() = stringResource(R.string.dialog_cancel)
+    val CLEAR @Composable get() = stringResource(R.string.dialog_clear)
 }
 
 /**
@@ -25,8 +29,8 @@ fun showNumberPrompt(context: android.content.Context, title: String, initial: S
     android.app.AlertDialog.Builder(context)
         .setTitle(title)
         .setView(field)
-        .setPositiveButton(DialogCopy.OK) { _, _ -> onValue(field.text.toString()) }
-        .setNegativeButton(DialogCopy.CANCEL, null)
+        .setPositiveButton(R.string.dialog_ok) { _, _ -> onValue(field.text.toString()) }
+        .setNegativeButton(R.string.dialog_cancel, null)
         .show()
 }
 

@@ -1,5 +1,6 @@
 package de.baupilot.app
 
+import de.baupilot.R
 import de.baupilot.sync.SyncEngine
 import de.baupilot.data.local.NewProject
 import de.baupilot.screens.projects.ProjectCreateScreen
@@ -356,10 +357,6 @@ fun BaupilotAppContent(
     }
 }
 
-/** The dismiss button of the M9 system dialogs (not in the prototype). */
-private const val CANCEL = "Abbrechen"
-private const val OK = "OK"
-
 /** Test tag of the prompt's text field. */
 internal const val PROMPT_TAG = "prompt.field"
 
@@ -480,7 +477,7 @@ private class AndroidRootEnvironment(private val context: Context, private val v
             .setTitle(title)
             .setMessage(message.ifEmpty { null })
             .setPositiveButton(confirmLabel) { _, _ -> onConfirm() }
-            .setNegativeButton(CANCEL, null)
+            .setNegativeButton(R.string.dialog_cancel, null)
             .show()
     }
 
@@ -512,7 +509,7 @@ private class AndroidRootEnvironment(private val context: Context, private val v
         AlertDialog.Builder(context)
             .setTitle(title)
             .setItems(items.toTypedArray()) { _, which -> onPick(which) }
-            .setNegativeButton(CANCEL, null)
+            .setNegativeButton(R.string.dialog_cancel, null)
             .show()
     }
 
@@ -529,8 +526,8 @@ private class AndroidRootEnvironment(private val context: Context, private val v
         AlertDialog.Builder(context)
             .setTitle(title)
             .setView(field)
-            .setPositiveButton(OK) { _, _ -> onValue(field.text.toString().trim()) }
-            .setNegativeButton(CANCEL, null)
+            .setPositiveButton(R.string.dialog_ok) { _, _ -> onValue(field.text.toString().trim()) }
+            .setNegativeButton(R.string.dialog_cancel, null)
             .show()
     }
 
@@ -543,8 +540,8 @@ private class AndroidRootEnvironment(private val context: Context, private val v
         AlertDialog.Builder(context)
             .setTitle(title)
             .setView(field)
-            .setPositiveButton(OK) { _, _ -> onValue(field.text.toString()) }
-            .setNegativeButton(CANCEL, null)
+            .setPositiveButton(R.string.dialog_ok) { _, _ -> onValue(field.text.toString()) }
+            .setNegativeButton(R.string.dialog_cancel, null)
             .show()
     }
 

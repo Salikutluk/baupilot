@@ -9,7 +9,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import de.baupilot.R
 import de.baupilot.app.AppRoute
 import de.baupilot.app.CompareModel
 import de.baupilot.compare.columns
@@ -65,11 +67,12 @@ fun CompareScreen(
     var picked by rememberSaveable(model.tradeId) { mutableStateOf<Int?>(null) }
     val pick = picked?.takeIf { model.selectable && it < model.columns.size }
     val offerId = if (model.selectable) pick?.let { model.columns[it].offerId } else model.awardOfferId
-    val awardLabel = pick?.let { "${model.columns[it].name} beauftragen".let { label -> if (label.length <= 22) label else "Beauftragen" } }
+    val awardLabel = pick?.let { stringResource(R.string.compare_award, model.columns[it].name).let { label -> if (label.length <= 22) label else stringResource(R.string.compare_award_short) } }
         ?: model.awardLabel
     val awardTitle = pick?.let { index ->
-        val price = model.rows.firstOrNull()?.values?.getOrNull(index)?.let { " für $it" }.orEmpty()
-        "${model.columns[index].name}$price beauftragen"
+        val price = model.rows.firstOrNull()?.values?.getOrNull(index)
+        if (price == null) stringResource(R.string.compare_award, model.columns[index].name)
+        else stringResource(R.string.compare_award_for, model.columns[index].name, price)
     } ?: model.awardTitle ?: model.awardLabel
     DetailScreenScaffold(
         topBar = {
@@ -116,7 +119,7 @@ fun CompareScreen(
             rows = model.rows.map { ComparisonRow(it.label, it.a, it.b, it.strong, it.highlighted, it.values) },
             widths = widths,
             contentDescription = model.tableLabel,
-            selection = if (model.selectable) ComparisonSelection("Auswahl", pick) { picked = it } else null,
+            selection = if (model.selectable) ComparisonSelection(stringResource(R.string.compare_auswahl), pick) { picked = it } else null,
         )
         InfoCallout(model.note, container = Tokens.infoBg, content = Tokens.infoFg) // FA-2: info, not accent
         model.pending?.let { pending ->

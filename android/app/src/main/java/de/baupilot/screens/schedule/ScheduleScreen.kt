@@ -3,6 +3,8 @@ package de.baupilot.screens.schedule
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.ui.res.stringResource
+import de.baupilot.R
 import de.baupilot.designsystem.components.ButtonSize
 import de.baupilot.designsystem.components.QuietLine
 import de.baupilot.designsystem.components.FilledButton
@@ -70,14 +72,14 @@ sealed interface ScheduleAction {
     data object AddTrade : ScheduleAction
 }
 
-private val LEGEND = listOf(
+private val LEGEND @Composable get() = listOf(
     LegendItem(ScreenCopy.Zeitplan.LEGEND_DONE, Tokens.done),
     LegendItem(ScreenCopy.Zeitplan.LEGEND_RUNNING, Tokens.infoFg), // docs/ux-review-2-farbe.md FA-3: running is info
     LegendItem(ScreenCopy.Zeitplan.LEGEND_PLANNED, Tokens.plan),
     LegendItem(ScreenCopy.Zeitplan.LEGEND_ASK, Tokens.primary, LegendShape.Diamond),
 )
 
-private val OPTIONAL_LEGEND = LegendItem(ScreenCopy.Zeitplan.LEGEND_OPTIONAL, Tokens.muted, LegendShape.Dashed)
+private val OPTIONAL_LEGEND @Composable get() = LegendItem(ScreenCopy.Zeitplan.LEGEND_OPTIONAL, Tokens.muted, LegendShape.Dashed)
 
 /**
  * Zeitplan (AndZeitplan.dc.html): title bar with the move-in subtitle, the ask card, the legend and the chart.
@@ -168,7 +170,7 @@ fun ScheduleScreen(
             padding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
         ) {
             BaupilotText(
-                text = "Beauftragte Firmen", size = 14.sp, weight = 500, color = Tokens.okFg,
+                text = stringResource(R.string.schedule_beauftragte_firmen), size = 14.sp, weight = 500, color = Tokens.okFg,
                 modifier = Modifier.padding(vertical = 4.dp),
             )
             model.awarded.forEachIndexed { index, row ->

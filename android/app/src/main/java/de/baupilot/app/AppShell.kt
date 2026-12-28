@@ -1,5 +1,8 @@
 package de.baupilot.app
 
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import de.baupilot.R
 import de.baupilot.designsystem.components.SyncBanner
 import de.baupilot.designsystem.components.ExampleBanner
 import de.baupilot.screens.ownpoint.OwnPointAction
@@ -602,8 +605,8 @@ private fun TabContent(
               if (base.ownProject) LaunchedEffect(data) { actions.loadDraftPhotos { photoFiles = it } }
               val photos = photoFiles.size
               val form = if (photos == 0) base else base.copy(
-                  photosLabel = "Fotos ($photos)",
-                  photoLabels = (1..photos.coerceAtMost(3)).map { "Foto $it" },
+                  photosLabel = stringResource(R.string.shell_fotos, photos),
+                  photoLabels = (1..photos.coerceAtMost(3)).map { stringResource(R.string.shell_foto, it) },
                   photoFiles = photoFiles,
               )
               DefectFormScreen(
@@ -865,8 +868,8 @@ private fun TabContent(
                     load = actions::loadPdf,
                     onShare = { actions.sharePdf(route.source, route.id, title) },
                     filing = data.documentDetails[route.id]?.takeIf { route.source == PdfSource.Document }?.let { details ->
-                        val kind = DOCUMENT_KIND_NAMES.firstOrNull { it.first.key == details.kind }?.second
-                        val trade = details.tradeId?.let { data.tradeNames[it] } ?: "Kein Gewerk"
+                        val kind = DOCUMENT_KIND_NAMES.firstOrNull { it.first.key == details.kind }?.second?.let { stringResource(it) }
+                        val trade = details.tradeId?.let { data.tradeNames[it] } ?: stringResource(R.string.shell_kein_gewerk)
                         listOfNotNull(kind, trade, details.amount.ifEmpty { null }).joinToString(" · ") to
                             { onStateChange(state.open(AppRoute.DocumentDetails(route.id))) }
                     },
@@ -1074,12 +1077,13 @@ private fun TabContent(
             AppRoute.Projects -> {
                 // S1: the live list comes from the device's projects; without live actions the prototype's content.
                 var projects by remember { mutableStateOf<List<ProjectRowModel>?>(null) }
+                val resources = LocalContext.current.resources
                 if (actions.live) {
                     LaunchedEffect(data) {
                         actions.loadProjects { list ->
                             projects = list.map { p ->
                                 val role = ProjectRole.of(p.role)?.label
-                                val start = p.constructionStart.takeIf { it.isNotBlank() }?.let { "Baubeginn $it" }
+                                val start = p.constructionStart.takeIf { it.isNotBlank() }?.let { resources.getString(R.string.shell_baubeginn, it) }
                                 ProjectRowModel(p.id, p.title, listOfNotNull(role, start).joinToString(" · "), p.active)
                             }
                         }
@@ -1214,7 +1218,7 @@ private fun TabContent(
                     onClose = onBack,
                     onSend = if (actions.live) ({ email, role -> actions.invite(email, ProjectRole.entries[role]) { reload++ } }) else null,
                     members = if (actions.live) members else null,
-                    membersTitle = if (actions.live) "Beteiligte" else ScreenCopy.Projekte.MEMBERS,
+                    membersTitle = if (actions.live) stringResource(R.string.shell_beteiligte) else ScreenCopy.Projekte.MEMBERS,
                     inviteLocked = if (mayInvite) null else RootToasts.INVITE_FORBIDDEN,
                 )
             }
@@ -1279,7 +1283,7 @@ private fun TabContent(
                 DisposableEffect(route) { onDispose { draft?.let(actions::discardReceipt) } }
                 ExpenseScreen(
                     receipt = when {
-                        draft != null -> ExpenseReceipt(null, "PDF · " + de.baupilot.inspection.DeadlineMath.label(data.today, 0), draft)
+                        draft != null -> ExpenseReceipt(null, stringResource(R.string.shell_pdf, de.baupilot.inspection.DeadlineMath.label(data.today, 0)), draft)
                         saved != null -> ExpenseReceipt(saved.title, saved.meta, saved.file)
                         else -> null
                     },
@@ -1649,15 +1653,17 @@ private fun TabContent(
 }
 
 /** „Nach Gewerk“: every trade by phase with its documents, then the documents without a trade. */
+@Composable
 private fun documentsByTrade(data: AppData): List<TradeDocuments> {
     val byTrade = data.documents.rows.groupBy { row -> data.documentDetails[row.id]?.tradeId?.takeIf { it in data.tradeNames } }
+    val kindNames = DOCUMENT_KIND_NAMES.associate { (kind, name) -> kind to stringResource(name) }
     fun documents(tradeId: String?) = byTrade[tradeId].orEmpty().map { row ->
-        val kind = DOCUMENT_KIND_NAMES.firstOrNull { it.first == row.kind }?.second
+        val kind = kindNames.entries.firstOrNull { it.key == row.kind }?.value
         TradeDocuments.Document(row.title, listOfNotNull(kind, row.amount ?: row.meta).joinToString(" · "), row.target)
     }
     val loose = documents(null)
     return data.tradeOrder.map { TradeDocuments(data.tradeNames[it] ?: it, AppRoute.Trade(it), documents(it)) } +
-        if (loose.isEmpty()) emptyList() else listOf(TradeDocuments("Ohne Gewerk", null, loose))
+        if (loose.isEmpty()) emptyList() else listOf(TradeDocuments(stringResource(R.string.shell_ohne_gewerk), null, loose))
 }
 
 @Composable

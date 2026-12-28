@@ -22,8 +22,10 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import de.baupilot.R
 import de.baupilot.app.AppRoute
 import de.baupilot.designsystem.BaupilotIcon
 import de.baupilot.designsystem.BaupilotText
@@ -44,10 +46,10 @@ import kotlinx.coroutines.withContext
 
 /** The text under the pages while the file loads or when it cannot be shown (not in the prototype, M9 W9). */
 internal object PdfTexts {
-    const val LOADING = "PDF wird geladen …"
-    const val FAILED = "Die PDF-Datei kann nicht angezeigt werden."
-    fun page(n: Int, of: Int) = "Seite $n von $of"
-    const val CHECK_INVOICE = "Rechnung prüfen"
+    val LOADING @Composable get() = stringResource(R.string.pdf_loading)
+    val FAILED @Composable get() = stringResource(R.string.pdf_failed)
+    @Composable fun page(n: Int, of: Int) = stringResource(R.string.pdf_page, n, of)
+    val CHECK_INVOICE @Composable get() = stringResource(R.string.pdf_check_invoice)
 }
 
 /** Width the pages are rendered at, in pixels; Compose scales them to the screen width. */
@@ -103,7 +105,7 @@ fun PdfScreen(
         filing?.let { (text, change) ->
             BaupilotListItem(
                 title = text,
-                trailing = Trailing.Text("Ändern", 14.sp, Tokens.primary),
+                trailing = Trailing.Text(stringResource(R.string.pdf_aendern), 14.sp, Tokens.primary),
                 minHeight = ListItemHeight.H56,
                 onClick = change,
                 modifier = Modifier.testTag("pdf.filing"),
@@ -112,7 +114,7 @@ fun PdfScreen(
         onInvoice?.let { check ->
             BaupilotListItem(
                 title = PdfTexts.CHECK_INVOICE,
-                trailing = Trailing.Text("Öffnen", 14.sp, Tokens.primary),
+                trailing = Trailing.Text(stringResource(R.string.pdf_oeffnen), 14.sp, Tokens.primary),
                 minHeight = ListItemHeight.H56,
                 onClick = check,
                 modifier = Modifier.testTag("pdf.invoice"),

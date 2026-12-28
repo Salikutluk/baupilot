@@ -18,6 +18,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -25,6 +26,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import de.baupilot.R
 import de.baupilot.designsystem.BaupilotIcon
 import de.baupilot.designsystem.BaupilotText
 import de.baupilot.designsystem.ColorToken
@@ -151,7 +153,7 @@ fun OutlinedButton(
 fun OutlinedIconButton(
     modifier: Modifier = Modifier,
     icon: BaupilotIcon = BaupilotIcon.Camera,
-    label: String = "Foto aufnehmen",
+    label: String = stringResource(R.string.ds_buttons_foto_aufnehmen),
     onClick: (() -> Unit)? = null,
     borderColor: ColorToken = Tokens.outline,
     iconColor: ColorToken = Tokens.primary,
