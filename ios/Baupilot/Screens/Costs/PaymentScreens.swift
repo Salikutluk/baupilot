@@ -14,8 +14,9 @@ extension TradeCost {
             PaymentRecord(id: "pay-windows-1", tradeId: "windows", title: "Anzahlung", percentBp: 3000, paidAt: "2026-10-02"),
             PaymentRecord(
                 id: "pay-windows-2", tradeId: "windows", title: "Material geliefert", percentBp: 4000, paidAt: "2026-11-28",
-                splits: [PaymentSplit(fundingId: "fund-own", cents: 736_000), PaymentSplit(fundingId: "fund-sparkasse", cents: 736_000)]),
-            PaymentRecord(id: "pay-windows-3", tradeId: "windows", title: "Nach Abnahme", percentBp: 3000),
+                splits: [PaymentSplit(fundingId: "fund-own", cents: 736_000), PaymentSplit(fundingId: "fund-sparkasse", cents: 736_000)],
+                dueDate: "2026-11-27"),
+            PaymentRecord(id: "pay-windows-3", tradeId: "windows", title: "Nach Abnahme", percentBp: 3000, dueDate: "2026-12-18"),
         ])
 }
 
@@ -29,6 +30,8 @@ struct PaymentDraft: Equatable {
     var value = ""
     var paid = false
     var paidAt = ""
+    /// FE-4: „Fällig am“ („27.11.2026“; empty: none).
+    var dueDate = ""
 
     /// A new installment: not paid yet, „Bezahlt am“ prefilled with today (AZ-A3).
     static func new(today: Date) -> PaymentDraft { PaymentDraft(paidAt: ExpenseDraft.new(today: today).fields[3]) }
@@ -37,11 +40,13 @@ struct PaymentDraft: Equatable {
         PaymentDraft(
             title: payment.title, fixed: payment.percentBp == nil && payment.amountCents != nil,
             value: payment.percentBp.map(CostModel.percent) ?? payment.amountCents.map(CostModel.exact) ?? "",
-            paid: payment.paid, paidAt: payment.paidAt.map(CostModel.date) ?? new(today: today).paidAt)
+            paid: payment.paid, paidAt: payment.paidAt.map(CostModel.date) ?? new(today: today).paidAt,
+            dueDate: payment.dueDate.map(CostModel.date) ?? "")
     }
 
     /// IosAbschlag.dc.html.
-    static let sample = PaymentDraft(title: "Material geliefert", fixed: false, value: "40 %", paid: true, paidAt: "Sa, 28.11.2026")
+    static let sample = PaymentDraft(
+        title: "Material geliefert", fixed: false, value: "40 %", paid: true, paidAt: "Sa, 28.11.2026", dueDate: "Fr, 27.11.2026")
 }
 
 extension PaymentLive {
@@ -175,6 +180,7 @@ struct PaymentsScreen: View {
                         }
                         Text(CostCopy.paymentSub(
                             payment.percentBp.map(CostModel.percent) ?? CostCopy.fixedShare, payment.paidAt.map(CostModel.date),
+                            due: payment.dueDate.map(CostModel.date),
                             groups: payment.paid ? InvoiceModel.splitGroups(payment.splits, sources: sources) : nil,
                             invoice: payment.invoiceCents.map(CostModel.sum)))
                             .interText(13, .regular, lines: .greedy).foregroundStyle(Tokens.muted.color)
@@ -282,6 +288,7 @@ struct PaymentScreen: View {
                 }
             }
             VStack(spacing: 0) {
+                dueRow
                 HStack(spacing: 12) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(CostCopy.paidSwitch).interText(16, .regular).browserLineBox(16)
@@ -294,6 +301,7 @@ struct PaymentScreen: View {
                 }
                 .padding(EdgeInsets(top: 8, leading: 14, bottom: 8, trailing: 14))
                 .frame(minHeight: 58)
+                .overlay(alignment: .top) { Rectangle().fill(Tokens.border.color).frame(height: 1) }
                 if draft.paid {
                     HStack(spacing: 12) {
                         Text(FieldMark.label(CostCopy.paidAt, required: true)).interText(16, .regular).browserLineBox(16)
@@ -352,11 +360,36 @@ struct PaymentScreen: View {
                 .accessibilityIdentifier("payment.delete")
             }
         }
+        // FE-4: „Fällig am“ moved „Bezahlt“ under the decimal keyboard (the frame ignores the keyboard's safe area);
+        // dragging the form puts the keyboard away.
+        .scrollDismissesKeyboard(.immediately)
         .alert(CostCopy.deletePaymentTitle, isPresented: $confirmingDelete) {
             Button(CostCopy.delete, role: .destructive) { onAction(.deletePayment) }
                 .accessibilityIdentifier("payment.delete.confirm")
             Button(CostCopy.deleteCancel, role: .cancel) {}
         }
+    }
+
+    /// FE-4 (IosAbschlag:66-69): „Fällig am“ 16 `text`, the date 15 `muted` („Optional“ without one), min 46,
+    /// padding 8 14. The day picker with „Entfernen“; no check against „Bezahlt am“.
+    private var dueRow: some View {
+        let shown = draft.dueDate.isEmpty ? CostCopy.optionalValue : draft.dueDate
+        return HStack(spacing: 12) {
+            Text(CostCopy.dueAt).interText(16, .regular).browserLineBox(16).frame(maxWidth: .infinity, alignment: .leading)
+                .accessibilityHidden(true)
+            if live != nil {
+                DateEntryButton(title: CostCopy.dueAt, entry: .day(removable: true), text: $draft.dueDate, identifier: "payment.dueDate") {
+                    Text(shown).interText(15, .regular).foregroundStyle(Tokens.muted.color)
+                        .frame(minWidth: 44, minHeight: 44, alignment: .trailing)
+                }
+                .accessibilityValue(shown)
+            } else {
+                Text(shown).interText(15, .regular).browserLineBox(15).foregroundStyle(Tokens.muted.color)
+                    .accessibilityLabel("\(CostCopy.dueAt), \(shown)")
+            }
+        }
+        .padding(EdgeInsets(top: 8, leading: 14, bottom: 8, trailing: 14))
+        .frame(minHeight: 46)
     }
 
     /// FB-18a: both labels name required fields.

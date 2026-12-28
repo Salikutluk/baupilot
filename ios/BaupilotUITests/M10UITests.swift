@@ -113,6 +113,25 @@ final class M10UITests: XCTestCase {
         XCTAssertTrue(element("ph.Login.create").waitForExistence(timeout: 10), "back at the login")
     }
 
+    /// docs/ux-review-2-erster-start.md ES-5/ES-6: „Beispiel ansehen“ (Login and Konto erstellen) opens the example's
+    /// overview with the strip; „Eigenes Bauvorhaben anlegen“ ends it in „Konto erstellen“, whose „Abbrechen“ shows the
+    /// login.
+    func testTheExampleOpensFromLoginAndRegistrationAndEndsInRegistration() {
+        launchProbe(screen: "Login")
+        tap("login.example")
+        expectScreen("screen.home")
+        XCTAssertTrue(element("example.banner").waitForExistence(timeout: 10), "example strip")
+        XCTAssertFalse(element("sync.banner").exists, "no sync banner in the example")
+        tap("example.create")
+        expectScreen("screen.m10.registrieren")
+        tap("register.example")
+        expectScreen("screen.home")
+        tap("example.create")
+        expectScreen("screen.m10.registrieren")
+        tap("m10.cancel")
+        XCTAssertTrue(element("login.example").waitForExistence(timeout: 10), "back at the login")
+    }
+
     /// I-P2: „Alle“ at Benachrichtigungen and „Hilfe“ beside the title open their pages.
     func testProfileAllAndHelpOpenTheirPages() {
         launchProbe(screen: "Profil")

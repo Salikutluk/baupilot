@@ -196,9 +196,13 @@ enum CostCopy {
     static let stillOpen = "Noch offen"
     static let payments = "Abschläge"
     static func planned(_ percent: String) -> String { "\(percent) verplant" }
-    static func paymentSub(_ share: String, _ paidAt: String?) -> String {
-        paidAt.map { "\(share) · bezahlt am \($0)" } ?? "\(share) · noch offen"
+    /// FE-4: an unpaid installment with a due date shows „fällig am …“ instead of „noch offen“.
+    static func paymentSub(_ share: String, _ paidAt: String?, due: String? = nil) -> String {
+        paidAt.map { "\(share) · bezahlt am \($0)" } ?? due.map { "\(share) · fällig am \($0)" } ?? "\(share) · noch offen"
     }
+    /// FE-4.
+    static let dueAt = "Fällig am"
+    static let optionalValue = "Optional"
     /// AZ-A3: a fixed amount names itself instead of a share.
     static let fixedShare = "Fester Betrag"
     static let finalRow = "Endpreis"
@@ -328,8 +332,8 @@ enum CostCopy {
     static let paySaved = "Zahlung gesichert."
     static let payUnbalanced = "Bitte den ganzen Betrag auf die Geldquellen verteilen."
     /// docs/rechnungen.md screen 61: „40 % · bezahlt am 28.11.2026 · Eigenkapital + Darlehen · Rechnung 18.400 €“.
-    static func paymentSub(_ share: String, _ paidAt: String?, groups: String?, invoice: String?) -> String {
-        ([paymentSub(share, paidAt)] + [groups, invoice.map { "Rechnung \($0)" }].compactMap { $0 }).joined(separator: " · ")
+    static func paymentSub(_ share: String, _ paidAt: String?, due: String? = nil, groups: String?, invoice: String?) -> String {
+        ([paymentSub(share, paidAt, due: due)] + [groups, invoice.map { "Rechnung \($0)" }].compactMap { $0 }).joined(separator: " · ")
     }
 }
 
@@ -368,6 +372,7 @@ enum CostAction: Equatable {
 struct CostsScreen: View {
     let summary: CostSummary
     var onAction: (CostAction) -> Void = { _ in }
+    @Environment(\.tabRootStrip) private var strip
 
     var body: some View {
         ZStack(alignment: .bottom) {
@@ -387,7 +392,7 @@ struct CostsScreen: View {
                         content
                     }
                 }
-                .padding(EdgeInsets(top: 50, leading: 20, bottom: 100, trailing: 20))
+                .padding(EdgeInsets(top: 50 + strip, leading: 20, bottom: 100, trailing: 20))
                 .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
             }
             .scrollIndicators(.hidden)

@@ -10,6 +10,10 @@ struct RootView: View {
     @State private var pendingInvitation: Invitation?
     /// A debug launch straight into a screen keeps its navigation; no cached session replaces it.
     private let launchedIntoScreen: Bool
+    /// docs/ux-review-2-erster-start.md ES-6: the example mode's data (bundled fixture) and navigation; not stored, so a
+    /// restart starts at the login again.
+    @State private var exampleData: AppData?
+    @State private var exampleNavigation = AppNavigation()
 
     init() {
         #if DEBUG
@@ -44,8 +48,14 @@ struct RootView: View {
     var body: some View {
         ZStack {
             Tokens.bg.color.ignoresSafeArea()
-            if let data {
+            if let exampleData {
+                // ES-6: the demo composition (no account, no backend, no writes) with the example's strip and actions.
+                AppContent(navigation: $exampleNavigation, data: exampleData)
+                    .environment(\.appActions, NoAppActions())
+                    .environment(\.exampleMode, ExampleMode(onCreate: endExample(register: true), onEnd: endExample(register: false)))
+            } else if let data {
                 AppContent(navigation: $navigation, data: data)
+                    .environment(\.openExample, openExample)
             }
         }
         // M10 A-P3: Profil → Darstellung overrides the system appearance.
@@ -118,6 +128,30 @@ struct RootView: View {
             guard let invitation = pendingInvitation, let actions = services?.actions else { return }
             pendingInvitation = nil
             if await actions.acceptInvitation(invitation) { navigation.logIn() }
+        }
+    }
+
+    /// ES-5: „Beispiel ansehen“ opens the overview of the bundled demo project (only while signed out).
+    private func openExample() {
+        guard !navigation.isLoggedIn else { return }
+        Task {
+            guard let repository = try? MockRepository.bundled(), let loaded = try? await AppData.load(from: repository) else { return }
+            var start = AppNavigation()
+            start.logIn()
+            exampleNavigation = start
+            exampleData = loaded
+        }
+    }
+
+    /// ES-6: ends the example mode; „Eigenes Bauvorhaben anlegen“ continues with „Konto erstellen“, which then opens
+    /// „Bauvorhaben anlegen“ (`createsProject`); „Abmelden“ shows the login.
+    private func endExample(register: Bool) -> () -> Void {
+        {
+            exampleData = nil
+            exampleNavigation = AppNavigation()
+            navigation = AppNavigation()
+            navigation.registering = register
+            navigation.createsProject = register
         }
     }
 

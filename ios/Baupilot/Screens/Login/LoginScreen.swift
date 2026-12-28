@@ -18,6 +18,7 @@ struct LoginScreen: View {
     @State private var forgetting = false
     @State private var recoveryEmail = ""
     @Environment(\.appActions) private var appActions
+    @Environment(\.openExample) private var openExample
 
     /// M9 W18: the recovery prompt; its texts are not in the prototype.
     static let recoveryTitle = "Passwort vergessen?"
@@ -137,6 +138,9 @@ struct LoginScreen: View {
                     .accessibilityIdentifier("ph.Login.apple")
             }
             newHere
+            // ES-5: 4 pt under the line above (stack gap 10, −6).
+            ExampleLink(identifier: "login.example", onTap: { openExample?() })
+                .padding(.top, -6)
         }
     }
 

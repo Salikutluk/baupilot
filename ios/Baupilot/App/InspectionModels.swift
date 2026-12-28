@@ -286,6 +286,10 @@ enum DefectResolve {
     static let confirm = "Als behoben markieren"
     static let cancel = "Abbrechen"
     static let future = "Bitte wählen Sie ein Datum bis heute."
+    /// docs/ux-review-2-felder.md FE-7 (IosBehobenMarkieren.dc.html).
+    static let addPhoto = "Foto hinzufügen"
+    static let photo = "Foto der Behebung"
+    static let removePhoto = "Foto entfernen"
 
     private static var berlin: Calendar {
         var calendar = Calendar(identifier: .gregorian)

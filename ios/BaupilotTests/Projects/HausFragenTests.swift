@@ -35,14 +35,69 @@ final class HausFragenTests: XCTestCase {
         func label(_ answers: HausAnswers, _ question: Int) -> String {
             HausCopy.progress(answers.position(of: question), of: answers.questions.count)
         }
-        XCTAssertEqual(label(HausAnswers(), 1), "Frage 1 von 6")
-        XCTAssertEqual(label(HausAnswers(basement: 0), 1), "Frage 1 von 5")
-        XCTAssertEqual(label(HausAnswers(basement: 0), 3), "Frage 2 von 5")
-        XCTAssertEqual(label(HausAnswers(basement: 0), 5), "Frage 4 von 5")
-        XCTAssertEqual(label(HausAnswers(basement: 0), 6), "Frage 5 von 5")
-        XCTAssertEqual(label(HausAnswers(basement: 1), 3), "Frage 3 von 6")
-        XCTAssertEqual(label(HausAnswers(basement: 2), 5), "Frage 5 von 6")
-        XCTAssertEqual(label(HausAnswers(basement: 2), 6), "Frage 6 von 6")
+        // FE-1/FE-2: Baubeginn (6) and Einzug (7) come before „Wie weit sind Sie?“ (8).
+        XCTAssertEqual(label(HausAnswers(), 1), "Frage 1 von 8")
+        XCTAssertEqual(label(HausAnswers(basement: 0), 1), "Frage 1 von 7")
+        XCTAssertEqual(label(HausAnswers(basement: 0), 3), "Frage 2 von 7")
+        XCTAssertEqual(label(HausAnswers(basement: 0), 5), "Frage 4 von 7")
+        XCTAssertEqual(label(HausAnswers(basement: 0), 6), "Frage 5 von 7")
+        XCTAssertEqual(label(HausAnswers(basement: 0), 8), "Frage 7 von 7")
+        XCTAssertEqual(label(HausAnswers(basement: 1), 3), "Frage 3 von 8")
+        XCTAssertEqual(label(HausAnswers(basement: 2), 5), "Frage 5 von 8")
+        XCTAssertEqual(label(HausAnswers(basement: 2), 7), "Frage 7 von 8")
+        XCTAssertEqual(label(HausAnswers(basement: 2), 8), "Frage 8 von 8")
+    }
+
+    /// FE-1/FE-2: the two optional month questions and „Wie weit sind Sie?“ as the last.
+    func testTheMonthQuestions() {
+        XCTAssertEqual(HausCopy.questions[5].title, "Wann soll es losgehen?")
+        XCTAssertEqual(HausCopy.questions[6].title, "Wann möchten Sie einziehen?")
+        XCTAssertEqual(HausAnswers.monthQuestions, [6, 7])
+        XCTAssertEqual(HausAnswers.progressQuestion, 8)
+    }
+
+    /// FE-1/FE-2 „nur wenn geändert“: the same month (in either spelling) or both empty is no change.
+    func testAMonthChangesOnlyWhenItNamesAnotherMonth() {
+        XCTAssertFalse(HausAnswers.changes("März 2026", "März 2026"))
+        XCTAssertFalse(HausAnswers.changes("März 2026", "01.03.2026"))
+        XCTAssertFalse(HausAnswers.changes("", ""))
+        XCTAssertTrue(HausAnswers.changes("April 2026", "März 2026"))
+        XCTAssertTrue(HausAnswers.changes("", "März 2026"))
+        XCTAssertTrue(HausAnswers.changes("März 2026", ""))
+    }
+
+    /// FE-3: the warning under „Letztes Gewerk endet …“ when the plan ends after the Einzug.
+    func testThePlanWarnsWhenItEndsAfterTheMoveIn() throws {
+        let start = try XCTUnwrap(RealProject.month("März 2026"))
+        func plan(moveIn: String?) -> HausPlan {
+            HausPlan.make(
+                HausCopy.sampleAnswers, trades: HausCopy.standardTrades, startMonth: start,
+                moveInMonth: moveIn.flatMap(RealProject.month))
+        }
+        XCTAssertEqual(plan(moveIn: "Mai 2027").late, "Ihr Zeitplan endet nach dem geplanten Einzug im Mai 2027.")
+        XCTAssertNil(plan(moveIn: "Dezember 2030").late)
+        XCTAssertNil(plan(moveIn: nil).late)
+    }
+
+    /// FE-1/FE-2: an answered month beats the stored one for the plan; applying writes only a changed month.
+    func testTheMonthsFeedThePlanAndAreWrittenOnlyWhenChanged() async throws {
+        let untouched = try await projects.hausPlan(projectId: "pnew", answers: HausCopy.sampleAnswers)
+        XCTAssertEqual(untouched.startMonth, RealProject.month("März 2026"))
+        XCTAssertNil(untouched.moveInMonth)
+        var answers = HausCopy.sampleAnswers
+        answers.start = "März 2026"
+        answers.moveIn = "Mai 2028"
+        let answered = try await projects.hausPlan(projectId: "pnew", answers: answers)
+        XCTAssertEqual(answered.moveInMonth, RealProject.month("Mai 2028"))
+        _ = try await projects.applyHausPlan(projectId: "pnew", answers: answers)
+        let start = try await store.projectText(projectId: "pnew", key: "constructionStart")
+        let moveIn = try await store.projectText(projectId: "pnew", key: "moveIn")
+        XCTAssertEqual(start, "März 2026")
+        XCTAssertEqual(moveIn, "Mai 2028")
+        answers.start = ""
+        _ = try await projects.applyHausPlan(projectId: "pnew", answers: answers)
+        let removed = try await store.projectText(projectId: "pnew", key: "constructionStart")
+        XCTAssertEqual(removed, "")
     }
 
     /// UX-30, UX-34: the reworded question 2, the basement hints and the „Vielleicht“ segment; „Später“ on question 1.
@@ -56,7 +111,7 @@ final class HausFragenTests: XCTestCase {
 
     func testABasementKeepsTheEarthworksAndSkipsQuestionTwo() throws {
         let answers = HausAnswers(basement: 0, earthworks: 1)
-        XCTAssertEqual(answers.questions, [1, 3, 4, 5, 6])
+        XCTAssertEqual(answers.questions, [1, 3, 4, 5, 6, 7, 8])
         XCTAssertEqual(answers.basementValue, "yes")
         let plan = plan(answers)
         XCTAssertEqual(plan.entries.map(\.name), HausCopy.standardTrades.map(\.name))
@@ -66,7 +121,7 @@ final class HausFragenTests: XCTestCase {
 
     func testNoEarthworksRemovesThemAndMovesTheFollowingTradesEarlier() throws {
         let answers = HausAnswers(basement: 1, earthworks: 1)
-        XCTAssertEqual(answers.questions, [1, 2, 3, 4, 5, 6])
+        XCTAssertEqual(answers.questions, [1, 2, 3, 4, 5, 6, 7, 8])
         XCTAssertEqual(answers.basementValue, "no")
         let plan = plan(answers)
         XCTAssertEqual(plan.removed, [HausPlan.Removed(id: "earthworks", name: "Erdarbeiten", reason: "keine Erdarbeiten")])

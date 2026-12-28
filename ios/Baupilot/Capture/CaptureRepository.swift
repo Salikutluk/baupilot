@@ -80,8 +80,9 @@ protocol CaptureRepository: Sendable {
     // MARK: M9 actions (one transaction each)
 
     /// W4: the defect becomes `resolved` (`resolvedAt`, `resolvedBy`) and leaves the open list. `at` (MA-22c, „Behoben
-    /// am“) is the stored time; `nil` is now.
-    func resolveDefect(projectId: String, defectId: String, userId: String?, at: Date?) async throws
+    /// am“) is the stored time; `nil` is now. docs/ux-review-2-felder.md FE-7: with `photo` (JPEG) the same transaction
+    /// writes the file's `photos` row (`ownerTable = "defects"`), its upload and `defects.resolvedPhotoId`.
+    func resolveDefect(projectId: String, defectId: String, userId: String?, at: Date?, photo: Data?) async throws
 
     /// W5/W7: an `outgoing` row for `firm-mail` (kind `defect-reminder`, `offer-reminder` or `award`); returns its id.
     func queueMail(projectId: String, kind: String, refId: String, firmId: String, userId: String?) async throws -> String
@@ -112,7 +113,12 @@ protocol CaptureRepository: Sendable {
 
 /// M9 actions are optional for test doubles: a repository that does not implement them refuses.
 extension CaptureRepository {
-    func resolveDefect(projectId: String, defectId: String, userId: String?, at: Date?) async throws { throw CaptureError.io("unsupported") }
+    func resolveDefect(projectId: String, defectId: String, userId: String?, at: Date?, photo: Data?) async throws {
+        throw CaptureError.io("unsupported")
+    }
+    func resolveDefect(projectId: String, defectId: String, userId: String?, at: Date?) async throws {
+        try await resolveDefect(projectId: projectId, defectId: defectId, userId: userId, at: at, photo: nil)
+    }
     func saveSignOff(
         projectId: String, inspectionId: String, strokes: SignatureStrokes, craftsman: SignatureStrokes?,
         protocol: ExportedProtocol
@@ -120,7 +126,7 @@ extension CaptureRepository {
         try await saveSignOff(projectId: projectId, inspectionId: inspectionId, strokes: strokes, protocol: `protocol`)
     }
     func resolveDefect(projectId: String, defectId: String, userId: String?) async throws {
-        try await resolveDefect(projectId: projectId, defectId: defectId, userId: userId, at: nil)
+        try await resolveDefect(projectId: projectId, defectId: defectId, userId: userId, at: nil, photo: nil)
     }
     func queueMail(projectId: String, kind: String, refId: String, firmId: String, userId: String?) async throws -> String {
         throw CaptureError.io("unsupported")

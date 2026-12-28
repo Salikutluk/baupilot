@@ -8,6 +8,10 @@ struct AppShell: View {
     @State private var profileToggles: [String: Bool]
     @State private var documentsFilter: Int
     @Environment(\.appActions) private var actions
+    /// docs/ux-review-2-erster-start.md ES-6: set only in the example mode.
+    @Environment(\.exampleMode) private var exampleMode
+    /// The gallery states of docs/ux-review-2-erster-start.md (snapshots only).
+    @Environment(\.shellStates) private var shellStates
     /// M9 S3: the number of unsent captures while the sign-out asks whether to discard them.
     @State private var unsent: Int?
     /// M10 S1: the live content of the project screens, loaded when one opens.
@@ -22,6 +26,7 @@ struct AppShell: View {
     @State private var defectTemplates: [(String, String)] = []
     /// MA-22c: the defect of „Mangel als behoben markieren?“.
     @State private var resolving: String?
+    @State private var resolvePhoto: Data?
     /// The photos taken for the open defect form (their files, for the thumbnails).
     @State private var draftFiles: [URL] = []
     /// docs/eigene-pruefpunkte.md: the own point whose „Mangel“ opened the defect form (title and text).
@@ -103,6 +108,23 @@ struct AppShell: View {
             if navigation.showsProjects {
                 projectsSheet
             }
+            if let id = resolving {
+                // FE-6/FE-7: the photo is held here until „Als behoben markieren“; cancel or × drops it.
+                ResolveDefectSheet(
+                    title: data.defectsBoard.cards.first { $0.id == id }?.title ?? "", now: data.now, photo: resolvePhoto,
+                    onAddPhoto: { Task { if let jpeg = await actions.takeResolutionPhoto() { resolvePhoto = jpeg } } },
+                    onRemovePhoto: { resolvePhoto = nil },
+                    onConfirm: { day in
+                        let photo = resolvePhoto
+                        resolving = nil
+                        resolvePhoto = nil
+                        run { await $0.resolveDefect(id, on: day, photo: photo) }
+                    },
+                    onCancel: {
+                        resolving = nil
+                        resolvePhoto = nil
+                    })
+            }
             if let preview = mailPreview {
                 MailPreviewSheet(
                     preview: preview,
@@ -182,16 +204,6 @@ struct AppShell: View {
                 templateBody = ""
             }
         }
-        .sheet(isPresented: Binding(get: { resolving != nil }, set: { if !$0 { resolving = nil } })) {
-            ResolveDefectSheet(
-                title: data.defectsBoard.cards.first { $0.id == resolving }?.title ?? "", now: data.now,
-                onConfirm: { day in
-                    guard let id = resolving else { return }
-                    resolving = nil
-                    run { await $0.resolveDefect(id, on: day) }
-                },
-                onCancel: { resolving = nil })
-        }
         .sheet(item: $filing) { draft in
             DocumentDetailsSheet(
                 draft: draft, trades: data.tradeOrder.map { (id: $0, name: data.tradeNames[$0] ?? $0) },
@@ -253,7 +265,9 @@ struct AppShell: View {
     private func stack(for tab: AppTab) -> some View {
         NavigationStack(path: pathBinding(for: tab)) {
             root(for: tab)
-                .modifier(SyncBannerSlot(text: syncStatus?.banner, offline: syncStatus?.offline ?? false))
+                .modifier(SyncBannerSlot(
+                    status: shellStates?.sync ?? syncStatus, onRetry: { run { await $0.retrySync() } },
+                    onCreate: exampleMode?.onCreate))
                 .toolbar(.hidden, for: .navigationBar)
                 .navigationDestination(for: AppRoute.self) { route in
                     destination(route, from: tab)
@@ -298,6 +312,34 @@ struct AppShell: View {
     /// NV-2: the Kosten tab where the costs show (`showsCosts`); without live actions (snapshots, gallery) like the design.
     private var costsTab: Bool { !actions.live || showsCosts }
 
+    /// docs/ux-review-2-erster-start.md ES-3: real projects created on this device, lead roles (like OB-35a) only.
+    private var firstSteps: FirstSteps? {
+        shellStates?.firstSteps ?? (actions.live && data.realProject && showsCosts ? data.firstSteps : nil)
+    }
+
+    /// ES-2: the targets of the four steps (done steps open the same).
+    private func openFirstStep(_ index: Int) {
+        switch index {
+        case 0: openM10(.hausFragen)
+        case 1:
+            // „Firma hinzufügen“ of the first open trade (phase order) that is neither Eigenleistung nor has a firm.
+            let firms = data.firstSteps?.firmTrades ?? []
+            if let tradeId = data.tradeOrder.first(where: {
+                !data.doneTrades.contains($0) && data.selfTrades[$0] == nil && !firms.contains($0)
+            }) {
+                navigation.open(.trade(id: tradeId))
+                navigation.open(.m10(.firmaHinzufuegen))
+            } else {
+                navigation.select(.schedule)
+            }
+        case 2: openM10(.mitgliedEinladen)
+        default: importDocument(tradeId: nil, kind: DocumentKind.plan.rawValue)
+        }
+    }
+
+    /// FE-5: „Abschlag fällig“ only for roles that see costs.
+    private var important: [ImportantItem] { costsTab ? data.importantWithCosts : data.important }
+
     private func pathBinding(for tab: AppTab) -> Binding<[AppRoute]> {
         Binding(
             get: { navigation.path(for: tab) },
@@ -311,13 +353,19 @@ struct AppShell: View {
             HomeScreen(
                 model: data.home, onAction: handle,
                 costsLabel: costsTab ? CostCopy.paidLabel(data.costs.paidCents) : nil,
-                important: data.important.map(\.text),
-                onImportant: { index in if let item = data.important[safe: index] { navigation.go(item.target) } })
+                important: important.map(\.text),
+                onImportant: { index in
+                    guard let item = important[safe: index] else { return }
+                    // FE-5: the Abschläge need the shell's trade.
+                    if case let .payments(id) = item.target { handle(CostAction.trade(id)) } else { navigation.go(item.target) }
+                },
+                firstSteps: firstSteps, onFirstStep: openFirstStep, onHideFirstSteps: { run { await $0.hideFirstSteps() } })
         case .schedule:
             ScheduleScreen(
                 model: data.schedule, onAction: handle, canAdd: actions.live && data.realProject, locked: craftsman,
                 // OB-35a/b: like the costs, Bauherr and Architekt (or an unknown role) only.
-                showsHausCard: actions.live && data.realProject && data.showsHausCard && showsCosts,
+                // ES-4: not while „Erste Schritte“ show (step 1 takes its role).
+                showsHausCard: actions.live && data.realProject && data.showsHausCard && showsCosts && firstSteps == nil,
                 showsBars: navigation.scheduleBars)
         case .costs:
             CostsScreen(summary: data.costs, onAction: handle)
@@ -1355,6 +1403,11 @@ struct AppShell: View {
     private func handle(_ action: ProfileAction) {
         switch action {
         case .signOut:
+            // docs/ux-review-2-erster-start.md ES-6: „Abmelden“ ends the example mode and shows the login.
+            if let exampleMode {
+                exampleMode.onEnd()
+                return
+            }
             // S3: with unsent captures a system dialog asks first.
             let actions = actions
             Task {
@@ -1490,30 +1543,64 @@ private struct ProfilePresenter<Content: View, Sheet: View>: View {
     }
 }
 
-/// docs/ux-review-feedback.md FB-17b: the `SyncBanner` over a tab's root. It colours the status bar too and moves the
-/// screen down, so the header (switcher row, NV-3) starts 8 pt under it.
-private struct SyncBannerSlot: ViewModifier {
-    let text: String?
-    let offline: Bool
-    @State private var height: CGFloat = 0
+/// docs/ux-review-2-erster-start.md: the gallery states `Home_Schritte` and `Home_SyncFehler` drawn by the real shell
+/// (snapshots set it; the app never does).
+struct ShellStates {
+    var firstSteps: FirstSteps?
+    var sync: SyncStatus?
+}
 
-    private var statusBar: CGFloat {
-        UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.keyWindow }.first?.safeAreaInsets.top
-            ?? Tokens.Layout.topInsetDetail
+private struct ShellStatesKey: EnvironmentKey {
+    nonisolated(unsafe) static let defaultValue: ShellStates? = nil
+}
+
+extension EnvironmentValues {
+    var shellStates: ShellStates? {
+        get { self[ShellStatesKey.self] }
+        set { self[ShellStatesKey.self] = newValue }
     }
+}
+
+/// docs/ux-review-feedback.md FB-17b: the `SyncBanner` over a tab's root. It colours the status bar too and moves the
+/// screen down, so the header (switcher row, NV-3) starts 8 pt under it. docs/ux-review-2-erster-start.md: the failed
+/// variant with „Erneut senden“ (ES-9) and, in the example mode, the `ExampleBanner` in its place (ES-6).
+private struct SyncBannerSlot: ViewModifier {
+    let status: SyncStatus?
+    var onRetry: () -> Void = {}
+    /// ES-6: the example mode's strip (`nil` outside it).
+    var onCreate: (() -> Void)?
+
+    /// The prototype's status bar (47 pt), used where the view has no safe area (snapshots).
+    private static let designStatusBar: CGFloat = 47
+    /// The strip's height; starts at the one-line height (44 pt) so the first layout pass is already right.
+    @State private var height: CGFloat = 44
 
     func body(content: Content) -> some View {
-        if let text {
-            ZStack(alignment: .top) {
-                content.padding(.top, max(0, statusBar + height + 8 - Tokens.Layout.topInsetDetail))
-                SyncBanner(text, offline: offline)
-                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
-                    .padding(.top, statusBar)
-                    .background((offline ? Tokens.wSoft : Tokens.iSoft).color)
+        if let onCreate {
+            slot(content, fill: Tokens.aSoft) { ExampleBanner(onCreate: onCreate) }
+        } else if let status, let text = status.banner {
+            let failed = status.showsFailed
+            slot(content, fill: SyncBanner.fill(offline: status.offline, failed: failed)) {
+                SyncBanner(text, offline: status.offline, onRetry: failed ? onRetry : nil)
             }
-            .ignoresSafeArea()
         } else {
             content
         }
+    }
+
+    /// The strip fills the status bar and pushes the tab root down: its title starts 8 pt under the strip.
+    private func slot(_ content: Content, fill: ColorToken, @ViewBuilder strip: () -> some View) -> some View {
+        let strip = strip()
+        return GeometryReader { proxy in
+            let statusBar = proxy.safeAreaInsets.top > 0 ? proxy.safeAreaInsets.top : Self.designStatusBar
+            ZStack(alignment: .top) {
+                content.environment(\.tabRootStrip, max(0, statusBar + height + 8 - Tokens.Layout.topInsetDetail))
+                strip
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
+                    .padding(.top, statusBar)
+                    .background(fill.color)
+            }
+        }
+        .ignoresSafeArea()
     }
 }

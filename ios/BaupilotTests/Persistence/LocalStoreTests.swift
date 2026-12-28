@@ -56,6 +56,25 @@ final class LocalStoreTests: XCTestCase {
         XCTAssertEqual(after.map(\.seq), [4])
     }
 
+    /// docs/ux-review-2-erster-start.md ES-8/ES-9: failed entries count (parked ones do not) and „Erneut senden“ makes
+    /// them wait again.
+    func testFailedEntriesCountAndRequeueMakesThemPending() async throws {
+        let store = try makeStore()
+        for row in ["a", "b", "c"] { try await store.enqueueUpsert(table: .trades, rowId: row, projectId: "p1") }
+        var ops = try await store.outbox()
+        try await store.markFailed(op: ops[0], error: "conflict")
+        try await store.park(op: ops[1])
+        let failed = try await store.failedCount()
+        let pending = try await store.pendingCount()
+        XCTAssertEqual(failed, 1)
+        XCTAssertEqual(pending, 1)
+        try await store.requeueFailed()
+        ops = try await store.outbox()
+        XCTAssertEqual(ops.map(\.state), [.pending, .parked, .pending])
+        let after = try await store.failedCount()
+        XCTAssertEqual(after, 0)
+    }
+
     func testParkedUpsertIsReplacedAndRequeueMakesParkedPending() async throws {
         let store = try makeStore()
         try await store.enqueueUpsert(table: .trades, rowId: "a", projectId: "p1")

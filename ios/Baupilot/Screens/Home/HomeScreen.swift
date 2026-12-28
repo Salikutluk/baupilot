@@ -18,6 +18,10 @@ struct HomeScreen: View {
     /// docs/ux-review-maengel.md MA-21a, DM-2 (every project): „Heute wichtig“ above the phase card; empty shows none.
     var important: [String] = []
     var onImportant: (Int) -> Void = { _ in }
+    /// docs/ux-review-2-erster-start.md ES-1: under „Heute wichtig“ in a new real project; `nil` shows none.
+    var firstSteps: FirstSteps?
+    var onFirstStep: (Int) -> Void = { _ in }
+    var onHideFirstSteps: () -> Void = {}
 
     private var phaseCard: some View {
         Card(style: .hero, padding: EdgeInsets(top: 18, leading: 18, bottom: 18, trailing: 18)) {
@@ -153,6 +157,8 @@ struct HomeScreen: View {
                         }
                         .padding(.horizontal, 14)
                         .padding(.vertical, 8)
+                        // CSS border-box: the 1 pt top border takes its own room (a two-line row is 1 pt taller; FE-5).
+                        .padding(.top, index > 0 ? 1 : 0)
                         .frame(minHeight: 48)
                         .contentShape(Rectangle())
                         .overlay(alignment: .top) {
@@ -173,6 +179,10 @@ struct HomeScreen: View {
         ScreenScaffold(kind: .tabRoot, sectionSpacing: .loose) {
             header
             if !important.isEmpty { importantCard }
+            if let firstSteps {
+                FirstStepsCard(
+                    titles: FirstStepsCopy.steps, done: firstSteps.done, onStep: onFirstStep, onHide: onHideFirstSteps)
+            }
             phaseCard
             tradeList
             documents

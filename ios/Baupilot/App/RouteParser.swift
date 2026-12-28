@@ -51,7 +51,7 @@ enum RouteParser {
         switch try target(raw, field: field) {
         case nil: return nil
         case let .push(route): return route
-        case .tab, .defects, .profile, .projects: throw RepositoryError.decoding(field)
+        case .tab, .defects, .profile, .projects, .payments: throw RepositoryError.decoding(field)
         }
     }
 
@@ -59,7 +59,7 @@ enum RouteParser {
     nonisolated static func inspectionLink(_ raw: String, field: String) throws -> NavigationTarget {
         let parsed = try target(raw, field: field)
         switch parsed {
-        case .tab, .profile, .projects: throw RepositoryError.decoding(field)
+        case .tab, .profile, .projects, .payments: throw RepositoryError.decoding(field)
         default: break
         }
         guard let parsed else { throw RepositoryError.decoding(field) }

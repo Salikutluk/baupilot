@@ -91,8 +91,8 @@ final class ProbeCaptureTap: CaptureRepository, @unchecked Sendable {
         try await inner.deleteProject(projectId: projectId)
     }
 
-    func resolveDefect(projectId: String, defectId: String, userId: String?, at: Date?) async throws {
-        try await inner.resolveDefect(projectId: projectId, defectId: defectId, userId: userId, at: at)
+    func resolveDefect(projectId: String, defectId: String, userId: String?, at: Date?, photo: Data?) async throws {
+        try await inner.resolveDefect(projectId: projectId, defectId: defectId, userId: userId, at: at, photo: photo)
         note("resolve:\(defectId)")
     }
 
@@ -296,11 +296,13 @@ final class ProbeActions: AppActions {
         append("pref \(key) \(on)")
     }
 
-    func resolveDefect(_ defectId: String, on day: Date?) async {
+    func resolveDefect(_ defectId: String, on day: Date?, photo: Data?) async {
         let mark = tap.eventCount
-        await inner.resolveDefect(defectId, on: day)
+        await inner.resolveDefect(defectId, on: day, photo: photo)
         append("resolve \(Self.id(of: "resolve", in: tap.events(since: mark)) ?? "refused")")
     }
+
+    func takeResolutionPhoto() async -> Data? { await inner.takeResolutionPhoto() }
 
     func remindDefect(_ defectId: String) async -> MailPreview? {
         let preview = await inner.remindDefect(defectId)
@@ -408,6 +410,7 @@ final class ProbeActions: AppActions {
 
     func showsCosts() async -> Bool { await inner.showsCosts() }
     func syncStatus() async -> SyncStatus? { await inner.syncStatus() }
+    func retrySync() async { await inner.retrySync() }
 
     func setFinalPrice(tradeId: String, text: String) async -> Bool {
         let ok = await inner.setFinalPrice(tradeId: tradeId, text: text)
@@ -478,6 +481,7 @@ final class ProbeActions: AppActions {
     }
 
     func dismissHausCard() async { await inner.dismissHausCard() }
+    func hideFirstSteps() async { await inner.hideFirstSteps() }
     func hausDraft() async -> HausDraft? { await inner.hausDraft() }
     func saveHausDraft(_ draft: HausDraft?) async { await inner.saveHausDraft(draft) }
     func loadTradeSuggestions() async -> [String] { await inner.loadTradeSuggestions() }

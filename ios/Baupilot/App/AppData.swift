@@ -369,6 +369,8 @@ struct AppData: Sendable {
     var now = Date()
     /// MA-21a/b, DM-2/3: „Heute wichtig“ and the Abnahmen badge (every project).
     var important: [ImportantItem] = []
+    /// FE-5: `important` with the due installments.
+    var importantWithCosts: [ImportantItem] = []
     var inspectionsBadge = 0
     /// M10 A-P10: the device has no project; the logged-in app shows the empty state (the rest is the fixture).
     var noProject = false
@@ -392,6 +394,8 @@ struct AppData: Sendable {
     var optionalTrades: Set<String> = []
     /// docs/ux-review-onboarding.md OB-35a/b: the Zeitplan shows „Zeitplan an Ihr Haus anpassen“.
     var showsHausCard = false
+    /// docs/ux-review-2-erster-start.md ES-1: `nil` hides the card (demo, older or joined projects, hidden, done).
+    var firstSteps: FirstSteps?
     /// docs/eigene-pruefpunkte.md: the saved own points by trade, and the street for screen 59's subtitle.
     var ownPoints: [String: [OwnPoint]] = [:]
     var projectStreet = ""
@@ -678,6 +682,10 @@ struct AppData: Sendable {
         costInputs.trades.removeAll { flags.optional.contains($0.id) }
         data.costs = CostModel.summary(costInputs)
         data.costs.optional = optionalCosts
+        // FE-5: due installments, shown only to roles that see costs (the shell picks).
+        data.importantWithCosts = TodayImportant.items(
+            defects: defects, rows: data.inspections.rows,
+            payments: TodayImportant.payments(data.costs.trades, today: DueLabels.isoDay(now)))
         // ZP-2: the awarded firm per trade (demo and real project), Eigenleistung from the cost inputs.
         let firms = Dictionary(
             costInputs.offers.filter { costInputs.awardedOfferIds.contains($0.id) }.map { ($0.tradeId, $0.firm) },
@@ -689,6 +697,7 @@ struct AppData: Sendable {
         data.optionalTrades = flags.optional
         data.realProject = real != nil
         data.showsHausCard = await repo.hausCard()
+        data.firstSteps = await repo.firstSteps()
         data.ownPoints = ownPoints
         data.projectStreet = project.address.split(separator: ",").first.map { $0.trimmingCharacters(in: .whitespaces) } ?? ""
         data.selfTrades = Dictionary(data.costs.trades.filter { $0.kind == .selfPerformed }.compactMap { cost in

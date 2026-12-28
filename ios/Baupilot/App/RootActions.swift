@@ -57,6 +57,7 @@ final class RootActions: AppActions {
     @ObservationIgnored var outboxCount: @Sendable () async -> Int = { 0 }
     /// FB-17: reads the sync status; set by `AppServices` only with a backend.
     @ObservationIgnored var syncSource: (@Sendable () async -> SyncStatus)?
+    @ObservationIgnored var requeueFailed: (@Sendable () async -> Void)?
     @ObservationIgnored var wipe: @Sendable () async throws -> Void = {}
     /// M9 W18: the reset page the recovery mail links to; `nil` in a build without it.
     @ObservationIgnored var resetURL: URL?
@@ -202,6 +203,13 @@ final class RootActions: AppActions {
 
     func syncStatus() async -> SyncStatus? {
         await syncSource?()
+    }
+
+    /// docs/ux-review-2-erster-start.md ES-9 „Erneut senden“.
+    func retrySync() async {
+        guard let requeueFailed else { return }
+        await requeueFailed()
+        await sync.requestSync()
     }
 
     // MARK: - steps and photos
@@ -466,16 +474,22 @@ final class RootActions: AppActions {
         }
     }
 
-    func resolveDefect(_ defectId: String, on day: Date?) async {
+    func resolveDefect(_ defectId: String, on day: Date?, photo: Data?) async {
         do {
             let projectId = try await project().id
             try await capture.resolveDefect(
                 projectId: projectId, defectId: defectId, userId: await auth.cachedUser()?.id,
-                at: day.flatMap { DefectResolve.time(day: $0, now: clock()) })
+                at: day.flatMap { DefectResolve.time(day: $0, now: clock()) }, photo: photo)
             await sync.requestSync()
         } catch {
             fail("resolveDefect", error)
         }
+    }
+
+    func takeResolutionPhoto() async -> Data? {
+        guard begin("resolutionPhoto") else { return nil }
+        defer { finish("resolutionPhoto") }
+        return await takePhoto()
     }
 
     func remindDefect(_ defectId: String) async -> MailPreview? {
@@ -806,6 +820,13 @@ final class RootActions: AppActions {
     func dismissHausCard() async {
         guard let projectStore, let repository, let id = try? await project().id else { return }
         repository.hausPrefs.settle(id)
+        try? await projectStore.touch()
+    }
+
+    /// docs/ux-review-2-erster-start.md ES-3 „Ausblenden“: „Erste Schritte“ stay away in this project (device only).
+    func hideFirstSteps() async {
+        guard let projectStore, let repository, let id = try? await project().id else { return }
+        repository.hausPrefs.setFirstSteps(.hidden, projectId: id)
         try? await projectStore.touch()
     }
 
@@ -1150,6 +1171,14 @@ final class RootActions: AppActions {
             }
             payment.paidAt = iso
         }
+        // FE-4: optional; the switch „Bezahlt“ leaves it alone.
+        if !draft.dueDate.isEmpty {
+            guard let iso = CostModel.isoDate(draft.dueDate) else {
+                alert = .expenseDateInvalid
+                return false
+            }
+            payment.dueDate = iso
+        }
         let userId = await auth.cachedUser()?.id
         return await writeCosts(.paymentSaved) { store, projectId in
             try await store.savePayment(projectId: projectId, payment: payment, userId: userId) != nil
@@ -1398,15 +1427,25 @@ final class RootActions: AppActions {
         }
     }
 
-    func loadResolved() async -> (rows: [(String, String, String)], total: Int)? {
+    func loadResolved() async -> (rows: [ResolvedRow], total: Int)? {
         guard let projectStore else { return nil }
         do {
-            let live = try await projectStore.resolvedDefects(projectId: project().id)
+            let projectId = try await project().id
+            let live = try await projectStore.resolvedDefects(projectId: projectId)
             let day = DateFormatter()
             day.locale = Locale(identifier: "de_DE")
             day.timeZone = TimeZone(identifier: "Europe/Berlin")
             day.dateFormat = "dd.MM."
-            let rows = live.map { ($0.title, $0.meta, $0.resolvedAt.map { "behoben " + day.string(from: $0) } ?? "") }
+            let files = files
+            let rows: [ResolvedRow] = live.map { defect in
+                // FE-8: the photo's file when it is on this device, else the placeholder.
+                let photo: URL?? = defect.photoId.map { id in
+                    (try? files.url(projectId: projectId, kind: .photos, id: id)).flatMap {
+                        FileManager.default.fileExists(atPath: $0.path) ? $0 : nil
+                    }
+                }
+                return (defect.title, defect.meta, defect.resolvedAt.map { "behoben " + day.string(from: $0) } ?? "", photo: photo)
+            }
             let total = Int((try? await repository?.resolvedDefects().count) ?? "") ?? rows.count
             return (rows, total)
         } catch {
@@ -1464,6 +1503,8 @@ final class RootActions: AppActions {
             alert = .saveFailed
             return false
         }
+        // ES-3: a project created on this device shows „Erste Schritte“.
+        repository?.hausPrefs.setFirstSteps(.open, projectId: projectId)
         await sync.requestSync()
         return true
     }
@@ -1498,7 +1539,11 @@ final class RootActions: AppActions {
         guard begin("invite") else { return false }
         defer { finish("invite") }
         do {
-            try await projects.invite(projectId: project().id, email: address, role: role, url: inviteURL.absoluteString)
+            let projectId = try await project().id
+            try await projects.invite(projectId: projectId, email: address, role: role, url: inviteURL.absoluteString)
+            // ES-2 step 3: pending invitations are not visible offline, so this device remembers the invitation.
+            repository?.hausPrefs.markInvited(projectId)
+            try? await projectStore?.touch()
             alert = .inviteSent
             return true
         } catch RemoteError.forbidden {

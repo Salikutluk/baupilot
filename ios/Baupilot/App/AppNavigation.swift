@@ -39,6 +39,8 @@ enum NavigationTarget: Equatable, Sendable {
     case tab(AppTab)
     /// The open-defects view of the Abnahmen tab root.
     case defects
+    /// docs/ux-review-2-felder.md FE-5: the trade's Abschläge (the shell keeps the trade, so it opens them itself).
+    case payments(tradeId: String)
     /// NV-13: `profile` opens the Profil sheet; NV-7b: `projects` opens „Bauvorhaben wechseln“.
     case profile, projects
 }
@@ -52,6 +54,9 @@ struct AppNavigation: Equatable, Sendable {
     var scheduleBars = false
     /// „Konto erstellen“ (screen 51) over the login.
     var registering = false
+    /// docs/ux-review-2-erster-start.md ES-6: after „Eigenes Bauvorhaben anlegen“ → Konto erstellen, the empty state
+    /// opens „Bauvorhaben anlegen“ once.
+    var createsProject = false
     /// NV-8: the Profil page sheet and its own stack (its pages push inside the sheet, NV-8a).
     var showsProfile = false
     var profilePath: [AppRoute] = []
@@ -160,6 +165,7 @@ struct AppNavigation: Equatable, Sendable {
         case .defects: showDefects()
         case .profile: openProfile()
         case .projects: openProjects()
+        case .payments: break
         }
     }
 

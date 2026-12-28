@@ -80,6 +80,7 @@ extension LocalStore {
                 "id": .string(payment.id), "tradeId": .string(payment.tradeId), "title": .string(payment.title),
                 "percentBp": payment.percentBp.map(WireJSON.int) ?? .null, "amountCents": payment.amountCents.map(WireJSON.int) ?? .null,
                 "paidAt": payment.paidAt.map(WireJSON.string) ?? .null,
+                "dueDate": payment.dueDate.map(WireJSON.string) ?? .null,
             ]
             if isNew, let userId { changes["createdBy"] = .string(userId) }
             let rowId = existing?.id ?? payment.id
@@ -166,6 +167,7 @@ extension LocalStore {
             "id": .string(payment.id), "tradeId": .string(payment.tradeId), "title": .string(payment.title),
             "percentBp": payment.percentBp.map(WireJSON.int) ?? .null, "amountCents": payment.amountCents.map(WireJSON.int) ?? .null,
             "paidAt": payment.paidAt.map(WireJSON.string) ?? .null,
+            "dueDate": payment.dueDate.map(WireJSON.string) ?? .null,
             "documentId": payment.documentId.map(WireJSON.string) ?? .null,
             "invoiceCents": payment.invoiceCents.map(WireJSON.int) ?? .null,
             "splits": splitsJSON(payment.paid ? payment.splits : nil),
@@ -310,7 +312,8 @@ extension LocalStore {
             return PaymentRecord(
                 id: id, tradeId: tradeId, title: title, percentBp: long("percentBp"), amountCents: long("amountCents"),
                 paidAt: Self.string(record.fields["paidAt"]), documentId: Self.string(record.fields["documentId"]),
-                invoiceCents: long("invoiceCents"), splits: Self.splits(record.fields["splits"]))
+                invoiceCents: long("invoiceCents"), splits: Self.splits(record.fields["splits"]),
+                dueDate: Self.string(record.fields["dueDate"]).flatMap { $0.isEmpty ? nil : $0 })
         }
         let funding = try records(projectId: projectId, table: .funding).filter { !$0.deleted }.sorted { $0.sortKey < $1.sortKey }
             .compactMap { record -> FundingRecord? in

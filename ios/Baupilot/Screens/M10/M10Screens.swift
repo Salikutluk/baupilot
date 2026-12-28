@@ -88,6 +88,10 @@ enum M10Action: Equatable {
 }
 
 /// M10 S1: the live content of the project screens; `nil` keeps the prototype's content (snapshots).
+/// „Behobene Mängel“ row: title, „Gewerk · zuständig“, „behoben 18.12.“ and (FE-8) the resolution photo: `nil` none,
+/// `.some(nil)` a photo whose file is not on this device (the placeholder), else its file.
+typealias ResolvedRow = (String, String, String, photo: URL??)
+
 struct M10ProjectsLive {
     /// „Bauvorhaben wechseln“: id, title, subtitle, active.
     var projects: [(id: String, title: String, sub: String, active: Bool)] = []
@@ -96,7 +100,7 @@ struct M10ProjectsLive {
     /// „Profil bearbeiten“: the current first and last name, phone and e-mail.
     var profile = (first: "", last: "", phone: "", email: "", initials: "")
     /// „Behobene Mängel“: the defects resolved in the app and the total resolved count; `nil` until loaded.
-    var resolved: (rows: [(String, String, String)], total: Int)?
+    var resolved: (rows: [ResolvedRow], total: Int)?
     /// „Termine“: the trade's dates (TT.MM.JJJJ) and switches; `nil` until loaded.
     var dates: (dates: [String], schedule: Bool, remind: Bool)?
     /// „Vorlagen“: the project's own templates (title, text), listed before the bundled ones.
@@ -141,6 +145,8 @@ struct M10Row: Identifiable {
     /// M10 (live): the row acts on its own (e.g. „Passwort ändern“).
     var action: (() -> Void)?
     var identifier: String?
+    /// FE-8: the 44 pt resolution photo in place of the tile (`.some(nil)`: the placeholder).
+    var photo: URL?? = nil
 }
 
 struct M10Frame<Content: View, Bottom: View>: View {
@@ -226,6 +232,22 @@ struct M10Section: View {
         VStack(spacing: 0) {
             if divider { Rectangle().fill(Tokens.border.color).frame(height: 1) }
             HStack(spacing: 12) {
+                if let photo = row.photo {
+                    Group {
+                        if let file = photo {
+                            FileThumbnail(url: file)
+                        } else {
+                            Icon(.image, size: 22, color: Tokens.muted.color)
+                                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                                .background(Tokens.chip.core.color)
+                        }
+                    }
+                    .frame(width: 44, height: 44)
+                    .clipShape(RoundedRectangle(cornerRadius: 10))
+                    .accessibilityElement()
+                    .accessibilityLabel(DefectResolve.photo)
+                    .accessibilityAddTraits(.isImage)
+                }
                 if let icon = row.icon {
                     let (bg, fg) = row.tile ?? (Tokens.aSoft, Tokens.aFg)
                     Icon(icon, size: 18, color: fg.color)
@@ -513,6 +535,8 @@ struct ProjectsSheet<Content: View>: View {
 /// „Bauvorhaben“ 22/700, the count 15 `muted`, „Fertig“ 17/600 `accent` (≥ 44) on the right.
 struct ProjectsSheetTitle: View {
     let sub: String
+    /// ES-7: the example's sub wraps to two lines.
+    var subLines = 1
     let onDone: () -> Void
 
     var body: some View {
@@ -521,8 +545,8 @@ struct ProjectsSheetTitle: View {
                 // Inter's normal line height (1.21 em: 26.62 and 18.15 in Chrome); SwiftUI rounds each line up.
                 Text("Bauvorhaben").interText(22, .bold, tracking: -0.3).accessibilityAddTraits(.isHeader)
                     .scaledFrame(height: 26.62, alignment: .leading)
-                Text(sub).interText(15, .regular).foregroundStyle(Tokens.muted.color)
-                    .scaledFrame(height: 18.15, alignment: .leading)
+                Text(sub).interText(15, .regular, lines: subLines > 1 ? .greedy : .single).foregroundStyle(Tokens.muted.color)
+                    .scaledFrame(height: 18.15 * CGFloat(subLines), alignment: subLines > 1 ? .topLeading : .leading)
             }
             .accessibilityElement(children: .combine)
             Spacer(minLength: 0)
@@ -544,6 +568,9 @@ struct M10ScreenView: View {
     /// M10 S1: live project content and editable forms; `nil` keeps the prototype (snapshots, demo).
     var live: M10ProjectsLive?
     var onAction: (M10Action) -> Void = { _ in }
+    @Environment(\.openExample) private var openExample
+    /// docs/ux-review-2-erster-start.md ES-7: the switcher's example variant.
+    @Environment(\.exampleMode) private var exampleMode
 
     @State private var name = ""
     @State private var address = ""
@@ -634,7 +661,16 @@ struct M10ScreenView: View {
                 let add = M10Row(
                     label: "Neues Bauvorhaben anlegen", icon: .plusW24, tile: (Tokens.aSoft, Tokens.accent), link: false,
                     color: Tokens.accent, weight: .semibold, action: { onAction(.open(.projektAnlegen)) }, identifier: "projects.new")
-                if let live {
+                if let exampleMode {
+                    // ES-7: the example only, „Eigenes Bauvorhaben anlegen“ in place of „Neues Bauvorhaben anlegen“.
+                    ProjectsSheetTitle(sub: ExampleCopy.switcherSub, subLines: 2, onDone: back)
+                    M10Section(rows: [
+                        M10Row(label: "Einfamilienhaus Musterweg 12", sub: ExampleCopy.projectSub, icon: .home, check: true, link: false, weight: .semibold),
+                        M10Row(
+                            label: ExampleCopy.create, icon: .plusW24, tile: (Tokens.aSoft, Tokens.accent), link: false,
+                            color: Tokens.accent, weight: .semibold, action: exampleMode.onCreate, identifier: "projects.new"),
+                    ], chromeLineBox: true)
+                } else if let live {
                     let count = live.projects.count
                     ProjectsSheetTitle(sub: count == 1 ? "1 Bauvorhaben, aktiv" : "\(count) Bauvorhaben, eines aktiv", onDone: back)
                     M10Section(title: "Meine Bauvorhaben", rows: live.projects.map { p in
@@ -838,12 +874,15 @@ struct M10ScreenView: View {
                 backBar("Mängel")
                 // M10 N6 (live): the defects resolved in the app first, then as many prototype rows as the fixture counts.
                 let resolved = live?.resolved
-                let rows: [(String, String, String)] = resolved.map { r in
-                    Array((r.rows + Array(M10Copy.resolved.prefix(max(0, r.total - r.rows.count)))).prefix(6))
-                } ?? M10Copy.resolved
+                let copy: [ResolvedRow] = M10Copy.resolved.map { ($0.0, $0.1, $0.2, photo: nil) }
+                let rows: [ResolvedRow] = resolved.map { r in
+                    Array((r.rows + Array(copy.prefix(max(0, r.total - r.rows.count)))).prefix(6))
+                } ?? copy
                 M10Title(text: "Behobene Mängel", sub: resolved.map { "\($0.total) behoben · \(rows.count) neueste" } ?? "12 behoben · 6 neueste")
                 M10Section(rows: rows.map {
-                    M10Row(label: $0.0, sub: $0.1, icon: .tick, tile: (Tokens.oSoft, Tokens.oFg), badge: ($0.2, Tokens.oSoft, Tokens.oFg), link: false)
+                    M10Row(
+                        label: $0.0, sub: $0.1, icon: $0.photo == nil ? .tick : nil, tile: (Tokens.oSoft, Tokens.oFg),
+                        badge: ($0.2, Tokens.oSoft, Tokens.oFg), link: false, photo: $0.photo)
                 })
             }
         case .anleitung:
@@ -1030,6 +1069,10 @@ struct M10ScreenView: View {
                 // `padding-top: 2px` in the prototype; the four fields above sit about 1.7 pt lower here than in Chrome
                 // (13 pt labels, I-P1), so the row starts at 0 to land where the design draws it.
                 .frame(minHeight: 44, alignment: .top)
+                // docs/ux-review-2-erster-start.md ES-5: under the privacy row (stack gap 16); the 2 pt are the row's
+                // `padding-top` the row above leaves out (see there).
+                ExampleLink(identifier: "register.example", onTap: { openExample?() })
+                    .padding(.top, 2)
             } bottom: {
                 VStack(spacing: 4) {
                     Button {

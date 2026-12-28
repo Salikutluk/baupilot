@@ -61,6 +61,10 @@ public struct TabRootHeader<Actions: View>: View {
                 }
                 .frame(minHeight: 44)
                 .contentShape(Rectangle())
+                // The accessibility frame leaves out the top 12 pt of the centred hit area, so it stays clear of the
+                // status bar's clock when the list scrolls (the audit measured the clock's digits inside it) and
+                // does not reach into the title below at large text.
+                .contentShape(.accessibility, Rectangle().scale(x: 1, y: 32 / 44, anchor: .bottom))
             }
             .buttonStyle(.plain)
             .accessibilityElement(children: .ignore)

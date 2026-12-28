@@ -46,6 +46,16 @@ private struct NoProjectView: View {
     @State private var creating = false
 
     var body: some View {
+        content.onAppear {
+            // ES-6: registered from the example mode, the form opens over the empty state.
+            if navigation.createsProject {
+                navigation.createsProject = false
+                creating = true
+            }
+        }
+    }
+
+    @ViewBuilder private var content: some View {
         if creating {
             M10ScreenView(screen: .projektAnlegen, live: M10ProjectsLive()) { action in
                 switch action {

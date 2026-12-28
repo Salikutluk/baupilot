@@ -231,6 +231,22 @@ actor LocalStore {
         return try modelContext.fetchCount(FetchDescriptor<OutboxEntity>(predicate: #Predicate { $0.state == pending }))
     }
 
+    /// docs/ux-review-2-erster-start.md ES-8: entries that failed for good (parked ones wait for the next sign-in).
+    func failedCount() throws -> Int {
+        let failed = OutboxState.failed.rawValue
+        return try modelContext.fetchCount(FetchDescriptor<OutboxEntity>(predicate: #Predicate { $0.state == failed }))
+    }
+
+    /// ES-9 „Erneut senden“: every failed entry waits again (attempts and last error stay, like `requeueParked`).
+    func requeueFailed() throws {
+        let failed = OutboxState.failed.rawValue
+        try write {
+            for entity in try modelContext.fetch(FetchDescriptor<OutboxEntity>(predicate: #Predicate { $0.state == failed })) {
+                entity.state = OutboxState.pending.rawValue
+            }
+        }
+    }
+
     /// FB-17a: the time of the last completed drain.
     func lastSyncAt() -> Date? {
         state(StateKey.lastSyncAt).flatMap(Int64.init).map { Date(timeIntervalSince1970: Double($0) / 1000) }

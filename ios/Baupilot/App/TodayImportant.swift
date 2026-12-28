@@ -8,8 +8,8 @@ struct ImportantItem: Equatable, Sendable {
 
 /// docs/ux-review-maengel.md MA-21a/b and docs/ux-review-2-demo.md DM-2/3 (every project, the demo included), as Android `TodayImportant`: the Übersicht card „Heute
 /// wichtig“ (at most three lines: overdue defects oldest first, then the due inspection) and the Abnahmen badge
-/// (overdue defects + due inspections). A due inspection has the status `today`. Installments have no due date, so
-/// „Abschlag fällig“ has nothing to show yet.
+/// (overdue defects + due inspections). A due inspection has the status `today`. docs/ux-review-2-felder.md FE-5: due
+/// installments come third (only for roles that see costs; the badge leaves them out).
 enum TodayImportant {
     static let title = "Heute wichtig"
     static let max = 3
@@ -22,12 +22,26 @@ enum TodayImportant {
         rows.filter { $0.status == .today }
     }
 
-    static func items(defects: [Defect], rows: [InspectionTradeRow]) -> [ImportantItem] {
+    static func items(defects: [Defect], rows: [InspectionTradeRow], payments: [ImportantItem] = []) -> [ImportantItem] {
         let late = overdue(defects).map { ImportantItem(text: "Mangel überfällig: \($0.title)", target: .defects) }
         let inspections = due(rows).prefix(1).map { row in
             ImportantItem(text: "Abnahme fällig: \(row.name)", target: .push(row.target ?? .inspection(tradeId: row.tradeId)))
         }
-        return Array((late + inspections).prefix(max))
+        return Array((late + inspections + payments).prefix(max))
+    }
+
+    /// FE-5: „Abschlag fällig: Fenster & Türen · 11.040 €“ for each unpaid installment due on or before `today` (ISO),
+    /// oldest due date first, then in order; without a computable amount (no award, no fixed amount) only the trade.
+    static func payments(_ trades: [TradeCost], today: String) -> [ImportantItem] {
+        let due = trades.flatMap { trade in trade.payments.filter { $0.isDue(today: today) }.map { (trade, $0) } }
+        return due.enumerated()
+            .sorted { ($0.element.1.dueDate ?? "", $0.offset) < ($1.element.1.dueDate ?? "", $1.offset) }
+            .map { _, pair in
+                let (trade, payment) = pair
+                let amount = payment.amountCents != nil || trade.awardCents != nil ? CostModel.sum(payment.cents(trade.awardCents)) : nil
+                return ImportantItem(
+                    text: "Abschlag fällig: \(trade.name)" + (amount.map { " · \($0)" } ?? ""), target: .payments(tradeId: trade.tradeId))
+            }
     }
 
     static func badge(defects: [Defect], rows: [InspectionTradeRow]) -> Int { overdue(defects).count + due(rows).count }

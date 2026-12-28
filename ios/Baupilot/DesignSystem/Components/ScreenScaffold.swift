@@ -34,6 +34,8 @@ public struct ScreenScaffold<Content: View, BottomBar: View>: View {
     }
 
     private let kind: Kind
+    /// ES-6/ES-9: the room a strip over a tab root takes (the shell's `SyncBannerSlot`); 0 without one.
+    @Environment(\.tabRootStrip) private var strip
     private let sectionSpacing: SectionSpacing
     private let content: Content
     private let bottomBar: BottomBar
@@ -58,7 +60,7 @@ public struct ScreenScaffold<Content: View, BottomBar: View>: View {
                     content
                 }
                 .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
-                .padding(.top, kind.top)
+                .padding(.top, kind.top + (kind == .tabRoot ? strip : 0))
                 .padding(.bottom, kind.bottom)
                 .padding(.horizontal, Tokens.Layout.gutter)
             }
@@ -77,5 +79,18 @@ public extension ScreenScaffold where BottomBar == EmptyView {
         @ViewBuilder content: () -> Content
     ) {
         self.init(kind: kind, sectionSpacing: sectionSpacing, content: content) { EmptyView() }
+    }
+}
+
+private struct TabRootStripKey: EnvironmentKey {
+    static let defaultValue: CGFloat = 0
+}
+
+extension EnvironmentValues {
+    /// The extra top padding of a tab root under the sync banner or the example strip. A padding outside the scaffold
+    /// does not move it: the scaffold ignores the safe areas and SwiftUI lets it grow through an outer padding.
+    var tabRootStrip: CGFloat {
+        get { self[TabRootStripKey.self] }
+        set { self[TabRootStripKey.self] = newValue }
     }
 }

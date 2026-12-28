@@ -480,6 +480,13 @@ final class AppDataTests: XCTestCase {
             "Mangel überfällig: Riss in Kellerwand Nord", "Abnahme fällig: Fenster & Türen",
         ])
         XCTAssertEqual(data.important.map(\.target), [.defects, .push(.inspection(tradeId: "windows"))])
+        // FE-5: roles that see costs also get the installment due today (pay-windows-3, 30 % of 36.800 €); pay-windows-2
+        // is paid. The badge counts defects and inspections only.
+        XCTAssertEqual(data.importantWithCosts.map(\.text), [
+            "Mangel überfällig: Riss in Kellerwand Nord", "Abnahme fällig: Fenster & Türen",
+            "Abschlag fällig: Fenster & Türen · 11.040 €",
+        ])
+        XCTAssertEqual(data.importantWithCosts.last?.target, .payments(tradeId: "windows"))
         XCTAssertEqual(data.inspectionsBadge, 2)
         XCTAssertEqual(TodayImportant.badgeText(data.inspectionsBadge), "2")
         XCTAssertEqual(TodayImportant.badgeLabel(data.inspectionsBadge), "Abnahmen, 2 fällig")

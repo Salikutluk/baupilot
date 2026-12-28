@@ -34,8 +34,9 @@ protocol ProjectStoring: Sendable {
     /// `owner`: the signed-in account (M10 A-P8); without one the active project's owner, then the fixture's.
     func create(projectId: String, project: NewProject, userId: String?, role: String?, owner: AccountInfo?) async throws
     func setAppearance(_ value: String) async throws
-    /// M10 N6: the defects of `projectId` resolved in the app, newest first (title, „Gewerk · zuständig“, resolvedAt).
-    func resolvedDefects(projectId: String) async throws -> [(title: String, meta: String, resolvedAt: Date?)]
+    /// M10 N6: the defects of `projectId` resolved in the app, newest first (title, „Gewerk · zuständig“, resolvedAt,
+    /// and FE-8 the `resolvedPhotoId`).
+    func resolvedDefects(projectId: String) async throws -> [(title: String, meta: String, resolvedAt: Date?, photoId: String?)]
     /// The fixture's phase trade, which stands in for a missing one (I17); never deleted.
     var fixturePhaseTradeId: String? { get }
     /// M10 A-P2/A-P6 writes (LocalStore+Writes).
@@ -128,7 +129,7 @@ struct LocalProjects: ProjectStoring {
     func saveProfile(name: String, phone: String) async throws { try await store.saveProfile(name: name, phone: phone) }
     func setAppearance(_ value: String) async throws { try await store.setAppearance(value) }
 
-    func resolvedDefects(projectId: String) async throws -> [(title: String, meta: String, resolvedAt: Date?)] {
+    func resolvedDefects(projectId: String) async throws -> [(title: String, meta: String, resolvedAt: Date?, photoId: String?)] {
         let parser = ISO8601DateFormatter()
         parser.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
         func text(_ value: WireJSON?) -> String? {
@@ -144,7 +145,8 @@ struct LocalProjects: ProjectStoring {
                 let at = text(record.fields["resolvedAt"]).flatMap { parser.date(from: $0) ?? ISO8601DateFormatter().date(from: $0) }
                 let meta = [text(record.fields["trade"]), text(record.fields["responsible"])].compactMap { $0 }.filter { !$0.isEmpty }
                     .joined(separator: " · ")
-                return (title: text(record.fields["title"]) ?? "", meta: meta, resolvedAt: at)
+                let photoId = text(record.fields["resolvedPhotoId"]).flatMap { $0.isEmpty ? nil : $0 }
+                return (title: text(record.fields["title"]) ?? "", meta: meta, resolvedAt: at, photoId: photoId)
             }
             .sorted { ($0.resolvedAt ?? .distantPast) > ($1.resolvedAt ?? .distantPast) }
     }
@@ -184,17 +186,28 @@ struct LocalProjects: ProjectStoring {
             projectId: projectId, newId: id, name: name, after: after, start: start, end: end, stamp: await stamps.next())
     }
 
+    /// FE-1/FE-2: an answered Baubeginn/Einzug beats the stored one ("" = none); untouched (`nil`) the stored one stands.
     func hausPlan(projectId: String, answers: HausAnswers) async throws -> HausPlan {
-        HausPlan.make(
+        let storedStart = try await store.projectText(projectId: projectId, key: "constructionStart")
+        let storedMoveIn = try await store.projectText(projectId: projectId, key: "moveIn")
+        return HausPlan.make(
             answers, trades: try await store.planTrades(projectId: projectId),
             protected: try await store.protectedTrades(projectId: projectId),
-            startMonth: try await store.constructionStartMonth(projectId: projectId))
+            startMonth: RealProject.month(answers.start ?? storedStart),
+            moveInMonth: RealProject.month(answers.moveIn ?? storedMoveIn))
     }
 
     func applyHausPlan(projectId: String, answers: HausAnswers) async throws -> HausApplied? {
         let plan = try await hausPlan(projectId: projectId, answers: answers)
+        var fields: [String: String] = [:]
+        for (key, answer) in [("constructionStart", answers.start), ("moveIn", answers.moveIn)] {
+            guard let answer else { continue }
+            let stored = try await store.projectText(projectId: projectId, key: key)
+            if HausAnswers.changes(answer, stored) { fields[key] = answer }
+        }
         return try await store.applyHausPlan(
-            projectId: projectId, plan: plan, basement: answers.basementValue, running: plan.running(answers), stamp: await stamps.next())
+            projectId: projectId, plan: plan, basement: answers.basementValue, running: plan.running(answers), fields: fields,
+            stamp: await stamps.next())
     }
 
     func setTradeOptional(projectId: String, tradeId: String, optional: Bool) async throws -> Bool {

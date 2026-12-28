@@ -400,6 +400,33 @@ extension LocalStore {
         }
     }
 
+    /// docs/ux-review-2-felder.md FE-7: the defect's resolution (`changes`, with `resolvedPhotoId`) and its photo row
+    /// (`ownerTable = "defects"`, owner the defect), the upload and both records queued, in one transaction.
+    func captureResolution(defectId: String, changes: [String: WireJSON], photo: PhotoWrite, hook: CommitHook?) throws {
+        try write {
+            let projectId = photo.projectId
+            try requireProjectInTransaction(projectId)
+            guard let row = try recordEntity(table: .defects, id: defectId), !row.tombstone, row.projectId == projectId else {
+                throw CaptureError.unknownProject
+            }
+            try putInTransaction(
+                table: .photos, id: photo.photoId, projectId: projectId,
+                changes: [
+                    "ownerTable": .string(draftOwnerTable), "ownerId": .string(defectId), "fileId": .string(photo.photoId),
+                    "sha256": .string(photo.sha256), "takenAt": .string(photo.takenAt), "bytes": .int(photo.bytes),
+                ],
+                stamp: photo.stamp, sortKey: try nextSortKeyInTransaction(table: .photos, projectId: projectId))
+            try appendUploadInTransaction(
+                bucket: .photos, fileId: photo.photoId, projectId: projectId, path: photo.path,
+                name: Self.remoteName(projectId, "photos", photo.photoId, "jpg"), mime: "image/jpeg", sha256: photo.sha256)
+            try enqueueUpsertInTransaction(table: .photos, rowId: photo.photoId, projectId: projectId)
+            try putInTransaction(table: .defects, id: defectId, projectId: projectId, changes: changes, stamp: photo.stamp)
+            try enqueueUpsertInTransaction(table: .defects, rowId: defectId, projectId: projectId)
+            try bumpDataVersionInTransaction()
+            try hook?()
+        }
+    }
+
     /// docs/eigene-pruefpunkte.md: the own point's step record, and the draft's photos moved onto it and queued.
     func captureOwnPoint(_ step: StepWrite, draftId: String?, photoPath: @Sendable (String) throws -> String, hook: CommitHook?) throws {
         try write {
@@ -809,13 +836,37 @@ final class LocalCaptureRepository: CaptureRepository {
 
     private static let mailKinds: Set<String> = ["defect-reminder", "offer-reminder", "award"]
 
-    func resolveDefect(projectId: String, defectId: String, userId: String?, at: Date?) async throws {
+    func resolveDefect(projectId: String, defectId: String, userId: String?, at: Date?, photo jpeg: Data?) async throws {
         var changes: [String: WireJSON] = ["status": .string("resolved"), "resolvedAt": .string(Self.iso(at ?? now()))]
         if let userId { changes["resolvedBy"] = .string(userId) }
         let stamp = await stamps.next()
+        guard let jpeg else {
+            try await mapped {
+                try await store.captureChanges(
+                    projectId: projectId, [(.defects, defectId, changes, true)], stamp: stamp, hook: beforeCommit)
+            }
+            return
+        }
+        // docs/ux-review-2-felder.md FE-7: the file first, then photo row, upload and `resolvedPhotoId` in one transaction;
+        // a refusal deletes the file again.
+        guard !jpeg.isEmpty else { throw CaptureError.io("empty photo") }
+        let photoId = makeId("ph_")
+        let takenAt = Self.iso(now())
+        changes["resolvedPhotoId"] = .string(photoId)
         try await mapped {
-            try await store.captureChanges(
-                projectId: projectId, [(.defects, defectId, changes, true)], stamp: stamp, hook: beforeCommit)
+            let url = try files.url(projectId: projectId, kind: .photos, id: photoId)
+            let written = try files.write(jpeg, to: url)
+            do {
+                try await store.captureResolution(
+                    defectId: defectId, changes: changes,
+                    photo: PhotoWrite(
+                        projectId: projectId, photoId: photoId, owner: .draft(id: defectId), sha256: written.sha256,
+                        bytes: written.bytes, takenAt: takenAt, path: try Self.relative(url, to: files.root), stamp: stamp),
+                    hook: beforeCommit)
+            } catch {
+                try? FileManager.default.removeItem(at: url)
+                throw error
+            }
         }
     }
 

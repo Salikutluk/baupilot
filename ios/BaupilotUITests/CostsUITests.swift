@@ -167,7 +167,11 @@ final class CostsUITests: XCTestCase {
         type("payment.value", "10")
         XCTAssertTrue(element("payment.converted").label.contains("3.680 €"))
         XCTAssertTrue(element("payment.over").label.contains("110 %"))
-        tap("payment.paid")
+        // Since „Fällig am“ (docs/ux-review-2-felder.md FE-4) the switch sits under the keyboard: dragging the form
+        // puts the keyboard away.
+        let paid = app.switches["payment.paid"]
+        if !paid.isHittable { app.swipeDown() }
+        paid.tap()
         tap("payment.save")
         XCTAssertTrue(app.staticTexts["Abschlag gesichert."].waitForExistence(timeout: 10))
         // The toast does not wait for a tap, so wait for the list to show the new sum.

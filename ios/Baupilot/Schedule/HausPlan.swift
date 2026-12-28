@@ -29,11 +29,18 @@ struct HausAnswers: Equatable, Sendable, Codable {
     var overrides: [String: HausChoice] = [:]
     /// OB-39 „+ Gewerk“: the names added, in order.
     var added: [String] = []
+    /// docs/ux-review-2-felder.md FE-1/FE-2, questions 6 and 7: Baubeginn and Einzug as „März 2027“; `nil` untouched
+    /// (the project's stored value stands), "" removed.
+    var start: String?
+    var moveIn: String?
 
     init(
         basement: Int? = nil, earthworks: Int? = nil, roof: Int? = nil, pv: Int? = nil, extras: [Int] = [0, 2, 2, 2, 2],
-        progress: String? = nil, overrides: [String: HausChoice] = [:], added: [String] = []
+        progress: String? = nil, overrides: [String: HausChoice] = [:], added: [String] = [], start: String? = nil,
+        moveIn: String? = nil
     ) {
+        self.start = start
+        self.moveIn = moveIn
         self.basement = basement
         self.earthworks = earthworks
         self.roof = roof
@@ -44,16 +51,30 @@ struct HausAnswers: Equatable, Sendable, Codable {
         self.added = added
     }
 
-    /// The questions asked (1…6); „Ja, mit Keller“ skips question 2 (OB-36: N = 5 with a basement, else 6).
-    var questions: [Int] { basement == 0 ? [1, 3, 4, 5, 6] : [1, 2, 3, 4, 5, 6] }
+    /// The questions asked (1…8); „Ja, mit Keller“ skips question 2 (FE-1: N = 7 with a basement, else 8).
+    /// 6 Baubeginn, 7 Einzug (FE-1/FE-2), 8 „Wie weit sind Sie?“ (OB-36).
+    var questions: [Int] { basement == 0 ? [1, 3, 4, 5, 6, 7, 8] : [1, 2, 3, 4, 5, 6, 7, 8] }
+
+    /// FE-1/FE-2: question 6 or 7 shows a month field.
+    static let monthQuestions = [6, 7]
+    /// OB-36: „Wie weit sind Sie?“.
+    static let progressQuestion = 8
 
     /// UX-31: „Frage n von N“ counts the questions asked.
     func position(of question: Int) -> Int { (questions.firstIndex(of: question) ?? question - 1) + 1 }
 
+    /// FE-1/FE-2 „nur wenn geändert“: `answer` changes `stored` unless both name the same month (or both are empty);
+    /// „01.03.2027“ stored and „März 2027“ answered is no change.
+    static func changes(_ answer: String, _ stored: String) -> Bool {
+        let a = answer.trimmingCharacters(in: .whitespaces), b = stored.trimmingCharacters(in: .whitespaces)
+        if a.isEmpty || b.isEmpty { return a.isEmpty != b.isEmpty }
+        return RealProject.month(a).map { $0 != RealProject.month(b) } ?? (a != b)
+    }
+
     /// `projects.basement`.
     var basementValue: String { ["yes", "no", "open"][basement ?? 2] }
 
-    /// Questions 5 and 6 always have an answer (their defaults).
+    /// Questions 5 to 8 always have an answer (their defaults; 6 and 7 may stay empty).
     func answer(_ question: Int) -> Int? {
         switch question {
         case 1: basement
@@ -107,6 +128,8 @@ struct HausPlan: Equatable, Sendable {
     var removed: [Removed]
     /// OB-38: the project's Baubeginn as months since year 0; `nil` when it does not read (durations instead of months).
     var startMonth: Int?
+    /// FE-2/FE-3: the planned Einzug, months since year 0; `nil` without one.
+    var moveInMonth: Int?
 
     var optionalCount: Int { entries.filter(\.optional).count }
 
@@ -153,7 +176,8 @@ struct HausPlan: Equatable, Sendable {
     /// `protected` (id → hint) is neither removed, moved nor switched. OB-39: `answers.overrides` beat the answers for
     /// the trades in the plan; `answers.added` come at their standard place (else at the end, one month).
     static func make(
-        _ answers: HausAnswers, trades: [PlanTrade], protected: [String: String] = [:], startMonth: Int? = nil
+        _ answers: HausAnswers, trades: [PlanTrade], protected: [String: String] = [:], startMonth: Int? = nil,
+        moveInMonth: Int? = nil
     ) -> HausPlan {
         let wanted = wanted(answers)
         var entries = trades.map {
@@ -251,7 +275,7 @@ struct HausPlan: Equatable, Sendable {
                     Entry(id: nil, name: name, window: Trade.Window(startMonth: start, endMonth: start + 1), optional: chosen == .optional))
             }
         }
-        return HausPlan(entries: entries, removed: removed, startMonth: startMonth)
+        return HausPlan(entries: entries, removed: removed, startMonth: startMonth, moveInMonth: moveInMonth)
     }
 
     // MARK: - OB-36
@@ -297,12 +321,23 @@ struct HausPlan: Equatable, Sendable {
         return "\(short(a)) \(a / 12) – \(short(b)) \(b / 12)"
     }
 
-    /// „Letztes Gewerk endet voraussichtlich Oktober 2027“; `nil` without a Baubeginn or trades.
-    var lastEnd: String? {
+    /// The month the last trade ends in; `nil` without a Baubeginn or trades.
+    var endMonth: Int? {
         guard let startMonth, let last = entries.map({ Self.months($0.window).last }).max() else { return nil }
-        let month = startMonth + last
-        return "Letztes Gewerk endet voraussichtlich \(DateEntry.monthNames[month % 12]) \(month / 12)"
+        return startMonth + last
     }
+
+    /// „Letztes Gewerk endet voraussichtlich Oktober 2027“; `nil` without a Baubeginn or trades.
+    var lastEnd: String? { endMonth.map { "Letztes Gewerk endet voraussichtlich \(Self.monthLabel($0))" } }
+
+    /// FE-3: „Ihr Zeitplan endet nach dem geplanten Einzug im Mai 2028.“ when the end month is later than the Einzug.
+    var late: String? {
+        guard let end = endMonth, let moveIn = moveInMonth, end > moveIn else { return nil }
+        return "Ihr Zeitplan endet nach dem geplanten Einzug im \(Self.monthLabel(moveIn))."
+    }
+
+    /// „März 2027“ for months since year 0.
+    static func monthLabel(_ month: Int) -> String { "\(DateEntry.monthNames[month % 12]) \(month / 12)" }
 }
 
 /// OB-35d: why a trade with data stays, in this order: erledigt, Firma, Angebote, Zahlungen, Abnahmen, Dokumente.
