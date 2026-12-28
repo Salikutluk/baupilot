@@ -44,14 +44,6 @@ final class FieldsSnapshotTests: XCTestCase {
         }
     }
 
-    /// A state of a screen with an accepted value (M10SnapshotTests.acceptedAbove, I-D1) keeps that value: „Behobene
-    /// Mängel“ itself is 2.53 / 2.22 % from its design, the photo row adds 0.01 (docs/ux-review-2-felder.md, Präzisierungen
-    /// iOS). Every other image keeps 1.5 %.
-    static func limit(_ name: String) -> Double {
-        name == "BehobeneMaengel_Foto" ? M10SnapshotTests.acceptedAbove[.behobeneMaengel] ?? M10SnapshotTests.designTolerance
-            : M10SnapshotTests.designTolerance
-    }
-
     private static func design(_ name: String, _ mode: SnapshotMode) throws -> UIImage {
         guard name != screen else { return try ReferenceSnapshot.loadReference(name: name, mode: mode) }
         return try ReferenceSnapshot.loadImage(at: ReferenceSnapshot.repoRootURL
@@ -73,7 +65,7 @@ final class FieldsSnapshotTests: XCTestCase {
                 let golden = try ReferenceSnapshot.loadImage(at: GoldenSnapshot.goldenURL(name: name, mode: mode))
                 let percent = try M10SnapshotTests.meanDeltaPercent(golden, try Self.design(name, mode))
                 print("FE-GOLDEN \(name) \(mode.rawValue) \(String(format: "%.2f", percent)) %")
-                XCTAssertLessThanOrEqual(percent, Self.limit(name), "\(name) \(mode.rawValue): \(percent) %")
+                XCTAssertLessThanOrEqual(percent, M10SnapshotTests.designTolerance, "\(name) \(mode.rawValue): \(percent) %")
             }
         }
     }
