@@ -29,15 +29,17 @@ public struct AddButton: View {
 public struct AddRow: View {
     private let title: String
     private let action: (() -> Void)?
+    private let spacing: CGFloat
 
-    public init(_ title: String, action: (() -> Void)?) {
+    public init(_ title: String, spacing: CGFloat = 12, action: (() -> Void)?) {
         self.title = title
+        self.spacing = spacing
         self.action = action
     }
 
     public var body: some View {
         Button { action?() } label: {
-            HStack(spacing: 12) {
+            HStack(spacing: spacing) {
                 Icon(.plusW24, size: 20, color: Tokens.accent.color)
                 Text(title).interText(16, .semibold).foregroundStyle(Tokens.accent.color)
                     .frame(maxWidth: .infinity, alignment: .leading)

@@ -31,6 +31,8 @@ protocol AppActions: Sendable {
     /// M9 F4: "In Ordnung" on an element step. `true` once the capture is stored: the shell then opens the next open
     /// step. The default only records and returns `false`, so `NoAppActions` and test doubles never navigate.
     func passStep(route: AppRoute) async -> Bool
+    /// docs/ux-review-2-messschritte.md MS-6: the same with the measured values, written with the status at once.
+    func passStep(route: AppRoute, values: [String: WireJSON]) async -> Bool
     /// M9: true when screens may act on their own (search). `NoAppActions` keeps every M9 control without action.
     var live: Bool { get }
     /// W2: a settings switch changed; `key` is a `LocalRepository.preferenceKeys` key.
@@ -143,7 +145,12 @@ protocol AppActions: Sendable {
     /// „Speichern“ of „Endpreis eintragen“, „Sichern“ of „Ausgabe“ (`id` nil: a new one) and „Budget“, „Löschen“.
     /// `true` once stored.
     func setFinalPrice(tradeId: String, text: String) async -> Bool
-    func saveExpense(id: String?, title: String, vendor: String, amount: String, date: String, tradeId: String?) async -> Bool
+    func saveExpense(
+        id: String?, title: String, vendor: String, amount: String, date: String, tradeId: String?, receipt: ReceiptChange
+    ) async -> Bool
+    /// docs/ux-review-2-scannen.md SC-4: screen 74 titled „Beleg hinzufügen“; a checked PDF (`%PDF-`, ≤ 50 MB), not
+    /// stored until „Sichern“. `nil` on cancel or a refused file.
+    func pickReceipt() async -> PickedDocument?
     func deleteExpense(_ id: String) async -> Bool
     /// docs/finanzierung.md „Geldquelle → Sichern“ (`id` nil: a new one) and „Löschen“; `true` once stored.
     func saveFunding(id: String?, draft: FundingDraft) async -> Bool
@@ -243,7 +250,10 @@ extension AppActions {
     func changePassword(old: String, new: String) async {}
     func showsCosts() async -> Bool { false }
     func setFinalPrice(tradeId: String, text: String) async -> Bool { false }
-    func saveExpense(id: String?, title: String, vendor: String, amount: String, date: String, tradeId: String?) async -> Bool { false }
+    func saveExpense(
+        id: String?, title: String, vendor: String, amount: String, date: String, tradeId: String?, receipt: ReceiptChange
+    ) async -> Bool { false }
+    func pickReceipt() async -> PickedDocument? { nil }
     func deleteExpense(_ id: String) async -> Bool { false }
     func saveFunding(id: String?, draft: FundingDraft) async -> Bool { false }
     func deleteFunding(_ id: String) async -> Bool { false }
@@ -260,6 +270,11 @@ extension AppActions {
 
     func passStep(route: AppRoute) async -> Bool {
         await recordStep(route: route, part: nil, status: .ok, values: [:])
+        return false
+    }
+
+    func passStep(route: AppRoute, values: [String: WireJSON]) async -> Bool {
+        await recordStep(route: route, part: nil, status: .ok, values: values)
         return false
     }
 }

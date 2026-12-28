@@ -154,6 +154,23 @@ Bilder: `docs/ux-review-2/messschritte/Messschritt_<ios|android>.png` (Messwert,
 - Screen 75 und die zwei Galerie-Zustände, hell und dunkel, als App-Goldens (≤ 1,5 % gegen Referenz bzw. Zustandsbild, Seite-an-Seite-Bild, `docs/snapshot-goldens.md`, M10-D5). Toleranzen werden nicht gelockert.
 - **Golden-Regel Android, Zeilen 1–34:** keine Referenz der Zeilen 1–34 ersetzt; nichts umzustellen.
 
+## Präzisierungen iOS
+
+- MS-1: `ProjectChecklists.Step.measure` liest das optionale `measure` aus `fixtures/project-checklists.json`; `ProjectInspections.stepScreens()` setzt `StepModel.measure` (`StepMeasure`: Spezifikation, gespeicherte Werte, `locked`). Logik in `ios/Baupilot/App/MeasureInput.swift`.
+- MS-3/MS-5: Baustein `MeasureField` (Galerie-Seite `GalleryMeasureField`): Feld 48 pt, Radius 12, Rand 1 pt `fieldBorder` bzw. 2 pt `err`, Einheit 16 `muted`, Fehler 13 `err` (Zeilenhöhe 1,35). Tastatur `decimalPad` bzw. `numberPad`; Komma und Punkt werden angenommen, gespeichert mit Punkt, angezeigt mit Komma. Ohne „Soll“ bleibt die rechte Spalte leer. „In Ordnung“ und „Mangel“ prüfen das Format; ein Fehler hält den Schritt an und setzt den Fokus ins erste fehlerhafte Feld. Kennungen `step.measure.value`, `step.measure.target`.
+- MS-4: Tageszeilen in `chip`, Radius 12, Zeile 44 pt (ab Zeile 2 plus 1 pt Linie `border`, wie die `border-top` im Prototyp); „Tag n eintragen“ öffnet einen Dialog mit Zahlfeld (Hinweis wie Screen 25) und speichert sofort über `recordStep` (Status bleibt offen). Kennungen `step.measure.day.<n>`, `step.measure.addDay`, im Dialog `readiness.reading`, `readiness.save`.
+- MS-6: Werte in `steps.values` (`measured`, `target`, `unit` bzw. `days`); gelöschte Werte werden als `null` geschrieben. Erledigte Zeile rechts „1,4 %“ / „3 Tage“, mit Fotos „· 1 Foto“.
+- Auf dem Messschritt-Screen brechen Schritttitel und erledigte Zeilen um (wie im Prototyp, Titel gierig wie Chrome); die Kacheln behalten das 3-Spalten-Raster (Foto-Kachel ein Drittel breit). Andere Prüfschritt-Screens bleiben unverändert (eine Zeile, volle Breite), damit ihre Goldens gleich bleiben.
+- Fortschritt: Eigene Prüfschritte haben auf iOS keinen Fortschrittsbalken, nur „Schritt n von m“; der iOS-Prototyp `IosMessschritt` hat ebenfalls keinen. Der Messschritt bleibt darin wie die übrigen eigenen Schritte (Android zeigt dort den Balken seiner eigenen Schritte).
+- MS-D2: Nach der Unterschrift des Gewerks (`signedRow`) zeigt der Schritt die Werte nur noch an (Text statt Feld, keine „Tag eintragen“-Schaltfläche); ändern vorher schreibt Status und Werte in einem `recordStep`.
+- Protokoll: `ProtocolDocument.measurements` (`step`, `value`) nur, wenn vorhanden; `ProtocolPDFWriter` schreibt dann den Abschnitt „Messwerte“ vor „Eigene Prüfpunkte“ („– <Prüfung · Schritt>: 1,4 % · Soll 1 %“, Tage als „Tag 1: 25 °C · …“). Ohne Messwerte sind Inhalt, Hash und PDF unverändert.
+- Tests: `MeasureStepTests` (genau die sieben Schritte, Formatprüfung, Werte/`null`, Zusammenfassung, Protokoll mit und ohne Messwerte), `MeasureStepSnapshotTests`, `OwnProjectUITests.testAMeasuredStepIsCheckedStoredShownAndLockedAfterTheSignOff` (Formatfehler hält an, Wert und Soll gesichert und in der Zeile, nach der Unterschrift nur lesbar, Tageswert sofort gesichert).
+
+### App-Goldens iOS (28.12.2026)
+
+- Messschritt (75) hell 0,93 % / dunkel 0,82 %; Zustände gegen `zustaende/`: Messschritt_Fehler 1,04 / 0,92, Messschritt_Tage 1,01 / 0,88.
+- Seite-an-Seite-Bilder: `docs/ux-review-2/messschritte/golden-ios/`. Kein Bild über 1,5 %.
+
 ## Daten und Skripte (in diesem Commit)
 
 - `fixtures/project-checklists.json`: `measure` an sieben Schritten (MS-1); sonst unverändert.

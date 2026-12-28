@@ -68,7 +68,8 @@ protocol ProjectStoring: Sendable {
     func exportTables(projectId: String) async throws -> [String: [[String: WireJSON]]]
     /// docs/kosten-endpreis.md: Endpreis (`nil` clears it), Ausgaben (empty id: a new one; returns its id) and Budget.
     func setFinalPrice(projectId: String, tradeId: String, cents: Int64?, today: String) async throws -> Bool
-    func saveExpense(projectId: String, expense: ExpenseRecord, userId: String?) async throws -> String?
+    /// docs/ux-review-2-scannen.md SC-5: `receipt` (staged by `CaptureRepository.stageReceipt`) is written with it.
+    func saveExpense(projectId: String, expense: ExpenseRecord, userId: String?, receipt: DocumentWrite?) async throws -> String?
     func deleteExpense(projectId: String, expenseId: String) async throws -> Bool
     func saveFunding(projectId: String, funding: FundingRecord, userId: String?) async throws -> String?
     func deleteFunding(projectId: String, fundingId: String, userId: String?) async throws -> Bool
@@ -86,6 +87,12 @@ protocol ProjectStoring: Sendable {
     func setSelfPerformed(projectId: String, tradeId: String, selfPerformed: Bool, estimateCents: Int64?) async throws -> Bool
     /// The screens reload (a new profile photo).
     func touch() async throws
+}
+
+extension ProjectStoring {
+    func saveExpense(projectId: String, expense: ExpenseRecord, userId: String?) async throws -> String? {
+        try await saveExpense(projectId: projectId, expense: expense, userId: userId, receipt: nil)
+    }
 }
 
 struct LocalProjects: ProjectStoring {
@@ -266,13 +273,14 @@ struct LocalProjects: ProjectStoring {
         try await store.setFinalPrice(projectId: projectId, tradeId: tradeId, cents: cents, today: today, stamp: await stamps.next())
     }
 
-    func saveExpense(projectId: String, expense: ExpenseRecord, userId: String?) async throws -> String? {
+    func saveExpense(projectId: String, expense: ExpenseRecord, userId: String?, receipt: DocumentWrite?) async throws -> String? {
         let isNew = expense.id.isEmpty
         let id = isNew ? "expense_" + UUID().uuidString.lowercased().replacingOccurrences(of: "-", with: "") : expense.id
         let record = ExpenseRecord(
             id: id, title: expense.title, vendor: expense.vendor, amountCents: expense.amountCents, date: expense.date,
-            tradeId: expense.tradeId)
-        let stored = try await store.saveExpense(projectId: projectId, expense: record, isNew: isNew, userId: userId, stamp: await stamps.next())
+            tradeId: expense.tradeId, documentId: receipt?.id ?? expense.documentId)
+        let stored = try await store.saveExpense(
+            projectId: projectId, expense: record, isNew: isNew, userId: userId, stamp: await stamps.next(), receipt: receipt)
         return stored ? id : nil
     }
 

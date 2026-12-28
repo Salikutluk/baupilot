@@ -60,6 +60,11 @@ protocol CaptureRepository: Sendable {
         projectId: String, tradeId: String?, kind: String, fileName: String?, data: Data
     ) async throws -> String
 
+    /// docs/ux-review-2-scannen.md SC-5: checks and writes a receipt PDF (kind `invoice`) without a row; the expense's
+    /// save writes the row (`LocalStore.saveExpense(receipt:)`), `discardStaged` removes the file again.
+    func stageReceipt(projectId: String, tradeId: String?, title: String, data: Data) async throws -> DocumentWrite
+    func discardStaged(_ document: DocumentWrite)
+
     /// Persists a signed inspection: the owner signature, the protocol record and the inspection's sign-off fields,
     /// with the exported PDF queued for upload. Returns the protocol id. An inspection that is signed already writes
     /// nothing and returns its existing protocol id. The PDF at `protocol.fileURL` is deleted again on every

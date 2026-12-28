@@ -37,7 +37,11 @@ extension LocalStore {
 
     /// „Ausgabe hinzufügen“ (a new `id`) or its edit; a cleared optional field is written as null. `createdBy` only on
     /// a new one. `false` when an edited expense is gone.
-    func saveExpense(projectId: String, expense: ExpenseRecord, isNew: Bool, userId: String?, stamp: FieldStamp) throws -> Bool {
+    /// docs/ux-review-2-scannen.md SC-5: with `receipt` its document row and upload go into the same transaction;
+    /// `documentId` is written when set ("" unlinks a receipt, SC-D1).
+    func saveExpense(
+        projectId: String, expense: ExpenseRecord, isNew: Bool, userId: String?, stamp: FieldStamp, receipt: DocumentWrite? = nil
+    ) throws -> Bool {
         try write {
             try requireProjectInTransaction(projectId)
             let existing = try expenseRecord(projectId: projectId, expenseId: expense.id)
@@ -48,6 +52,8 @@ extension LocalStore {
                 "tradeId": expense.tradeId.map(WireJSON.string) ?? .null,
             ]
             if isNew, let userId { changes["createdBy"] = .string(userId) }
+            if let documentId = expense.documentId { changes["documentId"] = .string(documentId) }
+            if let receipt { try putDocumentInTransaction(receipt) }
             let rowId = existing?.id ?? expense.id
             let next = (try records(projectId: projectId, table: .expenses).map(\.sortKey).max() ?? -1) + 1
             try putInTransaction(table: .expenses, id: rowId, projectId: projectId, changes: changes, stamp: stamp, sortKey: next)
@@ -300,7 +306,8 @@ extension LocalStore {
                   case let .int(cents)? = record.fields["amountCents"], case let .string(date)? = record.fields["date"] else { return nil }
             return ExpenseRecord(
                 id: id, title: title, vendor: Self.string(record.fields["vendor"]), amountCents: cents, date: date,
-                tradeId: Self.string(record.fields["tradeId"]))
+                tradeId: Self.string(record.fields["tradeId"]),
+                documentId: Self.string(record.fields["documentId"]).flatMap { $0.isEmpty ? nil : $0 })
         }
         // FI-D3: once the project has funding rows (deleted ones too), the old budget row no longer counts.
         let budget = try records(projectId: projectId, table: .funding).isEmpty

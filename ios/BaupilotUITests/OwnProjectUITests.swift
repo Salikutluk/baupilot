@@ -65,6 +65,62 @@ final class OwnProjectUITests: XCTestCase {
         expect("pdf.page")
     }
 
+    /// docs/ux-review-2-messschritte.md MS-3–MS-6, MS-D2: a wrong format blocks „In Ordnung“; a value and a „Soll“ are
+    /// stored with the status and shown in the done row; after the sign-off the value only shows. MS-4: a daily reading.
+    func testAMeasuredStepIsCheckedStoredShownAndLockedAfterTheSignOff() {
+        launch(screen: "AbnGewerke")
+        tap("inspections.trade.plumbing")
+        tap("project.inspection.slope")
+        expect("screen.inspection.plumbing.slope.step.1")
+        let value = app.textFields["step.measure.value"]
+        tap("step.measure.value")
+        value.typeText("1.45")
+        tap("ph.AbnPruefung.ok")
+        XCTAssertTrue(app.staticTexts["Höchstens 1 Nachkommastelle."].waitForExistence(timeout: 10))
+        XCTAssertTrue(element("screen.inspection.plumbing.slope.step.1").exists)
+        value.typeText(XCUIKeyboardKey.delete.rawValue)
+        tap("step.measure.target")
+        app.textFields["step.measure.target"].typeText("1")
+        tap("ph.AbnPruefung.ok")
+        expect("screen.inspection.plumbing.slope.step.2")
+        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS '1,4 %'")).firstMatch
+            .waitForExistence(timeout: 10))
+        tap("ph.AbnPruefung.ok")
+        expect("project.inspection.sign")
+        for _ in 0..<4 where !element("project.inspection.sign").isHittable {
+            app.swipeUpAndSettle(element("project.inspection.sign"))
+        }
+        tap("project.inspection.sign")
+        let owner = element("sign.owner")
+        XCTAssertTrue(owner.waitForExistence(timeout: 10))
+        owner.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.5))
+            .press(forDuration: 0.1, thenDragTo: owner.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.6)))
+        tap("sign.finish")
+        tap("review.finish")
+        tap("costs.finalPrice.later")
+        for _ in 0..<4 where !element("project.inspection.slope").isHittable { app.swipeDown() }
+        tap("project.inspection.slope")
+        expect("screen.inspection.plumbing.slope.step.1")
+        expect("step.measure.value")
+        XCTAssertFalse(app.textFields["step.measure.value"].exists)
+        XCTAssertTrue(element("step.measure.value").label.contains("1,4"))
+
+        // MS-4: „Tag 1 eintragen“ stores the reading at once and shows the row.
+        for _ in 0..<5 where !element("tab.inspections").exists { tap("nav.back") }
+        tap("tab.inspections")
+        tap("inspections.trade.screed")
+        tap("project.inspection.heating")
+        tap("ph.AbnPruefung.ok")
+        expect("screen.inspection.screed.heating.step.2")
+        tap("step.measure.addDay")
+        let reading = app.alerts.textFields.firstMatch
+        XCTAssertTrue(reading.waitForExistence(timeout: 10))
+        reading.typeText("25")
+        app.alerts.buttons["readiness.save"].firstMatch.tap()
+        XCTAssertTrue(element("step.measure.day.1").waitForExistence(timeout: 10))
+        XCTAssertTrue(element("step.measure.addDay").label.contains("Tag 2 eintragen"))
+    }
+
     /// docs/ux-review-maengel.md MA-21a/b, MA-22a/b/c: a checked step makes the inspection due („Heute wichtig“, badge);
     /// a template fills the description; the open defect has its card actions and is resolved after the question.
     func testHeuteWichtigBadgeTemplateAndResolve() {

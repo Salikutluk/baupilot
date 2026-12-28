@@ -54,6 +54,18 @@ private final class RecordingCapture: CaptureRepository, @unchecked Sendable {
         return "dc_1"
     }
 
+    func stageReceipt(projectId: String, tradeId: String?, title: String, data: Data) async throws -> DocumentWrite {
+        try record("stageReceipt \(projectId) \(tradeId ?? "-") \(title) \(data.count)")
+        return DocumentWrite(
+            projectId: projectId, id: "dc_r", kind: "invoice", tradeId: tradeId, title: title, meta: "PDF · 28.12.2026",
+            sha256: "", sizeBytes: Int64(data.count), path: "documents/dc_r.pdf", importedAt: "2026-12-28T10:00:00Z",
+            stamp: .zero)
+    }
+
+    func discardStaged(_ document: DocumentWrite) {
+        try? record("discardStaged \(document.id)")
+    }
+
     func saveSignOff(
         projectId: String, inspectionId: String, strokes: SignatureStrokes, protocol: ExportedProtocol
     ) async throws -> String {

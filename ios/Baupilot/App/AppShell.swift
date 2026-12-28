@@ -431,8 +431,9 @@ struct AppShell: View {
                     model: model, backLabel: backLabel, onBack: onBack,
                     onAction: { action in
                         // M9 F4: "In Ordnung" moves on to the next open step, after the last back to the elements.
-                        if case .record(status: .ok, values: let values) = action, values.isEmpty {
-                            passStep(route: route, next: model.nextOpen)
+                        // MS-6: with its measured values in the same capture.
+                        if case .record(status: .ok, values: let values) = action {
+                            passStep(route: route, next: model.nextOpen, values: values)
                         } else {
                             perform(AppShellRouting.effect(action), route: route)
                         }
@@ -552,7 +553,9 @@ struct AppShell: View {
                 filing: source == .document ? data.documentDetails[id].map { details in
                     (text: filingText(details), action: { filing = DocumentDraft(id: id, details: details) })
                 } : nil,
+                // docs/ux-review-2-scannen.md SC-5: a receipt of an expense belongs to no installment.
                 checkInvoice: source == .document && showsCosts && data.documentDetails[id]?.kind == DocumentKind.invoice.rawValue
+                    && !data.costs.expenses.contains { $0.documentId == id }
                     ? { navigation.open(.invoice(documentId: id)) } : nil)
         case let .inspectionCheckItem(tradeId, check, item):
             if let model = data.slopeChecks[route] {
@@ -828,6 +831,9 @@ struct AppShell: View {
         if let id = costExpense, let expense = data.costs.expenses.first(where: { $0.id == id }) {
             live.expense = .of(expense)
             live.editing = true
+            live.receipt = expense.documentId.flatMap { id in
+                data.documents.rows.first { $0.id == id }.map { ReceiptInfo(id: id, title: $0.title, meta: $0.meta) }
+            }
         } else {
             live.expense = .new(today: Date())
             live.expense.tradeId = costExpenseTrade
@@ -996,11 +1002,14 @@ struct AppShell: View {
             costExpense = nil
             costExpenseTrade = nil
             navigation.open(.m10(.ausgabe))
-        case let .saveExpense(fields, tradeId):
+        case let .openReceipt(id):
+            navigation.open(.pdf(source: .document, id: id))
+        case let .saveExpense(fields, tradeId, receipt):
             let id = costExpense
             Task {
                 if await actions.saveExpense(
-                    id: id, title: fields[0], vendor: fields[1], amount: fields[2], date: fields[3], tradeId: tradeId) {
+                    id: id, title: fields[0], vendor: fields[1], amount: fields[2], date: fields[3], tradeId: tradeId,
+                    receipt: receipt) {
                     navigation.pop()
                 }
             }
@@ -1431,10 +1440,12 @@ struct AppShell: View {
         AppShellRouting.run(effect, route: route, actions: actions, navigation: $navigation)
     }
 
-    private func passStep(route: AppRoute, next: AppRoute?) {
+    private func passStep(route: AppRoute, next: AppRoute?, values: [String: WireJSON] = [:]) {
         let actions = actions
         let navigation = $navigation
-        Task { await AppShellRouting.passStep(route: route, next: next, actions: actions, navigation: navigation) }
+        Task {
+            await AppShellRouting.passStep(route: route, next: next, values: values, actions: actions, navigation: navigation)
+        }
     }
 
     /// The document is stored first; the form that files it follows and can be cancelled without losing it.
@@ -1574,6 +1585,10 @@ private struct SyncBannerSlot: ViewModifier {
     private static let designStatusBar: CGFloat = 47
     /// The strip's height; starts at the one-line height (44 pt) so the first layout pass is already right.
     @State private var height: CGFloat = 44
+    /// The status bar's height in this view's window (0 in snapshots, whose windows have no safe area).
+    @State private var windowTop: CGFloat = 0
+    /// The tab root's top on the screen.
+    @State private var rootTop: CGFloat = 0
 
     func body(content: Content) -> some View {
         if let onCreate {
@@ -1587,16 +1602,18 @@ private struct SyncBannerSlot: ViewModifier {
             // docs/ux-review-2-farbe.md (28.12.2026, beside decision E): the status bar of a tab root is opaque in the
             // page colour, so scrolled content never shows under the clock. As high as the top safe area: nothing in
             // snapshots (no safe area), the page colour itself at scroll offset 0.
-            content.overlay(alignment: .top) {
-                // The tab root starts under the status bar, so its global top is the status bar's height; the
-                // strip sits above it (a view inside the safe area reads no inset of its own).
-                GeometryReader { proxy in
-                    let top = max(0, proxy.frame(in: .global).minY)
-                    Tokens.bg.color.frame(height: top).offset(y: -top)
+            // From the screen top, as high as the prototype's status bar (47 pt; the tab root's header starts there,
+            // inside the device's larger safe area), and only in a window with a safe area (none in snapshots).
+            // Only the strip itself overlays the root (a full-size overlay shrinks the controls' accessibility frames).
+            content
+                .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: { rootTop = $0 }
+                .overlay(alignment: .top) {
+                    Tokens.bg.color.frame(height: min(windowTop, Self.designStatusBar))
+                        .background(WindowTopInsetReader { windowTop = $0 })
+                        .offset(y: -rootTop)
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
                 }
-                .allowsHitTesting(false)
-                .accessibilityHidden(true)
-            }
         }
     }
 
@@ -1614,5 +1631,29 @@ private struct SyncBannerSlot: ViewModifier {
             }
         }
         .ignoresSafeArea()
+    }
+}
+
+/// Reports the top safe-area inset of the window the view is in.
+private struct WindowTopInsetReader: UIViewRepresentable {
+    let onChange: (CGFloat) -> Void
+
+    func makeUIView(context: Context) -> Probe { Probe(onChange: onChange) }
+    func updateUIView(_ view: Probe, context: Context) { view.onChange = onChange }
+
+    final class Probe: UIView {
+        var onChange: (CGFloat) -> Void
+        init(onChange: @escaping (CGFloat) -> Void) {
+            self.onChange = onChange
+            super.init(frame: .zero)
+            isUserInteractionEnabled = false
+        }
+        required init?(coder: NSCoder) { nil }
+        override func safeAreaInsetsDidChange() { report() }
+        override func didMoveToWindow() { report() }
+        private func report() {
+            let top = window?.safeAreaInsets.top ?? 0
+            DispatchQueue.main.async { [onChange] in onChange(top) }
+        }
     }
 }

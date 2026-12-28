@@ -141,9 +141,11 @@ enum AppShellRouting {
     /// M9 F4: after a stored "In Ordnung" the step is replaced by `next`, or popped back to the element list without
     /// one. Nothing moves when the write was not stored (`false`, also from `NoAppActions`) or the step is no longer on top.
     static func passStep(
-        route: AppRoute, next: AppRoute?, actions: any AppActions, navigation: Binding<AppNavigation>
+        route: AppRoute, next: AppRoute?, values: [String: WireJSON] = [:], actions: any AppActions,
+        navigation: Binding<AppNavigation>
     ) async {
-        guard await actions.passStep(route: route) else { return }
+        let passed = values.isEmpty ? await actions.passStep(route: route) : await actions.passStep(route: route, values: values)
+        guard passed else { return }
         var nav = navigation.wrappedValue
         guard nav.currentPath.last == route else { return }
         nav.pop()

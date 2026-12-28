@@ -244,33 +244,38 @@ extension LocalStore {
 
     func captureDocument(_ document: DocumentWrite, hook: CommitHook?) throws {
         try write {
-            let projectId = document.projectId
-            try requireProjectInTransaction(projectId)
-            var changes: [String: WireJSON] = [
-                "id": .string(document.id),
-                "kind": .string(document.kind),
-                "title": .string(document.title),
-                "meta": .object(["ios": .string(document.meta), "android": .string(document.meta)]),
-                "fileId": .string(document.id),
-                "fileSha256": .string(document.sha256),
-                "sizeBytes": .int(document.sizeBytes),
-                "origin": .string("import"),
-                "importedAt": .string(document.importedAt),
-            ]
-            if let tradeId = document.tradeId { changes["tradeId"] = .string(tradeId) }
-            try putInTransaction(
-                table: .documents, id: document.id, projectId: projectId, changes: changes, stamp: document.stamp,
-                sortKey: try nextSortKeyInTransaction(table: .documents, projectId: projectId)
-            )
-            try appendUploadInTransaction(
-                bucket: .pdfs, fileId: document.id, projectId: projectId, path: document.path,
-                name: Self.remoteName(projectId, "documents", document.id, "pdf"), mime: "application/pdf",
-                sha256: document.sha256
-            )
-            try enqueueUpsertInTransaction(table: .documents, rowId: document.id, projectId: projectId)
+            try requireProjectInTransaction(document.projectId)
+            try putDocumentInTransaction(document)
             try bumpDataVersionInTransaction()
             try hook?()
         }
+    }
+
+    /// The `documents` row of an imported PDF, its upload to `pdfs` and its outbox entry.
+    func putDocumentInTransaction(_ document: DocumentWrite) throws {
+        let projectId = document.projectId
+        var changes: [String: WireJSON] = [
+            "id": .string(document.id),
+            "kind": .string(document.kind),
+            "title": .string(document.title),
+            "meta": .object(["ios": .string(document.meta), "android": .string(document.meta)]),
+            "fileId": .string(document.id),
+            "fileSha256": .string(document.sha256),
+            "sizeBytes": .int(document.sizeBytes),
+            "origin": .string("import"),
+            "importedAt": .string(document.importedAt),
+        ]
+        if let tradeId = document.tradeId { changes["tradeId"] = .string(tradeId) }
+        try putInTransaction(
+            table: .documents, id: document.id, projectId: projectId, changes: changes, stamp: document.stamp,
+            sortKey: try nextSortKeyInTransaction(table: .documents, projectId: projectId)
+        )
+        try appendUploadInTransaction(
+            bucket: .pdfs, fileId: document.id, projectId: projectId, path: document.path,
+            name: Self.remoteName(projectId, "documents", document.id, "pdf"), mime: "application/pdf",
+            sha256: document.sha256
+        )
+        try enqueueUpsertInTransaction(table: .documents, rowId: document.id, projectId: projectId)
     }
 
     /// Writes the signature, the protocol and the inspection's sign-off fields. Returns the protocol id the
@@ -728,6 +733,28 @@ final class LocalCaptureRepository: CaptureRepository {
     func importDocument(
         projectId: String, tradeId: String?, kind: String, fileName: String?, data: Data
     ) async throws -> String {
+        let document = try await stage(projectId: projectId, tradeId: tradeId, kind: kind, title: Self.title(of: fileName), data: data)
+        do {
+            try await mapped { try await store.captureDocument(document, hook: beforeCommit) }
+        } catch {
+            discardStaged(document)
+            throw error
+        }
+        return document.id
+    }
+
+    func stageReceipt(projectId: String, tradeId: String?, title: String, data: Data) async throws -> DocumentWrite {
+        try await stage(projectId: projectId, tradeId: tradeId, kind: "invoice", title: Self.title(of: title), data: data)
+    }
+
+    func discardStaged(_ document: DocumentWrite) {
+        if let url = try? files.url(projectId: document.projectId, kind: .documents, id: document.id) {
+            try? FileManager.default.removeItem(at: url)
+        }
+    }
+
+    /// Checks the PDF (`%PDF-`, at most 50 MiB) and writes it to `documents/<id>.pdf`; no row yet.
+    private func stage(projectId: String, tradeId: String?, kind: String, title: String, data: Data) async throws -> DocumentWrite {
         guard data.count >= Self.pdfMagic.count, data.prefix(Self.pdfMagic.count) == Self.pdfMagic else {
             throw CaptureError.notPDF
         }
@@ -742,20 +769,15 @@ final class LocalCaptureRepository: CaptureRepository {
             do {
                 let written = try files.write(data, to: temp)
                 try FileManager.default.moveItem(at: temp, to: target)
-                try await store.captureDocument(
-                    DocumentWrite(
-                        projectId: projectId, id: id, kind: kind, tradeId: tradeId, title: Self.title(of: fileName),
-                        meta: "PDF · " + Self.berlinDay(importedAt), sha256: written.sha256, sizeBytes: written.bytes,
-                        path: try Self.relative(target, to: files.root), importedAt: Self.iso(importedAt), stamp: stamp
-                    ),
-                    hook: beforeCommit
-                )
+                return DocumentWrite(
+                    projectId: projectId, id: id, kind: kind, tradeId: tradeId, title: title,
+                    meta: "PDF · " + Self.berlinDay(importedAt), sha256: written.sha256, sizeBytes: written.bytes,
+                    path: try Self.relative(target, to: files.root), importedAt: Self.iso(importedAt), stamp: stamp)
             } catch {
                 try? FileManager.default.removeItem(at: temp)
                 try? FileManager.default.removeItem(at: target)
                 throw error
             }
-            return id
         }
     }
 
@@ -1134,7 +1156,7 @@ final class LocalCaptureRepository: CaptureRepository {
     }
 
     /// `dd.MM.yyyy` of the day `date` falls on in Berlin.
-    private static func berlinDay(_ date: Date) -> String {
+    static func berlinDay(_ date: Date) -> String {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = TimeZone(identifier: "Europe/Berlin") ?? .gmt
         let c = calendar.dateComponents([.year, .month, .day], from: date)

@@ -227,11 +227,13 @@ final class RootActions: AppActions {
     }
 
     /// M9 F4: like `recordStep` with `.ok`, but reports whether the capture was stored.
-    func passStep(route: AppRoute) async -> Bool {
+    func passStep(route: AppRoute) async -> Bool { await passStep(route: route, values: [:]) }
+
+    func passStep(route: AppRoute, values: [String: WireJSON]) async -> Bool {
         guard StepKeys.of(route) != nil else { return false }
         do {
             let projectId = try await project().id
-            _ = try await capture.recordStep(projectId: projectId, route: route, part: nil, status: .ok, values: [:])
+            _ = try await capture.recordStep(projectId: projectId, route: route, part: nil, status: .ok, values: values)
             await sync.requestSync()
             return true
         } catch {
@@ -402,7 +404,7 @@ final class RootActions: AppActions {
         guard begin("import") else { return nil }
         defer { finish("import") }
         presentation = .documentPicker(tradeId: tradeId, kind: kind)
-        let picked = await documents.pick()
+        let picked = await documents.pick(title: DocumentSourceCopy.title)
         presentation = nil
         guard let picked else { return nil }
         do {
@@ -420,6 +422,21 @@ final class RootActions: AppActions {
             fail("importDocument", error)
         }
         return nil
+    }
+
+    func pickReceipt() async -> PickedDocument? {
+        guard begin("import") else { return nil }
+        defer { finish("import") }
+        guard let picked = await documents.pick(title: DocumentSourceCopy.receiptTitle) else { return nil }
+        guard picked.data.prefix(5) == Data("%PDF-".utf8) else {
+            alert = .importNotPDF
+            return nil
+        }
+        guard picked.data.count <= LocalCaptureRepository.maxImportBytes else {
+            alert = .importTooLarge
+            return nil
+        }
+        return picked
     }
 
     func readDocument(_ id: String) async -> DocumentSuggestion? {
@@ -1046,7 +1063,9 @@ final class RootActions: AppActions {
         }
     }
 
-    func saveExpense(id: String?, title: String, vendor: String, amount: String, date: String, tradeId: String?) async -> Bool {
+    func saveExpense(
+        id: String?, title: String, vendor: String, amount: String, date: String, tradeId: String?, receipt: ReceiptChange
+    ) async -> Bool {
         guard await mayEditCosts() else { return false }
         let title = title.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !title.isEmpty else {
@@ -1063,10 +1082,25 @@ final class RootActions: AppActions {
         }
         let vendor = vendor.trimmingCharacters(in: .whitespacesAndNewlines)
         let expense = ExpenseRecord(
-            id: id ?? "", title: title, vendor: vendor.isEmpty ? nil : vendor, amountCents: cents, date: iso, tradeId: tradeId)
+            id: id ?? "", title: title, vendor: vendor.isEmpty ? nil : vendor, amountCents: cents, date: iso, tradeId: tradeId,
+            documentId: receipt == .remove ? "" : nil)
         let userId = await auth.cachedUser()?.id
+        let capture = capture
         return await writeCosts(.expenseSaved) { store, projectId in
-            try await store.saveExpense(projectId: projectId, expense: expense, userId: userId) != nil
+            // SC-5: the receipt's file first, then its row, its upload and the expense in one transaction.
+            guard case let .add(picked) = receipt else {
+                return try await store.saveExpense(projectId: projectId, expense: expense, userId: userId) != nil
+            }
+            let staged = try await capture.stageReceipt(
+                projectId: projectId, tradeId: tradeId, title: DocumentSourceCopy.receiptName(title), data: picked.data)
+            do {
+                let saved = try await store.saveExpense(projectId: projectId, expense: expense, userId: userId, receipt: staged)
+                if saved == nil { capture.discardStaged(staged) }
+                return saved != nil
+            } catch {
+                capture.discardStaged(staged)
+                throw error
+            }
         }
     }
 

@@ -526,6 +526,26 @@ enum PhotoSourceCopy {
     static let settings = "Einstellungen"
 }
 
+/// docs/ux-review-2-scannen.md screen 74 (IosDokQuelle.dc.html), the receipt row of screen 54 (IosAusgabe.dc.html) and
+/// the hints of SC-6.
+enum DocumentSourceCopy {
+    static let title = "Dokument hinzufügen"
+    static let receiptTitle = "Beleg hinzufügen"
+    static let scan = "Dokument scannen"
+    static let library = "Aus Fotos wählen"
+    static let file = "Datei wählen"
+    static let cancel = "Abbrechen"
+    static let scanPrefix = "Scan"
+    static let photoPrefix = "Foto"
+    static let scannerFailed = "Der Scanner ist gerade nicht verfügbar. Wählen Sie ein Foto oder eine Datei."
+    static let photoFailed = "Das Foto konnte nicht gelesen werden."
+    static let receiptAdd = "Beleg hinzufügen"
+    static let receiptRemove = "Beleg entfernen"
+    static func receiptOpen(_ title: String) -> String { "Beleg ansehen, \(title)" }
+    static func receiptName(_ what: String) -> String { "Beleg · " + what }
+    static let sampleReceipt = (title: "Beleg · Fliesenkleber und Silikon", meta: "PDF · 12.12.2026")
+}
+
 /// docs/eigene-pruefpunkte.md screen 59 (IosEigenerPruefpunkt.dc.html) and the section of screen 14.
 enum OwnPointCopy {
     static let section = "Eigene Prüfpunkte"

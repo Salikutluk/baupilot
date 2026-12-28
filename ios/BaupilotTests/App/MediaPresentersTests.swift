@@ -15,7 +15,8 @@ final class MediaPresentersTests: XCTestCase {
         let presenter = DocumentPresenter()
         let document = PickedDocument(name: "plan.pdf", data: Data([1, 2, 3]))
         let task = Task { await presenter.pick() }
-        while !presenter.isPresented { await Task.yield() }
+        while presenter.step != .choose { await Task.yield() }
+        presenter.chooseFile()
         presenter.finish(document)
         presenter.finish(nil)
         let picked = await task.value
@@ -26,7 +27,8 @@ final class MediaPresentersTests: XCTestCase {
     func testDocumentPresenterRefusesSecondPickWhilePending() async {
         let presenter = DocumentPresenter()
         let first = Task { await presenter.pick() }
-        while !presenter.isPresented { await Task.yield() }
+        while presenter.step != .choose { await Task.yield() }
+        presenter.chooseFile()
         let second = await presenter.pick()
         XCTAssertNil(second)
         presenter.finish(nil)
@@ -39,7 +41,8 @@ final class MediaPresentersTests: XCTestCase {
         let presenter = DocumentPresenter()
         let document = PickedDocument(name: "plan.pdf", data: Data([1, 2, 3]))
         let task = Task { await presenter.pick() }
-        while !presenter.isPresented { await Task.yield() }
+        while presenter.step != .choose { await Task.yield() }
+        presenter.chooseFile()
         presenter.isPresented = false
         presenter.sheetDismissed()
         presenter.finish(document)
@@ -50,7 +53,8 @@ final class MediaPresentersTests: XCTestCase {
     func testDocumentPresenterEndsPickWhenDismissedWithoutDocument() async {
         let presenter = DocumentPresenter()
         let task = Task { await presenter.pick() }
-        while !presenter.isPresented { await Task.yield() }
+        while presenter.step != .choose { await Task.yield() }
+        presenter.chooseFile()
         presenter.isPresented = false
         presenter.sheetDismissed(grace: .milliseconds(10))
         let picked = await task.value
@@ -61,7 +65,7 @@ final class MediaPresentersTests: XCTestCase {
         let photo = FakePhotoSource(result: Data([9]))
         let document = FakeDocumentSource(result: PickedDocument(name: "a.pdf", data: Data()))
         let capturedPhoto = await photo.capture()
-        let pickedDocument = await document.pick()
+        let pickedDocument = await document.pick(title: "")
         XCTAssertEqual(capturedPhoto, Data([9]))
         XCTAssertEqual(pickedDocument?.name, "a.pdf")
         XCTAssertEqual(photo.captureCount, 1)

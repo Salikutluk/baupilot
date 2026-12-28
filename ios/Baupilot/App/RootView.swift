@@ -69,6 +69,7 @@ struct RootView: View {
         // docs/eigene-pruefpunkte.md screen 60: the photo source over every screen.
         .overlay {
             if let camera = services?.cameraPresenter { PhotoSourceLayer(presenter: camera) }
+            if let documents = services?.documentPresenter { DocumentSourceLayer(presenter: documents) }
         }
         .alert(
             services?.rootActions?.alert?.text ?? "",
@@ -233,14 +234,86 @@ struct PhotoSourceSheet: View {
     }
 }
 
-/// The PDF picker as a sheet; dismissing it without a pick ends the pending pick.
+/// docs/ux-review-2-scannen.md: the PDF picker as a sheet (dismissing it without a pick ends the pending pick), the
+/// VisionKit scanner as a full-screen cover, the photo library, and the hints of SC-6.
 private struct DocumentSheet: View {
     @ObservedObject var presenter: DocumentPresenter
+    @State private var picked: PhotosPickerItem?
+    @State private var loading = false
 
     var body: some View {
         Color.clear
             .sheet(isPresented: $presenter.isPresented, onDismiss: { presenter.sheetDismissed() }) {
                 DocumentPicker(presenter: presenter)
             }
+            .fullScreenCover(isPresented: Binding(
+                get: { presenter.step == .scan },
+                set: { if !$0, presenter.step == .scan { presenter.finish(nil) } })) {
+                DocumentScanner(presenter: presenter).ignoresSafeArea()
+            }
+            .photosPicker(
+                isPresented: Binding(
+                    get: { presenter.step == .library },
+                    set: { if !$0 { presenter.libraryDismissed { loading || picked != nil } } }),
+                selection: $picked, matching: .images, preferredItemEncoding: .compatible)
+            .onChange(of: picked) { _, item in
+                guard let item else { return }
+                loading = true
+                Task {
+                    let data = try? await item.loadTransferable(type: Data.self)
+                    picked = nil
+                    loading = false
+                    presenter.finishPhoto(data)
+                }
+            }
+            .alert(PhotoSourceCopy.denied, isPresented: $presenter.cameraDenied) {
+                Button(PhotoSourceCopy.settings) {
+                    if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
+                }
+                Button(PhotoSourceCopy.cancel, role: .cancel) {}
+            }
+            .alert(presenter.notice ?? "", isPresented: Binding(
+                get: { presenter.notice != nil }, set: { if !$0 { presenter.notice = nil } })) {
+                Button("OK") {}
+            }
+    }
+}
+
+private struct DocumentSourceLayer: View {
+    @ObservedObject var presenter: DocumentPresenter
+
+    var body: some View {
+        ZStack {
+            if presenter.step == .choose {
+                DocumentSourceSheet(
+                    title: presenter.title, canScan: presenter.canScan(),
+                    onScan: { Task { await presenter.chooseScan() } },
+                    onLibrary: { presenter.chooseLibrary() }, onFile: { presenter.chooseFile() },
+                    onCancel: { presenter.finish(nil) })
+                .transition(.opacity)
+            }
+        }
+        .animation(.easeOut(duration: 0.2), value: presenter.step == .choose)
+    }
+}
+
+/// Screen 74 „Dokument hinzufügen“ (IosDokQuelle.dc.html), titled „Beleg hinzufügen“ over „Ausgabe“.
+struct DocumentSourceSheet: View {
+    var title = DocumentSourceCopy.title
+    var canScan = true
+    let onScan: () -> Void
+    let onLibrary: () -> Void
+    let onFile: () -> Void
+    let onCancel: () -> Void
+
+    var body: some View {
+        ActionSheet(
+            title: title,
+            items: (canScan ? [ActionSheet.Item(DocumentSourceCopy.scan, identifier: "documentSource.scan", action: onScan)] : []) + [
+                .init(DocumentSourceCopy.library, identifier: "documentSource.photo", action: onLibrary),
+                .init(DocumentSourceCopy.file, identifier: "documentSource.file", action: onFile),
+            ],
+            cancel: DocumentSourceCopy.cancel, onCancel: onCancel, identifier: "documentSource",
+            cancelIdentifier: "documentSource.cancel")
     }
 }

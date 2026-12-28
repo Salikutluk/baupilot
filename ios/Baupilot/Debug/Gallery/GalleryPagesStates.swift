@@ -18,6 +18,41 @@ struct GalleryFirstStartPage: View {
     }
 }
 
+/// docs/ux-review-2-scannen.md SC-1/SC-4: the receipt row (placeholder, with remove) and screen 74's source sheet rows.
+struct GalleryReceiptPage: View {
+    var body: some View {
+        GalleryGroup("ReceiptRow · surface r16, min 72, thumb 56 r10 chip + document 22, 16 text / 13 muted, remove 44") {
+            ReceiptRow(title: DocumentSourceCopy.sampleReceipt.title, meta: DocumentSourceCopy.sampleReceipt.meta)
+        }
+        GalleryGroup("AddRow · „Beleg hinzufügen“, plus 20 (2.4), 16/600 accent, gap 10, surface r16, min 50") {
+            AddRow(DocumentSourceCopy.receiptAdd, spacing: 10, action: nil)
+                .padding(.horizontal, 14)
+                .frame(minHeight: 50)
+                .background(Tokens.surface.color, in: RoundedRectangle(cornerRadius: 16))
+        }
+    }
+}
+
+/// docs/ux-review-2-messschritte.md MS-3/MS-5: the measure field empty, with a value and with a format error.
+struct GalleryMeasureFieldPage: View {
+    var body: some View {
+        GalleryGroup("MeasureField · 13/600 muted label, 48 pt r12 fieldBorder, 16 value + muted unit") {
+            HStack(alignment: .top, spacing: 10) {
+                MeasureField(label: "Gemessen", unit: "%", sample: "1,4").frame(maxWidth: .infinity)
+                MeasureField(label: "Soll laut Installateur", unit: "%").frame(maxWidth: .infinity)
+            }
+        }
+        GalleryGroup("MeasureField · error: 2 pt err border, 13 err text") {
+            HStack(alignment: .top, spacing: 10) {
+                MeasureField(label: "Gemessen", unit: "%", sample: "1,45", error: MeasureInput.tooManyDecimals(1))
+                    .frame(maxWidth: .infinity)
+                MeasureField(label: "Größter Spalt", unit: "mm", sample: "3,5", error: MeasureInput.wholeNumber)
+                    .frame(maxWidth: .infinity)
+            }
+        }
+    }
+}
+
 struct GalleryStatesPage: View {
     var body: some View {
         GalleryGroup("EmptyState · 15 muted centred, SecondaryButton medium, gap 16, padding 32 24") {
