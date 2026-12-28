@@ -1604,7 +1604,7 @@ private struct SyncBannerSlot: ViewModifier {
             // snapshots (no safe area), the page colour itself at scroll offset 0.
             // From the screen top, as high as the prototype's status bar (47 pt; the tab root's header starts there,
             // inside the device's larger safe area), and only in a window with a safe area (none in snapshots).
-            // Only the strip itself overlays the root (a full-size overlay shrinks the controls' accessibility frames).
+            // Only the strip itself overlays the root.
             content
                 .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: { rootTop = $0 }
                 .overlay(alignment: .top) {
