@@ -11,7 +11,7 @@ public struct TabBar: View {
             case .overview: return String(localized: "Übersicht")
             case .schedule: return String(localized: "Zeitplan")
             case .costs: return String(localized: "Kosten")
-            case .inspections: return String(localized: "Abnahmen")
+            case .inspections: return String(localized: "Prüfungen")
             case .documents: return String(localized: "Dokumente")
             }
         }

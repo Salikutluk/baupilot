@@ -89,7 +89,7 @@ class Component extends DCLogic {
       checked: o.toggle ? 'true' : 'false', track: o.toggle ? t.primary : t.offTrack, trackBorder: o.toggle ? t.primary : t.outline,
       align: o.toggle ? 'flex-end' : 'flex-start', thumb: o.toggle ? '24px' : '16px', thumbColor: o.toggle ? t.onPrimary : t.outline });
     const rows = (rs, lines) => rs.map((r, i) => ({ ...r, divider: lines && i ? '1px solid ' + t.divider : '0' }));
-    const deadlines = rows([row('Fristen & Termine', { sub: 'Abnahmen, Zahlungen, Belegreife', toggle: true }), row('Erinnerung vorher', { sub: '3 Tage' }), row('Mängelfristen', { toggle: true })], false);
+    const deadlines = rows([row('Fristen & Termine', { sub: 'Prüfungen, Zahlungen, Belegreife', toggle: true }), row('Erinnerung vorher', { sub: '3 Tage' }), row('Mängelfristen', { toggle: true })], false);
     const project = rows([row('Neue Dokumente', { toggle: true }), row('Neue Angebote', { toggle: true }), row('Wochenrückblick', { sub: 'Montags, 8:00', toggle: false })], false);
     return { t, deadlines, project };
   }

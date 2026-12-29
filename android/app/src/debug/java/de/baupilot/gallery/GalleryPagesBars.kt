@@ -40,7 +40,7 @@ internal fun BarsPage() {
     )
     Caption("TopAppBar · top-level, Textaktion (40)")
     BaupilotTopAppBar(
-        title = "Abnahmen",
+        title = "Prüfungen",
         padding = BarPadding.TopLevelAction,
         actions = listOf(Action.Text("Vorlagen", height = 40)),
     )
@@ -54,7 +54,7 @@ internal fun BarsPage() {
 internal fun BarsMorePage() {
     Caption("TopAppBar · top-level, Textaktion (48)")
     BaupilotTopAppBar(
-        title = "Abnahmen",
+        title = "Prüfungen",
         padding = BarPadding.TopLevelAction,
         actions = listOf(Action.Text("Vorlagen", height = 48)),
     )
@@ -83,7 +83,7 @@ internal fun BarsMorePage() {
         actions = listOf(Action.Text("Überspringen", height = 48)),
     )
     Caption("NavigationBar · Abnahmen mit Fällig-Badge (MA-21b)")
-    BaupilotNavigationBar(selected = Tab.Overview, onSelect = {}, badges = mapOf(Tab.Acceptance to ("9+" to "Abnahmen, 12 fällig")))
+    BaupilotNavigationBar(selected = Tab.Overview, onSelect = {}, badges = mapOf(Tab.Acceptance to ("9+" to "Prüfungen, 12 fällig")))
 }
 
 /** docs/ux-review-2-navigation.md: the header of every tab root (NV-4/NV-5) and the bar with Kosten (NV-1/NV-2). */
@@ -93,7 +93,7 @@ internal fun NavigationPage() {
     Caption("TabRootTopAppBar · Übersicht: Wechsler, Glocke, Avatar")
     TabRootTopAppBar(title = "Übersicht", header = header, actions = listOf(Action.Bell(label = "Mitteilungen, 2 neu", badge = "2")))
     Caption("TabRootTopAppBar · Abnahmen: Vorlagen (48), Avatar")
-    TabRootTopAppBar(title = "Abnahmen", header = header, actions = listOf(Action.Text("Vorlagen", height = 48)))
+    TabRootTopAppBar(title = "Prüfungen", header = header, actions = listOf(Action.Text("Vorlagen", height = 48)))
     Caption("TabRootTopAppBar · ohne Namen (ic_user), langer Projektname mit Ellipse")
     TabRootTopAppBar(title = "Kosten", header = TabHeader(project = "Mehrfamilienhaus mit Tiefgarage · Lange Straße 123, Musterstadt"))
     Caption("NavigationBar · Kosten aktiv")

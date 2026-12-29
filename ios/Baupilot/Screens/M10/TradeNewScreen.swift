@@ -13,7 +13,7 @@ enum TradeNewCopy {
     static let end = String(localized: "Ende (optional)")
     static let open = String(localized: "offen")
     static let note = String(localized: "Das Gewerk startet als „geplant“. Angebote, Firma und Termine tragen Sie danach im Gewerk ein, ")
-        + String(localized: "Prüfpunkte für die Abnahme legen Sie selbst an.")
+        + String(localized: "Prüfpunkte legen Sie in der Prüfung selbst an.")
     /// The suggestions after the deleted and the missing standard trades.
     static let extra = [String(localized: "Photovoltaik"), String(localized: "Trockenbau"), String(localized: "Bodenleger"), String(localized: "Gerüstbau"), String(localized: "Küche"), String(localized: "Treppe")]
     /// The prototype's sample (snapshots, gallery).
@@ -24,7 +24,7 @@ enum TradeNewCopy {
     static let deleteTitle = String(localized: "Gewerk löschen?")
     static let deleteConfirm = String(localized: "Löschen")
     static func deleteMessage(_ name: String) -> String {
-        String(localized: "„\(name)“ verschwindet aus Zeitplan, Kosten und Abnahmen. Angebote und Dokumente bleiben unter Dokumente, ")
+        String(localized: "„\(name)“ verschwindet aus Zeitplan, Kosten und Prüfungen. Angebote und Dokumente bleiben unter Dokumente, ")
             + String(localized: "Ausgaben unter Kosten. Über „Gewerk hinzufügen“ holen Sie es mit allen Daten zurück.")
     }
 }

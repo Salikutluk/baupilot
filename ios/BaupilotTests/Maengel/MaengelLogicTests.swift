@@ -20,7 +20,7 @@ final class MaengelLogicTests: XCTestCase {
         let defects = [try defect("b", "2026-12-10", "late"), try defect("a", "2026-12-01", "late"), try defect("c", "2026-12-30", "soon")]
         let rows = [row("windows", .today), row("tiles", .today), row("shell", .planned)]
         let items = TodayImportant.items(defects: defects, rows: rows)
-        XCTAssertEqual(items.map(\.text), ["Mangel überfällig: T a", "Mangel überfällig: T b", "Abnahme fällig: Windows"])
+        XCTAssertEqual(items.map(\.text), ["Mangel überfällig: T a", "Mangel überfällig: T b", "Prüfung fällig: Windows"])
         XCTAssertEqual(items.map(\.target), [.defects, .defects, .push(.inspection(tradeId: "windows"))])
         let many = try (1...4).map { try defect("d\($0)", "2026-12-0\($0)", "late") }
         XCTAssertEqual(TodayImportant.items(defects: many, rows: rows).count, 3)
@@ -52,7 +52,7 @@ final class MaengelLogicTests: XCTestCase {
         XCTAssertEqual(items.first?.target, .payments(tradeId: "shell"))
         let rows = [row("windows", .today)]
         XCTAssertEqual(
-            TodayImportant.items(defects: [], rows: rows, payments: items).map(\.text).first, "Abnahme fällig: Windows")
+            TodayImportant.items(defects: [], rows: rows, payments: items).map(\.text).first, "Prüfung fällig: Windows")
         XCTAssertEqual(TodayImportant.items(defects: [], rows: rows, payments: items).count, 3)
     }
 
@@ -62,7 +62,7 @@ final class MaengelLogicTests: XCTestCase {
         XCTAssertNil(TodayImportant.badgeText(0))
         XCTAssertEqual(TodayImportant.badgeText(9), "9")
         XCTAssertEqual(TodayImportant.badgeText(10), "9+")
-        XCTAssertEqual(TodayImportant.badgeLabel(3), "Abnahmen, 3 fällig")
+        XCTAssertEqual(TodayImportant.badgeLabel(3), "Prüfungen, 3 fällig")
     }
 
     func testTemplatesOfTheTradeComeFirstOwnBeforePrototype() {

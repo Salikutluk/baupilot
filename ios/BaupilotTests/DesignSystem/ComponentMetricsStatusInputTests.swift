@@ -126,7 +126,7 @@ final class ComponentMetricsStatusInputTests: XCTestCase {
 
     /// The back bar's tappable parts keep the 44 pt row: the hit shape is the full 44 tall frame, not the 24 pt icon.
     func testBackBarControlsKeepA44Row() {
-        XCTAssertEqual(size(of: BackBar(label: "Abnahmen", action: nil), width: 350).height, 44)
+        XCTAssertEqual(size(of: BackBar(label: "Prüfungen", action: nil), width: 350).height, 44)
         XCTAssertEqual(
             size(of: BackBar(label: "Dokumente", action: nil, trailing: .icon(.share, size: 22, label: "Teilen", action: nil)), width: 350).height, 44)
         XCTAssertEqual(

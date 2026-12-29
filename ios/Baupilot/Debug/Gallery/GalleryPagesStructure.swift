@@ -15,7 +15,7 @@ struct GalleryStructurePage: View {
                 trailing: .add(label: "Dokument hinzufügen", action: nil))
         }
         GalleryGroup("LargeTitleHeader · link") {
-            LargeTitleHeader(title: "Abnahmen", trailing: .link(text: "Vorlagen", action: nil))
+            LargeTitleHeader(title: "Prüfungen", trailing: .link(text: "Vorlagen", action: nil))
         }
         GalleryGroup("LargeTitleHeader · plain") {
             LargeTitleHeader(title: "Profil")

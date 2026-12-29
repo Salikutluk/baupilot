@@ -65,7 +65,7 @@ private fun DueChip(text: String, urgency: DefectUrgency) = when (urgency) {
 }
 
 /**
- * Abnahmen, Offene Mängel view (Nr. 15, AndAbnMaengel.dc.html): the Gewerke header with a 48 high "Vorlagen"
+ * Prüfungen, Offene Mängel view (Nr. 15, AndAbnMaengel.dc.html): the Gewerke header with a 48 high "Vorlagen"
  * placeholder link, the two-tab view switch (indicator 96, Mängel selected), one outlined card per defect
  * (the late one on `errCard` with its two placeholder buttons) and the "Behobene Mängel" row. The tab row
  * sits in the top-bar slot because the 12 dp content padding starts below it.

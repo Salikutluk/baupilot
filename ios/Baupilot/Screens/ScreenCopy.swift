@@ -53,10 +53,10 @@ enum ScreenCopy {
         static let documentsAction = String(localized: "Erstes Dokument hinzufügen")
         static let filter = String(localized: "Keine Dokumente in dieser Kategorie.")
         static let filterAction = String(localized: "Alle Dokumente zeigen")
-        static let notifications = String(localized: "Hier erscheinen Hinweise zu Terminen, Abnahmen und Nachrichten Ihrer Handwerker.")
+        static let notifications = String(localized: "Hier erscheinen Hinweise zu Terminen, Prüfungen und Nachrichten Ihrer Handwerker.")
         static let notificationsAction = String(localized: "Zum Zeitplan")
-        static let defects = String(localized: "Keine offenen Mängel. Mängel, die Sie bei einer Abnahme erfassen, erscheinen hier.")
-        static let defectsAction = String(localized: "Zu den Abnahmen")
+        static let defects = String(localized: "Keine offenen Mängel. Mängel, die Sie bei einer Prüfung erfassen, erscheinen hier.")
+        static let defectsAction = String(localized: "Zu den Prüfungen")
         static let costs = String(localized: "Hier sehen Sie Budget, Angebote und Zahlungen. Legen Sie zuerst eine Geldquelle an.")
         static let costsAction = String(localized: "Geldquelle hinzufügen")
     }

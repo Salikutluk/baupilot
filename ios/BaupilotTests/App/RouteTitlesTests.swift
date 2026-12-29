@@ -55,11 +55,11 @@ final class RouteTitlesTests: XCTestCase {
     func testBackLabelsOnInspectionPaths() {
         let step = AppRoute.inspectionStep(tradeId: "windows", elementId: "F8", step: 3)
         var full = RouteTitles(
-            tabLabels: [.inspections: "Abnahmen"], tradeNames: [:], documentTitles: [:],
+            tabLabels: [.inspections: "Prüfungen"], tradeNames: [:], documentTitles: [:],
             compareTitle: "Angebote vergleichen", notificationsTitle: "Mitteilungen")
         full.inspectionTitles = ["windows": "Fenster & Türen"]
         let inspection = AppRoute.inspection(tradeId: "windows")
-        XCTAssertEqual(full.backLabel(path: [inspection], index: 0, tab: .inspections), "Abnahmen")
+        XCTAssertEqual(full.backLabel(path: [inspection], index: 0, tab: .inspections), "Prüfungen")
         XCTAssertEqual(full.backLabel(path: [inspection, step], index: 1, tab: .inspections), "Fenster & Türen")
         XCTAssertEqual(
             full.backLabel(path: [inspection, .signOff(inspectionId: "windows")], index: 1, tab: .inspections),
@@ -79,7 +79,7 @@ final class RouteTitlesTests: XCTestCase {
 
     func testBackLabelsOnM5Paths() {
         var full = RouteTitles(
-            tabLabels: [.inspections: "Abnahmen"], tradeNames: [:], documentTitles: [:],
+            tabLabels: [.inspections: "Prüfungen"], tradeNames: [:], documentTitles: [:],
             compareTitle: "Angebote vergleichen", notificationsTitle: "Mitteilungen")
         full.inspectionTitles = ["shell": "Rohbau", "electrical": "Elektro"]
         let shell = AppRoute.inspection(tradeId: "shell")
@@ -89,7 +89,7 @@ final class RouteTitlesTests: XCTestCase {
         XCTAssertEqual(full.backLabel(path: [shell, check], index: 1, tab: .inspections), "Rohbau")
         XCTAssertEqual(full.backLabel(path: [electrical, room], index: 1, tab: .inspections), "Elektro")
         XCTAssertEqual(
-            full.backLabel(path: [.inspection(tradeId: "earthworks")], index: 0, tab: .inspections), "Abnahmen")
+            full.backLabel(path: [.inspection(tradeId: "earthworks")], index: 0, tab: .inspections), "Prüfungen")
     }
 
     func testCheckItemTitleAndFallback() {
@@ -102,7 +102,7 @@ final class RouteTitlesTests: XCTestCase {
 
     func testBackLabelsOnM6Paths() {
         var full = RouteTitles(
-            tabLabels: [.inspections: "Abnahmen"], tradeNames: [:], documentTitles: [:],
+            tabLabels: [.inspections: "Prüfungen"], tradeNames: [:], documentTitles: [:],
             compareTitle: "Angebote vergleichen", notificationsTitle: "Mitteilungen")
         full.inspectionTitles = ["plumbing": "Sanitär & Heizung", "screed": "Estrich", "tiles": "Fliesen"]
         let plumbing = AppRoute.inspection(tradeId: "plumbing")
@@ -115,6 +115,6 @@ final class RouteTitlesTests: XCTestCase {
         XCTAssertEqual(full.backLabel(path: [plumbing, slope], index: 1, tab: .inspections), "Sanitär")
         XCTAssertEqual(full.backLabel(path: [screed, flatness], index: 1, tab: .inspections), "Estrich")
         XCTAssertEqual(full.backLabel(path: [tiles, bath], index: 1, tab: .inspections), "Fliesen")
-        XCTAssertEqual(full.backLabel(path: [plumbing, slope], index: 0, tab: .inspections), "Abnahmen")
+        XCTAssertEqual(full.backLabel(path: [plumbing, slope], index: 0, tab: .inspections), "Prüfungen")
     }
 }

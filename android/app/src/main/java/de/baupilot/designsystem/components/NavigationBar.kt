@@ -60,7 +60,7 @@ fun BaupilotNavigationBar(
     pill: ColorToken = Tokens.secondaryContainer,
     activeColor: ColorToken = Tokens.text,
     inactiveColor: ColorToken = Tokens.muted,
-    /** MA-21b: a tab's badge text („3“, „9+“) and the tab's accessibility label with it („Abnahmen, 3 fällig“). */
+    /** MA-21b: a tab's badge text („3“, „9+“) and the tab's accessibility label with it („Prüfungen, 3 fällig“). */
     badges: Map<Tab, Pair<String, String>> = emptyMap(),
     /** NV-2: without Kosten for a role that may not see costs (four tabs). */
     tabs: List<Tab> = Tab.entries,

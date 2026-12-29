@@ -9,7 +9,7 @@ struct GalleryBarsPage: View {
         }
         // docs/ux-review-maengel.md MA-21b: the Abnahmen badge (the page stays within one screen).
         GalleryGroup("TabBar · inspections selected · badge 9+") {
-            TabBar(selected: .inspections, badges: [.inspections: ("9+", "Abnahmen, 12 fällig")], onSelect: { _ in })
+            TabBar(selected: .inspections, badges: [.inspections: ("9+", "Prüfungen, 12 fällig")], onSelect: { _ in })
         }
         GalleryGroup("BottomActionBar · single primary") {
             BottomActionBar {

@@ -24,7 +24,7 @@ class MaengelLogicTest {
             listOf(
                 ImportantItem("Mangel überfällig: Mangel a", NavigationTarget.Defects),
                 ImportantItem("Mangel überfällig: Mangel b", NavigationTarget.Defects),
-                ImportantItem("Abnahme fällig: Gewerk y", NavigationTarget.Push(AppRoute.Inspection("y"))),
+                ImportantItem("Prüfung fällig: Gewerk y", NavigationTarget.Push(AppRoute.Inspection("y"))),
             ),
             TodayImportant.items(defects, rows),
         )
@@ -41,7 +41,7 @@ class MaengelLogicTest {
         assertEquals("1", TodayImportant.badgeText(1))
         assertEquals("9", TodayImportant.badgeText(9))
         assertEquals("9+", TodayImportant.badgeText(10))
-        assertEquals("Abnahmen, 3 fällig", TodayImportant.badgeLabel(3))
+        assertEquals("Prüfungen, 3 fällig", TodayImportant.badgeLabel(3))
     }
 
     @Test
