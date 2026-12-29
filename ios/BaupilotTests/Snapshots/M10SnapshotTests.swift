@@ -18,6 +18,32 @@ final class M10SnapshotTests: XCTestCase {
         .dokumenteNachGewerk: 2.7, .vorlagen: 2.9, .anleitung: 3.0,
     ]
 
+    /// Entscheidung des Nutzers vom 28.12.2026 („Per screen, these 24 only“, docs/snapshot-goldens.md,
+    /// docs/ux-review-2-farbe.md): each of these goldens may differ from its new design up to its own limit, the
+    /// higher of the measured light / dark values rounded up to the next 0.05 % (at most 3.2 %). Keyed by golden
+    /// name; every other golden keeps `designTolerance`. Used by M10, Fields and FirstStart.
+    static let ownLimits: [String: Double] = [
+        "SanUebersicht": 3.15, // 3.14 / 2.84
+        "SanBad": 2.75, // 2.72 / 2.37
+        "AbnMangel": 2.70, // 2.67 / 2.42
+        "AbnMaengel": 2.55, // 2.51 / 2.22
+        "Rohbau": 2.50, // 2.50 (2.495) / 2.23
+        "ElUebersicht": 2.30, // 2.27 / 2.03
+        "Gewerk": 2.25, // 2.23 / 2.05
+        "FlUebersicht": 2.25, // 2.23 / 1.97
+        "ElRauchmelder": 2.20, // 2.16 / 1.80
+        "Login": 2.00, // 1.98 / 1.86
+        "EsBelegreife": 2.00, // 1.97 / 1.79
+        "EsUebersicht": 1.90, // 1.89 / 1.67
+        "FlBad": 1.75, // 1.71 / 1.61
+        "Abschlag": 1.60, // 1.57 / 1.50
+        "Home": 1.55, // 1.53 / 1.42
+        "BehobeneMaengel_Foto": 2.55, // 2.54 / 2.23 (own entry, not BehobeneMaengel's)
+        "Home_Beispiel": 1.60, // 1.55 (1.554) light
+    ]
+
+    static func designLimit(_ name: String) -> Double { ownLimits[name] ?? designTolerance }
+
     private func view(_ screen: M10Screen) async throws -> AnyView {
         BaupilotFonts.registerIfNeeded()
         if screen == .gewerkMenue || screen == .planAnpassen {
@@ -72,8 +98,8 @@ final class M10SnapshotTests: XCTestCase {
     /// The documented check of M10-D5: mean channel difference of the golden against the design PNG.
     func testEveryGoldenIsWithinOnePointFivePercentOfItsDesign() throws {
         try XCTSkipIf(GoldenSnapshot.isRecording, "record mode writes goldens")
-        let screens = M10Screen.allCases.map { ($0.name, Self.acceptedAbove[$0] ?? Self.designTolerance) }
-            + Self.changed.map { ($0, Self.designTolerance) }
+        let screens = M10Screen.allCases.map { ($0.name, Self.acceptedAbove[$0] ?? Self.designLimit($0.name)) }
+            + Self.changed.map { ($0, Self.designLimit($0)) }
         for (name, limit) in screens {
             for mode in [SnapshotMode.light, .dark] {
                 let golden = try ReferenceSnapshot.loadImage(at: GoldenSnapshot.goldenURL(name: name, mode: mode))
