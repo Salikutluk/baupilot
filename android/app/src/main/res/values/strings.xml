@@ -699,10 +699,8 @@
     <string name="doc_details_ab_zwei_angeboten_mit">Ab zwei Angeboten mit Preis können Sie die Angebote eines Gewerks vergleichen.</string>
 
     <!-- app/RootActions.kt -->
-    <plurals name="root_unsent">
-        <item quantity="one">%1$d Erfassung ist noch nicht übertragen. Beim Abmelden werden sie und alle Daten auf diesem Gerät gelöscht.</item>
-        <item quantity="other">%1$d Erfassungen sind noch nicht übertragen. Beim Abmelden werden sie und alle Daten auf diesem Gerät gelöscht.</item>
-    </plurals>
+    <string name="root_unsent_one">%1$d Erfassung ist noch nicht übertragen. Beim Abmelden werden sie und alle Daten auf diesem Gerät gelöscht.</string>
+    <string name="root_unsent_other">%1$d Erfassungen sind noch nicht übertragen. Beim Abmelden werden sie und alle Daten auf diesem Gerät gelöscht.</string>
     <string name="root_resolved_day">behoben %1$s</string>
 
     <!-- designsystem/components/NavigationBar.kt -->
@@ -783,10 +781,8 @@
     <!-- screens/ScreenCopy.kt -->
     <string name="costs_sub_paid">abgenommen</string>
     <string name="costs_sub_paid_offer">Angebot %1$s · abgenommen</string>
-    <plurals name="costs_sub_forecast">
-        <item quantity="one">Einziges Angebot</item>
-        <item quantity="other">Günstigstes von %1$d Angeboten</item>
-    </plurals>
+    <string name="costs_sub_forecast_one">Einziges Angebot</string>
+    <string name="costs_sub_forecast_other">Günstigstes von %1$d Angeboten</string>
     <string name="costs_note_missing">Noch ohne Angebot: %1$s.</string>
     <string name="costs_note_more">Bisher %1$s mehr als in den Angeboten.</string>
     <string name="costs_note_less">Bisher %1$s weniger als in den Angeboten.</string>
@@ -799,10 +795,8 @@
     <string name="costs_payment_sub_paid">%1$s · bezahlt am %2$s</string>
     <string name="costs_payment_sub_due">%1$s · fällig am %2$s</string>
     <string name="costs_payment_sub_open">%1$s · noch offen</string>
-    <plurals name="costs_already_paid">
-        <item quantity="one">Schon bezahlt (%1$d Abschlag)</item>
-        <item quantity="other">Schon bezahlt (%1$d Abschläge)</item>
-    </plurals>
+    <string name="costs_already_paid_one">Schon bezahlt (%1$d Abschlag)</string>
+    <string name="costs_already_paid_other">Schon bezahlt (%1$d Abschläge)</string>
     <string name="trade_new_open">offen</string>
     <string name="signature_state_empty">leer</string>
     <string name="signature_state_signed">unterschrieben</string>

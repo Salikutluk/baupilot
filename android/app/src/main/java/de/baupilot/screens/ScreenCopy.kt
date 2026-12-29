@@ -1,7 +1,6 @@
 package de.baupilot.screens
 
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import de.baupilot.R
 import de.baupilot.app.BannerTone
@@ -1063,7 +1062,7 @@ object ScreenCopy {
         const val NO_VALUE = "–"
         @Composable fun subPaid(offer: String?) =
             if (offer == null) stringResource(R.string.costs_sub_paid) else stringResource(R.string.costs_sub_paid_offer, offer)
-        @Composable fun subForecast(count: Int) = pluralStringResource(R.plurals.costs_sub_forecast, count, count)
+        @Composable fun subForecast(count: Int) = stringResource(if (count == 1) R.string.costs_sub_forecast_one else R.string.costs_sub_forecast_other, count)
 
         /** The hint under the card; `null` when there is nothing to say. */
         @Composable fun note(missing: List<String>, extra: String?, more: Boolean): String? {
@@ -1233,7 +1232,7 @@ object ScreenCopy {
         /** docs/ux-review-2-felder.md FE-4: the optional due date. */
         val DUE_AT @Composable get() = stringResource(R.string.costs_due_at)
         val PAYMENT_NOTE @Composable get() = stringResource(R.string.costs_payment_note)
-        @Composable fun alreadyPaid(count: Int) = pluralStringResource(R.plurals.costs_already_paid, count, count)
+        @Composable fun alreadyPaid(count: Int) = stringResource(if (count == 1) R.string.costs_already_paid_one else R.string.costs_already_paid_other, count)
         val FINAL_PAYMENT @Composable get() = stringResource(R.string.costs_final_payment)
 
         // docs/rechnungen.md: screen 56 (AndBudget), 61/62 changes, 71 (AndRechnungPruefen), 72 (AndBezahltAus).

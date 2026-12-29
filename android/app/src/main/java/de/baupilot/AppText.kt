@@ -2,7 +2,6 @@ package de.baupilot
 
 import android.content.Context
 import android.content.res.Resources
-import androidx.annotation.PluralsRes
 import androidx.annotation.StringRes
 
 /**
@@ -20,5 +19,4 @@ object AppText {
 
     fun get(@StringRes id: Int, vararg args: Any): String = if (args.isEmpty()) res.getString(id) else res.getString(id, *args)
 
-    fun plural(@PluralsRes id: Int, count: Int, vararg args: Any): String = res.getQuantityString(id, count, *args)
 }

@@ -6,24 +6,24 @@ Die deutschen Texte der Oberfläche stehen jetzt in `android/app/src/main/res/va
 Standardsprache, kein `values-de`). Kein Text hat sich geändert: Jede verschobene Ressource wurde einmal zeichengenau gegen
 den Kotlin-Text von vorher geprüft (siehe Prüfung), alle Snapshots und Goldens sind unverändert.
 
-**Umfang:** 745 `<string>` und 3 `<plurals>` (je `one`/`other`), dazu das bestehende `app_name`.
+**Umfang:** 751 `<string>` (davon drei Paare `_one`/`_other`), dazu das bestehende `app_name`.
 
 ### Zugriff
 
-- Composables: `stringResource(R.string.…)` bzw. `pluralStringResource(R.plurals.…)`. Die Text-Objekte
+- Composables: `stringResource(R.string.…)`. Die Text-Objekte
   (`ScreenCopy`, `DialogCopy`, `ResolveCopy`, `ReviewCopy`, `MailPreviewCopy`, `PdfTexts`, `OwnPointCopy`,
   `DocumentSourceCopy`) behalten ihre Namen; aus `const val X = "…"` wurde `val X @Composable get() = stringResource(…)`,
   aus `fun f(a) = "…$a…"` ein `@Composable fun f(a) = stringResource(…, a)`. Die Aufrufer bleiben gleich.
-- Ohne Composition (Toasts, System-Dialoge, `RootActions`): `AppText.get(R.string.…)` / `AppText.plural(…)`
+- Ohne Composition (Toasts, System-Dialoge, `RootActions`): `AppText.get(R.string.…)`
   (`de.baupilot.AppText`, bekommt in `BaupilotApplication.onCreate` die Ressourcen der App). `RootToasts` nutzt das;
   Composables lesen dieselben Texte mit `stringResource(R.string.root_…)`, weil Paparazzi keine Application startet.
   Die System-Dialoge in `BaupilotRoot` und `showNumberPrompt` setzen die Knöpfe direkt mit `R.string.dialog_ok` /
   `R.string.dialog_cancel`.
 - Die Tab-Leiste (`Tab`) und `DOCUMENT_KIND_NAMES` tragen statt des Texts die `@StringRes`-Id.
-- `<plurals>` nur dort, wo der Code schon Einzahl/Mehrzahl gebaut hat: `costs_sub_forecast`, `costs_already_paid`,
-  `root_unsent`. Für die Sprachen der App (Deutsch, Englisch: „one“ heißt genau 1) ist die Ausgabe gleich. Hinweis: Steht
-  das Gerät auf einer Sprache mit anderer Plural-Regel (z. B. Französisch, dort zählt auch 0 als „one“), würde bei 0 die
-  Einzahl gewählt; im Code vorher war es die Mehrzahl.
+- Einzahl/Mehrzahl: keine `<plurals>`. Wo der Code schon Einzahl/Mehrzahl gebaut hat (`costs_sub_forecast`,
+  `costs_already_paid`, `root_unsent`), gibt es zwei Texte `_one`/`_other`, und der Code wählt wie vorher mit
+  `count == 1`. So bleibt die Ausgabe auf jeder Gerätesprache gleich (`<plurals>` folgt der Plural-Regel der
+  Gerätesprache, auf Französisch zählt dort auch 0 als „one“).
 - Format-Argumente: `%1$s` für eingesetzte Texte, `%1$d` für Int-Parameter; ein Prozentzeichen in einem formatierten Text
   ist `%%`. Texte mit `%` ohne Argumente tragen `formatted="false"`. Führende/folgende Leerzeichen sind als `\u0020`
   geschrieben, Apostrophe und Anführungszeichen für aapt maskiert.
@@ -70,7 +70,7 @@ den Kotlin-Text von vorher geprüft (siehe Prüfung), alle Snapshots und Goldens
 ### Tests
 
 - `StringResourcesTest` (neu) prüft zehn verschobene Texte gegen den deutschen Wortlaut, darunter einen mit
-  Format-Argument und „„…““, einen mit `%%`, einen mit `–` und `%`, einen mit folgendem Leerzeichen und eine Plural-Form.
+  Format-Argument und „„…““, einen mit `%%`, einen mit `–` und `%`, einen mit folgendem Leerzeichen und ein Einzahl/Mehrzahl-Paar.
 - Einmalig (nicht eingecheckt) lief ein generierter Test über alle 748 Ressourcen gegen den Text, der vorher im Code stand:
   grün.
 - Tests, die eine verschobene Konstante außerhalb einer Composition lasen, nutzen jetzt `de.baupilot.text(R.string.…)`

@@ -25,7 +25,7 @@ class StringResourcesTest {
             context.getString(R.string.root_trade_delete_message, "Bad"))
         assertEquals("Puffer unter 10 % der Prognose. Banken empfehlen 10–15 % Reserve.", context.getString(R.string.costs_reserve))
         assertEquals("42 % von 3.500 €", context.getString(R.string.costs_material_progress, 42, "3.500 €"))
-        assertEquals("Einziges Angebot", context.resources.getQuantityString(R.plurals.costs_sub_forecast, 1, 1))
-        assertEquals("Günstigstes von 3 Angeboten", context.resources.getQuantityString(R.plurals.costs_sub_forecast, 3, 3))
+        assertEquals("Einziges Angebot", context.getString(R.string.costs_sub_forecast_one))
+        assertEquals("Günstigstes von 3 Angeboten", context.getString(R.string.costs_sub_forecast_other, 3))
     }
 }

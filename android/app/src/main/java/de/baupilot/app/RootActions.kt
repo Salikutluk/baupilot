@@ -229,7 +229,7 @@ object RootToasts {
     val CHANGE_KIND get() = AppText.get(R.string.root_change_kind)
     val UNSENT_TITLE get() = AppText.get(R.string.root_unsent_title)
     val UNSENT_CONFIRM get() = AppText.get(R.string.root_unsent_confirm)
-    fun unsent(count: Int) = AppText.plural(R.plurals.root_unsent, count, count)
+    fun unsent(count: Int) = AppText.get(if (count == 1) R.string.root_unsent_one else R.string.root_unsent_other, count)
     val READING_HINT get() = AppText.get(R.string.root_reading_hint)
     fun readingTitle(day: Int) = AppText.get(R.string.root_reading_title, day)
     val RECOVERY_TITLE get() = AppText.get(R.string.root_recovery_title)
