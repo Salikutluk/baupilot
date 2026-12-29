@@ -13,13 +13,13 @@ struct SelfTradeModel: Sendable {
 
     /// IosGewerkEigen.dc.html: Maler with the demo's two purchases.
     static let sample = SelfTradeModel(
-        tradeId: "painting", name: "Maler", phaseLabel: "Phase 10 · Maler", window: CostCopy.selfSampleWindow, materialCents: 41_280,
+        tradeId: "painting", name: String(localized: "Maler"), phaseLabel: String(localized: "Phase 10 · Maler"), window: CostCopy.selfSampleWindow, materialCents: 41_280,
         estimateCents: 350_000, material: [
             ExpenseRecord(
-                id: "expense-obi-farbe", title: "Wandfarbe weiß, 30 l", vendor: "OBI", amountCents: 28_990, date: "2026-12-14",
+                id: "expense-obi-farbe", title: String(localized: "Wandfarbe weiß, 30 l"), vendor: "OBI", amountCents: 28_990, date: "2026-12-14",
                 tradeId: "painting"),
             ExpenseRecord(
-                id: "expense-bauhaus-maler", title: "Malerband, Abdeckfolie", vendor: "Bauhaus", amountCents: 12_290,
+                id: "expense-bauhaus-maler", title: String(localized: "Malerband, Abdeckfolie"), vendor: String(localized: "Bauhaus"), amountCents: 12_290,
                 date: "2026-12-10", tradeId: "painting"),
         ])
 

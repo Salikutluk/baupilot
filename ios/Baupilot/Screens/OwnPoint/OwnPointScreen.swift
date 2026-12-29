@@ -100,7 +100,7 @@ struct OwnPointScreen: View {
                 ForEach(Array(photos.enumerated()), id: \.offset) { index, file in
                     PhotoTile(
                         kind: file.map { .file($0) } ?? .scene(AnyView(ShutterPlaceholder(variant: index)), caption: nil, checked: false),
-                        height: .h84, accessibilityLabel: "Foto \(index + 1)")
+                        height: .h84, accessibilityLabel: String(localized: "Foto \(index + 1)"))
                 }
                 PhotoTile(
                     kind: .add(label: OwnPointCopy.photo), height: .h84, accessibilityLabel: OwnPointCopy.photo,

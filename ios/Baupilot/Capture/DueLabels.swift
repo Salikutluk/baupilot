@@ -9,9 +9,9 @@ enum DueLabels {
     private static let soonDays = 21
 
     static func dueLabel(days: Int) -> String {
-        if days < 0 { return "\(-days) \(tag(-days)) überfällig" }
-        if days == 0 { return "heute fällig" }
-        return "noch \(days) \(tag(days))"
+        if days < 0 { return String(localized: "\(-days) \(tag(-days)) überfällig") }
+        if days == 0 { return String(localized: "heute fällig") }
+        return String(localized: "noch \(days) \(tag(days))")
     }
 
     /// `late` when overdue, `soon` up to 21 days, otherwise `later` (calibrated on the fixture: 21 soon, 28 later).
@@ -30,7 +30,7 @@ enum DueLabels {
     static func deadlineLabel(_ deadline: String) -> String? {
         guard let date = parse(deadline) else { return nil }
         let c = calendar.dateComponents([.year, .month, .day], from: date)
-        return String(format: "Frist %02d.%02d.%04d", c.day ?? 0, c.month ?? 0, c.year ?? 0)
+        return String(format: String(localized: "Frist %02d.%02d.%04d"), c.day ?? 0, c.month ?? 0, c.year ?? 0)
     }
 
     /// `yyyy-MM-dd` of `base` plus `offset` days; `nil` when `base` is not `yyyy-MM-dd`.
@@ -48,7 +48,7 @@ enum DueLabels {
         return String(format: "%04d-%02d-%02d", c.year ?? 0, c.month ?? 0, c.day ?? 0)
     }
 
-    private static func tag(_ count: Int) -> String { count == 1 ? "Tag" : "Tage" }
+    private static func tag(_ count: Int) -> String { count == 1 ? String(localized: "Tag") : String(localized: "Tage") }
 
     private static let calendar: Calendar = {
         var calendar = Calendar(identifier: .gregorian)

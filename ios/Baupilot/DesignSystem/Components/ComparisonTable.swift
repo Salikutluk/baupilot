@@ -226,7 +226,7 @@ public struct ComparisonTable: View {
                         if picked { Circle().fill(Tokens.accent.color).padding(5) }
                     }
                     .frame(width: 22, height: 22)
-                    Text(picked ? "Gewählt" : "Wählen")
+                    Text(picked ? String(localized: "Gewählt") : String(localized: "Wählen"))
                         .interText(14, picked ? .bold : .medium)
                         .foregroundStyle(picked ? Tokens.accent.color : Tokens.text.color)
                 }

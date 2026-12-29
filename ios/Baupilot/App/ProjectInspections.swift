@@ -82,7 +82,7 @@ nonisolated struct ProjectInspections: Sendable {
         overview.rows.first { $0.tradeId == trade.id && ["accepted", "reserved"].contains($0.status) }
     }
 
-    private static func checked(_ done: Int, of total: Int) -> String { "\(done) von \(total) geprüft" }
+    private static func checked(_ done: Int, of total: Int) -> String { String(localized: "\(done) von \(total) geprüft") }
 
     func rows(label: (String) throws -> String, text: (PlatformText) throws -> String) throws -> [InspectionTradeRow] {
         try trades.sorted { $0.phase < $1.phase }.compactMap { trade in
@@ -98,7 +98,7 @@ nonisolated struct ProjectInspections: Sendable {
             let done = all.compactMap { $0 }.count + own
             return InspectionTradeRow(
                 tradeId: trade.id, name: trade.name,
-                subtitle: done == 0 ? "\(all.count) Prüfschritte" : Self.checked(done, of: all.count + own),
+                subtitle: done == 0 ? String(localized: "\(all.count) Prüfschritte") : Self.checked(done, of: all.count + own),
                 status: done == 0 ? .planned : .today, statusLabel: done == 0 ? try label("planned") : LiveStatus.running,
                 target: route)
         }
@@ -124,7 +124,7 @@ nonisolated struct ProjectInspections: Sendable {
                 }
                 return ProjectInspectionModel.Row(
                     id: check.id, name: check.name,
-                    sub: done == 0 ? "\(statuses.count) Prüfschritte" : Self.checked(done, of: statuses.count),
+                    sub: done == 0 ? String(localized: "\(statuses.count) Prüfschritte") : Self.checked(done, of: statuses.count),
                     statusLabel: label, status: status,
                     target: .inspectionStep(tradeId: trade.id, elementId: check.id, step: next))
             }
@@ -146,10 +146,10 @@ nonisolated struct ProjectInspections: Sendable {
                 guard let first = check.steps.first else { continue }
                 let route = AppRoute.inspectionStep(tradeId: trade.id, elementId: check.id, step: 1)
                 var base = StepModel(
-                    route: route, counter: "Schritt 1 von \(check.steps.count)", title: check.name, subtitle: trade.name,
+                    route: route, counter: String(localized: "Schritt 1 von \(check.steps.count)"), title: check.name, subtitle: trade.name,
                     done: [],
                     current: StepModel.Current(
-                        n: 1, title: first.label, text: first.text, photoCaption: "", addPhotoLabel: "Foto"),
+                        n: 1, title: first.label, text: first.text, photoCaption: "", addPhotoLabel: String(localized: "Foto")),
                     guideLabel: "", defectLabel: defectLabel, okLabel: okLabel,
                     next: check.steps.dropFirst().enumerated().map { StepModel.Next(n: $0.offset + 2, label: $0.element.label) },
                     defectTarget: .newDefect)
@@ -159,7 +159,7 @@ nonisolated struct ProjectInspections: Sendable {
                     guard case let .inspectionStep(_, _, n) = route else { continue }
                     var model = model
                     model.current = StepModel.Current(
-                        n: n, title: check.steps[n - 1].label, text: check.steps[n - 1].text, photoCaption: "", addPhotoLabel: "Foto")
+                        n: n, title: check.steps[n - 1].label, text: check.steps[n - 1].text, photoCaption: "", addPhotoLabel: String(localized: "Foto"))
                     let step = steps.first { $0.key == StepKeys.of(route) }
                     model.photos = step?.photos ?? 0
                     model.photoFiles = step?.photoFiles ?? []
@@ -193,11 +193,11 @@ nonisolated struct ProjectInspections: Sendable {
                     out[.inspectionStep(tradeId: trade.id, elementId: check.id, step: index + 1)] = DefectFormModel(
                         tradeId: trade.id, title: form.title, saveLabel: form.saveLabel, cancelLabel: form.cancelLabel,
                         context: "\(trade.name) · \(check.name)", finding: step.label, descriptionLabel: form.descriptionLabel,
-                        description: "", photosLabel: "Fotos", photoLabels: [], addPhotoLabel: form.addPhotoLabel,
+                        description: "", photosLabel: String(localized: "Fotos"), photoLabels: [], addPhotoLabel: form.addPhotoLabel,
                         severityLabel: form.severityLabel, severities: form.severities, initialSeverity: form.initialSeverity,
                         deadlineLabel: form.deadlineLabel, deadlineOptions: form.deadlineOptions,
                         deadlineBase: form.deadlineBase, initialDeadline: 0, responsibleLabel: form.responsibleLabel,
-                        responsible: firms[trade.id] ?? "Noch offen", notifyLabel: form.notifyLabel, notifyInitial: false,
+                        responsible: firms[trade.id] ?? String(localized: "Noch offen"), notifyLabel: form.notifyLabel, notifyInitial: false,
                         ownProject: true)
                 }
             }
@@ -214,27 +214,27 @@ nonisolated struct ProjectInspections: Sendable {
             let open = defects.filter { $0.tradeId == trade.id }
             let bad = all.filter { $0 == .defect }.count
             var reservation = open.isEmpty
-                ? "Es sind keine offenen Mängel erfasst."
-                : "Die Abnahme erfolgt unter Vorbehalt der aufgeführten Mängel und Fristen."
+                ? String(localized: "Es sind keine offenen Mängel erfasst.")
+                : String(localized: "Die Abnahme erfolgt unter Vorbehalt der aufgeführten Mängel und Fristen.")
             if done < all.count {
-                reservation += " \(all.count - done) von \(all.count) Prüfschritten \(all.count - done == 1 ? "wurde" : "wurden") nicht geprüft."
+                reservation += String(localized: " \(all.count - done) von \(all.count) Prüfschritten \(all.count - done == 1 ? String(localized: "wurde") : String(localized: "wurden")) nicht geprüft.")
             }
             out[trade.id] = SignOffModel(
-                inspectionId: trade.id, title: "Abnahme abschließen",
+                inspectionId: trade.id, title: String(localized: "Abnahme abschließen"),
                 subtitle: [trade.name, today].joined(separator: " · "),
                 stats: [
-                    .init(value: String(done), label: "geprüft", tone: .surface),
-                    .init(value: String(done - bad), label: "in Ordnung", tone: .ok),
-                    .init(value: String(open.count), label: open.count == 1 ? "Mangel" : "Mängel", tone: .error),
+                    .init(value: String(done), label: String(localized: "geprüft"), tone: .surface),
+                    .init(value: String(done - bad), label: String(localized: "in Ordnung"), tone: .ok),
+                    .init(value: String(open.count), label: open.count == 1 ? String(localized: "Mangel") : String(localized: "Mängel"), tone: .error),
                 ],
-                defects: open.map { .init(title: $0.title, meta: $0.severity ?? "", due: "bis " + $0.deadlineLabel.replacingOccurrences(of: "Frist ", with: "")) },
+                defects: open.map { .init(title: $0.title, meta: $0.severity ?? "", due: String(localized: "bis ") + $0.deadlineLabel.replacingOccurrences(of: "Frist ", with: "")) },
                 reservation: reservation,
-                craftsmanLabel: ScreenCopy.AbnSignatur.craftsmanLabel, craftsmanName: firms[trade.id] ?? "Nicht benannt",
+                craftsmanLabel: ScreenCopy.AbnSignatur.craftsmanLabel, craftsmanName: firms[trade.id] ?? String(localized: "Nicht benannt"),
                 craftsmanStatus: "",
                 ownerLabel: ScreenCopy.AbnSignatur.ownerLabel, ownerName: project.owner.name,
                 ownerPending: ScreenCopy.AbnSignatur.ownerPending, signHereLabel: ScreenCopy.AbnSignatur.signHereLabel,
                 signatureLabel: ScreenCopy.AbnSignatur.signatureLabel, finishLabel: ScreenCopy.AbnSignatur.finishLabel,
-                note: "Das Protokoll wird als PDF gespeichert", craftsmanSample: false,
+                note: String(localized: "Das Protokoll wird als PDF gespeichert"), craftsmanSample: false,
                 finishTarget: .push(.inspection(tradeId: trade.id)), checkedTotal: all.count,
                 measurements: measurements(trade))
         }

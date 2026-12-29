@@ -130,7 +130,7 @@ struct DefectFormScreen: View {
     /// The first line of the description, else the step that was not in order.
     private var ownTitle: String {
         let first = description.split(whereSeparator: \.isNewline).first.map { $0.trimmingCharacters(in: .whitespaces) } ?? ""
-        return first.isEmpty ? "\(model.finding) – nicht in Ordnung" : String(first.prefix(120))
+        return first.isEmpty ? String(localized: "\(model.finding) – nicht in Ordnung") : String(first.prefix(120))
     }
 
     /// A chip without an offset ("Eigenes Datum") changes nothing: the date picker is out of scope.

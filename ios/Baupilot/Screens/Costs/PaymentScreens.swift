@@ -8,15 +8,15 @@ extension TradeCost {
 
     /// IosAbschlaege.dc.html: Fenster & Türen of Fensterbau Weber, 36.800 €, 30 % and 40 % paid, 30 % open.
     static let paymentsSample = TradeCost(
-        tradeId: "windows", name: "Fenster & Türen", kind: .open, cents: 3_680_000, offerCents: 3_680_000,
-        offerFirm: "Fensterbau Weber", offerAwarded: true, pricedOffers: 2,
+        tradeId: "windows", name: String(localized: "Fenster & Türen"), kind: .open, cents: 3_680_000, offerCents: 3_680_000,
+        offerFirm: String(localized: "Fensterbau Weber"), offerAwarded: true, pricedOffers: 2,
         payments: [
-            PaymentRecord(id: "pay-windows-1", tradeId: "windows", title: "Anzahlung", percentBp: 3000, paidAt: "2026-10-02"),
+            PaymentRecord(id: "pay-windows-1", tradeId: "windows", title: String(localized: "Anzahlung"), percentBp: 3000, paidAt: "2026-10-02"),
             PaymentRecord(
-                id: "pay-windows-2", tradeId: "windows", title: "Material geliefert", percentBp: 4000, paidAt: "2026-11-28",
+                id: "pay-windows-2", tradeId: "windows", title: String(localized: "Material geliefert"), percentBp: 4000, paidAt: "2026-11-28",
                 splits: [PaymentSplit(fundingId: "fund-own", cents: 736_000), PaymentSplit(fundingId: "fund-sparkasse", cents: 736_000)],
                 dueDate: "2026-11-27"),
-            PaymentRecord(id: "pay-windows-3", tradeId: "windows", title: "Nach Abnahme", percentBp: 3000, dueDate: "2026-12-18"),
+            PaymentRecord(id: "pay-windows-3", tradeId: "windows", title: String(localized: "Nach Abnahme"), percentBp: 3000, dueDate: "2026-12-18"),
         ])
 }
 
@@ -46,12 +46,12 @@ struct PaymentDraft: Equatable {
 
     /// IosAbschlag.dc.html.
     static let sample = PaymentDraft(
-        title: "Material geliefert", fixed: false, value: "40 %", paid: true, paidAt: "Sa, 28.11.2026", dueDate: "Fr, 27.11.2026")
+        title: String(localized: "Material geliefert"), fixed: false, value: "40 %", paid: true, paidAt: String(localized: "Sa, 28.11.2026"), dueDate: String(localized: "Fr, 27.11.2026"))
 }
 
 extension PaymentLive {
     /// IosAbschlag.dc.html (docs/rechnungen.md): the „Bezahlt aus“ row of the demo's split.
-    static let sampleSplit = "Eigenkapital 7.360 € · Sparkasse 7.360 €"
+    static let sampleSplit = String(localized: "Eigenkapital 7.360 € · Sparkasse 7.360 €")
 }
 
 /// „Abschlag“ in the app: the draft, the trade's award and firm, and the share the other installments plan.

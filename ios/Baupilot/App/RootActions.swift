@@ -593,7 +593,7 @@ final class RootActions: AppActions {
         var parts = URLComponents()
         parts.scheme = "mailto"
         parts.path = email
-        parts.queryItems = [URLQueryItem(name: "subject", value: "Rückfrage zu Ihrem Angebot (\(offer.firm), \(offer.price))")]
+        parts.queryItems = [URLQueryItem(name: "subject", value: String(localized: "Rückfrage zu Ihrem Angebot (\(offer.firm), \(offer.price))"))]
         guard let url = parts.url, await openURL(url) else {
             alert = .noMailApp
             return
@@ -1436,7 +1436,7 @@ final class RootActions: AppActions {
                     name: "baupilot-\(projectId)", tables: tables, projectDir: files.projectDir(projectId),
                     into: files.freshExportsDir())
             }.value
-            share(zip, "Daten exportieren")
+            share(zip, String(localized: "Daten exportieren"))
         } catch {
             Self.log.warning("Export failed: \(String(describing: error), privacy: .public)")
             alert = .exportFailed
@@ -1478,7 +1478,7 @@ final class RootActions: AppActions {
                         FileManager.default.fileExists(atPath: $0.path) ? $0 : nil
                     }
                 }
-                return (defect.title, defect.meta, defect.resolvedAt.map { "behoben " + day.string(from: $0) } ?? "", photo: photo)
+                return (defect.title, defect.meta, defect.resolvedAt.map { String(localized: "behoben ") + day.string(from: $0) } ?? "", photo: photo)
             }
             let total = Int((try? await repository?.resolvedDefects().count) ?? "") ?? rows.count
             return (rows, total)

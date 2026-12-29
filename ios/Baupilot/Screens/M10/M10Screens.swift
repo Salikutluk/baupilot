@@ -35,18 +35,18 @@ enum M10Screen: String, CaseIterable, Sendable {
 
     /// Back-button labels of the screen pushed above (the prototypes' titles).
     static let titles: [M10Screen: String] = [
-        .projektAnlegen: "Bauvorhaben", .projektWechseln: "Bauvorhaben", .mitgliedEinladen: "Beteiligte",
-        .profilBearbeiten: "Profil bearbeiten", .konto: "Konto", .benachrichtigungen: "Benachrichtigungen",
-        .datenexport: "Daten exportieren", .hilfe: "Hilfe", .vorlagen: "Vorlagen", .behobeneMaengel: "Behobene Mängel",
-        .anleitung: "Anleitung", .dokumenteNachGewerk: "Nach Gewerk", .gewerkMenue: "Estrich",
-        .termineBearbeiten: "Termine", .firmaHinzufuegen: "Firma hinzufügen", .leerzustand: "Bauvorhaben",
-        .registrieren: "Konto erstellen", .planAnpassen: "Estrich",
-        .kosten: "Kosten", .ausgabe: "Ausgabe", .endpreis: "Endpreis", .budget: "Finanzierung",
-        .eigenleistung: "Eigenleistung", .gewerkEigen: "Maler",
-        .abschlaege: "Fenster & Türen", .abschlag: "Abschlag", .gewerkHinzufuegen: "Neues Gewerk",
-        .geldquelle: "Geldquelle",
-        .hausFragen: "Fragen", .zeitplanVorschau: "Ihr Zeitplan", .planSteht: "Ihr Plan steht",
-        .rechnungPruefen: "Rechnung prüfen", .bezahltAus: "Bezahlt aus",
+        .projektAnlegen: String(localized: "Bauvorhaben"), .projektWechseln: String(localized: "Bauvorhaben"), .mitgliedEinladen: String(localized: "Beteiligte"),
+        .profilBearbeiten: String(localized: "Profil bearbeiten"), .konto: String(localized: "Konto"), .benachrichtigungen: String(localized: "Benachrichtigungen"),
+        .datenexport: String(localized: "Daten exportieren"), .hilfe: String(localized: "Hilfe"), .vorlagen: String(localized: "Vorlagen"), .behobeneMaengel: String(localized: "Behobene Mängel"),
+        .anleitung: String(localized: "Anleitung"), .dokumenteNachGewerk: String(localized: "Nach Gewerk"), .gewerkMenue: String(localized: "Estrich"),
+        .termineBearbeiten: String(localized: "Termine"), .firmaHinzufuegen: String(localized: "Firma hinzufügen"), .leerzustand: String(localized: "Bauvorhaben"),
+        .registrieren: String(localized: "Konto erstellen"), .planAnpassen: String(localized: "Estrich"),
+        .kosten: String(localized: "Kosten"), .ausgabe: String(localized: "Ausgabe"), .endpreis: String(localized: "Endpreis"), .budget: String(localized: "Finanzierung"),
+        .eigenleistung: String(localized: "Eigenleistung"), .gewerkEigen: String(localized: "Maler"),
+        .abschlaege: String(localized: "Fenster & Türen"), .abschlag: String(localized: "Abschlag"), .gewerkHinzufuegen: String(localized: "Neues Gewerk"),
+        .geldquelle: String(localized: "Geldquelle"),
+        .hausFragen: String(localized: "Fragen"), .zeitplanVorschau: String(localized: "Ihr Zeitplan"), .planSteht: String(localized: "Ihr Plan steht"),
+        .rechnungPruefen: String(localized: "Rechnung prüfen"), .bezahltAus: String(localized: "Bezahlt aus"),
     ]
 }
 
@@ -631,49 +631,49 @@ struct M10ScreenView: View {
             M10Frame(screen: screen) {
                 if live != nil {
                     BackBar.modal(
-                        cancel: "Abbrechen", title: "Bauvorhaben", confirm: "Anlegen", onCancel: back,
+                        cancel: String(localized: "Abbrechen"), title: String(localized: "Bauvorhaben"), confirm: String(localized: "Anlegen"), onCancel: back,
                         onConfirm: {
                             check(projectErrors) {
                                 onAction(.createProject(NewProject(
                                     name: name, address: address, constructionStart: start,
-                                    construction: ["Massiv", "Holz", "Fertighaus"][build])))
+                                    construction: [String(localized: "Massiv"), String(localized: "Holz"), String(localized: "Fertighaus")][build])))
                             }
                         },
                         cancelIdentifier: "m10.cancel", confirmIdentifier: "project.new.create")
                     M10Field(
-                        label: "Name", value: "", text: $name, identifier: "project.new.name", required: true,
+                        label: String(localized: "Name"), value: "", text: $name, identifier: "project.new.name", required: true,
                         error: shown("project.new.name", projectErrors), focus: $focused)
-                    M10Field(label: "Adresse", value: "", text: $address, identifier: "project.new.address")
-                    M10Field(label: "Baubeginn", value: "", text: $start, identifier: "project.new.start", date: .month(removable: true))
-                    M10Segments(label: "Bauweise", options: ["Massiv", "Holz", "Fertighaus"], selected: 0) { build = $0 }
+                    M10Field(label: String(localized: "Adresse"), value: "", text: $address, identifier: "project.new.address")
+                    M10Field(label: String(localized: "Baubeginn"), value: "", text: $start, identifier: "project.new.start", date: .month(removable: true))
+                    M10Segments(label: String(localized: "Bauweise"), options: [String(localized: "Massiv"), String(localized: "Holz"), String(localized: "Fertighaus")], selected: 0) { build = $0 }
                 } else {
-                    modal("Abbrechen", "Bauvorhaben", "Anlegen")
-                    M10Field(label: "Name", value: "Einfamilienhaus Musterweg 12", required: true)
-                    M10Field(label: "Adresse", value: "Musterweg 12, 12345 Musterstadt")
-                    M10Field(label: "Baubeginn", value: "März 2026")
-                    M10Segments(label: "Bauweise", options: ["Massiv", "Holz", "Fertighaus"], selected: 0)
+                    modal(String(localized: "Abbrechen"), String(localized: "Bauvorhaben"), String(localized: "Anlegen"))
+                    M10Field(label: String(localized: "Name"), value: String(localized: "Einfamilienhaus Musterweg 12"), required: true)
+                    M10Field(label: String(localized: "Adresse"), value: String(localized: "Musterweg 12, 12345 Musterstadt"))
+                    M10Field(label: String(localized: "Baubeginn"), value: String(localized: "März 2026"))
+                    M10Segments(label: String(localized: "Bauweise"), options: [String(localized: "Massiv"), String(localized: "Holz"), String(localized: "Fertighaus")], selected: 0)
                 }
                 // docs/ux-review-onboarding.md OB-41b.
-                M10Note(text: "Sie legen das Bauvorhaben als Bauherr an. Danach passen Sie den Zeitplan an Ihr Haus an.")
+                M10Note(text: String(localized: "Sie legen das Bauvorhaben als Bauherr an. Danach passen Sie den Zeitplan an Ihr Haus an."))
             }
         case .projektWechseln:
             ProjectsSheet(onDone: back) {
                 let add = M10Row(
-                    label: "Neues Bauvorhaben anlegen", icon: .plusW24, tile: (Tokens.aSoft, Tokens.accent), link: false,
+                    label: String(localized: "Neues Bauvorhaben anlegen"), icon: .plusW24, tile: (Tokens.aSoft, Tokens.accent), link: false,
                     color: Tokens.accent, weight: .semibold, action: { onAction(.open(.projektAnlegen)) }, identifier: "projects.new")
                 if let exampleMode {
                     // ES-7: the example only, „Eigenes Bauvorhaben anlegen“ in place of „Neues Bauvorhaben anlegen“.
                     ProjectsSheetTitle(sub: ExampleCopy.switcherSub, subLines: 2, onDone: back)
                     M10Section(rows: [
-                        M10Row(label: "Einfamilienhaus Musterweg 12", sub: ExampleCopy.projectSub, icon: .home, check: true, link: false, weight: .semibold),
+                        M10Row(label: String(localized: "Einfamilienhaus Musterweg 12"), sub: ExampleCopy.projectSub, icon: .home, check: true, link: false, weight: .semibold),
                         M10Row(
                             label: ExampleCopy.create, icon: .plusW24, tile: (Tokens.aSoft, Tokens.accent), link: false,
                             color: Tokens.accent, weight: .semibold, action: exampleMode.onCreate, identifier: "projects.new"),
                     ], chromeLineBox: true)
                 } else if let live {
                     let count = live.projects.count
-                    ProjectsSheetTitle(sub: count == 1 ? "1 Bauvorhaben, aktiv" : "\(count) Bauvorhaben, eines aktiv", onDone: back)
-                    M10Section(title: "Meine Bauvorhaben", rows: live.projects.map { p in
+                    ProjectsSheetTitle(sub: count == 1 ? String(localized: "1 Bauvorhaben, aktiv") : String(localized: "\(count) Bauvorhaben, eines aktiv"), onDone: back)
+                    M10Section(title: String(localized: "Meine Bauvorhaben"), rows: live.projects.map { p in
                         p.active
                             ? M10Row(label: p.title, sub: p.sub, icon: .home, check: true, link: false, weight: .semibold)
                             : M10Row(label: p.title, sub: p.sub, icon: .home, tile: (Tokens.chip.core, Tokens.muted))
@@ -681,16 +681,16 @@ struct M10ScreenView: View {
                         if let project = live.projects[safe: index] { onAction(.switchProject(project.id)) }
                     }, chromeLineBox: true)
                 } else {
-                    ProjectsSheetTitle(sub: "3 Bauvorhaben, eines aktiv", onDone: back)
-                    M10Section(title: "Meine Bauvorhaben", rows: [
-                        M10Row(label: "Einfamilienhaus Musterweg 12", sub: "Bauherr · Baubeginn März 2026", icon: .home, check: true, link: false, weight: .semibold),
-                        M10Row(label: "Garage Lindenstraße 4", sub: "Bauherr · Baubeginn Mai 2027", icon: .home, tile: (Tokens.chip.core, Tokens.muted)),
-                        M10Row(label: "Anbau Am Hang 7", sub: "Bauleitung · eingeladen von J. Kraus", icon: .home, tile: (Tokens.chip.core, Tokens.muted)),
+                    ProjectsSheetTitle(sub: String(localized: "3 Bauvorhaben, eines aktiv"), onDone: back)
+                    M10Section(title: String(localized: "Meine Bauvorhaben"), rows: [
+                        M10Row(label: String(localized: "Einfamilienhaus Musterweg 12"), sub: String(localized: "Bauherr · Baubeginn März 2026"), icon: .home, check: true, link: false, weight: .semibold),
+                        M10Row(label: String(localized: "Garage Lindenstraße 4"), sub: String(localized: "Bauherr · Baubeginn Mai 2027"), icon: .home, tile: (Tokens.chip.core, Tokens.muted)),
+                        M10Row(label: String(localized: "Anbau Am Hang 7"), sub: String(localized: "Bauleitung · eingeladen von J. Kraus"), icon: .home, tile: (Tokens.chip.core, Tokens.muted)),
                         add,
                     ], chromeLineBox: true)
-                    M10Section(title: "Einladungen", rows: [
-                        M10Row(label: "Sanierung Gartenweg 2", sub: "Einladung von P. Hoffmann · als Handwerker", icon: .mail,
-                               tile: (Tokens.iSoft, Tokens.iFg), badge: ("Annehmen", Tokens.aSoft, Tokens.aFg), link: false),
+                    M10Section(title: String(localized: "Einladungen"), rows: [
+                        M10Row(label: String(localized: "Sanierung Gartenweg 2"), sub: String(localized: "Einladung von P. Hoffmann · als Handwerker"), icon: .mail,
+                               tile: (Tokens.iSoft, Tokens.iFg), badge: (String(localized: "Annehmen"), Tokens.aSoft, Tokens.aFg), link: false),
                     ], chromeLineBox: true)
                 }
             }
@@ -698,38 +698,38 @@ struct M10ScreenView: View {
             M10Frame(screen: screen) {
                 if let live {
                     BackBar.modal(
-                        cancel: "Abbrechen", title: "Beteiligte einladen", confirm: live.mayInvite ? "Senden" : "",
+                        cancel: String(localized: "Abbrechen"), title: String(localized: "Beteiligte einladen"), confirm: live.mayInvite ? String(localized: "Senden") : "",
                         onCancel: back, onConfirm: live.mayInvite ? { check(inviteErrors) { onAction(.invite(email: email, role: role)) } } : nil,
                         cancelIdentifier: "m10.cancel", confirmIdentifier: live.mayInvite ? "invite.send" : nil)
                     if live.mayInvite {
                         M10Field(
-                            label: "E-Mail", value: "", text: $email, identifier: "invite.email", required: true,
+                            label: String(localized: "E-Mail"), value: "", text: $email, identifier: "invite.email", required: true,
                             error: shown("invite.email", inviteErrors), focus: $focused)
                         M10Segments(
-                            label: "Rolle", options: ["Bauherr", "Bauleitung", "Handwerker"], selected: 2,
+                            label: String(localized: "Rolle"), options: [String(localized: "Bauherr"), String(localized: "Bauleitung"), String(localized: "Handwerker")], selected: 2,
                             onChange: { role = $0 }, lines: ScreenCopy.Roles.lines)
                         M10Note(text: "Die Einladung kommt per E-Mail. Mit dem Link tritt die Person dem Bauvorhaben bei und sieht nur dessen Daten.", icon: .mail)
                     } else {
                         // RO-24d: only who created the project invites; the members stay listed.
-                        QuietLine(AppAlert.inviteForbidden.rawValue, identifier: "invite.forbidden")
+                        QuietLine(AppAlert.inviteForbidden.text, identifier: "invite.forbidden")
                     }
                     if !live.members.isEmpty {
-                        M10Section(title: "Beteiligte", rows: live.members.map { m in
+                        M10Section(title: String(localized: "Beteiligte"), rows: live.members.map { m in
                             M10Row(label: m.name, sub: m.sub, icon: m.pending ? .mail : .user, tile: (Tokens.chip.core, Tokens.muted),
-                                   badge: m.pending ? ("Offen", Tokens.wSoft, Tokens.wFg.core) : nil, link: false)
+                                   badge: m.pending ? (String(localized: "Offen"), Tokens.wSoft, Tokens.wFg.core) : nil, link: false)
                         })
                     }
                 } else {
-                    modal("Abbrechen", "Beteiligte einladen", "Senden")
-                    M10Field(label: "E-Mail", value: "anna.berger@example.com", required: true)
-                    M10Segments(label: "Rolle", options: ["Bauherr", "Bauleitung", "Handwerker"], selected: 1)
+                    modal(String(localized: "Abbrechen"), String(localized: "Beteiligte einladen"), String(localized: "Senden"))
+                    M10Field(label: String(localized: "E-Mail"), value: "anna.berger@example.com", required: true)
+                    M10Segments(label: String(localized: "Rolle"), options: [String(localized: "Bauherr"), String(localized: "Bauleitung"), String(localized: "Handwerker")], selected: 1)
                     M10Note(text: "Die Einladung kommt per E-Mail. Mit dem Link tritt die Person dem Bauvorhaben bei und sieht nur dessen Daten.", icon: .mail)
-                    M10Section(title: "Beteiligte · Musterweg 12", rows: [
-                        M10Row(label: "Max Mustermann (Sie)", sub: "Bauherr", icon: .user, link: false),
-                        M10Row(label: "Julia Kraus", sub: "Bauleitung · Architektin", icon: .user, tile: (Tokens.chip.core, Tokens.muted), link: false),
-                        M10Row(label: "Fensterbau Weber GmbH", sub: "Handwerker · Fenster & Türen", icon: .building, tile: (Tokens.chip.core, Tokens.muted), link: false),
-                        M10Row(label: "Elektro Schmitt", sub: "Handwerker · eingeladen am 02.12.", icon: .mail, tile: (Tokens.chip.core, Tokens.muted),
-                               badge: ("Offen", Tokens.wSoft, Tokens.wFg.core), link: false),
+                    M10Section(title: String(localized: "Beteiligte · Musterweg 12"), rows: [
+                        M10Row(label: String(localized: "Max Mustermann (Sie)"), sub: String(localized: "Bauherr"), icon: .user, link: false),
+                        M10Row(label: String(localized: "Julia Kraus"), sub: String(localized: "Bauleitung · Architektin"), icon: .user, tile: (Tokens.chip.core, Tokens.muted), link: false),
+                        M10Row(label: String(localized: "Fensterbau Weber GmbH"), sub: String(localized: "Handwerker · Fenster & Türen"), icon: .building, tile: (Tokens.chip.core, Tokens.muted), link: false),
+                        M10Row(label: String(localized: "Elektro Schmitt"), sub: String(localized: "Handwerker · eingeladen am 02.12."), icon: .mail, tile: (Tokens.chip.core, Tokens.muted),
+                               badge: (String(localized: "Offen"), Tokens.wSoft, Tokens.wFg.core), link: false),
                     ])
                 }
             }
@@ -737,7 +737,7 @@ struct M10ScreenView: View {
             M10Frame(screen: screen) {
                 if let live {
                     BackBar.modal(
-                        cancel: "Abbrechen", title: "Profil bearbeiten", confirm: "Sichern", onCancel: back,
+                        cancel: String(localized: "Abbrechen"), title: String(localized: "Profil bearbeiten"), confirm: String(localized: "Sichern"), onCancel: back,
                         onConfirm: { onAction(.saveProfile(first: name, last: address, phone: phone)) },
                         cancelIdentifier: "m10.cancel", confirmIdentifier: "profile.edit.save")
                     VStack(spacing: 8) {
@@ -770,12 +770,12 @@ struct M10ScreenView: View {
                         }
                     }
                     // Name and address states carry first and last name here (one form per screen).
-                    M10Field(label: "Vorname", value: "", text: $name, identifier: "profile.edit.first")
-                    M10Field(label: "Nachname", value: "", text: $address, identifier: "profile.edit.last")
-                    M10Field(label: "Telefon", value: "", text: $phone, identifier: "profile.edit.phone")
-                    M10Field(label: "E-Mail", value: live.profile.email, muted: true)
+                    M10Field(label: String(localized: "Vorname"), value: "", text: $name, identifier: "profile.edit.first")
+                    M10Field(label: String(localized: "Nachname"), value: "", text: $address, identifier: "profile.edit.last")
+                    M10Field(label: String(localized: "Telefon"), value: "", text: $phone, identifier: "profile.edit.phone")
+                    M10Field(label: String(localized: "E-Mail"), value: live.profile.email, muted: true)
                 } else {
-                    modal("Abbrechen", "Profil bearbeiten", "Sichern")
+                    modal(String(localized: "Abbrechen"), String(localized: "Profil bearbeiten"), String(localized: "Sichern"))
                     VStack(spacing: 8) {
                         Text("MM").interText(30, .bold).foregroundStyle(Tokens.onAccent.color)
                             .frame(width: 88, height: 88).background(Tokens.accent.color, in: Circle())
@@ -783,12 +783,12 @@ struct M10ScreenView: View {
                     }
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 8)
-                    M10Field(label: "Vorname", value: "Max")
-                    M10Field(label: "Nachname", value: "Mustermann")
-                    M10Field(label: "Telefon", value: "+49 170 1234567")
-                    M10Field(label: "E-Mail", value: "max@beispiel.de", muted: true)
+                    M10Field(label: String(localized: "Vorname"), value: String(localized: "Max"))
+                    M10Field(label: String(localized: "Nachname"), value: String(localized: "Mustermann"))
+                    M10Field(label: String(localized: "Telefon"), value: "+49 170 1234567")
+                    M10Field(label: String(localized: "E-Mail"), value: "max@beispiel.de", muted: true)
                 }
-                Button { onAction(.open(.konto)) } label: { M10Foot(text: "Die E-Mail-Adresse ändern Sie unter Konto.") }
+                Button { onAction(.open(.konto)) } label: { M10Foot(text: String(localized: "Die E-Mail-Adresse ändern Sie unter Konto.")) }
                     .buttonStyle(.plain)
                     .accessibilityIdentifier("profile.edit.account")
             }
@@ -801,59 +801,59 @@ struct M10ScreenView: View {
             }
         case .konto:
             M10Frame(screen: screen) {
-                backBar("Profil")
-                M10Title(text: "Konto")
-                M10Section(title: "Anmeldung", rows: [
-                    M10Row(label: "E-Mail", value: "max@beispiel.de"),
-                    M10Row(label: "Passwort ändern", action: live == nil ? nil : { onAction(.changePassword) }, identifier: "konto.password"),
+                backBar(String(localized: "Profil"))
+                M10Title(text: String(localized: "Konto"))
+                M10Section(title: String(localized: "Anmeldung"), rows: [
+                    M10Row(label: String(localized: "E-Mail"), value: "max@beispiel.de"),
+                    M10Row(label: String(localized: "Passwort ändern"), action: live == nil ? nil : { onAction(.changePassword) }, identifier: "konto.password"),
                 ])
                 M10Section(rows: [M10Row(
-                    label: "Konto löschen", link: false, color: Tokens.danger,
+                    label: String(localized: "Konto löschen"), link: false, color: Tokens.danger,
                     action: live == nil ? nil : { onAction(.deleteAccount) }, identifier: "konto.delete")])
-                M10Foot(text: "Beim Löschen gehen Ihr Konto und alle Bauvorhaben, die nur Sie verwalten, verloren.")
+                M10Foot(text: String(localized: "Beim Löschen gehen Ihr Konto und alle Bauvorhaben, die nur Sie verwalten, verloren."))
             }
         case .benachrichtigungen:
             M10Frame(screen: screen) {
-                backBar("Profil")
-                M10Title(text: "Benachrichtigungen")
-                M10Section(title: "Fristen", rows: [
-                    M10Row(label: "Fristen & Termine", toggle: true), M10Row(label: "Erinnerung vorher", value: "3 Tage"),
-                    M10Row(label: "Mängelfristen", toggle: true),
+                backBar(String(localized: "Profil"))
+                M10Title(text: String(localized: "Benachrichtigungen"))
+                M10Section(title: String(localized: "Fristen"), rows: [
+                    M10Row(label: String(localized: "Fristen & Termine"), toggle: true), M10Row(label: String(localized: "Erinnerung vorher"), value: String(localized: "3 Tage")),
+                    M10Row(label: String(localized: "Mängelfristen"), toggle: true),
                 ])
-                M10Section(title: "Bauvorhaben", rows: [
-                    M10Row(label: "Neue Dokumente", toggle: true), M10Row(label: "Neue Angebote", toggle: true),
-                    M10Row(label: "Wochenrückblick", toggle: false),
+                M10Section(title: String(localized: "Bauvorhaben"), rows: [
+                    M10Row(label: String(localized: "Neue Dokumente"), toggle: true), M10Row(label: String(localized: "Neue Angebote"), toggle: true),
+                    M10Row(label: String(localized: "Wochenrückblick"), toggle: false),
                 ])
-                M10Foot(text: "Mitteilungen kommen für das aktive Bauvorhaben. Die Erlaubnis dafür verwalten Sie in den iOS-Einstellungen.")
+                M10Foot(text: String(localized: "Mitteilungen kommen für das aktive Bauvorhaben. Die Erlaubnis dafür verwalten Sie in den iOS-Einstellungen."))
             }
         case .datenexport:
             M10Frame(screen: screen) {
-                backBar("Profil")
-                M10Title(text: "Daten exportieren", sub: "Einfamilienhaus Musterweg 12")
-                M10Section(title: "Im Export", rows: [
-                    M10Row(label: "Abnahmeprotokolle", value: "4 PDF", link: false), M10Row(label: "Mängel", value: "7 · CSV", link: false),
-                    M10Row(label: "Fotos", value: "128 JPG", link: false), M10Row(label: "Dokumente", value: "26 PDF", link: false),
-                    M10Row(label: "Größe", value: "ca. 240 MB", link: false, weight: .semibold),
+                backBar(String(localized: "Profil"))
+                M10Title(text: String(localized: "Daten exportieren"), sub: String(localized: "Einfamilienhaus Musterweg 12"))
+                M10Section(title: String(localized: "Im Export"), rows: [
+                    M10Row(label: String(localized: "Abnahmeprotokolle"), value: "4 PDF", link: false), M10Row(label: String(localized: "Mängel"), value: "7 · CSV", link: false),
+                    M10Row(label: String(localized: "Fotos"), value: "128 JPG", link: false), M10Row(label: String(localized: "Dokumente"), value: "26 PDF", link: false),
+                    M10Row(label: String(localized: "Größe"), value: String(localized: "ca. 240 MB"), link: false, weight: .semibold),
                 ])
-                M10Note(text: "Das ZIP enthält alle Daten dieses Bauvorhabens auf diesem Gerät. Nicht übertragene Erfassungen sind dabei.", icon: .archive)
+                M10Note(text: String(localized: "Das ZIP enthält alle Daten dieses Bauvorhabens auf diesem Gerät. Nicht übertragene Erfassungen sind dabei."), icon: .archive)
             } bottom: {
-                M10Bar(label: "ZIP erstellen und teilen", action: live == nil ? nil : { onAction(.export) })
+                M10Bar(label: String(localized: "ZIP erstellen und teilen"), action: live == nil ? nil : { onAction(.export) })
             }
         case .hilfe:
             M10Frame(screen: screen) {
-                backBar("Profil")
-                M10Title(text: "Hilfe")
+                backBar(String(localized: "Profil"))
+                M10Title(text: String(localized: "Hilfe"))
                 M10Section(rows: [
-                    M10Row(label: "Anleitungen zu den Prüfungen", icon: .book), M10Row(label: "Häufige Fragen", icon: .helpCircle),
-                    M10Row(label: "Kontakt", sub: M10Copy.supportEmail, icon: .mail),
+                    M10Row(label: String(localized: "Anleitungen zu den Prüfungen"), icon: .book), M10Row(label: String(localized: "Häufige Fragen"), icon: .helpCircle),
+                    M10Row(label: String(localized: "Kontakt"), sub: M10Copy.supportEmail, icon: .mail),
                 ])
-                M10Section(title: "Rechtliches", rows: [M10Row(label: "Datenschutz"), M10Row(label: "Impressum")])
-                M10Foot(text: "Baupilot 1.0 (M10) · Prüfinhalte nach DIN und VOB/C")
+                M10Section(title: String(localized: "Rechtliches"), rows: [M10Row(label: String(localized: "Datenschutz")), M10Row(label: String(localized: "Impressum"))])
+                M10Foot(text: String(localized: "Baupilot 1.0 (M10) · Prüfinhalte nach DIN und VOB/C"))
             }
         case .vorlagen:
             M10Frame(screen: screen) {
-                backBar("Mängel", trailing: .icon(.plusW24, size: 24, label: "Vorlage anlegen", action: live == nil ? nil : { onAction(.addTemplate) }))
-                M10Title(text: "Vorlagen", sub: "Mängeltexte zum Einsetzen")
+                backBar(String(localized: "Mängel"), trailing: .icon(.plusW24, size: 24, label: String(localized: "Vorlage anlegen"), action: live == nil ? nil : { onAction(.addTemplate) }))
+                M10Title(text: String(localized: "Vorlagen"), sub: String(localized: "Mängeltexte zum Einsetzen"))
                 HStack(spacing: 8) {
                     Icon(.searchLarge, size: 18, color: Tokens.muted.color)
                     Text("Vorlagen durchsuchen").interText(16, .regular).foregroundStyle(Tokens.muted.color)
@@ -871,14 +871,14 @@ struct M10ScreenView: View {
             }
         case .behobeneMaengel:
             M10Frame(screen: screen) {
-                backBar("Mängel")
+                backBar(String(localized: "Mängel"))
                 // M10 N6 (live): the defects resolved in the app first, then as many prototype rows as the fixture counts.
                 let resolved = live?.resolved
                 let copy: [ResolvedRow] = M10Copy.resolved.map { ($0.0, $0.1, $0.2, photo: nil) }
                 let rows: [ResolvedRow] = resolved.map { r in
                     Array((r.rows + Array(copy.prefix(max(0, r.total - r.rows.count)))).prefix(6))
                 } ?? copy
-                M10Title(text: "Behobene Mängel", sub: resolved.map { "\($0.total) behoben · \(rows.count) neueste" } ?? "12 behoben · 6 neueste")
+                M10Title(text: String(localized: "Behobene Mängel"), sub: resolved.map { String(localized: "\($0.total) behoben · \(rows.count) neueste") } ?? String(localized: "12 behoben · 6 neueste"))
                 M10Section(rows: rows.map {
                     M10Row(
                         label: $0.0, sub: $0.1, icon: $0.photo == nil ? .tick : nil, tile: (Tokens.oSoft, Tokens.oFg),
@@ -887,21 +887,21 @@ struct M10ScreenView: View {
             }
         case .anleitung:
             M10Frame(screen: screen) {
-                backBar("Fenster")
-                M10Title(text: "Anleitung", sub: "Fenster & Türen · 6 Schritte je Element")
+                backBar(String(localized: "Fenster"))
+                M10Title(text: String(localized: "Anleitung"), sub: String(localized: "Fenster & Türen · 6 Schritte je Element"))
                 M10Section(rows: M10Copy.guide.enumerated().map {
                     M10Row(label: $1.0, sub: $1.1, value: String($0 + 1), link: false)
                 })
-                M10Note(text: "Prüfinhalte nach gängiger Praxis entworfen", tone: .warn)
+                M10Note(text: String(localized: "Prüfinhalte nach gängiger Praxis entworfen"), tone: .warn)
             }
         case .dokumenteNachGewerk:
             M10Frame(screen: screen) {
-                backBar("Dokumente")
+                backBar(String(localized: "Dokumente"))
                 if let live {
                     let count = live.byTrade.reduce(0) { $0 + $1.documents.count }
                     M10Title(
-                        text: "Nach Gewerk",
-                        sub: "\(count) \(count == 1 ? "Dokument" : "Dokumente") in \(live.byTrade.filter { $0.route != nil }.count) Gewerken")
+                        text: String(localized: "Nach Gewerk"),
+                        sub: String(localized: "\(count) \(count == 1 ? String(localized: "Dokument") : String(localized: "Dokumente")) in \(live.byTrade.filter { $0.route != nil }.count) Gewerken"))
                     ForEach(Array(live.byTrade.enumerated()), id: \.offset) { index, group in
                         M10Section(rows: [
                             M10Row(
@@ -914,7 +914,7 @@ struct M10ScreenView: View {
                         }, rowIdentifier: "bytrade.\(index).document")
                     }
                 } else {
-                    M10Title(text: "Nach Gewerk", sub: "26 Dokumente in 11 Gewerken")
+                    M10Title(text: String(localized: "Nach Gewerk"), sub: String(localized: "26 Dokumente in 11 Gewerken"))
                     ForEach(M10Copy.byTrade, id: \.0) { group in
                         VStack(alignment: .leading, spacing: 8) {
                             HStack(alignment: .firstTextBaseline) {
@@ -933,22 +933,22 @@ struct M10ScreenView: View {
                 Tokens.scrim.color.ignoresSafeArea()
                 VStack(spacing: 8) {
                     VStack(spacing: 0) {
-                        Text(live?.trade?.name ?? "Estrich · Estrichbau Wagner").interText(13, .regular).foregroundStyle(Tokens.muted.color)
+                        Text(live?.trade?.name ?? String(localized: "Estrich · Estrichbau Wagner")).interText(13, .regular).foregroundStyle(Tokens.muted.color)
                             .frame(maxWidth: .infinity).padding(.vertical, 14)
                         // RO-24c, DM-6 (Entscheidung G): a Handwerker gets no menu; AppShell never opens it for one.
                         if live?.craftsman != true {
                             menuButton(
-                                live?.done == true ? "Wieder öffnen" : "Als erledigt markieren", Tokens.accent, nil,
+                                live?.done == true ? String(localized: "Wieder öffnen") : String(localized: "Als erledigt markieren"), Tokens.accent, nil,
                                 identifier: "done", action: live == nil ? nil : { onAction(.markDone) })
                             menuButton(
-                                live?.selfPerformed == true ? "Eigenleistung bearbeiten" : "Als Eigenleistung markieren", Tokens.accent,
+                                live?.selfPerformed == true ? String(localized: "Eigenleistung bearbeiten") : String(localized: "Als Eigenleistung markieren"), Tokens.accent,
                                 .eigenleistung)
                             menuButton(
-                                live?.optional == true ? "Fest einplanen" : "Als optional markieren", Tokens.accent, nil,
+                                live?.optional == true ? String(localized: "Fest einplanen") : String(localized: "Als optional markieren"), Tokens.accent, nil,
                                 identifier: "optional", action: live == nil ? nil : { onAction(.toggleOptional) })
-                            menuButton("Termine bearbeiten", Tokens.accent, .termineBearbeiten)
-                            menuButton("Firma hinzufügen", Tokens.accent, .firmaHinzufuegen)
-                            menuButton("Gewerk löschen", Tokens.danger, nil, action: live == nil ? nil : { onAction(.deleteTrade) })
+                            menuButton(String(localized: "Termine bearbeiten"), Tokens.accent, .termineBearbeiten)
+                            menuButton(String(localized: "Firma hinzufügen"), Tokens.accent, .firmaHinzufuegen)
+                            menuButton(String(localized: "Gewerk löschen"), Tokens.danger, nil, action: live == nil ? nil : { onAction(.deleteTrade) })
                         }
                     }
                     .background(Tokens.surface.color, in: RoundedRectangle(cornerRadius: 14))
@@ -970,27 +970,27 @@ struct M10ScreenView: View {
                 if let live {
                     // M10 (decision 2): TT.MM.JJJJ, prefilled from the trade; an empty field clears the date.
                     BackBar.modal(
-                        cancel: "Abbrechen", title: "Termine · \(live.trade?.name ?? "Estrich")", confirm: "Sichern", onCancel: back,
+                        cancel: String(localized: "Abbrechen"), title: String(localized: "Termine · \(live.trade?.name ?? String(localized: "Estrich"))"), confirm: String(localized: "Sichern"), onCancel: back,
                         onConfirm: { onAction(.saveDates(dates: [name, address, start], schedule: schedule, remind: remind)) },
                         cancelIdentifier: "m10.cancel", confirmIdentifier: "trade.dates.save")
-                    M10Field(label: "Beginn", value: "", text: $name, identifier: "trade.dates.0", date: .day(removable: true))
-                    M10Field(label: "Ende", value: "", text: $address, identifier: "trade.dates.1", date: .day(removable: true))
-                    M10Field(label: "Abnahme", value: "", text: $start, identifier: "trade.dates.2", date: .day(removable: true))
+                    M10Field(label: String(localized: "Beginn"), value: "", text: $name, identifier: "trade.dates.0", date: .day(removable: true))
+                    M10Field(label: String(localized: "Ende"), value: "", text: $address, identifier: "trade.dates.1", date: .day(removable: true))
+                    M10Field(label: String(localized: "Abnahme"), value: "", text: $start, identifier: "trade.dates.2", date: .day(removable: true))
                     if let dates = live.dates {
                         M10Section(rows: [
-                            M10Row(label: "Im Zeitplan anzeigen", toggle: dates.schedule),
-                            M10Row(label: "Erinnerung vor der Abnahme", toggle: dates.remind),
-                        ], onToggle: { label, on in if label == "Im Zeitplan anzeigen" { schedule = on } else { remind = on } })
+                            M10Row(label: String(localized: "Im Zeitplan anzeigen"), toggle: dates.schedule),
+                            M10Row(label: String(localized: "Erinnerung vor der Abnahme"), toggle: dates.remind),
+                        ], onToggle: { label, on in if label == String(localized: "Im Zeitplan anzeigen") { schedule = on } else { remind = on } })
                     }
                 } else {
-                    modal("Abbrechen", "Termine · Estrich", "Sichern")
-                    M10Field(label: "Beginn", value: "Mo, 11.01.2027")
-                    M10Field(label: "Ende", value: "Fr, 22.01.2027")
-                    M10Field(label: "Abnahme", value: "Mo, 25.01.2027")
-                    M10Section(rows: [M10Row(label: "Im Zeitplan anzeigen", toggle: true), M10Row(label: "Erinnerung vor der Abnahme", toggle: true)])
+                    modal(String(localized: "Abbrechen"), String(localized: "Termine · Estrich"), String(localized: "Sichern"))
+                    M10Field(label: String(localized: "Beginn"), value: String(localized: "Mo, 11.01.2027"))
+                    M10Field(label: String(localized: "Ende"), value: String(localized: "Fr, 22.01.2027"))
+                    M10Field(label: String(localized: "Abnahme"), value: String(localized: "Mo, 25.01.2027"))
+                    M10Section(rows: [M10Row(label: String(localized: "Im Zeitplan anzeigen"), toggle: true), M10Row(label: String(localized: "Erinnerung vor der Abnahme"), toggle: true)])
                 }
                 if live == nil || live?.trade?.id == "screed" {
-                    M10Note(text: "Belegreife frühestens 28 Tage nach Einbau (Zementestrich). Der Zeitplan verschiebt Fliesen und Maler mit.", tone: .warn)
+                    M10Note(text: String(localized: "Belegreife frühestens 28 Tage nach Einbau (Zementestrich). Der Zeitplan verschiebt Fliesen und Maler mit."), tone: .warn)
                 }
             }
             .onChange(of: live?.dates?.dates ?? []) { _, texts in
@@ -1006,60 +1006,60 @@ struct M10ScreenView: View {
             M10Frame(screen: screen) {
                 if live != nil {
                     BackBar.modal(
-                        cancel: "Abbrechen", title: "Firma hinzufügen", confirm: "Sichern", onCancel: back,
+                        cancel: String(localized: "Abbrechen"), title: String(localized: "Firma hinzufügen"), confirm: String(localized: "Sichern"), onCancel: back,
                         onConfirm: {
                             check(firmErrors) { onAction(.addFirm(name: name, email: email, phone: phone, contact: contact, trade: trade)) }
                         },
                         cancelIdentifier: "m10.cancel", confirmIdentifier: "trade.firm.save")
                     M10Field(
-                        label: "Firma", value: "", text: $name, identifier: "trade.firm.0", required: true,
+                        label: String(localized: "Firma"), value: "", text: $name, identifier: "trade.firm.0", required: true,
                         error: shown("trade.firm.0", firmErrors), focus: $focused)
-                    M10Field(label: "Ansprechpartner", value: "", text: $contact, identifier: "trade.firm.1", focus: $focused)
+                    M10Field(label: String(localized: "Ansprechpartner"), value: "", text: $contact, identifier: "trade.firm.1", focus: $focused)
                     M10Field(
-                        label: "E-Mail", value: "", text: $email, identifier: "trade.firm.2", error: shown("trade.firm.2", firmErrors),
+                        label: String(localized: "E-Mail"), value: "", text: $email, identifier: "trade.firm.2", error: shown("trade.firm.2", firmErrors),
                         focus: $focused)
-                    M10Field(label: "Telefon", value: "", text: $phone, identifier: "trade.firm.3")
+                    M10Field(label: String(localized: "Telefon"), value: "", text: $phone, identifier: "trade.firm.3")
                 } else {
-                    modal("Abbrechen", "Firma hinzufügen", "Sichern")
-                    M10Field(label: "Firma", value: "Estrichbau Wagner GmbH", required: true)
-                    M10Field(label: "Ansprechpartner", value: "Thomas Wagner")
-                    M10Field(label: "E-Mail", value: "angebote@wagner-estrich.example")
-                    M10Field(label: "Telefon", value: "+49 30 1234567")
+                    modal(String(localized: "Abbrechen"), String(localized: "Firma hinzufügen"), String(localized: "Sichern"))
+                    M10Field(label: String(localized: "Firma"), value: String(localized: "Estrichbau Wagner GmbH"), required: true)
+                    M10Field(label: String(localized: "Ansprechpartner"), value: String(localized: "Thomas Wagner"))
+                    M10Field(label: String(localized: "E-Mail"), value: "angebote@wagner-estrich.example")
+                    M10Field(label: String(localized: "Telefon"), value: "+49 30 1234567")
                 }
                 if let trade = live?.trade {
-                    M10Field(label: "Gewerk", value: trade.name)
+                    M10Field(label: String(localized: "Gewerk"), value: trade.name)
                 } else {
-                    M10Segments(label: "Gewerk", options: M10Copy.firmTrades.map(\.0), selected: 0) { trade = $0 }
+                    M10Segments(label: String(localized: "Gewerk"), options: M10Copy.firmTrades.map(\.0), selected: 0) { trade = $0 }
                 }
-                M10Note(text: "Mit E-Mail-Adresse kann Baupilot Erinnerungen und Auftragsmitteilungen an die Firma senden.", icon: .mail)
+                M10Note(text: String(localized: "Mit E-Mail-Adresse kann Baupilot Erinnerungen und Auftragsmitteilungen an die Firma senden."), icon: .mail)
             }
         case .registrieren:
             M10Frame(screen: screen) {
-                BackBar.modal(cancel: "Abbrechen", title: "Konto erstellen", confirm: "", onCancel: back, cancelIdentifier: "m10.cancel")
+                BackBar.modal(cancel: String(localized: "Abbrechen"), title: String(localized: "Konto erstellen"), confirm: "", onCancel: back, cancelIdentifier: "m10.cancel")
                 Text("Mit Ihrem Konto legen Sie Ihr Bauvorhaben an oder treten einem Bauvorhaben bei, zu dem Sie eingeladen wurden.")
                     .interText(15, .regular, lineHeight: .factor(1.45), lines: .greedy)
                     .foregroundStyle(Tokens.muted.color)
                 if live != nil {
                     M10Field(
-                        label: "Vorname", value: "", text: $name, identifier: "register.first",
+                        label: String(localized: "Vorname"), value: "", text: $name, identifier: "register.first",
                         error: shown("register.first", registerErrors), focus: $focused)
-                    M10Field(label: "Nachname", value: "", text: $address, identifier: "register.last", focus: $focused)
+                    M10Field(label: String(localized: "Nachname"), value: "", text: $address, identifier: "register.last", focus: $focused)
                     M10Field(
-                        label: "E-Mail", value: "", text: $email, identifier: "register.email", required: true,
+                        label: String(localized: "E-Mail"), value: "", text: $email, identifier: "register.email", required: true,
                         error: shown("register.email", registerErrors), focus: $focused)
                     M10Field(
-                        label: "Passwort", value: "", text: $password, identifier: "register.password", secure: true,
-                        hint: "Mindestens 8 Zeichen", required: true, error: shown("register.password", registerErrors),
+                        label: String(localized: "Passwort"), value: "", text: $password, identifier: "register.password", secure: true,
+                        hint: String(localized: "Mindestens 8 Zeichen"), required: true, error: shown("register.password", registerErrors),
                         focus: $focused)
                 } else {
-                    M10Field(label: "Vorname", value: "Max")
-                    M10Field(label: "Nachname", value: "Mustermann")
-                    M10Field(label: "E-Mail", value: "max@beispiel.de", required: true)
-                    M10Field(label: "Passwort", value: "••••••••", hint: "Mindestens 8 Zeichen", required: true)
+                    M10Field(label: String(localized: "Vorname"), value: String(localized: "Max"))
+                    M10Field(label: String(localized: "Nachname"), value: String(localized: "Mustermann"))
+                    M10Field(label: String(localized: "E-Mail"), value: "max@beispiel.de", required: true)
+                    M10Field(label: String(localized: "Passwort"), value: "••••••••", hint: String(localized: "Mindestens 8 Zeichen"), required: true)
                 }
                 // „Datenschutzerklärung“ is a placeholder link until a privacy URL exists (user decision of 06.12.2026).
                 HStack(alignment: .top, spacing: 12) {
-                    IosCheckbox(isOn: live == nil || agreed, accessibilityLabel: "Datenschutzerklärung") { agreed.toggle() }
+                    IosCheckbox(isOn: live == nil || agreed, accessibilityLabel: String(localized: "Datenschutzerklärung")) { agreed.toggle() }
                         .accessibilityIdentifier("register.privacy")
                     (Text("Ich habe die ") + Text("Datenschutzerklärung").foregroundColor(Tokens.accent.color).font(.inter(15, .semibold))
                         + Text(" gelesen und stimme ihr zu."))
@@ -1110,7 +1110,7 @@ struct M10ScreenView: View {
             SelfPerformedScreen(
                 trade: CostCopy.selfSampleTrade, selfPerformed: true, estimate: CostCopy.selfSampleEstimate, onSave: nil, onCancel: back)
         case .gewerkEigen:
-            SelfTradeScreen(model: .sample, backLabel: "Übersicht", onBack: back)
+            SelfTradeScreen(model: .sample, backLabel: String(localized: "Übersicht"), onBack: back)
         case .gewerkHinzufuegen:
             // The app shows the live form in a real project (AppShell); this is the prototype's sample.
             TradeNewScreen(onCancel: back)
@@ -1177,7 +1177,7 @@ struct M10ScreenView: View {
                 .padding(EdgeInsets(top: 120, leading: 12, bottom: 0, trailing: 12))
             } bottom: {
                 M10Bar(
-                    label: "Bauvorhaben anlegen", secondary: "Abmelden",
+                    label: String(localized: "Bauvorhaben anlegen"), secondary: String(localized: "Abmelden"),
                     action: { onAction(.open(.projektAnlegen)) }, secondaryAction: { onAction(.signOut) })
             }
         }
@@ -1185,7 +1185,7 @@ struct M10ScreenView: View {
 
     /// IosPlanAnpassen.dc.html: Estrich done on 15.12.2026, 4 weeks early.
     static let samplePlan = PlanShift.dialog(
-        trade: "Estrich", end: PlanShift.day(2026, 12, 15), days: -28, followers: ["Fliesen", "Maler", "Außenanlagen"])
+        trade: String(localized: "Estrich"), end: PlanShift.day(2026, 12, 15), days: -28, followers: [String(localized: "Fliesen"), String(localized: "Maler"), String(localized: "Außenanlagen")])
 
     private func menuButton(
         _ label: String, _ color: ColorToken, _ target: M10Screen?, identifier: String = "delete", action: (() -> Void)? = nil
@@ -1255,7 +1255,7 @@ struct PlanDialog: View {
 /// Texts of the M10 lists, verbatim from the prototypes.
 enum M10Copy {
     /// „Firma hinzufügen“: the „Gewerk“ segments and their trade ids.
-    static let firmTrades = [("Estrich", "screed"), ("Fliesen", "tiles"), ("Maler", "painting")]
+    static let firmTrades = [(String(localized: "Estrich"), "screed"), (String(localized: "Fliesen"), "tiles"), (String(localized: "Maler"), "painting")]
     /// UX-2: the one support address („Hilfe“ → „Kontakt“).
     static let supportEmail = "hilfe@mybaupilot.app"
 
@@ -1271,32 +1271,32 @@ enum M10Copy {
     }
 
     static let templates = [
-        ("Flügel schließt nicht dicht", "Fenster & Türen · Fensterflügel liegt nicht umlaufend an der Dichtung an; Zugluft spürbar."),
-        ("Riss im Putz", "Rohbau · Haarriss > 0,2 mm im Innenputz, Länge ca. 40 cm, über Fenstersturz."),
-        ("Hohlstelle Fliese", "Fliesen · Fliese klingt beim Abklopfen hohl; Haftung prüfen, ggf. neu verlegen."),
-        ("Steckdose ohne Funktion", "Elektro · Steckdose führt keine Spannung; Anschluss und Sicherung prüfen."),
-        ("Gefälle zu gering", "Sanitär · Gefälle der Grundleitung unter 1 % (DIN EN 12056); Nachbesserung erforderlich."),
-        ("Farbunterschied an der Wand", "Maler · Ansatz im Streiflicht sichtbar; Fläche gleichmäßig nachstreichen."),
+        (String(localized: "Flügel schließt nicht dicht"), String(localized: "Fenster & Türen · Fensterflügel liegt nicht umlaufend an der Dichtung an; Zugluft spürbar.")),
+        (String(localized: "Riss im Putz"), String(localized: "Rohbau · Haarriss > 0,2 mm im Innenputz, Länge ca. 40 cm, über Fenstersturz.")),
+        (String(localized: "Hohlstelle Fliese"), String(localized: "Fliesen · Fliese klingt beim Abklopfen hohl; Haftung prüfen, ggf. neu verlegen.")),
+        (String(localized: "Steckdose ohne Funktion"), String(localized: "Elektro · Steckdose führt keine Spannung; Anschluss und Sicherung prüfen.")),
+        (String(localized: "Gefälle zu gering"), String(localized: "Sanitär · Gefälle der Grundleitung unter 1 % (DIN EN 12056); Nachbesserung erforderlich.")),
+        (String(localized: "Farbunterschied an der Wand"), String(localized: "Maler · Ansatz im Streiflicht sichtbar; Fläche gleichmäßig nachstreichen.")),
     ]
     static let resolved = [
-        ("Kratzer am Fensterrahmen", "F3 · Kind · Fensterbau Weber", "behoben 14.12."),
-        ("Silikonfuge offen", "Bad OG · Sanitär Becker", "behoben 11.12."),
-        ("Abdeckung fehlt", "Küche · Elektro Schmitt", "behoben 09.12."),
-        ("Putzabplatzung", "Treppenhaus · Rohbau Kraft", "behoben 02.12."),
-        ("Dachfenster undicht", "Dach · Dachdeckerei Ost", "behoben 27.11."),
-        ("Schwelle zu hoch", "Terrassentür · Fensterbau Weber", "behoben 20.11."),
+        (String(localized: "Kratzer am Fensterrahmen"), String(localized: "F3 · Kind · Fensterbau Weber"), String(localized: "behoben 14.12.")),
+        (String(localized: "Silikonfuge offen"), String(localized: "Bad OG · Sanitär Becker"), String(localized: "behoben 11.12.")),
+        (String(localized: "Abdeckung fehlt"), String(localized: "Küche · Elektro Schmitt"), String(localized: "behoben 09.12.")),
+        (String(localized: "Putzabplatzung"), String(localized: "Treppenhaus · Rohbau Kraft"), String(localized: "behoben 02.12.")),
+        (String(localized: "Dachfenster undicht"), String(localized: "Dach · Dachdeckerei Ost"), String(localized: "behoben 27.11.")),
+        (String(localized: "Schwelle zu hoch"), String(localized: "Terrassentür · Fensterbau Weber"), String(localized: "behoben 20.11.")),
     ]
     static let guide = [
-        ("Sichtprüfung Rahmen und Glas", "Kratzer, Glasbruch, Etikett mit Ug-Wert. Quelle: DIN 18355"),
-        ("Beschläge und Drehstellung", "Flügel bleibt in jeder Stellung stehen, schließt leichtgängig."),
-        ("Dichtung umlaufend", "Papierstreifen klemmt überall gleich fest. Quelle: VOB/C ATV DIN 18355"),
-        ("Anschluss innen und außen", "Fugen geschlossen, Anschlussband sichtbar überlappt (RAL-Montage)."),
-        ("Öffnungsbegrenzer und Griff", "Griff fest, Kippstellung rastet ein."),
-        ("Foto und Ergebnis", "Ein Foto je Element; Mängel mit Frist erfassen."),
+        (String(localized: "Sichtprüfung Rahmen und Glas"), String(localized: "Kratzer, Glasbruch, Etikett mit Ug-Wert. Quelle: DIN 18355")),
+        (String(localized: "Beschläge und Drehstellung"), String(localized: "Flügel bleibt in jeder Stellung stehen, schließt leichtgängig.")),
+        (String(localized: "Dichtung umlaufend"), String(localized: "Papierstreifen klemmt überall gleich fest. Quelle: VOB/C ATV DIN 18355")),
+        (String(localized: "Anschluss innen und außen"), String(localized: "Fugen geschlossen, Anschlussband sichtbar überlappt (RAL-Montage).")),
+        (String(localized: "Öffnungsbegrenzer und Griff"), String(localized: "Griff fest, Kippstellung rastet ein.")),
+        (String(localized: "Foto und Ergebnis"), String(localized: "Ein Foto je Element; Mängel mit Frist erfassen.")),
     ]
     static let byTrade: [(String, String, [(String, String)])] = [
-        ("Estrich", "3", [("Angebot Estrichbau Wagner", "Angebot · 10.12."), ("Angebot Fließestrich Hahn", "Angebot · 14.12.")]),
-        ("Fenster & Türen", "4", [("2. Abschlagsrechnung", "Rechnung · 08.12. · offen"), ("Werkvertrag Fensterbau Weber", "Vertrag · 03.09.")]),
-        ("Elektro", "2", [("Werkvertrag Elektro Schmitt", "Vertrag · 01.12.")]),
+        (String(localized: "Estrich"), "3", [(String(localized: "Angebot Estrichbau Wagner"), String(localized: "Angebot · 10.12.")), (String(localized: "Angebot Fließestrich Hahn"), String(localized: "Angebot · 14.12."))]),
+        (String(localized: "Fenster & Türen"), "4", [(String(localized: "2. Abschlagsrechnung"), String(localized: "Rechnung · 08.12. · offen")), (String(localized: "Werkvertrag Fensterbau Weber"), String(localized: "Vertrag · 03.09."))]),
+        (String(localized: "Elektro"), "2", [(String(localized: "Werkvertrag Elektro Schmitt"), String(localized: "Vertrag · 01.12."))]),
     ]
 }

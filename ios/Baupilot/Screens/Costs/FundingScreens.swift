@@ -21,7 +21,7 @@ struct FundingDraft: Equatable {
 
     /// IosGeldquelle.dc.html.
     static let sample = FundingDraft(
-        kind: .loan, title: "Sparkasse Baudarlehen", amount: "380.000 €", committed: true, drawn: "0 €", interest: "3,45 %",
+        kind: .loan, title: String(localized: "Sparkasse Baudarlehen"), amount: "380.000 €", committed: true, drawn: "0 €", interest: "3,45 %",
         freeUntil: "15.02.2027")
 }
 

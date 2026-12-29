@@ -23,9 +23,9 @@ struct InvoiceLive {
 
     /// IosRechnungPruefen.dc.html: the demo's „2. Abschlagsrechnung“ read from a PDF, against „Nach Abnahme“.
     static let sample = InvoiceLive(
-        documentId: "doc-invoice-windows-2", title: "2. Abschlagsrechnung", tradeName: "Fenster & Türen",
+        documentId: "doc-invoice-windows-2", title: String(localized: "2. Abschlagsrechnung"), tradeName: String(localized: "Fenster & Türen"),
         trade: .paymentsSample, draft: InvoiceDraft(amount: "18.400 €", target: .payment("pay-windows-3")), fromPdf: true,
-        readFirm: "Fensterbau Weber")
+        readFirm: String(localized: "Fensterbau Weber"))
 }
 
 /// Screen 71 in the app: what is paid, the committed sources with their prefill, and whether it is paid already.
@@ -38,7 +38,7 @@ struct PayLive {
 
     /// IosBezahltAus.dc.html: the 18.400 € invoice, changed by hand to 50/50 (RE-D11).
     static let sample = PayLive(
-        title: "2. Abschlagsrechnung", cents: 1_840_000, paidAt: "Sa, 26.12.2026",
+        title: String(localized: "2. Abschlagsrechnung"), cents: 1_840_000, paidAt: String(localized: "Sa, 26.12.2026"),
         sources: [
             SplitSource(source: FundingRecord.demo[0], availableCents: 5_484_000, prefillCents: 920_000),
             SplitSource(source: FundingRecord.demo[1], availableCents: 37_264_000, prefillCents: 920_000),
@@ -49,12 +49,12 @@ struct PayLive {
 extension FundingRecord {
     /// The demo's Geldquellen (fixtures/baupilot.json `costs.funding`), for the samples of 61, 62 and 71.
     static let demo = [
-        FundingRecord(id: "fund-own", kind: "own", title: "Eigenkapital", amountCents: 25_000_000, committed: true),
+        FundingRecord(id: "fund-own", kind: "own", title: String(localized: "Eigenkapital"), amountCents: 25_000_000, committed: true),
         FundingRecord(
-            id: "fund-sparkasse", kind: "loan", title: "Sparkasse Baudarlehen", amountCents: 38_000_000, committed: true,
+            id: "fund-sparkasse", kind: "loan", title: String(localized: "Sparkasse Baudarlehen"), amountCents: 38_000_000, committed: true,
             interestBp: 345, drawnCents: 0, freeUntil: "2027-02-15"),
-        FundingRecord(id: "fund-kfw", kind: "kfw", title: "KfW 297", amountCents: 6_200_000, committed: true, interestBp: 110, drawnCents: 0),
-        FundingRecord(id: "fund-parents", kind: "private", title: "Eltern", amountCents: 2_000_000, committed: false),
+        FundingRecord(id: "fund-kfw", kind: "kfw", title: String(localized: "KfW 297"), amountCents: 6_200_000, committed: true, interestBp: 110, drawnCents: 0),
+        FundingRecord(id: "fund-parents", kind: "private", title: String(localized: "Eltern"), amountCents: 2_000_000, committed: false),
     ]
 }
 

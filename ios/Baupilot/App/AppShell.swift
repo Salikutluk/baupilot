@@ -1133,7 +1133,7 @@ struct AppShell: View {
         }
         let loose = documents("")
         return data.tradeOrder.map { (name: data.tradeNames[$0] ?? $0, route: .trade(id: $0), documents: documents($0)) }
-            + (loose.isEmpty ? [] : [(name: "Ohne Gewerk", route: nil, documents: loose)])
+            + (loose.isEmpty ? [] : [(name: String(localized: "Ohne Gewerk"), route: nil, documents: loose)])
     }
 
     /// M10 N5: the defect form, with the chosen template's text as its description.
@@ -1150,8 +1150,8 @@ struct AppShell: View {
         }
         // A created project and an own point show the photos taken here; the demo's form keeps the prototype's.
         if model.ownProject || model.fixedTitle != nil, !draftFiles.isEmpty {
-            model.photosLabel = "Fotos (\(draftFiles.count))"
-            model.photoLabels = (1...min(draftFiles.count, 3)).map { "Foto \($0)" }
+            model.photosLabel = String(localized: "Fotos (\(draftFiles.count))")
+            model.photoLabels = (1...min(draftFiles.count, 3)).map { String(localized: "Foto \($0)") }
             model.photoFiles = draftFiles
         }
         if let templateText { model.description = templateText }
@@ -1172,7 +1172,7 @@ struct AppShell: View {
         case .projektWechseln:
             projectsLive.projects = await actions.loadProjects().map { p in
                 let role = p.role.flatMap(ProjectRole.init(rawValue:))?.label
-                let start = p.constructionStart.isEmpty ? nil : "Baubeginn \(p.constructionStart)"
+                let start = p.constructionStart.isEmpty ? nil : String(localized: "Baubeginn \(p.constructionStart)")
                 return (p.id, p.title, [role, start].compactMap { $0 }.joined(separator: " · "), p.active)
             }
         case .mitgliedEinladen:
@@ -1180,7 +1180,7 @@ struct AppShell: View {
             projectsLive.mayInvite = await actions.mayInvite(members)
             projectsLive.members = members.map { m in
                 let role = m.role?.label ?? ""
-                return (m.name, m.pending ? [role, "eingeladen"].filter { !$0.isEmpty }.joined(separator: " · ") : role, m.pending)
+                return (m.name, m.pending ? [role, String(localized: "eingeladen")].filter { !$0.isEmpty }.joined(separator: " · ") : role, m.pending)
             }
         default:
             break
@@ -1461,7 +1461,7 @@ struct AppShell: View {
     private func filingText(_ details: DocumentDetails) -> String {
         [
             DocumentDetailsSheet.kinds.first { $0.0.rawValue == details.kind }?.1,
-            details.tradeId.flatMap { data.tradeNames[$0] } ?? "Kein Gewerk",
+            details.tradeId.flatMap { data.tradeNames[$0] } ?? String(localized: "Kein Gewerk"),
             details.amount.isEmpty ? nil : details.amount,
         ].compactMap { $0 }.joined(separator: " · ")
     }

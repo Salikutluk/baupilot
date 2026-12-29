@@ -23,12 +23,12 @@ struct DocumentDraft: Identifiable, Equatable {
 /// of the M10 screens.
 struct DocumentDetailsSheet: View {
     static let kinds: [(DocumentKind, String)] = [
-        (.offer, "Angebot"), (.contract, "Vertrag"), (.invoice, "Rechnung"), (.plan, "Plan"),
+        (.offer, String(localized: "Angebot")), (.contract, String(localized: "Vertrag")), (.invoice, String(localized: "Rechnung")), (.plan, String(localized: "Plan")),
     ]
 
-    static let readNote = "Aus dem PDF übernommen. Bitte kurz prüfen."
-    static let readingTitle = "PDF wird gelesen …"
-    static let readingText = "Firma und Preis werden aus dem Dokument übernommen. Das dauert nur einen Moment."
+    static let readNote = String(localized: "Aus dem PDF übernommen. Bitte kurz prüfen.")
+    static let readingTitle = String(localized: "PDF wird gelesen …")
+    static let readingText = String(localized: "Firma und Preis werden aus dem Dokument übernommen. Das dauert nur einen Moment.")
 
     @State var draft: DocumentDraft
     let trades: [(id: String, name: String)]
@@ -42,7 +42,7 @@ struct DocumentDetailsSheet: View {
 
     private var isOffer: Bool { draft.details.kind == DocumentKind.offer.rawValue }
     private var hasAmount: Bool { draft.details.kind != DocumentKind.plan.rawValue }
-    private var tradeName: String { trades.first { $0.id == draft.details.tradeId }?.name ?? "Kein Gewerk" }
+    private var tradeName: String { trades.first { $0.id == draft.details.tradeId }?.name ?? String(localized: "Kein Gewerk") }
 
     private func save() {
         guard !draft.reading else { return }
@@ -60,7 +60,7 @@ struct DocumentDetailsSheet: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 BackBar.modal(
-                    cancel: "Abbrechen", title: "Zuordnen", confirm: "Sichern", onCancel: onCancel, onConfirm: save,
+                    cancel: String(localized: "Abbrechen"), title: String(localized: "Zuordnen"), confirm: String(localized: "Sichern"), onCancel: onCancel, onConfirm: save,
                     cancelIdentifier: "document.details.cancel", confirmIdentifier: "document.details.save")
                 if draft.reading {
                     readingState
@@ -102,18 +102,18 @@ struct DocumentDetailsSheet: View {
 
     @ViewBuilder private var form: some View {
         M10Segments(
-            label: "Typ", options: Self.kinds.map(\.1),
+            label: String(localized: "Typ"), options: Self.kinds.map(\.1),
             selected: Self.kinds.firstIndex { $0.0.rawValue == draft.details.kind } ?? 0
         ) { draft.details.kind = Self.kinds[$0].0.rawValue }
         tradeMenu
         if isOffer {
-            M10Field(label: "Firma", value: "", text: $draft.details.firm, identifier: "document.details.firm")
+            M10Field(label: String(localized: "Firma"), value: "", text: $draft.details.firm, identifier: "document.details.firm")
         }
         if hasAmount {
             let locked = priceLocked && isOffer
             M10Field(
-                label: isOffer ? "Preis brutto" : "Betrag brutto", value: "", text: $draft.details.amount,
-                identifier: "document.details.amount", hint: locked ? nil : "Zum Beispiel 9.800 €")
+                label: isOffer ? String(localized: "Preis brutto") : String(localized: "Betrag brutto"), value: "", text: $draft.details.amount,
+                identifier: "document.details.amount", hint: locked ? nil : String(localized: "Zum Beispiel 9.800 €"))
             .locked(locked)
             if locked { QuietLine(ScreenCopy.Roles.offerPrice, identifier: "document.details.price.locked") }
         }

@@ -13,8 +13,8 @@ public enum DateEntry: Equatable {
     }
 
     static let monthNames = [
-        "Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November",
-        "Dezember",
+        String(localized: "Januar"), String(localized: "Februar"), String(localized: "März"), String(localized: "April"), String(localized: "Mai"), String(localized: "Juni"), String(localized: "Juli"), String(localized: "August"), String(localized: "September"), String(localized: "Oktober"), String(localized: "November"),
+        String(localized: "Dezember"),
     ]
 
     private static var calendar: Calendar {
@@ -68,8 +68,8 @@ public enum DateEntry: Equatable {
 /// (optional fields) empties it. `.month` shows month and year wheels.
 public struct DateEntrySheet: View {
     static let ok = "OK"
-    static let cancel = "Abbrechen"
-    static let remove = "Entfernen"
+    static let cancel = String(localized: "Abbrechen")
+    static let remove = String(localized: "Entfernen")
 
     let title: String
     let entry: DateEntry

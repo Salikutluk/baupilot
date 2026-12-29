@@ -113,7 +113,7 @@ struct TabHeaderAvatar: View {
             .background(Tokens.aSoft.color, in: Circle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(name.isEmpty ? "Profil" : "Profil, \(name)")
+        .accessibilityLabel(name.isEmpty ? String(localized: "Profil") : String(localized: "Profil, \(name)"))
         .accessibilityIdentifier("nav.avatar")
     }
 }

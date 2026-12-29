@@ -136,9 +136,9 @@ struct HausPlan: Equatable, Sendable {
     static let extraNames = ["Außenanlagen", "Bodenleger", "Trockenbau", "Küche", "Treppe"]
     static let photovoltaics = "Photovoltaik"
     /// The reasons of „Nicht im Zeitplan“.
-    static let noEarthworks = "keine Erdarbeiten"
-    static let flatRoof = "Flachdach"
-    static let notPlanned = "nicht geplant"
+    static let noEarthworks = String(localized: "keine Erdarbeiten")
+    static let flatRoof = String(localized: "Flachdach")
+    static let notPlanned = String(localized: "nicht geplant")
 
     /// The 11 standard trades of a created project (the fixture's id, name, window), in the order of their standard place.
     static let standard: [PlanTrade] = [
@@ -306,7 +306,7 @@ struct HausPlan: Equatable, Sendable {
     func label(_ entry: Entry) -> String {
         guard let startMonth else {
             let months = max(1, Int((entry.window.endMonth - entry.window.startMonth).rounded(.toNearestOrAwayFromZero)))
-            return months == 1 ? "1 Monat" : "\(months) Monate"
+            return months == 1 ? String(localized: "1 Monat") : String(localized: "\(months) Monate")
         }
         return Self.range(entry.window, start: startMonth)
     }
@@ -328,12 +328,12 @@ struct HausPlan: Equatable, Sendable {
     }
 
     /// „Letztes Gewerk endet voraussichtlich Oktober 2027“; `nil` without a Baubeginn or trades.
-    var lastEnd: String? { endMonth.map { "Letztes Gewerk endet voraussichtlich \(Self.monthLabel($0))" } }
+    var lastEnd: String? { endMonth.map { String(localized: "Letztes Gewerk endet voraussichtlich \(Self.monthLabel($0))") } }
 
     /// FE-3: „Ihr Zeitplan endet nach dem geplanten Einzug im Mai 2028.“ when the end month is later than the Einzug.
     var late: String? {
         guard let end = endMonth, let moveIn = moveInMonth, end > moveIn else { return nil }
-        return "Ihr Zeitplan endet nach dem geplanten Einzug im \(Self.monthLabel(moveIn))."
+        return String(localized: "Ihr Zeitplan endet nach dem geplanten Einzug im \(Self.monthLabel(moveIn)).")
     }
 
     /// „März 2027“ for months since year 0.
@@ -346,12 +346,12 @@ enum HausProtection: CaseIterable, Sendable {
 
     var hint: String {
         switch self {
-        case .done: "bleibt, weil es erledigt ist"
-        case .firm: "bleibt, weil eine Firma beauftragt ist"
-        case .offers: "bleibt, weil bereits Angebote vorliegen"
-        case .payments: "bleibt, weil Zahlungen erfasst sind"
-        case .inspections: "bleibt, weil Abnahmen erfasst sind"
-        case .documents: "bleibt, weil Dokumente vorliegen"
+        case .done: String(localized: "bleibt, weil es erledigt ist")
+        case .firm: String(localized: "bleibt, weil eine Firma beauftragt ist")
+        case .offers: String(localized: "bleibt, weil bereits Angebote vorliegen")
+        case .payments: String(localized: "bleibt, weil Zahlungen erfasst sind")
+        case .inspections: String(localized: "bleibt, weil Abnahmen erfasst sind")
+        case .documents: String(localized: "bleibt, weil Dokumente vorliegen")
         }
     }
 

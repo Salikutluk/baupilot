@@ -92,23 +92,23 @@ enum FundingKind: String, CaseIterable, Sendable {
 
     var label: String {
         switch self {
-        case .own: "Eigenkapital"
-        case .loan: "Bankdarlehen"
-        case .kfw: "Förderkredit (KfW)"
-        case .grant: "Zuschuss / Förderung"
-        case .private: "Familie / Privat"
-        case .other: "Sonstiges"
+        case .own: String(localized: "Eigenkapital")
+        case .loan: String(localized: "Bankdarlehen")
+        case .kfw: String(localized: "Förderkredit (KfW)")
+        case .grant: String(localized: "Zuschuss / Förderung")
+        case .private: String(localized: "Familie / Privat")
+        case .other: String(localized: "Sonstiges")
         }
     }
 
     var suggestions: [String] {
         switch self {
-        case .own: ["Ersparnisse", "Bausparguthaben", "Tagesgeld"]
-        case .loan: ["Sparkasse Baudarlehen", "Nachfinanzierung", "Bauspardarlehen"]
-        case .kfw: ["KfW 297", "KfW 300", "KfW 124"]
-        case .grant: ["BAFA-Zuschuss", "Landesförderung"]
-        case .private: ["Eltern", "Familiendarlehen"]
-        case .other: ["Arbeitgeberdarlehen", "Grundstücksverkauf"]
+        case .own: [String(localized: "Ersparnisse"), String(localized: "Bausparguthaben"), String(localized: "Tagesgeld")]
+        case .loan: [String(localized: "Sparkasse Baudarlehen"), String(localized: "Nachfinanzierung"), String(localized: "Bauspardarlehen")]
+        case .kfw: [String(localized: "KfW 297"), String(localized: "KfW 300"), String(localized: "KfW 124")]
+        case .grant: [String(localized: "BAFA-Zuschuss"), String(localized: "Landesförderung")]
+        case .private: [String(localized: "Eltern"), String(localized: "Familiendarlehen")]
+        case .other: [String(localized: "Arbeitgeberdarlehen"), String(localized: "Grundstücksverkauf")]
         }
     }
 

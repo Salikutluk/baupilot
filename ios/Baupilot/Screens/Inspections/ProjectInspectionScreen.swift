@@ -12,7 +12,7 @@ struct ProjectInspectionScreen: View {
             BackBar(label: backLabel, action: onBack)
             DetailTitle(model.title, subtitle: model.subtitle, style: .size30)
             VStack(alignment: .leading, spacing: 8) {
-                SectionHeader("Prüfungen", style: .caps(inset: 4, link: nil))
+                SectionHeader(String(localized: "Prüfungen"), style: .caps(inset: 4, link: nil))
                 Card(style: .row, padding: EdgeInsets()) {
                     VStack(spacing: 0) {
                         ForEach(Array(model.rows.enumerated()), id: \.element.id) { index, row in
@@ -35,10 +35,10 @@ struct ProjectInspectionScreen: View {
                     })
             }
             if model.signed {
-                PrimaryButton("Protokoll ansehen", action: { onAction(.pdf(tradeId: model.tradeId)) })
+                PrimaryButton(String(localized: "Protokoll ansehen"), action: { onAction(.pdf(tradeId: model.tradeId)) })
                     .accessibilityIdentifier("project.inspection.protocol")
             } else if model.canSign {
-                PrimaryButton("Abnahme abschließen", action: { onAction(.open(.push(.signOff(inspectionId: model.tradeId)))) })
+                PrimaryButton(String(localized: "Abnahme abschließen"), action: { onAction(.open(.push(.signOff(inspectionId: model.tradeId)))) })
                     .accessibilityIdentifier("project.inspection.sign")
             }
         }
