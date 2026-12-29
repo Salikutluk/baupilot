@@ -6,7 +6,7 @@ Die deutschen Texte der Oberfläche stehen jetzt in `android/app/src/main/res/va
 Standardsprache, kein `values-de`). Kein Text hat sich geändert: Jede verschobene Ressource wurde einmal zeichengenau gegen
 den Kotlin-Text von vorher geprüft (siehe Prüfung), alle Snapshots und Goldens sind unverändert.
 
-**Umfang:** 751 `<string>` (davon drei Paare `_one`/`_other`), dazu das bestehende `app_name`.
+**Umfang:** 750 Texte als `<string>` (davon drei Paare `_one`/`_other`), dazu das bestehende `app_name`.
 
 ### Zugriff
 
