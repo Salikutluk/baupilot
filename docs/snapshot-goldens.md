@@ -15,7 +15,10 @@ des Prototyps, CoreText zeichnet dieselben Glyphen mit anderen Kanten. Layout, F
   (mittlere Kanalabweichung ≤ 1,5 %); die Liste kommt aus `ScreenSnapshotTests.names`.
 - Neue Goldens: `TEST_RUNNER_BAUPILOT_RECORD_GOLDENS=1` auf dem CI-Gerät (iPhone 15, iOS 26.2), danach diese Prüfung
   und ein Seite-an-Seite-Bild für den Nutzer.
-- Android (Paparazzi) bleibt unverändert gegen `design/reference/android`.
+- Android (Paparazzi): Screens mit ersetzter Vorlage (Entscheidung des Nutzers vom 27.12.2026) laufen gegen App-Goldens
+  in `android/app/src/test/goldens`, Prüfung in `M10DesignCheckTest`/`StateDesignCheckTest`; eigene Grenzen für sieben
+  Bilder (28.12.2026) in docs/ux-review-2-farbe.md „App-Goldens Android“. Alle anderen Android-Screens bleiben gegen
+  `design/reference/android`.
 
 ## Gemessene Abweichung Golden ↔ Vorlage (%, hell / dunkel)
 
