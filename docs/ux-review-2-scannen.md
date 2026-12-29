@@ -169,7 +169,8 @@ Vorher/Nachher: `docs/ux-review-2/scannen/Ausgabe_<ios|android>.png` (alt/neu, h
 - SC-D1: „Beleg entfernen“ an einer gesicherten Ausgabe setzt beim Sichern `documentId = ""`; Dokument und Datei bleiben, auch beim Löschen der Ausgabe. SC-D2: kein Auslesen.
 - Rechte: wie „Ausgabe hinzufügen“ (`mayEditCosts`); ein Handwerker bekommt „Kosten ändern können Bauherr und Bauleitung.“ und es öffnet sich nichts.
 - Tests: `DocumentSourceUiTest` (jede Zeile, Gewerk-Einstieg mit Gewerk/Art, zwei Zeilen ohne Scanner, Scrim schließt, `AppActions.None` öffnet nichts, Beleg-Entwurf und Entfernen, gesicherter Beleg nur entknüpft), `DocumentSourceActionsTest` (Launcher je Quelle, Scanner nicht verfügbar, Galerie-Foto → einseitiges PDF „Foto 18.12.2026“, unlesbares Foto, Beleg nur Entwurf, kein PDF → Hinweis; Handwerker), `ImagePdfTest` (EXIF/GPS/Kommentar entfernt, Seitengröße), `CostWritesTest` (Beleg in einer Transaktion, Bearbeiten behält ihn, Entfernen entknüpft, Löschen behält das Dokument, abgelehnter Beleg schreibt nichts, Titel Scan/Foto).
-- Offen: SC-O6 (ohne Play-Dienste kein Scannen). Der Entwurf überlebt keinen Prozess-Neustart (wie die Formularwerte).
+- Offen: SC-O6 (ohne Play-Dienste kein Scannen).
+- Prozess-Neustart (29.12.2026): Der Entwurf steht als Pfad in `CaptureSession.receiptDraft` (gesichert über `CaptureSession.Saver`), die Eingaben von „Ausgabe“ in `rememberSaveable`. Beides kommt nach einem Prozess-Neustart zurück, auch wenn der Prozess endet, während Scanner, Galerie oder Dateiauswahl offen sind. Verlassen von „Ausgabe“ ohne „Sichern“ löscht den Entwurf (`RootActions.onNavigation`; ein Tab-Wechsel nicht), „Sichern“ legt ihn ab und löscht die Entwurfsdatei. Tests: `DocumentSourceActionsTest` (`aReceiptPickedAcrossAProcessDeathIsStillDrafted`, `leavingTheExpenseDropsTheReceiptDraft`).
 
 ### App-Goldens Android (27.12.2026)
 

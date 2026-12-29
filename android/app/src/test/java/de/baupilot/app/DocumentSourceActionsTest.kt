@@ -70,6 +70,15 @@ internal class SourceEnv : RootEnvironment {
     override fun confirm() = Unit
 }
 
+/** A process death: [session] through its saver and back, as `rememberSaveable` does. */
+internal fun restore(session: CaptureSession): CaptureSession {
+    val scope = object : androidx.compose.runtime.saveable.SaverScope {
+        override fun canBeSaved(value: Any) = true
+    }
+    val saved = with(CaptureSession.Saver) { scope.save(session) }!!
+    return CaptureSession.Saver.restore(saved)!!
+}
+
 private fun idleUntil(condition: () -> Boolean) {
     val deadline = System.currentTimeMillis() + 5_000
     while (!condition() && System.currentTimeMillis() < deadline) {
@@ -170,28 +179,63 @@ class DocumentSourceActionsTest {
         val before = runBlocking { services.repository.documents() }.items.size
         env.picked = "%PDF-1.7 Kassenbon".toByteArray()
         val actions = actions()
-        var draft: File? = null
-        actions.draftReceipt(DocumentSource.File) { draft = it }
+        actions.draftReceipt(DocumentSource.File)
         assertEquals(1, env.documents)
         actions.onDocumentResult(uri)
-        idleUntil { draft != null }
-        assertEquals("%PDF-1.7 Kassenbon", draft!!.readText())
+        idleUntil { actions.receiptDraft != null }
+        val draft = actions.receiptDraft!!
+        assertEquals("%PDF-1.7 Kassenbon", draft.readText())
         assertEquals(before, runBlocking { services.repository.documents() }.items.size)
-        actions.discardReceipt(draft!!)
-        idleUntil { !draft!!.exists() }
-        assertTrue(!draft!!.exists())
+        actions.discardReceipt()
+        assertNull(actions.receiptDraft)
+        idleUntil { !draft.exists() }
+        assertTrue(!draft.exists())
+    }
+
+    /** SC-5: the process dies while the picker is open; the restored session still takes the receipt as the draft. */
+    @Test
+    fun aReceiptPickedAcrossAProcessDeathIsStillDrafted() {
+        env.picked = "%PDF-1.7 Kassenbon".toByteArray()
+        actions().draftReceipt(DocumentSource.File)
+        val restored = restore(session)
+        val after = RootActions(services, { null }, restored, uiScope, env)
+        after.onDocumentResult(uri)
+        idleUntil { after.receiptDraft != null }
+        assertEquals("%PDF-1.7 Kassenbon", after.receiptDraft!!.readText())
+        // And the draft itself survives the next process death, until it is discarded.
+        val again = RootActions(services, { null }, restore(restored), uiScope, env)
+        assertEquals(after.receiptDraft, again.receiptDraft)
+        again.discardReceipt()
+        assertNull(again.receiptDraft)
+    }
+
+    /** SC-5: leaving „Ausgabe“ without „Sichern“ drops the draft; a tab switch keeps it. */
+    @Test
+    fun leavingTheExpenseDropsTheReceiptDraft() {
+        env.picked = "%PDF-1.7 Kassenbon".toByteArray()
+        val actions = actions()
+        actions.draftReceipt(DocumentSource.File)
+        actions.onDocumentResult(uri)
+        idleUntil { actions.receiptDraft != null }
+        val draft = actions.receiptDraft!!
+        val open = AppNavigationState().logIn().select(AppTab.Costs).open(AppRoute.Expense())
+        val otherTab = open.select(AppTab.Home)
+        actions.onNavigation(open, otherTab)
+        assertEquals(draft, actions.receiptDraft)
+        actions.onNavigation(otherTab, otherTab.select(AppTab.Costs).pop())
+        assertNull(actions.receiptDraft)
+        idleUntil { !draft.exists() }
     }
 
     @Test
     fun aReceiptThatIsNoPdfIsRefusedAtOnce() {
         env.picked = "hallo".toByteArray()
         val actions = actions()
-        var draft: File? = null
-        actions.draftReceipt(DocumentSource.File) { draft = it }
+        actions.draftReceipt(DocumentSource.File)
         actions.onDocumentResult(uri)
         idleUntil { env.toasts.isNotEmpty() }
         assertEquals(listOf(RootToasts.NOT_PDF), env.toasts)
-        assertNull(draft)
+        assertNull(actions.receiptDraft)
     }
 }
 
@@ -206,7 +250,7 @@ class DocumentSourceRoleTest {
         val scope = CoroutineScope(SupervisorJob())
         try {
             val actions = RootActions(services, { null }, CaptureSession(), scope, env)
-            actions.draftReceipt(DocumentSource.Photo) { }
+            actions.draftReceipt(DocumentSource.Photo)
             assertEquals(0, env.galleries)
             assertEquals(listOf(RootToasts.COSTS_FORBIDDEN), env.toasts)
         } finally {

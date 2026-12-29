@@ -3,7 +3,10 @@ package de.baupilot.app
 import android.content.ActivityNotFoundException
 import android.net.Uri
 import android.util.Log
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.listSaver
 import de.baupilot.AppServices
@@ -72,11 +75,18 @@ sealed interface PendingCapture {
 
 /**
  * State that must outlive an activity recreation while the camera or the document picker is open: the pending
- * capture and the id of the draft defect whose photos are not saved yet (I11). Kept in `rememberSaveable`.
+ * capture and the id of the draft defect whose photos are not saved yet (I11). Kept in `rememberSaveable`, so it also
+ * outlives a process death: then the held photo of a fix and the receipt draft come back too.
  */
 class CaptureSession {
     var pending: PendingCapture? = null
     var draftId: String? = null
+
+    /** FE-6/FE-7: per defect the held photo of the fix (photo id, project id); Compose state, so the dialog follows it. */
+    val resolutionPhotos = mutableStateMapOf<String, Pair<String, String>>()
+
+    /** SC-4/SC-5: the path of the receipt drafted for the open „Ausgabe“, until „Sichern“ or leaving it. */
+    var receiptDraft by mutableStateOf<String?>(null)
 
     /** A photo control was tapped and its project lookup is running; not saved, a recreation cancels the lookup (M8). */
     var resolving: Boolean = false
@@ -92,10 +102,15 @@ class CaptureSession {
         private const val RESOLUTION = "resolution"
         private const val RECEIPT = "receipt"
 
-        /** `[type, a, b, c, d, draftId]`, empty strings for null and unused slots. */
+        /**
+         * `[type, a, b, c, d, draftId, receiptDraft]`, then per held fix photo `defectId, photoId, projectId`; empty
+         * strings for null and unused slots.
+         */
         val Saver: Saver<CaptureSession, Any> = listSaver<CaptureSession, Any>(
             save = { session ->
                 val draft = session.draftId.orEmpty()
+                val held = listOf(session.receiptDraft.orEmpty()) +
+                    session.resolutionPhotos.flatMap { (defect, photo) -> listOf(defect, photo.first, photo.second) }
                 when (val pending = session.pending) {
                     is PendingCapture.Photo -> when (val owner = pending.owner) {
                         is PhotoOwner.Step ->
@@ -108,12 +123,16 @@ class CaptureSession {
                     PendingCapture.Avatar -> listOf(AVATAR, "", "", "", "", draft)
                     is PendingCapture.Resolution -> listOf(RESOLUTION, pending.photoId, pending.projectId, pending.defectId, "", draft)
                     null -> listOf("", "", "", "", "", draft)
-                }
+                } + held
             },
             restore = { values ->
                 val saved = values.map { it as String }
                 CaptureSession().apply {
                     draftId = saved[5].ifEmpty { null }
+                    receiptDraft = saved.getOrNull(6)?.ifEmpty { null }
+                    saved.drop(7).chunked(3).filter { it.size == 3 }.forEach { (defect, photo, project) ->
+                        resolutionPhotos[defect] = photo to project
+                    }
                     pending = when (saved[0]) {
                         STEP -> PendingCapture.Photo(saved[1], saved[2], PhotoOwner.Step(saved[3], saved[4]))
                         DRAFT -> PendingCapture.Photo(saved[1], saved[2], PhotoOwner.DefectDraft(saved[3]))
@@ -487,7 +506,7 @@ class RootActions(
 
     override fun resolveDefect(defectId: String, on: java.time.LocalDate?) {
         // FE-7: the held photo goes with it (its row and upload are written by the repository).
-        val photo = resolutionPhotos.remove(defectId)
+        val photo = resolutionPhotos.remove(defectId)?.let { it.first to resolutionFile(it) }?.takeIf { it.second.exists() }
         write { services.repository.resolveDefect(defectId, services.auth.cachedUserId, on, photo?.first, photo?.second) }
     }
 
@@ -956,7 +975,8 @@ class RootActions(
         val work = writeAsync { services.repository.saveExpense(expense, services.auth.cachedUserId, source) }
         startOnMain {
             val result = work.await()
-            if (result is CaptureResult.Ok) receipt?.let { discardReceipt(it) }
+            // The draft is filed now: it goes from the draft folder.
+            if (result is CaptureResult.Ok && receipt != null && session.receiptDraft == receipt.path) discardReceipt()
             if (result is CaptureResult.Ok) {
                 environment.toast(RootToasts.EXPENSE_SAVED)
                 onDone()
@@ -1531,18 +1551,21 @@ class RootActions(
         }
     }
 
-    /** FE-6/FE-7: per defect the held photo of the fix (id and file); Compose state, so the dialog follows it. */
-    private val resolutionPhotos = mutableStateMapOf<String, Pair<String, File>>()
+    /** FE-6/FE-7: kept in [session], so a held photo outlives a process death. */
+    private val resolutionPhotos get() = session.resolutionPhotos
 
-    override fun resolutionPhoto(defectId: String): File? = resolutionPhotos[defectId]?.second
+    private fun resolutionFile(photo: Pair<String, String>) = services.files.newPhotoFile(photo.second, photo.first)
+
+    /** A held photo whose file is gone (deleted meanwhile) reads as none. */
+    override fun resolutionPhoto(defectId: String): File? = resolutionPhotos[defectId]?.let(::resolutionFile)?.takeIf { it.exists() }
 
     /** FE-7: „Foto entfernen“ or „Abbrechen“: the held file goes, no row is written. */
     override fun discardResolutionPhoto(defectId: String) {
-        resolutionPhotos.remove(defectId)?.second?.delete()
+        resolutionPhotos.remove(defectId)?.let(::resolutionFile)?.delete()
     }
 
     private fun holdResolution(pending: PendingCapture.Resolution, file: File) {
-        resolutionPhotos.put(pending.defectId, pending.photoId to file)?.second?.takeIf { it != file }?.delete()
+        resolutionPhotos.put(pending.defectId, pending.photoId to pending.projectId)?.let(::resolutionFile)?.takeIf { it != file }?.delete()
     }
 
     /** The camera's answer; a cancelled or failed shot leaves no file behind. */
@@ -1669,6 +1692,10 @@ class RootActions(
             val key = StepKeys.of(route) ?: continue
             services.appScope.launch { guarded("discardOwnPoint") { services.repository.deleteOwnPoint(key, onlyDraft = true) } }
         }
+        // SC-5: leaving „Ausgabe“ without „Sichern“ drops its receipt draft (not a tab switch: its stack stays).
+        if (before.paths.values.flatten().any { it is AppRoute.Expense } && after.paths.values.flatten().none { it is AppRoute.Expense }) {
+            discardReceipt()
+        }
         val saved = session.draftSaved
         session.draftSaved = false
         when (DefectDraftTracker.onTransition(before, after, saved)) {
@@ -1760,19 +1787,20 @@ class RootActions(
         launchSource(PendingCapture.Import(tradeId, kind ?: "plan", source), source)
     }
 
-    /** Not in [session], like [onImported]: after a recreation the draft is dropped with the form. */
-    private var onReceipt: (File) -> Unit = {}
-
     /** SC-4/SC-5: a receipt drafted from [source] into the app's draft folder; nothing is stored or uploaded yet. */
-    override fun draftReceipt(source: DocumentSource, onReady: (File) -> Unit) {
+    override fun draftReceipt(source: DocumentSource) {
         if (!mayEditCosts()) return
         if (session.pending != null || session.resolving) return
-        onReceipt = onReady
         launchSource(PendingCapture.Receipt(source), source)
     }
 
-    override fun discardReceipt(file: File) {
-        services.appScope.launch(services.io) { file.delete() }
+    /** Kept in [session] (a path), so it outlives a process death; a file gone meanwhile reads as none. */
+    override val receiptDraft: File? get() = session.receiptDraft?.let(::File)?.takeIf { it.exists() }
+
+    override fun discardReceipt() {
+        val path = session.receiptDraft ?: return
+        session.receiptDraft = null
+        services.appScope.launch(services.io) { File(path).delete() }
     }
 
     private fun launchSource(pending: PendingCapture, source: DocumentSource) = when (source) {
@@ -1849,8 +1877,6 @@ class RootActions(
 
     /** SC-5: the receipt's PDF copied into the draft folder after the import checks (`%PDF-`, at most 50 MB). */
     private fun holdReceipt(source: ImportSource) {
-        val ready = onReceipt
-        onReceipt = {}
         val draft = services.files.newDraftFile("${UUID.randomUUID()}.pdf")
         services.appScope.launch {
             val refusal = withContext(services.io) {
@@ -1863,7 +1889,10 @@ class RootActions(
                 }
             }
             withContext(Dispatchers.Main) {
-                if (refusal == null) ready(draft) else {
+                if (refusal == null) {
+                    discardReceipt()
+                    session.receiptDraft = draft.path
+                } else {
                     draft.delete()
                     environment.toast(RootToasts.of(refusal))
                 }

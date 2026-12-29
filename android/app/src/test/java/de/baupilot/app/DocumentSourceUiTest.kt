@@ -37,13 +37,17 @@ private class SourceActions(override val canScan: Boolean = true) : AppActions b
         imports += Triple(source, tradeId, kind)
     }
 
-    override fun draftReceipt(source: DocumentSource, onReady: (File) -> Unit) {
+    private val draft = androidx.compose.runtime.mutableStateOf<File?>(null)
+    override val receiptDraft: File? get() = draft.value
+
+    override fun draftReceipt(source: DocumentSource) {
         drafts += source
-        deliver?.let(onReady)
+        deliver?.let { draft.value = it }
     }
 
-    override fun discardReceipt(file: File) {
-        discarded += file
+    override fun discardReceipt() {
+        draft.value?.let { discarded += it }
+        draft.value = null
     }
 
     override fun saveExpense(

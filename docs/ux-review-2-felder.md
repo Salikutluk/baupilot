@@ -192,7 +192,7 @@ Vorher/Nachher: `docs/ux-review-2/felder/<Name>_<ios|android>.png` (alt/neu, hel
 - FE-1/FE-2: `HouseAnswers.start`/`moveIn` (`null` = unberührt, dann gilt der gespeicherte Wert als Monat), Fragen 6 und 7 als `PickerField` mit `MonthYearDialog` („Entfernen“), Zähler 7/8; `LocalRepository.applyHousePlan` schreibt `constructionStart`/`moveIn` nur bei Änderung.
 - FE-3: `HousePlan.endMonth`/`late`, Warnung über `Note(warn = true)` mit `AlertTriangle` (Tag `house.plan.late`).
 - FE-4/FE-5: Feld „Fällig am“ (`BaupilotDateField`, optional), `ScreenCopy.Costs.paymentSub` mit „fällig am“, `TodayImportant.duePayments` (Zeilen nur für Rollen mit Kosten).
-- FE-6/FE-7: Route `AppRoute.ResolveDefect` (`defects/resolve:<id>`), Dialog im Layout über „Offene Mängel“ samt Navigationsleiste; das Foto wird gehalten (`RootActions.resolutionPhoto`), „Abbrechen“, „Zurück“ und „Foto entfernen“ löschen die Datei, „Als behoben markieren“ schreibt `photos`-Zeile, Upload und `resolvedPhotoId` in einer Transaktion.
+- FE-6/FE-7: Route `AppRoute.ResolveDefect` (`defects/resolve:<id>`), Dialog im Layout über „Offene Mängel“ samt Navigationsleiste; das Foto wird gehalten (`RootActions.resolutionPhoto`), „Abbrechen“, „Zurück“ und „Foto entfernen“ löschen die Datei, „Als behoben markieren“ schreibt `photos`-Zeile, Upload und `resolvedPhotoId` in einer Transaktion. Seit 29.12.2026 steht das gehaltene Foto (Foto-Id, Projekt-Id) in `CaptureSession.resolutionPhotos` und kommt nach einem Prozess-Neustart zurück, auch wenn der Prozess bei offener Kamera endet (Test `RootActionsGuardTest.aHeldResolutionPhotoSurvivesAProcessDeath`).
 - FE-8: `Leading.Photo` (48, Radius 12, Platzhalter `PhotoTile`) in „Behobene Mängel“.
 - FE-9: nichts gebaut (FE-O1).
 
