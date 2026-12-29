@@ -14,12 +14,13 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import de.baupilot.BaupilotApplication
 import de.baupilot.MainActivity
+import de.baupilot.R
 import de.baupilot.TestHandwerkerApplication
 import de.baupilot.TestInvitedHandwerkerApplication
 import de.baupilot.data.DocumentDetails
 import de.baupilot.data.local.NewProject
-import de.baupilot.screens.ScreenCopy
 import de.baupilot.screens.documents.DocumentDetailsScreen
+import de.baupilot.text
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -160,12 +161,12 @@ class RoleLinesTest {
     @Test
     fun theRoleLineFollowsTheChoice() {
         rule.setContent { de.baupilot.screens.projects.InviteScreen(members = emptyList()) }
-        rule.onNodeWithText(ScreenCopy.Projekte.ROLE_LINES[2]).assertExists()
+        rule.onNodeWithText(text(R.string.projekte_role_lines_3)).assertExists()
         rule.onNodeWithText("Bauherr").performClick()
         rule.onNodeWithText("Plant mit Ihnen Gewerke, Kosten und Budget.").assertExists()
         rule.onNodeWithText("Bauleitung").performClick()
         rule.onNodeWithText("Plant Gewerke und Termine, trägt Kosten und Angebote ein.").assertExists()
-        rule.onNodeWithText(ScreenCopy.Projekte.ROLE_LINES[0]).assertDoesNotExist()
+        rule.onNodeWithText(text(R.string.projekte_role_lines_1)).assertDoesNotExist()
     }
 }
 

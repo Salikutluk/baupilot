@@ -11,12 +11,12 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import de.baupilot.BaupilotApplication
 import de.baupilot.MainActivity
+import de.baupilot.R
 import de.baupilot.capture.DefectDraft
 import de.baupilot.data.local.NewProject
-import de.baupilot.screens.ResolveCopy
 import de.baupilot.screens.defectform.DefectFormScreen
 import de.baupilot.screens.signoff.ProtocolReviewScreen
-import de.baupilot.screens.signoff.ReviewCopy
+import de.baupilot.text
 import java.time.LocalDate
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -81,7 +81,7 @@ class MaengelUiTest {
 
         tap("ph.AbnMaengel.resolve.df_" + "1".repeat(32))
         await { exists("resolve.dialog") }
-        assertTrue(shows(ResolveCopy.TITLE))
+        assertTrue(shows(text(R.string.resolve_title)))
         // FE-6: the date field is one control („Behoben am, 18.12.2026“).
         assertTrue(rule.onAllNodes(hasContentDescription("18.12.2026", substring = true)).fetchSemanticsNodes().isNotEmpty())
         assertTrue(exists("resolve.photo.add"))
@@ -131,10 +131,10 @@ class MaengelScreensTest {
         val model = de.baupilot.snapshot.TestAppData.load().signOffs.getValue("windows")
         var finished = 0
         rule.setContent { ProtocolReviewScreen(model, ownerSigned = false, craftsmanSigned = true, onBack = {}, onFinish = { finished++ }) }
-        assertEquals(1, count(ReviewCopy.PRESENT))
-        assertEquals(1, count(ReviewCopy.MISSING))
+        assertEquals(1, count(text(R.string.review_present)))
+        assertEquals(1, count(text(R.string.review_missing)))
         assertEquals("13 geprüft", model.checked)
-        assertEquals(1, count("${ReviewCopy.DEFECTS} (1)"))
+        assertEquals(1, count("${text(R.string.review_defects)} (1)"))
         rule.onNodeWithTag("review.finish").performClick()
         assertEquals(1, finished)
     }

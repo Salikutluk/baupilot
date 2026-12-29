@@ -1,5 +1,8 @@
 package de.baupilot.screens
 
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
+import de.baupilot.R
 import de.baupilot.app.BannerTone
 import de.baupilot.app.ElectricalTone
 import de.baupilot.app.FiTone
@@ -27,22 +30,22 @@ object ScreenCopy {
         const val PASSWORD_PLACEHOLDER = "••••••••"
 
         /** AndLogin.dc.html:47 */
-        const val SOCIAL_MARK = "G"
+        val SOCIAL_MARK @Composable get() = stringResource(R.string.login_social_mark)
     }
 
     /** M10 A-P8: texts a real project builds from its own record. */
     /** docs/ux-review-feedback.md FB-19b–e: the empty lists of a real project (the demo has content everywhere). */
     object Empty {
-        const val DOCUMENTS = "Hier erscheinen Angebote, Rechnungen, Pläne und Fotos zu Ihrem Bauvorhaben."
-        const val DOCUMENTS_ACTION = "Erstes Dokument hinzufügen"
-        const val FILTER = "Keine Dokumente in dieser Kategorie."
-        const val FILTER_ACTION = "Alle Dokumente zeigen"
-        const val NOTIFICATIONS = "Hier erscheinen Hinweise zu Terminen, Abnahmen und Nachrichten Ihrer Handwerker."
-        const val NOTIFICATIONS_ACTION = "Zum Zeitplan"
-        const val DEFECTS = "Keine offenen Mängel. Mängel, die Sie bei einer Abnahme erfassen, erscheinen hier."
-        const val DEFECTS_ACTION = "Zu den Abnahmen"
-        const val COSTS = "Hier sehen Sie Budget, Angebote und Zahlungen. Legen Sie zuerst eine Geldquelle an."
-        const val COSTS_ACTION = "Geldquelle hinzufügen"
+        val DOCUMENTS @Composable get() = stringResource(R.string.empty_documents)
+        val DOCUMENTS_ACTION @Composable get() = stringResource(R.string.empty_documents_action)
+        val FILTER @Composable get() = stringResource(R.string.empty_filter)
+        val FILTER_ACTION @Composable get() = stringResource(R.string.empty_filter_action)
+        val NOTIFICATIONS @Composable get() = stringResource(R.string.empty_notifications)
+        val NOTIFICATIONS_ACTION @Composable get() = stringResource(R.string.empty_notifications_action)
+        val DEFECTS @Composable get() = stringResource(R.string.empty_defects)
+        val DEFECTS_ACTION @Composable get() = stringResource(R.string.empty_defects_action)
+        val COSTS @Composable get() = stringResource(R.string.empty_costs)
+        val COSTS_ACTION @Composable get() = stringResource(R.string.empty_costs_action)
     }
 
     object RealProject {
@@ -53,25 +56,25 @@ object ScreenCopy {
 
     object Home {
         /** AndHome.dc.html:20 */
-        const val TITLE = "Übersicht"
+        val TITLE @Composable get() = stringResource(R.string.home_title)
 
         /** M10 A-P8: the trade card of a real project that has asked for nothing yet (no prototype text). */
-        const val NOTHING_NEEDED = "Noch nichts angefragt"
+        val NOTHING_NEEDED @Composable get() = stringResource(R.string.home_nothing_needed)
 
         /** AndHome.dc.html:32 */
-        const val PHASE_KICKER = "Aktuelle Phase"
+        val PHASE_KICKER @Composable get() = stringResource(R.string.home_phase_kicker)
 
         /** AndHome.dc.html:44 */
-        const val NEXT_NEEDED = "Als Nächstes benötigt"
+        val NEXT_NEEDED @Composable get() = stringResource(R.string.home_next_needed)
 
         /** AndHome.dc.html:45; UX-6: opens the Zeitplan */
-        const val ALL = "Alle"
+        val ALL @Composable get() = stringResource(R.string.home_all)
 
         /** AndHome.dc.html:60 */
-        const val DOCUMENTS = "Dokumente"
+        val DOCUMENTS @Composable get() = stringResource(R.string.home_documents)
 
         /** AndHome.dc.html:75; UX-6: imports a document; docs/ux-review-2-farbe.md FA-7: full label. */
-        const val DOCUMENT_FAB = "Dokument hinzufügen"
+        val DOCUMENT_FAB @Composable get() = stringResource(R.string.home_document_fab)
 
         /**
          * Status chip by `tradeId`, as the three rows of AndHome.dc.html:101-103 (docs/ux-review-2-farbe.md FA-3:
@@ -87,34 +90,34 @@ object ScreenCopy {
 
     object Zeitplan {
         /** AndZeitplan.dc.html:19 */
-        const val TITLE = "Zeitplan"
+        val TITLE @Composable get() = stringResource(R.string.zeitplan_title)
 
         /** AndZeitplan.dc.html:25 */
-        const val ASK_HEADING = "Jetzt Handwerker anfragen"
+        val ASK_HEADING @Composable get() = stringResource(R.string.zeitplan_ask_heading)
 
         /** docs/ux-review-zeitplan.md ZP-1 (AndZeitplan.dc.html:29, 31). */
-        const val VIEW_LIST = "Liste"
-        const val VIEW_BARS = "Balken"
+        val VIEW_LIST @Composable get() = stringResource(R.string.zeitplan_view_list)
+        val VIEW_BARS @Composable get() = stringResource(R.string.zeitplan_view_bars)
 
         /** ZP-7: the action of a list row. */
-        const val OPEN_TRADE = "Öffnet die Gewerk-Seite"
+        val OPEN_TRADE @Composable get() = stringResource(R.string.zeitplan_open_trade)
 
         /** AndZeitplan.dc.html:39 */
-        const val LEGEND_DONE = "Erledigt"
+        val LEGEND_DONE @Composable get() = stringResource(R.string.zeitplan_legend_done)
 
         /** AndZeitplan.dc.html:40 */
-        const val LEGEND_RUNNING = "Läuft"
+        val LEGEND_RUNNING @Composable get() = stringResource(R.string.zeitplan_legend_running)
 
         /** AndZeitplan.dc.html:41 */
-        const val LEGEND_PLANNED = "Geplant"
+        val LEGEND_PLANNED @Composable get() = stringResource(R.string.zeitplan_legend_planned)
         /** docs/haus-fragen.md: only when the plan has an optional trade. */
-        const val LEGEND_OPTIONAL = "Optional"
+        val LEGEND_OPTIONAL @Composable get() = stringResource(R.string.zeitplan_legend_optional)
 
         /** AndZeitplan.dc.html:42 */
-        const val LEGEND_ASK = "Anfragen"
+        val LEGEND_ASK @Composable get() = stringResource(R.string.zeitplan_legend_ask)
 
         /** AndZeitplan.dc.html:70 */
-        const val TODAY = "Heute"
+        val TODAY @Composable get() = stringResource(R.string.zeitplan_today)
     }
 
     object Gewerk {
@@ -125,7 +128,7 @@ object ScreenCopy {
         const val COMPARE = "Angebote vergleichen"
 
         /** A real project with a single offer: the compare button awards it instead (no prototype copy). */
-        const val AWARD = "Angebot beauftragen"
+        val AWARD @Composable get() = stringResource(R.string.gewerk_award)
 
         /** AndGewerk.dc.html:59, UX-11: the attach button, visible and as its label. */
         const val ADD = "Angebot hinzufügen"
@@ -159,7 +162,7 @@ object ScreenCopy {
 
     object Dokumente {
         /** AndDokumente.dc.html:20 (UX-Review 2 NV-4: the new Top App Bar). */
-        const val TITLE = "Dokumente"
+        val TITLE @Composable get() = stringResource(R.string.dokumente_title)
 
         /** AndDokumente.dc.html:25 */
         const val FILTERS = "Dokumenttyp"
@@ -202,10 +205,10 @@ object ScreenCopy {
 
     object Profil {
         /** AndProfil.dc.html:19 */
-        const val TITLE = "Profil"
+        val TITLE @Composable get() = stringResource(R.string.profil_title)
 
         /** AndProfil.dc.html:28 (placeholder link, no action) */
-        const val EDIT = "Bearbeiten"
+        val EDIT @Composable get() = stringResource(R.string.profil_edit)
 
         /**
          * Row icons by position over all three groups: Bauvorhaben (AndProfil.dc.html:81 home, :82 userProfile),
@@ -228,85 +231,85 @@ object ScreenCopy {
         fun appearanceLabel(value: String): String? = APPEARANCES.firstOrNull { it.second == value && value != "system" }?.first
 
         /** AndProfil.dc.html:91, the row drawn in `error` without an action */
-        const val SIGN_OUT = "Abmelden"
+        val SIGN_OUT @Composable get() = stringResource(R.string.profil_sign_out)
     }
 
     /** M10 N4 „Profil bearbeiten“ (AndProfilBearbeiten.dc.html). */
     object ProfilBearbeiten {
-        const val TITLE = "Profil bearbeiten"
-        const val SAVE = "Sichern"
-        const val PHOTO = "Foto ändern"
-        const val FIRST_NAME = "Vorname"
-        const val LAST_NAME = "Nachname"
-        const val PHONE = "Telefon"
-        const val EMAIL = "E-Mail"
+        val TITLE @Composable get() = stringResource(R.string.profil_bearbeiten_title)
+        val SAVE @Composable get() = stringResource(R.string.profil_bearbeiten_save)
+        val PHOTO @Composable get() = stringResource(R.string.profil_bearbeiten_photo)
+        val FIRST_NAME @Composable get() = stringResource(R.string.profil_bearbeiten_first_name)
+        val LAST_NAME @Composable get() = stringResource(R.string.profil_bearbeiten_last_name)
+        val PHONE @Composable get() = stringResource(R.string.profil_bearbeiten_phone)
+        val EMAIL @Composable get() = stringResource(R.string.profil_bearbeiten_email)
         const val PHONE_VALUE = "+49 170 1234567"
-        const val NOTE = "Die E-Mail-Adresse ändern Sie unter Konto."
+        val NOTE @Composable get() = stringResource(R.string.profil_bearbeiten_note)
     }
 
     /** M10 N4 settings pages (AndKonto, AndBenachrichtigungen, AndDatenexport, AndHilfe .dc.html). */
     object Einstellungen {
-        const val KONTO = "Konto"
-        const val KONTO_LOGIN = "Anmeldung"
-        const val KONTO_EMAIL = "E-Mail"
-        const val KONTO_PASSWORD = "Passwort ändern"
-        const val KONTO_DELETE = "Konto löschen"
-        const val KONTO_NOTE = "Beim Löschen gehen Ihr Konto und alle Bauvorhaben, die nur Sie verwalten, verloren."
+        val KONTO @Composable get() = stringResource(R.string.einstellungen_konto)
+        val KONTO_LOGIN @Composable get() = stringResource(R.string.einstellungen_konto_login)
+        val KONTO_EMAIL @Composable get() = stringResource(R.string.einstellungen_konto_email)
+        val KONTO_PASSWORD @Composable get() = stringResource(R.string.einstellungen_konto_password)
+        val KONTO_DELETE @Composable get() = stringResource(R.string.einstellungen_konto_delete)
+        val KONTO_NOTE @Composable get() = stringResource(R.string.einstellungen_konto_note)
 
-        const val NOTIFY = "Benachrichtigungen"
-        const val NOTIFY_DEADLINES = "Fristen"
-        const val NOTIFY_PROJECT = "Bauvorhaben"
-        const val NOTIFY_DATES = "Fristen & Termine"
-        const val NOTIFY_DATES_SUB = "Abnahmen, Zahlungen, Belegreife"
-        const val NOTIFY_LEAD = "Erinnerung vorher"
-        const val NOTIFY_LEAD_SUB = "3 Tage"
-        const val NOTIFY_DEFECTS = "Mängelfristen"
-        const val NOTIFY_DOCS = "Neue Dokumente"
-        const val NOTIFY_OFFERS = "Neue Angebote"
-        const val NOTIFY_WEEKLY = "Wochenrückblick"
-        const val NOTIFY_WEEKLY_SUB = "Montags, 8:00"
-        const val NOTIFY_NOTE = "Mitteilungen kommen für das aktive Bauvorhaben. Die Erlaubnis dafür verwalten Sie in den Android-Einstellungen."
+        val NOTIFY @Composable get() = stringResource(R.string.einstellungen_notify)
+        val NOTIFY_DEADLINES @Composable get() = stringResource(R.string.einstellungen_notify_deadlines)
+        val NOTIFY_PROJECT @Composable get() = stringResource(R.string.einstellungen_notify_project)
+        val NOTIFY_DATES @Composable get() = stringResource(R.string.einstellungen_notify_dates)
+        val NOTIFY_DATES_SUB @Composable get() = stringResource(R.string.einstellungen_notify_dates_sub)
+        val NOTIFY_LEAD @Composable get() = stringResource(R.string.einstellungen_notify_lead)
+        val NOTIFY_LEAD_SUB @Composable get() = stringResource(R.string.einstellungen_notify_lead_sub)
+        val NOTIFY_DEFECTS @Composable get() = stringResource(R.string.einstellungen_notify_defects)
+        val NOTIFY_DOCS @Composable get() = stringResource(R.string.einstellungen_notify_docs)
+        val NOTIFY_OFFERS @Composable get() = stringResource(R.string.einstellungen_notify_offers)
+        val NOTIFY_WEEKLY @Composable get() = stringResource(R.string.einstellungen_notify_weekly)
+        val NOTIFY_WEEKLY_SUB @Composable get() = stringResource(R.string.einstellungen_notify_weekly_sub)
+        val NOTIFY_NOTE @Composable get() = stringResource(R.string.einstellungen_notify_note)
 
-        const val EXPORT = "Daten exportieren"
-        const val EXPORT_PROJECT = "Einfamilienhaus Musterweg 12"
-        const val EXPORT_PARTS = "Im Export"
-        val EXPORT_ROWS = listOf(
-            Triple("Abnahmeprotokolle", "4 PDF", BaupilotIcon.Document),
-            Triple("Mängel", "7 Einträge als CSV", BaupilotIcon.AlertTriangle),
-            Triple("Fotos", "128 JPG", BaupilotIcon.Document),
-            Triple("Dokumente", "26 PDF", BaupilotIcon.Folder),
-            Triple("Größe", "ca. 240 MB", BaupilotIcon.Archive),
+        val EXPORT @Composable get() = stringResource(R.string.einstellungen_export)
+        val EXPORT_PROJECT @Composable get() = stringResource(R.string.einstellungen_export_project)
+        val EXPORT_PARTS @Composable get() = stringResource(R.string.einstellungen_export_parts)
+        val EXPORT_ROWS @Composable get() = listOf(
+            Triple(stringResource(R.string.einstellungen_export_rows_1), stringResource(R.string.einstellungen_export_rows_2), BaupilotIcon.Document),
+            Triple(stringResource(R.string.einstellungen_export_rows_3), stringResource(R.string.einstellungen_export_rows_4), BaupilotIcon.AlertTriangle),
+            Triple(stringResource(R.string.einstellungen_export_rows_5), stringResource(R.string.einstellungen_export_rows_6), BaupilotIcon.Document),
+            Triple(stringResource(R.string.einstellungen_export_rows_7), stringResource(R.string.einstellungen_export_rows_8), BaupilotIcon.Folder),
+            Triple(stringResource(R.string.einstellungen_export_rows_9), stringResource(R.string.einstellungen_export_rows_10), BaupilotIcon.Archive),
         )
-        const val EXPORT_NOTE = "Das ZIP enthält alle Daten dieses Bauvorhabens auf diesem Gerät. Nicht übertragene Erfassungen sind dabei."
-        const val EXPORT_ACTION = "ZIP erstellen und teilen"
+        val EXPORT_NOTE @Composable get() = stringResource(R.string.einstellungen_export_note)
+        val EXPORT_ACTION @Composable get() = stringResource(R.string.einstellungen_export_action)
 
-        const val HELP = "Hilfe"
-        const val HELP_GUIDES = "Anleitungen zu den Prüfungen"
-        const val HELP_FAQ = "Häufige Fragen"
-        const val HELP_CONTACT = "Kontakt"
+        val HELP @Composable get() = stringResource(R.string.einstellungen_help)
+        val HELP_GUIDES @Composable get() = stringResource(R.string.einstellungen_help_guides)
+        val HELP_FAQ @Composable get() = stringResource(R.string.einstellungen_help_faq)
+        val HELP_CONTACT @Composable get() = stringResource(R.string.einstellungen_help_contact)
         /** UX-2: the one support address (confirmation by the user open). */
-        const val HELP_CONTACT_SUB = "hilfe@mybaupilot.app"
-        const val HELP_LEGAL = "Rechtliches"
-        const val HELP_PRIVACY = "Datenschutz"
-        const val HELP_IMPRINT = "Impressum"
-        const val HELP_NOTE = "Baupilot 1.0 (M10) · Prüfinhalte nach DIN und VOB/C"
+        val HELP_CONTACT_SUB @Composable get() = stringResource(R.string.einstellungen_help_contact_sub)
+        val HELP_LEGAL @Composable get() = stringResource(R.string.einstellungen_help_legal)
+        val HELP_PRIVACY @Composable get() = stringResource(R.string.einstellungen_help_privacy)
+        val HELP_IMPRINT @Composable get() = stringResource(R.string.einstellungen_help_imprint)
+        val HELP_NOTE @Composable get() = stringResource(R.string.einstellungen_help_note)
     }
 
     /** M10 N3/S4: projects (AndProjektAnlegen, AndProjektWechseln, AndMitgliedEinladen, AndLeerzustand .dc.html). */
     /** „Konto erstellen“ (AndRegistrieren.dc.html, approved by the user on 06.12.2026). */
     object Registrieren {
-        const val TITLE = "Konto erstellen"
-        const val INTRO = "Mit Ihrem Konto legen Sie Ihr Bauvorhaben an oder treten einem Bauvorhaben bei, zu dem Sie eingeladen wurden."
-        const val FIRST_NAME = "Vorname"
-        const val LAST_NAME = "Nachname"
-        const val EMAIL = "E-Mail"
-        const val PASSWORD = "Passwort"
-        const val PASSWORD_HINT = "Mindestens 8 Zeichen"
-        const val PRIVACY_BEFORE = "Ich habe die "
-        const val PRIVACY_LINK = "Datenschutzerklärung"
-        const val PRIVACY_AFTER = " gelesen und stimme ihr zu."
-        const val SUBMIT = "Konto erstellen"
-        const val HAVE_ACCOUNT = "Schon ein Konto? Anmelden"
+        val TITLE @Composable get() = stringResource(R.string.registrieren_title)
+        val INTRO @Composable get() = stringResource(R.string.registrieren_intro)
+        val FIRST_NAME @Composable get() = stringResource(R.string.registrieren_first_name)
+        val LAST_NAME @Composable get() = stringResource(R.string.registrieren_last_name)
+        val EMAIL @Composable get() = stringResource(R.string.registrieren_email)
+        val PASSWORD @Composable get() = stringResource(R.string.registrieren_password)
+        val PASSWORD_HINT @Composable get() = stringResource(R.string.registrieren_password_hint)
+        val PRIVACY_BEFORE @Composable get() = stringResource(R.string.registrieren_privacy_before)
+        val PRIVACY_LINK @Composable get() = stringResource(R.string.registrieren_privacy_link)
+        val PRIVACY_AFTER @Composable get() = stringResource(R.string.registrieren_privacy_after)
+        val SUBMIT @Composable get() = stringResource(R.string.registrieren_submit)
+        val HAVE_ACCOUNT @Composable get() = stringResource(R.string.registrieren_have_account)
         /** The prototype's sample values (snapshots). */
         const val FIRST_VALUE = "Max"
         const val LAST_VALUE = "Mustermann"
@@ -316,197 +319,197 @@ object ScreenCopy {
 
     /** docs/ux-review-2-erster-start.md ES-1/ES-2, ES-5–ES-7 (AndHome, AndLogin, AndRegistrieren, AndProjektWechseln). */
     object FirstRun {
-        const val STEPS_TITLE = "Erste Schritte"
-        const val HIDE = "Ausblenden"
-        const val HIDE_LABEL = "Erste Schritte ausblenden"
-        const val DONE = "Erledigt"
-        const val OPEN = "Offen"
-        val STEPS = listOf("Fragen zum Haus beantworten", "Erste Firma hinzufügen", "Beteiligte einladen", "Erstes Dokument hinzufügen")
-        fun progress(done: Int) = "$done von ${STEPS.size} erledigt"
+        val STEPS_TITLE @Composable get() = stringResource(R.string.first_run_steps_title)
+        val HIDE @Composable get() = stringResource(R.string.first_run_hide)
+        val HIDE_LABEL @Composable get() = stringResource(R.string.first_run_hide_label)
+        val DONE @Composable get() = stringResource(R.string.first_run_done)
+        val OPEN @Composable get() = stringResource(R.string.first_run_open)
+        val STEPS @Composable get() = listOf(stringResource(R.string.first_run_steps_1), stringResource(R.string.first_run_steps_2), stringResource(R.string.first_run_steps_3), stringResource(R.string.first_run_steps_4))
+        @Composable fun progress(done: Int) = stringResource(R.string.first_run_progress, done, STEPS.size)
 
-        const val EXAMPLE = "Beispiel ansehen"
-        const val EXAMPLE_BANNER = "Beispielprojekt"
-        const val CREATE_OWN = "Eigenes Bauvorhaben anlegen"
-        const val SHEET_SUB = "Beispiel ohne Konto. Hier wird nichts gespeichert."
-        const val SHEET_TITLE = "Einfamilienhaus Musterweg 12"
-        const val SHEET_ROW_SUB = "Beispielprojekt · Baubeginn März 2026"
+        val EXAMPLE @Composable get() = stringResource(R.string.first_run_example)
+        val EXAMPLE_BANNER @Composable get() = stringResource(R.string.first_run_example_banner)
+        val CREATE_OWN @Composable get() = stringResource(R.string.first_run_create_own)
+        val SHEET_SUB @Composable get() = stringResource(R.string.first_run_sheet_sub)
+        val SHEET_TITLE @Composable get() = stringResource(R.string.first_run_sheet_title)
+        val SHEET_ROW_SUB @Composable get() = stringResource(R.string.first_run_sheet_row_sub)
     }
 
     object Projekte {
-        const val CREATE_TITLE = "Bauvorhaben anlegen"
-        const val NAME = "Name"
+        val CREATE_TITLE @Composable get() = stringResource(R.string.projekte_create_title)
+        val NAME @Composable get() = stringResource(R.string.projekte_name)
         const val NAME_VALUE = "Einfamilienhaus Musterweg 12"
-        const val ADDRESS = "Adresse"
+        val ADDRESS @Composable get() = stringResource(R.string.projekte_address)
         const val ADDRESS_VALUE = "Musterweg 12, 12345 Musterstadt"
-        const val START = "Baubeginn"
+        val START @Composable get() = stringResource(R.string.projekte_start)
         const val START_VALUE = "März 2026"
 
         /** UX-5: the month names of the Baubeginn dialog (not in the prototype); the field keeps „März 2026“. */
         val MONTHS = listOf("Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember")
-        const val BUILD = "Bauweise"
+        val BUILD @Composable get() = stringResource(R.string.projekte_build)
         val BUILD_OPTIONS = listOf("Massiv", "Holz", "Fertighaus")
         /** docs/ux-review-onboarding.md OB-41b. */
-        const val CREATE_NOTE = "Sie legen das Bauvorhaben als Bauherr an. Danach passen Sie den Zeitplan an Ihr Haus an."
+        val CREATE_NOTE @Composable get() = stringResource(R.string.projekte_create_note)
 
-        const val LIST_TITLE = "Bauvorhaben"
-        const val MINE = "Meine Bauvorhaben"
-        const val INVITES = "Einladungen"
-        val PROJECTS = listOf(
-            "Einfamilienhaus Musterweg 12" to "Bauherr · Baubeginn März 2026",
-            "Garage Lindenstraße 4" to "Bauherr · Baubeginn Mai 2027",
-            "Anbau Am Hang 7" to "Bauleitung · eingeladen von J. Kraus",
+        val LIST_TITLE @Composable get() = stringResource(R.string.projekte_list_title)
+        val MINE @Composable get() = stringResource(R.string.projekte_mine)
+        val INVITES @Composable get() = stringResource(R.string.projekte_invites)
+        val PROJECTS @Composable get() = listOf(
+            stringResource(R.string.projekte_projects_1) to stringResource(R.string.projekte_projects_2),
+            stringResource(R.string.projekte_projects_3) to stringResource(R.string.projekte_projects_4),
+            stringResource(R.string.projekte_projects_5) to stringResource(R.string.projekte_projects_6),
         )
-        const val INVITE_PROJECT = "Sanierung Gartenweg 2"
-        const val INVITE_SUB = "Einladung von P. Hoffmann · als Handwerker"
-        const val ACCEPT = "Annehmen"
-        const val NEW = "Neues Bauvorhaben anlegen"
+        val INVITE_PROJECT @Composable get() = stringResource(R.string.projekte_invite_project)
+        val INVITE_SUB @Composable get() = stringResource(R.string.projekte_invite_sub)
+        val ACCEPT @Composable get() = stringResource(R.string.projekte_accept)
+        val NEW @Composable get() = stringResource(R.string.projekte_new)
 
         /** UX-Review 2 NV-7: the sheet's label and its line „3 Bauvorhaben, eines aktiv“. */
-        const val SHEET_LABEL = "Bauvorhaben wechseln"
-        fun count(projects: Int): String = "$projects Bauvorhaben, eines aktiv"
+        val SHEET_LABEL @Composable get() = stringResource(R.string.projekte_sheet_label)
+        @Composable fun count(projects: Int): String = stringResource(R.string.projekte_count, projects)
 
-        const val INVITE_TITLE = "Beteiligte einladen"
-        const val SEND = "Senden"
-        const val EMAIL = "E-Mail"
+        val INVITE_TITLE @Composable get() = stringResource(R.string.projekte_invite_title)
+        val SEND @Composable get() = stringResource(R.string.projekte_send)
+        val EMAIL @Composable get() = stringResource(R.string.projekte_email)
         const val EMAIL_VALUE = "anna.berger@example.com"
-        const val ROLE = "Rolle"
-        val ROLES = listOf("Bauherr", "Bauleitung", "Handwerker")
+        val ROLE @Composable get() = stringResource(R.string.projekte_role)
+        val ROLES @Composable get() = listOf(stringResource(R.string.projekte_roles_1), stringResource(R.string.projekte_roles_2), stringResource(R.string.projekte_roles_3))
 
         /** docs/ux-review-rollen.md RO-24f: what the chosen role of [ROLES] may do. */
-        val ROLE_LINES = listOf(
-            "Plant mit Ihnen Gewerke, Kosten und Budget.",
-            "Plant Gewerke und Termine, trägt Kosten und Angebote ein.",
-            "Sieht Zeitplan, Dokumente und Mängel, aber keine Kosten.",
+        val ROLE_LINES @Composable get() = listOf(
+            stringResource(R.string.projekte_role_lines_1),
+            stringResource(R.string.projekte_role_lines_2),
+            stringResource(R.string.projekte_role_lines_3),
         )
-        const val INVITE_NOTE = "Die Einladung kommt per E-Mail. Mit dem Link tritt die Person dem Bauvorhaben bei und sieht nur dessen Daten."
-        const val MEMBERS = "Beteiligte · Musterweg 12"
-        val MEMBER_ROWS = listOf(
-            Triple("Max Mustermann (Sie)", "Bauherr", BaupilotIcon.User),
-            Triple("Julia Kraus", "Bauleitung · Architektin", BaupilotIcon.User),
-            Triple("Fensterbau Weber GmbH", "Handwerker · Fenster & Türen", BaupilotIcon.Building),
-            Triple("Elektro Schmitt", "Handwerker · eingeladen am 02.12.", BaupilotIcon.Mail),
+        val INVITE_NOTE @Composable get() = stringResource(R.string.projekte_invite_note)
+        val MEMBERS @Composable get() = stringResource(R.string.projekte_members)
+        val MEMBER_ROWS @Composable get() = listOf(
+            Triple(stringResource(R.string.projekte_member_rows_1), stringResource(R.string.projekte_member_rows_2), BaupilotIcon.User),
+            Triple(stringResource(R.string.projekte_member_rows_3), stringResource(R.string.projekte_member_rows_4), BaupilotIcon.User),
+            Triple(stringResource(R.string.projekte_member_rows_5), stringResource(R.string.projekte_member_rows_6), BaupilotIcon.Building),
+            Triple(stringResource(R.string.projekte_member_rows_7), stringResource(R.string.projekte_member_rows_8), BaupilotIcon.Mail),
         )
-        const val PENDING = "Offen"
+        val PENDING @Composable get() = stringResource(R.string.projekte_pending)
 
-        const val EMPTY_TITLE = "Noch kein Bauvorhaben"
-        const val EMPTY_TEXT = "Legen Sie Ihr Bauvorhaben an oder öffnen Sie den Link aus einer Einladung per E-Mail."
-        const val SIGN_OUT = "Abmelden"
+        val EMPTY_TITLE @Composable get() = stringResource(R.string.projekte_empty_title)
+        val EMPTY_TEXT @Composable get() = stringResource(R.string.projekte_empty_text)
+        val SIGN_OUT @Composable get() = stringResource(R.string.projekte_sign_out)
     }
 
     /** docs/haus-fragen.md: AndHausFragen.dc.html (screen 65) and AndZeitplanVorschau.dc.html (screen 66). */
     object HouseQuestions {
         /** UX-34: the leading control on question 1 (it leaves the flow, like „Überspringen“). */
-        const val LATER = "Später"
-        const val SKIP = "Überspringen"
-        fun progress(step: Int, total: Int) = "Frage $step von $total"
-        const val NEXT = "Weiter"
-        const val SHOW_PLAN = "Zeitplan ansehen"
+        val LATER @Composable get() = stringResource(R.string.house_questions_later)
+        val SKIP @Composable get() = stringResource(R.string.house_questions_skip)
+        @Composable fun progress(step: Int, total: Int) = stringResource(R.string.house_questions_progress, step, total)
+        val NEXT @Composable get() = stringResource(R.string.house_questions_next)
+        val SHOW_PLAN @Composable get() = stringResource(R.string.house_questions_show_plan)
 
         class Question(val title: String, val sub: String, val options: List<Pair<String, String>>)
 
-        val QUESTIONS = listOf(
+        val QUESTIONS @Composable get() = listOf(
             Question(
-                "Bekommt Ihr Haus einen Keller?", "Danach richten wir Zeitplan und Abnahmen aus. Sie können alles später ändern.",
+                stringResource(R.string.house_questions_q1_title), stringResource(R.string.house_questions_q1_sub),
                 listOf(
-                    "Ja, mit Keller" to "Erdarbeiten für die Baugrube und Prüfung der Kellerabdichtung",
-                    "Nein, auf Bodenplatte" to "Keine Kellerabdichtung zu prüfen",
-                    "Noch offen" to "Kellerabdichtung bleibt vorerst in den Abnahmen",
+                    stringResource(R.string.house_questions_q1_option1) to stringResource(R.string.house_questions_q1_option1_sub),
+                    stringResource(R.string.house_questions_q1_option2) to stringResource(R.string.house_questions_q1_option2_sub),
+                    stringResource(R.string.house_questions_q1_option3) to stringResource(R.string.house_questions_q1_option3_sub),
                 ),
             ),
             Question(
-                "Vergeben Sie die Erdarbeiten an eine eigene Firma?",
-                "Zum Beispiel Mutterboden abtragen oder Aushub für Bodenplatte und Leitungen.",
+                stringResource(R.string.house_questions_q2_title),
+                stringResource(R.string.house_questions_q2_sub),
                 listOf(
-                    "Ja, eigene Firma" to "Erdarbeiten bleiben im Zeitplan",
-                    "Nein, macht die Rohbaufirma mit" to "Erdarbeiten fallen weg, der Rohbau rückt nach vorn",
-                    "Weiß ich noch nicht" to "Erdarbeiten bleiben als optional im Zeitplan",
+                    stringResource(R.string.house_questions_q2_option1) to stringResource(R.string.house_questions_q2_option1_sub),
+                    stringResource(R.string.house_questions_q2_option2) to stringResource(R.string.house_questions_q2_option2_sub),
+                    stringResource(R.string.house_questions_q2_option3) to stringResource(R.string.house_questions_q2_option3_sub),
                 ),
             ),
             Question(
-                "Welche Dachform ist geplant?", "Ein Steildach braucht Zimmerer und Dachdecker, ein Flachdach nur den Dachdecker.",
+                stringResource(R.string.house_questions_q3_title), stringResource(R.string.house_questions_q3_sub),
                 listOf(
-                    "Steildach" to "Satteldach, Walmdach, Pultdach: Zimmerer und Dachdecker",
-                    "Flachdach" to "Zimmerer fällt weg, der Dachdecker dichtet ab",
-                    "Noch offen" to "Zimmerer bleibt als optional im Zeitplan",
+                    stringResource(R.string.house_questions_q3_option1) to stringResource(R.string.house_questions_q3_option1_sub),
+                    stringResource(R.string.house_questions_q3_option2) to stringResource(R.string.house_questions_q3_option2_sub),
+                    stringResource(R.string.house_questions_q3_option3) to stringResource(R.string.house_questions_q3_option3_sub),
                 ),
             ),
             Question(
-                "Planen Sie eine Photovoltaik-Anlage?", "Sie kommt nach dem Dachdecker in den Zeitplan.",
+                stringResource(R.string.house_questions_q4_title), stringResource(R.string.house_questions_q4_sub),
                 listOf(
-                    "Ja" to "Photovoltaik kommt fest in den Zeitplan",
-                    "Nein" to "Kein Gewerk Photovoltaik",
-                    "Vielleicht später" to "Photovoltaik kommt als optional in den Zeitplan",
+                    stringResource(R.string.house_questions_q4_option1) to stringResource(R.string.house_questions_q4_option1_sub),
+                    stringResource(R.string.house_questions_q4_option2) to stringResource(R.string.house_questions_q4_option2_sub),
+                    stringResource(R.string.house_questions_q4_option3) to stringResource(R.string.house_questions_q4_option3_sub),
                 ),
             ),
             Question(
-                "Was gehört noch dazu?",
-                "Optionale Gewerke stehen im Zeitplan, zählen aber erst mit, wenn Sie sie fest einplanen.",
+                stringResource(R.string.house_questions_q5_title),
+                stringResource(R.string.house_questions_q5_sub),
                 emptyList(),
             ),
             // docs/ux-review-2-felder.md FE-1/FE-2: questions 6 and 7, each a month field.
             Question(
-                "Wann soll es losgehen?",
-                "Ab diesem Monat zeigen wir Ihren Zeitplan in Monaten. Sie können den Baubeginn später ändern.",
+                stringResource(R.string.house_questions_q6_title),
+                stringResource(R.string.house_questions_q6_sub),
                 emptyList(),
             ),
-            Question("Wann möchten Sie einziehen?", "Optional. Wir vergleichen den Monat mit dem Ende Ihres Zeitplans.", emptyList()),
+            Question(stringResource(R.string.house_questions_q7_title), stringResource(R.string.house_questions_q7_sub), emptyList()),
         )
 
         /** FE-1/FE-2: the month fields of questions 6 and 7 and their empty value. */
-        const val START = "Baubeginn"
-        const val MOVE_IN = "Einzug"
-        const val PICK_MONTH = "Monat wählen"
+        val START @Composable get() = stringResource(R.string.house_questions_start)
+        val MOVE_IN @Composable get() = stringResource(R.string.house_questions_move_in)
+        val PICK_MONTH @Composable get() = stringResource(R.string.house_questions_pick_month)
 
         /** Question 5: the subtitle per row of [de.baupilot.app.HouseQuestions.EXTRAS]. */
-        val EXTRA_SUBS = listOf("Garten, Einfahrt, Terrasse", "Parkett, Vinyl, Teppich", "Dachausbau, Vorwände", "Montage der Küche", "Innentreppe")
-        val SEGMENTS = listOf("Ja", "Vielleicht", "Nein")
+        val EXTRA_SUBS @Composable get() = listOf(stringResource(R.string.house_questions_extra_subs_1), stringResource(R.string.house_questions_extra_subs_2), stringResource(R.string.house_questions_extra_subs_3), stringResource(R.string.house_questions_extra_subs_4), stringResource(R.string.house_questions_extra_subs_5))
+        val SEGMENTS @Composable get() = listOf(stringResource(R.string.house_questions_segments_1), stringResource(R.string.house_questions_segments_2), stringResource(R.string.house_questions_segments_3))
 
         /** The prototype's sample (renderVals): question 1 with „Nein, auf Bodenplatte“. */
         const val SAMPLE_STEP = 1
         const val SAMPLE_PICK = 1
 
-        const val PLAN_TITLE = "Ihr Zeitplan"
+        val PLAN_TITLE @Composable get() = stringResource(R.string.house_questions_plan_title)
         fun planSub(trades: Int, optional: Int) = if (optional == 0) "$trades Gewerke" else "$trades Gewerke · davon $optional optional"
-        const val OPTIONAL = "Optional"
-        const val REMOVED = "Nicht im Zeitplan"
-        const val PLAN_NOTE = "Optionale Gewerke zählen erst mit, wenn Sie sie fest einplanen. Alles lässt sich später im Zeitplan ändern."
-        const val APPLY = "Zeitplan übernehmen"
+        val OPTIONAL @Composable get() = stringResource(R.string.house_questions_optional)
+        val REMOVED @Composable get() = stringResource(R.string.house_questions_removed)
+        val PLAN_NOTE @Composable get() = stringResource(R.string.house_questions_plan_note)
+        val APPLY @Composable get() = stringResource(R.string.house_questions_apply)
 
         /** UX-33: the button while the plan is written (inert, 40 %). */
-        const val APPLYING = "Zeitplan wird übernommen …"
+        val APPLYING @Composable get() = stringResource(R.string.house_questions_applying)
 
         /** UX-33: „Zeitplan übernehmen“ failed (the write was refused or threw). */
-        const val APPLY_FAILED = "Der Zeitplan konnte nicht übernommen werden."
-        const val RETRY = "Erneut versuchen"
+        val APPLY_FAILED @Composable get() = stringResource(R.string.house_questions_apply_failed)
+        val RETRY @Composable get() = stringResource(R.string.house_questions_retry)
 
         /** docs/ux-review-onboarding.md OB-36: question 6 (no subtitle in the spec). */
-        const val PROGRESS_TITLE = "Wie weit sind Sie?"
-        const val NOT_BEGUN = "Wir haben noch nicht begonnen"
-        const val RUNNING_NOW = "Aktuell läuft:"
+        val PROGRESS_TITLE @Composable get() = stringResource(R.string.house_questions_progress_title)
+        val NOT_BEGUN @Composable get() = stringResource(R.string.house_questions_not_begun)
+        val RUNNING_NOW @Composable get() = stringResource(R.string.house_questions_running_now)
 
         /** OB-39: the choice per row of screen 66 and „+ Gewerk“. */
-        const val CHOOSE_FIXED = "Fest einplanen"
-        const val CHOOSE_OPTIONAL = "Optional"
-        const val CHOOSE_EXCLUDED = "Nicht einplanen"
-        const val CANCEL = "Abbrechen"
+        val CHOOSE_FIXED @Composable get() = stringResource(R.string.house_questions_choose_fixed)
+        val CHOOSE_OPTIONAL @Composable get() = stringResource(R.string.house_questions_choose_optional)
+        val CHOOSE_EXCLUDED @Composable get() = stringResource(R.string.house_questions_choose_excluded)
+        val CANCEL @Composable get() = stringResource(R.string.house_questions_cancel)
         /** AndZeitplanVorschau (FA-7): the list row „+ Gewerk hinzufügen“; the `+` is the icon. */
-        const val ADD_TRADE = "Gewerk hinzufügen"
+        val ADD_TRADE @Composable get() = stringResource(R.string.house_questions_add_trade)
 
         /** OB-35a: the Zeitplan card. */
-        const val CARD_TITLE = "Zeitplan an Ihr Haus anpassen"
-        const val CARD_TEXT = "Ein paar Fragen zu Keller, Dach und Ausbau. Danach passt der Plan zu Ihrem Haus."
-        const val CARD_ANSWER = "Fragen beantworten"
-        const val CARD_DISMISS = "Nicht mehr anzeigen"
+        val CARD_TITLE @Composable get() = stringResource(R.string.house_questions_card_title)
+        val CARD_TEXT @Composable get() = stringResource(R.string.house_questions_card_text)
+        val CARD_ANSWER @Composable get() = stringResource(R.string.house_questions_card_answer)
+        val CARD_DISMISS @Composable get() = stringResource(R.string.house_questions_card_dismiss)
 
         /** OB-35c: the Profil row in the project's group. */
-        const val PROFILE_ROW = "Fragen zum Bauvorhaben"
+        val PROFILE_ROW @Composable get() = stringResource(R.string.house_questions_profile_row)
 
         /** OB-41a: screen 67 „Ihr Plan steht“ (AndPlanSteht.dc.html). */
-        const val DONE_TITLE = "Ihr Plan steht"
-        const val DONE_TEXT = "Als Nächstes holen Sie Angebote für das erste offene Gewerk ein."
-        const val DONE_ALL = "Alle Gewerke sind erledigt."
-        fun doneOffers(trade: String) = "Angebote für $trade einholen"
-        const val DONE_HOME = "Zur Übersicht"
+        val DONE_TITLE @Composable get() = stringResource(R.string.house_questions_done_title)
+        val DONE_TEXT @Composable get() = stringResource(R.string.house_questions_done_text)
+        val DONE_ALL @Composable get() = stringResource(R.string.house_questions_done_all)
+        @Composable fun doneOffers(trade: String) = stringResource(R.string.house_questions_done_offers, trade)
+        val DONE_HOME @Composable get() = stringResource(R.string.house_questions_done_home)
 
         /** The prototype's sample of screen 67 (first open trade of the sample plan). */
         const val DONE_SAMPLE = "Rohbau"
@@ -514,17 +517,16 @@ object ScreenCopy {
 
     /** docs/gewerke-verwalten.md „Gewerk hinzufügen“ (AndGewerkHinzufuegen.dc.html, screen 63) and the Zeitplan „+“. */
     object TradeNew {
-        const val ADD_LABEL = "Gewerk hinzufügen"
-        const val TITLE = "Gewerk hinzufügen"
-        const val ADD = "Hinzufügen"
-        const val NAME = "Name"
-        const val SUGGESTIONS = "Vorschläge"
-        const val AFTER = "Einordnen nach"
-        const val START = "Beginn (optional)"
-        const val END = "Ende (optional)"
-        const val OPEN = "offen"
-        const val NOTE = "Das Gewerk startet als „geplant“. Angebote, Firma und Termine tragen Sie danach im Gewerk ein, " +
-            "Prüfpunkte für die Abnahme legen Sie selbst an."
+        val ADD_LABEL @Composable get() = stringResource(R.string.trade_new_add_label)
+        val TITLE @Composable get() = stringResource(R.string.trade_new_title)
+        val ADD @Composable get() = stringResource(R.string.trade_new_add)
+        val NAME @Composable get() = stringResource(R.string.trade_new_name)
+        val SUGGESTIONS @Composable get() = stringResource(R.string.trade_new_suggestions)
+        val AFTER @Composable get() = stringResource(R.string.trade_new_after)
+        val START @Composable get() = stringResource(R.string.trade_new_start)
+        val END @Composable get() = stringResource(R.string.trade_new_end)
+        val OPEN @Composable get() = stringResource(R.string.trade_new_open)
+        val NOTE @Composable get() = stringResource(R.string.trade_new_note)
         /** The suggestions after the deleted and the missing standard trades. */
         val EXTRA = listOf("Photovoltaik", "Trockenbau", "Bodenleger", "Gerüstbau", "Küche", "Treppe")
         /** The prototype's sample (snapshots, gallery). */
@@ -535,10 +537,10 @@ object ScreenCopy {
 
     /** M10 N5–N9 (AndVorlagen, AndBehobeneMaengel, AndAnleitung, AndDokumenteNachGewerk, AndGewerkMenue, AndTermineBearbeiten, AndFirmaHinzufuegen). */
     object M10Lists {
-        const val TEMPLATES = "Vorlagen"
-        const val TEMPLATES_SEARCH = "Vorlagen durchsuchen"
-        const val TEMPLATES_SECTION = "Mängeltexte"
-        const val TEMPLATES_ADD = "Vorlage anlegen"
+        val TEMPLATES @Composable get() = stringResource(R.string.m10_lists_templates)
+        val TEMPLATES_SEARCH @Composable get() = stringResource(R.string.m10_lists_templates_search)
+        val TEMPLATES_SECTION @Composable get() = stringResource(R.string.m10_lists_templates_section)
+        val TEMPLATES_ADD @Composable get() = stringResource(R.string.m10_lists_templates_add)
         val TEMPLATE_ROWS = listOf(
             "Flügel schließt nicht dicht" to "Fenster & Türen · Fensterflügel liegt nicht umlaufend an der Dichtung an; Zugluft spürbar.",
             "Riss im Putz" to "Rohbau · Haarriss > 0,2 mm im Innenputz, Länge ca. 40 cm, über Fenstersturz.",
@@ -548,70 +550,70 @@ object ScreenCopy {
             "Farbunterschied an der Wand" to "Maler · Ansatz im Streiflicht sichtbar; Fläche gleichmäßig nachstreichen.",
         )
 
-        const val RESOLVED = "Behobene Mängel"
-        const val RESOLVED_SUB = "12 behoben · 6 neueste"
-        fun resolvedSub(total: Int, shown: Int) = "$total behoben · $shown neueste"
+        val RESOLVED @Composable get() = stringResource(R.string.m10_lists_resolved)
+        val RESOLVED_SUB @Composable get() = stringResource(R.string.m10_lists_resolved_sub)
+        @Composable fun resolvedSub(total: Int, shown: Int) = stringResource(R.string.m10_lists_resolved_sub_fmt, total, shown)
         const val RESOLVED_SHOWN = 6
-        val RESOLVED_ROWS = listOf(
-            Triple("Kratzer am Fensterrahmen", "F3 · Kind · Fensterbau Weber", "behoben 14.12."),
-            Triple("Silikonfuge offen", "Bad OG · Sanitär Becker", "behoben 11.12."),
-            Triple("Abdeckung fehlt", "Küche · Elektro Schmitt", "behoben 09.12."),
-            Triple("Putzabplatzung", "Treppenhaus · Rohbau Kraft", "behoben 02.12."),
-            Triple("Dachfenster undicht", "Dach · Dachdeckerei Ost", "behoben 27.11."),
-            Triple("Schwelle zu hoch", "Terrassentür · Fensterbau Weber", "behoben 20.11."),
+        val RESOLVED_ROWS @Composable get() = listOf(
+            Triple(stringResource(R.string.m10_lists_resolved_rows_1), stringResource(R.string.m10_lists_resolved_rows_2), stringResource(R.string.m10_lists_resolved_rows_3)),
+            Triple(stringResource(R.string.m10_lists_resolved_rows_4), stringResource(R.string.m10_lists_resolved_rows_5), stringResource(R.string.m10_lists_resolved_rows_6)),
+            Triple(stringResource(R.string.m10_lists_resolved_rows_7), stringResource(R.string.m10_lists_resolved_rows_8), stringResource(R.string.m10_lists_resolved_rows_9)),
+            Triple(stringResource(R.string.m10_lists_resolved_rows_10), stringResource(R.string.m10_lists_resolved_rows_11), stringResource(R.string.m10_lists_resolved_rows_12)),
+            Triple(stringResource(R.string.m10_lists_resolved_rows_13), stringResource(R.string.m10_lists_resolved_rows_14), stringResource(R.string.m10_lists_resolved_rows_15)),
+            Triple(stringResource(R.string.m10_lists_resolved_rows_16), stringResource(R.string.m10_lists_resolved_rows_17), stringResource(R.string.m10_lists_resolved_rows_18)),
         )
 
-        const val GUIDE = "Anleitung"
-        const val GUIDE_SUB = "Fenster & Türen · 6 Schritte je Element"
-        val GUIDE_ROWS = listOf(
-            "Sichtprüfung Rahmen und Glas" to "Kratzer, Glasbruch, Etikett mit Ug-Wert. Quelle: DIN 18355",
-            "Beschläge und Drehstellung" to "Flügel bleibt in jeder Stellung stehen, schließt leichtgängig.",
-            "Dichtung umlaufend" to "Papierstreifen klemmt überall gleich fest. Quelle: VOB/C ATV DIN 18355",
-            "Anschluss innen und außen" to "Fugen geschlossen, Anschlussband sichtbar überlappt (RAL-Montage).",
-            "Öffnungsbegrenzer und Griff" to "Griff fest, Kippstellung rastet ein.",
-            "Foto und Ergebnis" to "Ein Foto je Element; Mängel mit Frist erfassen.",
+        val GUIDE @Composable get() = stringResource(R.string.m10_lists_guide)
+        val GUIDE_SUB @Composable get() = stringResource(R.string.m10_lists_guide_sub)
+        val GUIDE_ROWS @Composable get() = listOf(
+            stringResource(R.string.m10_lists_guide_rows_1) to stringResource(R.string.m10_lists_guide_rows_2),
+            stringResource(R.string.m10_lists_guide_rows_3) to stringResource(R.string.m10_lists_guide_rows_4),
+            stringResource(R.string.m10_lists_guide_rows_5) to stringResource(R.string.m10_lists_guide_rows_6),
+            stringResource(R.string.m10_lists_guide_rows_7) to stringResource(R.string.m10_lists_guide_rows_8),
+            stringResource(R.string.m10_lists_guide_rows_9) to stringResource(R.string.m10_lists_guide_rows_10),
+            stringResource(R.string.m10_lists_guide_rows_11) to stringResource(R.string.m10_lists_guide_rows_12),
         )
-        const val GUIDE_NOTE = "Prüfinhalte nach gängiger Praxis entworfen."
+        val GUIDE_NOTE @Composable get() = stringResource(R.string.m10_lists_guide_note)
 
-        const val BY_TRADE = "Nach Gewerk"
-        const val BY_TRADE_SUB = "26 Dokumente in 11 Gewerken"
+        val BY_TRADE @Composable get() = stringResource(R.string.m10_lists_by_trade)
+        val BY_TRADE_SUB @Composable get() = stringResource(R.string.m10_lists_by_trade_sub)
         class TradeGroup(val title: String, val count: String, val docs: List<Pair<String, String>>)
-        val BY_TRADE_GROUPS = listOf(
-            TradeGroup("Estrich", "3", listOf("Angebot Estrichbau Wagner" to "Angebot · 10.12.", "Angebot Fließestrich Hahn" to "Angebot · 14.12.")),
-            TradeGroup("Fenster & Türen", "4", listOf("2. Abschlagsrechnung" to "Rechnung · 08.12. · offen", "Werkvertrag Fensterbau Weber" to "Vertrag · 03.09.")),
-            TradeGroup("Elektro", "2", listOf("Werkvertrag Elektro Schmitt" to "Vertrag · 01.12.")),
+        val BY_TRADE_GROUPS @Composable get() = listOf(
+            TradeGroup(stringResource(R.string.m10_lists_by_trade_groups_1), "3", listOf(stringResource(R.string.m10_lists_by_trade_groups_2) to stringResource(R.string.m10_lists_by_trade_groups_3), stringResource(R.string.m10_lists_by_trade_groups_4) to stringResource(R.string.m10_lists_by_trade_groups_5))),
+            TradeGroup(stringResource(R.string.m10_lists_by_trade_groups_6), "4", listOf(stringResource(R.string.m10_lists_by_trade_groups_7) to stringResource(R.string.m10_lists_by_trade_groups_8), stringResource(R.string.m10_lists_by_trade_groups_9) to stringResource(R.string.m10_lists_by_trade_groups_10))),
+            TradeGroup(stringResource(R.string.m10_lists_by_trade_groups_11), "2", listOf(stringResource(R.string.m10_lists_by_trade_groups_12) to stringResource(R.string.m10_lists_by_trade_groups_13))),
         )
-        fun all(count: String) = "Alle $count"
+        @Composable fun all(count: String) = stringResource(R.string.m10_lists_all, count)
 
         /** AndGewerkMenue.dc.html: first row; docs/gewerk-erledigt.md (GE-D2) for a done trade. */
-        const val MENU_DONE = "Als erledigt markieren"
-        const val MENU_REOPEN = "Wieder öffnen"
+        val MENU_DONE @Composable get() = stringResource(R.string.m10_lists_menu_done)
+        val MENU_REOPEN @Composable get() = stringResource(R.string.m10_lists_menu_reopen)
         /** docs/eigenleistung.md: second row, „bearbeiten“ once the trade is an Eigenleistung. */
-        const val MENU_SELF = "Als Eigenleistung markieren"
-        const val MENU_SELF_EDIT = "Eigenleistung bearbeiten"
+        val MENU_SELF @Composable get() = stringResource(R.string.m10_lists_menu_self)
+        val MENU_SELF_EDIT @Composable get() = stringResource(R.string.m10_lists_menu_self_edit)
         /** docs/haus-fragen.md: third row, „Fest einplanen“ for an optional trade. */
-        const val MENU_OPTIONAL = "Als optional markieren"
-        const val MENU_FIXED = "Fest einplanen"
-        const val MENU_DATES = "Termine bearbeiten"
-        const val MENU_FIRM = "Firma hinzufügen"
-        const val MENU_DELETE = "Gewerk löschen"
+        val MENU_OPTIONAL @Composable get() = stringResource(R.string.m10_lists_menu_optional)
+        val MENU_FIXED @Composable get() = stringResource(R.string.m10_lists_menu_fixed)
+        val MENU_DATES @Composable get() = stringResource(R.string.m10_lists_menu_dates)
+        val MENU_FIRM @Composable get() = stringResource(R.string.m10_lists_menu_firm)
+        val MENU_DELETE @Composable get() = stringResource(R.string.m10_lists_menu_delete)
 
-        const val DATES_TITLE = "Termine · Estrich"
-        fun datesTitle(trade: String) = "Termine · $trade"
-        const val SAVE = "Sichern"
-        val DATES = listOf("Beginn" to "11.01.2027", "Ende" to "22.01.2027", "Abnahme" to "25.01.2027")
-        const val DATES_SCHEDULE = "Im Zeitplan anzeigen"
-        const val DATES_REMIND = "Erinnerung vor der Abnahme"
-        const val DATES_NOTE = "Belegreife frühestens 28 Tage nach Einbau (Zementestrich). Der Zeitplan verschiebt Fliesen und Maler mit."
+        val DATES_TITLE @Composable get() = stringResource(R.string.m10_lists_dates_title)
+        @Composable fun datesTitle(trade: String) = stringResource(R.string.m10_lists_dates_title_fmt, trade)
+        val SAVE @Composable get() = stringResource(R.string.m10_lists_save)
+        val DATES @Composable get() = listOf(stringResource(R.string.m10_lists_dates_1) to "11.01.2027", stringResource(R.string.m10_lists_dates_2) to "22.01.2027", stringResource(R.string.m10_lists_dates_3) to "25.01.2027")
+        val DATES_SCHEDULE @Composable get() = stringResource(R.string.m10_lists_dates_schedule)
+        val DATES_REMIND @Composable get() = stringResource(R.string.m10_lists_dates_remind)
+        val DATES_NOTE @Composable get() = stringResource(R.string.m10_lists_dates_note)
 
-        const val FIRM_TITLE = "Firma hinzufügen"
-        val FIRM_FIELDS = listOf(
-            "Firma" to "Estrichbau Wagner GmbH", "Ansprechpartner" to "Thomas Wagner",
-            "E-Mail" to "angebote@wagner-estrich.example", "Telefon" to "+49 30 1234567",
+        val FIRM_TITLE @Composable get() = stringResource(R.string.m10_lists_firm_title)
+        val FIRM_FIELDS @Composable get() = listOf(
+            stringResource(R.string.m10_lists_firm_fields_1) to stringResource(R.string.m10_lists_firm_fields_2), stringResource(R.string.m10_lists_firm_fields_3) to stringResource(R.string.m10_lists_firm_fields_4),
+            stringResource(R.string.m10_lists_firm_fields_5) to stringResource(R.string.m10_lists_firm_fields_6), stringResource(R.string.m10_lists_firm_fields_7) to "+49 30 1234567",
         )
-        const val FIRM_TRADE = "Gewerk"
-        val FIRM_TRADES = listOf("Estrich", "Fliesen", "Maler")
-        const val FIRM_NOTE = "Mit E-Mail-Adresse kann Baupilot Erinnerungen und Auftragsmitteilungen an die Firma senden."
+        val FIRM_TRADE @Composable get() = stringResource(R.string.m10_lists_firm_trade)
+        val FIRM_TRADES @Composable get() = listOf(stringResource(R.string.m10_lists_firm_trades_1), stringResource(R.string.m10_lists_firm_trades_2), stringResource(R.string.m10_lists_firm_trades_3))
+        val FIRM_NOTE @Composable get() = stringResource(R.string.m10_lists_firm_note)
     }
 
     /** Abnahmen root, shared by the Gewerke and Mängel views (M4 D6). */
@@ -653,12 +655,12 @@ object ScreenCopy {
         const val PROGRESS = 0.42f
 
         /** AndAbnPruefung.dc.html:19, the aria label of the close link */
-        const val CLOSE = "Schließen"
+        val CLOSE @Composable get() = stringResource(R.string.abn_pruefung_close)
     }
 
     object AbnMangel {
         /** AndAbnMangel.dc.html:19, the aria label of the cancel link */
-        const val CANCEL = "Abbrechen"
+        val CANCEL @Composable get() = stringResource(R.string.abn_mangel_cancel)
 
         /** AndAbnMangel.dc.html:22 */
         const val TITLE = "Mangel erfassen"
@@ -710,10 +712,10 @@ object ScreenCopy {
 
     object Signature {
         // M7 D11, no prototype text (role=img); state for VoiceOver/TalkBack
-        const val STATE_EMPTY = "leer"
+        val STATE_EMPTY @Composable get() = stringResource(R.string.signature_state_empty)
 
         // M7 D11, no prototype text (role=img); state for VoiceOver/TalkBack
-        const val STATE_SIGNED = "unterschrieben"
+        val STATE_SIGNED @Composable get() = stringResource(R.string.signature_state_signed)
     }
 
     /** Protocol screens Erd, Rohbau and Zimmerer (M5 D2, D7). */
@@ -743,7 +745,7 @@ object ScreenCopy {
         const val INSTRUCTION = "Zollstock oben, mittig und unten anlegen. Den kleinsten Wert eintragen – das Fenster muss überall passen."
 
         /** AndRohbauMasse.dc.html:36: followed by the target, " mm · " and the difference. */
-        const val TARGET_PREFIX = "Soll"
+        val TARGET_PREFIX @Composable get() = stringResource(R.string.rohbau_masse_target_prefix)
 
         /** AndRohbauMasse.dc.html:39, the minus sign is U+2212. */
         const val DECREMENT_GLYPH = "−"
@@ -752,10 +754,10 @@ object ScreenCopy {
         const val INCREMENT_GLYPH = "+"
 
         /** AndRohbauMasse.dc.html:39: the aria label of the minus button, the dimension label is the argument. */
-        const val DECREMENT_ARIA_FORMAT = "%s verringern"
+        val DECREMENT_ARIA_FORMAT @Composable get() = stringResource(R.string.rohbau_masse_decrement_aria_format)
 
         /** AndRohbauMasse.dc.html:41: the aria label of the plus button, the dimension label is the argument. */
-        const val INCREMENT_ARIA_FORMAT = "%s erhöhen"
+        val INCREMENT_ARIA_FORMAT @Composable get() = stringResource(R.string.rohbau_masse_increment_aria_format)
 
         /** AndRohbauMasse.dc.html:47, the aria label of the photo button (placeholder, no action) */
         const val PHOTO = "Foto aufnehmen"
@@ -910,10 +912,10 @@ object ScreenCopy {
         const val INCREMENT_GLYPH = "+"
 
         /** AndSanGefaelle.dc.html:46: the aria label of the minus button, the label is the argument. */
-        const val DECREMENT_ARIA_FORMAT = "%s verringern"
+        val DECREMENT_ARIA_FORMAT @Composable get() = stringResource(R.string.san_gefaelle_decrement_aria_format)
 
         /** AndSanGefaelle.dc.html:48: the aria label of the plus button, the label is the argument. */
-        const val INCREMENT_ARIA_FORMAT = "%s erhöhen"
+        val INCREMENT_ARIA_FORMAT @Composable get() = stringResource(R.string.san_gefaelle_increment_aria_format)
 
         /** AndSanGefaelle.dc.html:62, the level line of the schema */
         const val SCHEMA_LEVEL = "waagerecht"
@@ -1023,89 +1025,90 @@ object ScreenCopy {
 
     /** docs/ux-review-2-messschritte.md MS-3/MS-4 (AndMessschritt.dc.html). */
     object Messschritt {
-        const val OPTIONAL = "Optional"
-        fun day(n: Int) = "Tag $n"
-        fun addDay(n: Int) = "Tag $n eintragen"
+        val OPTIONAL @Composable get() = stringResource(R.string.messschritt_optional)
+        @Composable fun day(n: Int) = stringResource(R.string.messschritt_day, n)
+        @Composable fun addDay(n: Int) = stringResource(R.string.messschritt_add_day, n)
     }
 
     /** docs/kosten-endpreis.md: Kosten, Ausgabe hinzufügen, Budget, Endpreis eintragen (And*.dc.html, screens 53–56). */
     object Costs {
         /** AndHome.dc.html:42: the phase card's row. */
-        const val HOME_ROW = "Kosten"
+        val HOME_ROW @Composable get() = stringResource(R.string.costs_home_row)
         fun paidLabel(cents: Long) = "${de.baupilot.data.CostModel.sum(cents)} bezahlt"
 
         // AndKosten.dc.html
-        const val TITLE = "Kosten"
-        const val BUDGET = "Finanzierung"
-        const val EDIT = "Bearbeiten"
+        val TITLE @Composable get() = stringResource(R.string.costs_title)
+        val BUDGET @Composable get() = stringResource(R.string.costs_budget)
+        val EDIT @Composable get() = stringResource(R.string.costs_edit)
         /** FI (spec): without any Geldquelle the card asks for one instead of the sum and the buffer. */
-        const val ENTER_BUDGET = "Finanzierung eintragen"
-        const val PAID = "Bezahlt"
-        const val OPEN = "Beauftragt, noch offen"
-        const val CHEAPEST = "Günstigste Angebote"
-        const val FORECAST = "Prognose gesamt"
+        val ENTER_BUDGET @Composable get() = stringResource(R.string.costs_enter_budget)
+        val PAID @Composable get() = stringResource(R.string.costs_paid)
+        val OPEN @Composable get() = stringResource(R.string.costs_open)
+        val CHEAPEST @Composable get() = stringResource(R.string.costs_cheapest)
+        val FORECAST @Composable get() = stringResource(R.string.costs_forecast)
 
         /** docs/ux-review-onboarding.md OB-40: „Optional, nicht eingerechnet: Photovoltaik ab 12.400 €, Küche“. */
         fun optionalLine(trades: List<Pair<String, String?>>): String =
             "Optional, nicht eingerechnet: " + trades.joinToString(", ") { (name, from) -> if (from == null) name else "$name ab $from" }
-        const val BUFFER = "Puffer"
-        const val TRADES = "Gewerke"
-        const val EXPENSES = "Weitere Ausgaben"
-        const val ADD = "Ausgabe hinzufügen" // FA-7
-        const val BADGE_OPEN = "Offen"
-        const val BADGE_FORECAST = "Prognose"
-        const val BADGE_MISSING = "Fehlt"
-        const val SUB_OPEN = "Beauftragt · Abnahme offen"
-        const val SUB_MISSING = "Noch kein Angebot"
+        val BUFFER @Composable get() = stringResource(R.string.costs_buffer)
+        val TRADES @Composable get() = stringResource(R.string.costs_trades)
+        val EXPENSES @Composable get() = stringResource(R.string.costs_expenses)
+        val ADD @Composable get() = stringResource(R.string.costs_add) // FA-7
+        val BADGE_OPEN @Composable get() = stringResource(R.string.costs_badge_open)
+        val BADGE_FORECAST @Composable get() = stringResource(R.string.costs_badge_forecast)
+        val BADGE_MISSING @Composable get() = stringResource(R.string.costs_badge_missing)
+        val SUB_OPEN @Composable get() = stringResource(R.string.costs_sub_open)
+        val SUB_MISSING @Composable get() = stringResource(R.string.costs_sub_missing)
         const val NO_VALUE = "–"
-        fun subPaid(offer: String?) = if (offer == null) "abgenommen" else "Angebot $offer · abgenommen"
-        fun subForecast(count: Int) = if (count == 1) "Einziges Angebot" else "Günstigstes von $count Angeboten"
+        @Composable fun subPaid(offer: String?) =
+            if (offer == null) stringResource(R.string.costs_sub_paid) else stringResource(R.string.costs_sub_paid_offer, offer)
+        @Composable fun subForecast(count: Int) = stringResource(if (count == 1) R.string.costs_sub_forecast_one else R.string.costs_sub_forecast_other, count)
 
         /** The hint under the card; `null` when there is nothing to say. */
-        fun note(missing: List<String>, extra: String?, more: Boolean): String? {
+        @Composable fun note(missing: List<String>, extra: String?, more: Boolean): String? {
             val parts = listOfNotNull(
-                missing.takeIf { it.isNotEmpty() }?.let { "Noch ohne Angebot: ${it.joinToString(", ")}." },
-                extra?.let { "Bisher $it ${if (more) "mehr" else "weniger"} als in den Angeboten." },
+                missing.takeIf { it.isNotEmpty() }?.let { stringResource(R.string.costs_note_missing, it.joinToString(", ")) },
+                extra?.let { stringResource(if (more) R.string.costs_note_more else R.string.costs_note_less, it) },
             )
             return parts.takeIf { it.isNotEmpty() }?.joinToString(" ")
         }
 
         // AndAusgabe.dc.html
-        const val EXPENSE_TITLE = "Ausgabe hinzufügen"
+        val EXPENSE_TITLE @Composable get() = stringResource(R.string.costs_expense_title)
         /** KO: the same form edits an existing expense. */
-        const val EXPENSE_EDIT_TITLE = "Ausgabe bearbeiten"
-        const val SAVE = "Sichern"
-        const val DELETE = "Löschen"
-        const val FIELD_TITLE = "Was wurde gekauft?"
-        const val FIELD_VENDOR = "Wo? (optional)"
-        const val FIELD_AMOUNT = "Betrag"
-        const val FIELD_DATE = "Datum"
-        const val TRADE = "Gewerk"
-        const val TRADE_SUB = "Optional, für die Übersicht je Gewerk"
-        const val NO_TRADE = "Kein Gewerk"
-        const val EXPENSE_NOTE = "Die Ausgabe zählt sofort zu „Bisher bezahlt“."
+        val EXPENSE_EDIT_TITLE @Composable get() = stringResource(R.string.costs_expense_edit_title)
+        val SAVE @Composable get() = stringResource(R.string.costs_save)
+        val DELETE @Composable get() = stringResource(R.string.costs_delete)
+        val FIELD_TITLE @Composable get() = stringResource(R.string.costs_field_title)
+        val FIELD_VENDOR @Composable get() = stringResource(R.string.costs_field_vendor)
+        val FIELD_AMOUNT @Composable get() = stringResource(R.string.costs_field_amount)
+        val FIELD_DATE @Composable get() = stringResource(R.string.costs_field_date)
+        val TRADE @Composable get() = stringResource(R.string.costs_trade)
+        val TRADE_SUB @Composable get() = stringResource(R.string.costs_trade_sub)
+        val NO_TRADE @Composable get() = stringResource(R.string.costs_no_trade)
+        val EXPENSE_NOTE @Composable get() = stringResource(R.string.costs_expense_note)
 
         /** docs/ux-review-2-scannen.md SC-4 (AndAusgabe.dc.html:52-63). */
-        const val RECEIPT_ADD = "Beleg hinzufügen"
-        const val RECEIPT_REMOVE = "Beleg entfernen"
-        const val RECEIPT_PREFIX = "Beleg · "
-        fun receiptOpen(title: String) = "Beleg ansehen, $title"
+        val RECEIPT_ADD @Composable get() = stringResource(R.string.costs_receipt_add)
+        val RECEIPT_REMOVE @Composable get() = stringResource(R.string.costs_receipt_remove)
+        val RECEIPT_PREFIX @Composable get() = stringResource(R.string.costs_receipt_prefix)
+        @Composable fun receiptOpen(title: String) = stringResource(R.string.costs_receipt_open, title)
         /** The prototype's sample (snapshots only). */
         val EXPENSE_SAMPLE = listOf("Fliesenkleber und Silikon", "Bauhaus", "86,40 €", "12.12.2026")
         const val EXPENSE_SAMPLE_TRADE = "tiles"
 
         // AndBudget.dc.html (docs/finanzierung.md, screen 56 „Finanzierung“)
-        const val FUNDING_TITLE = "Finanzierung"
+        val FUNDING_TITLE @Composable get() = stringResource(R.string.costs_funding_title)
         const val COMMITTED = "Zugesagt"
         const val PLANNED = "Geplant"
-        const val NOT_DRAWN = "Noch nicht abgerufen"
-        const val OWN_LEFT = "Eigenkapital übrig (geschätzt)"
-        const val SOURCES = "Geldquellen"
-        const val FUNDING_HINT = "Zweites Darlehen oder Geld von der Familie? Einfach als weitere Geldquelle eintragen."
-        const val BUDGET_NOTE = "Budget und Kosten sehen nur Bauherr und Bauleitung."
-        const val SOURCE_ADD = "Geldquelle hinzufügen" // FA-7
+        val NOT_DRAWN @Composable get() = stringResource(R.string.costs_not_drawn)
+        val OWN_LEFT @Composable get() = stringResource(R.string.costs_own_left)
+        val SOURCES @Composable get() = stringResource(R.string.costs_sources)
+        val FUNDING_HINT @Composable get() = stringResource(R.string.costs_funding_hint)
+        val BUDGET_NOTE @Composable get() = stringResource(R.string.costs_budget_note)
+        val SOURCE_ADD @Composable get() = stringResource(R.string.costs_source_add) // FA-7
         /** FI (spec): own money used up while a loan is not drawn yet. */
-        const val LOAN_NEXT = "Nächste Zahlungen kommen aus dem Darlehen. Auszahlung rechtzeitig bei der Bank anfordern."
+        val LOAN_NEXT @Composable get() = stringResource(R.string.costs_loan_next)
         /** Committed groups: „Eigenkapital 250.000 € · Darlehen 442.000 €“ (zero groups left out). */
         fun groups(own: Long, loan: Long, other: Long) = listOf("Eigenkapital" to own, "Darlehen" to loan, "Weitere" to other)
             .filter { it.second > 0 }.joinToString(" · ") { (label, cents) -> "$label ${de.baupilot.data.CostModel.sum(cents)}" }
@@ -1117,155 +1120,156 @@ object ScreenCopy {
         ).joinToString(" · ")
 
         // AndKosten.dc.html (docs/finanzierung.md)
-        const val WITH_PLANNED = "Mit geplanten Mitteln"
+        val WITH_PLANNED @Composable get() = stringResource(R.string.costs_with_planned)
         /** FI (spec): a negative buffer. */
-        const val GAP = "Finanzierungslücke"
-        const val RESERVE = "Puffer unter 10 % der Prognose. Banken empfehlen 10–15 % Reserve."
+        val GAP @Composable get() = stringResource(R.string.costs_gap)
+        val RESERVE @Composable get() = stringResource(R.string.costs_reserve)
         fun interest(date: String, title: String, started: Boolean) = "${if (started) "Seit" else "Ab"} $date Bereitstellungszinsen für $title"
 
         // AndGeldquelle.dc.html (screen 64)
-        const val SOURCE_TITLE = "Geldquelle"
-        val KIND_LABELS = linkedMapOf(
-            "own" to "Eigenkapital", "loan" to "Bankdarlehen", "kfw" to "Förderkredit (KfW)",
-            "grant" to "Zuschuss / Förderung", "private" to "Familie / Privat", "other" to "Sonstiges",
+        val SOURCE_TITLE @Composable get() = stringResource(R.string.costs_source_title)
+        val KIND_LABELS @Composable get() = linkedMapOf(
+            "own" to stringResource(R.string.costs_kind_labels_1), "loan" to stringResource(R.string.costs_kind_labels_2), "kfw" to stringResource(R.string.costs_kind_labels_3),
+            "grant" to stringResource(R.string.costs_kind_labels_4), "private" to stringResource(R.string.costs_kind_labels_5), "other" to stringResource(R.string.costs_kind_labels_6),
         )
-        val SUGGESTIONS = mapOf(
-            "own" to listOf("Ersparnisse", "Bausparguthaben", "Tagesgeld"),
-            "loan" to listOf("Sparkasse Baudarlehen", "Nachfinanzierung", "Bauspardarlehen"),
-            "kfw" to listOf("KfW 297", "KfW 300", "KfW 124"),
-            "grant" to listOf("BAFA-Zuschuss", "Landesförderung"),
-            "private" to listOf("Eltern", "Familiendarlehen"),
-            "other" to listOf("Arbeitgeberdarlehen", "Grundstücksverkauf"),
+        val SUGGESTIONS @Composable get() = mapOf(
+            "own" to listOf(stringResource(R.string.costs_suggestions_1), stringResource(R.string.costs_suggestions_2), stringResource(R.string.costs_suggestions_3)),
+            "loan" to listOf(stringResource(R.string.costs_suggestions_4), stringResource(R.string.costs_suggestions_5), stringResource(R.string.costs_suggestions_6)),
+            "kfw" to listOf(stringResource(R.string.costs_suggestions_7), stringResource(R.string.costs_suggestions_8), stringResource(R.string.costs_suggestions_9)),
+            "grant" to listOf(stringResource(R.string.costs_suggestions_10), stringResource(R.string.costs_suggestions_11)),
+            "private" to listOf(stringResource(R.string.costs_suggestions_12), stringResource(R.string.costs_suggestions_13)),
+            "other" to listOf(stringResource(R.string.costs_suggestions_14), stringResource(R.string.costs_suggestions_15)),
         )
-        const val FIELD_SOURCE = "Bezeichnung"
-        const val COMMITMENT = "Zusage"
-        const val FIELD_DRAWN = "Bereits ausgezahlt"
-        const val FIELD_INTEREST = "Zinssatz"
-        const val FIELD_FREE_UNTIL = "Bereitstellungszinsfrei bis"
-        const val SOURCE_NOTE = "Geplantes Geld zählt nicht zum Puffer. Banken zahlen Darlehen meist erst aus, wenn das Eigenkapital verbaut ist."
+        val FIELD_SOURCE @Composable get() = stringResource(R.string.costs_field_source)
+        val COMMITMENT @Composable get() = stringResource(R.string.costs_commitment)
+        val FIELD_DRAWN @Composable get() = stringResource(R.string.costs_field_drawn)
+        val FIELD_INTEREST @Composable get() = stringResource(R.string.costs_field_interest)
+        val FIELD_FREE_UNTIL @Composable get() = stringResource(R.string.costs_field_free_until)
+        val SOURCE_NOTE @Composable get() = stringResource(R.string.costs_source_note)
         /** The 64 snapshot: the prototype's sample (Bankdarlehen, Sparkasse). */
         val SOURCE_SAMPLE = listOf("Sparkasse Baudarlehen", "380.000 €", "0 €", "3,45 %", "15.02.2027")
         /** What the snapshots count as today (FI-D5). */
         val SAMPLE_TODAY: java.time.LocalDate = java.time.LocalDate.of(2026, 12, 23)
 
         // AndEndpreis.dc.html
-        const val FINAL_TITLE = "Endpreis eintragen"
-        const val FINAL_FIELD = "Endpreis (brutto)"
-        const val FINAL_SAVE = "Speichern und abschließen"
-        const val FINAL_LATER = "Später eintragen"
+        val FINAL_TITLE @Composable get() = stringResource(R.string.costs_final_title)
+        val FINAL_FIELD @Composable get() = stringResource(R.string.costs_final_field)
+        val FINAL_SAVE @Composable get() = stringResource(R.string.costs_final_save)
+        val FINAL_LATER @Composable get() = stringResource(R.string.costs_final_later)
         /** The prototype's typed value (snapshots only). */
         const val FINAL_SAMPLE = "37.450,00 €"
-        fun finalQuestion(firm: String?, trade: String) =
-            if (firm == null) "Was wurde für $trade am Ende berechnet?" else "Was hat $firm für $trade am Ende berechnet?"
-        fun prefilledFromOrder(price: String) = "Vorbefüllt aus dem Auftrag: $price"
-        fun prefilledFromCheapest(price: String) = "Vorbefüllt aus dem günstigsten Angebot: $price"
-        fun offerWas(price: String) = "Im Angebot: $price"
-        fun finalDelta(amount: String, more: Boolean) = "$amount ${if (more) "mehr" else "weniger"} als im Angebot"
+        @Composable fun finalQuestion(firm: String?, trade: String) =
+            if (firm == null) stringResource(R.string.costs_final_question, trade) else stringResource(R.string.costs_final_question_firm, firm, trade)
+        @Composable fun prefilledFromOrder(price: String) = stringResource(R.string.costs_prefilled_from_order, price)
+        @Composable fun prefilledFromCheapest(price: String) = stringResource(R.string.costs_prefilled_from_cheapest, price)
+        @Composable fun offerWas(price: String) = stringResource(R.string.costs_offer_was, price)
+        @Composable fun finalDelta(amount: String, more: Boolean) =
+            stringResource(if (more) R.string.costs_final_delta_more else R.string.costs_final_delta_less, amount)
 
         // docs/eigenleistung.md: Kosten rows, screen 57 (AndEigenleistung) and 58 (AndGewerkEigen).
-        const val SELF_OPEN = "Eigenleistung, Material offen"
-        const val BADGE_SELF = "Eigenleistung"
-        fun subSelf(material: String, estimate: String?) =
-            if (estimate == null) "Material $material" else "Material $material von geschätzt $estimate"
-        fun selfTitle(trade: String) = "Eigenleistung · $trade"
-        const val SELF_SWITCH = "Mache ich selbst"
-        const val SELF_SWITCH_SUB = "Ohne Firma, ohne Angebote und Endpreis"
-        const val SELF_ESTIMATE = "Geschätzte Materialkosten (optional)"
-        const val SELF_ESTIMATE_HELP = "Fließt in die Prognose, bis das Material gekauft ist."
-        fun selfNote(trade: String) =
-            "Es zählen nur Materialkosten: Ausgaben mit Gewerk $trade. Angebote bleiben gespeichert und zählen nicht mehr."
+        val SELF_OPEN @Composable get() = stringResource(R.string.costs_self_open)
+        val BADGE_SELF @Composable get() = stringResource(R.string.costs_badge_self)
+        @Composable fun subSelf(material: String, estimate: String?) =
+            if (estimate == null) stringResource(R.string.costs_sub_self, material) else stringResource(R.string.costs_sub_self_estimate, material, estimate)
+        @Composable fun selfTitle(trade: String) = stringResource(R.string.costs_self_title, trade)
+        val SELF_SWITCH @Composable get() = stringResource(R.string.costs_self_switch)
+        val SELF_SWITCH_SUB @Composable get() = stringResource(R.string.costs_self_switch_sub)
+        val SELF_ESTIMATE @Composable get() = stringResource(R.string.costs_self_estimate)
+        val SELF_ESTIMATE_HELP @Composable get() = stringResource(R.string.costs_self_estimate_help)
+        @Composable fun selfNote(trade: String) =
+            stringResource(R.string.costs_self_note, trade)
         const val SELF_SAMPLE_TRADE = "Maler"
         const val SELF_SAMPLE_ESTIMATE = "3.500 €"
         const val SELF_SAMPLE_WINDOW = "KW 30–32"
-        const val SELF_CHIP = "Eigenleistung"
-        const val FACT_WINDOW = "Zeitfenster"
-        const val FACT_MATERIAL = "Material bisher"
-        const val FACT_ESTIMATE = "Geschätzt"
-        const val MATERIAL = "Material"
-        fun materialProgress(percent: Int, estimate: String) = "$percent % von $estimate"
-        const val MATERIAL_ADD = "Material hinzufügen"
-        const val ATTACH = "Dokument hinzufügen"
-        val STEPS = listOf("Als Eigenleistung markiert", "Material kaufen und eintragen", "Fertigstellen und abnehmen")
-        const val STEPS_TITLE = "Nächste Schritte"
+        val SELF_CHIP @Composable get() = stringResource(R.string.costs_self_chip)
+        val FACT_WINDOW @Composable get() = stringResource(R.string.costs_fact_window)
+        val FACT_MATERIAL @Composable get() = stringResource(R.string.costs_fact_material)
+        val FACT_ESTIMATE @Composable get() = stringResource(R.string.costs_fact_estimate)
+        val MATERIAL @Composable get() = stringResource(R.string.costs_material)
+        @Composable fun materialProgress(percent: Int, estimate: String) = stringResource(R.string.costs_material_progress, percent, estimate)
+        val MATERIAL_ADD @Composable get() = stringResource(R.string.costs_material_add)
+        val ATTACH @Composable get() = stringResource(R.string.costs_attach)
+        val STEPS @Composable get() = listOf(stringResource(R.string.costs_steps_1), stringResource(R.string.costs_steps_2), stringResource(R.string.costs_steps_3))
+        val STEPS_TITLE @Composable get() = stringResource(R.string.costs_steps_title)
 
         // docs/abschlagszahlungen.md: Kosten rows, screen 61 (AndAbschlaege), 62 (AndAbschlag), 55 (AndEndpreis).
-        fun subPayments(paid: Int, all: Int) = "$paid von $all Abschlägen bezahlt"
-        fun badgePaid(percent: String) = "$percent bezahlt"
-        fun paymentsSubtitle(firm: String?, award: String) = listOfNotNull(firm, "Auftrag $award").joinToString(" · ")
-        const val PAID_SO_FAR = "Bisher bezahlt"
-        fun paidShare(percent: String, paid: Int, all: Int) = "$percent des Auftrags · $paid von $all Abschlägen"
-        const val STILL_OPEN = "Noch offen"
-        const val PAYMENTS = "Abschläge"
-        fun planned(percent: String) = "$percent verplant"
-        fun paymentSub(share: String, paidAt: String?, dueAt: String? = null) = when {
-            paidAt != null -> "$share · bezahlt am $paidAt"
+        @Composable fun subPayments(paid: Int, all: Int) = stringResource(R.string.costs_sub_payments, paid, all)
+        @Composable fun badgePaid(percent: String) = stringResource(R.string.costs_badge_paid, percent)
+        @Composable fun paymentsSubtitle(firm: String?, award: String) = listOfNotNull(firm, stringResource(R.string.costs_payments_subtitle, award)).joinToString(" · ")
+        val PAID_SO_FAR @Composable get() = stringResource(R.string.costs_paid_so_far)
+        @Composable fun paidShare(percent: String, paid: Int, all: Int) = stringResource(R.string.costs_paid_share, percent, paid, all)
+        val STILL_OPEN @Composable get() = stringResource(R.string.costs_still_open)
+        val PAYMENTS @Composable get() = stringResource(R.string.costs_payments)
+        @Composable fun planned(percent: String) = stringResource(R.string.costs_planned_fmt, percent)
+        @Composable fun paymentSub(share: String, paidAt: String?, dueAt: String? = null) = when {
+            paidAt != null -> stringResource(R.string.costs_payment_sub_paid, share, paidAt)
             // FE-4: an open installment with a due date names it.
-            dueAt != null -> "$share · fällig am $dueAt"
-            else -> "$share · noch offen"
+            dueAt != null -> stringResource(R.string.costs_payment_sub_due, share, dueAt)
+            else -> stringResource(R.string.costs_payment_sub_open, share)
         }
         /** AZ-A (Claude): a fixed amount names itself instead of a share. */
-        const val FIXED_SHARE = "Fester Betrag"
-        const val FINAL_ROW = "Endpreis"
-        const val FINAL_ROW_SUB = "Nach der Abnahme eintragen"
+        val FIXED_SHARE @Composable get() = stringResource(R.string.costs_fixed_share)
+        val FINAL_ROW @Composable get() = stringResource(R.string.costs_final_row)
+        val FINAL_ROW_SUB @Composable get() = stringResource(R.string.costs_final_row_sub)
         /** AZ-A (Claude): with a final price the row shows the final payment. */
-        fun finalRowSub(rest: String) = "Schlusszahlung $rest"
-        const val PAYMENTS_NOTE = "Nach der Abnahme bleibt nur die Schlusszahlung: Endpreis minus Abschläge."
-        const val PAYMENT_ADD = "Abschlag hinzufügen" // FA-7
-        const val PAYMENT_TITLE = "Abschlag"
-        const val PAYMENT_FIELD = "Wofür?"
-        val PAYMENT_CHIPS = listOf("Anzahlung", "Material geliefert", "Geschoss fertig", "Nach Abnahme")
-        const val PAYMENT_AS = "Betrag als"
-        const val MODE_PERCENT = "% vom Auftrag"
-        const val MODE_FIXED = "Fester Betrag"
-        const val FIELD_SHARE = "Anteil"
-        fun shareOf(amount: String, award: String, firm: String?) =
-            "= $amount von $award" + (firm?.let { " (Auftrag $it)" } ?: "")
+        @Composable fun finalRowSub(rest: String) = stringResource(R.string.costs_final_row_sub_fmt, rest)
+        val PAYMENTS_NOTE @Composable get() = stringResource(R.string.costs_payments_note)
+        val PAYMENT_ADD @Composable get() = stringResource(R.string.costs_payment_add) // FA-7
+        val PAYMENT_TITLE @Composable get() = stringResource(R.string.costs_payment_title)
+        val PAYMENT_FIELD @Composable get() = stringResource(R.string.costs_payment_field)
+        val PAYMENT_CHIPS @Composable get() = listOf(stringResource(R.string.costs_payment_chips_1), stringResource(R.string.costs_payment_chips_2), stringResource(R.string.costs_payment_chips_3), stringResource(R.string.costs_payment_chips_4))
+        val PAYMENT_AS @Composable get() = stringResource(R.string.costs_payment_as)
+        val MODE_PERCENT @Composable get() = stringResource(R.string.costs_mode_percent)
+        val MODE_FIXED @Composable get() = stringResource(R.string.costs_mode_fixed)
+        val FIELD_SHARE @Composable get() = stringResource(R.string.costs_field_share)
+        @Composable fun shareOf(amount: String, award: String, firm: String?) =
+            stringResource(R.string.costs_share_of_1, amount, award) + (firm?.let { stringResource(R.string.costs_share_of_2, it) } ?: "")
         /** AZ-A (Claude): the over-100 % hint of the form (docs/abschlagszahlungen.md, Rechenregeln). */
-        fun overPlanned(percent: String) = "Damit sind $percent des Auftrags verplant."
-        const val PAID_SWITCH = "Bezahlt"
-        const val PAID_SWITCH_SUB = "Zählt dann zu „Bezahlt“ in den Kosten"
-        const val PAID_AT = "Bezahlt am"
+        @Composable fun overPlanned(percent: String) = stringResource(R.string.costs_over_planned, percent)
+        val PAID_SWITCH @Composable get() = stringResource(R.string.costs_paid_switch)
+        val PAID_SWITCH_SUB @Composable get() = stringResource(R.string.costs_paid_switch_sub)
+        val PAID_AT @Composable get() = stringResource(R.string.costs_paid_at)
         /** docs/ux-review-2-felder.md FE-4: the optional due date. */
-        const val DUE_AT = "Fällig am"
-        const val PAYMENT_NOTE = "Steht so im Vertrag? Beim Rohbau z. B. je Geschoss einen Abschlag anlegen."
-        fun alreadyPaid(count: Int) = "Schon bezahlt ($count ${if (count == 1) "Abschlag" else "Abschläge"})"
-        const val FINAL_PAYMENT = "Schlusszahlung"
+        val DUE_AT @Composable get() = stringResource(R.string.costs_due_at)
+        val PAYMENT_NOTE @Composable get() = stringResource(R.string.costs_payment_note)
+        @Composable fun alreadyPaid(count: Int) = stringResource(if (count == 1) R.string.costs_already_paid_one else R.string.costs_already_paid_other, count)
+        val FINAL_PAYMENT @Composable get() = stringResource(R.string.costs_final_payment)
 
         // docs/rechnungen.md: screen 56 (AndBudget), 61/62 changes, 71 (AndRechnungPruefen), 72 (AndBezahltAus).
-        const val SAVED_INTEREST = "Zinsen gespart (geschätzt)"
+        val SAVED_INTEREST @Composable get() = stringResource(R.string.costs_saved_interest)
         fun perYear(amount: String) = "$amount im Jahr"
         /** Screen 61: the split's groups („Eigenkapital + Darlehen“) and the assigned invoice. */
-        const val GROUP_OWN = "Eigenkapital"
-        const val GROUP_LOAN = "Darlehen"
-        const val GROUP_OTHER = "Weitere"
-        fun invoiceSub(amount: String) = "Rechnung $amount"
-        const val PAID_FROM = "Bezahlt aus"
-        const val NOT_SPLIT = "Nicht aufgeteilt"
-        const val INVOICE_TITLE = "Rechnung prüfen"
-        const val INVOICE_AMOUNT = "Rechnungsbetrag (brutto)"
-        const val READ_NOTE = "Aus dem PDF übernommen. Bitte kurz prüfen."
-        const val BELONGS_TO = "Gehört zu"
+        val GROUP_OWN @Composable get() = stringResource(R.string.costs_group_own)
+        val GROUP_LOAN @Composable get() = stringResource(R.string.costs_group_loan)
+        val GROUP_OTHER @Composable get() = stringResource(R.string.costs_group_other)
+        @Composable fun invoiceSub(amount: String) = stringResource(R.string.costs_invoice_sub, amount)
+        val PAID_FROM @Composable get() = stringResource(R.string.costs_paid_from)
+        val NOT_SPLIT @Composable get() = stringResource(R.string.costs_not_split)
+        val INVOICE_TITLE @Composable get() = stringResource(R.string.costs_invoice_title)
+        val INVOICE_AMOUNT @Composable get() = stringResource(R.string.costs_invoice_amount)
+        val READ_NOTE @Composable get() = stringResource(R.string.costs_read_note)
+        val BELONGS_TO @Composable get() = stringResource(R.string.costs_belongs_to)
         fun paymentChip(title: String, amount: String) = "$title · $amount"
-        const val FINAL_INVOICE = "Schlussrechnung"
-        const val NEW_PAYMENT = "Neuer Abschlag"
-        const val CHECK = "Prüfung"
-        const val ADDENDUM = "Nachtrag vereinbart? Sonst beim Handwerker nachfragen, bevor Sie zahlen."
-        const val MARK_PAID = "Als bezahlt markieren"
-        const val SAVE_ONLY = "Nur sichern"
-        const val PAY_TITLE = "Bezahlt aus"
-        const val SOURCES_TITLE = "Geldquellen"
-        fun leftOwn(amount: String) = "noch $amount übrig"
-        fun leftLoan(amount: String) = "noch $amount abrufbar"
-        const val DISTRIBUTED = "Verteilt"
-        fun distributed(sum: String, of: String) = "$sum von $of"
-        fun toDistribute(amount: String) = "Noch $amount verteilen"
-        fun overDistributed(amount: String) = "$amount zu viel verteilt"
-        fun saving(own: String, saved: String, loan: String, rate: String) =
-            "$own aus Eigenkapital statt Darlehen: spart ca. $saved Zinsen im Jahr ($loan, $rate)."
-        const val NO_SOURCES = "Geldquellen tragen Sie unter Kosten → Finanzierung ein."
-        const val SAVE_PAID = "Bezahlt sichern"
-        const val CANCEL = "Abbrechen"
-        const val MARK_OPEN = "Als offen markieren"
+        val FINAL_INVOICE @Composable get() = stringResource(R.string.costs_final_invoice)
+        val NEW_PAYMENT @Composable get() = stringResource(R.string.costs_new_payment)
+        val CHECK @Composable get() = stringResource(R.string.costs_check)
+        val ADDENDUM @Composable get() = stringResource(R.string.costs_addendum)
+        val MARK_PAID @Composable get() = stringResource(R.string.costs_mark_paid)
+        val SAVE_ONLY @Composable get() = stringResource(R.string.costs_save_only)
+        val PAY_TITLE @Composable get() = stringResource(R.string.costs_pay_title)
+        val SOURCES_TITLE @Composable get() = stringResource(R.string.costs_sources_title)
+        @Composable fun leftOwn(amount: String) = stringResource(R.string.costs_left_own, amount)
+        @Composable fun leftLoan(amount: String) = stringResource(R.string.costs_left_loan, amount)
+        val DISTRIBUTED @Composable get() = stringResource(R.string.costs_distributed)
+        @Composable fun distributed(sum: String, of: String) = stringResource(R.string.costs_distributed_fmt, sum, of)
+        @Composable fun toDistribute(amount: String) = stringResource(R.string.costs_to_distribute, amount)
+        @Composable fun overDistributed(amount: String) = stringResource(R.string.costs_over_distributed, amount)
+        @Composable fun saving(own: String, saved: String, loan: String, rate: String) =
+            stringResource(R.string.costs_saving, own, saved, loan, rate)
+        val NO_SOURCES @Composable get() = stringResource(R.string.costs_no_sources)
+        val SAVE_PAID @Composable get() = stringResource(R.string.costs_save_paid)
+        val CANCEL @Composable get() = stringResource(R.string.costs_cancel)
+        val MARK_OPEN @Composable get() = stringResource(R.string.costs_mark_open)
         /** What screen 72 counts as today in the snapshots (prototype 72: 26.12.2026). */
         val PAY_SAMPLE_TODAY: java.time.LocalDate = java.time.LocalDate.of(2026, 12, 26)
         /** The firm the 71 snapshot shows as read from the demo invoice's PDF (RE-D10). */

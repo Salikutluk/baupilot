@@ -68,6 +68,7 @@ data class InvoiceScreenModel(
 )
 
 /** The chip text of a target: „Nach Abnahme · 11.040 €“, „Schlussrechnung“, „Neuer Abschlag“. */
+@Composable
 fun TradeCost?.targetLabel(target: InvoiceTarget): String = when (target) {
     is InvoiceTarget.Payment -> this?.payments?.firstOrNull { it.id == target.id }
         ?.let { Copy.paymentChip(it.title, CostModel.sum(it.cents(awardCents))) }.orEmpty()

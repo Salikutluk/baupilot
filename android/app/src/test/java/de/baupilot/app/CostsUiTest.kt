@@ -15,8 +15,10 @@ import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
 import de.baupilot.BaupilotApplication
 import de.baupilot.MainActivity
+import de.baupilot.R
 import de.baupilot.data.CostModel
 import de.baupilot.data.local.NewProject
+import de.baupilot.text
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -295,7 +297,7 @@ class CostsUiTest {
         await { headerShows("Haus · Lindenweg 3") }
         tap("home.trade.earthworks")
         tap("ph.Gewerk.more")
-        await { shows(de.baupilot.screens.ScreenCopy.M10Lists.MENU_SELF) }
+        await { shows(text(R.string.m10_lists_menu_self)) }
         tap("trade.menu.self")
         await { exists("screen.trade.self") }
         type("trade.self.estimate", "5.000")
@@ -316,6 +318,6 @@ class CostsUiTest {
         assertEquals(12000L, summary.paidCents)
 
         tap("ph.Gewerk.more")
-        await { shows(de.baupilot.screens.ScreenCopy.M10Lists.MENU_SELF_EDIT) }
+        await { shows(text(R.string.m10_lists_menu_self_edit)) }
     }
 }

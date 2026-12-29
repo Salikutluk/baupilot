@@ -1,5 +1,6 @@
 package de.baupilot.designsystem.components
 
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Density
 
 import androidx.compose.ui.platform.LocalDensity
@@ -37,6 +38,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import de.baupilot.R
 import de.baupilot.designsystem.BaupilotIcon
 import de.baupilot.designsystem.BaupilotText
 import de.baupilot.designsystem.ColorToken
@@ -47,15 +49,17 @@ import de.baupilot.designsystem.wholeDpCentered
 /** Leading navigation button of the bar. A null [onClick] draws the button and does nothing. */
 sealed interface Nav {
     val onClick: (() -> Unit)?
-    val label: String
+
+    /** The accessibility label; `null` is the bar's own „Zurück“ or „Schließen“ (strings.xml). */
+    val label: String?
 
     data class Back(override val onClick: (() -> Unit)? = null) : Nav {
-        override val label = "Zurück"
+        override val label: String? get() = null
     }
 
-    /** [label] is "Schließen" or "Abbrechen". */
+    /** [label] is "Schließen" (null) or "Abbrechen". */
     data class Close(
-        override val label: String = "Schließen",
+        override val label: String? = null,
         override val onClick: (() -> Unit)? = null,
     ) : Nav
 
@@ -286,13 +290,14 @@ internal fun baupilotTopAppBarMeasured(
 /** NV-4: title and project with chevron 18 in one ≥ 64 high button (a11y: „<Titel>, Bauvorhaben wechseln, aktuell <Projekt>“). */
 @Composable
 private fun SwitcherBlock(title: String, header: TabHeader, modifier: Modifier, titleColor: ColorToken, mutedColor: ColorToken) {
+    val switcherLabel = stringResource(R.string.ds_top_bar_bauvorhaben_wechseln_aktuell, title, header.project)
     Row(
         modifier
             .heightIn(min = Tokens.Layout.topAppBar)
             .testTag("nav.project")
             .optionalClick(header.onProject)
             .clearAndSetSemantics {
-                contentDescription = "$title, Bauvorhaben wechseln, aktuell ${header.project}"
+                contentDescription = switcherLabel
                 role = Role.Button
             },
         verticalAlignment = Alignment.CenterVertically,
@@ -313,6 +318,7 @@ private fun SwitcherBlock(title: String, header: TabHeader, modifier: Modifier, 
 /** NV-5: a 32 circle in `primaryContainer` with the initials 14/500 in a 48 target; a11y „Profil, <Name>“. */
 @Composable
 private fun AvatarButton(header: TabHeader) {
+    val avatarLabel = if (header.name.isBlank()) stringResource(R.string.ds_top_bar_profil) else stringResource(R.string.ds_top_bar_profil_2, header.name)
     Box(
         Modifier
             .size(48.dp)
@@ -320,7 +326,7 @@ private fun AvatarButton(header: TabHeader) {
             .clip(RoundedCornerShape(24.dp))
             .optionalClick(header.onAvatar)
             .clearAndSetSemantics {
-                contentDescription = if (header.name.isBlank()) "Profil" else "Profil, ${header.name}"
+                contentDescription = avatarLabel
                 role = Role.Button
             },
         contentAlignment = Alignment.Center,
@@ -352,7 +358,8 @@ private fun TextAction(label: String, height: Int, onClick: (() -> Unit)?, testT
 
 @Composable
 private fun NavButton(nav: Nav, iconColor: ColorToken) {
-    RoundButton(nav.label, nav.onClick, Modifier.testTag(if (nav is Nav.Back) "nav.back" else "nav.close")) {
+    val label = nav.label ?: stringResource(if (nav is Nav.Back) R.string.ds_top_bar_zurueck else R.string.ds_top_bar_schliessen)
+    RoundButton(label, nav.onClick, Modifier.testTag(if (nav is Nav.Back) "nav.back" else "nav.close")) {
         Icon(
             icon = if (nav is Nav.Back) BaupilotIcon.ArrowLeft else BaupilotIcon.X,
             size = 24.dp,

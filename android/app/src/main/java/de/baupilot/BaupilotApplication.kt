@@ -56,6 +56,7 @@ open class BaupilotApplication : Application(), Configuration.Provider {
 
     override fun onCreate() {
         super.onCreate()
+        AppText.init(this)
         val current = services
         current.config.fcm?.let { initFirebase(it) }
         ReminderNotifier(this).ensureChannel()

@@ -9,8 +9,9 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import de.baupilot.BaupilotApplication
 import de.baupilot.MainActivity
+import de.baupilot.R
 import de.baupilot.data.local.NewProject
-import de.baupilot.screens.ScreenCopy
+import de.baupilot.text
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -139,9 +140,9 @@ class FirstRunUiTest {
         tap("tab.home")
         tap("nav.project")
         await { exists("projects.sheet") }
-        assertTrue(shows(ScreenCopy.FirstRun.SHEET_SUB))
-        assertTrue(shows(ScreenCopy.FirstRun.SHEET_ROW_SUB))
-        assertFalse(shows(ScreenCopy.Projekte.INVITES))
+        assertTrue(shows(text(R.string.first_run_sheet_sub)))
+        assertTrue(shows(text(R.string.first_run_sheet_row_sub)))
+        assertFalse(shows(text(R.string.projekte_invites)))
         rule.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
         // Nothing was stored.
         assertEquals(before, runBlocking { services.database.records().projectIds() to services.database.outbox().all().size })

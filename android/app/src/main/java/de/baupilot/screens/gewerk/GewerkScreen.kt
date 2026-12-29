@@ -73,13 +73,14 @@ fun GewerkScreen(
               Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 // docs/ux-review-2-farbe.md FA-7: „+ Angebot hinzufügen“ as a `primary` text button.
                 AddButton(label = model.addLabel, modifier = Modifier.testTag("ph.Gewerk.add"), onClick = onAttach)
+                val awardLabel = ScreenCopy.Gewerk.AWARD
                 FilledButton(
                     label = if (award != null) ScreenCopy.Gewerk.AWARD else model.compareLabel,
                     size = ButtonSize.Regular,
                     container = FilledContainer.Primary,
                     modifier = Modifier.testTag("trade.compare"),
                     onClick = if (award != null) {
-                        onAward?.let { act -> { act(award, model.awardTitle ?: ScreenCopy.Gewerk.AWARD) } }
+                        onAward?.let { act -> { act(award, model.awardTitle ?: awardLabel) } }
                     } else {
                         model.compareTarget?.let { target -> { onNavigate(target) } }
                     },

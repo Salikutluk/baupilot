@@ -10,10 +10,10 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.click
+import de.baupilot.R
 import de.baupilot.data.ExpenseRecord
-import de.baupilot.screens.ScreenCopy
-import de.baupilot.screens.ownpoint.DocumentSourceCopy
 import de.baupilot.snapshot.TestAppData
+import de.baupilot.text
 import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -85,7 +85,7 @@ class DocumentSourceUiTest {
         start(actions, documents)
         tap("ph.Dokumente.add")
         assertTrue(exists("documentSource"))
-        assertTrue(shows(DocumentSourceCopy.TITLE))
+        assertTrue(shows(text(R.string.document_source_title)))
         listOf("scan", "photo", "file").forEach { assertTrue(it, exists("documentSource.$it")) }
         tap("documentSource.$row")
         assertEquals(listOf(Triple(source, null, "plan")), actions.imports)
@@ -153,13 +153,13 @@ class DocumentSourceUiTest {
         val actions = SourceActions().apply { deliver = file }
         start(actions, AppNavigationState().logIn().select(AppTab.Costs).open(AppRoute.Expense()))
         tap("expense.receipt.add")
-        assertTrue(shows(DocumentSourceCopy.RECEIPT_TITLE))
+        assertTrue(shows(text(R.string.document_source_receipt_title)))
         tap("documentSource.photo")
         assertEquals(listOf(DocumentSource.Photo), actions.drafts)
         assertFalse(exists("documentSource"))
         assertFalse(exists("expense.receipt.add"))
         // Before „Sichern“ the draft has no viewer; the title follows „Was wurde gekauft?“ (empty here).
-        assertTrue(rule.onAllNodes(hasContentDescription(ScreenCopy.Costs.receiptOpen("Beleg"))).fetchSemanticsNodes().isNotEmpty())
+        assertTrue(rule.onAllNodes(hasContentDescription(text(R.string.costs_receipt_open, "Beleg"))).fetchSemanticsNodes().isNotEmpty())
         tap("expense.receipt.remove")
         assertEquals(listOf(file), actions.discarded)
         assertTrue(exists("expense.receipt.add"))
@@ -175,7 +175,7 @@ class DocumentSourceUiTest {
         )
         val actions = SourceActions()
         start(actions, AppNavigationState().logIn().select(AppTab.Costs).open(AppRoute.Expense("exp-1")), shown)
-        assertTrue(rule.onAllNodes(hasContentDescription(ScreenCopy.Costs.receiptOpen("Beleg · Fliesenkleber und Silikon"))).fetchSemanticsNodes().isNotEmpty())
+        assertTrue(rule.onAllNodes(hasContentDescription(text(R.string.costs_receipt_open, "Beleg · Fliesenkleber und Silikon"))).fetchSemanticsNodes().isNotEmpty())
         tap("expense.receipt.remove")
         assertTrue(exists("expense.receipt.add"))
         assertTrue(actions.discarded.isEmpty())

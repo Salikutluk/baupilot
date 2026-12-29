@@ -6,7 +6,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import de.baupilot.R
 import de.baupilot.app.AppRoute
 import de.baupilot.app.ElementStatus
 import de.baupilot.app.ProjectInspectionModel
@@ -53,7 +55,7 @@ fun ProjectInspectionScreen(
             if (model.signed || model.canSign) {
                 BottomActionBar {
                     FilledButton(
-                        label = if (model.signed) "Protokoll ansehen" else "Abnahme abschließen",
+                        label = if (model.signed) stringResource(R.string.inspection_protokoll_ansehen) else stringResource(R.string.inspection_abnahme_abschliessen),
                         size = ButtonSize.Regular,
                         container = FilledContainer.Primary,
                         modifier = Modifier.weight(1f)
@@ -65,7 +67,7 @@ fun ProjectInspectionScreen(
         },
     ) {
         Column(Modifier.padding(vertical = 4.dp)) {
-            SectionHeader("Prüfungen", SectionHeaderStyle.Settings)
+            SectionHeader(stringResource(R.string.inspection_pruefungen), SectionHeaderStyle.Settings)
             model.rows.forEach { row ->
                 BaupilotListItem(
                     title = row.name,

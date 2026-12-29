@@ -164,6 +164,7 @@ internal fun Modifier.layoutUp(dp: Int): Modifier = this.then(
 )
 
 /** docs/rechnungen.md, screen 61: „Eigenkapital + Darlehen“ for the groups of a split (in this order), `null` without one. */
+@Composable
 fun splitGroups(payment: PaymentRecord, sources: List<FundingRecord>): String? {
     val kinds = payment.splits.orEmpty().filter { it.cents > 0 }.mapNotNull { s -> sources.firstOrNull { it.id == s.fundingId } }
     return listOf(

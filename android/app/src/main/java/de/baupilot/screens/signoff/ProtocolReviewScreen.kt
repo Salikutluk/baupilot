@@ -8,8 +8,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import de.baupilot.R
 import de.baupilot.app.SignOffModel
 import de.baupilot.designsystem.BaupilotIcon
 import de.baupilot.designsystem.Tokens
@@ -34,14 +36,14 @@ import androidx.compose.foundation.background
 
 /** docs/ux-review-maengel.md MA-16b, AndProtokollPruefen.dc.html. */
 object ReviewCopy {
-    const val TITLE = "Protokoll prüfen"
-    const val CHECKS = "Prüfpunkte"
-    const val DEFECTS = "Offene Mängel"
-    const val SIGNATURES = "Unterschriften"
-    const val PRESENT = "vorhanden"
-    const val MISSING = "fehlt"
-    const val FINISH = "Verbindlich abschließen"
-    const val BACK = "Zurück"
+    val TITLE @Composable get() = stringResource(R.string.review_title)
+    val CHECKS @Composable get() = stringResource(R.string.review_checks)
+    val DEFECTS @Composable get() = stringResource(R.string.review_defects)
+    val SIGNATURES @Composable get() = stringResource(R.string.review_signatures)
+    val PRESENT @Composable get() = stringResource(R.string.review_present)
+    val MISSING @Composable get() = stringResource(R.string.review_missing)
+    val FINISH @Composable get() = stringResource(R.string.review_finish)
+    val BACK @Composable get() = stringResource(R.string.review_back)
 }
 
 /**

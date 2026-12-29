@@ -138,13 +138,14 @@ fun ProjectsSheet(
     } else {
         projects ?: Copy.PROJECTS.mapIndexed { index, (title, sub) -> ProjectRowModel("sample-$index", title, sub, index == 0) }
     }
+    val sheetLabel = Copy.SHEET_LABEL
     Box(Modifier.fillMaxSize().testTag("projects.sheet")) {
         Box(Modifier.fillMaxSize().background(Tokens.scrim.color()).pointerInput(onDismiss) { detectTapGestures { onDismiss() } })
         Column(
             Modifier.align(Alignment.BottomCenter).padding(top = SHEET_TOP_GAP).fillMaxWidth()
                 .background(Tokens.surfaceContainerLow.color(), RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp))
                 .pointerInput(Unit) { detectTapGestures { } }
-                .semantics { paneTitle = Copy.SHEET_LABEL }
+                .semantics { paneTitle = sheetLabel }
                 .verticalScroll(rememberScrollState())
                 .padding(bottom = 24.dp),
         ) {
