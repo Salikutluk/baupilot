@@ -1,6 +1,6 @@
 # Baupilot – Inhalts- und Struktur-Spezifikation (iOS und Android)
 
-Stand 29.12.2026, nach UX-Review 2 (P0–P9, P8 „Prüfungen“). Punkt 26 der Review.
+Stand 30.12.2026, nach UX-Review 2 (P0–P9, P8 „Prüfungen“, Punkt 26 der Review) und UX-Review 3 (`docs/ux-review-3.md`: Screens 44, 47, 50, 75, neu 76).
 
 Eine gemeinsame Liste aller Screens mit ihren Elementen und den Unterschieden zwischen iOS und Android, die bewusst so bleiben. Quelle der Wahrheit bleiben die Prototypen unter `design/prototype/` und `design/screens.md` (CLAUDE.md); diese Datei fasst sie zusammen und ersetzt sie nicht. Maße, Farben und Zustände stehen in den Paket-Spezifikationen `docs/ux-review-2-*.md` und den Milestones.
 
@@ -25,8 +25,8 @@ Alles, was in der Liste unten unter „Nur iOS“ oder „Nur Android“ steht u
 
 ## Bekannte Abweichungen, offen
 
-- Baubeginn im Beispielprojekt: Android „März 2026“, iOS „März 2027“ – Entscheidung des Nutzers.
-- „Heute wichtig“: iOS mit Chevron, Android ohne.
+- Baubeginn in den Onboarding-Beispielen (65, 66): entschieden am 30.12.2026, beide „März 2027“ (UX3-14). Das Beispielprojekt selbst (Anlegen 35, Wechsler 36, Profil) bleibt auf beiden Plattformen „März 2026“.
+- „Heute wichtig“: iOS mit Chevron, Android ohne – entschieden am 30.12.2026: bleibt so (Empfehlung, Punkt 15).
 
 ## Screens
 
@@ -380,6 +380,7 @@ Route `templates` · iOS `IosVorlagen.dc.html` · Android `AndVorlagen.dc.html` 
 
 Route `defects/resolved` · iOS `IosBehobeneMaengel.dc.html` · Android `AndBehobeneMaengel.dc.html` · M10
 
+- Beide: Aktion „Bericht“ (UX3-2: PDF „Behobene Mängel“ je Gewerk)
 - Nur iOS: Aktion „Mängel“ · Titel „Behobene Mängel“
 - Nur Android: Aktion „Zurück“
 
@@ -403,6 +404,7 @@ Route `documents/by-trade` · iOS `IosDokumenteNachGewerk.dc.html` · Android `A
 Route `trade/{id}/menu` · iOS `IosGewerkMenue.dc.html` · Android `AndGewerkMenue.dc.html` · M10
 
 - Beide: Aktion „Bodenbau Lorenz Angefragt am 05.12. Ausstehend“ · Aktion „Angebot hinzufügen“ · Aktion „Angebote vergleichen“ · Aktion „Als erledigt markieren“ · Aktion „Als Eigenleistung markieren“ · Aktion „Als optional markieren“ · Aktion „Termine bearbeiten“ · Aktion „Firma hinzufügen“ · Aktion „Gewerk löschen“
+- Beide, nur mit mindestens einem behobenen Mangel im Gewerk (Galerie-Zustand `report`, UX3-2): Aktion „Behobene Mängel als PDF“ vor „Gewerk löschen“
 - Nur iOS: Aktion „Übersicht“ · Aktion „Weitere Aktionen“ · Titel „Estrich“ · Titel „Angebote“ · Aktion „Estrichbau Wagner PDF · eingegangen 10.12. 9.800 € Günstigstes“ · Aktion „Fließestrich Hahn PDF · eingegangen 14.12. 10.450 €“ · Titel „Nächste Schritte“ · Aktion „Abbrechen“
 - Nur Android: Aktion „Zurück“ · Aktion „Weitere Optionen“ · Titel „Angebote (3)“ · Aktion „Estrichbau Wagner PDF · 10.12.2026 9.800 € Günstigstes“ · Aktion „Fließestrich Hahn PDF · 14.12.2026 10.450 €“
 
@@ -426,7 +428,7 @@ Route `trade/{id}/firm` · iOS `IosFirmaHinzufuegen.dc.html` · Android `AndFirm
 
 Route `empty` · iOS `IosLeerzustand.dc.html` · Android `AndLeerzustand.dc.html` · M10
 
-- Beide: Titel „Noch kein Bauvorhaben“ · Aktion „Bauvorhaben anlegen“ · Aktion „Abmelden“
+- Beide: Titel „Noch kein Bauvorhaben“ · Aktion „Beispiel ansehen“ (UX3-12) · Aktion „Bauvorhaben anlegen“ · Aktion „Abmelden“
 
 ### 51 · Registrieren
 
@@ -618,5 +620,14 @@ Route `document/source` · iOS `IosDokQuelle.dc.html` · Android `AndDokQuelle.d
 Route `inspection/{trade}/{check}/step/{n}` · iOS `IosMessschritt.dc.html` · Android `AndMessschritt.dc.html` · UX-2
 
 - Beide: Titel „Gefälle jeder Leitung messen“ · Aktion „Foto“ · Aktion „Mangel“ · Aktion „In Ordnung“
+- Beide, Galerie-Zustände (UX3-5): „Heizplan hinzufügen“ bzw. Aktion „Heizplan, Dokument öffnen“ (Schritt mit `document`); erledigter Druckwert mit Uhrzeit „10,0 bar · 10:02 Uhr“ (`measure.time`)
 - Nur iOS: Aktion „Sanitär & Heizung“ · Titel „Gefälle Abwasser“
+- Nur Android: Aktion „Schließen“
+
+### 76 · FotoAnsicht
+
+Route `photo/{owner}/{id}` · iOS `IosFotoAnsicht.dc.html` · Android `AndFotoAnsicht.dc.html` · UX-3
+
+- Beide: Titel „Foto 1 von 2“ · Bild „Foto 1 von 2: Ortgang links nicht verklebt“
+- Nur iOS: Aktion „Fertig“
 - Nur Android: Aktion „Schließen“

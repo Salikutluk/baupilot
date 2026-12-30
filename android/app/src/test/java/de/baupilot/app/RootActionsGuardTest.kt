@@ -15,6 +15,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -48,6 +49,13 @@ class RootActionsGuardTest {
         }
 
         override fun confirm() = Unit
+
+        val choices = mutableListOf<Pair<String, List<String>>>()
+        var pick: Int? = null
+        override fun choose(title: String, items: List<String>, onPick: (Int) -> Unit) {
+            choices += title to items
+            pick?.let(onPick)
+        }
     }
 
     private val services get() = (RuntimeEnvironment.getApplication() as BaupilotApplication).services
@@ -67,6 +75,41 @@ class RootActionsGuardTest {
             shadowOf(Looper.getMainLooper()).idle()
             Thread.sleep(10)
         }
+    }
+
+    /** docs/ux-review-3.md UX3-2: one trade opens directly, several ask „Bericht für welches Gewerk?“; the PDF is made on demand. */
+    @Test
+    fun theReportAsksForTheTradeAndIsMadeOnTheDevice() {
+        runBlocking { services.repository.ensureSeeded() }
+        val data = runBlocking { AppData.load(services.repository) }
+        val actions = RootActions(services, { data }, session, uiScope, env)
+        val opened = mutableListOf<AppRoute.Pdf>()
+        // The demo's three resolved defects belong to Fenster & Türen, Sanitär & Heizung and Elektro.
+        var trades: List<String>? = null
+        actions.loadReportTrades { trades = it }
+        idleUntil { trades != null }
+        assertEquals(data.tradeOrder.filter { it in setOf("windows", "plumbing", "electrical") }, trades)
+        env.pick = 1
+        actions.openResolvedReport(null) { opened += it }
+        idleUntil { opened.isNotEmpty() }
+        assertEquals("Bericht für welches Gewerk?", env.choices.single().first)
+        assertEquals(trades!!.map { data.tradeNames.getValue(it) }, env.choices.single().second)
+        assertEquals(AppRoute.Pdf(de.baupilot.capture.PdfSource.Report, trades!![1]), opened.single())
+        // A trade without fixed defects opens nothing.
+        actions.openResolvedReport("screed") { opened += it }
+        shadowOf(Looper.getMainLooper()).idle()
+        Thread.sleep(200)
+        shadowOf(Looper.getMainLooper()).idle()
+        assertEquals(1, opened.size)
+        var file: File? = null
+        actions.loadPdf(AppRoute.Pdf(de.baupilot.capture.PdfSource.Report, "windows")) { file = it }
+        idleUntil { file != null }
+        val text = String(file!!.readBytes(), Charsets.ISO_8859_1)
+        assertTrue(text.contains("(Kratzer am Fensterrahmen)"))
+        assertTrue(text.contains("(Behoben am 14.12.2026)"))
+        // Never a document, never in the outbox, never a protocol.
+        assertTrue(runBlocking { services.database.outbox().all() }.isEmpty())
+        assertTrue(runBlocking { services.repository.documents() }.items.none { it.title.startsWith("Behobene") })
     }
 
     @Test

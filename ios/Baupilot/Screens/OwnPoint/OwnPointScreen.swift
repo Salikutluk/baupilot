@@ -32,6 +32,8 @@ struct OwnPointScreen: View {
     @State private var text: String
     @State private var taken: [URL] = []
     @State private var confirmingDelete = false
+    /// docs/ux-review-3.md UX3-11: a photo of the point opens screen 76.
+    @Environment(\.showPhotos) private var showPhotos
 
     init(
         model: OwnPointModel, onBack: @escaping () -> Void, onAction: @escaping (OwnPointAction) -> Void,
@@ -100,7 +102,11 @@ struct OwnPointScreen: View {
                 ForEach(Array(photos.enumerated()), id: \.offset) { index, file in
                     PhotoTile(
                         kind: file.map { .file($0) } ?? .scene(AnyView(ShutterPlaceholder(variant: index)), caption: nil, checked: false),
-                        height: .h84, accessibilityLabel: String(localized: "Foto \(index + 1)"))
+                        height: .h84, accessibilityLabel: String(localized: "Foto \(index + 1)"),
+                        identifier: "ownPoint.photo.\(index)",
+                        action: showPhotos.map { show in
+                            { show(PhotoRequest(files: photos, index: index, title: title, kind: .ownPoint, tradeId: model.tradeId)) }
+                        })
                 }
                 PhotoTile(
                     kind: .add(label: OwnPointCopy.photo), height: .h84, accessibilityLabel: OwnPointCopy.photo,

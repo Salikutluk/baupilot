@@ -57,6 +57,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.text.input.KeyboardType
 import kotlinx.serialization.json.JsonObject
 
@@ -78,6 +82,15 @@ sealed interface StepAction {
 
     /** MS-4: „Tag <n> eintragen“ or a tap on day [day]'s row: the W15 dialog. */
     data class EnterDay(val day: Int) : StepAction
+
+    /** docs/ux-review-3.md UX3-11: a tap on the step's photo [index] opens „Foto ansehen“ (screen 76). */
+    data class ViewPhoto(val index: Int) : StepAction
+
+    /** UX3-5: „Heizplan hinzufügen“ opens „Dokument hinzufügen“ (screen 74). */
+    data object AddDocument : StepAction
+
+    /** UX3-5: the row of the linked document opens it. */
+    data class OpenDocument(val route: AppRoute) : StepAction
 }
 
 /**
@@ -154,6 +167,7 @@ private fun CurrentBody(model: StepModel, onAction: (StepAction) -> Unit) {
         model.measure?.let { spec ->
             if (spec.spec.days) DayReadings(spec, onAction) else measure?.let { MeasureValueFields(spec, it) }
         }
+        model.document?.let { StepDocumentBlock(it, onAction) }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             val photos = model.photos
             if (photos == null) {
@@ -175,6 +189,7 @@ private fun CurrentBody(model: StepModel, onAction: (StepAction) -> Unit) {
                         modifier = Modifier.weight(1f),
                         contentDescription = stringResource(R.string.inspection_step_foto_von, index + 1, photos),
                         file = model.photoFiles.getOrNull(index),
+                        onClick = { onAction(StepAction.ViewPhoto(index)) },
                     )
                 }
             }
@@ -251,6 +266,8 @@ private class MeasureFields(
             t is MeasureInput.Result.Error -> focus.second.requestFocusSafely()
             else -> return StoredMeasure.values(
                 (m as? MeasureInput.Result.Value)?.stored, (t as? MeasureInput.Result.Value)?.stored, measure.spec.unit, measure.stored,
+                // docs/ux-review-3.md UX3-5: the time of the reading (no timer, no judgement).
+                now = if (measure.spec.time) java.time.Instant.now() else null,
             )
         }
         return null
@@ -352,5 +369,40 @@ private fun DayReadings(measure: StepMeasure, onAction: (StepAction) -> Unit) {
     if (!measure.locked) {
         val next = (days.keys.maxOrNull() ?: 0) + 1
         AddPillButton(ScreenCopy.Messschritt.addDay(next), Modifier.testTag("step.measure.addDay")) { onAction(StepAction.EnterDay(next)) }
+    }
+}
+
+/**
+ * docs/ux-review-3.md UX3-5 (AndMessschritt.dc.html:85-94): „<label> hinzufügen“ (outlined, 40 high, + 18) until a
+ * document is linked, then its row (min. 48, document symbol 24 `muted`, gap 16, title 16) that opens it. After the
+ * sign-off only the row stays.
+ */
+@Composable
+private fun StepDocumentBlock(document: de.baupilot.app.StepDocument, onAction: (StepAction) -> Unit) {
+    val title = document.title
+    if (title == null) {
+        if (!document.locked) {
+            AddPillButton(stringResource(R.string.messschritt_add_document, document.label), Modifier.testTag("step.document.add")) {
+                onAction(StepAction.AddDocument)
+            }
+        }
+        return
+    }
+    val label = stringResource(R.string.messschritt_open_document, title)
+    val target = document.target
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 48.dp)
+            .testTag("step.document.open")
+            .then(if (target != null) Modifier.clickable(role = Role.Button) { onAction(StepAction.OpenDocument(target)) } else Modifier)
+            .clearAndSetSemantics {
+                contentDescription = label
+                role = Role.Button
+                if (target != null) onClick { onAction(StepAction.OpenDocument(target)); true }
+            },
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        de.baupilot.designsystem.Icon(BaupilotIcon.Document, 24.dp, Tokens.muted.color())
+        BaupilotText(text = title, size = 16.sp, color = Tokens.text, modifier = Modifier.weight(1f))
     }
 }

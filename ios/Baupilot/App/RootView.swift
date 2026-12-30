@@ -14,6 +14,8 @@ struct RootView: View {
     /// restart starts at the login again.
     @State private var exampleData: AppData?
     @State private var exampleNavigation = AppNavigation()
+    /// docs/ux-review-3.md UX3-12: the example was opened from the empty state, signed in (its exits differ).
+    @State private var exampleWithAccount = false
 
     init() {
         #if DEBUG
@@ -132,22 +134,40 @@ struct RootView: View {
         }
     }
 
-    /// ES-5: „Beispiel ansehen“ opens the overview of the bundled demo project (only while signed out).
+    /// ES-5: „Beispiel ansehen“ opens the overview of the bundled demo project while signed out; UX3-12 also from the
+    /// empty state, signed in without a project.
     private func openExample() {
-        guard !navigation.isLoggedIn else { return }
+        let withAccount = navigation.isLoggedIn
+        guard !withAccount || data?.noProject == true else { return }
         Task {
             guard let repository = try? MockRepository.bundled(), let loaded = try? await AppData.load(from: repository) else { return }
             var start = AppNavigation()
             start.logIn()
             exampleNavigation = start
+            exampleWithAccount = withAccount
             exampleData = loaded
         }
     }
 
     /// ES-6: ends the example mode; „Eigenes Bauvorhaben anlegen“ continues with „Konto erstellen“, which then opens
     /// „Bauvorhaben anlegen“ (`createsProject`); „Abmelden“ shows the login.
+    /// UX3-12 with an account: „Eigenes Bauvorhaben anlegen“ opens „Bauvorhaben anlegen“ over the empty state, „Abmelden“
+    /// signs out (login).
     private func endExample(register: Bool) -> () -> Void {
         {
+            if exampleWithAccount {
+                exampleData = nil
+                exampleNavigation = AppNavigation()
+                exampleWithAccount = false
+                if register {
+                    navigation.createsProject = true
+                } else {
+                    let actions = services?.actions ?? NoAppActions()
+                    let navigation = $navigation
+                    Task { await AppShellRouting.signOut(actions: actions, navigation: navigation) }
+                }
+                return
+            }
             exampleData = nil
             exampleNavigation = AppNavigation()
             navigation = AppNavigation()

@@ -519,7 +519,8 @@ struct AppData: Sendable {
             openLabel: openLabel,
             today: now.formatted(Date.VerbatimFormatStyle(
                 format: "\(day: .twoDigits).\(month: .twoDigits).\(year: .defaultDigits)", timeZone: berlin,
-                calendar: Calendar(identifier: .gregorian))))
+                calendar: Calendar(identifier: .gregorian))),
+            documentTitles: Dictionary(documents.items.map { ($0.id, $0.title) }, uniquingKeysWith: { first, _ in first }))
         var inspectionsModel = designInspections
         if let own {
             inspectionsModel.rows = try own.rows(

@@ -18,6 +18,8 @@ struct DefectFormScreen: View {
     @State private var deadlineText: String
     @State private var notify: Bool
     @State private var description: String
+    /// docs/ux-review-3.md UX3-11: a photo of the defect opens screen 76.
+    @Environment(\.showPhotos) private var showPhotos
 
     init(model: DefectFormModel, templates: [(String, String)]? = nil, onAction: @escaping (DefectFormAction) -> Void) {
         self.model = model
@@ -108,7 +110,14 @@ struct DefectFormScreen: View {
                     let file = model.photoFiles.indices.contains(index) ? model.photoFiles[index] : nil
                     PhotoTile(
                         kind: file.map { .file($0) } ?? .icon(.image), height: .h76, chip: Tokens.chip.abnMangel,
-                        accessibilityLabel: label)
+                        accessibilityLabel: label, identifier: "defect.photo.\(index)",
+                        action: showPhotos.map { show in
+                            {
+                                show(PhotoRequest(
+                                    files: model.photoLabels.indices.map { model.photoFiles.indices.contains($0) ? model.photoFiles[$0] : nil },
+                                    index: index, title: model.finding, kind: .defect, tradeId: model.tradeId))
+                            }
+                        })
                 }
                 PhotoTile(
                     kind: .add(label: nil), height: .h76, accessibilityLabel: model.addPhotoLabel,

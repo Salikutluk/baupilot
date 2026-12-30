@@ -2,15 +2,16 @@ package de.baupilot.protocol
 
 /** Lays a [ProtocolDocument] out on A4 pages and returns the PDF bytes. */
 object ProtocolPdf {
-    private const val PAGE_H = 842.0
-    private const val MARGIN = 56.0
+    internal const val PAGE_H = 842.0
+    internal const val MARGIN = 56.0
     private const val CONTENT_W = 595.0 - 2 * MARGIN
     private const val BOTTOM = 64.0
     private const val SIGNATURE_W = 240.0
     private const val SIGNATURE_H = 80.0
     private const val NO_SIGNATURE_NOTE = "(keine Unterschrift auf diesem Gerät erfasst)"
 
-    private class Layout {
+    /** The page flow of the protocol, shared with the report „Behobene Mängel“ (docs/ux-review-3.md UX3-2). */
+    internal class Layout {
         val pages = mutableListOf(mutableListOf<PageScope.() -> Unit>())
         var y = PAGE_H - 84.0
 
@@ -37,7 +38,7 @@ object ProtocolPdf {
     }
 
     /** docs/eigene-pruefpunkte.md: thumbnails 114 pt wide, 4 to a row, 9 apart; at most 4 per point. */
-    private const val PHOTO_W = 114.0
+    internal const val PHOTO_W = 114.0
     private const val PHOTO_GAP = 9.0
     private const val PHOTOS_PER_POINT = 4
 

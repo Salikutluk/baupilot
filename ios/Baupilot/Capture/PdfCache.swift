@@ -34,6 +34,9 @@ struct PdfCache: Sendable {
         case .document:
             guard let row = try await store.record(table: .documents, id: id), !row.deleted else { return nil }
             return row
+        case .resolvedReport:
+            // UX3-2: made on the device by `RootActions`, never a stored file.
+            return nil
         case .signedProtocol:
             // The newest protocol of the inspection; a second sign-off is refused, so there is normally one.
             guard let projectId = try await store.activeProjectId() else { return nil }

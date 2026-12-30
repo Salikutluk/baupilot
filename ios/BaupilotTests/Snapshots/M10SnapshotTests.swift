@@ -14,7 +14,7 @@ final class M10SnapshotTests: XCTestCase {
     /// these screens may differ from the design up to the recorded value (rounded up to 0.1 %). The snapshot tolerance
     /// against the app goldens is unchanged.
     static let acceptedAbove: [M10Screen: Double] = [
-        .projektWechseln: 2.0, .mitgliedEinladen: 1.9, .firmaHinzufuegen: 1.9, .behobeneMaengel: 2.6,
+        .projektWechseln: 2.0, .mitgliedEinladen: 1.9, .firmaHinzufuegen: 1.9, .behobeneMaengel: 2.5, // 2.6 until 30.12.2026; lowered after UX3-2a (2.50 / 2.19)
         .dokumenteNachGewerk: 2.7, .vorlagen: 2.9, .anleitung: 3.0,
     ]
 
@@ -38,7 +38,7 @@ final class M10SnapshotTests: XCTestCase {
         "FlBad": 1.75, // 1.71 / 1.61
         "Abschlag": 1.60, // 1.57 / 1.50
         "Home": 1.55, // 1.53 / 1.42
-        "BehobeneMaengel_Foto": 2.55, // 2.54 / 2.23 (own entry, not BehobeneMaengel's)
+        "BehobeneMaengel_Foto": 2.55, // 2.51 / 2.20 since UX3-2a on 30.12.2026 (own entry, not BehobeneMaengel's)
         "Home_Beispiel": 1.60, // 1.55 (1.554) light
     ]
 

@@ -31,6 +31,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
@@ -57,10 +58,11 @@ sealed interface Nav {
         override val label: String? get() = null
     }
 
-    /** [label] is "Schließen" (null) or "Abbrechen". */
+    /** [label] is "Schließen" (null) or "Abbrechen"; [testTag] replaces `nav.close` (docs/ux-review-3.md UX3-11). */
     data class Close(
         override val label: String? = null,
         override val onClick: (() -> Unit)? = null,
+        val testTag: String? = null,
     ) : Nav
 
     /** UX-34: a text button in place of the arrow (14 / 500 action colour, 48 high, padding 0 12), e.g. „Später“. */
@@ -130,6 +132,8 @@ sealed interface Action {
         val height: Int = 40,
         override val onClick: (() -> Unit)? = null,
         val testTag: String? = null,
+        /** docs/ux-review-3.md UX3-2: an accessibility label in place of [label] („Bericht Behobene Mängel als PDF“). */
+        val description: String? = null,
     ) : Action
 }
 
@@ -279,7 +283,7 @@ internal fun baupilotTopAppBarMeasured(
                         }
                     }
 
-                    is Action.Text -> TextAction(action.label, action.height, action.onClick, action.testTag, actionColor)
+                    is Action.Text -> TextAction(action.label, action.height, action.onClick, action.testTag, actionColor, action.description)
                 }
             }
             if (header != null) AvatarButton(header)
@@ -342,10 +346,17 @@ private fun AvatarButton(header: TabHeader) {
 }
 
 @Composable
-private fun TextAction(label: String, height: Int, onClick: (() -> Unit)?, testTag: String?, color: ColorToken) {
+private fun TextAction(label: String, height: Int, onClick: (() -> Unit)?, testTag: String?, color: ColorToken, description: String? = null) {
     Box(
         modifier = Modifier
             .optionalTestTag(testTag)
+            .then(
+                if (description == null) Modifier else Modifier.clearAndSetSemantics {
+                    contentDescription = description
+                    role = Role.Button
+                    if (onClick != null) onClick { onClick(); true }
+                },
+            )
             .heightIn(min = height.dp)
             .clip(RoundedCornerShape((height / 2).dp))
             .optionalClick(onClick)
@@ -359,7 +370,7 @@ private fun TextAction(label: String, height: Int, onClick: (() -> Unit)?, testT
 @Composable
 private fun NavButton(nav: Nav, iconColor: ColorToken) {
     val label = nav.label ?: stringResource(if (nav is Nav.Back) R.string.ds_top_bar_zurueck else R.string.ds_top_bar_schliessen)
-    RoundButton(label, nav.onClick, Modifier.testTag(if (nav is Nav.Back) "nav.back" else "nav.close")) {
+    RoundButton(label, nav.onClick, Modifier.testTag(if (nav is Nav.Back) "nav.back" else (nav as? Nav.Close)?.testTag ?: "nav.close")) {
         Icon(
             icon = if (nav is Nav.Back) BaupilotIcon.ArrowLeft else BaupilotIcon.X,
             size = 24.dp,

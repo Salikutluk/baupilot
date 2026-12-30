@@ -146,7 +146,26 @@ data class StepModel(
     val photoFiles: List<java.io.File> = emptyList(),
     /** docs/ux-review-2-messschritte.md MS-2: the measuring block of a created project's step; null for any other step. */
     val measure: StepMeasure? = null,
+    /** docs/ux-review-3.md UX3-5: the document the step asks for (the Heizplan); null for any other step. */
+    val document: StepDocument? = null,
 )
+
+/**
+ * UX3-5: a step's document: [label] and [kind] from the check list, the linked document's [title] and [target] while it
+ * exists (null: „<label> hinzufügen“); [locked] after the trade's sign-off (only the row to look at stays).
+ */
+data class StepDocument(
+    val label: String,
+    val kind: String,
+    val title: String? = null,
+    val target: AppRoute? = null,
+    val locked: Boolean = false,
+) {
+    companion object {
+        /** `steps.values.documentId`. */
+        const val KEY = "documentId"
+    }
+}
 
 /**
  * MS-3/MS-4: what the step measures ([spec]) and what is stored; [locked] once the trade's protocol is signed (MS-D2),

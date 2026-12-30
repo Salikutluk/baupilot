@@ -44,8 +44,8 @@ public struct PhotoTile: View {
     /// `chip` is the guide tile's background; it varies per screen (IosAbnMangel:41).
     /// `accessibilityLabel` overrides the spoken label, for a guide tile without visible title
     /// whose illustration carries the `role=img` label.
-    /// `identifier` and `action` apply to the `.add` tile only: the action is attached as a tap gesture
-    /// when it is not nil; the other kinds are not tappable.
+    /// `identifier` and `action` apply to the `.add` tile, and (docs/ux-review-3.md UX3-11) to a taken photo (`.file`, or
+    /// `.icon` / `.scene` standing in for one whose file is missing), which then opens screen 76; the other kinds are not tappable.
     public init(
         kind: Kind, height: Height, chip: ColorToken = Tokens.chip.core,
         accessibilityLabel: String? = nil, identifier: String? = nil, action: (() -> Void)? = nil
@@ -74,15 +74,30 @@ public struct PhotoTile: View {
         case .photo(let image, let caption, let checked):
             photo(image, caption: caption, checked: checked)
         case .scene(let scene, let caption, let checked):
-            photo(scene, caption: caption, checked: checked)
+            opening(photo(scene, caption: caption, checked: checked))
         case .guide(let title, let illustration):
             guide(title: title, illustration: illustration)
         case .icon(let icon, let fill):
-            iconTile(icon, fill: fill ?? chip)
+            opening(iconTile(icon, fill: fill ?? chip))
         case .add(let label):
             add(label: label)
         case .file(let url):
-            photo(AnyView(FileThumbnail(url: url, fill: chip)), caption: nil, checked: false)
+            opening(photo(AnyView(FileThumbnail(url: url, fill: chip)), caption: nil, checked: false))
+        }
+    }
+
+    /// UX3-11: a photo tile with an action opens the photo (a button for VoiceOver).
+    @ViewBuilder
+    private func opening(_ tile: some View) -> some View {
+        if let action {
+            tile
+                .contentShape(shape)
+                .onTapGesture(perform: action)
+                .accessibilityElement(children: .combine)
+                .accessibilityAddTraits(.isButton)
+                .optionalIdentifier(identifier)
+        } else {
+            tile
         }
     }
 

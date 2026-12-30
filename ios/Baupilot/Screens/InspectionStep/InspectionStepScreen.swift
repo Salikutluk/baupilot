@@ -13,6 +13,8 @@ struct InspectionStepScreen: View {
     let onBack: () -> Void
     let onAction: (StepAction) -> Void
     @Environment(\.appActions) private var actions
+    /// docs/ux-review-3.md UX3-11: a taken photo opens screen 76.
+    @Environment(\.showPhotos) private var showPhotos
     /// docs/ux-review-2-messschritte.md MS-3/MS-5: the two field texts, their errors and the focused one.
     @State private var measured: String
     @State private var target: String
@@ -62,7 +64,7 @@ struct InspectionStepScreen: View {
                     // IosMessschritt: done labels and the step title wrap; other step screens keep one line.
                     StepRow(
                         number: index + 1, title: step.label, state: .done, meta: .text(step.meta),
-                        titleLines: model.measure == nil ? .single : .greedy)
+                        titleLines: messLayout ? .greedy : .single)
                 }
                 currentCard
                 ForEach(model.next, id: \.n) { step in
@@ -88,10 +90,13 @@ struct InspectionStepScreen: View {
         .accessibilityElement(children: .combine)
     }
 
+    /// IosMessschritt (and docs/ux-review-3.md UX3-5, the step with a document): wrapping titles, the 3-column tile grid.
+    private var messLayout: Bool { model.measure != nil || model.document != nil }
+
     /// IosAbnPruefung:43-69: the tile grid (3 columns, gap 8) and the two buttons (2 columns, gap 10).
     private var currentCard: some View {
         CurrentStepCard(
-            number: model.current.n, title: model.current.title, titleLines: model.measure == nil ? .single : .greedy
+            number: model.current.n, title: model.current.title, titleLines: messLayout ? .greedy : .single
         ) {
             // IosAbnPruefung:47: `line-height: 1.45` is 21.75 pt a line, but Chrome puts the baselines of the three lines
             // 22 pt apart inside a 65 pt block (same case as `EsEbenheitScreen.swift:84-90`): a 22 pt line box with
@@ -107,13 +112,15 @@ struct InspectionStepScreen: View {
                 case .days: dayRows(measure)
                 }
             }
+            if let document = model.document { documentBlock(document) }
             HStack(spacing: 8) {
                 if let photos = model.photos {
                     ForEach(0..<min(photos, 2), id: \.self) { index in
                         let file = model.photoFiles.indices.contains(index) ? model.photoFiles[index] : nil
                         PhotoTile(
                             kind: file.map { .file($0) } ?? .icon(.image), height: .h84, chip: Tokens.chip.abnMangel,
-                            accessibilityLabel: String(localized: "Foto \(index + 1) von \(photos)"))
+                            accessibilityLabel: String(localized: "Foto \(index + 1) von \(photos)"),
+                            identifier: "step.photo.\(index)", action: showPhotos.map { show in { show(photoRequest(index, of: photos)) } })
                     }
                 } else {
                     PhotoTile(
@@ -131,7 +138,7 @@ struct InspectionStepScreen: View {
                     kind: .add(label: model.current.addPhotoLabel), height: .h84,
                     identifier: "step.photo.add", action: { onAction(.photo(part: nil)) })
                 // IosMessschritt: the tiles keep the 3-column grid.
-                if model.measure != nil, let photos = model.photos {
+                if messLayout, let photos = model.photos {
                     ForEach(0..<max(0, 2 - min(photos, 2)), id: \.self) { _ in Color.clear.frame(maxWidth: .infinity, maxHeight: 0) }
                 }
             }
@@ -155,6 +162,14 @@ struct InspectionStepScreen: View {
                 .accessibilityIdentifier("ph.AbnPruefung.ok")
             }
         }
+    }
+
+    /// UX3-11: every photo of the step, the tapped one first shown; the trade by the route.
+    private func photoRequest(_ index: Int, of photos: Int) -> PhotoRequest {
+        let tradeId: String? = if case let .inspectionStep(tradeId, _, _) = model.route { tradeId } else { nil }
+        return PhotoRequest(
+            files: (0..<photos).map { model.photoFiles.indices.contains($0) ? model.photoFiles[$0] : nil }, index: index,
+            title: model.current.title, kind: .step, tradeId: tradeId)
     }
 
     // MARK: - docs/ux-review-2-messschritte.md (screen 75)
@@ -279,6 +294,54 @@ struct InspectionStepScreen: View {
         }
         return StoredMeasure.values(
             measured: parsed(measured), target: measure.spec.target == nil ? nil : parsed(target), unit: measure.spec.unit,
-            before: measure.stored)
+            before: measure.stored, time: measure.spec.time == true, now: Date())
+    }
+
+    // MARK: - docs/ux-review-3.md UX3-5 (the heating plan)
+
+    /// Without a linked document „<label> hinzufügen“ (the „Tag n eintragen“ button: 44 pt, r12, 1.5 pt `accent`, `+` 18 pt,
+    /// 16/600), which runs „Dokument hinzufügen“ (74); with one its row (`chip`, r12, min 44 pt, padding 0 14, gap 10,
+    /// document 20 pt `muted`, title 16 `text`, chevron 16 pt `muted`), which opens it. After the sign-off only the row.
+    @ViewBuilder
+    private func documentBlock(_ document: StepDocument) -> some View {
+        if let linked = document.linked {
+            Button { onAction(.open(.pdf(source: .document, id: linked.id))) } label: {
+                HStack(spacing: 10) {
+                    Icon(.document, size: 20, color: Tokens.muted.color)
+                    Text(linked.title).interText(16, .regular).foregroundStyle(Tokens.text.color)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    Icon(.chevronRightW22, size: 16, color: Tokens.muted.color)
+                }
+                .padding(.horizontal, 14)
+                .frame(minHeight: 44)
+                .background(Tokens.chip.core.color, in: RoundedRectangle(cornerRadius: 12))
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(String(localized: "\(linked.title), Dokument öffnen"))
+            .accessibilityAddTraits(.isButton)
+            .accessibilityIdentifier("step.document.open")
+        } else if !document.locked {
+            Button {
+                guard case let .inspectionStep(tradeId, _, _) = model.route else { return }
+                let actions = actions
+                let route = model.route
+                Task {
+                    await actions.addStepDocument(
+                        route: route, tradeId: tradeId, kind: document.spec.kind, title: document.spec.label)
+                }
+            } label: {
+                HStack(spacing: 6) {
+                    Icon(.plusW24, size: 18, color: Tokens.accent.color)
+                    Text(document.addLabel).interText(16, .semibold).foregroundStyle(Tokens.accent.color)
+                }
+                .frame(maxWidth: .infinity, minHeight: 44)
+                .overlay { RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.accent.color, lineWidth: 1.5) }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("step.document.add")
+        }
     }
 }

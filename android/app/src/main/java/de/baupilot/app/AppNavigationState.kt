@@ -126,6 +126,20 @@ sealed interface AppRoute {
 
     /** „Endpreis eintragen“ (`trade/{id}/final-price`): a sheet over the route below it (Abnahme-Unterschrift or Kosten). */
     data class FinalPrice(val tradeId: String) : AppRoute
+
+    /** docs/ux-review-3.md UX3-11 „Foto ansehen“ (`photo/{owner}/{id}`, screen 76): the photos of one item, full screen. */
+    data class Photo(val set: PhotoSet) : AppRoute
+}
+
+/**
+ * UX3-11: what screen 76 shows: the item's [title], the kind of photo with its trade ([sub]), the item's photos as
+ * absolute paths ([files], null for one not on this device) and the one tapped ([index]).
+ */
+@kotlinx.serialization.Serializable
+data class PhotoSet(val title: String, val sub: String, val files: List<String?>, val index: Int = 0) {
+    companion object {
+        fun of(title: String, sub: String, files: List<java.io.File?>, index: Int) = PhotoSet(title, sub, files.map { it?.path }, index)
+    }
 }
 
 /** The two views of the Abnahmen tab root (D2); part of the navigation state, so snapshots can render either. */
@@ -324,6 +338,7 @@ data class AppNavigationState(
         private const val PHOTO_SOURCE = "photo:source"
         private const val DOCUMENT_SOURCE = "document/source"
         private const val MAIL_PREFIX = "mail/preview:"
+        private const val PHOTO_PREFIX = "photo/view:"
         private const val RESOLVE_PREFIX = "defects/resolve:"
 
         private const val PAYMENTS_PREFIX = "payments:"
@@ -393,6 +408,7 @@ data class AppNavigationState(
                 if (route.tradeId == null && route.kind == "plan") DOCUMENT_SOURCE else "$DOCUMENT_SOURCE:${route.kind}/${route.tradeId.orEmpty()}"
             is AppRoute.ResolveDefect -> RESOLVE_PREFIX + route.defectId
             is AppRoute.Mail -> MAIL_PREFIX + kotlinx.serialization.json.Json.encodeToString(MailPreview.serializer(), route.preview)
+            is AppRoute.Photo -> PHOTO_PREFIX + kotlinx.serialization.json.Json.encodeToString(PhotoSet.serializer(), route.set)
         }
 
         /** Throws on an unknown string, so [Saver] restores nothing instead of guessing a route (I7). */
@@ -426,6 +442,8 @@ data class AppNavigationState(
             }
             text.startsWith(RESOLVE_PREFIX) ->
                 AppRoute.ResolveDefect(text.removePrefix(RESOLVE_PREFIX).also { require(ID.matches(it)) { "Unknown route: $text" } })
+            text.startsWith(PHOTO_PREFIX) ->
+                AppRoute.Photo(kotlinx.serialization.json.Json.decodeFromString(PhotoSet.serializer(), text.removePrefix(PHOTO_PREFIX)))
             text.startsWith(MAIL_PREFIX) ->
                 AppRoute.Mail(kotlinx.serialization.json.Json.decodeFromString(MailPreview.serializer(), text.removePrefix(MAIL_PREFIX)))
             text.startsWith(OWN_PREFIX) -> decodePair(text, OWN_PREFIX, AppRoute::OwnPoint)

@@ -88,8 +88,14 @@ private fun ListRow(
 }
 
 @Composable
-private fun BackBar(title: String, onBack: () -> Unit) =
-    BaupilotTopAppBar(title = title, padding = BarPadding.Nav, navigation = Nav.Back(onClick = onBack))
+private fun BackBar(title: String, onBack: () -> Unit, actions: List<Action> = emptyList()) =
+    BaupilotTopAppBar(
+        title = title,
+        // docs/ux-review-3.md UX3-2: a text action keeps 4 more to the right (margin-right 4 in AndBehobeneMaengel).
+        padding = if (actions.isEmpty()) BarPadding.Nav else BarPadding.Modal,
+        navigation = Nav.Back(onClick = onBack),
+        actions = actions,
+    )
 
 /** M10 N5 „Vorlagen“ (AndVorlagen.dc.html): search, the defect texts and the add button. */
 @Composable
@@ -133,8 +139,18 @@ fun TemplatesScreen(
     }
 }
 
-/** One row of „Behobene Mängel“; FE-8: [photo] when closed with a photo, [photoFile] once it is on the device. */
-data class ResolvedRow(val title: String, val meta: String, val date: String, val photo: Boolean = false, val photoFile: java.io.File? = null) {
+/**
+ * One row of „Behobene Mängel“; FE-8: [photo] when closed with a photo, [photoFile] once it is on the device.
+ * docs/ux-review-3.md UX3-2: [tradeId] of the defect (null for the prototype's rows).
+ */
+data class ResolvedRow(
+    val title: String,
+    val meta: String,
+    val date: String,
+    val photo: Boolean = false,
+    val photoFile: java.io.File? = null,
+    val tradeId: String? = null,
+) {
     companion object {
         /** The prototype's rows; [photoRow] marks the FE-8 gallery state „mit Foto“. */
         @Composable fun sample(photoRow: Int = -1) = Copy.RESOLVED_ROWS.mapIndexed { index, (title, meta, date) -> ResolvedRow(title, meta, date, index == photoRow) }
@@ -147,9 +163,17 @@ fun ResolvedDefectsScreen(
     onBack: () -> Unit = {},
     rows: List<ResolvedRow> = ResolvedRow.sample(),
     sub: String = Copy.RESOLVED_SUB,
+    /** docs/ux-review-3.md UX3-2: „Bericht“ (shown with at least one row; null draws it without action). */
+    onReport: (() -> Unit)? = null,
+    /** UX3-11: the photo of row [index] tapped. */
+    onPhoto: ((index: Int) -> Unit)? = null,
 ) {
     Frame("screen.defects.resolved") {
-        BackBar(Copy.RESOLVED, onBack)
+        val report = Action.Text(
+            label = stringResource(R.string.m10_lists_report), height = 48, onClick = onReport, testTag = "resolved.report",
+            description = stringResource(R.string.m10_lists_report_label),
+        )
+        BackBar(Copy.RESOLVED, onBack, if (rows.isEmpty()) emptyList() else listOf(report))
         Sub(sub)
         Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(vertical = 4.dp)) {
             rows.forEachIndexed { index, row ->
@@ -158,7 +182,11 @@ fun ResolvedDefectsScreen(
                     ListRow(
                         title, meta,
                         // FE-8: the photo of the fix instead of the tick; the chip still says „behoben“ (FA-2).
-                        if (row.photo) Leading.Photo(row.photoFile, de.baupilot.screens.ResolveCopy.PHOTO) else Leading.Icon(BaupilotIcon.Tick, Tokens.okFg),
+                        if (row.photo) {
+                            Leading.Photo(row.photoFile, de.baupilot.screens.ResolveCopy.PHOTO, onPhoto?.let { open -> { open(index) } })
+                        } else {
+                            Leading.Icon(BaupilotIcon.Tick, Tokens.okFg)
+                        },
                         Trailing.Switch { StatusChip(date, StatusChipColors.Ok(), StatusChipSize.Auto) },
                     )
                 }
@@ -270,6 +298,9 @@ fun TradeMenu(
      * (docs/ux-review-2-demo.md DM-6) that is every entry, so the shell does not open the menu for them at all.
      */
     lead: Boolean = true,
+    /** docs/ux-review-3.md UX3-2: „Behobene Mängel als PDF“ before „Gewerk löschen“ while the trade has a fixed defect. */
+    report: Boolean = false,
+    onReport: (() -> Unit)? = null,
 ) {
     Box(Modifier.fillMaxSize().background(Tokens.scrim.color()).clickable(onClick = onDismiss).testTag("trade.menu")) {
         Column(
@@ -285,6 +316,7 @@ fun TradeMenu(
                 MenuItem(Copy.MENU_DATES, BaupilotIcon.Calendar, Tokens.text, "trade.menu.dates", onDates)
             }
             if (lead) MenuItem(Copy.MENU_FIRM, BaupilotIcon.Building, Tokens.text, "trade.menu.firm", onFirm)
+            if (report) MenuItem(stringResource(R.string.m10_lists_menu_report), BaupilotIcon.Document, Tokens.text, "trade.menu.report", onReport)
             if (lead) MenuItem(Copy.MENU_DELETE, BaupilotIcon.Trash, Tokens.error, "trade.menu.delete", onDelete)
         }
     }

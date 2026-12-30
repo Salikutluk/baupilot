@@ -7,6 +7,8 @@ nonisolated struct ProjectChecklists: Decodable, Sendable {
         let text: String
         /// docs/ux-review-2-messschritte.md MS-1: the seven measured steps.
         var measure: MeasureSpec? = nil
+        /// docs/ux-review-3.md UX3-5: the heating plan of the Aufheizprotokoll.
+        var document: StepDocumentSpec? = nil
     }
 
     struct Check: Decodable, Sendable {
@@ -70,6 +72,8 @@ nonisolated struct ProjectInspections: Sendable {
     let openLabel: String
     /// „14.12.2026“.
     let today: String
+    /// UX3-5: the titles of the project's documents by id (a linked document that is gone counts as none).
+    var documentTitles: [String: String] = [:]
 
     private func checks(_ trade: Trade) -> [ProjectChecklists.Check] { checklists.trades[trade.id] ?? [] }
 
@@ -166,6 +170,13 @@ nonisolated struct ProjectInspections: Sendable {
                     // docs/ux-review-2-messschritte.md MS-2, MS-D2: the measurement, read-only once the trade is signed.
                     model.measure = check.steps[n - 1].measure.map {
                         StepMeasure(spec: $0, stored: stored(trade, check, n), locked: signedRow(trade) != nil)
+                    }
+                    // docs/ux-review-3.md UX3-5: the document of the step, linked by `values.documentId`.
+                    model.document = check.steps[n - 1].document.map { spec in
+                        let id = step.flatMap { if case let .string(id)? = $0.values["documentId"] { id } else { nil } }
+                        return StepDocument(
+                            spec: spec, linked: id.flatMap { id in documentTitles[id].map { (id: id, title: $0) } },
+                            locked: signedRow(trade) != nil)
                     }
                     // MS-2: a done measured step shows its value, „1,4 %“ or „3 Tage“, with its photos „1,4 % · 1 Foto“.
                     for index in model.done.indices {

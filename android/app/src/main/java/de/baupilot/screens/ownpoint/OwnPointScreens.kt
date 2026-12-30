@@ -81,6 +81,9 @@ sealed interface OwnPointAction {
     data class Save(val title: String, val text: String, val status: StepStatus) : OwnPointAction
     data object AddPhoto : OwnPointAction
     data object Delete : OwnPointAction
+
+    /** docs/ux-review-3.md UX3-11: photo [index] tapped; [title] is the point's title as typed. */
+    data class ViewPhoto(val index: Int, val title: String) : OwnPointAction
 }
 
 /**
@@ -180,6 +183,7 @@ fun OwnPointScreen(
                                 modifier = Modifier.weight(1f),
                                 contentDescription = stringResource(R.string.own_point_foto, index + 1),
                                 file = point.photoFiles.getOrNull(index),
+                                onClick = { onAction(OwnPointAction.ViewPhoto(index, title)) },
                             )
                         }
                     }

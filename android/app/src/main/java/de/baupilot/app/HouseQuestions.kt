@@ -75,6 +75,16 @@ data class HouseAnswers(
         /** The answers behind the prototype's screen 66 (AndZeitplanVorschau renderVals). */
         val SAMPLE = HouseAnswers(basement = 1, earthworks = 1, roof = 0, pv = 2, extras = listOf(0, 1, 2, 2, 2))
 
+        /**
+         * docs/ux-review-3.md UX3-14: [SAMPLE] as screen 66 shows it without actions, from Baubeginn März 2027 and without
+         * an Einzug (the demo project's own Baubeginn März 2026 stays).
+         */
+        val SHOWN_SAMPLE = SAMPLE.copy(start = SAMPLE_START, moveIn = "")
+
+        /** UX3-14: the sample values of questions 6 and 7 (AndHausFragen renderVals, as on iOS). */
+        const val SAMPLE_START = "März 2027"
+        const val SAMPLE_MOVE_IN = "Mai 2028"
+
         val Saver: androidx.compose.runtime.saveable.Saver<HouseAnswers, ArrayList<String>> =
             androidx.compose.runtime.saveable.Saver(save = { ArrayList(it.encode()) }, restore = { decode(it) })
 

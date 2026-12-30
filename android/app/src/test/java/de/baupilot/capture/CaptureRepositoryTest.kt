@@ -481,6 +481,34 @@ class CaptureRepositoryTest {
     }
 
     @Test
+    fun resolvedEntriesKnowTradeAndReportDayOnlyForAppDefects() = runTest {
+        // docs/ux-review-3.md UX3-2: „Gemeldet am“ only where the app knows when the defect was created (origin app).
+        val id = "df_" + "3".repeat(32)
+        repo.saveDefect(draft(id = id, tradeId = "screed"))
+        repo.resolveDefect(id, null, LocalDate.of(2026, 12, 18))
+        repo.resolveDefect("defect-window-f2", null, LocalDate.of(2026, 12, 15))
+        val entries = repo.resolvedDefectEntries()
+        assertEquals(listOf(id, "defect-window-f2").size, entries.size)
+        val own = entries.first()
+        assertEquals("screed", own.tradeId)
+        assertEquals(LocalDate.of(2026, 12, 18), own.reportedOn)
+        val fixture = entries.last()
+        assertEquals("windows", fixture.tradeId)
+        assertNull(fixture.reportedOn)
+        assertFalse(fixture.hasPhoto)
+    }
+
+    @Test
+    fun importWithATitleKeepsIt() = runTest {
+        // UX3-5: the Heizplan of a step is stored as „Heizplan“, kind plan, trade screed.
+        val id = (repo.importDocument(source("scan.pdf", pdfBytes), ImportRequest("screed", "plan", title = "Heizplan")) as CaptureResult.Ok).id
+        val fields = fieldsOf("documents", id)
+        assertEquals("Heizplan", fields.getValue("title").jsonPrimitive.content)
+        assertEquals("plan", fields.getValue("kind").jsonPrimitive.content)
+        assertEquals("screed", fields.getValue("tradeId").jsonPrimitive.content)
+    }
+
+    @Test
     fun paymentDueDateIsStoredAsIsoAndClearedAsNull() = runTest {
         // FE-4: `payments.dueDate`, ISO; an empty field clears it.
         val payment = de.baupilot.data.PaymentRecord("", "windows", "Rest", percentBp = 1000, dueDate = "2027-01-15")

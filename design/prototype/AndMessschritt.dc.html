@@ -53,7 +53,7 @@ a{color:#9C4300}a:hover{color:#753400}
       <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 12px; padding-bottom: 16px">
         <h2 style="margin: 2px 0 0; font-size: 18px; font-weight: 500">{{s.title}}</h2>
         <p style="margin: 0; font-size: 14px; line-height: 20px; color: {{t.muted}}">{{s.text}}</p>
-        <sc-if value="{{!tage}}" hint-placeholder-val="{{ true }}">
+        <sc-if value="{{s.fields.length}}" hint-placeholder-val="{{ true }}">
           <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; padding-top: 8px">
             <sc-for list="{{s.fields}}" as="f" hint-placeholder-count="2">
               <div style="display: flex; flex-direction: column; gap: 4px; min-width: 0">
@@ -81,6 +81,16 @@ a{color:#9C4300}a:hover{color:#753400}
             </sc-for>
           </div>
           <button type="button" style="align-self: flex-start; height: 40px; box-sizing: border-box; padding: 0 16px 0 12px; border-radius: 20px; border: 1px solid {{t.outline}}; color: {{t.primary}}; display: flex; align-items: center; gap: 8px; background: transparent; font: inherit; font-size: 14px; font-weight: 500"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"></path></svg>{{s.dayAction}}</button>
+        </sc-if>
+        <!-- docs/ux-review-3.md UX3-5: the heating plan of the installer as a document of the step („Dokument hinzufügen“, 74). -->
+        <sc-if value="{{s.plan && !s.planDoc}}" hint-placeholder-val="{{ false }}">
+          <button type="button" style="align-self: flex-start; height: 40px; box-sizing: border-box; padding: 0 16px 0 12px; border-radius: 20px; border: 1px solid {{t.outline}}; color: {{t.primary}}; display: flex; align-items: center; gap: 8px; background: transparent; font: inherit; font-size: 14px; font-weight: 500"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"></path></svg>Heizplan hinzufügen</button>
+        </sc-if>
+        <sc-if value="{{s.planDoc}}" hint-placeholder-val="{{ false }}">
+          <a href="AndDokViewer.dc.html" aria-label="{{s.planDoc}}, Dokument öffnen" style="display: flex; align-items: center; gap: 16px; min-height: 48px; color: {{t.text}}; text-decoration: none; font-size: 16px">
+            <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="{{t.muted}}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6"></path></svg>
+            <span style="flex: 1; min-width: 0">{{s.planDoc}}</span>
+          </a>
         </sc-if>
         <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
           <button type="button" style="height: 80px; border-radius: 12px; border: 1px solid {{t.outline}}; background: transparent; color: {{t.primary}}; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font: inherit; font-size: 12px; font-weight: 500"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"></path><circle cx="12" cy="13" r="3.5"></circle></svg>Foto</button>
@@ -119,6 +129,8 @@ class Component extends DCLogic {
       : { bg: '#FFF8F5', text: '#221A15', muted: '#52443C', outline: '#85736A', outlineVariant: '#D7C3B8', primary: '#9C4300', onPrimary: '#FFFFFF', track: '#F0E0D6', surfaceContainerHigh: '#F1E6DF', err: '#BA1A1A', warnBg: '#FCEBC0', warnFg: '#5C3F00' };
     // docs/ux-review-2-messschritte.md: a measuring step of a real project (screen 12 type, texts from
     // fixtures/project-checklists.json). Gallery states: art = 'fehler' (MS-5 format error), art = 'tage' (MS-4 daily readings).
+    // docs/ux-review-3.md UX3-5: art = 'heizplan' (step 1 of the heating protocol, no plan yet), 'heizplanDoc' (plan attached),
+    // 'druck' (pressure test, the start reading done with its time).
     const art = 'wert';
     const tage = art === 'tage';
     const field = (label, value, error) => ({
@@ -141,7 +153,21 @@ class Component extends DCLogic {
       days: [1, 2, 3].map((n, i) => ({ label: 'Tag ' + n, value: '25 °C', divider: i ? '1px solid ' + t.outlineVariant : '0' })),
       dayAction: 'Tag 4 eintragen', fields: []
     };
-    return { t, dark: d, tage, s: tage ? heating : slope };
+    const plan = {
+      trade: 'Estrich', check: 'Aufheizprotokoll', counter: '1 / 3', n: '1',
+      title: 'Plan vom Heizungsbauer erhalten', text: 'Er legt Beginn, Temperatur und Dauer fest.', unit: '', progress: '0%',
+      done: [], next: [{ n: '2', label: 'Vorlauftemperatur täglich notiert', line: t.outlineVariant }, { n: '3', label: 'Protokoll unterschrieben', line: 'transparent' }],
+      fields: [], plan: true, planDoc: art === 'heizplanDoc' ? 'Heizplan' : ''
+    };
+    const pressure = {
+      trade: 'Sanitär & Heizung', check: 'Druckprobe Trinkwasser', counter: '3 / 4', n: '3',
+      title: 'Manometer am Ende ablesen', text: 'Prüfdruck und Dauer legt der Installateur fest. Der Druck darf nicht abfallen.', unit: 'bar', progress: '50%',
+      done: [{ label: 'Leitungen sichtbar & beschriftet', meta: 'In Ordnung' }, { label: 'Manometer zu Beginn', meta: '10,0 bar · 10:02 Uhr' }],
+      next: [{ n: '4', label: 'Protokoll erhalten', line: 'transparent' }],
+      fields: [field('Druck', '', '')]
+    };
+    const s = tage ? heating : art === 'heizplan' || art === 'heizplanDoc' ? plan : art === 'druck' ? pressure : slope;
+    return { t, dark: d, tage, s };
   }
 }
 </script>

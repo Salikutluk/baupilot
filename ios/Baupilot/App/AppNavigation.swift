@@ -28,7 +28,8 @@ enum AppRoute: Hashable, Sendable {
 }
 
 /// M9 W9/W10: an imported or synced document, or the signed protocol of an inspection.
-enum PdfSource: String, Hashable, Sendable { case document, signedProtocol = "protocol" }
+/// docs/ux-review-3.md UX3-2: `resolvedReport` is the report „Behobene Mängel“ of a trade (`id`), made on the device.
+enum PdfSource: String, Hashable, Sendable { case document, signedProtocol = "protocol", resolvedReport = "report" }
 
 /// The two views of the Abnahmen tab root (the "Ansicht" tablist of IosAbnGewerke / IosAbnMaengel).
 enum InspectionsView: String, CaseIterable, Sendable { case trades, defects }

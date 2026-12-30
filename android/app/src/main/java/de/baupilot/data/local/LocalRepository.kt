@@ -484,23 +484,46 @@ class LocalRepository(
     suspend fun resolvedDefectRowsWithPhotos(): List<Pair<Triple<String, String, LocalDate?>, Pair<Boolean, File?>>> =
         resolvedDefects(withPhotos = true)
 
-    private suspend fun resolvedDefects(withPhotos: Boolean): List<Pair<Triple<String, String, LocalDate?>, Pair<Boolean, File?>>> {
+    private suspend fun resolvedDefects(withPhotos: Boolean): List<Pair<Triple<String, String, LocalDate?>, Pair<Boolean, File?>>> =
+        resolvedDefectEntries().map { entry ->
+            Triple(entry.title, entry.meta, entry.resolvedAt?.let { LocalDate.ofInstant(it, BERLIN) }) to
+                if (withPhotos) entry.hasPhoto to entry.photo else (false to null)
+        }
+
+    /**
+     * docs/ux-review-3.md UX3-2: the defects resolved in the app with their trade, newest first (records without a
+     * parseable `resolvedAt` last). „Gemeldet am“: the schema has no creation date, so it is the day (Europe/Berlin) of
+     * the stamp of the `id` field of a defect created in an app (`origin = app`; the field is written once, when the
+     * defect is saved, and synced with its stamp). Fixture defects (stamp ZERO) have none.
+     */
+    suspend fun resolvedDefectEntries(): List<de.baupilot.protocol.ResolvedEntry> {
         val projectId = activeProjectId()
+        val stamps = storage { db.records().list(SyncTable.Defects.id, projectId) }.associate { "${it.tableId}/${it.id}" to it.stamps }
         return decodeRecords(SyncTable.Defects, Defect.serializer())
             .filter { it.fields["status"].asContent() == STATUS_RESOLVED }
             .map { record ->
-                val photoId = if (withPhotos) record.fields["resolvedPhotoId"].asContent()?.takeIf { it.isNotEmpty() } else null
-                val photo = (photoId != null) to photoId?.let { photoFileOrNull(projectId, it) }
+                val photoId = record.fields["resolvedPhotoId"].asContent()?.takeIf { it.isNotEmpty() }
                 val at = try {
                     record.fields["resolvedAt"].asContent()?.let { Instant.parse(it) }
                 } catch (e: DateTimeException) {
                     null
                 }
+                val created = stamps[record.key]?.takeIf { record.fields["origin"].asContent() == ORIGIN_APP }
+                    ?.let { Converters.stringToStamps(it)["id"] }
+                    ?.takeIf { it != de.baupilot.sync.FieldStamp.ZERO }
+                    ?.let { LocalDate.ofInstant(Instant.ofEpochMilli(it.at), BERLIN) }
                 val meta = listOfNotNull(record.value.trade.value, record.value.responsible).filter { it.isNotBlank() }.joinToString(" · ")
-                Triple(Triple(record.value.title, meta, at), at, photo)
+                de.baupilot.protocol.ResolvedEntry(
+                    tradeId = record.value.tradeId,
+                    title = record.value.title,
+                    meta = meta,
+                    reportedOn = created,
+                    resolvedAt = at,
+                    hasPhoto = photoId != null,
+                    photo = photoId?.let { photoFileOrNull(projectId, it) },
+                )
             }
-            .sortedByDescending { it.second }
-            .map { (row, at, photo) -> Triple(row.first, row.second, at?.let { LocalDate.ofInstant(it, BERLIN) }) to photo }
+            .sortedByDescending { it.resolvedAt }
     }
 
     /** Firm contacts (M9). */
@@ -1827,7 +1850,8 @@ class LocalRepository(
         if (stored == null) return@refusable CaptureResult.Refused(refusal ?: CaptureRefusal.StorageFailed)
         val day = DeadlineMath.label(LocalDate.ofInstant(stored.importedAt, BERLIN), 0)
         // docs/ux-review-2-scannen.md SC-5: „Scan TT.MM.JJJJ“ / „Foto TT.MM.JJJJ“, else the file name.
-        val title = request.label?.let { "$it $day" } ?: titleOf(source.displayName)
+        // docs/ux-review-3.md UX3-5: a step's document keeps the title it asks for („Heizplan“).
+        val title = request.title ?: request.label?.let { "$it $day" } ?: titleOf(source.displayName)
         transaction {
             requireProject(projectId)
             putDocument(projectId, stored, request.kind, request.tradeId, title)

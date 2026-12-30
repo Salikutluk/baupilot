@@ -43,6 +43,7 @@ import de.baupilot.data.local.NewProject
 import de.baupilot.data.local.ProjectSummary
 import java.io.File
 import java.io.IOException
+import java.time.LocalDate
 import java.util.UUID
 import de.baupilot.protocol.ImagePdf
 import kotlinx.coroutines.CancellationException
@@ -61,7 +62,8 @@ private const val TAG = "RootActions"
 /** What the activity-result launchers need to bring back (D12, §5.10): a camera shot or a picked document. */
 sealed interface PendingCapture {
     data class Photo(val photoId: String, val projectId: String, val owner: PhotoOwner) : PendingCapture
-    data class Import(val tradeId: String?, val kind: String, val source: DocumentSource = DocumentSource.File) : PendingCapture
+    /** [title]: docs/ux-review-3.md UX3-5, the stored document's title („Heizplan“); null keeps the usual one. */
+    data class Import(val tradeId: String?, val kind: String, val source: DocumentSource = DocumentSource.File, val title: String? = null) : PendingCapture
 
     /** docs/ux-review-2-scannen.md SC-4/SC-5: a receipt for „Ausgabe“, drafted until „Sichern“. */
     data class Receipt(val source: DocumentSource) : PendingCapture
@@ -118,7 +120,7 @@ class CaptureSession {
                         is PhotoOwner.DefectDraft ->
                             listOf(DRAFT, pending.photoId, pending.projectId, owner.draftId, "", draft)
                     }
-                    is PendingCapture.Import -> listOf(IMPORT, pending.tradeId.orEmpty(), pending.kind, pending.source.name, "", draft)
+                    is PendingCapture.Import -> listOf(IMPORT, pending.tradeId.orEmpty(), pending.kind, pending.source.name, pending.title.orEmpty(), draft)
                     is PendingCapture.Receipt -> listOf(RECEIPT, pending.source.name, "", "", "", draft)
                     PendingCapture.Avatar -> listOf(AVATAR, "", "", "", "", draft)
                     is PendingCapture.Resolution -> listOf(RESOLUTION, pending.photoId, pending.projectId, pending.defectId, "", draft)
@@ -139,6 +141,7 @@ class CaptureSession {
                         IMPORT -> PendingCapture.Import(
                             saved[1].ifEmpty { null }, saved[2],
                             DocumentSource.entries.firstOrNull { it.name == saved[3] } ?: DocumentSource.File,
+                            saved[4].ifEmpty { null },
                         )
                         RECEIPT -> DocumentSource.entries.firstOrNull { it.name == saved[1] }?.let { PendingCapture.Receipt(it) }
                         AVATAR -> PendingCapture.Avatar
@@ -609,10 +612,17 @@ class RootActions(
     }
 
     override fun loadPdf(route: AppRoute.Pdf, onReady: (File?) -> Unit) {
-        startOnMain { onReady(pdfOrNull(route.source, route.id)) }
+        startOnMain { onReady(if (route.source == PdfSource.Report) reportFile(route.id) else pdfOrNull(route.source, route.id)) }
     }
 
     override fun sharePdf(source: PdfSource, id: String, title: String) {
+        if (source == PdfSource.Report) {
+            startOnMain {
+                val file = reportFile(id) ?: return@startOnMain environment.toast(RootToasts.NO_FILE)
+                if (!environment.share(file, title)) environment.toast(RootToasts.NO_SHARE_APP)
+            }
+            return
+        }
         startOnMain {
             if (!withContext(services.io) { pdfs.hasFile(source, id) }) {
                 environment.toast(RootToasts.NO_FILE)
@@ -1337,9 +1347,12 @@ class RootActions(
     override fun loadResolved(onReady: (rows: List<ResolvedRow>, total: Int) -> Unit) {
         services.appScope.launch {
             val (rows, total) = try {
-                val live = services.repository.resolvedDefectRowsWithPhotos().map { (row, photo) ->
-                    val (title, meta, day) = row
-                    ResolvedRow(title, meta, day?.let { AppText.get(R.string.root_resolved_day, RESOLVED_DAY.format(it)) }.orEmpty(), photo.first, photo.second)
+                val live = services.repository.resolvedDefectEntries().map { entry ->
+                    val day = entry.resolvedAt?.let { LocalDate.ofInstant(it, BERLIN) }
+                    ResolvedRow(
+                        entry.title, entry.meta, day?.let { AppText.get(R.string.root_resolved_day, RESOLVED_DAY.format(it)) }.orEmpty(),
+                        entry.hasPhoto, entry.photo, entry.tradeId,
+                    )
                 }
                 live to (services.repository.resolvedDefects().count.toIntOrNull() ?: live.size)
             } catch (e: CancellationException) {
@@ -1349,6 +1362,69 @@ class RootActions(
                 emptyList<ResolvedRow>() to 0
             }
             withContext(Dispatchers.Main) { onReady(rows, total) }
+        }
+    }
+
+    /**
+     * docs/ux-review-3.md UX3-2: what the report is made of: the defects resolved in the app and, in the demo, the
+     * prototype's earlier rows that screen 44 shows for the fixture's `resolvedDefects.count` (same rows, same number).
+     */
+    private suspend fun reportEntries(): List<de.baupilot.protocol.ResolvedEntry> {
+        val live = services.repository.resolvedDefectEntries()
+        val total = services.repository.resolvedDefects().count.toIntOrNull() ?: live.size
+        return live + DEMO_RESOLVED.take((total - live.size).coerceAtLeast(0)).map { (title, meta, trade, day) ->
+            de.baupilot.protocol.ResolvedEntry(trade, AppText.get(title), AppText.get(meta), null, day.atTime(12, 0).atZone(BERLIN).toInstant())
+        }
+    }
+
+    private suspend fun reportEntriesOrEmpty(): List<de.baupilot.protocol.ResolvedEntry> = try {
+        reportEntries()
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: RepositoryException) {
+        Log.w(TAG, "Resolved defects could not be read", e)
+        emptyList()
+    }
+
+    override fun loadReportTrades(onReady: (List<String>) -> Unit) {
+        val order = data()?.tradeOrder.orEmpty()
+        services.appScope.launch {
+            val trades = de.baupilot.protocol.ResolvedReport.trades(reportEntriesOrEmpty(), order)
+            withContext(Dispatchers.Main) { onReady(trades) }
+        }
+    }
+
+    override fun openResolvedReport(tradeId: String?, onOpen: (AppRoute.Pdf) -> Unit) {
+        val current = data() ?: return
+        startOnMain {
+            val trades = withContext(services.io) { de.baupilot.protocol.ResolvedReport.trades(reportEntriesOrEmpty(), current.tradeOrder) }
+            when {
+                tradeId != null -> if (tradeId in trades) onOpen(AppRoute.Pdf(PdfSource.Report, tradeId))
+                trades.size == 1 -> onOpen(AppRoute.Pdf(PdfSource.Report, trades.single()))
+                trades.size > 1 -> environment.choose(AppText.get(R.string.root_report_choose), trades.map { current.tradeNames[it] ?: it }) { pick ->
+                    onOpen(AppRoute.Pdf(PdfSource.Report, trades[pick]))
+                }
+            }
+        }
+    }
+
+    /** UX3-2: writes the report of [tradeId] from the current data; null when it cannot be made. */
+    private suspend fun reportFile(tradeId: String): File? = withContext(services.io) {
+        try {
+            val tradeName = data()?.tradeNames?.get(tradeId) ?: tradeId
+            val report = de.baupilot.protocol.ResolvedReport.build(
+                reportEntries(), tradeId, tradeName, services.repository.project().address, services.clock.instant(),
+            )
+            val bytes = de.baupilot.protocol.ResolvedReportPdf.render(report, services.protocols.thumbnail)
+            services.files.newReportFile("Behobene-Maengel-$tradeId.pdf").also { it.writeBytes(bytes) }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: RepositoryException) {
+            Log.w(TAG, "Report could not be made", e)
+            null
+        } catch (e: IOException) {
+            Log.w(TAG, "Report could not be written", e)
+            null
         }
     }
 
@@ -1776,15 +1852,15 @@ class RootActions(
     }
 
     override fun importDocument(tradeId: String?, kind: String?, onStored: (String) -> Unit) =
-        importFrom(DocumentSource.File, tradeId, kind, onStored)
+        importFrom(DocumentSource.File, tradeId, kind, onStored = onStored)
 
     override val canScan: Boolean get() = environment.canScan
 
     /** docs/ux-review-2-scannen.md SC-1–SC-3: the pick of screen 74; every source ends as one stored PDF. */
-    override fun importFrom(source: DocumentSource, tradeId: String?, kind: String?, onStored: (String) -> Unit) {
+    override fun importFrom(source: DocumentSource, tradeId: String?, kind: String?, title: String?, onStored: (String) -> Unit) {
         if (session.pending != null || session.resolving) return
         onImported = onStored
-        launchSource(PendingCapture.Import(tradeId, kind ?: "plan", source), source)
+        launchSource(PendingCapture.Import(tradeId, kind ?: "plan", source, title), source)
     }
 
     /** SC-4/SC-5: a receipt drafted from [source] into the app's draft folder; nothing is stored or uploaded yet. */
@@ -1866,7 +1942,7 @@ class RootActions(
     private fun storeImport(pending: PendingCapture.Import, source: ImportSource, label: String?) {
         val done = onImported
         onImported = {}
-        val work = writeAsync { services.repository.importDocument(source, ImportRequest(pending.tradeId, pending.kind, label)) }
+        val work = writeAsync { services.repository.importDocument(source, ImportRequest(pending.tradeId, pending.kind, label, pending.title)) }
         startOnMain {
             val id = (work.await() as? CaptureResult.Ok)?.id ?: return@startOnMain
             // docs/angebot-auslesen.md: „Zuordnen“ opens at once and reads firm and price through [readDocument].
@@ -2053,6 +2129,21 @@ class RootActions(
         const val PASSWORD = "password"
         const val MIN_PASSWORD = 8
         val RESOLVED_DAY: java.time.format.DateTimeFormatter = java.time.format.DateTimeFormatter.ofPattern("dd.MM.")
+
+        /**
+         * docs/ux-review-3.md UX3-2: the prototype's rows of screen 44 (`m10_lists_resolved_rows_*`) as the demo's earlier
+         * fixed defects: title, line, trade and the day of „behoben dd.MM.“ in the fixture's year.
+         */
+        private val DEMO_RESOLVED = listOf(
+            Quad(R.string.m10_lists_resolved_rows_1, R.string.m10_lists_resolved_rows_2, "windows", LocalDate.of(2026, 12, 14)),
+            Quad(R.string.m10_lists_resolved_rows_4, R.string.m10_lists_resolved_rows_5, "plumbing", LocalDate.of(2026, 12, 11)),
+            Quad(R.string.m10_lists_resolved_rows_7, R.string.m10_lists_resolved_rows_8, "electrical", LocalDate.of(2026, 12, 9)),
+            Quad(R.string.m10_lists_resolved_rows_10, R.string.m10_lists_resolved_rows_11, "shell", LocalDate.of(2026, 12, 2)),
+            Quad(R.string.m10_lists_resolved_rows_13, R.string.m10_lists_resolved_rows_14, "roofing", LocalDate.of(2026, 11, 27)),
+            Quad(R.string.m10_lists_resolved_rows_16, R.string.m10_lists_resolved_rows_17, "windows", LocalDate.of(2026, 11, 20)),
+        )
+
+        private data class Quad(val title: Int, val meta: Int, val trade: String, val day: LocalDate)
         val LEAD_ROLES = setOf("bauherr", "architekt")
         const val INVITE = "invite"
         const val PROJECT_ID_HEX = 16

@@ -32,6 +32,14 @@ class FileStore(private val root: File) {
         return child(dir, name)
     }
 
+    /** docs/ux-review-3.md UX3-2: the report „Behobene Mängel“ for viewing and sharing; earlier reports are removed first. */
+    fun newReportFile(name: String): File {
+        val dir = File(canonicalRoot, "reports")
+        dir.deleteRecursively()
+        dir.mkdirs()
+        return child(dir, name)
+    }
+
     /** docs/ux-review-2-scannen.md SC-5: a receipt drafted before „Sichern“, outside every project (never uploaded). */
     fun newDraftFile(name: String): File {
         val dir = File(canonicalRoot, "drafts")

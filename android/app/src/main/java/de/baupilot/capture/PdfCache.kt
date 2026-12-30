@@ -11,8 +11,11 @@ import java.io.File
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 
-/** What a PDF screen shows (W9, W10): an imported or synced document, or the signed protocol of an inspection. */
-enum class PdfSource { Document, Protocol }
+/**
+ * What a PDF screen shows (W9, W10): an imported or synced document, or the signed protocol of an inspection;
+ * docs/ux-review-3.md UX3-2: [Report] is the report „Behobene Mängel“ of a trade, made on the device (never cached here).
+ */
+enum class PdfSource { Document, Protocol, Report }
 
 /**
  * W9/W10: the local file of a document or protocol PDF. A file that is already on the device and matches the record's
@@ -30,6 +33,7 @@ class PdfCache(private val db: BaupilotDatabase, private val files: FileStore, p
         val target = when (source) {
             PdfSource.Document -> files.documentFile(row.projectId, fileId)
             PdfSource.Protocol -> files.protocolFile(row.projectId, fileId)
+            PdfSource.Report -> return null
         }
         if (target.isFile && (sha == null || files.sha256(target) == sha)) return target
         // Without a backend (debug, unconfigured) only files already on the device can be shown.
@@ -51,6 +55,7 @@ class PdfCache(private val db: BaupilotDatabase, private val files: FileStore, p
         record(source, id)?.let { Converters.stringToFields(it.fields)["fileId"] is JsonPrimitive } == true
 
     private suspend fun record(source: PdfSource, id: String): RecordEntity? = when (source) {
+        PdfSource.Report -> null
         PdfSource.Document -> db.records().get(SyncTable.Documents.id, id)?.takeIf { !it.deleted }
         // The newest protocol of the inspection; a second sign-off is refused, so there is normally one.
         PdfSource.Protocol -> db.records().projectIds()

@@ -43,7 +43,7 @@ struct GalleryGroup<Content: View>: View {
 
 /// One full-screen page of the component gallery. Each page is one golden pair.
 enum GalleryPage: String, CaseIterable {
-    case structure, containers, statusInput, buttons, bars, steps, tiles, icons, forms, overview, schedule, settings, trade, documents, compare, notifications, inspections, inspectionElements, inspectionStep, defectForm, signOff, `protocol`, measure, electrical, electricalSteps, electricalSteps2, plumbing, plumbingSteps, screed, finishing, checkbox, feedback, states, firstStart, receipt, measureField, roles, navigation, colour
+    case structure, containers, statusInput, buttons, bars, steps, tiles, icons, forms, overview, schedule, settings, trade, documents, compare, notifications, inspections, inspectionElements, inspectionStep, defectForm, signOff, `protocol`, measure, electrical, electricalSteps, electricalSteps2, plumbing, plumbingSteps, screed, finishing, checkbox, feedback, states, firstStart, receipt, measureField, roles, navigation, colour, photoViewer
 
     /// ASCII letters only, so the name is a valid file name on every platform.
     var goldenName: String { "Gallery" + rawValue.capitalizedFirst }
@@ -92,6 +92,7 @@ enum GalleryPage: String, CaseIterable {
             case .roles: GalleryRolesPage()
             case .navigation: GalleryNavigationPage()
             case .colour: GalleryColourPage()
+            case .photoViewer: GalleryPhotoViewerPage()
             }
         }
         .frame(maxWidth: .infinity, alignment: .topLeading)

@@ -85,12 +85,15 @@ enum M10Action: Equatable {
     case changePassword
     /// docs/kosten-endpreis.md: the cost screens.
     case cost(CostAction)
+    /// docs/ux-review-3.md UX3-2: the report „Behobene Mängel“ of a trade; `nil`: the choice when several trades have one.
+    case report(tradeId: String?)
 }
 
 /// M10 S1: the live content of the project screens; `nil` keeps the prototype's content (snapshots).
 /// „Behobene Mängel“ row: title, „Gewerk · zuständig“, „behoben 18.12.“ and (FE-8) the resolution photo: `nil` none,
 /// `.some(nil)` a photo whose file is not on this device (the placeholder), else its file.
-typealias ResolvedRow = (String, String, String, photo: URL??)
+/// docs/ux-review-3.md UX3-11: `trade`, the trade's name for screen 76.
+typealias ResolvedRow = (String, String, String, photo: URL??, trade: String)
 
 struct M10ProjectsLive {
     /// „Bauvorhaben wechseln“: id, title, subtitle, active.
@@ -101,6 +104,8 @@ struct M10ProjectsLive {
     var profile = (first: "", last: "", phone: "", email: "", initials: "")
     /// „Behobene Mängel“: the defects resolved in the app and the total resolved count; `nil` until loaded.
     var resolved: (rows: [ResolvedRow], total: Int)?
+    /// docs/ux-review-3.md UX3-2: the trades with resolved defects, by phase („Bericht“ in 44, the menu row in 47).
+    var reportTrades: [String] = []
     /// „Termine“: the trade's dates (TT.MM.JJJJ) and switches; `nil` until loaded.
     var dates: (dates: [String], schedule: Bool, remind: Bool)?
     /// „Vorlagen“: the project's own templates (title, text), listed before the bundled ones.
@@ -147,6 +152,8 @@ struct M10Row: Identifiable {
     var identifier: String?
     /// FE-8: the 44 pt resolution photo in place of the tile (`.some(nil)`: the placeholder).
     var photo: URL?? = nil
+    /// docs/ux-review-3.md UX3-11: a tap on the photo opens it (screen 76).
+    var onPhoto: (() -> Void)? = nil
 }
 
 struct M10Frame<Content: View, Bottom: View>: View {
@@ -203,6 +210,10 @@ struct M10Section: View {
     /// (16 × 1.21 = 19.36); the older M10 references keep the rounded 20 (DokumenteNachGewerk went from 2.62 to 2.87 %
     /// with it), so only the sheet sets this. The header's 15.73 made the sheet worse (1.69 against 1.52 %).
     var chromeLineBox = false
+    /// docs/ux-review-3.md UX3-2a: the subtitle breaks like Chrome (`GreedyLabel`: no last-word push-down), so
+    /// „Treppenhaus · Rohbau / Kraft“ wraps where the prototype wraps. Only Behobene Mängel (44) sets it; the other M10
+    /// screens keep their goldens.
+    var greedySub = false
     @State private var toggles: [String: Bool] = [:]
 
     var body: some View {
@@ -244,9 +255,12 @@ struct M10Section: View {
                     }
                     .frame(width: 44, height: 44)
                     .clipShape(RoundedRectangle(cornerRadius: 10))
+                    .contentShape(Rectangle())
+                    .onTapGesture { row.onPhoto?() }
                     .accessibilityElement()
                     .accessibilityLabel(DefectResolve.photo)
-                    .accessibilityAddTraits(.isImage)
+                    .accessibilityAddTraits(row.onPhoto == nil ? .isImage : [.isImage, .isButton])
+                    .accessibilityIdentifier("resolved.photo")
                 }
                 if let icon = row.icon {
                     let (bg, fg) = row.tile ?? (Tokens.aSoft, Tokens.aFg)
@@ -260,8 +274,12 @@ struct M10Section: View {
                         .padding(.vertical, chromeLineBox ? -0.32 : 0)
                         .foregroundStyle(row.color.color)
                     if let sub = row.sub {
-                        Text(sub).interText(13, .regular, lineHeight: .factor(1.35), lines: .greedy)
-                            .foregroundStyle(Tokens.muted.color)
+                        if greedySub {
+                            GreedyLabel(text: sub, size: 13, weight: .regular, color: Tokens.muted, lineHeight: .factor(1.35))
+                        } else {
+                            Text(sub).interText(13, .regular, lineHeight: .factor(1.35), lines: .greedy)
+                                .foregroundStyle(Tokens.muted.color)
+                        }
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -568,6 +586,10 @@ struct M10ScreenView: View {
     /// M10 S1: live project content and editable forms; `nil` keeps the prototype (snapshots, demo).
     var live: M10ProjectsLive?
     var onAction: (M10Action) -> Void = { _ in }
+    /// docs/ux-review-3.md UX3-2: the Gewerk-Menü's gallery state with „Behobene Mängel als PDF“ (prototype `report`).
+    var report = false
+    /// UX3-11: the resolution photos of 44 open screen 76.
+    @Environment(\.showPhotos) private var showPhotos
     @Environment(\.openExample) private var openExample
     /// docs/ux-review-2-erster-start.md ES-7: the switcher's example variant.
     @Environment(\.exampleMode) private var exampleMode
@@ -871,19 +893,37 @@ struct M10ScreenView: View {
             }
         case .behobeneMaengel:
             M10Frame(screen: screen) {
-                backBar(String(localized: "Mängel"))
+                // docs/ux-review-3.md UX3-2 (IosBehobeneMaengel): „Bericht“ (17 `accent`, 44 pt) while at least one defect
+                // is resolved in the app; the prototype (`live == nil`) shows it without action.
+                if live == nil || live?.reportTrades.isEmpty == false {
+                    BackBar(
+                        label: String(localized: "Mängel"), action: back,
+                        trailing: .labeledText(
+                            String(localized: "Bericht"), label: String(localized: "Bericht Behobene Mängel als PDF"),
+                            action: live == nil ? nil : { onAction(.report(tradeId: nil)) }),
+                        trailingIdentifier: "resolved.report")
+                } else {
+                    backBar(String(localized: "Mängel"))
+                }
                 // M10 N6 (live): the defects resolved in the app first, then as many prototype rows as the fixture counts.
                 let resolved = live?.resolved
-                let copy: [ResolvedRow] = M10Copy.resolved.map { ($0.0, $0.1, $0.2, photo: nil) }
+                let copy: [ResolvedRow] = M10Copy.resolved.map { ($0.0, $0.1, $0.2, photo: nil, trade: "") }
                 let rows: [ResolvedRow] = resolved.map { r in
                     Array((r.rows + Array(copy.prefix(max(0, r.total - r.rows.count)))).prefix(6))
                 } ?? copy
                 M10Title(text: String(localized: "Behobene Mängel"), sub: resolved.map { String(localized: "\($0.total) behoben · \(rows.count) neueste") } ?? String(localized: "12 behoben · 6 neueste"))
-                M10Section(rows: rows.map {
-                    M10Row(
-                        label: $0.0, sub: $0.1, icon: $0.photo == nil ? .tick : nil, tile: (Tokens.oSoft, Tokens.oFg),
-                        badge: ($0.2, Tokens.oSoft, Tokens.oFg), link: false, photo: $0.photo)
-                })
+                M10Section(rows: rows.map { row in
+                    var item = M10Row(
+                        label: row.0, sub: row.1, icon: row.photo == nil ? .tick : nil, tile: (Tokens.oSoft, Tokens.oFg),
+                        badge: (row.2, Tokens.oSoft, Tokens.oFg), link: false, photo: row.photo)
+                    // docs/ux-review-3.md UX3-11: the resolution photo opens screen 76.
+                    if let photo = row.photo, let showPhotos {
+                        item.onPhoto = {
+                            showPhotos(PhotoRequest(files: [photo], index: 0, title: row.0, kind: .resolution, tradeName: row.trade))
+                        }
+                    }
+                    return item
+                }, greedySub: true)
             }
         case .anleitung:
             M10Frame(screen: screen) {
@@ -948,6 +988,12 @@ struct M10ScreenView: View {
                                 identifier: "optional", action: live == nil ? nil : { onAction(.toggleOptional) })
                             menuButton(String(localized: "Termine bearbeiten"), Tokens.accent, .termineBearbeiten)
                             menuButton(String(localized: "Firma hinzufügen"), Tokens.accent, .firmaHinzufuegen)
+                            // docs/ux-review-3.md UX3-2: only with a resolved defect in this trade (gallery state `report`).
+                            if report || live.map({ live in live.trade.map { live.reportTrades.contains($0.id) } ?? false }) == true {
+                                menuButton(
+                                    String(localized: "Behobene Mängel als PDF"), Tokens.accent, nil, identifier: "report",
+                                    action: live == nil ? nil : { onAction(.report(tradeId: live?.trade?.id)) })
+                            }
                             menuButton(String(localized: "Gewerk löschen"), Tokens.danger, nil, action: live == nil ? nil : { onAction(.deleteTrade) })
                         }
                     }
@@ -1172,6 +1218,20 @@ struct M10ScreenView: View {
                         .interText(16, .regular, lineHeight: .factor(1.45), lines: .greedy)
                         .foregroundStyle(Tokens.muted.color)
                         .multilineTextAlignment(.center)
+                    // docs/ux-review-3.md UX3-12 (IosLeerzustand): „Beispiel ansehen“, 44 pt, −2 pt top margin, padding 0 16,
+                    // r12, `surface`, 1 pt `border`, 16/600 `accent`, as wide as its text; opens the example mode (RootView).
+                    Button { openExample?() } label: {
+                        Text(ExampleCopy.open).interText(16, .semibold).foregroundStyle(Tokens.accent.color)
+                            .padding(.horizontal, 16)
+                            .frame(minHeight: 44)
+                            .background(Tokens.surface.color, in: RoundedRectangle(cornerRadius: 12))
+                            .overlay { RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.border.color, lineWidth: 1) }
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .padding(.top, -2)
+                    .accessibilityLabel(ExampleCopy.open)
+                    .accessibilityIdentifier("empty.example")
                 }
                 .frame(maxWidth: .infinity)
                 .padding(EdgeInsets(top: 120, leading: 12, bottom: 0, trailing: 12))

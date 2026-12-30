@@ -20,8 +20,16 @@ data class ProjectChecklists(val trades: Map<String, List<Check>>) {
         copy(trades = trades.mapValues { (trade, checks) -> if (trade == "shell") checks.filter { it.id != "basementSealing" } else checks })
 
     /** docs/ux-review-2-messschritte.md MS-1: [kind] „value“ (one value, optional [target] field) or „days“ (daily readings). */
+    /** docs/ux-review-3.md UX3-5: [time] shows and stores the time of the reading (`values.measuredAt`). */
     @Serializable
-    data class Measure(val kind: String, val unit: String, val decimals: Int, val label: String, val target: String? = null) {
+    data class Measure(
+        val kind: String,
+        val unit: String,
+        val decimals: Int,
+        val label: String,
+        val target: String? = null,
+        val time: Boolean = false,
+    ) {
         val days: Boolean get() = kind == DAYS
 
         companion object {
@@ -30,7 +38,11 @@ data class ProjectChecklists(val trades: Map<String, List<Check>>) {
     }
 
     @Serializable
-    data class Step(val label: String, val text: String, val measure: Measure? = null)
+    data class Step(val label: String, val text: String, val measure: Measure? = null, val document: DocumentSpec? = null)
+
+    /** UX3-5: the document a step asks for („Heizplan“, kind `plan`), linked through `steps.values.documentId`. */
+    @Serializable
+    data class DocumentSpec(val label: String, val kind: String)
 
     @Serializable
     data class Check(val id: String, val name: String, val steps: List<Step>)
@@ -85,6 +97,8 @@ internal class ProjectInspections(
     private val statusLabel: (String) -> String,
     /** „14.12.2026“. */
     private val today: String,
+    /** UX3-5: the project's documents, id to title and the route that opens it. */
+    private val documents: Map<String, Pair<String, AppRoute?>> = emptyMap(),
 ) {
     private val recorded = trades.associate { it.id to LiveStatus.elementSteps(it.id, steps) }
 
@@ -188,11 +202,18 @@ internal class ProjectInspections(
                     photos = live(route.step)?.photos ?: 0,
                     photoFiles = live(route.step)?.photoFiles.orEmpty(),
                     measure = step.measure?.let { StepMeasure(it, live(route.step)?.values?.let(StoredMeasure::of) ?: StoredMeasure.NONE, locked) },
+                    // UX3-5: the linked document counts only while it exists (a deleted one asks again).
+                    document = step.document?.let { spec ->
+                        val linked = live(route.step)?.values?.get(StepDocument.KEY)
+                            ?.let { (it as? kotlinx.serialization.json.JsonPrimitive)?.takeIf { p -> p.isString }?.content }
+                            ?.let(documents::get)
+                        StepDocument(spec.label, spec.kind, linked?.first, linked?.second, locked)
+                    },
                     // MS-2: a done measuring step shows its value instead of the status, „1,4 % · 1 Foto“.
                     done = model.done.mapIndexed { index, row ->
                         val measure = check.steps[index].measure ?: return@mapIndexed row
                         val done = live(index + 1)?.takeIf { it.status != null } ?: return@mapIndexed row
-                        val value = StoredMeasure.of(done.values).summary(measure.unit) ?: return@mapIndexed row
+                        val value = StoredMeasure.of(done.values).summary(measure.unit, measure.time) ?: return@mapIndexed row
                         row.copy(meta = value + photoSuffix(done.photos))
                     },
                 )
@@ -212,7 +233,7 @@ internal class ProjectInspections(
         check.steps.mapIndexedNotNull { index, step ->
             val measure = step.measure ?: return@mapIndexedNotNull null
             val stored = steps.firstOrNull { it.key == StepKeys.of(AppRoute.InspectionStep(trade.id, check.id, index + 1)) } ?: return@mapIndexedNotNull null
-            val text = StoredMeasure.of(stored.values).protocolText(measure.unit) ?: return@mapIndexedNotNull null
+            val text = StoredMeasure.of(stored.values).protocolText(measure.unit, measure.time) ?: return@mapIndexedNotNull null
             "${check.name} · ${step.label}" to text
         }
     }

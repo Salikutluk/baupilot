@@ -289,6 +289,13 @@ final class ProbeActions: AppActions {
         return id
     }
 
+    func addStepDocument(route: AppRoute, tradeId: String, kind: String, title: String) async -> Bool {
+        let mark = tap.eventCount
+        let ok = await inner.addStepDocument(route: route, tradeId: tradeId, kind: kind, title: title)
+        append("stepdoc \(Self.id(of: "doc", in: tap.events(since: mark)) ?? "none") \(kind) \(StepKeys.of(route) ?? "-")")
+        return ok
+    }
+
     func saveDocumentDetails(_ id: String, _ details: DocumentDetails) async {
         await inner.saveDocumentDetails(id, details)
         append("details \(id) \(details.kind) \(details.tradeId ?? "-")")
@@ -373,6 +380,8 @@ final class ProbeActions: AppActions {
         await inner.sharePdf(source, id, title: title)
         if probeLog == before { append("share none") }
     }
+
+    func resolvedReportTrades() async -> [String] { await inner.resolvedReportTrades() }
 
     func openProtocol(_ tradeId: String) async -> Bool {
         let ok = await inner.openProtocol(tradeId)

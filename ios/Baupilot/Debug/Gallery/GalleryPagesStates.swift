@@ -80,3 +80,17 @@ struct GalleryStatesPage: View {
     }
 }
 #endif
+
+#if DEBUG
+/// docs/ux-review-3.md UX3-11: the PhotoViewer of screen 76 (one photo without its file: the symbol, no dots).
+struct GalleryPhotoViewerPage: View {
+    var body: some View {
+        GalleryGroup("PhotoViewer · header 44 from 50, 560 well, dots 28 (none with 1 photo), 17/600 title, 14 muted") {
+            PhotoViewer(content: PhotoViewerContent(
+                photos: [.missing], index: 0, title: "Ortgang links nicht verklebt", sub: PhotoViewerCopy.defect("Dachdecker")))
+                .frame(height: 760)
+                .clipShape(RoundedRectangle(cornerRadius: 12))
+        }
+    }
+}
+#endif

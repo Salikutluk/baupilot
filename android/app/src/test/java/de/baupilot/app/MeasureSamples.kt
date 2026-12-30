@@ -34,7 +34,11 @@ object MeasureSamples {
         ),
     )
 
-    internal fun inspections(steps: List<LiveStep>, signedTrades: Set<String> = emptySet()): ProjectInspections {
+    internal fun inspections(
+        steps: List<LiveStep>,
+        signedTrades: Set<String> = emptySet(),
+        documents: Map<String, Pair<String, AppRoute?>> = emptyMap(),
+    ): ProjectInspections {
         val fixture = File(root, "fixtures/baupilot.json").readText()
         val repository = MockRepository(fixture)
         val trades = runBlocking { repository.trades() }
@@ -49,6 +53,7 @@ object MeasureSamples {
             signed = signedTrades.map { InspectionTradeRow(it, it, "", InspectionStatus.Accepted, "Abgenommen", null) },
             statusLabel = { labels.getValue(it) },
             today = "27.12.2026",
+            documents = documents,
         )
     }
 
@@ -66,5 +71,21 @@ object MeasureSamples {
             step("screed", "heating", 2, null, mapOf("days" to mapOf("1" to 25, "2" to 25, "3" to 25))),
         )
         return inspections(steps).stepScreens().getValue(AppRoute.InspectionStep("screed", "heating", 2))
+    }
+
+    /** docs/ux-review-3.md UX3-5: „Aufheizprotokoll“ step 1 without (or with, [linked]) the Heizplan. */
+    fun heatingPlan(linked: Boolean = false): StepModel {
+        val steps = if (linked) listOf(step("screed", "heating", 1, null, mapOf(StepDocument.KEY to "doc-heating-plan"))) else emptyList()
+        val documents = mapOf("doc-heating-plan" to ("Heizplan" to AppRoute.DocumentDetails("doc-heating-plan")))
+        return inspections(steps, documents = documents).stepScreens().getValue(AppRoute.InspectionStep("screed", "heating", 1))
+    }
+
+    /** UX3-5: „Druckprobe Trinkwasser“ step 3 of 4; step 2 measured 10,0 bar at 10:02 (Berlin). */
+    fun pressure(): StepModel {
+        val steps = listOf(
+            step("plumbing", "pressure", 1, StepStatus.OK),
+            step("plumbing", "pressure", 2, StepStatus.OK, mapOf("measured" to "10.0", "measuredAt" to "2026-12-30T09:02:00Z")),
+        )
+        return inspections(steps).stepScreens().getValue(AppRoute.InspectionStep("plumbing", "pressure", 3))
     }
 }

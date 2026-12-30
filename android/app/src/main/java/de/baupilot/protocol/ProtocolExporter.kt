@@ -27,7 +27,7 @@ class ProtocolExporter(
     private val clock: Clock,
     private val zone: ZoneId = ZoneId.of("Europe/Berlin"),
     /** docs/eigene-pruefpunkte.md: a small JPEG of a photo for the PDF; null leaves the photo out of the PDF. */
-    private val thumbnail: (File) -> ByteArray? = { null },
+    val thumbnail: (File) -> ByteArray? = { null },
 ) {
     fun export(signOff: SignOffModel, project: Project, tradeName: String, owner: SignOffCapture): ExportedProtocol {
         val now = clock.instant().truncatedTo(ChronoUnit.SECONDS)

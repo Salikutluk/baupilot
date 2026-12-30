@@ -23,6 +23,10 @@ protocol AppActions: Sendable {
     /// Returns the id of the new document; `nil` when nothing was imported.
     @discardableResult
     func importDocument(tradeId: String?, kind: String) async -> String?
+    /// docs/ux-review-3.md UX3-5: „Heizplan hinzufügen“ – „Dokument hinzufügen“ (74), the document filed as `kind` of the
+    /// trade and titled `title`, then linked to the step (`values.documentId`, status kept); `true` once linked.
+    @discardableResult
+    func addStepDocument(route: AppRoute, tradeId: String, kind: String, title: String) async -> Bool
     /// Reads firm and price from a document imported in this run (docs/angebot-auslesen.md); takes a few seconds for a
     /// scan, so „Zuordnen“ shows that it is reading meanwhile. `nil` when nothing was found.
     func readDocument(_ id: String) async -> DocumentSuggestion?
@@ -68,6 +72,9 @@ protocol AppActions: Sendable {
     func sharePdf(_ source: PdfSource, _ id: String, title: String) async
     /// W10: `true` when the trade has a signed protocol; the shell then opens it. Otherwise a hint.
     func openProtocol(_ tradeId: String) async -> Bool
+    /// docs/ux-review-3.md UX3-2: the trades with at least one resolved defect, by phase (the report's choice and the
+    /// visibility of its entries); `pdfFile(.resolvedReport, tradeId)` makes the report.
+    func resolvedReportTrades() async -> [String]
     /// W11: a new trade or kind for a document, from the system choice.
     func changeDocument(_ id: String, tradeId: String?, kind: String?) async
     /// W3: the smoke detector reminder switch; stores `reminder` at the step and plans or removes the yearly reminder.
@@ -191,6 +198,7 @@ struct InvoiceSubmission: Sendable {
 
 extension AppActions {
     func readDocument(_ id: String) async -> DocumentSuggestion? { nil }
+    func addStepDocument(route: AppRoute, tradeId: String, kind: String, title: String) async -> Bool { false }
     var live: Bool { false }
     func setPreference(_ key: String, _ on: Bool) async {}
     func resolveDefect(_ defectId: String, on day: Date?, photo: Data?) async {}
@@ -207,6 +215,7 @@ extension AppActions {
     func pdfFile(_ source: PdfSource, _ id: String) async -> URL? { nil }
     func sharePdf(_ source: PdfSource, _ id: String, title: String) async {}
     func openProtocol(_ tradeId: String) async -> Bool { false }
+    func resolvedReportTrades() async -> [String] { [] }
     func changeDocument(_ id: String, tradeId: String?, kind: String?) async {}
     func saveDocumentDetails(_ id: String, _ details: DocumentDetails) async {}
     func setReminder(route: AppRoute, on: Bool, title: String, text: String) async {}

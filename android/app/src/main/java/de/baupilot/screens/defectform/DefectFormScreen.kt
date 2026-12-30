@@ -49,6 +49,9 @@ sealed interface DefectFormAction {
     data object Cancel : DefectFormAction
     data class Save(val tradeId: String, val values: DefectFormValues) : DefectFormAction
     data object AddPhoto : DefectFormAction
+
+    /** docs/ux-review-3.md UX3-11: photo [index] tapped. */
+    data class ViewPhoto(val index: Int) : DefectFormAction
 }
 
 /**
@@ -120,6 +123,7 @@ fun DefectFormScreen(
                         height = 76.dp,
                         modifier = Modifier.width(76.dp),
                         contentDescription = label,
+                        onClick = { onAction(DefectFormAction.ViewPhoto(index)) },
                     )
                 }
                 PhotoTile(

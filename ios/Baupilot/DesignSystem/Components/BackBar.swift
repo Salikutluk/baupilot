@@ -11,6 +11,8 @@ public struct BackBar: View {
         case text(String, action: (() -> Void)?)
         /// A destructive text link in `err` („Löschen“, IosEigenerPruefpunkt:22).
         case destructive(String, action: (() -> Void)?)
+        /// A text link like `.text` whose spoken label says more (docs/ux-review-3.md UX3-2 „Bericht“).
+        case labeledText(String, label: String, action: (() -> Void)?)
     }
 
     private enum Mode {
@@ -130,15 +132,22 @@ public struct BackBar: View {
             .optionalIdentifier(identifier)
         case let .text(text, action), let .destructive(text, action):
             let destructive = if case .destructive = trailing { true } else { false }
-            Button(action: { action?() }) {
-                Text(text)
-                    .interText(17, .regular)
-                    .foregroundStyle((destructive ? Tokens.err.core : Tokens.accent).color)
-                    .frame(minHeight: 44)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .optionalIdentifier(identifier)
+            textLink(text, color: destructive ? Tokens.err.core : Tokens.accent, action: action, identifier: identifier)
+        case let .labeledText(text, label, action):
+            textLink(text, color: Tokens.accent, action: action, identifier: identifier)
+                .accessibilityLabel(label)
         }
+    }
+
+    private func textLink(_ text: String, color: ColorToken, action: (() -> Void)?, identifier: String?) -> some View {
+        Button(action: { action?() }) {
+            Text(text)
+                .interText(17, .regular)
+                .foregroundStyle(color.color)
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .optionalIdentifier(identifier)
     }
 }

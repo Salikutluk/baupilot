@@ -33,7 +33,7 @@ private class SourceActions(override val canScan: Boolean = true) : AppActions b
     val saves = mutableListOf<Pair<File?, Boolean>>()
     var deliver: File? = null
 
-    override fun importFrom(source: DocumentSource, tradeId: String?, kind: String?, onStored: (String) -> Unit) {
+    override fun importFrom(source: DocumentSource, tradeId: String?, kind: String?, title: String?, onStored: (String) -> Unit) {
         imports += Triple(source, tradeId, kind)
     }
 

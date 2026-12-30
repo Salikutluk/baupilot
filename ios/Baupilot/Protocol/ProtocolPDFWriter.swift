@@ -204,7 +204,13 @@ enum ProtocolPDFWriter {
         mutating func ownPoint(_ point: ProtocolOwnPoint, images: [String: ProtocolImage]) {
             text("\(point.title) \u{B7} \(point.result)", size: 11, bold: true)
             if !point.text.isEmpty { text(point.text, size: 11) }
-            let shown = point.photos.filter { images[$0] != nil }.prefix(photosPerPoint)
+            photos(point.photos, images: images)
+            y -= 10
+        }
+
+        /// Up to 4 photos in a row (114 pt wide, aspect kept); keys without an image are left out.
+        mutating func photos(_ keys: [String], images: [String: ProtocolImage]) {
+            let shown = keys.filter { images[$0] != nil }.prefix(photosPerPoint)
             if !shown.isEmpty {
                 let sizes = shown.map { sha -> (String, Double) in
                     let image = images[sha]!
@@ -221,7 +227,6 @@ enum ProtocolPDFWriter {
                 }
                 y -= rowH
             }
-            y -= 10
         }
 
         mutating func signature(_ block: SignatureBlock) {
@@ -301,6 +306,32 @@ enum ProtocolPDFWriter {
         return file(
             pages: pages.map(\.bytes), images: layout.imageOrder.compactMap { images[$0] }, title: doc.title,
             createdAt: doc.createdAt, id: contentSha256)
+    }
+
+    /// docs/ux-review-3.md UX3-2: the report „Behobene Mängel“ of one trade, laid out like the protocol (A4, Helvetica, page
+    /// numbers) without a signature, checksum or any statement on the acceptance. `images` are keyed by photo id.
+    static func resolvedReport(_ report: ResolvedReport, images: [String: ProtocolImage] = [:]) -> Data {
+        var layout = Layout(header: "\(report.title) \u{B7} \(report.tradeName)")
+        layout.text(report.title, size: 18, bold: true, gapAfter: 6)
+        layout.text(report.subtitle, size: 11)
+        layout.text(report.created, size: 11, gapAfter: 12)
+        for item in report.items {
+            layout.text(item.title, size: 11, bold: true)
+            if !item.line.isEmpty { layout.text(item.line, size: 11) }
+            if let reported = item.reported { layout.text(reported, size: 11) }
+            layout.text(item.resolved, size: 11)
+            if let photo = item.photo { layout.photos([photo], images: images) }
+            layout.y -= 10
+        }
+        let total = layout.pages.count
+        var pages = layout.pages
+        for index in pages.indices {
+            pages[index].text(x: margin, y: 32, size: 8, String(localized: "Seite \(index + 1)/\(total)"))
+        }
+        let digest = SHA256.hash(data: Data("\(report)".utf8)).map { String(format: "%02x", $0) }.joined()
+        return file(
+            pages: pages.map(\.bytes), images: layout.imageOrder.compactMap { images[$0] }, title: report.title,
+            createdAt: report.createdAt, id: digest)
     }
 
     /// docs/ux-review-2-scannen.md SC-5: one page per image, A4 wide (595 pt) and as high as the image's aspect ratio.
