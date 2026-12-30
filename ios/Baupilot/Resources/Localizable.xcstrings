@@ -1071,31 +1071,21 @@
         }
       }
     },
-    "Abnahme fällig: %@": {
+    "Prüfung fällig: %@": {
       "localizations": {
         "de": {
           "stringUnit": {
-            "value": "Abnahme fällig: %@",
+            "value": "Prüfung fällig: %@",
             "state": "translated"
           }
         }
       }
     },
-    "Abnahmen": {
+    "Prüfungen, %lld fällig": {
       "localizations": {
         "de": {
           "stringUnit": {
-            "value": "Abnahmen",
-            "state": "translated"
-          }
-        }
-      }
-    },
-    "Abnahmen, %lld fällig": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "value": "Abnahmen, %lld fällig",
+            "value": "Prüfungen, %lld fällig",
             "state": "translated"
           }
         }
@@ -2741,11 +2731,11 @@
         }
       }
     },
-    "Danach richten wir Zeitplan und Abnahmen aus. Sie können alles später ändern.": {
+    "Danach richten wir Zeitplan und Prüfungen aus. Sie können alles später ändern.": {
       "localizations": {
         "de": {
           "stringUnit": {
-            "value": "Danach richten wir Zeitplan und Abnahmen aus. Sie können alles später ändern.",
+            "value": "Danach richten wir Zeitplan und Prüfungen aus. Sie können alles später ändern.",
             "state": "translated"
           }
         }
@@ -4671,11 +4661,11 @@
         }
       }
     },
-    "Hier erscheinen Hinweise zu Terminen, Abnahmen und Nachrichten Ihrer Handwerker.": {
+    "Hier erscheinen Hinweise zu Terminen, Prüfungen und Nachrichten Ihrer Handwerker.": {
       "localizations": {
         "de": {
           "stringUnit": {
-            "value": "Hier erscheinen Hinweise zu Terminen, Abnahmen und Nachrichten Ihrer Handwerker.",
+            "value": "Hier erscheinen Hinweise zu Terminen, Prüfungen und Nachrichten Ihrer Handwerker.",
             "state": "translated"
           }
         }
@@ -5061,21 +5051,21 @@
         }
       }
     },
-    "Keine offenen Mängel. Mängel, die Sie bei einer Abnahme erfassen, erscheinen hier.": {
+    "Keine offenen Mängel. Mängel, die Sie bei einer Prüfung erfassen, erscheinen hier.": {
       "localizations": {
         "de": {
           "stringUnit": {
-            "value": "Keine offenen Mängel. Mängel, die Sie bei einer Abnahme erfassen, erscheinen hier.",
+            "value": "Keine offenen Mängel. Mängel, die Sie bei einer Prüfung erfassen, erscheinen hier.",
             "state": "translated"
           }
         }
       }
     },
-    "Kellerabdichtung bleibt vorerst in den Abnahmen": {
+    "Kellerabdichtung bleibt vorerst in den Prüfungen": {
       "localizations": {
         "de": {
           "stringUnit": {
-            "value": "Kellerabdichtung bleibt vorerst in den Abnahmen",
+            "value": "Kellerabdichtung bleibt vorerst in den Prüfungen",
             "state": "translated"
           }
         }
@@ -6691,11 +6681,11 @@
         }
       }
     },
-    "Prüfpunkte für die Abnahme legen Sie selbst an.": {
+    "Prüfpunkte legen Sie in der Prüfung selbst an.": {
       "localizations": {
         "de": {
           "stringUnit": {
-            "value": "Prüfpunkte für die Abnahme legen Sie selbst an.",
+            "value": "Prüfpunkte legen Sie in der Prüfung selbst an.",
             "state": "translated"
           }
         }
@@ -8241,11 +8231,11 @@
         }
       }
     },
-    "Zu den Abnahmen": {
+    "Zu den Prüfungen": {
       "localizations": {
         "de": {
           "stringUnit": {
-            "value": "Zu den Abnahmen",
+            "value": "Zu den Prüfungen",
             "state": "translated"
           }
         }
@@ -8491,11 +8481,11 @@
         }
       }
     },
-    "bleibt, weil Abnahmen erfasst sind": {
+    "bleibt, weil Prüfungen erfasst sind": {
       "localizations": {
         "de": {
           "stringUnit": {
-            "value": "bleibt, weil Abnahmen erfasst sind",
+            "value": "bleibt, weil Prüfungen erfasst sind",
             "state": "translated"
           }
         }
@@ -8841,11 +8831,11 @@
         }
       }
     },
-    "„%@“ verschwindet aus Zeitplan, Kosten und Abnahmen. Angebote und Dokumente bleiben unter Dokumente, ": {
+    "„%@“ verschwindet aus Zeitplan, Kosten und Prüfungen. Angebote und Dokumente bleiben unter Dokumente, ": {
       "localizations": {
         "de": {
           "stringUnit": {
-            "value": "„%@“ verschwindet aus Zeitplan, Kosten und Abnahmen. Angebote und Dokumente bleiben unter Dokumente, ",
+            "value": "„%@“ verschwindet aus Zeitplan, Kosten und Prüfungen. Angebote und Dokumente bleiben unter Dokumente, ",
             "state": "translated"
           }
         }

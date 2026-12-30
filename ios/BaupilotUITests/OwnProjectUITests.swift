@@ -140,10 +140,10 @@ final class OwnProjectUITests: XCTestCase {
         tap("defect.save")
         expect("project.inspection.pit")
         for _ in 0..<5 where !element("tab.home").isHittable { tap("nav.back") }
-        XCTAssertEqual(element("tab.inspections").label, "Abnahmen, 1 fällig")
+        XCTAssertEqual(element("tab.inspections").label, "Prüfungen, 1 fällig")
         tap("tab.home")
         expect("home.important.0")
-        XCTAssertTrue(element("home.important.0").label.contains("Abnahme fällig: Erdarbeiten"))
+        XCTAssertTrue(element("home.important.0").label.contains("Prüfung fällig: Erdarbeiten"))
         tap("home.important.0")
         expect("project.inspection.pit")
         for _ in 0..<5 where !element("tab.home").isHittable { tap("nav.back") }

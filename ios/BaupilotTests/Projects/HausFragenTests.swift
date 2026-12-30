@@ -102,7 +102,7 @@ final class HausFragenTests: XCTestCase {
 
     /// UX-30, UX-34: the reworded question 2, the basement hints and the „Vielleicht“ segment; „Später“ on question 1.
     func testTheTexts() {
-        XCTAssertEqual(HausCopy.questions[0].options.map(\.1)[1...], ["Keine Kellerabdichtung zu prüfen", "Kellerabdichtung bleibt vorerst in den Abnahmen"])
+        XCTAssertEqual(HausCopy.questions[0].options.map(\.1)[1...], ["Keine Kellerabdichtung zu prüfen", "Kellerabdichtung bleibt vorerst in den Prüfungen"])
         XCTAssertEqual(HausCopy.questions[1].title, "Vergeben Sie die Erdarbeiten an eine eigene Firma?")
         XCTAssertEqual(HausCopy.questions[1].options.map(\.0), ["Ja, eigene Firma", "Nein, macht die Rohbaufirma mit", "Weiß ich noch nicht"])
         XCTAssertEqual(HausCopy.segments, ["Ja", "Vielleicht", "Nein"])

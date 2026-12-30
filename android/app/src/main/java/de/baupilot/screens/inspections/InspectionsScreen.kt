@@ -57,7 +57,7 @@ private fun InspectionStatus.style(): StatusStyle = when (this) {
 }
 
 /**
- * Abnahmen, Gewerke view (Nr. 10, AndAbnGewerke.dc.html): large title with the "Vorlagen" placeholder link,
+ * Prüfungen, Gewerke view (Nr. 10, AndAbnGewerke.dc.html): large title with the "Vorlagen" placeholder link,
  * the two-tab view switch (indicator 64, unselected label centred) and one 60 high row per trade, the
  * `today` row on `hi`. The tab row sits in the top-bar slot because the 8 dp content padding starts below it.
  */

@@ -340,7 +340,7 @@ struct HausPlan: Equatable, Sendable {
     static func monthLabel(_ month: Int) -> String { "\(DateEntry.monthNames[month % 12]) \(month / 12)" }
 }
 
-/// OB-35d: why a trade with data stays, in this order: erledigt, Firma, Angebote, Zahlungen, Abnahmen, Dokumente.
+/// OB-35d: why a trade with data stays, in this order: erledigt, Firma, Angebote, Zahlungen, Prüfungen, Dokumente.
 enum HausProtection: CaseIterable, Sendable {
     case done, firm, offers, payments, inspections, documents
 
@@ -350,7 +350,7 @@ enum HausProtection: CaseIterable, Sendable {
         case .firm: String(localized: "bleibt, weil eine Firma beauftragt ist")
         case .offers: String(localized: "bleibt, weil bereits Angebote vorliegen")
         case .payments: String(localized: "bleibt, weil Zahlungen erfasst sind")
-        case .inspections: String(localized: "bleibt, weil Abnahmen erfasst sind")
+        case .inspections: String(localized: "bleibt, weil Prüfungen erfasst sind")
         case .documents: String(localized: "bleibt, weil Dokumente vorliegen")
         }
     }

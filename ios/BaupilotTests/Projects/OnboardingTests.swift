@@ -210,7 +210,7 @@ final class OnboardingTests: XCTestCase {
     func testTheFirstReasonInTheSpecsOrder() {
         XCTAssertEqual(HausProtection.hint([.documents, .offers, .payments]), "bleibt, weil bereits Angebote vorliegen")
         XCTAssertEqual(HausProtection.hint([.firm, .done]), "bleibt, weil es erledigt ist")
-        XCTAssertEqual(HausProtection.hint([.inspections, .documents]), "bleibt, weil Abnahmen erfasst sind")
+        XCTAssertEqual(HausProtection.hint([.inspections, .documents]), "bleibt, weil Prüfungen erfasst sind")
         XCTAssertEqual(HausProtection.hint([.documents]), "bleibt, weil Dokumente vorliegen")
         XCTAssertEqual(HausProtection.firm.hint, "bleibt, weil eine Firma beauftragt ist")
         XCTAssertEqual(HausProtection.payments.hint, "bleibt, weil Zahlungen erfasst sind")

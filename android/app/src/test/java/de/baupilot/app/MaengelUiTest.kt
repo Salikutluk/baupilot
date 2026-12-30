@@ -72,7 +72,7 @@ class MaengelUiTest {
         await { exists("home.important") }
         assertTrue(shows("Mangel überfällig: Mangel df_1"))
         assertFalse(exists("home.important.1"))
-        assertTrue(rule.onAllNodes(hasTestTag("tab.inspections") and hasContentDescription("Abnahmen, 1 fällig")).fetchSemanticsNodes().isNotEmpty())
+        assertTrue(rule.onAllNodes(hasTestTag("tab.inspections") and hasContentDescription("Prüfungen, 1 fällig")).fetchSemanticsNodes().isNotEmpty())
 
         tap("home.important.0")
         await { exists("ph.AbnMaengel.resolve.df_" + "2".repeat(32)) }
@@ -94,7 +94,7 @@ class MaengelUiTest {
         // Nothing overdue any more: no card, no badge.
         tap("tab.home")
         await { exists("screen.home") && !exists("home.important") }
-        assertFalse(rule.onAllNodes(hasContentDescription("Abnahmen, 1 fällig")).fetchSemanticsNodes().isNotEmpty())
+        assertFalse(rule.onAllNodes(hasContentDescription("Prüfungen, 1 fällig")).fetchSemanticsNodes().isNotEmpty())
     }
 
     @Test
@@ -103,7 +103,7 @@ class MaengelUiTest {
         tap("login.submit")
         await { exists("screen.home") }
         assertTrue(exists("home.important"))
-        assertTrue(rule.onAllNodes(hasContentDescription("Abnahmen, 2 fällig")).fetchSemanticsNodes().isNotEmpty())
+        assertTrue(rule.onAllNodes(hasContentDescription("Prüfungen, 2 fällig")).fetchSemanticsNodes().isNotEmpty())
         tap("tab.inspections")
         tap("inspections.segment.defects")
         await { exists("ph.AbnMaengel.resolve.defect-shell-crack") }

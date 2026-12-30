@@ -241,7 +241,7 @@ class MitteilungenDarkSnapshotTest {
     }
 }
 
-/** Abnahmen, Gewerke view, logged in, compared with its app golden (docs/ux-review-2-navigation.md, Präzisierungen Android: replaced reference, M10-D5); [M10DesignCheckTest] keeps it within 1.5 % of `design/reference/android/AbnGewerke_light.png`. */
+/** Prüfungen, Gewerke view, logged in, compared with its app golden (docs/ux-review-2-navigation.md, Präzisierungen Android: replaced reference, M10-D5); [M10DesignCheckTest] keeps it within 1.5 % of `design/reference/android/AbnGewerke_light.png`. */
 class AbnGewerkeLightSnapshotTest {
     @get:Rule
     val paparazzi = baupilotPaparazzi(GoldenSnapshotHandler(SnapshotMode.LIGHT), SnapshotMode.LIGHT)
@@ -254,7 +254,7 @@ class AbnGewerkeLightSnapshotTest {
     }
 }
 
-/** Abnahmen, Gewerke view, logged in, compared with its app golden (docs/ux-review-2-navigation.md, Präzisierungen Android: replaced reference, M10-D5); [M10DesignCheckTest] keeps it within 1.5 % of `design/reference/android/AbnGewerke_dark.png`. */
+/** Prüfungen, Gewerke view, logged in, compared with its app golden (docs/ux-review-2-navigation.md, Präzisierungen Android: replaced reference, M10-D5); [M10DesignCheckTest] keeps it within 1.5 % of `design/reference/android/AbnGewerke_dark.png`. */
 class AbnGewerkeDarkSnapshotTest {
     @get:Rule
     val paparazzi = baupilotPaparazzi(GoldenSnapshotHandler(SnapshotMode.DARK), SnapshotMode.DARK)
@@ -267,7 +267,7 @@ class AbnGewerkeDarkSnapshotTest {
     }
 }
 
-/** Abnahmen, Fenster – Elemente (D7: Abnahmen tab, then `inspection/windows`), compared with its app golden (docs/ux-review-2-farbe.md, owner decision of 27.12.2026: replaced reference, M10-D5); [M10DesignCheckTest] keeps it within 1.5 % of `design/reference/android/AbnElemente_light.png`. */
+/** Prüfungen, Fenster – Elemente (D7: Abnahmen tab, then `inspection/windows`), compared with its app golden (docs/ux-review-2-farbe.md, owner decision of 27.12.2026: replaced reference, M10-D5); [M10DesignCheckTest] keeps it within 1.5 % of `design/reference/android/AbnElemente_light.png`. */
 class AbnElementeLightSnapshotTest {
     @get:Rule
     val paparazzi = baupilotPaparazzi(GoldenSnapshotHandler(SnapshotMode.LIGHT), SnapshotMode.LIGHT)
@@ -280,7 +280,7 @@ class AbnElementeLightSnapshotTest {
     }
 }
 
-/** Abnahmen, Fenster – Elemente (D7), compared with its app golden (docs/ux-review-2-farbe.md, owner decision of 27.12.2026: replaced reference, M10-D5); [M10DesignCheckTest] keeps it within 1.5 % of `design/reference/android/AbnElemente_dark.png`. */
+/** Prüfungen, Fenster – Elemente (D7), compared with its app golden (docs/ux-review-2-farbe.md, owner decision of 27.12.2026: replaced reference, M10-D5); [M10DesignCheckTest] keeps it within 1.5 % of `design/reference/android/AbnElemente_dark.png`. */
 class AbnElementeDarkSnapshotTest {
     @get:Rule
     val paparazzi = baupilotPaparazzi(GoldenSnapshotHandler(SnapshotMode.DARK), SnapshotMode.DARK)
@@ -293,7 +293,7 @@ class AbnElementeDarkSnapshotTest {
     }
 }
 
-/** Abnahmen, Prüfschritt F8 (D7: … → `inspection/windows` → `inspection/windows/F8/step/3`), compared with its app golden (docs/ux-review-2-farbe.md, owner decision of 27.12.2026: replaced reference, M10-D5); [M10DesignCheckTest] keeps it within 1.5 % of `design/reference/android/AbnPruefung_light.png`. */
+/** Prüfungen, Prüfschritt F8 (D7: … → `inspection/windows` → `inspection/windows/F8/step/3`), compared with its app golden (docs/ux-review-2-farbe.md, owner decision of 27.12.2026: replaced reference, M10-D5); [M10DesignCheckTest] keeps it within 1.5 % of `design/reference/android/AbnPruefung_light.png`. */
 class AbnPruefungLightSnapshotTest {
     @get:Rule
     val paparazzi = baupilotPaparazzi(GoldenSnapshotHandler(SnapshotMode.LIGHT), SnapshotMode.LIGHT)
@@ -306,7 +306,7 @@ class AbnPruefungLightSnapshotTest {
     }
 }
 
-/** Abnahmen, Prüfschritt F8 (D7: … → `inspection/windows` → `inspection/windows/F8/step/3`), compared with its app golden (docs/ux-review-2-farbe.md, owner decision of 27.12.2026: replaced reference, M10-D5); [M10DesignCheckTest] keeps it within 1.5 % of `design/reference/android/AbnPruefung_dark.png`. */
+/** Prüfungen, Prüfschritt F8 (D7: … → `inspection/windows` → `inspection/windows/F8/step/3`), compared with its app golden (docs/ux-review-2-farbe.md, owner decision of 27.12.2026: replaced reference, M10-D5); [M10DesignCheckTest] keeps it within 1.5 % of `design/reference/android/AbnPruefung_dark.png`. */
 class AbnPruefungDarkSnapshotTest {
     @get:Rule
     val paparazzi = baupilotPaparazzi(GoldenSnapshotHandler(SnapshotMode.DARK), SnapshotMode.DARK)
@@ -319,7 +319,7 @@ class AbnPruefungDarkSnapshotTest {
     }
 }
 
-/** Abnahmen, Mangel erfassen (D7: … → `inspection/windows` → Prüfschritt F8 → `defect/new`), compared with its app golden (docs/ux-review-2-farbe.md, owner decision of 27.12.2026: replaced reference, M10-D5); [M10DesignCheckTest] keeps it within 1.5 % of `design/reference/android/AbnMangel_light.png`. */
+/** Prüfungen, Mangel erfassen (D7: … → `inspection/windows` → Prüfschritt F8 → `defect/new`), compared with its app golden (docs/ux-review-2-farbe.md, owner decision of 27.12.2026: replaced reference, M10-D5); [M10DesignCheckTest] keeps it within 1.5 % of `design/reference/android/AbnMangel_light.png`. */
 class AbnMangelLightSnapshotTest {
     @get:Rule
     val paparazzi = baupilotPaparazzi(GoldenSnapshotHandler(SnapshotMode.LIGHT), SnapshotMode.LIGHT)
@@ -332,7 +332,7 @@ class AbnMangelLightSnapshotTest {
     }
 }
 
-/** Abnahmen, Mangel erfassen (D7: … → `inspection/windows` → Prüfschritt F8 → `defect/new`), compared with its app golden (docs/ux-review-2-farbe.md, owner decision of 27.12.2026: replaced reference, M10-D5); [M10DesignCheckTest] keeps it within 1.5 % of `design/reference/android/AbnMangel_dark.png`. */
+/** Prüfungen, Mangel erfassen (D7: … → `inspection/windows` → Prüfschritt F8 → `defect/new`), compared with its app golden (docs/ux-review-2-farbe.md, owner decision of 27.12.2026: replaced reference, M10-D5); [M10DesignCheckTest] keeps it within 1.5 % of `design/reference/android/AbnMangel_dark.png`. */
 class AbnMangelDarkSnapshotTest {
     @get:Rule
     val paparazzi = baupilotPaparazzi(GoldenSnapshotHandler(SnapshotMode.DARK), SnapshotMode.DARK)
@@ -345,7 +345,7 @@ class AbnMangelDarkSnapshotTest {
     }
 }
 
-/** Abnahmen, Abnahme & Unterschrift (D7: … → `inspection/windows` → `inspection/windows/sign`), compared with its app golden (M10-D5, docs/eigene-pruefpunkte.md EP-A1). */
+/** Prüfungen, Abnahme & Unterschrift (D7: … → `inspection/windows` → `inspection/windows/sign`), compared with its app golden (M10-D5, docs/eigene-pruefpunkte.md EP-A1). */
 class AbnSignaturLightSnapshotTest {
     @get:Rule
     val paparazzi = baupilotPaparazzi(GoldenSnapshotHandler(SnapshotMode.LIGHT), SnapshotMode.LIGHT)
@@ -358,7 +358,7 @@ class AbnSignaturLightSnapshotTest {
     }
 }
 
-/** Abnahmen, Abnahme & Unterschrift (D7: … → `inspection/windows` → `inspection/windows/sign`), compared with its app golden (M10-D5, docs/eigene-pruefpunkte.md EP-A1). */
+/** Prüfungen, Abnahme & Unterschrift (D7: … → `inspection/windows` → `inspection/windows/sign`), compared with its app golden (M10-D5, docs/eigene-pruefpunkte.md EP-A1). */
 class AbnSignaturDarkSnapshotTest {
     @get:Rule
     val paparazzi = baupilotPaparazzi(GoldenSnapshotHandler(SnapshotMode.DARK), SnapshotMode.DARK)
@@ -371,7 +371,7 @@ class AbnSignaturDarkSnapshotTest {
     }
 }
 
-/** Abnahmen, Offene Mängel (D7: `logIn` then `go(Defects)`), compared with its app golden (docs/ux-review-2-navigation.md, Präzisierungen Android: replaced reference, M10-D5); [M10DesignCheckTest] keeps it within 1.5 % of `design/reference/android/AbnMaengel_light.png`. */
+/** Prüfungen, Offene Mängel (D7: `logIn` then `go(Defects)`), compared with its app golden (docs/ux-review-2-navigation.md, Präzisierungen Android: replaced reference, M10-D5); [M10DesignCheckTest] keeps it within 1.5 % of `design/reference/android/AbnMaengel_light.png`. */
 class AbnMaengelLightSnapshotTest {
     @get:Rule
     val paparazzi = baupilotPaparazzi(GoldenSnapshotHandler(SnapshotMode.LIGHT), SnapshotMode.LIGHT)
@@ -384,7 +384,7 @@ class AbnMaengelLightSnapshotTest {
     }
 }
 
-/** Abnahmen, Offene Mängel (D7: `logIn` then `go(Defects)`), compared with its app golden (docs/ux-review-2-navigation.md, Präzisierungen Android: replaced reference, M10-D5); [M10DesignCheckTest] keeps it within 1.5 % of `design/reference/android/AbnMaengel_dark.png`. */
+/** Prüfungen, Offene Mängel (D7: `logIn` then `go(Defects)`), compared with its app golden (docs/ux-review-2-navigation.md, Präzisierungen Android: replaced reference, M10-D5); [M10DesignCheckTest] keeps it within 1.5 % of `design/reference/android/AbnMaengel_dark.png`. */
 class AbnMaengelDarkSnapshotTest {
     @get:Rule
     val paparazzi = baupilotPaparazzi(GoldenSnapshotHandler(SnapshotMode.DARK), SnapshotMode.DARK)
@@ -397,7 +397,7 @@ class AbnMaengelDarkSnapshotTest {
     }
 }
 
-/** Abnahmen, Erdarbeiten – Protokoll (D10: `logIn`, `select(Inspections)`, `open(Inspection("earthworks"))`), compared with `design/reference/android/Erd_light.png`. */
+/** Prüfungen, Erdarbeiten – Protokoll (D10: `logIn`, `select(Inspections)`, `open(Inspection("earthworks"))`), compared with `design/reference/android/Erd_light.png`. */
 class ErdLightSnapshotTest {
     @get:Rule
     val paparazzi = baupilotPaparazzi(ReferenceSnapshotHandler("Erd", SnapshotMode.LIGHT), SnapshotMode.LIGHT)
@@ -410,7 +410,7 @@ class ErdLightSnapshotTest {
     }
 }
 
-/** Abnahmen, Erdarbeiten – Protokoll (D10: `logIn`, `select(Inspections)`, `open(Inspection("earthworks"))`), compared with `design/reference/android/Erd_dark.png`. */
+/** Prüfungen, Erdarbeiten – Protokoll (D10: `logIn`, `select(Inspections)`, `open(Inspection("earthworks"))`), compared with `design/reference/android/Erd_dark.png`. */
 class ErdDarkSnapshotTest {
     @get:Rule
     val paparazzi = baupilotPaparazzi(ReferenceSnapshotHandler("Erd", SnapshotMode.DARK), SnapshotMode.DARK)
@@ -423,7 +423,7 @@ class ErdDarkSnapshotTest {
     }
 }
 
-/** Abnahmen, Rohbau – Übersicht (D10: `logIn`, `select(Inspections)`, `open(Inspection("shell"))`), compared with its app golden (docs/ux-review-2-farbe.md, owner decision of 27.12.2026: replaced reference, M10-D5); [M10DesignCheckTest] keeps it within 1.5 % of `design/reference/android/Rohbau_light.png`. */
+/** Prüfungen, Rohbau – Übersicht (D10: `logIn`, `select(Inspections)`, `open(Inspection("shell"))`), compared with its app golden (docs/ux-review-2-farbe.md, owner decision of 27.12.2026: replaced reference, M10-D5); [M10DesignCheckTest] keeps it within 1.5 % of `design/reference/android/Rohbau_light.png`. */
 class RohbauLightSnapshotTest {
     @get:Rule
     val paparazzi = baupilotPaparazzi(GoldenSnapshotHandler(SnapshotMode.LIGHT), SnapshotMode.LIGHT)
@@ -436,7 +436,7 @@ class RohbauLightSnapshotTest {
     }
 }
 
-/** Abnahmen, Rohbau – Übersicht (D10: `logIn`, `select(Inspections)`, `open(Inspection("shell"))`), compared with its app golden (docs/ux-review-2-farbe.md, owner decision of 27.12.2026: replaced reference, M10-D5); [M10DesignCheckTest] keeps it within 1.5 % of `design/reference/android/Rohbau_dark.png`. */
+/** Prüfungen, Rohbau – Übersicht (D10: `logIn`, `select(Inspections)`, `open(Inspection("shell"))`), compared with its app golden (docs/ux-review-2-farbe.md, owner decision of 27.12.2026: replaced reference, M10-D5); [M10DesignCheckTest] keeps it within 1.5 % of `design/reference/android/Rohbau_dark.png`. */
 class RohbauDarkSnapshotTest {
     @get:Rule
     val paparazzi = baupilotPaparazzi(GoldenSnapshotHandler(SnapshotMode.DARK), SnapshotMode.DARK)
@@ -475,7 +475,7 @@ class RohbauMasseDarkSnapshotTest {
     }
 }
 
-/** Abnahmen, Zimmerer – Dachstuhl (D10: `logIn`, `select(Inspections)`, `open(Inspection("carpentry"))`), compared with `design/reference/android/Zimmerer_light.png`. */
+/** Prüfungen, Zimmerer – Dachstuhl (D10: `logIn`, `select(Inspections)`, `open(Inspection("carpentry"))`), compared with `design/reference/android/Zimmerer_light.png`. */
 class ZimmererLightSnapshotTest {
     @get:Rule
     val paparazzi = baupilotPaparazzi(ReferenceSnapshotHandler("Zimmerer", SnapshotMode.LIGHT), SnapshotMode.LIGHT)
@@ -488,7 +488,7 @@ class ZimmererLightSnapshotTest {
     }
 }
 
-/** Abnahmen, Zimmerer – Dachstuhl (D10: `logIn`, `select(Inspections)`, `open(Inspection("carpentry"))`), compared with `design/reference/android/Zimmerer_dark.png`. */
+/** Prüfungen, Zimmerer – Dachstuhl (D10: `logIn`, `select(Inspections)`, `open(Inspection("carpentry"))`), compared with `design/reference/android/Zimmerer_dark.png`. */
 class ZimmererDarkSnapshotTest {
     @get:Rule
     val paparazzi = baupilotPaparazzi(ReferenceSnapshotHandler("Zimmerer", SnapshotMode.DARK), SnapshotMode.DARK)
@@ -501,7 +501,7 @@ class ZimmererDarkSnapshotTest {
     }
 }
 
-/** Abnahmen, Elektro – Übersicht (D10: `logIn`, `select(Inspections)`, `open(Inspection("electrical"))`), compared with its app golden (docs/ux-review-2-farbe.md, owner decision of 27.12.2026: replaced reference, M10-D5); [M10DesignCheckTest] keeps it within 1.5 % of `design/reference/android/ElUebersicht_light.png`. */
+/** Prüfungen, Elektro – Übersicht (D10: `logIn`, `select(Inspections)`, `open(Inspection("electrical"))`), compared with its app golden (docs/ux-review-2-farbe.md, owner decision of 27.12.2026: replaced reference, M10-D5); [M10DesignCheckTest] keeps it within 1.5 % of `design/reference/android/ElUebersicht_light.png`. */
 class ElUebersichtLightSnapshotTest {
     @get:Rule
     val paparazzi = baupilotPaparazzi(GoldenSnapshotHandler(SnapshotMode.LIGHT), SnapshotMode.LIGHT)
@@ -515,7 +515,7 @@ class ElUebersichtLightSnapshotTest {
 }
 
 
-/** Abnahmen, Elektro – Übersicht (D10: `logIn`, `select(Inspections)`, `open(Inspection("electrical"))`), compared with its app golden (docs/ux-review-2-farbe.md, owner decision of 27.12.2026: replaced reference, M10-D5); [M10DesignCheckTest] keeps it within 1.5 % of `design/reference/android/ElUebersicht_dark.png`. */
+/** Prüfungen, Elektro – Übersicht (D10: `logIn`, `select(Inspections)`, `open(Inspection("electrical"))`), compared with its app golden (docs/ux-review-2-farbe.md, owner decision of 27.12.2026: replaced reference, M10-D5); [M10DesignCheckTest] keeps it within 1.5 % of `design/reference/android/ElUebersicht_dark.png`. */
 class ElUebersichtDarkSnapshotTest {
     @get:Rule
     val paparazzi = baupilotPaparazzi(GoldenSnapshotHandler(SnapshotMode.DARK), SnapshotMode.DARK)
@@ -606,7 +606,7 @@ class ElRauchmelderDarkSnapshotTest {
     }
 }
 
-/** Abnahmen, Sanitär – Übersicht (D10: `logIn`, `select(Inspections)`, `open(Inspection("plumbing"))`), compared with its app golden (docs/ux-review-2-farbe.md, owner decision of 27.12.2026: replaced reference, M10-D5); [M10DesignCheckTest] keeps it within 1.5 % of `design/reference/android/SanUebersicht_light.png`. */
+/** Prüfungen, Sanitär – Übersicht (D10: `logIn`, `select(Inspections)`, `open(Inspection("plumbing"))`), compared with its app golden (docs/ux-review-2-farbe.md, owner decision of 27.12.2026: replaced reference, M10-D5); [M10DesignCheckTest] keeps it within 1.5 % of `design/reference/android/SanUebersicht_light.png`. */
 class SanUebersichtLightSnapshotTest {
     @get:Rule
     val paparazzi = baupilotPaparazzi(GoldenSnapshotHandler(SnapshotMode.LIGHT), SnapshotMode.LIGHT)
@@ -619,7 +619,7 @@ class SanUebersichtLightSnapshotTest {
     }
 }
 
-/** Abnahmen, Sanitär – Übersicht (D10: `logIn`, `select(Inspections)`, `open(Inspection("plumbing"))`), compared with its app golden (docs/ux-review-2-farbe.md, owner decision of 27.12.2026: replaced reference, M10-D5); [M10DesignCheckTest] keeps it within 1.5 % of `design/reference/android/SanUebersicht_dark.png`. */
+/** Prüfungen, Sanitär – Übersicht (D10: `logIn`, `select(Inspections)`, `open(Inspection("plumbing"))`), compared with its app golden (docs/ux-review-2-farbe.md, owner decision of 27.12.2026: replaced reference, M10-D5); [M10DesignCheckTest] keeps it within 1.5 % of `design/reference/android/SanUebersicht_dark.png`. */
 class SanUebersichtDarkSnapshotTest {
     @get:Rule
     val paparazzi = baupilotPaparazzi(GoldenSnapshotHandler(SnapshotMode.DARK), SnapshotMode.DARK)
@@ -710,7 +710,7 @@ class SanBadDarkSnapshotTest {
     }
 }
 
-/** Abnahmen, Estrich – Übersicht (D10: `logIn`, `select(Inspections)`, `open(Inspection("screed"))`), compared with its app golden (docs/ux-review-2-farbe.md, owner decision of 27.12.2026: replaced reference, M10-D5); [M10DesignCheckTest] keeps it within 1.5 % of `design/reference/android/EsUebersicht_light.png`. */
+/** Prüfungen, Estrich – Übersicht (D10: `logIn`, `select(Inspections)`, `open(Inspection("screed"))`), compared with its app golden (docs/ux-review-2-farbe.md, owner decision of 27.12.2026: replaced reference, M10-D5); [M10DesignCheckTest] keeps it within 1.5 % of `design/reference/android/EsUebersicht_light.png`. */
 class EsUebersichtLightSnapshotTest {
     @get:Rule
     val paparazzi = baupilotPaparazzi(GoldenSnapshotHandler(SnapshotMode.LIGHT), SnapshotMode.LIGHT)
@@ -723,7 +723,7 @@ class EsUebersichtLightSnapshotTest {
     }
 }
 
-/** Abnahmen, Estrich – Übersicht (D10: `logIn`, `select(Inspections)`, `open(Inspection("screed"))`), compared with its app golden (docs/ux-review-2-farbe.md, owner decision of 27.12.2026: replaced reference, M10-D5); [M10DesignCheckTest] keeps it within 1.5 % of `design/reference/android/EsUebersicht_dark.png`. */
+/** Prüfungen, Estrich – Übersicht (D10: `logIn`, `select(Inspections)`, `open(Inspection("screed"))`), compared with its app golden (docs/ux-review-2-farbe.md, owner decision of 27.12.2026: replaced reference, M10-D5); [M10DesignCheckTest] keeps it within 1.5 % of `design/reference/android/EsUebersicht_dark.png`. */
 class EsUebersichtDarkSnapshotTest {
     @get:Rule
     val paparazzi = baupilotPaparazzi(GoldenSnapshotHandler(SnapshotMode.DARK), SnapshotMode.DARK)
@@ -788,7 +788,7 @@ class EsBelegreifeDarkSnapshotTest {
     }
 }
 
-/** Abnahmen, Fliesen – Übersicht (D10: `logIn`, `select(Inspections)`, `open(Inspection("tiles"))`), compared with its app golden (docs/ux-review-2-farbe.md, owner decision of 27.12.2026: replaced reference, M10-D5); [M10DesignCheckTest] keeps it within 1.5 % of `design/reference/android/FlUebersicht_light.png`. */
+/** Prüfungen, Fliesen – Übersicht (D10: `logIn`, `select(Inspections)`, `open(Inspection("tiles"))`), compared with its app golden (docs/ux-review-2-farbe.md, owner decision of 27.12.2026: replaced reference, M10-D5); [M10DesignCheckTest] keeps it within 1.5 % of `design/reference/android/FlUebersicht_light.png`. */
 class FlUebersichtLightSnapshotTest {
     @get:Rule
     val paparazzi = baupilotPaparazzi(GoldenSnapshotHandler(SnapshotMode.LIGHT), SnapshotMode.LIGHT)
@@ -801,7 +801,7 @@ class FlUebersichtLightSnapshotTest {
     }
 }
 
-/** Abnahmen, Fliesen – Übersicht (D10: `logIn`, `select(Inspections)`, `open(Inspection("tiles"))`), compared with its app golden (docs/ux-review-2-farbe.md, owner decision of 27.12.2026: replaced reference, M10-D5); [M10DesignCheckTest] keeps it within 1.5 % of `design/reference/android/FlUebersicht_dark.png`. */
+/** Prüfungen, Fliesen – Übersicht (D10: `logIn`, `select(Inspections)`, `open(Inspection("tiles"))`), compared with its app golden (docs/ux-review-2-farbe.md, owner decision of 27.12.2026: replaced reference, M10-D5); [M10DesignCheckTest] keeps it within 1.5 % of `design/reference/android/FlUebersicht_dark.png`. */
 class FlUebersichtDarkSnapshotTest {
     @get:Rule
     val paparazzi = baupilotPaparazzi(GoldenSnapshotHandler(SnapshotMode.DARK), SnapshotMode.DARK)
@@ -840,7 +840,7 @@ class FlBadDarkSnapshotTest {
     }
 }
 
-/** Abnahmen, Maler – Übersicht (D10: `logIn`, `select(Inspections)`, `open(Inspection("painting"))`), compared with its app golden (docs/ux-review-2-farbe.md, owner decision of 27.12.2026: replaced reference, M10-D5); [M10DesignCheckTest] keeps it within 1.5 % of `design/reference/android/MaUebersicht_light.png`. */
+/** Prüfungen, Maler – Übersicht (D10: `logIn`, `select(Inspections)`, `open(Inspection("painting"))`), compared with its app golden (docs/ux-review-2-farbe.md, owner decision of 27.12.2026: replaced reference, M10-D5); [M10DesignCheckTest] keeps it within 1.5 % of `design/reference/android/MaUebersicht_light.png`. */
 class MaUebersichtLightSnapshotTest {
     @get:Rule
     val paparazzi = baupilotPaparazzi(GoldenSnapshotHandler(SnapshotMode.LIGHT), SnapshotMode.LIGHT)
@@ -853,7 +853,7 @@ class MaUebersichtLightSnapshotTest {
     }
 }
 
-/** Abnahmen, Maler – Übersicht (D10, see the light test), compared with its app golden (docs/ux-review-2-farbe.md, owner decision of 27.12.2026: replaced reference, M10-D5); [M10DesignCheckTest] keeps it within 1.5 % of `design/reference/android/MaUebersicht_dark.png`. */
+/** Prüfungen, Maler – Übersicht (D10, see the light test), compared with its app golden (docs/ux-review-2-farbe.md, owner decision of 27.12.2026: replaced reference, M10-D5); [M10DesignCheckTest] keeps it within 1.5 % of `design/reference/android/MaUebersicht_dark.png`. */
 class MaUebersichtDarkSnapshotTest {
     @get:Rule
     val paparazzi = baupilotPaparazzi(GoldenSnapshotHandler(SnapshotMode.DARK), SnapshotMode.DARK)

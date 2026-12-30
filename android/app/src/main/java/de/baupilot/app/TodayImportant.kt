@@ -31,7 +31,7 @@ object TodayImportant {
         (
             overdue(defects).map { ImportantItem("Mangel überfällig: ${it.title}", NavigationTarget.Defects) } +
                 due(rows).take(1).map { row ->
-                    ImportantItem("Abnahme fällig: ${row.name}", NavigationTarget.Push(row.target ?: AppRoute.Inspection(row.tradeId)))
+                    ImportantItem("Prüfung fällig: ${row.name}", NavigationTarget.Push(row.target ?: AppRoute.Inspection(row.tradeId)))
                 } +
                 (if (costs != null && today != null) duePayments(costs, today) else emptyList())
             ).take(MAX)
@@ -58,5 +58,5 @@ object TodayImportant {
         else -> "$count"
     }
 
-    fun badgeLabel(count: Int): String = "Abnahmen, $count fällig"
+    fun badgeLabel(count: Int): String = "Prüfungen, $count fällig"
 }

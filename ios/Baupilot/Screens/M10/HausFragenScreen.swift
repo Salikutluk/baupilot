@@ -34,10 +34,10 @@ enum HausCopy {
     static let runningHeader = String(localized: "Aktuell läuft:")
 
     static let questions = [
-        Question(title: String(localized: "Bekommt Ihr Haus einen Keller?"), sub: String(localized: "Danach richten wir Zeitplan und Abnahmen aus. Sie können alles später ändern."), options: [
+        Question(title: String(localized: "Bekommt Ihr Haus einen Keller?"), sub: String(localized: "Danach richten wir Zeitplan und Prüfungen aus. Sie können alles später ändern."), options: [
             (String(localized: "Ja, mit Keller"), String(localized: "Erdarbeiten für die Baugrube und Prüfung der Kellerabdichtung")),
             (String(localized: "Nein, auf Bodenplatte"), String(localized: "Keine Kellerabdichtung zu prüfen")),
-            (String(localized: "Noch offen"), String(localized: "Kellerabdichtung bleibt vorerst in den Abnahmen")),
+            (String(localized: "Noch offen"), String(localized: "Kellerabdichtung bleibt vorerst in den Prüfungen")),
         ]),
         Question(
             title: String(localized: "Vergeben Sie die Erdarbeiten an eine eigene Firma?"),

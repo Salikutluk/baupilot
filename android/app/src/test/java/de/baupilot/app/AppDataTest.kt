@@ -89,13 +89,13 @@ class AppDataTest {
         assertEquals(
             listOf(
                 ImportantItem("Mangel überfällig: Riss in Kellerwand Nord", NavigationTarget.Defects),
-                ImportantItem("Abnahme fällig: Fenster & Türen", NavigationTarget.Push(AppRoute.Inspection("windows"))),
+                ImportantItem("Prüfung fällig: Fenster & Türen", NavigationTarget.Push(AppRoute.Inspection("windows"))),
                 ImportantItem("Abschlag fällig: Fenster & Türen · 11.040 €", NavigationTarget.Push(AppRoute.TradePayments("windows")), payment = true),
             ),
             data.important,
         )
         assertEquals(2, data.inspectionsBadge)
-        assertEquals("Abnahmen, 2 fällig", TodayImportant.badgeLabel(data.inspectionsBadge))
+        assertEquals("Prüfungen, 2 fällig", TodayImportant.badgeLabel(data.inspectionsBadge))
     }
 
     @Test
@@ -112,7 +112,7 @@ class AppDataTest {
     @Test
     fun tabsComeFromTheFixture() = runTest {
         val tabs = AppData.load(repository).home.tabs
-        assertEquals(listOf("Übersicht", "Zeitplan", "Kosten", "Abnahmen", "Dokumente"), tabs.map { it.label })
+        assertEquals(listOf("Übersicht", "Zeitplan", "Kosten", "Prüfungen", "Dokumente"), tabs.map { it.label })
         assertEquals(AppTab.entries.map { it.route }, tabs.map { it.route })
     }
 
@@ -524,7 +524,7 @@ class AppDataTest {
     @Test
     fun loadsInspectionsOverview() = runTest {
         val inspections = AppData.load(repository).inspections
-        assertEquals("Abnahmen", inspections.title)
+        assertEquals("Prüfungen", inspections.title)
         assertEquals("Vorlagen", inspections.templatesLabel)
         assertEquals(listOf("Gewerke", "Offene Mängel (3)"), inspections.views)
         assertEquals("Ansicht", inspections.viewsLabel)
@@ -547,7 +547,7 @@ class AppDataTest {
     @Test
     fun loadsDefectsBoard() = runTest {
         val board = AppData.load(repository).defectsBoard
-        assertEquals("Abnahmen", board.title)
+        assertEquals("Prüfungen", board.title)
         assertEquals(listOf("Gewerke", "Offene Mängel (3)"), board.views)
         assertEquals(listOf("defect-shell-crack", "defect-roof-verge", "defect-window-f2"), board.cards.map { it.id })
         assertEquals(listOf(DefectUrgency.Late, DefectUrgency.Soon, DefectUrgency.Later), board.cards.map { it.urgency })

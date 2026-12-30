@@ -128,7 +128,7 @@ enum DebugScreens {
         return navigation
     }
 
-    /// D7: logged in, Abnahmen tab, Fenster & Türen opened (back label "Abnahmen").
+    /// D7: logged in, Abnahmen tab, Fenster & Türen opened (back label "Prüfungen").
     private static var abnElemente: AppNavigation {
         var navigation = abnGewerke
         navigation.open(.inspection(tradeId: "windows"))
@@ -191,14 +191,14 @@ enum DebugScreens {
         return navigation
     }
 
-    /// D10: logged in, Abnahmen tab, Erdarbeiten opened (back label "Abnahmen").
+    /// D10: logged in, Abnahmen tab, Erdarbeiten opened (back label "Prüfungen").
     private static var erd: AppNavigation {
         var navigation = abnGewerke
         navigation.open(.inspection(tradeId: "earthworks"))
         return navigation
     }
 
-    /// D10: logged in, Abnahmen tab, Rohbau opened (back label "Abnahmen").
+    /// D10: logged in, Abnahmen tab, Rohbau opened (back label "Prüfungen").
     private static var rohbau: AppNavigation {
         var navigation = abnGewerke
         navigation.open(.inspection(tradeId: "shell"))
@@ -212,14 +212,14 @@ enum DebugScreens {
         return navigation
     }
 
-    /// D10: logged in, Abnahmen tab, Zimmerer opened (back label "Abnahmen").
+    /// D10: logged in, Abnahmen tab, Zimmerer opened (back label "Prüfungen").
     private static var zimmerer: AppNavigation {
         var navigation = abnGewerke
         navigation.open(.inspection(tradeId: "carpentry"))
         return navigation
     }
 
-    /// D10: logged in, Abnahmen tab, Elektro opened (back label "Abnahmen").
+    /// D10: logged in, Abnahmen tab, Elektro opened (back label "Prüfungen").
     private static var elUebersicht: AppNavigation {
         var navigation = abnGewerke
         navigation.open(.inspection(tradeId: "electrical"))
@@ -247,7 +247,7 @@ enum DebugScreens {
         return navigation
     }
 
-    /// D10: logged in, Abnahmen tab, Sanitär & Heizung opened (back label "Abnahmen").
+    /// D10: logged in, Abnahmen tab, Sanitär & Heizung opened (back label "Prüfungen").
     private static var sanUebersicht: AppNavigation {
         var navigation = abnGewerke
         navigation.open(.inspection(tradeId: "plumbing"))
@@ -275,49 +275,49 @@ enum DebugScreens {
         return navigation
     }
 
-    /// D10: logged in, Abnahmen tab, Estrich opened (back label "Abnahmen").
+    /// D10: logged in, Abnahmen tab, Estrich opened (back label "Prüfungen").
     private static var esUebersicht: AppNavigation {
         var navigation = abnGewerke
         navigation.open(.inspection(tradeId: "screed"))
         return navigation
     }
 
-    /// D10: logged in, Abnahmen tab, Fliesen opened (back label "Abnahmen").
+    /// D10: logged in, Abnahmen tab, Fliesen opened (back label "Prüfungen").
     private static var flUebersicht: AppNavigation {
         var navigation = abnGewerke
         navigation.open(.inspection(tradeId: "tiles"))
         return navigation
     }
 
-    /// D10: Estrich opened from Abnahmen, then Ebenheit (back label "Estrich").
+    /// D10: Estrich opened from Prüfungen, then Ebenheit (back label "Estrich").
     private static var esEbenheit: AppNavigation {
         var navigation = esUebersicht
         navigation.open(.inspectionCheck(tradeId: "screed", check: "flatness"))
         return navigation
     }
 
-    /// D10: Estrich opened from Abnahmen, then Aufheizen & Belegreife (back label "Estrich").
+    /// D10: Estrich opened from Prüfungen, then Aufheizen & Belegreife (back label "Estrich").
     private static var esBelegreife: AppNavigation {
         var navigation = esUebersicht
         navigation.open(.inspectionCheck(tradeId: "screed", check: "readiness"))
         return navigation
     }
 
-    /// D10: Fliesen opened from Abnahmen, then Bad OG (back label "Fliesen").
+    /// D10: Fliesen opened from Prüfungen, then Bad OG (back label "Fliesen").
     private static var flBad: AppNavigation {
         var navigation = flUebersicht
         navigation.open(.inspectionRoom(tradeId: "tiles", roomId: "bath"))
         return navigation
     }
 
-    /// D10: logged in, Abnahmen tab, Maler opened (back label "Abnahmen").
+    /// D10: logged in, Abnahmen tab, Maler opened (back label "Prüfungen").
     private static var maUebersicht: AppNavigation {
         var navigation = abnGewerke
         navigation.open(.inspection(tradeId: "painting"))
         return navigation
     }
 
-    /// D10: Maler opened from Abnahmen, then Wohnen / Essen (back label "Maler").
+    /// D10: Maler opened from Prüfungen, then Wohnen / Essen (back label "Maler").
     private static var maRaum: AppNavigation {
         var navigation = maUebersicht
         navigation.open(.inspectionRoom(tradeId: "painting", roomId: "living"))

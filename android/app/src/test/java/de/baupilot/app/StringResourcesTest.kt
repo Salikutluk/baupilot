@@ -20,7 +20,7 @@ class StringResourcesTest {
         assertEquals("Frage 2 von 7", context.getString(R.string.house_questions_progress, 2, 7))
         assertEquals("Zeitplan wird übernommen …", context.getString(R.string.house_questions_applying))
         assertEquals("Fenster & Türen · 6 Schritte je Element", context.getString(R.string.m10_lists_guide_sub))
-        assertEquals("„Bad“ verschwindet aus Zeitplan, Kosten und Abnahmen. Angebote und Dokumente " +
+        assertEquals("„Bad“ verschwindet aus Zeitplan, Kosten und Prüfungen. Angebote und Dokumente " +
             "bleiben unter Dokumente, Ausgaben unter Kosten. Über „Gewerk hinzufügen“ holen Sie es mit allen Daten zurück.",
             context.getString(R.string.root_trade_delete_message, "Bad"))
         assertEquals("Puffer unter 10 % der Prognose. Banken empfehlen 10–15 % Reserve.", context.getString(R.string.costs_reserve))

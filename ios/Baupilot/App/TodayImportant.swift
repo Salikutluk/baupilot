@@ -25,7 +25,7 @@ enum TodayImportant {
     static func items(defects: [Defect], rows: [InspectionTradeRow], payments: [ImportantItem] = []) -> [ImportantItem] {
         let late = overdue(defects).map { ImportantItem(text: String(localized: "Mangel überfällig: \($0.title)"), target: .defects) }
         let inspections = due(rows).prefix(1).map { row in
-            ImportantItem(text: String(localized: "Abnahme fällig: \(row.name)"), target: .push(row.target ?? .inspection(tradeId: row.tradeId)))
+            ImportantItem(text: String(localized: "Prüfung fällig: \(row.name)"), target: .push(row.target ?? .inspection(tradeId: row.tradeId)))
         }
         return Array((late + inspections + payments).prefix(max))
     }
@@ -49,7 +49,7 @@ enum TodayImportant {
     /// The badge text: none at 0, „9+“ above nine.
     static func badgeText(_ count: Int) -> String? { count <= 0 ? nil : count > 9 ? "9+" : String(count) }
 
-    static func badgeLabel(_ count: Int) -> String { String(localized: "Abnahmen, \(count) fällig") }
+    static func badgeLabel(_ count: Int) -> String { String(localized: "Prüfungen, \(count) fällig") }
 }
 
 /// docs/ux-review-maengel.md MA-22a, as Android `TemplateOrder`: the choices of „Vorlage einfügen“: the trade's

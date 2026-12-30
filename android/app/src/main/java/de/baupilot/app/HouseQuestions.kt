@@ -445,7 +445,7 @@ object HouseQuestions {
     const val KEPT_FIRM = "bleibt, weil eine Firma beauftragt ist"
     const val KEPT_OFFERS = "bleibt, weil bereits Angebote vorliegen"
     const val KEPT_PAYMENTS = "bleibt, weil Zahlungen erfasst sind"
-    const val KEPT_INSPECTIONS = "bleibt, weil Abnahmen erfasst sind"
+    const val KEPT_INSPECTIONS = "bleibt, weil Prüfungen erfasst sind"
     const val KEPT_DOCUMENTS = "bleibt, weil Dokumente vorliegen"
 
     const val LAST_ENDS = "Letztes Gewerk endet voraussichtlich "

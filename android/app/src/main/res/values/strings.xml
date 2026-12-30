@@ -8,10 +8,10 @@
     <string name="empty_documents_action">Erstes Dokument hinzufügen</string>
     <string name="empty_filter">Keine Dokumente in dieser Kategorie.</string>
     <string name="empty_filter_action">Alle Dokumente zeigen</string>
-    <string name="empty_notifications">Hier erscheinen Hinweise zu Terminen, Abnahmen und Nachrichten Ihrer Handwerker.</string>
+    <string name="empty_notifications">Hier erscheinen Hinweise zu Terminen, Prüfungen und Nachrichten Ihrer Handwerker.</string>
     <string name="empty_notifications_action">Zum Zeitplan</string>
-    <string name="empty_defects">Keine offenen Mängel. Mängel, die Sie bei einer Abnahme erfassen, erscheinen hier.</string>
-    <string name="empty_defects_action">Zu den Abnahmen</string>
+    <string name="empty_defects">Keine offenen Mängel. Mängel, die Sie bei einer Prüfung erfassen, erscheinen hier.</string>
+    <string name="empty_defects_action">Zu den Prüfungen</string>
     <string name="empty_costs">Hier sehen Sie Budget, Angebote und Zahlungen. Legen Sie zuerst eine Geldquelle an.</string>
     <string name="empty_costs_action">Geldquelle hinzufügen</string>
     <string name="home_title">Übersicht</string>
@@ -55,7 +55,7 @@
     <string name="einstellungen_notify_deadlines">Fristen</string>
     <string name="einstellungen_notify_project">Bauvorhaben</string>
     <string name="einstellungen_notify_dates">Fristen &amp; Termine</string>
-    <string name="einstellungen_notify_dates_sub">Abnahmen, Zahlungen, Belegreife</string>
+    <string name="einstellungen_notify_dates_sub">Prüfungen, Zahlungen, Belegreife</string>
     <string name="einstellungen_notify_lead">Erinnerung vorher</string>
     <string name="einstellungen_notify_lead_sub">3 Tage</string>
     <string name="einstellungen_notify_defects">Mängelfristen</string>
@@ -167,13 +167,13 @@
     <string name="house_questions_next">Weiter</string>
     <string name="house_questions_show_plan">Zeitplan ansehen</string>
     <string name="house_questions_q1_title">Bekommt Ihr Haus einen Keller?</string>
-    <string name="house_questions_q1_sub">Danach richten wir Zeitplan und Abnahmen aus. Sie können alles später ändern.</string>
+    <string name="house_questions_q1_sub">Danach richten wir Zeitplan und Prüfungen aus. Sie können alles später ändern.</string>
     <string name="house_questions_q1_option1">Ja, mit Keller</string>
     <string name="house_questions_q1_option1_sub">Erdarbeiten für die Baugrube und Prüfung der Kellerabdichtung</string>
     <string name="house_questions_q1_option2">Nein, auf Bodenplatte</string>
     <string name="house_questions_q1_option2_sub">Keine Kellerabdichtung zu prüfen</string>
     <string name="house_questions_q1_option3">Noch offen</string>
-    <string name="house_questions_q1_option3_sub">Kellerabdichtung bleibt vorerst in den Abnahmen</string>
+    <string name="house_questions_q1_option3_sub">Kellerabdichtung bleibt vorerst in den Prüfungen</string>
     <string name="house_questions_q2_title">Vergeben Sie die Erdarbeiten an eine eigene Firma?</string>
     <string name="house_questions_q2_sub">Zum Beispiel Mutterboden abtragen oder Aushub für Bodenplatte und Leitungen.</string>
     <string name="house_questions_q2_option1">Ja, eigene Firma</string>
@@ -249,7 +249,7 @@
     <string name="trade_new_after">Einordnen nach</string>
     <string name="trade_new_start">Beginn (optional)</string>
     <string name="trade_new_end">Ende (optional)</string>
-    <string name="trade_new_note">Das Gewerk startet als „geplant“. Angebote, Firma und Termine tragen Sie danach im Gewerk ein, Prüfpunkte für die Abnahme legen Sie selbst an.</string>
+    <string name="trade_new_note">Das Gewerk startet als „geplant“. Angebote, Firma und Termine tragen Sie danach im Gewerk ein, Prüfpunkte legen Sie in der Prüfung selbst an.</string>
     <string name="m10_lists_templates">Vorlagen</string>
     <string name="m10_lists_templates_search">Vorlagen durchsuchen</string>
     <string name="m10_lists_templates_section">Mängeltexte</string>
@@ -625,7 +625,7 @@
     <string name="root_password_changed">Passwort geändert.</string>
     <string name="root_password_failed">Das Passwort konnte nicht geändert werden. Aktuelles Passwort und Verbindung prüfen.</string>
     <string name="root_trade_delete_title">Gewerk löschen?</string>
-    <string name="root_trade_delete_message">„%1$s“ verschwindet aus Zeitplan, Kosten und Abnahmen. Angebote und Dokumente bleiben unter Dokumente, Ausgaben unter Kosten. Über „Gewerk hinzufügen“ holen Sie es mit allen Daten zurück.</string>
+    <string name="root_trade_delete_message">„%1$s“ verschwindet aus Zeitplan, Kosten und Prüfungen. Angebote und Dokumente bleiben unter Dokumente, Ausgaben unter Kosten. Über „Gewerk hinzufügen“ holen Sie es mit allen Daten zurück.</string>
     <string name="root_trade_delete_confirm">Löschen</string>
     <string name="root_expense_delete_title">Ausgabe löschen?</string>
     <string name="root_payment_delete_title">Abschlag löschen?</string>
@@ -707,7 +707,7 @@
     <string name="nav_tab_overview">Übersicht</string>
     <string name="nav_tab_schedule">Zeitplan</string>
     <string name="nav_tab_costs">Kosten</string>
-    <string name="nav_tab_acceptance">Abnahmen</string>
+    <string name="nav_tab_acceptance">Prüfungen</string>
     <string name="nav_tab_documents">Dokumente</string>
     <string name="nav_main">Hauptnavigation</string>
 
