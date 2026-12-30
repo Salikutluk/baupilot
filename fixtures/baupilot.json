@@ -1125,7 +1125,7 @@
           "signature": {
             "screen": "AbnSignatur",
             "kind": "signature",
-            "title": "Abnahme abschließen",
+            "title": "Protokoll abschließen",
             "subtitle": {
               "ios": "Fr, 18.12.2026 · Musterweg 12",
               "android": "Fenster & Türen · 18.12.2026"
@@ -1151,7 +1151,7 @@
                 "due": "15.01."
               }
             ],
-            "reservation": "Die Abnahme erfolgt unter Vorbehalt der aufgeführten Mängel und Fristen.",
+            "reservation": "Die aufgeführten Mängel und Fristen wurden gemeinsam festgehalten.",
             "craftsman": {
               "name": "Fensterbau Weber",
               "signed": "Unterschrieben 14:32"
