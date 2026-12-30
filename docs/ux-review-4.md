@@ -8,6 +8,7 @@
 | 22:04 / 22:06 | Standard-Gewerkeliste mit Fertighaus (offener Punkt 3) | Der Nutzer kennt die Liste nicht; wir entwerfen sie. „I agree with you. Proceed like this“ → **Entwurf von uns, als vorläufig gekennzeichnet** (UX4-A, UX4-B) |
 | 22:06 | Grenzwerte für Messwerte (offener Punkt 4) | Empfehlung angenommen: **keine Grenzwerte**, Messwerte werden weiter nur festgehalten, ohne Bewertung |
 | 22:07 | Name „Abnahmeprotokoll“ für ein Protokoll, das nur festhält | Karte: „Keep the name, add a note“ → **Name bleibt**, das PDF bekommt einen Hinweis (UX4-C) |
+| 22:39 | Widersprechende Sätze im Protokoll umformulieren? | Karte: „Yes, reword them to match“ → **umformuliert** (UX4-D) |
 
 Offen bleibt die Frage, ob das unterschriebene Dokument „Prüfprotokoll“ heißen soll; bis zur Antwort wird **nichts umbenannt**.
 
@@ -95,6 +96,18 @@ Wortlaut (vom Nutzer am 30.12.2026 freigegeben; **eine Anwältin oder ein Anwalt
 - Screen 14 „Abnahme & Unterschrift“ (Ios/AndAbnSignatur) und im PDF unter „Vorbehalt“ (`reservation` aus der Unterschrift): „Die Abnahme erfolgt unter Vorbehalt der aufgeführten Mängel und Fristen.“ Der Satz sagt, dass eine Abnahme erfolgt.
 - Screen 69 „Protokoll prüfen“, Hauptknopf: „Verbindlich abschließen“.
 - Screen 14 Titel „Abnahme abschließen“ und Knopf „Protokoll abschließen“ (passt zum Namen, sagt aber „Abnahme“).
+
+## UX4-D · Protokoll-Wortlaut (vom Nutzer freigegeben am 30.12.2026)
+
+Karte „Reword the protocol sentences that contradict the new note?“, Antwort des Nutzers am 30.12.2026, 22:39 (Berlin): „Yes, reword them to match“. Zuerst auf Empfehlung gebaut, **als eigener Commit, der sich allein zurücknehmen lässt**. Nur Text, über die String-Ressourcen; der Dokumentname „Abnahmeprotokoll“ und alle anderen Verwendungen von „Abnahme“ bleiben.
+
+| Ort | alt | neu |
+|---|---|---|
+| Screen 14 (Hinweis) und PDF-Abschnitt „Vorbehalt“ | Die Abnahme erfolgt unter Vorbehalt der aufgeführten Mängel und Fristen. | Die aufgeführten Mängel und Fristen wurden gemeinsam festgehalten. |
+| Screen 14 Titel (iOS Überschrift, Android Kopfzeile) und iOS-Zurück in Screen 69 | Abnahme abschließen | Protokoll abschließen |
+| Screen 69 Hauptknopf | Verbindlich abschließen | Protokoll abschließen |
+
+Neue Referenzen: `AbnSignatur` und `ProtokollPruefen`, iOS und Android, hell und dunkel. Ein schon unterschriebenes Protokoll behält seinen gespeicherten Vorbehaltstext. Unverändert und nur gemeldet: Android-Überschrift „Vorbehaltene Mängel“ (Screen 14) und der PDF-Abschnittstitel „Vorbehalt“.
 
 ## Bilder
 
