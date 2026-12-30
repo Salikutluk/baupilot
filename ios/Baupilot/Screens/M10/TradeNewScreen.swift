@@ -2,30 +2,30 @@ import SwiftUI
 
 /// docs/gewerke-verwalten.md „Gewerk hinzufügen“ (IosGewerkHinzufuegen.dc.html, screen 63) and the Zeitplan „+“.
 enum TradeNewCopy {
-    static let addLabel = "Gewerk hinzufügen"
-    static let title = "Neues Gewerk"
-    static let cancel = "Abbrechen"
-    static let add = "Hinzufügen"
-    static let name = "Name"
-    static let suggestions = "Vorschläge"
-    static let after = "Einordnen nach"
-    static let start = "Beginn (optional)"
-    static let end = "Ende (optional)"
-    static let open = "offen"
-    static let note = "Das Gewerk startet als „geplant“. Angebote, Firma und Termine tragen Sie danach im Gewerk ein, "
-        + "Prüfpunkte für die Abnahme legen Sie selbst an."
+    static let addLabel = String(localized: "Gewerk hinzufügen")
+    static let title = String(localized: "Neues Gewerk")
+    static let cancel = String(localized: "Abbrechen")
+    static let add = String(localized: "Hinzufügen")
+    static let name = String(localized: "Name")
+    static let suggestions = String(localized: "Vorschläge")
+    static let after = String(localized: "Einordnen nach")
+    static let start = String(localized: "Beginn (optional)")
+    static let end = String(localized: "Ende (optional)")
+    static let open = String(localized: "offen")
+    static let note = String(localized: "Das Gewerk startet als „geplant“. Angebote, Firma und Termine tragen Sie danach im Gewerk ein, ")
+        + String(localized: "Prüfpunkte für die Abnahme legen Sie selbst an.")
     /// The suggestions after the deleted and the missing standard trades.
-    static let extra = ["Photovoltaik", "Trockenbau", "Bodenleger", "Gerüstbau", "Küche", "Treppe"]
+    static let extra = [String(localized: "Photovoltaik"), String(localized: "Trockenbau"), String(localized: "Bodenleger"), String(localized: "Gerüstbau"), String(localized: "Küche"), String(localized: "Treppe")]
     /// The prototype's sample (snapshots, gallery).
-    static let sampleName = "Photovoltaik"
-    static let sampleAfter = "Dachdecker"
+    static let sampleName = String(localized: "Photovoltaik")
+    static let sampleAfter = String(localized: "Dachdecker")
     static let sampleStart = "01.12.2026"
     /// „Gewerk löschen“ (GV-I2: the alert iOS lacked so far; Android's system dialog has the same texts).
-    static let deleteTitle = "Gewerk löschen?"
-    static let deleteConfirm = "Löschen"
+    static let deleteTitle = String(localized: "Gewerk löschen?")
+    static let deleteConfirm = String(localized: "Löschen")
     static func deleteMessage(_ name: String) -> String {
-        "„\(name)“ verschwindet aus Zeitplan, Kosten und Abnahmen. Angebote und Dokumente bleiben unter Dokumente, "
-            + "Ausgaben unter Kosten. Über „Gewerk hinzufügen“ holen Sie es mit allen Daten zurück."
+        String(localized: "„\(name)“ verschwindet aus Zeitplan, Kosten und Abnahmen. Angebote und Dokumente bleiben unter Dokumente, ")
+            + String(localized: "Ausgaben unter Kosten. Über „Gewerk hinzufügen“ holen Sie es mit allen Daten zurück.")
     }
 }
 

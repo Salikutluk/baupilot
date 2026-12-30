@@ -9,8 +9,9 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import de.baupilot.BaupilotApplication
 import de.baupilot.MainActivity
+import de.baupilot.R
 import de.baupilot.data.local.NewProject
-import de.baupilot.screens.ScreenCopy
+import de.baupilot.text
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -70,7 +71,7 @@ class OnboardingUiTest {
     fun theCardLeadsThroughQuestionsAndPlanToTheFirstTrade() {
         start(own = true, tab = "tab.schedule")
         await { exists("schedule.house") }
-        assertTrue(shows(ScreenCopy.HouseQuestions.CARD_TITLE))
+        assertTrue(shows(text(R.string.house_questions_card_title)))
         tap("schedule.house.answer")
         await { shows("Frage 1 von 8") }
         tap("house.option.0")
@@ -87,7 +88,7 @@ class OnboardingUiTest {
         tap("house.next")
         // FE-2: an Einzug in January of this year, long before the plan ends.
         await { shows("Frage 6 von 7") }
-        assertEquals(ScreenCopy.HouseQuestions.PICK_MONTH, monthState())
+        assertEquals(text(R.string.house_questions_pick_month), monthState())
         tap("house.month")
         await { exists("month.0") }
         tap("month.0")
@@ -95,8 +96,8 @@ class OnboardingUiTest {
         await { monthState().startsWith("Januar ") }
         tap("house.next")
         await { shows("Frage 7 von 7") }
-        assertTrue(shows(ScreenCopy.HouseQuestions.NOT_BEGUN))
-        assertTrue(shows(ScreenCopy.HouseQuestions.RUNNING_NOW))
+        assertTrue(shows(text(R.string.house_questions_not_begun)))
+        assertTrue(shows(text(R.string.house_questions_running_now)))
         // Rohbau runs now: Erdarbeiten before it is done afterwards.
         tap("house.progress.1")
         tap("house.next")
@@ -111,7 +112,7 @@ class OnboardingUiTest {
         // OB-39: Erdarbeiten optional, Photovoltaik from „+ Gewerk“.
         tap("house.plan.row.0")
         await { exists("house.choice") }
-        assertTrue(shows(ScreenCopy.HouseQuestions.CHOOSE_EXCLUDED))
+        assertTrue(shows(text(R.string.house_questions_choose_excluded)))
         tap("house.choice.1")
         await { shows("11 Gewerke · davon 1 optional") }
         tap("house.plan.add")
@@ -126,7 +127,7 @@ class OnboardingUiTest {
 
         tap("house.apply")
         await { exists("screen.house.done") }
-        assertTrue(shows(ScreenCopy.HouseQuestions.DONE_TITLE))
+        assertTrue(shows(text(R.string.house_questions_done_title)))
         assertTrue(shows("Angebote für Rohbau einholen"))
         val trades = runBlocking { repository.trades() }
         assertEquals("done", trades.first { it.id == "earthworks" }.scheduleState)
@@ -170,7 +171,7 @@ class OnboardingUiTest {
         start(own = true, tab = "nav.avatar")
         runBlocking { repository.dismissHouseQuestions() }
         await { exists("profile.house") }
-        assertTrue(shows(ScreenCopy.HouseQuestions.PROFILE_ROW))
+        assertTrue(shows(text(R.string.house_questions_profile_row)))
         tap("profile.house")
         await { shows("Frage 1 von 8") }
         tap("nav.text")

@@ -76,11 +76,11 @@ struct SlopeViewModel: Equatable {
     }
 
     var lengthText: String {
-        "\(lenDm / 10),\(lenDm % 10) m"
+        String(localized: "\(lenDm / 10),\(lenDm % 10) m")
     }
 
     var dropText: String {
-        "\(dropMm / 10),\(dropMm % 10) cm"
+        String(localized: "\(dropMm / 10),\(dropMm % 10) cm")
     }
 
     var sollText: String {

@@ -9,8 +9,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import de.baupilot.R
 import de.baupilot.app.AppRoute
 import de.baupilot.app.StepModel
 import de.baupilot.designsystem.BaupilotIcon
@@ -171,7 +173,7 @@ private fun CurrentBody(model: StepModel, onAction: (StepAction) -> Unit) {
                         kind = PhotoTileKind.Icon(BaupilotIcon.Image),
                         height = 80.dp,
                         modifier = Modifier.weight(1f),
-                        contentDescription = "Foto ${index + 1} von $photos",
+                        contentDescription = stringResource(R.string.inspection_step_foto_von, index + 1, photos),
                         file = model.photoFiles.getOrNull(index),
                     )
                 }

@@ -21,8 +21,8 @@ struct LoginScreen: View {
     @Environment(\.openExample) private var openExample
 
     /// M9 W18: the recovery prompt; its texts are not in the prototype.
-    static let recoveryTitle = "Passwort vergessen?"
-    static let recoveryHint = "E-Mail"
+    static let recoveryTitle = String(localized: "Passwort vergessen?")
+    static let recoveryHint = String(localized: "E-Mail")
 
     init(model: LoginModel, onAction: @escaping (LoginAction) -> Void = { _ in }) {
         self.model = model

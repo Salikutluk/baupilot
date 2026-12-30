@@ -195,27 +195,27 @@ enum SnapshotAssembler {
                 let own = offers.filter { Self.string(.object($0.fields), "tradeId") == id }
                 func day(_ key: String) -> WireJSON {
                     let iso = (Self.string(.object(trade.full), key) ?? "").split(separator: "-")
-                    return .string(iso.count == 3 ? "\(iso[2]).\(iso[1]).\(iso[0])" : "offen")
+                    return .string(iso.count == 3 ? "\(iso[2]).\(iso[1]).\(iso[0])" : String(localized: "offen"))
                 }
                 if signed.contains(id) {
                     fields["scheduleState"] = .string("done")
                     fields["statusLabel"] = .string(PlanShift.signed)
                 } else if Self.string(.object(fields), "scheduleState") == PlanShift.done {
-                    fields["statusLabel"] = .string("Erledigt")
+                    fields["statusLabel"] = .string(String(localized: "Erledigt"))
                 } else if Self.string(.object(fields), "statusLabel") == nil {
                     let awarded = own.contains { Self.string(.object($0.full), "state") == "awarded" }
                     fields["statusLabel"] = .string(
-                        awarded ? DocumentDetails.awarded : Self.byPrice(own).count >= 2 ? "Angebote vergleichen" : "Angebote einholen")
+                        awarded ? DocumentDetails.awarded : Self.byPrice(own).count >= 2 ? String(localized: "Angebote vergleichen") : String(localized: "Angebote einholen"))
                 }
                 if fields["detail"] == nil || fields["detail"] == .null {
                     var phase = ""
-                    if case let .int(number)? = fields["phase"] { phase = "Phase \(number) · " }
+                    if case let .int(number)? = fields["phase"] { phase = String(localized: "Phase \(number) · ") }
                     fields["detail"] = .object([
                         "phaseLabel": .string(phase + (Self.string(.object(fields), "name") ?? id)),
-                        "facts": .array([("Beginn", "startDate"), ("Ende", "endDate"), ("Abnahme", "acceptanceDate")].map {
+                        "facts": .array([(String(localized: "Beginn"), "startDate"), (String(localized: "Ende"), "endDate"), (String(localized: "Abnahme"), "acceptanceDate")].map {
                             .object(["label": .string($0.0), "value": day($0.1)])
                         }),
-                        "offersSummary": .string(own.isEmpty ? "noch keine" : "\(own.count) erhalten"),
+                        "offersSummary": .string(own.isEmpty ? String(localized: "noch keine") : String(localized: "\(own.count) erhalten")),
                     ])
                 }
                 return .object(fields)
@@ -234,8 +234,8 @@ enum SnapshotAssembler {
                 func state(_ offer: Accepted) -> String {
                     switch Self.string(.object(offer.full), "state") {
                     case "awarded": DocumentDetails.awarded
-                    case "declined": "Abgelehnt"
-                    default: "Offen"
+                    case "declined": String(localized: "Abgelehnt")
+                    default: String(localized: "Offen")
                     }
                 }
                 func row(_ label: String, _ values: [String], strong: Bool = false) -> WireJSON {
@@ -250,8 +250,8 @@ enum SnapshotAssembler {
                 let (a, b) = (priced[0], priced[1])
                 let difference = prices[1] - prices[0]
                 var note = difference == 0
-                    ? "Beide Angebote kosten gleich viel."
-                    : "\(text(a, "firm")) ist \(Money.format(difference)) günstiger als \(text(b, "firm"))."
+                    ? String(localized: "Beide Angebote kosten gleich viel.")
+                    : String(localized: "\(text(a, "firm")) ist \(Money.format(difference)) günstiger als \(text(b, "firm")).")
                 let ai = OfferAnalysis.comparison(Self.jsonText(trade.full["offerComparison"]), priced.map(\.id))
                 if let ai { note += ai.note }
                 return .object([
@@ -259,15 +259,15 @@ enum SnapshotAssembler {
                     "offerIds": .array(priced.map { .string($0.id) }),
                     "columns": .array(priced.map { .string(text($0, "firm")) }),
                     "rows": .array([
-                        row("Preis brutto", priced.map { text($0, "price") }, strong: true),
-                        row("Differenz", prices.map { $0 == prices[0] ? "–" : "+ " + Money.format($0 - prices[0]) }),
+                        row(String(localized: "Preis brutto"), priced.map { text($0, "price") }, strong: true),
+                        row(String(localized: "Differenz"), prices.map { $0 == prices[0] ? "–" : "+ " + Money.format($0 - prices[0]) }),
                     ] + (ai?.rows ?? []).map { row($0.label, $0.values) } + [
-                        row("Eingang", priced.map(received)),
-                        row("Status", priced.map(state)),
+                        row(String(localized: "Eingang"), priced.map(received)),
+                        row(String(localized: "Status"), priced.map(state)),
                     ]),
                     "summary": .string(note),
-                    "hint": .string("\(Self.string(.object(trade.fields), "name") ?? tradeId) · \(priced.count) Angebote"),
-                    "pending": .string("Noch kein Angebot"),
+                    "hint": .string(String(localized: "\(Self.string(.object(trade.fields), "name") ?? tradeId) · \(priced.count) Angebote")),
+                    "pending": .string(String(localized: "Noch kein Angebot")),
                 ])
             }
         }

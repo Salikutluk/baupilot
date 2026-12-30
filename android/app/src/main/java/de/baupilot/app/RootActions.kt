@@ -7,6 +7,8 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.listSaver
 import de.baupilot.AppServices
+import de.baupilot.AppText
+import de.baupilot.R
 import de.baupilot.backend.LoginRefusal
 import de.baupilot.backend.LoginResult
 import de.baupilot.capture.CaptureRefusal
@@ -196,132 +198,130 @@ interface RootEnvironment {
 
 /** The fixed German refusal texts (D12); not part of the prototype. */
 object RootToasts {
-    const val INVALID_CREDENTIALS = "Anmeldung fehlgeschlagen. E-Mail und Passwort prüfen."
+    val INVALID_CREDENTIALS get() = AppText.get(R.string.root_invalid_credentials)
     // docs/ux-review-feedback.md FB-18d: the texts of a missing network and a silent server are the app's shared ones.
     const val OFFLINE = FailureTexts.OFFLINE
     const val SERVER_DOWN = FailureTexts.SERVER
-    const val RATE_LIMITED = "Zu viele Versuche. Bitte später erneut versuchen."
-    const val NOT_CONFIGURED = "Backend nicht eingerichtet."
-    const val UNKNOWN = "Anmeldung fehlgeschlagen."
-    const val EMPTY_SIGNATURE = "Bitte zuerst unterschreiben."
-    const val NOT_PDF = "Nur PDF-Dateien können importiert werden."
-    const val TOO_LARGE = "Die Datei ist größer als 50 MB."
-    const val STORAGE_FAILED = "Speichern fehlgeschlagen."
+    val RATE_LIMITED get() = AppText.get(R.string.root_rate_limited)
+    val NOT_CONFIGURED get() = AppText.get(R.string.root_not_configured)
+    val UNKNOWN get() = AppText.get(R.string.root_unknown)
+    val EMPTY_SIGNATURE get() = AppText.get(R.string.root_empty_signature)
+    val NOT_PDF get() = AppText.get(R.string.root_not_pdf)
+    val TOO_LARGE get() = AppText.get(R.string.root_too_large)
+    val STORAGE_FAILED get() = AppText.get(R.string.root_storage_failed)
     /** RO-24b: the quiet line under the locked price (the second sentence of [OFFER_FORBIDDEN]). */
-    const val OFFER_PRICE_FORBIDDEN = "Angebote mit Preis eintragen können Bauherr und Bauleitung."
-    const val OFFER_FORBIDDEN = "Das Dokument ist zugeordnet. $OFFER_PRICE_FORBIDDEN"
-    const val NO_FIRM_EMAIL = "Für diese Firma ist keine E-Mail-Adresse hinterlegt."
-    const val NO_MAIL_APP = "Kein E-Mail-Programm gefunden."
-    const val AWARD_MESSAGE = "Die anderen Angebote dieses Gewerks bleiben offen. Die Firma erhält eine Auftragsmitteilung."
-    const val AWARD_CONFIRM = "Beauftragen"
+    val OFFER_PRICE_FORBIDDEN get() = AppText.get(R.string.root_offer_price_forbidden)
+    val OFFER_FORBIDDEN get() = AppText.get(R.string.root_offer_forbidden, OFFER_PRICE_FORBIDDEN)
+    val NO_FIRM_EMAIL get() = AppText.get(R.string.root_no_firm_email)
+    val NO_MAIL_APP get() = AppText.get(R.string.root_no_mail_app)
+    val AWARD_MESSAGE get() = AppText.get(R.string.root_award_message)
+    val AWARD_CONFIRM get() = AppText.get(R.string.root_award_confirm)
 
-    fun reminderQueued(firm: String) = "Erinnerung an $firm wird gesendet."
-    fun awardQueued(firm: String) = "Auftragsmitteilung an $firm wird gesendet."
-    fun askSubject(firm: String, price: String) = "Rückfrage zu Ihrem Angebot ($firm, $price)"
-    const val NO_FILE = "Zu diesem Dokument gibt es keine PDF-Datei."
-    const val NO_PROTOCOL = "Für dieses Gewerk liegt noch kein unterschriebenes Protokoll vor."
-    const val DOWNLOAD_FAILED = "Die PDF-Datei konnte nicht geladen werden."
-    const val NO_SHARE_APP = "Keine App zum Teilen gefunden."
-    const val CHANGE_TITLE = "Gewerk oder Typ ändern"
-    const val CHANGE_TRADE = "Gewerk"
-    const val CHANGE_KIND = "Dokumentart"
-    const val UNSENT_TITLE = "Nicht übertragene Erfassungen verwerfen?"
-    const val UNSENT_CONFIRM = "Verwerfen und abmelden"
-    fun unsent(count: Int) = (if (count == 1) "1 Erfassung ist" else "$count Erfassungen sind") +
-        " noch nicht übertragen. Beim Abmelden werden sie und alle Daten auf diesem Gerät gelöscht."
-    const val READING_HINT = "Vorlauf in °C"
-    fun readingTitle(day: Int) = "Tag $day eintragen"
-    const val RECOVERY_TITLE = "Passwort vergessen?"
-    const val RECOVERY_HINT = "E-Mail"
-    const val RECOVERY_SENT = "Wenn es ein Konto zu dieser E-Mail gibt, kommt gleich ein Link zum Zurücksetzen."
-    const val RECOVERY_FAILED = "Der Link konnte nicht angefordert werden."
+    fun reminderQueued(firm: String) = AppText.get(R.string.root_reminder_queued, firm)
+    fun awardQueued(firm: String) = AppText.get(R.string.root_award_queued, firm)
+    fun askSubject(firm: String, price: String) = AppText.get(R.string.root_ask_subject, firm, price)
+    val NO_FILE get() = AppText.get(R.string.root_no_file)
+    val NO_PROTOCOL get() = AppText.get(R.string.root_no_protocol)
+    val DOWNLOAD_FAILED get() = AppText.get(R.string.root_download_failed)
+    val NO_SHARE_APP get() = AppText.get(R.string.root_no_share_app)
+    val CHANGE_TITLE get() = AppText.get(R.string.root_change_title)
+    val CHANGE_TRADE get() = AppText.get(R.string.root_change_trade)
+    val CHANGE_KIND get() = AppText.get(R.string.root_change_kind)
+    val UNSENT_TITLE get() = AppText.get(R.string.root_unsent_title)
+    val UNSENT_CONFIRM get() = AppText.get(R.string.root_unsent_confirm)
+    fun unsent(count: Int) = AppText.get(if (count == 1) R.string.root_unsent_one else R.string.root_unsent_other, count)
+    val READING_HINT get() = AppText.get(R.string.root_reading_hint)
+    fun readingTitle(day: Int) = AppText.get(R.string.root_reading_title, day)
+    val RECOVERY_TITLE get() = AppText.get(R.string.root_recovery_title)
+    val RECOVERY_HINT get() = AppText.get(R.string.root_recovery_hint)
+    val RECOVERY_SENT get() = AppText.get(R.string.root_recovery_sent)
+    val RECOVERY_FAILED get() = AppText.get(R.string.root_recovery_failed)
 
-    const val NAME_MISSING = "Bitte einen Namen eingeben."
-    const val PROFILE_SAVED = "Profil gesichert."
-    const val DATES_INVALID = "Bitte Daten als TT.MM.JJJJ eingeben."
-    const val DATES_SAVED = "Termine gesichert."
-    const val TEMPLATE_TITLE = "Vorlage anlegen"
-    const val TEMPLATE_NAME = "Titel"
-    const val TEMPLATE_TEXT = "Mängeltext"
-    const val TEMPLATE_SAVED = "Vorlage gesichert."
-    const val ACCOUNT_DELETE_TITLE = "Konto löschen?"
-    const val ACCOUNT_DELETE_CONFIRM = "Konto löschen"
-    const val ACCOUNT_DELETE_FAILED = "Das Konto konnte nicht gelöscht werden. Das Löschen braucht Internet."
-    const val PHOTO_SAVED = "Foto gesichert."
-    const val PHOTO_INVALID = "Bitte ein JPG- oder PNG-Bild bis 5 MB wählen."
-    const val PHOTO_UPLOAD_FAILED = "Das Foto ist auf diesem Gerät gesichert, aber noch nicht hochgeladen."
-    const val EXPORT_FAILED = "Das ZIP konnte nicht erstellt werden."
-    const val PASSWORD_TITLE = "Passwort ändern"
-    const val PASSWORD_CURRENT = "Aktuelles Passwort"
-    const val PASSWORD_NEW = "Neues Passwort (mindestens 8 Zeichen)"
-    const val PASSWORD_TOO_SHORT = "Das neue Passwort braucht mindestens 8 Zeichen."
-    const val REGISTER_PASSWORD_SHORT = "Das Passwort braucht mindestens 8 Zeichen."
-    const val PROVIDER_DISABLED = "Diese Anmeldung ist noch nicht eingerichtet. Bitte mit E-Mail und Passwort anmelden oder ein Konto erstellen."
-    const val EMAIL_TAKEN = "Zu dieser E-Mail gibt es schon ein Konto. Bitte anmelden."
-    const val REGISTRATION_INVALID = "Das Konto konnte so nicht angelegt werden. Bitte ein anderes Passwort wählen."
-    const val PASSWORD_CHANGED = "Passwort geändert."
-    const val PASSWORD_FAILED = "Das Passwort konnte nicht geändert werden. Aktuelles Passwort und Verbindung prüfen."
-    const val TRADE_DELETE_TITLE = "Gewerk löschen?"
-    fun tradeDeleteMessage(name: String) = "„$name“ verschwindet aus Zeitplan, Kosten und Abnahmen. Angebote und Dokumente " +
-        "bleiben unter Dokumente, Ausgaben unter Kosten. Über „Gewerk hinzufügen“ holen Sie es mit allen Daten zurück."
-    const val TRADE_DELETE_CONFIRM = "Löschen"
-    const val EXPENSE_DELETE_TITLE = "Ausgabe löschen?"
-    const val PAYMENT_DELETE_TITLE = "Abschlag löschen?"
-    const val TRADE_DELETE_FORBIDDEN = "Gewerke löschen können Bauherr und Bauleitung."
-    const val TRADE_EDIT_FORBIDDEN = "Gewerke ändern können Bauherr und Bauleitung."
-    const val TRADE_DONE = "Als erledigt markiert"
-    const val PLAN_SHIFTED = "Plan angepasst"
-    const val COSTS_FORBIDDEN = "Kosten ändern können Bauherr und Bauleitung."
-    const val AMOUNT_INVALID = "Bitte einen Betrag eingeben, z. B. 86,40 €."
-    const val EXPENSE_TITLE_MISSING = "Bitte eintragen, was gekauft wurde."
-    const val EXPENSE_DATE_INVALID = "Bitte das Datum als TT.MM.JJJJ eingeben."
-    const val FINAL_PRICE_SAVED = "Endpreis gesichert."
-    const val EXPENSE_SAVED = "Ausgabe gesichert."
-    const val EXPENSE_DELETED = "Ausgabe gelöscht."
+    val NAME_MISSING get() = AppText.get(R.string.root_name_missing)
+    val PROFILE_SAVED get() = AppText.get(R.string.root_profile_saved)
+    val DATES_INVALID get() = AppText.get(R.string.root_dates_invalid)
+    val DATES_SAVED get() = AppText.get(R.string.root_dates_saved)
+    val TEMPLATE_TITLE get() = AppText.get(R.string.root_template_title)
+    val TEMPLATE_NAME get() = AppText.get(R.string.root_template_name)
+    val TEMPLATE_TEXT get() = AppText.get(R.string.root_template_text)
+    val TEMPLATE_SAVED get() = AppText.get(R.string.root_template_saved)
+    val ACCOUNT_DELETE_TITLE get() = AppText.get(R.string.root_account_delete_title)
+    val ACCOUNT_DELETE_CONFIRM get() = AppText.get(R.string.root_account_delete_confirm)
+    val ACCOUNT_DELETE_FAILED get() = AppText.get(R.string.root_account_delete_failed)
+    val PHOTO_SAVED get() = AppText.get(R.string.root_photo_saved)
+    val PHOTO_INVALID get() = AppText.get(R.string.root_photo_invalid)
+    val PHOTO_UPLOAD_FAILED get() = AppText.get(R.string.root_photo_upload_failed)
+    val EXPORT_FAILED get() = AppText.get(R.string.root_export_failed)
+    val PASSWORD_TITLE get() = AppText.get(R.string.root_password_title)
+    val PASSWORD_CURRENT get() = AppText.get(R.string.root_password_current)
+    val PASSWORD_NEW get() = AppText.get(R.string.root_password_new)
+    val PASSWORD_TOO_SHORT get() = AppText.get(R.string.root_password_too_short)
+    val REGISTER_PASSWORD_SHORT get() = AppText.get(R.string.root_register_password_short)
+    val PROVIDER_DISABLED get() = AppText.get(R.string.root_provider_disabled)
+    val EMAIL_TAKEN get() = AppText.get(R.string.root_email_taken)
+    val REGISTRATION_INVALID get() = AppText.get(R.string.root_registration_invalid)
+    val PASSWORD_CHANGED get() = AppText.get(R.string.root_password_changed)
+    val PASSWORD_FAILED get() = AppText.get(R.string.root_password_failed)
+    val TRADE_DELETE_TITLE get() = AppText.get(R.string.root_trade_delete_title)
+    fun tradeDeleteMessage(name: String) = AppText.get(R.string.root_trade_delete_message, name)
+    val TRADE_DELETE_CONFIRM get() = AppText.get(R.string.root_trade_delete_confirm)
+    val EXPENSE_DELETE_TITLE get() = AppText.get(R.string.root_expense_delete_title)
+    val PAYMENT_DELETE_TITLE get() = AppText.get(R.string.root_payment_delete_title)
+    val TRADE_DELETE_FORBIDDEN get() = AppText.get(R.string.root_trade_delete_forbidden)
+    val TRADE_EDIT_FORBIDDEN get() = AppText.get(R.string.root_trade_edit_forbidden)
+    val TRADE_DONE get() = AppText.get(R.string.root_trade_done)
+    val PLAN_SHIFTED get() = AppText.get(R.string.root_plan_shifted)
+    val COSTS_FORBIDDEN get() = AppText.get(R.string.root_costs_forbidden)
+    val AMOUNT_INVALID get() = AppText.get(R.string.root_amount_invalid)
+    val EXPENSE_TITLE_MISSING get() = AppText.get(R.string.root_expense_title_missing)
+    val EXPENSE_DATE_INVALID get() = AppText.get(R.string.root_expense_date_invalid)
+    val FINAL_PRICE_SAVED get() = AppText.get(R.string.root_final_price_saved)
+    val EXPENSE_SAVED get() = AppText.get(R.string.root_expense_saved)
+    val EXPENSE_DELETED get() = AppText.get(R.string.root_expense_deleted)
     // docs/finanzierung.md
-    const val SOURCE_TITLE_MISSING = "Bitte eine Bezeichnung eingeben, z. B. Sparkasse Baudarlehen."
-    const val INTEREST_INVALID = "Bitte einen Zinssatz eingeben, z. B. 3,45 %."
-    const val SOURCE_SAVED = "Geldquelle gesichert."
-    const val SOURCE_DELETED = "Geldquelle gelöscht."
+    val SOURCE_TITLE_MISSING get() = AppText.get(R.string.root_source_title_missing)
+    val INTEREST_INVALID get() = AppText.get(R.string.root_interest_invalid)
+    val SOURCE_SAVED get() = AppText.get(R.string.root_source_saved)
+    val SOURCE_DELETED get() = AppText.get(R.string.root_source_deleted)
     // docs/abschlagszahlungen.md (AZ-A4)
-    const val PAYMENT_TITLE_MISSING = "Bitte eintragen, wofür der Abschlag ist."
-    const val PERCENT_INVALID = "Bitte einen Anteil eingeben, z. B. 30 %."
-    const val PAYMENT_SAVED = "Abschlag gesichert."
-    const val PAYMENT_DELETED = "Abschlag gelöscht."
-    const val INVOICE_SAVED = "Rechnung gesichert."
-    const val PAID_SAVED = "Bezahlt gesichert."
-    const val MARKED_OPEN = "Als offen markiert."
+    val PAYMENT_TITLE_MISSING get() = AppText.get(R.string.root_payment_title_missing)
+    val PERCENT_INVALID get() = AppText.get(R.string.root_percent_invalid)
+    val PAYMENT_SAVED get() = AppText.get(R.string.root_payment_saved)
+    val PAYMENT_DELETED get() = AppText.get(R.string.root_payment_deleted)
+    val INVOICE_SAVED get() = AppText.get(R.string.root_invoice_saved)
+    val PAID_SAVED get() = AppText.get(R.string.root_paid_saved)
+    val MARKED_OPEN get() = AppText.get(R.string.root_marked_open)
     // docs/eigenleistung.md (EL-A3)
-    const val SELF_SAVED = "Eigenleistung gesichert."
-    const val SELF_REMOVED = "Eigenleistung aufgehoben."
+    val SELF_SAVED get() = AppText.get(R.string.root_self_saved)
+    val SELF_REMOVED get() = AppText.get(R.string.root_self_removed)
     // docs/eigene-pruefpunkte.md (EP-A2, EP-A5)
-    const val OWN_TITLE_MISSING = "Bitte eingeben, was geprüft wurde."
-    const val OWN_DELETE_TITLE = "Prüfpunkt löschen?"
-    const val OWN_DELETE_CONFIRM = "Löschen"
-    const val PHOTO_UNREADABLE = "Das Bild konnte nicht gelesen werden."
+    val OWN_TITLE_MISSING get() = AppText.get(R.string.root_own_title_missing)
+    val OWN_DELETE_TITLE get() = AppText.get(R.string.root_own_delete_title)
+    val OWN_DELETE_CONFIRM get() = AppText.get(R.string.root_own_delete_confirm)
+    val PHOTO_UNREADABLE get() = AppText.get(R.string.root_photo_unreadable)
     // docs/ux-review-2-scannen.md SC-6
-    const val SCANNER_UNAVAILABLE = "Der Scanner ist gerade nicht verfügbar. Wählen Sie ein Foto oder eine Datei."
-    const val PHOTO_PDF_UNREADABLE = "Das Foto konnte nicht gelesen werden."
-    const val TRADE_DELETE_PHASE = "Das Gewerk der aktuellen Bauphase kann nicht gelöscht werden."
+    val SCANNER_UNAVAILABLE get() = AppText.get(R.string.root_scanner_unavailable)
+    val PHOTO_PDF_UNREADABLE get() = AppText.get(R.string.root_photo_pdf_unreadable)
+    val TRADE_DELETE_PHASE get() = AppText.get(R.string.root_trade_delete_phase)
     // docs/gewerke-verwalten.md (GV-A3)
-    const val TRADE_ADD_FORBIDDEN = "Gewerke hinzufügen können Bauherr und Bauleitung."
-    const val TRADE_DUPLICATE = "Ein Gewerk mit diesem Namen gibt es in diesem Bauvorhaben schon."
-    const val TRADE_ADDED = "Gewerk hinzugefügt."
+    val TRADE_ADD_FORBIDDEN get() = AppText.get(R.string.root_trade_add_forbidden)
+    val TRADE_DUPLICATE get() = AppText.get(R.string.root_trade_duplicate)
+    val TRADE_ADDED get() = AppText.get(R.string.root_trade_added)
     // docs/haus-fragen.md (HF-A9)
-    const val OPTIONAL_FORBIDDEN = "Optionale Gewerke festlegen können Bauherr und Bauleitung."
-    const val OPTIONAL_ON = "Als optional markiert."
-    const val OPTIONAL_OFF = "Fest eingeplant."
-    const val TRADE_RESTORED = "Gewerk mit allen Daten zurückgeholt."
-    const val FIRM_SAVED = "Firma gesichert."
-    const val CREATE_FAILED = "Das Bauvorhaben konnte nicht angelegt werden. Das Anlegen braucht Internet."
-    const val CREATE_FORBIDDEN = "Nur ein Bauherr kann ein Bauvorhaben anlegen."
-    const val EMAIL_INVALID = "Bitte eine gültige E-Mail-Adresse eingeben."
-    const val INVITE_FAILED = "Die Einladung konnte nicht gesendet werden. Das Einladen braucht Internet."
-    const val INVITE_FORBIDDEN = "Einladen kann nur, wer das Bauvorhaben angelegt hat."
-    fun inviteSent(email: String) = "Einladung an $email gesendet."
-    const val INVITE_OTHER_ACCOUNT = "Die Einladung gilt für ein anderes Konto. Bitte abmelden und den Link erneut öffnen."
-    const val INVITE_ACCEPTED = "Sie sind dem Bauvorhaben beigetreten."
-    const val ACCEPT_FAILED = "Die Einladung konnte nicht angenommen werden. Der Link ist abgelaufen oder wurde schon benutzt."
+    val OPTIONAL_FORBIDDEN get() = AppText.get(R.string.root_optional_forbidden)
+    val OPTIONAL_ON get() = AppText.get(R.string.root_optional_on)
+    val OPTIONAL_OFF get() = AppText.get(R.string.root_optional_off)
+    val TRADE_RESTORED get() = AppText.get(R.string.root_trade_restored)
+    val FIRM_SAVED get() = AppText.get(R.string.root_firm_saved)
+    val CREATE_FAILED get() = AppText.get(R.string.root_create_failed)
+    val CREATE_FORBIDDEN get() = AppText.get(R.string.root_create_forbidden)
+    val EMAIL_INVALID get() = AppText.get(R.string.root_email_invalid)
+    val INVITE_FAILED get() = AppText.get(R.string.root_invite_failed)
+    val INVITE_FORBIDDEN get() = AppText.get(R.string.root_invite_forbidden)
+    fun inviteSent(email: String) = AppText.get(R.string.root_invite_sent, email)
+    val INVITE_OTHER_ACCOUNT get() = AppText.get(R.string.root_invite_other_account)
+    val INVITE_ACCEPTED get() = AppText.get(R.string.root_invite_accepted)
+    val ACCEPT_FAILED get() = AppText.get(R.string.root_accept_failed)
 
     fun of(reason: LoginRefusal): String = when (reason) {
         LoginRefusal.InvalidCredentials -> INVALID_CREDENTIALS
@@ -1200,7 +1200,7 @@ class RootActions(
      * device is signed out and wiped like a sign-out. Offline nothing happens but a hint.
      */
     override fun deleteAccount(onDeleted: () -> Unit) {
-        environment.ask(RootToasts.ACCOUNT_DELETE_TITLE, ScreenCopy.Einstellungen.KONTO_NOTE, RootToasts.ACCOUNT_DELETE_CONFIRM) {
+        environment.ask(RootToasts.ACCOUNT_DELETE_TITLE, AppText.get(R.string.einstellungen_konto_note), RootToasts.ACCOUNT_DELETE_CONFIRM) {
             val work = inBackground(ACCOUNT) {
                 try {
                     services.projects.deleteAccount()
@@ -1277,7 +1277,7 @@ class RootActions(
                 environment.toast(RootToasts.EXPORT_FAILED)
                 return@startOnMain
             }
-            if (!environment.share(file, ScreenCopy.Einstellungen.EXPORT, "application/zip")) environment.toast(RootToasts.NO_SHARE_APP)
+            if (!environment.share(file, AppText.get(R.string.einstellungen_export), "application/zip")) environment.toast(RootToasts.NO_SHARE_APP)
         }
     }
 
@@ -1319,7 +1319,7 @@ class RootActions(
             val (rows, total) = try {
                 val live = services.repository.resolvedDefectRowsWithPhotos().map { (row, photo) ->
                     val (title, meta, day) = row
-                    ResolvedRow(title, meta, day?.let { "behoben " + RESOLVED_DAY.format(it) }.orEmpty(), photo.first, photo.second)
+                    ResolvedRow(title, meta, day?.let { AppText.get(R.string.root_resolved_day, RESOLVED_DAY.format(it)) }.orEmpty(), photo.first, photo.second)
                 }
                 live to (services.repository.resolvedDefects().count.toIntOrNull() ?: live.size)
             } catch (e: CancellationException) {

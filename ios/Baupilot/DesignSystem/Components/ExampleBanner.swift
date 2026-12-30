@@ -33,12 +33,12 @@ struct ExampleBanner: View {
 
 /// ES-5–ES-7 texts.
 enum ExampleCopy {
-    static let label = "Beispielprojekt"
-    static let create = "Eigenes Bauvorhaben anlegen"
-    static let lead = "Erst umschauen?"
-    static let open = "Beispiel ansehen"
-    static let switcherSub = "Beispiel ohne Konto. Hier wird nichts gespeichert."
-    static let projectSub = "Beispielprojekt · Baubeginn März 2026"
+    static let label = String(localized: "Beispielprojekt")
+    static let create = String(localized: "Eigenes Bauvorhaben anlegen")
+    static let lead = String(localized: "Erst umschauen?")
+    static let open = String(localized: "Beispiel ansehen")
+    static let switcherSub = String(localized: "Beispiel ohne Konto. Hier wird nichts gespeichert.")
+    static let projectSub = String(localized: "Beispielprojekt · Baubeginn März 2026")
 }
 
 /// ES-5: „Erst umschauen? Beispiel ansehen“ under Login and Konto erstellen: 14 `muted`, the link 600 `accent`, centred,

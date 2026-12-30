@@ -159,7 +159,7 @@ enum ProtocolPDFWriter {
     private static let bottom = 64.0
     private static let signatureW = 240.0
     private static let signatureH = 80.0
-    private static let noSignatureNote = "(keine Unterschrift auf diesem Ger\u{E4}t erfasst)"
+    private static let noSignatureNote = String(localized: "(keine Unterschrift auf diesem Ger\u{E4}t erfasst)")
 
     private static let photoW = 114.0
     private static let photoGap = 9.0
@@ -229,7 +229,7 @@ enum ProtocolPDFWriter {
             ensure(strokes != nil ? signatureH + 70 : 70)
             text(block.label, size: 11, bold: true)
             text(block.name, size: 11)
-            if let signedAt = block.signedAt { text("Unterschrieben: \(signedAt)", size: 11) }
+            if let signedAt = block.signedAt { text(String(localized: "Unterschrieben: \(signedAt)"), size: 11) }
             guard let strokes else {
                 text(noSignatureNote, size: 9, gapAfter: 12)
                 return
@@ -261,33 +261,33 @@ enum ProtocolPDFWriter {
     static func render(_ doc: ProtocolDocument, contentSha256: String, images: [String: ProtocolImage] = [:]) -> Data {
         var layout = Layout(header: "\(doc.title) \u{B7} \(doc.createdLocal)")
         layout.text(doc.title, size: 18, bold: true, gapAfter: 6)
-        layout.text("Projekt: \(doc.address)", size: 11)
-        layout.text("Gewerk: \(doc.tradeName)", size: 11)
-        layout.text("Erstellt: \(doc.createdLocal)", size: 11, gapAfter: 12)
+        layout.text(String(localized: "Projekt: \(doc.address)"), size: 11)
+        layout.text(String(localized: "Gewerk: \(doc.tradeName)"), size: 11)
+        layout.text(String(localized: "Erstellt: \(doc.createdLocal)"), size: 11, gapAfter: 12)
 
         if !doc.stats.isEmpty {
             for stat in doc.stats { layout.text(stat, size: 11) }
             layout.y -= 12
         }
         if !doc.defects.isEmpty {
-            layout.text("M\u{E4}ngel", size: 13, bold: true, gapAfter: 2)
+            layout.text(String(localized: "M\u{E4}ngel"), size: 13, bold: true, gapAfter: 2)
             for defect in doc.defects { layout.text("\u{2013} \(defect)", size: 11, x: margin + 8) }
             layout.y -= 12
         }
         // docs/ux-review-2-messschritte.md MS-D1: each measured value with its step.
         if !doc.measurements.isEmpty {
-            layout.text("Messwerte", size: 13, bold: true, gapAfter: 2)
+            layout.text(String(localized: "Messwerte"), size: 13, bold: true, gapAfter: 2)
             for item in doc.measurements { layout.text("\u{2013} \(item.step): \(item.value)", size: 11, x: margin + 8) }
             layout.y -= 12
         }
         if !doc.ownPoints.isEmpty {
-            layout.text("Eigene Pr\u{FC}fpunkte", size: 13, bold: true, gapAfter: 2)
+            layout.text(String(localized: "Eigene Pr\u{FC}fpunkte"), size: 13, bold: true, gapAfter: 2)
             for point in doc.ownPoints { layout.ownPoint(point, images: images) }
             layout.y -= 2
         }
         if let reservation = doc.reservation,
            !reservation.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-            layout.text("Vorbehalt", size: 13, bold: true, gapAfter: 2)
+            layout.text(String(localized: "Vorbehalt"), size: 13, bold: true, gapAfter: 2)
             layout.text(reservation, size: 11, gapAfter: 12)
         }
         for block in doc.signatures { layout.signature(block) }
@@ -296,7 +296,7 @@ enum ProtocolPDFWriter {
         var pages = layout.pages
         for index in pages.indices {
             pages[index].text(
-                x: margin, y: 32, size: 8, "Seite \(index + 1)/\(total) \u{B7} SHA-256 Inhalt: \(contentSha256)")
+                x: margin, y: 32, size: 8, String(localized: "Seite \(index + 1)/\(total) \u{B7} SHA-256 Inhalt: \(contentSha256)"))
         }
         return file(
             pages: pages.map(\.bytes), images: layout.imageOrder.compactMap { images[$0] }, title: doc.title,

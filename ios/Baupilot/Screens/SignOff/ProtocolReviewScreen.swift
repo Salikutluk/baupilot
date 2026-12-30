@@ -16,14 +16,14 @@ struct ProtocolReviewModel: Equatable {
     let defects: [SignOffModel.ReservedDefect]
     let signatures: [Signature]
 
-    static let title = "Protokoll prüfen"
-    static let checks = "Prüfpunkte"
-    static let signaturesTitle = "Unterschriften"
-    static let present = "vorhanden"
-    static let missing = "fehlt"
-    static let finish = "Verbindlich abschließen"
-    static let back = "Zurück"
-    static func defectsTitle(_ count: Int) -> String { "Offene Mängel (\(count))" }
+    static let title = String(localized: "Protokoll prüfen")
+    static let checks = String(localized: "Prüfpunkte")
+    static let signaturesTitle = String(localized: "Unterschriften")
+    static let present = String(localized: "vorhanden")
+    static let missing = String(localized: "fehlt")
+    static let finish = String(localized: "Verbindlich abschließen")
+    static let back = String(localized: "Zurück")
+    static func defectsTitle(_ count: Int) -> String { String(localized: "Offene Mängel (\(count))") }
 
     /// `checkedTotal` (real projects) reads „12 von 14 geprüft“; the demo keeps „13 geprüft“.
     init(signOff: SignOffModel, tradeName: String, today: String, owner: Bool, craftsman: Bool) {
@@ -32,7 +32,7 @@ struct ProtocolReviewModel: Equatable {
         subtitle = "\(tradeName) · \(date ?? today)"
         let stat = { (i: Int) in signOff.stats[safe: i].map { "\($0.value) \($0.label)" } ?? "" }
         let done = signOff.stats.first?.value ?? "0"
-        checked = signOff.checkedTotal.map { "\(done) von \($0) geprüft" } ?? stat(0)
+        checked = signOff.checkedTotal.map { String(localized: "\(done) von \($0) geprüft") } ?? stat(0)
         result = [stat(1), stat(2)].filter { !$0.isEmpty }.joined(separator: " · ")
         defects = signOff.defects
         signatures = [

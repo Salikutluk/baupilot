@@ -8,8 +8,11 @@ import java.net.UnknownHostException
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
 
 /** docs/ux-review-feedback.md FB-18d: network and server failures from the backend layer's error kinds. */
+@RunWith(RobolectricTestRunner::class)
 class FailureTextsTest {
     private fun remote(kind: RemoteErrorKind, code: Int?) = RemoteException(kind, code, "x")
 

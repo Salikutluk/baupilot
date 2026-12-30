@@ -8,7 +8,7 @@ enum OfferAnalysis {
         let values: [String]
     }
 
-    static let disclaimer = "Von der KI aus den Angebots-PDFs gelesen. Wichtiges bitte im Angebot nachprüfen."
+    static let disclaimer = String(localized: "Von der KI aus den Angebots-PDFs gelesen. Wichtiges bitte im Angebot nachprüfen.")
 
     /// The rows for [offerIds] ("–" for an offer the comparison lacks) and the text after the price sentence; `nil`
     /// without a usable comparison of at least two of them.
@@ -31,7 +31,7 @@ enum OfferAnalysis {
             guard let firm = item["firm"] as? String, let text = item["text"] as? String else { return nil }
             return "• \(firm): \(text)"
         }
-        if !watch.isEmpty { note += "\n\nDarauf achten:\n" + watch.joined(separator: "\n") }
+        if !watch.isEmpty { note += String(localized: "\n\nDarauf achten:\n") + watch.joined(separator: "\n") }
         return (rows, note + "\n\n" + disclaimer)
     }
 }

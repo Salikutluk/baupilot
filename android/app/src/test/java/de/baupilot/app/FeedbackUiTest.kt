@@ -15,17 +15,18 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextReplacement
 import de.baupilot.BaupilotApplication
 import de.baupilot.MainActivity
+import de.baupilot.R
 import de.baupilot.TestOfflineApplication
 import de.baupilot.data.local.NewProject
 import de.baupilot.data.local.SyncStateEntity
 import de.baupilot.screens.FieldRules
-import de.baupilot.screens.ScreenCopy
 import de.baupilot.screens.costs.FundingDraft
 import de.baupilot.screens.costs.FundingSourceScreen
 import de.baupilot.screens.costs.ExpenseDraft
 import de.baupilot.screens.costs.ExpenseScreen
 import de.baupilot.screens.projects.RegisterScreen
 import de.baupilot.sync.SyncEngine
+import de.baupilot.text
 import java.time.Instant
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -79,7 +80,7 @@ class FieldChecksScreenTest {
         assertEquals(FieldRules.EMAIL, error("register.email"))
         assertEquals(FieldRules.PASSWORD, error("register.password"))
         // The password rule as a sentence takes the hint's place.
-        assertFalse(shows(ScreenCopy.Registrieren.PASSWORD_HINT))
+        assertFalse(shows(text(R.string.registrieren_password_hint)))
         rule.onNodeWithTag("register.email").assertIsFocused()
         rule.onNodeWithTag("register.email").performTextReplacement("erika@beispiel.de")
         rule.onNodeWithTag("register.password").performTextReplacement("sicheres-pw-1")
@@ -176,7 +177,7 @@ class FeedbackUiTest {
         openRealProject()
         tap("tab.documents")
         await { exists("documents.empty") }
-        assertTrue(shows(ScreenCopy.Empty.DOCUMENTS))
+        assertTrue(shows(text(R.string.empty_documents)))
         assertTrue(rule.onNodeWithTag("documents.empty.action").fetchSemanticsNode().config.contains(androidx.compose.ui.semantics.SemanticsActions.OnClick))
 
         tap("tab.inspections")
@@ -188,7 +189,7 @@ class FeedbackUiTest {
         tap("tab.home")
         tap("home.costs")
         await { exists("costs.empty") }
-        assertTrue(shows(ScreenCopy.Empty.COSTS))
+        assertTrue(shows(text(R.string.empty_costs)))
         tap("costs.empty.action")
         await { exists("screen.funding") }
         // UX-Review 2 NV-9: Finanzierung is pushed on the Kosten tab; back returns to its root.

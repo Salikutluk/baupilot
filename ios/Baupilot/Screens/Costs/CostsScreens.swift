@@ -85,264 +85,264 @@ struct FinalPriceModel: Equatable {
 
     /// IosEndpreis.dc.html: Fensterbau Weber, 36.800 € ordered, 37.450,00 € typed.
     static let sample = FinalPriceModel(
-        tradeId: "windows", tradeName: "Fenster & Türen", firm: "Fensterbau Weber", offerCents: 3_680_000, awarded: true,
+        tradeId: "windows", tradeName: String(localized: "Fenster & Türen"), firm: String(localized: "Fensterbau Weber"), offerCents: 3_680_000, awarded: true,
         finalCents: nil, paidInstallments: 2, paidInstallmentsCents: 2_576_000)
 }
 
 /// The texts (Ios{Kosten,Ausgabe,Budget,Endpreis}.dc.html; those without a prototype: KO-A5, Android `ScreenCopy.Costs`).
 enum CostCopy {
-    static let homeRow = "Kosten"
-    static func paidLabel(_ cents: Int64) -> String { "\(CostModel.sum(cents)) bezahlt" }
+    static let homeRow = String(localized: "Kosten")
+    static func paidLabel(_ cents: Int64) -> String { String(localized: "\(CostModel.sum(cents)) bezahlt") }
 
-    static let title = "Kosten"
-    static let edit = "Bearbeiten"
-    static let paid = "Bezahlt"
-    static let open = "Beauftragt, noch offen"
-    static let cheapest = "Günstigste Angebote"
-    static let forecast = "Prognose gesamt"
-    static let buffer = "Puffer"
-    static let trades = "Gewerke"
-    static let expenses = "Weitere Ausgaben"
-    static let add = "Ausgabe hinzufügen"
-    static let badgeOpen = "Offen"
-    static let badgeForecast = "Prognose"
-    static let badgeMissing = "Fehlt"
-    static let subOpen = "Beauftragt · Abnahme offen"
-    static let subMissing = "Noch kein Angebot"
+    static let title = String(localized: "Kosten")
+    static let edit = String(localized: "Bearbeiten")
+    static let paid = String(localized: "Bezahlt")
+    static let open = String(localized: "Beauftragt, noch offen")
+    static let cheapest = String(localized: "Günstigste Angebote")
+    static let forecast = String(localized: "Prognose gesamt")
+    static let buffer = String(localized: "Puffer")
+    static let trades = String(localized: "Gewerke")
+    static let expenses = String(localized: "Weitere Ausgaben")
+    static let add = String(localized: "Ausgabe hinzufügen")
+    static let badgeOpen = String(localized: "Offen")
+    static let badgeForecast = String(localized: "Prognose")
+    static let badgeMissing = String(localized: "Fehlt")
+    static let subOpen = String(localized: "Beauftragt · Abnahme offen")
+    static let subMissing = String(localized: "Noch kein Angebot")
     static let noValue = "–"
-    static func subPaid(_ offer: String?) -> String { offer.map { "Angebot \($0) · abgenommen" } ?? "abgenommen" }
-    static func subForecast(_ count: Int) -> String { count == 1 ? "Einziges Angebot" : "Günstigstes von \(count) Angeboten" }
+    static func subPaid(_ offer: String?) -> String { offer.map { String(localized: "Angebot \($0) · abgenommen") } ?? String(localized: "abgenommen") }
+    static func subForecast(_ count: Int) -> String { count == 1 ? String(localized: "Einziges Angebot") : String(localized: "Günstigstes von \(count) Angeboten") }
 
     /// docs/ux-review-onboarding.md OB-40: „Optional, nicht eingerechnet: Photovoltaik ab 12.400 €, Küche“; `nil` without
     /// optional trades.
     static func optionalLine(_ trades: [OptionalCost]) -> String? {
         guard !trades.isEmpty else { return nil }
-        return "Optional, nicht eingerechnet: " + trades.map { trade in
-            trade.cheapestCents.map { "\(trade.name) ab \(CostModel.sum($0))" } ?? trade.name
+        return String(localized: "Optional, nicht eingerechnet: ") + trades.map { trade in
+            trade.cheapestCents.map { String(localized: "\(trade.name) ab \(CostModel.sum($0))") } ?? trade.name
         }.joined(separator: ", ")
     }
 
     static func note(missing: [String], extra: String?, more: Bool) -> String? {
         let parts = [
-            missing.isEmpty ? nil : "Noch ohne Angebot: \(missing.joined(separator: ", ")).",
-            extra.map { "Bisher \($0) \(more ? "mehr" : "weniger") als in den Angeboten." },
+            missing.isEmpty ? nil : String(localized: "Noch ohne Angebot: \(missing.joined(separator: ", "))."),
+            extra.map { String(localized: "Bisher \($0) \(more ? String(localized: "mehr") : String(localized: "weniger")) als in den Angeboten.") },
         ].compactMap { $0 }
         return parts.isEmpty ? nil : parts.joined(separator: " ")
     }
 
-    static let expenseTitle = "Ausgabe"
-    static let cancel = "Abbrechen"
-    static let save = "Sichern"
-    static let delete = "Löschen"
+    static let expenseTitle = String(localized: "Ausgabe")
+    static let cancel = String(localized: "Abbrechen")
+    static let save = String(localized: "Sichern")
+    static let delete = String(localized: "Löschen")
     /// UX-8: deleting asks first.
-    static let deleteExpenseTitle = "Ausgabe löschen?"
-    static let deletePaymentTitle = "Abschlag löschen?"
-    static let deleteCancel = "Abbrechen"
-    static let fieldTitle = "Was wurde gekauft?"
-    static let fieldVendor = "Wo? (optional)"
-    static let fieldAmount = "Betrag"
-    static let fieldDate = "Datum"
-    static let trade = "Gewerk"
-    static let tradeSub = "Optional, für die Übersicht je Gewerk"
-    static let noTrade = "Kein Gewerk"
-    static let expenseNote = "Die Ausgabe zählt sofort zu „Bisher bezahlt“."
-    static let expenseSample = ["Fliesenkleber und Silikon", "Bauhaus", "86,40 €", "Sa, 12.12.2026"]
-    static let expenseSampleTrade = "Fliesen"
+    static let deleteExpenseTitle = String(localized: "Ausgabe löschen?")
+    static let deletePaymentTitle = String(localized: "Abschlag löschen?")
+    static let deleteCancel = String(localized: "Abbrechen")
+    static let fieldTitle = String(localized: "Was wurde gekauft?")
+    static let fieldVendor = String(localized: "Wo? (optional)")
+    static let fieldAmount = String(localized: "Betrag")
+    static let fieldDate = String(localized: "Datum")
+    static let trade = String(localized: "Gewerk")
+    static let tradeSub = String(localized: "Optional, für die Übersicht je Gewerk")
+    static let noTrade = String(localized: "Kein Gewerk")
+    static let expenseNote = String(localized: "Die Ausgabe zählt sofort zu „Bisher bezahlt“.")
+    static let expenseSample = [String(localized: "Fliesenkleber und Silikon"), String(localized: "Bauhaus"), "86,40 €", String(localized: "Sa, 12.12.2026")]
+    static let expenseSampleTrade = String(localized: "Fliesen")
 
-    static let budgetNote = "Budget und Kosten sehen nur Bauherr und Bauleitung."
+    static let budgetNote = String(localized: "Budget und Kosten sehen nur Bauherr und Bauleitung.")
 
-    static let finalTitle = "Endpreis eintragen"
-    static let finalField = "Endpreis (brutto)"
-    static let finalSave = "Speichern und abschließen"
-    static let finalLater = "Später eintragen"
+    static let finalTitle = String(localized: "Endpreis eintragen")
+    static let finalField = String(localized: "Endpreis (brutto)")
+    static let finalSave = String(localized: "Speichern und abschließen")
+    static let finalLater = String(localized: "Später eintragen")
     static let finalSample = "37.450,00 €"
     static func finalQuestion(firm: String?, trade: String) -> String {
-        firm.map { "Was hat \($0) für \(trade) am Ende berechnet?" } ?? "Was wurde für \(trade) am Ende berechnet?"
+        firm.map { String(localized: "Was hat \($0) für \(trade) am Ende berechnet?") } ?? String(localized: "Was wurde für \(trade) am Ende berechnet?")
     }
-    static func fromOrder(_ price: String) -> String { "Vorbefüllt aus dem Auftrag: \(price)" }
-    static func fromCheapest(_ price: String) -> String { "Vorbefüllt aus dem günstigsten Angebot: \(price)" }
-    static func offerWas(_ price: String) -> String { "Im Angebot: \(price)" }
-    static func finalDelta(_ amount: String, more: Bool) -> String { "\(amount) \(more ? "mehr" : "weniger") als im Angebot" }
+    static func fromOrder(_ price: String) -> String { String(localized: "Vorbefüllt aus dem Auftrag: \(price)") }
+    static func fromCheapest(_ price: String) -> String { String(localized: "Vorbefüllt aus dem günstigsten Angebot: \(price)") }
+    static func offerWas(_ price: String) -> String { String(localized: "Im Angebot: \(price)") }
+    static func finalDelta(_ amount: String, more: Bool) -> String { String(localized: "\(amount) \(more ? String(localized: "mehr") : String(localized: "weniger")) als im Angebot") }
 
     // docs/eigenleistung.md: Kosten rows, screen 57 (IosEigenleistung) and 58 (IosGewerkEigen).
-    static let selfOpen = "Eigenleistung, Material offen"
-    static let badgeSelf = "Eigenleistung"
+    static let selfOpen = String(localized: "Eigenleistung, Material offen")
+    static let badgeSelf = String(localized: "Eigenleistung")
     static func subSelf(_ material: String, _ estimate: String?) -> String {
-        estimate.map { "Material \(material) von geschätzt \($0)" } ?? "Material \(material)"
+        estimate.map { String(localized: "Material \(material) von geschätzt \($0)") } ?? String(localized: "Material \(material)")
     }
     /// An estimate: whole euros as „3.500 €“, else with cents.
     static func estimate(_ cents: Int64) -> String { cents % 100 == 0 ? CostModel.sum(cents) : CostModel.exact(cents) }
-    static let selfTitle = "Eigenleistung"
-    static let selfSwitch = "Mache ich selbst"
-    static let selfSwitchSub = "Ohne Firma, ohne Angebote und Endpreis"
-    static let selfEstimate = "Geschätzte Materialkosten (optional)"
-    static let selfEstimateHelp = "Fließt in die Prognose, bis das Material gekauft ist."
+    static let selfTitle = String(localized: "Eigenleistung")
+    static let selfSwitch = String(localized: "Mache ich selbst")
+    static let selfSwitchSub = String(localized: "Ohne Firma, ohne Angebote und Endpreis")
+    static let selfEstimate = String(localized: "Geschätzte Materialkosten (optional)")
+    static let selfEstimateHelp = String(localized: "Fließt in die Prognose, bis das Material gekauft ist.")
     static func selfNote(_ trade: String) -> String {
-        "Es zählen nur Materialkosten: Ausgaben mit Gewerk \(trade). Angebote bleiben gespeichert und zählen nicht mehr."
+        String(localized: "Es zählen nur Materialkosten: Ausgaben mit Gewerk \(trade). Angebote bleiben gespeichert und zählen nicht mehr.")
     }
-    static let selfSampleTrade = "Maler"
+    static let selfSampleTrade = String(localized: "Maler")
     static let selfSampleEstimate = "3.500 €"
     static let selfSampleWindow = "KW 30–32"
-    static let selfChip = "Eigenleistung"
-    static let factWindow = "Zeitfenster"
-    static let factMaterial = "Material bisher"
-    static let factEstimate = "Geschätzt"
-    static let material = "Material"
-    static func materialProgress(_ percent: Int, _ estimate: String) -> String { "\(percent) % von \(estimate)" }
-    static let materialAdd = "Material hinzufügen"
-    static let attach = "Dokument hinzufügen"
-    static let stepsTitle = "Nächste Schritte"
-    static let steps = ["Als Eigenleistung markiert", "Material kaufen und eintragen", "Fertigstellen und abnehmen"]
+    static let selfChip = String(localized: "Eigenleistung")
+    static let factWindow = String(localized: "Zeitfenster")
+    static let factMaterial = String(localized: "Material bisher")
+    static let factEstimate = String(localized: "Geschätzt")
+    static let material = String(localized: "Material")
+    static func materialProgress(_ percent: Int, _ estimate: String) -> String { String(localized: "\(percent) % von \(estimate)") }
+    static let materialAdd = String(localized: "Material hinzufügen")
+    static let attach = String(localized: "Dokument hinzufügen")
+    static let stepsTitle = String(localized: "Nächste Schritte")
+    static let steps = [String(localized: "Als Eigenleistung markiert"), String(localized: "Material kaufen und eintragen"), String(localized: "Fertigstellen und abnehmen")]
 
     // docs/abschlagszahlungen.md: Kosten rows, screen 61 (IosAbschlaege), 62 (IosAbschlag), 55 (IosEndpreis).
-    static func subPayments(_ paid: Int, _ all: Int) -> String { "\(paid) von \(all) Abschlägen bezahlt" }
-    static func badgePaid(_ percent: String) -> String { "\(percent) bezahlt" }
+    static func subPayments(_ paid: Int, _ all: Int) -> String { String(localized: "\(paid) von \(all) Abschlägen bezahlt") }
+    static func badgePaid(_ percent: String) -> String { String(localized: "\(percent) bezahlt") }
     static func paymentsSubtitle(_ firm: String?, _ award: String) -> String {
-        ([firm].compactMap { $0 } + ["Auftrag \(award)"]).joined(separator: " · ")
+        ([firm].compactMap { $0 } + [String(localized: "Auftrag \(award)")]).joined(separator: " · ")
     }
-    static let paidSoFar = "Bisher bezahlt"
-    static func paidShare(_ percent: String, _ paid: Int, _ all: Int) -> String { "\(percent) des Auftrags · \(paid) von \(all) Abschlägen" }
-    static let stillOpen = "Noch offen"
-    static let payments = "Abschläge"
-    static func planned(_ percent: String) -> String { "\(percent) verplant" }
+    static let paidSoFar = String(localized: "Bisher bezahlt")
+    static func paidShare(_ percent: String, _ paid: Int, _ all: Int) -> String { String(localized: "\(percent) des Auftrags · \(paid) von \(all) Abschlägen") }
+    static let stillOpen = String(localized: "Noch offen")
+    static let payments = String(localized: "Abschläge")
+    static func planned(_ percent: String) -> String { String(localized: "\(percent) verplant") }
     /// FE-4: an unpaid installment with a due date shows „fällig am …“ instead of „noch offen“.
     static func paymentSub(_ share: String, _ paidAt: String?, due: String? = nil) -> String {
-        paidAt.map { "\(share) · bezahlt am \($0)" } ?? due.map { "\(share) · fällig am \($0)" } ?? "\(share) · noch offen"
+        paidAt.map { String(localized: "\(share) · bezahlt am \($0)") } ?? due.map { String(localized: "\(share) · fällig am \($0)") } ?? String(localized: "\(share) · noch offen")
     }
     /// FE-4.
-    static let dueAt = "Fällig am"
-    static let optionalValue = "Optional"
+    static let dueAt = String(localized: "Fällig am")
+    static let optionalValue = String(localized: "Optional")
     /// AZ-A3: a fixed amount names itself instead of a share.
-    static let fixedShare = "Fester Betrag"
-    static let finalRow = "Endpreis"
-    static let finalRowSub = "Nach der Abnahme eintragen"
+    static let fixedShare = String(localized: "Fester Betrag")
+    static let finalRow = String(localized: "Endpreis")
+    static let finalRowSub = String(localized: "Nach der Abnahme eintragen")
     /// AZ-A2: with a final price the row shows the final payment.
-    static func finalRowSub(_ rest: String) -> String { "Schlusszahlung \(rest)" }
-    static let paymentsNote = "Nach der Abnahme bleibt nur die Schlusszahlung: Endpreis minus Abschläge."
-    static let paymentAdd = "Abschlag hinzufügen"
-    static let paymentTitle = "Abschlag"
-    static let paymentField = "Wofür?"
-    static let paymentChips = ["Anzahlung", "Material geliefert", "Geschoss fertig", "Nach Abnahme"]
-    static let paymentAs = "Betrag als"
-    static let modePercent = "% vom Auftrag"
-    static let modeFixed = "Fester Betrag"
-    static let fieldShare = "Anteil"
+    static func finalRowSub(_ rest: String) -> String { String(localized: "Schlusszahlung \(rest)") }
+    static let paymentsNote = String(localized: "Nach der Abnahme bleibt nur die Schlusszahlung: Endpreis minus Abschläge.")
+    static let paymentAdd = String(localized: "Abschlag hinzufügen")
+    static let paymentTitle = String(localized: "Abschlag")
+    static let paymentField = String(localized: "Wofür?")
+    static let paymentChips = [String(localized: "Anzahlung"), String(localized: "Material geliefert"), String(localized: "Geschoss fertig"), String(localized: "Nach Abnahme")]
+    static let paymentAs = String(localized: "Betrag als")
+    static let modePercent = String(localized: "% vom Auftrag")
+    static let modeFixed = String(localized: "Fester Betrag")
+    static let fieldShare = String(localized: "Anteil")
     static func shareOf(_ amount: String, _ award: String, _ firm: String?) -> String {
-        "= \(amount) von \(award)" + (firm.map { " (Auftrag \($0))" } ?? "")
+        String(localized: "= \(amount) von \(award)") + (firm.map { String(localized: " (Auftrag \($0))") } ?? "")
     }
     /// AZ-A5: the over-100 % hint of the form.
-    static func overPlanned(_ percent: String) -> String { "Damit sind \(percent) des Auftrags verplant." }
-    static let paidSwitch = "Bezahlt"
-    static let paidSwitchSub = "Zählt dann zu „Bezahlt“ in den Kosten"
-    static let paidAt = "Bezahlt am"
-    static let paymentNote = "Steht so im Vertrag? Beim Rohbau z. B. je Geschoss einen Abschlag anlegen."
-    static func alreadyPaid(_ count: Int) -> String { "Schon bezahlt (\(count) \(count == 1 ? "Abschlag" : "Abschläge"))" }
-    static let finalPayment = "Schlusszahlung"
+    static func overPlanned(_ percent: String) -> String { String(localized: "Damit sind \(percent) des Auftrags verplant.") }
+    static let paidSwitch = String(localized: "Bezahlt")
+    static let paidSwitchSub = String(localized: "Zählt dann zu „Bezahlt“ in den Kosten")
+    static let paidAt = String(localized: "Bezahlt am")
+    static let paymentNote = String(localized: "Steht so im Vertrag? Beim Rohbau z. B. je Geschoss einen Abschlag anlegen.")
+    static func alreadyPaid(_ count: Int) -> String { String(localized: "Schon bezahlt (\(count) \(count == 1 ? String(localized: "Abschlag") : String(localized: "Abschläge")))") }
+    static let finalPayment = String(localized: "Schlusszahlung")
 
     // docs/finanzierung.md: Kosten (53), Finanzierung (56, IosBudget), Geldquelle (64, IosGeldquelle).
-    static let funding = "Finanzierung"
-    static let enterFunding = "Finanzierung eintragen"
-    static let gap = "Finanzierungslücke"
-    static let withPlanned = "Mit geplanten Mitteln"
-    static let reserveHint = "Puffer unter 10 % der Prognose. Banken empfehlen 10–15 % Reserve."
-    static let loanNextHint = "Nächste Zahlungen kommen aus dem Darlehen. Auszahlung rechtzeitig bei der Bank anfordern."
+    static let funding = String(localized: "Finanzierung")
+    static let enterFunding = String(localized: "Finanzierung eintragen")
+    static let gap = String(localized: "Finanzierungslücke")
+    static let withPlanned = String(localized: "Mit geplanten Mitteln")
+    static let reserveHint = String(localized: "Puffer unter 10 % der Prognose. Banken empfehlen 10–15 % Reserve.")
+    static let loanNextHint = String(localized: "Nächste Zahlungen kommen aus dem Darlehen. Auszahlung rechtzeitig bei der Bank anfordern.")
     static func interestWarning(date: String, title: String, past: Bool) -> String {
-        "\(past ? "Seit" : "Ab") \(date) Bereitstellungszinsen für \(title)"
+        String(localized: "\(past ? String(localized: "Seit") : String(localized: "Ab")) \(date) Bereitstellungszinsen für \(title)")
     }
-    static let groupOwn = "Eigenkapital"
-    static let groupLoan = "Darlehen"
-    static let groupOther = "Weitere"
-    static let legacyOwn = "Eigenkapital"
-    static let legacyLoan = "Bankdarlehen"
-    static let legacyOther = "Weitere Mittel"
-    static let committed = "Zugesagt"
-    static let planned = "Geplant"
-    static let notDrawn = "Noch nicht abgerufen"
-    static let ownLeft = "Eigenkapital übrig (geschätzt)"
-    static let sources = "Geldquellen"
-    static let fundingHint = "Zweites Darlehen oder Geld von der Familie? Einfach als weitere Geldquelle eintragen."
-    static let fundingAdd = "Geldquelle hinzufügen"
-    static let sourceTitle = "Geldquelle"
-    static let kind = "Art"
-    static let fieldName = "Bezeichnung"
-    static let commitAs = "Zusage"
-    static let fieldDrawn = "Bereits ausgezahlt"
-    static let fieldInterest = "Zinssatz"
-    static let fieldFree = "Bereitstellungszinsfrei bis"
-    static let sourceNote = "Geplantes Geld zählt nicht zum Puffer. Banken zahlen Darlehen meist erst aus, wenn das Eigenkapital verbaut ist."
+    static let groupOwn = String(localized: "Eigenkapital")
+    static let groupLoan = String(localized: "Darlehen")
+    static let groupOther = String(localized: "Weitere")
+    static let legacyOwn = String(localized: "Eigenkapital")
+    static let legacyLoan = String(localized: "Bankdarlehen")
+    static let legacyOther = String(localized: "Weitere Mittel")
+    static let committed = String(localized: "Zugesagt")
+    static let planned = String(localized: "Geplant")
+    static let notDrawn = String(localized: "Noch nicht abgerufen")
+    static let ownLeft = String(localized: "Eigenkapital übrig (geschätzt)")
+    static let sources = String(localized: "Geldquellen")
+    static let fundingHint = String(localized: "Zweites Darlehen oder Geld von der Familie? Einfach als weitere Geldquelle eintragen.")
+    static let fundingAdd = String(localized: "Geldquelle hinzufügen")
+    static let sourceTitle = String(localized: "Geldquelle")
+    static let kind = String(localized: "Art")
+    static let fieldName = String(localized: "Bezeichnung")
+    static let commitAs = String(localized: "Zusage")
+    static let fieldDrawn = String(localized: "Bereits ausgezahlt")
+    static let fieldInterest = String(localized: "Zinssatz")
+    static let fieldFree = String(localized: "Bereitstellungszinsfrei bis")
+    static let sourceNote = String(localized: "Geplantes Geld zählt nicht zum Puffer. Banken zahlen Darlehen meist erst aus, wenn das Eigenkapital verbaut ist.")
     /// „Zugesagt · 3,45 % · 120.000 € ausgezahlt“, „Geplant“. `drawn`: docs/rechnungen.md, the hand-entered amount
     /// plus the loan's parts of paid installments (default: the hand-entered amount only).
     static func sourceSub(_ source: FundingRecord, drawn: Int64? = nil) -> String {
         var parts = [source.committed ? committed : planned]
         if source.isLoan {
             if let bp = source.interestBp { parts.append(CostModel.percent(bp)) }
-            if let drawn = drawn ?? source.drawnCents, drawn > 0 { parts.append("\(CostModel.sum(drawn)) ausgezahlt") }
+            if let drawn = drawn ?? source.drawnCents, drawn > 0 { parts.append(String(localized: "\(CostModel.sum(drawn)) ausgezahlt")) }
         }
         return parts.joined(separator: " · ")
     }
 
     // docs/rechnungen.md: screen 71 (IosRechnungPruefen), 72 (IosBezahltAus), 56, 61, 62.
-    static let interestSaved = "Zinsen gespart (geschätzt)"
-    static func interestSavedValue(_ amount: String) -> String { "\(amount) im Jahr" }
-    static let invoiceTitle = "Rechnung prüfen"
-    static let invoiceKind = "Rechnung"
-    static func invoiceNumbered(_ number: String) -> String { "Rechnung \(number)" }
-    static let invoiceAmount = "Rechnungsbetrag (brutto)"
-    static let invoiceFromPdf = "Aus dem PDF übernommen. Bitte kurz prüfen."
-    static let invoiceBelongs = "Gehört zu"
-    static let invoiceCheck = "Prüfung"
+    static let interestSaved = String(localized: "Zinsen gespart (geschätzt)")
+    static func interestSavedValue(_ amount: String) -> String { String(localized: "\(amount) im Jahr") }
+    static let invoiceTitle = String(localized: "Rechnung prüfen")
+    static let invoiceKind = String(localized: "Rechnung")
+    static func invoiceNumbered(_ number: String) -> String { String(localized: "Rechnung \(number)") }
+    static let invoiceAmount = String(localized: "Rechnungsbetrag (brutto)")
+    static let invoiceFromPdf = String(localized: "Aus dem PDF übernommen. Bitte kurz prüfen.")
+    static let invoiceBelongs = String(localized: "Gehört zu")
+    static let invoiceCheck = String(localized: "Prüfung")
     static func invoiceChip(_ title: String, _ amount: String) -> String { "\(title) · \(amount)" }
-    static let invoiceFinal = "Schlussrechnung"
-    static let invoiceNew = "Neuer Abschlag"
-    static let invoiceNoAward = "Für dieses Gewerk ist noch kein Angebot beauftragt."
-    static let invoiceFirmOk = "Firma wie im Auftrag"
-    static func invoiceFirmOff(_ read: String, _ firm: String) -> String { "Firma weicht ab: \(read) statt \(firm)" }
-    static func invoiceAsAgreed(_ agreed: String) -> String { "Wie vereinbart: \(agreed)" }
+    static let invoiceFinal = String(localized: "Schlussrechnung")
+    static let invoiceNew = String(localized: "Neuer Abschlag")
+    static let invoiceNoAward = String(localized: "Für dieses Gewerk ist noch kein Angebot beauftragt.")
+    static let invoiceFirmOk = String(localized: "Firma wie im Auftrag")
+    static func invoiceFirmOff(_ read: String, _ firm: String) -> String { String(localized: "Firma weicht ab: \(read) statt \(firm)") }
+    static func invoiceAsAgreed(_ agreed: String) -> String { String(localized: "Wie vereinbart: \(agreed)") }
     static func invoiceOff(_ delta: String, more: Bool, agreed: String) -> String {
-        "\(delta) \(more ? "mehr" : "weniger") als vereinbart (\(agreed))"
+        String(localized: "\(delta) \(more ? String(localized: "mehr") : String(localized: "weniger")) als vereinbart (\(agreed))")
     }
     static func invoiceBilled(_ billed: String, _ award: String, _ percent: Int64) -> String {
-        "Abgerechnet mit dieser Rechnung: \(billed) von \(award) Auftrag (\(percent) %)"
+        String(localized: "Abgerechnet mit dieser Rechnung: \(billed) von \(award) Auftrag (\(percent) %)")
     }
-    static func invoiceFinalAsOffer(_ price: String) -> String { "Endpreis \(price) wie im Angebot" }
+    static func invoiceFinalAsOffer(_ price: String) -> String { String(localized: "Endpreis \(price) wie im Angebot") }
     static func invoiceFinalOff(_ price: String, _ delta: String, more: Bool, percent: String) -> String {
-        "Endpreis \(price) · \(delta) \(more ? "mehr" : "weniger") als das Angebot (\(percent))"
+        String(localized: "Endpreis \(price) · \(delta) \(more ? String(localized: "mehr") : String(localized: "weniger")) als das Angebot (\(percent))")
     }
     /// Tenths of a percent with sign: 31 → „+3,1 %“, negative „−2,0 %“.
     static func signedTenths(_ tenths: Int64, negative: Bool) -> String {
         "\(negative ? "−" : "+")\(tenths / 10),\(tenths % 10) %"
     }
     static func invoiceFinalRest(_ count: Int, _ paid: String, _ rest: String) -> String {
-        "Schon bezahlt (\(count) \(count == 1 ? "Abschlag" : "Abschläge")) \(paid) · Noch zu zahlen \(rest)"
+        String(localized: "Schon bezahlt (\(count) \(count == 1 ? String(localized: "Abschlag") : String(localized: "Abschläge"))) \(paid) · Noch zu zahlen \(rest)")
     }
-    static let invoiceHint = "Nachtrag vereinbart? Sonst beim Handwerker nachfragen, bevor Sie zahlen."
-    static let invoiceMarkPaid = "Als bezahlt markieren"
-    static let invoiceSaveOnly = "Nur sichern"
-    static let invoiceUnreadable = "Bitte den Rechnungsbetrag eingeben, z. B. 18.400 €."
-    static let invoiceSaved = "Rechnung gesichert."
-    static let statusPaid = "bezahlt"
-    static let statusOpen = "offen"
-    static let payTitle = "Bezahlt aus"
+    static let invoiceHint = String(localized: "Nachtrag vereinbart? Sonst beim Handwerker nachfragen, bevor Sie zahlen.")
+    static let invoiceMarkPaid = String(localized: "Als bezahlt markieren")
+    static let invoiceSaveOnly = String(localized: "Nur sichern")
+    static let invoiceUnreadable = String(localized: "Bitte den Rechnungsbetrag eingeben, z. B. 18.400 €.")
+    static let invoiceSaved = String(localized: "Rechnung gesichert.")
+    static let statusPaid = String(localized: "bezahlt")
+    static let statusOpen = String(localized: "offen")
+    static let payTitle = String(localized: "Bezahlt aus")
     static func paySubtitle(_ title: String, _ amount: String) -> String { "\(title) · \(amount)" }
-    static let paySave = "Bezahlt sichern"
-    static let payReopen = "Als offen markieren"
-    static let payNoSources = "Geldquellen tragen Sie unter Kosten → Finanzierung ein."
-    static func ownLeftSub(_ amount: String) -> String { "noch \(amount) übrig" }
-    static func loanLeftSub(_ amount: String) -> String { "noch \(amount) abrufbar" }
-    static let distributed = "Verteilt"
-    static func distributedOf(_ part: String, _ total: String) -> String { "\(part) von \(total)" }
-    static func distributeRest(_ amount: String) -> String { "Noch \(amount) verteilen" }
-    static func distributeOver(_ amount: String) -> String { "\(amount) zu viel verteilt" }
+    static let paySave = String(localized: "Bezahlt sichern")
+    static let payReopen = String(localized: "Als offen markieren")
+    static let payNoSources = String(localized: "Geldquellen tragen Sie unter Kosten → Finanzierung ein.")
+    static func ownLeftSub(_ amount: String) -> String { String(localized: "noch \(amount) übrig") }
+    static func loanLeftSub(_ amount: String) -> String { String(localized: "noch \(amount) abrufbar") }
+    static let distributed = String(localized: "Verteilt")
+    static func distributedOf(_ part: String, _ total: String) -> String { String(localized: "\(part) von \(total)") }
+    static func distributeRest(_ amount: String) -> String { String(localized: "Noch \(amount) verteilen") }
+    static func distributeOver(_ amount: String) -> String { String(localized: "\(amount) zu viel verteilt") }
     static func saving(_ own: String, _ saved: String, _ loan: String, _ rate: String) -> String {
-        "\(own) aus Eigenkapital statt Darlehen: spart ca. \(saved) Zinsen im Jahr (\(loan), \(rate))."
+        String(localized: "\(own) aus Eigenkapital statt Darlehen: spart ca. \(saved) Zinsen im Jahr (\(loan), \(rate)).")
     }
-    static let notSplit = "Nicht aufgeteilt"
-    static let paidFrom = "Bezahlt aus"
-    static let paySaved = "Zahlung gesichert."
-    static let payUnbalanced = "Bitte den ganzen Betrag auf die Geldquellen verteilen."
+    static let notSplit = String(localized: "Nicht aufgeteilt")
+    static let paidFrom = String(localized: "Bezahlt aus")
+    static let paySaved = String(localized: "Zahlung gesichert.")
+    static let payUnbalanced = String(localized: "Bitte den ganzen Betrag auf die Geldquellen verteilen.")
     /// docs/rechnungen.md screen 61: „40 % · bezahlt am 28.11.2026 · Eigenkapital + Darlehen · Rechnung 18.400 €“.
     static func paymentSub(_ share: String, _ paidAt: String?, due: String? = nil, groups: String?, invoice: String?) -> String {
-        ([paymentSub(share, paidAt, due: due)] + [groups, invoice.map { "Rechnung \($0)" }].compactMap { $0 }).joined(separator: " · ")
+        ([paymentSub(share, paidAt, due: due)] + [groups, invoice.map { String(localized: "Rechnung \($0)") }].compactMap { $0 }).joined(separator: " · ")
     }
 }
 

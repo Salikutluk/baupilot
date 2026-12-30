@@ -74,7 +74,7 @@ struct FlatnessViewModel: Equatable {
     }
 
     func pointText(_ index: Int) -> String {
-        "M\(index + 1) · \(points[index]) mm"
+        String(localized: "M\(index + 1) · \(points[index]) mm")
     }
 
     var resultText: String {

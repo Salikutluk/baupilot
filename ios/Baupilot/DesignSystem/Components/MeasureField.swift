@@ -14,7 +14,7 @@ struct MeasureField: View {
     var identifier: String?
     var focus: FocusState<String?>.Binding?
 
-    private static let optional = "Optional"
+    private static let optional = String(localized: "Optional")
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {

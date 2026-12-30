@@ -3,20 +3,20 @@ import SwiftUI
 /// docs/haus-fragen.md: the texts of „Fragen zum Bauvorhaben“ (IosHausFragen.dc.html, screen 65) and „Ihr Zeitplan“
 /// (IosZeitplanVorschau.dc.html, screen 66).
 enum HausCopy {
-    static let back = "Zurück"
+    static let back = String(localized: "Zurück")
     /// UX-34: question 1 leaves the flow with „Später“ (no chevron); „Zurück“ from question 2 on.
-    static let later = "Später"
-    static let skip = "Überspringen"
-    static let next = "Weiter"
-    static let show = "Zeitplan ansehen"
+    static let later = String(localized: "Später")
+    static let skip = String(localized: "Überspringen")
+    static let next = String(localized: "Weiter")
+    static let show = String(localized: "Zeitplan ansehen")
     /// UX-31: n and N count the questions asked (N = 4 after „Ja, mit Keller“, else 5).
-    static func progress(_ position: Int, of count: Int) -> String { "Frage \(position) von \(count)" }
+    static func progress(_ position: Int, of count: Int) -> String { String(localized: "Frage \(position) von \(count)") }
     /// UX-33: the message when the plan cannot be made or stored, and its retry.
-    static let planFailed = "Der Zeitplan konnte nicht erstellt werden."
-    static let applyFailed = "Der Zeitplan konnte nicht übernommen werden."
-    static let retry = "Erneut versuchen"
-    static let working = "Wird bearbeitet"
-    static let cancel = "Abbrechen"
+    static let planFailed = String(localized: "Der Zeitplan konnte nicht erstellt werden.")
+    static let applyFailed = String(localized: "Der Zeitplan konnte nicht übernommen werden.")
+    static let retry = String(localized: "Erneut versuchen")
+    static let working = String(localized: "Wird bearbeitet")
+    static let cancel = String(localized: "Abbrechen")
 
     struct Question {
         let title: String
@@ -27,98 +27,98 @@ enum HausCopy {
     }
 
     /// FE-1/FE-2: the empty month field.
-    static let chooseMonth = "Monat wählen"
+    static let chooseMonth = String(localized: "Monat wählen")
 
     /// docs/ux-review-onboarding.md OB-36: question 6.
-    static let notBegun = "Wir haben noch nicht begonnen"
-    static let runningHeader = "Aktuell läuft:"
+    static let notBegun = String(localized: "Wir haben noch nicht begonnen")
+    static let runningHeader = String(localized: "Aktuell läuft:")
 
     static let questions = [
-        Question(title: "Bekommt Ihr Haus einen Keller?", sub: "Danach richten wir Zeitplan und Abnahmen aus. Sie können alles später ändern.", options: [
-            ("Ja, mit Keller", "Erdarbeiten für die Baugrube und Prüfung der Kellerabdichtung"),
-            ("Nein, auf Bodenplatte", "Keine Kellerabdichtung zu prüfen"),
-            ("Noch offen", "Kellerabdichtung bleibt vorerst in den Abnahmen"),
+        Question(title: String(localized: "Bekommt Ihr Haus einen Keller?"), sub: String(localized: "Danach richten wir Zeitplan und Abnahmen aus. Sie können alles später ändern."), options: [
+            (String(localized: "Ja, mit Keller"), String(localized: "Erdarbeiten für die Baugrube und Prüfung der Kellerabdichtung")),
+            (String(localized: "Nein, auf Bodenplatte"), String(localized: "Keine Kellerabdichtung zu prüfen")),
+            (String(localized: "Noch offen"), String(localized: "Kellerabdichtung bleibt vorerst in den Abnahmen")),
         ]),
         Question(
-            title: "Vergeben Sie die Erdarbeiten an eine eigene Firma?",
-            sub: "Zum Beispiel Mutterboden abtragen oder Aushub für Bodenplatte und Leitungen.",
+            title: String(localized: "Vergeben Sie die Erdarbeiten an eine eigene Firma?"),
+            sub: String(localized: "Zum Beispiel Mutterboden abtragen oder Aushub für Bodenplatte und Leitungen."),
             options: [
-                ("Ja, eigene Firma", "Erdarbeiten bleiben im Zeitplan"),
-                ("Nein, macht die Rohbaufirma mit", "Erdarbeiten fallen weg, der Rohbau rückt nach vorn"),
-                ("Weiß ich noch nicht", "Erdarbeiten bleiben als optional im Zeitplan"),
+                (String(localized: "Ja, eigene Firma"), String(localized: "Erdarbeiten bleiben im Zeitplan")),
+                (String(localized: "Nein, macht die Rohbaufirma mit"), String(localized: "Erdarbeiten fallen weg, der Rohbau rückt nach vorn")),
+                (String(localized: "Weiß ich noch nicht"), String(localized: "Erdarbeiten bleiben als optional im Zeitplan")),
             ]),
-        Question(title: "Welche Dachform ist geplant?", sub: "Ein Steildach braucht Zimmerer und Dachdecker, ein Flachdach nur den Dachdecker.", options: [
-            ("Steildach", "Satteldach, Walmdach, Pultdach: Zimmerer und Dachdecker"),
-            ("Flachdach", "Zimmerer fällt weg, der Dachdecker dichtet ab"),
-            ("Noch offen", "Zimmerer bleibt als optional im Zeitplan"),
+        Question(title: String(localized: "Welche Dachform ist geplant?"), sub: String(localized: "Ein Steildach braucht Zimmerer und Dachdecker, ein Flachdach nur den Dachdecker."), options: [
+            (String(localized: "Steildach"), String(localized: "Satteldach, Walmdach, Pultdach: Zimmerer und Dachdecker")),
+            (String(localized: "Flachdach"), String(localized: "Zimmerer fällt weg, der Dachdecker dichtet ab")),
+            (String(localized: "Noch offen"), String(localized: "Zimmerer bleibt als optional im Zeitplan")),
         ]),
-        Question(title: "Planen Sie eine Photovoltaik-Anlage?", sub: "Sie kommt nach dem Dachdecker in den Zeitplan.", options: [
-            ("Ja", "Photovoltaik kommt fest in den Zeitplan"),
-            ("Nein", "Kein Gewerk Photovoltaik"),
-            ("Vielleicht später", "Photovoltaik kommt als optional in den Zeitplan"),
+        Question(title: String(localized: "Planen Sie eine Photovoltaik-Anlage?"), sub: String(localized: "Sie kommt nach dem Dachdecker in den Zeitplan."), options: [
+            ("Ja", String(localized: "Photovoltaik kommt fest in den Zeitplan")),
+            (String(localized: "Nein"), String(localized: "Kein Gewerk Photovoltaik")),
+            (String(localized: "Vielleicht später"), String(localized: "Photovoltaik kommt als optional in den Zeitplan")),
         ]),
         Question(
-            title: "Was gehört noch dazu?",
-            sub: "Optionale Gewerke stehen im Zeitplan, zählen aber erst mit, wenn Sie sie fest einplanen.", options: []),
+            title: String(localized: "Was gehört noch dazu?"),
+            sub: String(localized: "Optionale Gewerke stehen im Zeitplan, zählen aber erst mit, wenn Sie sie fest einplanen."), options: []),
         // docs/ux-review-2-felder.md FE-1/FE-2.
         Question(
-            title: "Wann soll es losgehen?",
-            sub: "Ab diesem Monat zeigen wir Ihren Zeitplan in Monaten. Sie können den Baubeginn später ändern.", options: [],
-            month: "Baubeginn"),
+            title: String(localized: "Wann soll es losgehen?"),
+            sub: String(localized: "Ab diesem Monat zeigen wir Ihren Zeitplan in Monaten. Sie können den Baubeginn später ändern."), options: [],
+            month: String(localized: "Baubeginn")),
         Question(
-            title: "Wann möchten Sie einziehen?", sub: "Optional. Wir vergleichen den Monat mit dem Ende Ihres Zeitplans.",
-            options: [], month: "Einzug"),
-        Question(title: "Wie weit sind Sie?", sub: "", options: [(notBegun, "")]),
+            title: String(localized: "Wann möchten Sie einziehen?"), sub: String(localized: "Optional. Wir vergleichen den Monat mit dem Ende Ihres Zeitplans."),
+            options: [], month: String(localized: "Einzug")),
+        Question(title: String(localized: "Wie weit sind Sie?"), sub: "", options: [(notBegun, "")]),
     ]
 
     /// Question 5: name and hint per row; the segments.
     static let extras = [
-        ("Außenanlagen", "Garten, Einfahrt, Terrasse"), ("Bodenleger", "Parkett, Vinyl, Teppich"), ("Trockenbau", "Dachausbau, Vorwände"),
-        ("Küche", "Montage der Küche"), ("Treppe", "Innentreppe"),
+        (String(localized: "Außenanlagen"), String(localized: "Garten, Einfahrt, Terrasse")), (String(localized: "Bodenleger"), String(localized: "Parkett, Vinyl, Teppich")), (String(localized: "Trockenbau"), String(localized: "Dachausbau, Vorwände")),
+        (String(localized: "Küche"), String(localized: "Montage der Küche")), (String(localized: "Treppe"), String(localized: "Innentreppe")),
     ]
-    static let segments = ["Ja", "Vielleicht", "Nein"]
+    static let segments = ["Ja", String(localized: "Vielleicht"), String(localized: "Nein")]
 
     // Screen 66.
-    static let planTitle = "Ihr Zeitplan"
-    static func optionalCount(_ count: Int) -> String { count == 0 ? "" : "\(count) optional" }
-    static let optional = "Optional"
-    static let removed = "Nicht im Zeitplan"
-    static let note = "Optionale Gewerke zählen erst mit, wenn Sie sie fest einplanen. Alles lässt sich später im Zeitplan ändern."
-    static let apply = "Zeitplan übernehmen"
+    static let planTitle = String(localized: "Ihr Zeitplan")
+    static func optionalCount(_ count: Int) -> String { count == 0 ? "" : String(localized: "\(count) optional") }
+    static let optional = String(localized: "Optional")
+    static let removed = String(localized: "Nicht im Zeitplan")
+    static let note = String(localized: "Optionale Gewerke zählen erst mit, wenn Sie sie fest einplanen. Alles lässt sich später im Zeitplan ändern.")
+    static let apply = String(localized: "Zeitplan übernehmen")
     /// OB-38: without a readable Baubeginn the rows show durations.
-    static let noStart = "Mit einem Baubeginn zeigen wir hier Monate statt Dauern."
+    static let noStart = String(localized: "Mit einem Baubeginn zeigen wir hier Monate statt Dauern.")
     /// OB-39: the choice per row and the add row (FA-7: „Gewerk hinzufügen“).
-    static let addTrade = "Gewerk hinzufügen"
+    static let addTrade = String(localized: "Gewerk hinzufügen")
     static func choice(_ choice: HausChoice) -> String {
         switch choice {
-        case .fixed: "Fest einplanen"
-        case .optional: "Optional"
-        case .excluded: "Nicht einplanen"
+        case .fixed: String(localized: "Fest einplanen")
+        case .optional: String(localized: "Optional")
+        case .excluded: String(localized: "Nicht einplanen")
         }
     }
 
     // OB-41a, screen 67.
-    static let doneTitle = "Ihr Plan steht"
-    static let doneText = "Als Nächstes holen Sie Angebote für das erste offene Gewerk ein."
-    static let allDone = "Alle Gewerke sind erledigt."
-    static func offers(_ trade: String) -> String { "Angebote für \(trade) einholen" }
-    static let overview = "Zur Übersicht"
+    static let doneTitle = String(localized: "Ihr Plan steht")
+    static let doneText = String(localized: "Als Nächstes holen Sie Angebote für das erste offene Gewerk ein.")
+    static let allDone = String(localized: "Alle Gewerke sind erledigt.")
+    static func offers(_ trade: String) -> String { String(localized: "Angebote für \(trade) einholen") }
+    static let overview = String(localized: "Zur Übersicht")
     /// The prototype's first open trade.
-    static let sampleNext = "Rohbau"
+    static let sampleNext = String(localized: "Rohbau")
 
     // OB-35a/c: the way back to the questions.
-    static let cardTitle = "Zeitplan an Ihr Haus anpassen"
-    static let cardText = "Ein paar Fragen zu Keller, Dach und Ausbau. Danach passt der Plan zu Ihrem Haus."
-    static let cardAction = "Fragen beantworten"
-    static let cardDismiss = "Nicht mehr anzeigen"
-    static let profileRow = "Fragen zum Bauvorhaben"
+    static let cardTitle = String(localized: "Zeitplan an Ihr Haus anpassen")
+    static let cardText = String(localized: "Ein paar Fragen zu Keller, Dach und Ausbau. Danach passt der Plan zu Ihrem Haus.")
+    static let cardAction = String(localized: "Fragen beantworten")
+    static let cardDismiss = String(localized: "Nicht mehr anzeigen")
+    static let profileRow = String(localized: "Fragen zum Bauvorhaben")
 
     /// The prototype's samples (snapshots, gallery): question 1 with „Nein, auf Bodenplatte“, and the plan of screen 66.
     static let sampleAnswers = HausAnswers(basement: 1, earthworks: 1, roof: 0, pv: 2, extras: [0, 1, 2, 2, 2])
     /// The 11 standard trades of the fixture (id, name, window), the input of the sample plan.
     static let standardTrades = HausPlan.standard
     /// OB-38: the prototype's Baubeginn (März 2027).
-    static let sampleStart = RealProject.month("März 2027")
+    static let sampleStart = RealProject.month(String(localized: "März 2027"))
     static var samplePlan: HausPlan { HausPlan.make(sampleAnswers, trades: standardTrades, startMonth: sampleStart) }
 }
 

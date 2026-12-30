@@ -8,11 +8,11 @@ public struct TabBar: View {
 
         var title: String {
             switch self {
-            case .overview: return "Übersicht"
-            case .schedule: return "Zeitplan"
-            case .costs: return "Kosten"
-            case .inspections: return "Abnahmen"
-            case .documents: return "Dokumente"
+            case .overview: return String(localized: "Übersicht")
+            case .schedule: return String(localized: "Zeitplan")
+            case .costs: return String(localized: "Kosten")
+            case .inspections: return String(localized: "Abnahmen")
+            case .documents: return String(localized: "Dokumente")
             }
         }
 

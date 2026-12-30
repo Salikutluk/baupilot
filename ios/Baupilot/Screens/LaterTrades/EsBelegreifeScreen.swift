@@ -13,7 +13,7 @@ struct EsBelegreifeScreen: View {
     @State private var reading = ""
 
     /// M9 W15: the hint of the reading field; the prototype has none.
-    static let readingHint = "Vorlauf in °C"
+    static let readingHint = String(localized: "Vorlauf in °C")
 
     private var identifier: String {
         guard case let .inspectionCheck(tradeId, check) = model.route else { return "screen.inspection.screed.readiness" }

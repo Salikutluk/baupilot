@@ -54,13 +54,15 @@ fun SignaturePad(
     fun sized(size: IntSize, density: Density): SignatureStrokes =
         latest[0].copy(bounds = Extent(size.width / density.density, size.height / density.density))
 
+    val emptyState = ScreenCopy.Signature.STATE_EMPTY
+    val signedState = ScreenCopy.Signature.STATE_SIGNED
     Canvas(
         modifier = modifier
             .semantics {
                 stateDescription = if (strokes.strokes.isEmpty()) {
-                    ScreenCopy.Signature.STATE_EMPTY
+                    emptyState
                 } else {
-                    ScreenCopy.Signature.STATE_SIGNED
+                    signedState
                 }
             }
             .pointerInput(Unit) {
