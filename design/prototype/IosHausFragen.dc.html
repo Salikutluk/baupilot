@@ -17,7 +17,7 @@ a{color:#C2410C}
 <div style="width: 390px; height: 844px; position: relative; box-sizing: border-box; background: {{t.bg}}; color: {{t.text}}; font-family: Inter, -apple-system, system-ui, sans-serif; overflow: hidden">
   <div style="padding: 50px 20px 120px; display: flex; flex-direction: column; gap: 16px">
     <div style="display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; height: 44px">
-      <a href="{{step === 1 ? 'IosHome.dc.html' : '#'}}" aria-label="{{lead}}" style="color: {{t.accent}}; text-decoration: none; font-size: 17px; min-height: 44px; display: flex; align-items: center; gap: 4px"><sc-if value="{{step !== 1}}" hint-placeholder-val="{{ false }}"><svg aria-hidden="true" width="12" height="20" viewBox="0 0 12 20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2L2 10l8 8"></path></svg></sc-if>{{lead}}</a>
+      <a href="{{pos === 1 ? 'IosHome.dc.html' : '#'}}" aria-label="{{lead}}" style="color: {{t.accent}}; text-decoration: none; font-size: 17px; min-height: 44px; display: flex; align-items: center; gap: 4px"><sc-if value="{{pos !== 1}}" hint-placeholder-val="{{ false }}"><svg aria-hidden="true" width="12" height="20" viewBox="0 0 12 20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2L2 10l8 8"></path></svg></sc-if>{{lead}}</a>
       <span></span>
       <a href="IosHome.dc.html" style="justify-self: end; color: {{t.accent}}; text-decoration: none; font-size: 17px; min-height: 44px; display: flex; align-items: center">Überspringen</a>
     </div>
@@ -87,6 +87,8 @@ class Component extends DCLogic {
       ? { bg: '#121417', surface: '#1C1F23', text: '#F2F2F0', muted: '#A3A8AE', border: '#2A2E33', accent: '#FB923C', onAccent: '#1A0E05', aSoft: '#3A2414', aFg: '#FDBA74', chip: '#262A2F', danger: '#F87171', ok: '#4ADE80', oSoft: '#16301F', oFg: '#86EFAC', iSoft: '#1A2740', iFg: '#93C5FD', seg: '#262A2F', on: '#4ADE80', off: '#6B7178', wSoft: '#3A2E0E', wFg: '#FCD34D', bar: '#17191C', fieldBorder: '#6B7178' }
       : { bg: '#F5F4F1', surface: '#FFFFFF', text: '#17191C', muted: '#5C6168', border: '#E2E0DB', accent: '#C2410C', onAccent: '#FFFFFF', aSoft: '#FDEBDD', aFg: '#9A3412', chip: '#F0EEEA', danger: '#B91C1C', ok: '#15803D', oSoft: '#E3F4E8', oFg: '#166534', iSoft: '#E3EBFC', iFg: '#1E40AF', seg: '#E6E4DF', on: '#15803D', off: '#8E8A82', wSoft: '#FEF3C7', wFg: '#78350F', bar: '#FFFFFF', fieldBorder: '#8E8A82' };
     const step = 1;
+    // docs/ux-review-4.md UX4-A: Bauweise Fertighaus adds the question „Wie weit baut Ihr Hausanbieter aus?“ first.
+    const fertig = false;
     const Q = [
       { title: 'Bekommt Ihr Haus einen Keller?', sub: 'Danach richten wir Zeitplan und Prüfungen aus. Sie können alles später ändern.', pick: 1, options: [
         ['Ja, mit Keller', 'Erdarbeiten für die Baugrube und Prüfung der Kellerabdichtung'],
@@ -112,17 +114,28 @@ class Component extends DCLogic {
       // docs/ux-review-onboarding.md OB-36 (now question 8): the trades of the plan (fixed and optional, in plan order); the trades before
       // the one chosen become done when the plan is applied.
       { title: 'Wie weit sind Sie?', sub: '', pick: 0, options: [['Wir haben noch nicht begonnen', '']],
-        running: ['Rohbau', 'Zimmerer', 'Dachdecker', 'Photovoltaik', 'Fenster & Türen', 'Elektro', 'Sanitär & Heizung', 'Estrich', 'Fliesen', 'Maler', 'Bodenleger', 'Außenanlagen'], runningPick: -1 }
+        running: ['Rohbau', 'Zimmerer', 'Dachdecker', 'Photovoltaik', 'Fenster & Türen', 'Elektro', 'Sanitär & Heizung', 'Estrich', 'Fliesen', 'Maler', 'Bodenleger', 'Außenanlagen'], runningPick: -1 },
+      // docs/ux-review-4.md UX4-A (VORLÄUFIG, Entwurf ohne Fachprüfung): only when Bauweise is Fertighaus
+      // (projects.construction from „Bauvorhaben anlegen“). The app asks it first; it is the 9th entry here so that the
+      // step numbers of the other questions stay. Gallery state „Ausbaustufe“: fertig = true, step = 9.
+      { title: 'Wie weit baut Ihr Hausanbieter aus?', sub: 'Was Ihr Hausanbieter liefert, ordnen wir ihm zu. Bodenplatte oder Keller und Außenanlagen vergeben Sie selbst.', pick: 1, options: [
+        ['Ausbauhaus', 'Hülle mit Dach und Fenstern'],
+        ['Technikfertig', 'Dazu Heizung, Elektro und Sanitär'],
+        ['Belagsfertig', 'Dazu Estrich und Innenputz, die Böden machen Sie'],
+        ['Schlüsselfertig', 'Alles ab Bodenplatte, ohne Außenanlagen'],
+        ['Weiß ich noch nicht', 'Vorerst nur die Hülle über den Hausanbieter']] }
     ];
-    const extras = [['Außenanlagen', 'Garten, Einfahrt, Terrasse', 0], ['Bodenleger', 'Parkett, Vinyl, Teppich', 1], ['Trockenbau', 'Dachausbau, Vorwände', 2], ['Küche', 'Montage der Küche', 2], ['Treppe', 'Innentreppe', 0]]
+    const extras = [['Außenanlagen', 'Garten, Einfahrt, Terrasse', 0], ['Bodenleger', 'Parkett, Vinyl, Teppich', 1], ['Trockenbau', 'Dachausbau, Vorwände', 2], ['Küche', 'Montage der Küche', 2], ['Treppe', 'Innentreppe', 0],
+      // UX4-B (VORLÄUFIG): four more rows, default Nein; their trades use the general checks and own points.
+      ['Innenputz', 'Wände und Decken innen', 2], ['Außenputz/Fassade', 'Putz oder Verkleidung', 2], ['Innentüren', 'Türen und Zargen', 2], ['Garage/Carport', 'Stellplatz am Haus', 2]]
       .map(([name, sub, v]) => ({ name, sub, segs: ['Ja', 'Vielleicht', 'Nein'].map((label, i) => ({ label, on: i === v })) }));
     const q = Q[step - 1];
     const options = q.options.map(([label, sub], i) => ({ label, sub, on: i === q.pick }));
     // Only the questions asked count: „Ja, mit Keller“ skips question 2.
-    const asked = Q[0].pick === 0 ? [1, 3, 4, 5, 6, 7, 8] : [1, 2, 3, 4, 5, 6, 7, 8];
+    const asked = (fertig ? [9] : []).concat(Q[0].pick === 0 ? [1, 3, 4, 5, 6, 7, 8] : [1, 2, 3, 4, 5, 6, 7, 8]);
     const total = asked.length;
     const pos = asked.indexOf(step) + 1;
-    const lead = step === 1 ? 'Später' : 'Zurück';
+    const lead = pos === 1 ? 'Später' : 'Zurück';
     const line = '1px solid ' + t.border;
     extras.forEach((x, i) => { x.divider = i ? line : '0'; });
     const running = (q.running ?? []).map((name, i) => ({ name, on: i === q.runningPick, divider: i ? line : '0' }));

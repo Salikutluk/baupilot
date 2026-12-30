@@ -16,19 +16,19 @@ a{color:#9C4300}a:hover{color:#753400}
 </helmet>
 <div style="width: 390px; height: 844px; position: relative; box-sizing: border-box; background: {{t.bg}}; color: {{t.text}}; font-family: Roboto, system-ui, sans-serif; overflow: hidden">
   <header style="height: 64px; margin-top: 32px; padding: 0 4px; display: flex; align-items: center; gap: 4px">
-    <sc-if value="{{step === 1}}" hint-placeholder-val="{{ true }}">
+    <sc-if value="{{pos === 1}}" hint-placeholder-val="{{ true }}">
       <a href="AndHome.dc.html" style="height: 48px; padding: 0 12px; display: flex; align-items: center; text-decoration: none; color: {{t.primary}}; font-size: 14px; font-weight: 500">Später</a>
     </sc-if>
-    <sc-if value="{{step !== 1}}" hint-placeholder-val="{{ false }}">
+    <sc-if value="{{pos !== 1}}" hint-placeholder-val="{{ false }}">
       <a href="#" aria-label="Zurück" style="width: 48px; height: 48px; display: flex; align-items: center; justify-content: center; color: {{t.text}}"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"></path></svg></a>
     </sc-if>
     <span style="flex: 1"></span>
     <a href="AndHome.dc.html" style="height: 48px; padding: 0 12px; display: flex; align-items: center; text-decoration: none; color: {{t.primary}}; font-size: 14px; font-weight: 500">Überspringen</a>
   </header>
   <div style="padding: 8px 16px 120px; display: flex; flex-direction: column; gap: 16px">
-    <div role="progressbar" aria-label="Frage {{step}} von {{total}}" aria-valuemin="0" aria-valuemax="{{total}}" aria-valuenow="{{step}}" style="display: flex; flex-direction: column; gap: 8px">
-      <span style="font-size: 12px; font-weight: 500; color: {{t.muted}}">Frage {{step}} von {{total}}</span>
-      <div style="height: 4px; border-radius: 2px; background: {{t.offTrack}}"><div style="height: 4px; width: {{step / total * 100}}%; border-radius: 2px; background: {{t.primary}}"></div></div>
+    <div role="progressbar" aria-label="Frage {{pos}} von {{total}}" aria-valuemin="0" aria-valuemax="{{total}}" aria-valuenow="{{pos}}" style="display: flex; flex-direction: column; gap: 8px">
+      <span style="font-size: 12px; font-weight: 500; color: {{t.muted}}">Frage {{pos}} von {{total}}</span>
+      <div style="height: 4px; border-radius: 2px; background: {{t.offTrack}}"><div style="height: 4px; width: {{pos / total * 100}}%; border-radius: 2px; background: {{t.primary}}"></div></div>
     </div>
     <div style="display: flex; flex-direction: column; gap: 8px; padding-top: 8px">
       <span style="font-size: 24px; line-height: 32px">{{q.title}}</span>
@@ -91,7 +91,7 @@ a{color:#9C4300}a:hover{color:#753400}
     </sc-if>
   </div>
   <div style="position: absolute; left: 0; right: 0; bottom: 0; padding: 12px 16px 24px; background: {{t.surfaceContainer}}; display: flex; flex-direction: column; gap: 4px">
-    <a href="{{step < 8 ? '#' : 'AndZeitplanVorschau.dc.html'}}" style="height: 48px; border-radius: 24px; background: {{t.primary}}; color: {{t.onPrimary}}; display: flex; align-items: center; justify-content: center; text-decoration: none; font-size: 14px; font-weight: 500; opacity: {{q.pick < 0 && options.length ? 0.4 : 1}}">{{step < 8 ? 'Weiter' : 'Zeitplan ansehen'}}</a>
+    <a href="{{more ? '#' : 'AndZeitplanVorschau.dc.html'}}" style="height: 48px; border-radius: 24px; background: {{t.primary}}; color: {{t.onPrimary}}; display: flex; align-items: center; justify-content: center; text-decoration: none; font-size: 14px; font-weight: 500; opacity: {{q.pick < 0 && options.length ? 0.4 : 1}}">{{more ? 'Weiter' : 'Zeitplan ansehen'}}</a>
   </div>
 </div>
 </x-dc>
@@ -103,6 +103,8 @@ class Component extends DCLogic {
       ? { bg: '#16130F', text: '#ECE0D8', muted: '#D7C3B8', outline: '#A08D83', outlineVariant: '#52443C', divider: '#3A332E', primary: '#FFB68E', onPrimary: '#532200', primaryContainer: '#753400', onPrimaryContainer: '#FFDBCA', secondaryContainer: '#5C4032', onSecondaryContainer: '#FFDBCA', surfaceContainer: '#231F1B', surfaceContainerHigh: '#2E2925', offTrack: '#38302B', error: '#FFB4AB', okBg: '#1F3A22', okFg: '#A6F0A6', infoBg: '#1E3150', infoFg: '#C7DBFF', warnBg: '#3D3110', warnFg: '#F5D27A' }
       : { bg: '#FFF8F5', text: '#221A15', muted: '#52443C', outline: '#85736A', outlineVariant: '#D7C3B8', divider: '#E4D7CF', primary: '#9C4300', onPrimary: '#FFFFFF', primaryContainer: '#FFDBCA', onPrimaryContainer: '#331200', secondaryContainer: '#FFDBCA', onSecondaryContainer: '#2B160B', surfaceContainer: '#F7ECE6', surfaceContainerHigh: '#F1E6DF', offTrack: '#F2E3DA', error: '#BA1A1A', okBg: '#D7F5D3', okFg: '#14501C', infoBg: '#DCE6FF', infoFg: '#163C7A', warnBg: '#FCEBC0', warnFg: '#5C3F00' };
     const step = 1;
+    // docs/ux-review-4.md UX4-A: Bauweise Fertighaus adds the question „Wie weit baut Ihr Hausanbieter aus?“ first.
+    const fertig = false;
     const Q = [
       { title: 'Bekommt Ihr Haus einen Keller?', sub: 'Danach richten wir Zeitplan und Prüfungen aus. Sie können alles später ändern.', pick: 1, options: [
         ['Ja, mit Keller', 'Erdarbeiten für die Baugrube und Prüfung der Kellerabdichtung'],
@@ -126,18 +128,32 @@ class Component extends DCLogic {
       { title: 'Wann soll es losgehen?', sub: 'Ab diesem Monat zeigen wir Ihren Zeitplan in Monaten. Sie können den Baubeginn später ändern.', pick: -1, options: [], month: 'Baubeginn', value: 'März 2027' },
       { title: 'Wann möchten Sie einziehen?', sub: 'Optional. Wir vergleichen den Monat mit dem Ende Ihres Zeitplans.', pick: -1, options: [], month: 'Einzug', value: 'Mai 2028' },
       // OB-36 (now question 8): one row per trade of the plan being built (fixed and optional, in plan order).
-      { title: 'Wie weit sind Sie?', sub: '', pick: -1, options: [] }
+      { title: 'Wie weit sind Sie?', sub: '', pick: -1, options: [] },
+      // docs/ux-review-4.md UX4-A (VORLÄUFIG, Entwurf ohne Fachprüfung): only when Bauweise is Fertighaus
+      // (projects.construction from „Bauvorhaben anlegen“). The app asks it first; it is the 9th entry here so that the
+      // step numbers of the other questions stay. Gallery state „Ausbaustufe“: fertig = true, step = 9.
+      { title: 'Wie weit baut Ihr Hausanbieter aus?', sub: 'Was Ihr Hausanbieter liefert, ordnen wir ihm zu. Bodenplatte oder Keller und Außenanlagen vergeben Sie selbst.', pick: 1, options: [
+        ['Ausbauhaus', 'Hülle mit Dach und Fenstern'],
+        ['Technikfertig', 'Dazu Heizung, Elektro und Sanitär'],
+        ['Belagsfertig', 'Dazu Estrich und Innenputz, die Böden machen Sie'],
+        ['Schlüsselfertig', 'Alles ab Bodenplatte, ohne Außenanlagen'],
+        ['Weiß ich noch nicht', 'Vorerst nur die Hülle über den Hausanbieter']] }
     ];
     const progress = -1;
     const running = ['Rohbau', 'Zimmerer', 'Dachdecker', 'Photovoltaik', 'Fenster & Türen', 'Elektro', 'Sanitär & Heizung', 'Estrich', 'Fliesen', 'Maler', 'Bodenleger', 'Außenanlagen']
       .map((name, i) => ({ name, on: i === progress }));
-    const extras = [['Außenanlagen', 'Garten, Einfahrt, Terrasse', 0], ['Bodenleger', 'Parkett, Vinyl, Teppich', 1], ['Trockenbau', 'Dachausbau, Vorwände', 2], ['Küche', 'Montage der Küche', 2], ['Treppe', 'Innentreppe', 0]]
+    const extras = [['Außenanlagen', 'Garten, Einfahrt, Terrasse', 0], ['Bodenleger', 'Parkett, Vinyl, Teppich', 1], ['Trockenbau', 'Dachausbau, Vorwände', 2], ['Küche', 'Montage der Küche', 2], ['Treppe', 'Innentreppe', 0],
+      // UX4-B (VORLÄUFIG): four more rows, default Nein; their trades use the general checks and own points.
+      ['Innenputz', 'Wände und Decken innen', 2], ['Außenputz/Fassade', 'Putz oder Verkleidung', 2], ['Innentüren', 'Türen und Zargen', 2], ['Garage/Carport', 'Stellplatz am Haus', 2]]
       .map(([name, sub, v]) => ({ name, sub, segs: ['Ja', 'Vielleicht', 'Nein'].map((label, i) => ({ label, on: i === v })) }));
     const q = Q[step - 1];
     const options = q.options.map(([label, sub], i) => ({ label, sub, on: i === q.pick }));
     // UX-31, OB-36: only asked questions count; „Ja, mit Keller“ skips question 2.
-    const total = Q[0].pick === 0 ? 7 : 8;
-    return { t, step, total, q, options, extras, progress, running };
+    const total = (Q[0].pick === 0 ? 7 : 8) + (fertig ? 1 : 0);
+    // UX4-A: the Fertighaus question comes first, the others move one on.
+    const pos = step === 9 ? 1 : step + (fertig ? 1 : 0);
+    const more = step !== 8;
+    return { t, step, pos, total, more, q, options, extras, progress, running };
   }
 }
 </script>

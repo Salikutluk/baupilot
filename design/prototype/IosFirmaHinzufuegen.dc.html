@@ -18,25 +18,26 @@ a{color:#C2410C}a:hover{color:#9A3412}
   <div style="padding: 50px 20px 120px; display: flex; flex-direction: column; gap: 16px">
     <div style="display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; height: 44px">
       <a href="IosGewerk.dc.html" style="color: {{t.accent}}; text-decoration: none; font-size: 17px; min-height: 44px; display: flex; align-items: center">Abbrechen</a>
-      <span style="font-size: 17px; font-weight: 600">Firma hinzufügen</span>
+      <span style="font-size: 17px; font-weight: 600">{{title}}</span>
       <a href="IosGewerk.dc.html" style="justify-self: end; color: {{t.accent}}; text-decoration: none; font-size: 17px; font-weight: 600; min-height: 44px; display: flex; align-items: center">Sichern</a>
     </div>
     <div style="display: flex; flex-direction: column; gap: 6px">
       <span style="font-size: 13px; font-weight: 600; color: {{t.muted}}">Firma *</span>
-      <div style="height: 48px; box-sizing: border-box; border-radius: 12px; border: 1px solid {{t.fieldBorder}}; background: {{t.surface}}; color: {{t.text}}; padding: 0 14px; font-size: 16px; display: flex; align-items: center">Estrichbau Wagner GmbH</div>
+      <div style="height: 48px; box-sizing: border-box; border-radius: 12px; border: 1px solid {{t.fieldBorder}}; background: {{t.surface}}; color: {{t.text}}; padding: 0 14px; font-size: 16px; display: flex; align-items: center">{{firm}}</div>
     </div>
     <div style="display: flex; flex-direction: column; gap: 6px">
       <span style="font-size: 13px; font-weight: 600; color: {{t.muted}}">Ansprechpartner</span>
-      <div style="height: 48px; box-sizing: border-box; border-radius: 12px; border: 1px solid {{t.fieldBorder}}; background: {{t.surface}}; color: {{t.text}}; padding: 0 14px; font-size: 16px; display: flex; align-items: center">Thomas Wagner</div>
+      <div style="height: 48px; box-sizing: border-box; border-radius: 12px; border: 1px solid {{t.fieldBorder}}; background: {{t.surface}}; color: {{t.text}}; padding: 0 14px; font-size: 16px; display: flex; align-items: center">{{contact}}</div>
     </div>
     <div style="display: flex; flex-direction: column; gap: 6px">
       <span style="font-size: 13px; font-weight: 600; color: {{t.muted}}">E-Mail</span>
-      <div style="height: 48px; box-sizing: border-box; border-radius: 12px; border: 1px solid {{t.fieldBorder}}; background: {{t.surface}}; color: {{t.text}}; padding: 0 14px; font-size: 16px; display: flex; align-items: center">angebote@wagner-estrich.example</div>
+      <div style="height: 48px; box-sizing: border-box; border-radius: 12px; border: 1px solid {{t.fieldBorder}}; background: {{t.surface}}; color: {{t.text}}; padding: 0 14px; font-size: 16px; display: flex; align-items: center">{{email}}</div>
     </div>
     <div style="display: flex; flex-direction: column; gap: 6px">
       <span style="font-size: 13px; font-weight: 600; color: {{t.muted}}">Telefon</span>
-      <div style="height: 48px; box-sizing: border-box; border-radius: 12px; border: 1px solid {{t.fieldBorder}}; background: {{t.surface}}; color: {{t.text}}; padding: 0 14px; font-size: 16px; display: flex; align-items: center">+49 30 1234567</div>
+      <div style="height: 48px; box-sizing: border-box; border-radius: 12px; border: 1px solid {{t.fieldBorder}}; background: {{t.surface}}; color: {{t.text}}; padding: 0 14px; font-size: 16px; display: flex; align-items: center">{{phone}}</div>
     </div>
+    <sc-if value="{{!haus}}" hint-placeholder-val="{{ true }}">
     <div style="display: flex; flex-direction: column; gap: 6px">
       <span style="font-size: 13px; font-weight: 600; color: {{t.muted}}">Gewerk</span>
       <div role="radiogroup" aria-label="Gewerk" style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 2px; border-radius: 10px; background: {{t.seg}}">
@@ -45,9 +46,10 @@ a{color:#C2410C}a:hover{color:#9A3412}
         <button type="button" role="radio" aria-checked="false" style="height: 36px; border: 0; border-radius: 8px; background: transparent; color: {{t.text}}; font: inherit; font-size: 14px; font-weight: 500">Maler</button>
       </div>
     </div>
+    </sc-if>
     <div style="display: flex; align-items: flex-start; gap: 10px; padding: 12px 14px; border-radius: 12px; background: {{t.iSoft}}; color: {{t.iFg}}">
       <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M4 6h16v12H4zM4 7l8 6 8-6"></path></svg>
-      <span style="font-size: 14px; line-height: 1.4">Mit E-Mail-Adresse kann Baupilot Erinnerungen und Auftragsmitteilungen an die Firma senden.</span>
+      <span style="font-size: 14px; line-height: 1.4">{{info}}</span>
     </div>
   </div>
 
@@ -61,7 +63,16 @@ class Component extends DCLogic {
       ? { bg: '#121417', surface: '#1C1F23', text: '#F2F2F0', muted: '#A3A8AE', border: '#2A2E33', accent: '#FB923C', onAccent: '#1A0E05', aSoft: '#3A2414', aFg: '#FDBA74', chip: '#262A2F', danger: '#F87171', ok: '#4ADE80', oSoft: '#16301F', oFg: '#86EFAC', iSoft: '#1A2740', iFg: '#93C5FD', seg: '#262A2F', on: '#4ADE80', off: '#6B7178', wSoft: '#3A2E0E', wFg: '#FCD34D', bar: '#17191C', fieldBorder: '#6B7178' }
       : { bg: '#F5F4F1', surface: '#FFFFFF', text: '#17191C', muted: '#5C6168', border: '#E2E0DB', accent: '#C2410C', onAccent: '#FFFFFF', aSoft: '#FDEBDD', aFg: '#9A3412', chip: '#F0EEEA', danger: '#B91C1C', ok: '#15803D', oSoft: '#E3F4E8', oFg: '#166534', iSoft: '#E3EBFC', iFg: '#1E40AF', seg: '#E6E4DF', on: '#15803D', off: '#8E8A82', wSoft: '#FEF3C7', wFg: '#78350F', bar: '#FFFFFF', fieldBorder: '#8E8A82' };
 
-    return { t };
+    // docs/ux-review-4.md UX4-A: „Hausanbieter bearbeiten“ (Gewerk-Menü of a trade „über Hausanbieter“) edits the one firm
+    // of all those trades: no Gewerk choice, the name goes to every trade (gallery state haus = true).
+    const haus = false;
+    const title = haus ? 'Hausanbieter' : 'Firma hinzufügen';
+    const firm = haus ? 'Hausanbieter' : 'Estrichbau Wagner GmbH';
+    const contact = haus ? '' : 'Thomas Wagner';
+    const email = haus ? '' : 'angebote@wagner-estrich.example';
+    const phone = haus ? '' : '+49 30 1234567';
+    const info = haus ? 'Gilt für alle Gewerke über den Hausanbieter. Tragen Sie den Namen Ihres Anbieters ein, er erscheint dann in diesen Gewerken.' : 'Mit E-Mail-Adresse kann Baupilot Erinnerungen und Auftragsmitteilungen an die Firma senden.';
+    return { t, haus, title, firm, contact, email, phone, info };
   }
 }
 </script>
