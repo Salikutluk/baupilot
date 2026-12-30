@@ -56,3 +56,5 @@ Alle unter 1,5 %, nichts zurückgehalten, keine Grenze geändert. Seite-an-Seite
 ## Tests
 
 `UxReview3Test` / `UxReview3UiTest` / `EmptyStateExampleUiTest` (neu), zwei Fälle in `CaptureRepositoryTest` (Meldetag nur bei App-Mängeln, Import-Titel „Heizplan“).
+
+Volle Android-Suite (`:app:testDebugUnitTest :app:compileReleaseKotlin`, 30.12.2026): 1641 Tests, 0 fehlgeschlagen, 0 übersprungen; Release-Kompilierung grün.
