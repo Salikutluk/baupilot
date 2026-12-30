@@ -461,7 +461,25 @@ object ScreenCopy {
         val PICK_MONTH @Composable get() = stringResource(R.string.house_questions_pick_month)
 
         /** Question 5: the subtitle per row of [de.baupilot.app.HouseQuestions.EXTRAS]. */
-        val EXTRA_SUBS @Composable get() = listOf(stringResource(R.string.house_questions_extra_subs_1), stringResource(R.string.house_questions_extra_subs_2), stringResource(R.string.house_questions_extra_subs_3), stringResource(R.string.house_questions_extra_subs_4), stringResource(R.string.house_questions_extra_subs_5))
+        val EXTRA_SUBS @Composable get() = listOf(
+            stringResource(R.string.house_questions_extra_subs_1), stringResource(R.string.house_questions_extra_subs_2),
+            stringResource(R.string.house_questions_extra_subs_3), stringResource(R.string.house_questions_extra_subs_4),
+            stringResource(R.string.house_questions_extra_subs_5), stringResource(R.string.house_questions_extra_subs_6),
+            stringResource(R.string.house_questions_extra_subs_7), stringResource(R.string.house_questions_extra_subs_8),
+            stringResource(R.string.house_questions_extra_subs_9),
+        )
+
+        /** VORLÄUFIG (docs/ux-review-4.md) UX4-A: „Wie weit baut Ihr Hausanbieter aus?“ (Fertighaus, asked first). */
+        val PREFAB @Composable get() = Question(
+            stringResource(R.string.house_questions_q9_title), stringResource(R.string.house_questions_q9_sub),
+            listOf(
+                stringResource(R.string.house_questions_q9_option1) to stringResource(R.string.house_questions_q9_option1_sub),
+                stringResource(R.string.house_questions_q9_option2) to stringResource(R.string.house_questions_q9_option2_sub),
+                stringResource(R.string.house_questions_q9_option3) to stringResource(R.string.house_questions_q9_option3_sub),
+                stringResource(R.string.house_questions_q9_option4) to stringResource(R.string.house_questions_q9_option4_sub),
+                stringResource(R.string.house_questions_q9_option5) to stringResource(R.string.house_questions_q9_option5_sub),
+            ),
+        )
         val SEGMENTS @Composable get() = listOf(stringResource(R.string.house_questions_segments_1), stringResource(R.string.house_questions_segments_2), stringResource(R.string.house_questions_segments_3))
 
         /** The prototype's sample (renderVals): question 1 with „Nein, auf Bodenplatte“. */
@@ -596,6 +614,8 @@ object ScreenCopy {
         val MENU_FIXED @Composable get() = stringResource(R.string.m10_lists_menu_fixed)
         val MENU_DATES @Composable get() = stringResource(R.string.m10_lists_menu_dates)
         val MENU_FIRM @Composable get() = stringResource(R.string.m10_lists_menu_firm)
+        /** docs/ux-review-4.md UX4-A: the firm row of a trade „über Hausanbieter“. */
+        val MENU_PROVIDER @Composable get() = stringResource(R.string.m10_lists_menu_provider)
         val MENU_DELETE @Composable get() = stringResource(R.string.m10_lists_menu_delete)
 
         val DATES_TITLE @Composable get() = stringResource(R.string.m10_lists_dates_title)
@@ -614,6 +634,9 @@ object ScreenCopy {
         val FIRM_TRADE @Composable get() = stringResource(R.string.m10_lists_firm_trade)
         val FIRM_TRADES @Composable get() = listOf(stringResource(R.string.m10_lists_firm_trades_1), stringResource(R.string.m10_lists_firm_trades_2), stringResource(R.string.m10_lists_firm_trades_3))
         val FIRM_NOTE @Composable get() = stringResource(R.string.m10_lists_firm_note)
+        /** UX4-A: screen 49 for the Hausanbieter. */
+        val PROVIDER_TITLE @Composable get() = stringResource(R.string.m10_lists_provider_title)
+        val PROVIDER_NOTE @Composable get() = stringResource(R.string.m10_lists_provider_note)
     }
 
     /** Abnahmen root, shared by the Gewerke and Mängel views (M4 D6). */

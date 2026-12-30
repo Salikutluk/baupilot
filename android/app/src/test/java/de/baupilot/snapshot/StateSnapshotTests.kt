@@ -98,7 +98,23 @@ object StateCatalog {
         "Messschritt_Druck" to { data -> MessschrittState(data, de.baupilot.app.MeasureSamples.pressure()) },
         // UX3-2: „Behobene Mängel als PDF“ in the Gewerk-Menü (Estrich, gallery state report = true).
         "GewerkMenue_Bericht" to { data -> BaupilotAppContent(state = ScreenCatalog.state("GewerkMenue"), onStateChange = {}, data = data.copy(reportTrades = setOf("screed"))) },
+        // docs/ux-review-4.md UX4-A: the Fertighaus question (Technikfertig), its plan and the Hausanbieter over Estrich.
+        "HausFragen_Ausbaustufe" to { _ ->
+            HouseQuestionsScreen(step = HouseQuestions.PREFAB_STEP, answers = sample.copy(prefab = 1), prefab = true)
+        },
+        // UX4-B: question 5 with the prototype's rows (Ja, Vielleicht, Nein, Nein, Ja, then the four new ones Nein).
+        "HausFragen_Frage5" to { _ ->
+            HouseQuestionsScreen(step = HouseQuestions.EXTRAS_STEP, answers = sample.copy(extras = listOf(0, 1, 2, 2, 0, 2, 2, 2, 2)))
+        },
+        "ZeitplanVorschau_Fertighaus" to { data ->
+            HousePlanScreen(plan = data.housePlan.copy(prefab = true).plan(HouseAnswers.SHOWN_SAMPLE.copy(prefab = 1)))
+        },
+        "GewerkMenue_Hausanbieter" to { data -> BaupilotAppContent(state = ScreenCatalog.state("GewerkMenue"), onStateChange = {}, data = data.copy(provider = PROVIDER)) },
+        "FirmaHinzufuegen_Hausanbieter" to { data -> BaupilotAppContent(state = ScreenCatalog.state("FirmaHinzufuegen"), onStateChange = {}, data = data.copy(provider = PROVIDER)) },
     )
+
+    /** UX4-A: the gallery's Hausanbieter (prototype `haus = true`): the firm as created, over the demo's Estrich. */
+    private val PROVIDER = de.baupilot.app.Provider("firm_house", de.baupilot.app.Provider.NAME, trades = setOf("screed"))
 
     @Composable
     private fun MessschrittState(data: AppData, model: de.baupilot.app.StepModel) {
@@ -109,9 +125,16 @@ object StateCatalog {
     /** docs/ux-review-3.md: the states of UX-Review 3 lie under `docs/ux-review-3/zustaende`. */
     private val review3 = setOf("Messschritt_Heizplan", "Messschritt_HeizplanDok", "Messschritt_Druck", "GewerkMenue_Bericht")
 
+    /** docs/ux-review-4.md: the states of UX-Review 4 lie under `docs/ux-review-4/zustaende`. */
+    private val review4 = setOf(
+        "HausFragen_Ausbaustufe", "HausFragen_Frage5", "ZeitplanVorschau_Fertighaus", "GewerkMenue_Hausanbieter", "FirmaHinzufuegen_Hausanbieter",
+    )
+
     /** The approved picture of [name] in [mode] (relative to the repository root). */
     fun picture(name: String, mode: SnapshotMode): String =
-        if (name in review3) {
+        if (name in review4) {
+            "docs/ux-review-4/zustaende/${name}_android_${mode.fileSuffix}.png"
+        } else if (name in review3) {
             "docs/ux-review-3/zustaende/${name}_android_${mode.fileSuffix}.png"
         } else {
             "docs/ux-review-2/${folder(name)}/zustaende/${name}_android_${mode.fileSuffix}.png"

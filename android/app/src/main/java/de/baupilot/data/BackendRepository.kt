@@ -60,6 +60,12 @@ interface BackendRepository {
     /** docs/haus-fragen.md: `projects.basement` („yes“, „no“, „open“; empty: unknown). */
     suspend fun basement(): String = ""
 
+    /** docs/ux-review-4.md UX4-A: `projects.construction` („Massiv“, „Holz“, „Fertighaus“; empty: unknown or demo). */
+    suspend fun construction(): String = ""
+
+    /** UX4-A: the firm „Hausanbieter“ and the trades it takes (by its offers „über Hausanbieter“); `null` without one. */
+    suspend fun provider(): de.baupilot.app.Provider? = null
+
     /** docs/ux-review-onboarding.md: the standard trades the house questions start from (ids, names, windows). */
     suspend fun planTemplate(): List<de.baupilot.app.PlanTrade> =
         trades().sortedBy { it.phase }.map { de.baupilot.app.PlanTrade(it.id, it.name, it.window) }

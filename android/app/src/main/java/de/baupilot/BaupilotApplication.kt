@@ -125,7 +125,7 @@ open class BaupilotApplication : Application(), Configuration.Provider {
             sync = scheduler,
             engine = engine,
             files = files,
-            protocols = ProtocolExporter(files, clock, thumbnail = ::protocolThumbnail),
+            protocols = ProtocolExporter(files, clock, thumbnail = ::protocolThumbnail, note = getString(R.string.protocol_note)),
             push = push,
             io = io,
             appScope = appScope,

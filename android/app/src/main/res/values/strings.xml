@@ -212,6 +212,24 @@
     <string name="house_questions_extra_subs_3">Dachausbau, Vorwände</string>
     <string name="house_questions_extra_subs_4">Montage der Küche</string>
     <string name="house_questions_extra_subs_5">Innentreppe</string>
+    <!-- VORLÄUFIG (docs/ux-review-4.md) UX4-B: four more rows of question 5. -->
+    <string name="house_questions_extra_subs_6">Wände und Decken innen</string>
+    <string name="house_questions_extra_subs_7">Putz oder Verkleidung</string>
+    <string name="house_questions_extra_subs_8">Türen und Zargen</string>
+    <string name="house_questions_extra_subs_9">Stellplatz am Haus</string>
+    <!-- VORLÄUFIG (docs/ux-review-4.md) UX4-A: the Fertighaus question. -->
+    <string name="house_questions_q9_title">Wie weit baut Ihr Hausanbieter aus?</string>
+    <string name="house_questions_q9_sub">Was Ihr Hausanbieter liefert, ordnen wir ihm zu. Bodenplatte oder Keller und Außenanlagen vergeben Sie selbst.</string>
+    <string name="house_questions_q9_option1">Ausbauhaus</string>
+    <string name="house_questions_q9_option1_sub">Hülle mit Dach und Fenstern</string>
+    <string name="house_questions_q9_option2">Technikfertig</string>
+    <string name="house_questions_q9_option2_sub">Dazu Heizung, Elektro und Sanitär</string>
+    <string name="house_questions_q9_option3">Belagsfertig</string>
+    <string name="house_questions_q9_option3_sub">Dazu Estrich und Innenputz, die Böden machen Sie</string>
+    <string name="house_questions_q9_option4">Schlüsselfertig</string>
+    <string name="house_questions_q9_option4_sub">Alles ab Bodenplatte, ohne Außenanlagen</string>
+    <string name="house_questions_q9_option5">Weiß ich noch nicht</string>
+    <string name="house_questions_q9_option5_sub">Vorerst nur die Hülle über den Hausanbieter</string>
     <string name="house_questions_segments_1">Ja</string>
     <string name="house_questions_segments_2">Vielleicht</string>
     <string name="house_questions_segments_3">Nein</string>
@@ -314,6 +332,7 @@
     <string name="m10_lists_menu_fixed">Fest einplanen</string>
     <string name="m10_lists_menu_dates">Termine bearbeiten</string>
     <string name="m10_lists_menu_firm">Firma hinzufügen</string>
+    <string name="m10_lists_menu_provider">Hausanbieter bearbeiten</string>
     <string name="m10_lists_menu_delete">Gewerk löschen</string>
     <string name="m10_lists_dates_title">Termine · Estrich</string>
     <string name="m10_lists_dates_title_fmt">Termine · %1$s</string>
@@ -337,6 +356,8 @@
     <string name="m10_lists_firm_trades_2">Fliesen</string>
     <string name="m10_lists_firm_trades_3">Maler</string>
     <string name="m10_lists_firm_note">Mit E-Mail-Adresse kann Baupilot Erinnerungen und Auftragsmitteilungen an die Firma senden.</string>
+    <string name="m10_lists_provider_title">Hausanbieter</string>
+    <string name="m10_lists_provider_note">Gilt für alle Gewerke über den Hausanbieter. Tragen Sie den Namen Ihres Anbieters ein, er erscheint dann in diesen Gewerken.</string>
     <string name="abn_pruefung_close">Schließen</string>
     <string name="abn_mangel_cancel">Abbrechen</string>
     <string name="rohbau_masse_target_prefix">Soll</string>
@@ -829,4 +850,6 @@
     <string name="m10_lists_menu_report">Behobene Mängel als PDF</string>
     <string name="root_report_choose">Bericht für welches Gewerk?</string>
     <string name="root_report_title">Behobene Mängel · %1$s</string>
+    <!-- docs/ux-review-4.md UX4-C: the line before the signatures in the protocol PDF (a lawyer should read it before launch). -->
+    <string name="protocol_note">Dieses Protokoll dokumentiert die gemeinsame Prüfung. Es ist keine Abnahmeerklärung.</string>
 </resources>

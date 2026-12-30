@@ -301,6 +301,8 @@ fun TradeMenu(
     /** docs/ux-review-3.md UX3-2: „Behobene Mängel als PDF“ before „Gewerk löschen“ while the trade has a fixed defect. */
     report: Boolean = false,
     onReport: (() -> Unit)? = null,
+    /** docs/ux-review-4.md UX4-A: a trade „über Hausanbieter“: „Hausanbieter bearbeiten“ instead of „Firma hinzufügen“. */
+    provider: Boolean = false,
 ) {
     Box(Modifier.fillMaxSize().background(Tokens.scrim.color()).clickable(onClick = onDismiss).testTag("trade.menu")) {
         Column(
@@ -315,7 +317,7 @@ fun TradeMenu(
                 MenuItem(if (optional) Copy.MENU_FIXED else Copy.MENU_OPTIONAL, BaupilotIcon.CircleDashed, Tokens.text, "trade.menu.optional", onOptional)
                 MenuItem(Copy.MENU_DATES, BaupilotIcon.Calendar, Tokens.text, "trade.menu.dates", onDates)
             }
-            if (lead) MenuItem(Copy.MENU_FIRM, BaupilotIcon.Building, Tokens.text, "trade.menu.firm", onFirm)
+            if (lead) MenuItem(if (provider) Copy.MENU_PROVIDER else Copy.MENU_FIRM, BaupilotIcon.Building, Tokens.text, "trade.menu.firm", onFirm)
             if (report) MenuItem(stringResource(R.string.m10_lists_menu_report), BaupilotIcon.Document, Tokens.text, "trade.menu.report", onReport)
             if (lead) MenuItem(Copy.MENU_DELETE, BaupilotIcon.Trash, Tokens.error, "trade.menu.delete", onDelete)
         }
@@ -411,9 +413,14 @@ fun TradeFirmScreen(
     /** Live: the project's trades and the one the form was opened from. */
     trades: List<String> = Copy.FIRM_TRADES,
     initialTrade: Int = 0,
+    /**
+     * docs/ux-review-4.md UX4-A: „Hausanbieter“: the stored firm (Firma, Ansprechpartner, E-Mail, Telefon), no Gewerk
+     * choice and the provider's note; [onSave] gets the trade `""`.
+     */
+    provider: List<String>? = null,
 ) {
     // Live forms start empty; the prototype's sample stays for snapshots.
-    val sampleFields = Copy.FIRM_FIELDS.map { if (sample) it.second else "" }
+    val sampleFields = provider ?: Copy.FIRM_FIELDS.map { if (sample) it.second else "" }
     val values = remember { mutableStateListOf(*sampleFields.toTypedArray()) }
     var trade by rememberSaveable { mutableIntStateOf(initialTrade) }
     // FB-18: the name is required, an e-mail address optional but checked (RootActions.addFirmWith).
@@ -421,11 +428,13 @@ fun TradeFirmScreen(
     fun errors() = listOf(FieldRules.required(values[0], FieldRules.FIRM_NAME), null, FieldRules.email(values[2], optional = true), null)
     Frame("screen.trade.firm") {
         BaupilotTopAppBar(
-            title = Copy.FIRM_TITLE, padding = BarPadding.Modal, navigation = Nav.Close(onClick = onClose),
+            title = if (provider != null) Copy.PROVIDER_TITLE else Copy.FIRM_TITLE, padding = BarPadding.Modal, navigation = Nav.Close(onClick = onClose),
             actions = listOf(
                 Action.Text(
                     Copy.SAVE, testTag = "trade.firm.save",
-                    onClick = onSave?.let { save -> { if (checks.submit(errors())) save(values[0], values[2], values[3], values[1], trades[trade]) } },
+                    onClick = onSave?.let { save ->
+                        { if (checks.submit(errors())) save(values[0], values[2], values[3], values[1], if (provider != null) "" else trades[trade]) }
+                    },
                 ),
             ),
         )
@@ -437,8 +446,8 @@ fun TradeFirmScreen(
                     required = index == 0, error = checks.shown(index, errors[index]), check = checks.field(index),
                 )
             }
-            Chips(Copy.FIRM_TRADE, trades, trade) { trade = it }
-            Note(Copy.FIRM_NOTE, BaupilotIcon.Mail)
+            if (provider == null) Chips(Copy.FIRM_TRADE, trades, trade) { trade = it }
+            Note(if (provider != null) Copy.PROVIDER_NOTE else Copy.FIRM_NOTE, BaupilotIcon.Mail)
         }
     }
 }

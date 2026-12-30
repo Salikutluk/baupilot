@@ -39,6 +39,11 @@ data class HouseAnswers(
      */
     val start: String? = null,
     val moveIn: String? = null,
+    /**
+     * docs/ux-review-4.md UX4-A: „Wie weit baut Ihr Hausanbieter aus?“ (only asked for a Fertighaus): 0 Ausbauhaus,
+     * 1 Technikfertig, 2 Belagsfertig, 3 Schlüsselfertig, 4 Weiß ich noch nicht, `-1` unanswered (= 4).
+     */
+    val prefab: Int = -1,
 ) {
     /** The answer of question [step] (1–4); question 5 has rows, question 6 always has one. */
     fun of(step: Int): Int = when (step) {
@@ -46,6 +51,7 @@ data class HouseAnswers(
         2 -> earthworks
         3 -> roof
         4 -> pv
+        HouseQuestions.PREFAB_STEP -> prefab
         else -> 0
     }
 
@@ -54,6 +60,7 @@ data class HouseAnswers(
         2 -> copy(earthworks = option)
         3 -> copy(roof = option)
         4 -> copy(pv = option)
+        HouseQuestions.PREFAB_STEP -> copy(prefab = option)
         else -> this
     }
 
@@ -63,7 +70,8 @@ data class HouseAnswers(
             listOf(PROGRESS + progress.orEmpty()) +
             overrides.map { (key, o) -> "$OVERRIDE${o.choice.name}|${o.included}|$key" } +
             added.map { ADDED + it } +
-            listOfNotNull(start?.let { START + it }, moveIn?.let { MOVE_IN + it })
+            listOfNotNull(start?.let { START + it }, moveIn?.let { MOVE_IN + it }) +
+            listOf(PREFAB + prefab)
 
     companion object {
         private const val PROGRESS = "p:"
@@ -71,9 +79,13 @@ data class HouseAnswers(
         private const val ADDED = "a:"
         private const val START = "s:"
         private const val MOVE_IN = "m:"
+        private const val PREFAB = "f:"
 
         /** The answers behind the prototype's screen 66 (AndZeitplanVorschau renderVals). */
-        val SAMPLE = HouseAnswers(basement = 1, earthworks = 1, roof = 0, pv = 2, extras = listOf(0, 1, 2, 2, 2))
+        val SAMPLE = HouseAnswers(basement = 1, earthworks = 1, roof = 0, pv = 2, extras = listOf(0, 1, 2, 2, 2, 2, 2, 2, 2))
+
+        /** The rows of question 5 before UX-Review 4 (UX4-B): a saved state with only these still decodes. */
+        private const val OLD_EXTRAS = 5
 
         /**
          * docs/ux-review-3.md UX3-14: [SAMPLE] as screen 66 shows it without actions, from Baubeginn März 2027 and without
@@ -89,10 +101,12 @@ data class HouseAnswers(
             androidx.compose.runtime.saveable.Saver(save = { ArrayList(it.encode()) }, restore = { decode(it) })
 
         fun decode(values: List<String>): HouseAnswers {
-            val size = 4 + HouseQuestions.EXTRA_DEFAULTS.size
-            val numbers = values.take(size).mapNotNull { it.toIntOrNull() }
-            if (numbers.size != size) return HouseAnswers()
-            val rest = values.drop(size)
+            // UX4-B: the leading numbers are questions 1–4 and the rows of question 5; an older state has fewer rows
+            // (5 before UX-Review 4), the missing ones keep their default (Nein).
+            val numbers = values.takeWhile { it.toIntOrNull() != null }.map { it.toInt() }
+            if (numbers.size < 4 + OLD_EXTRAS || numbers.size > 4 + HouseQuestions.EXTRA_DEFAULTS.size) return HouseAnswers()
+            val extras = numbers.drop(4) + HouseQuestions.EXTRA_DEFAULTS.drop(numbers.size - 4)
+            val rest = values.drop(numbers.size)
             val overrides = rest.filter { it.startsWith(OVERRIDE) }.mapNotNull { text ->
                 val parts = text.removePrefix(OVERRIDE).split('|', limit = 3)
                 val choice = PlanChoice.entries.firstOrNull { it.name == parts.getOrNull(0) } ?: return@mapNotNull null
@@ -101,12 +115,13 @@ data class HouseAnswers(
                 key to PlanOverride(choice, included)
             }.toMap()
             return HouseAnswers(
-                numbers[0], numbers[1], numbers[2], numbers[3], numbers.drop(4),
+                numbers[0], numbers[1], numbers[2], numbers[3], extras,
                 progress = rest.firstOrNull { it.startsWith(PROGRESS) }?.removePrefix(PROGRESS)?.takeIf { it.isNotEmpty() },
                 overrides = overrides,
                 added = rest.filter { it.startsWith(ADDED) }.map { it.removePrefix(ADDED) },
                 start = rest.firstOrNull { it.startsWith(START) }?.removePrefix(START),
                 moveIn = rest.firstOrNull { it.startsWith(MOVE_IN) }?.removePrefix(MOVE_IN),
+                prefab = rest.firstOrNull { it.startsWith(PREFAB) }?.removePrefix(PREFAB)?.toIntOrNull() ?: -1,
             )
         }
     }
@@ -125,6 +140,8 @@ data class PlanTrade(
     val key: String = id ?: name,
     val kept: String? = null,
     val locked: Boolean = kept != null,
+    /** docs/ux-review-4.md UX4-A: „Hausmontage · über Hausanbieter“ or „über Hausanbieter“ (Fertighaus), else `null`. */
+    val provider: String? = null,
 )
 
 /** A trade that leaves the plan, with the reason screen 66 shows; [id] is its key, [liveId] its live trade, if any. */
@@ -152,6 +169,9 @@ data class HousePlan(
     val moveInText: String = "",
 ) {
     val optionalCount: Int get() = trades.count { it.optional }
+
+    /** UX4-A: the trades the Hausanbieter takes (each gets an awarded offer of the firm „Hausanbieter“). */
+    val providerTrades: List<PlanTrade> get() = trades.filter { it.provider != null }
 
     /** OB-38: the month range (or, without a Baubeginn, the duration) of [trade]. */
     fun range(trade: PlanTrade): String = HouseQuestions.range(trade.window, start)
@@ -201,6 +221,12 @@ object HouseQuestions {
     const val MOVE_IN_STEP = 7
     const val PROGRESS_STEP = 8
 
+    /** docs/ux-review-4.md UX4-A: the Fertighaus question, asked first (step 9 as in the prototype, so 1–8 stay). */
+    const val PREFAB_STEP = 9
+
+    /** UX4-A: `projects.construction` of a Fertighaus. */
+    const val PREFAB_CONSTRUCTION = "Fertighaus"
+
     /** FE-3: the warning under the end line. */
     fun late(moveIn: String) = "Ihr Zeitplan endet nach dem geplanten Einzug im $moveIn."
 
@@ -216,27 +242,88 @@ object HouseQuestions {
     private const val SCREED = "screed"
     private const val PAINTING = "painting"
     private const val LANDSCAPING = "landscaping"
+    private const val SHELL = "shell"
+    private const val WINDOWS = "windows"
+    private const val PLUMBING = "plumbing"
+    private const val TILES = "tiles"
 
-    /** Question 5 rows: Außenanlagen (a standard trade), then the new trades. */
-    val EXTRAS = listOf("Außenanlagen", "Bodenleger", "Trockenbau", "Küche", "Treppe")
-    val EXTRA_DEFAULTS = listOf(0, 2, 2, 2, 2)
+    /**
+     * Question 5 rows: Außenanlagen (a standard trade), then the new trades. VORLÄUFIG (docs/ux-review-4.md): the last
+     * four rows (UX4-B) are a draft without expert review; their trades use the general checks and own points.
+     */
+    val EXTRAS = listOf(
+        "Außenanlagen", "Bodenleger", "Trockenbau", "Küche", "Treppe",
+        "Innenputz", "Außenputz/Fassade", "Innentüren", "Garage/Carport",
+    )
+    val EXTRA_DEFAULTS = listOf(0, 2, 2, 2, 2, 2, 2, 2, 2)
+
+    /**
+     * VORLÄUFIG (docs/ux-review-4.md): UX4-A, the trade before the house of a Fertighaus by question 1 (name, months):
+     * „Keller“ with a basement, „Bodenplatte“ without, „Bodenplatte/Keller“ while open or unanswered.
+     */
+    fun base(answers: HouseAnswers): Pair<String, Double> = when (answers.basement) {
+        0 -> BASE_NAMES[1] to 2.0
+        1 -> BASE_NAMES[0] to 1.0
+        else -> BASE_NAMES[2] to 1.0
+    }
+    private val BASE_NAMES = listOf("Bodenplatte", "Keller", "Bodenplatte/Keller")
+
+    const val ASSEMBLY = "Hausmontage · über Hausanbieter"
+    const val PROVIDER = "über Hausanbieter"
+
+    /** UX4-A: the hull trades that share the one month „Hausmontage“. */
+    private val ASSEMBLED = listOf(SHELL, CARPENTRY, ROOFING, WINDOWS)
+
+    /**
+     * VORLÄUFIG (docs/ux-review-4.md): UX4-A, the trades „über Hausanbieter“ per Ausbaustufe (standard ids, new trades
+     * by name), each stage including the ones before. Ausbauhaus, Weiß ich noch nicht and unanswered take the hull.
+     */
+    private val STAGES = listOf(
+        ASSEMBLED + "Außenputz/Fassade",
+        listOf(ELECTRICAL, PLUMBING),
+        listOf(SCREED, "Innenputz", "Trockenbau"),
+        listOf(TILES, PAINTING, "Bodenleger", "Innentüren", "Treppe"),
+    )
+
+    /** UX4-A: the keys of the trades the Hausanbieter takes at the answer [prefab]. */
+    fun covered(prefab: Int): Set<String> = STAGES.take((prefab.takeIf { it in 0..3 } ?: 0) + 1).flatten().toSet()
 
     const val PV = "Photovoltaik"
 
     /** The trades the answers may add (not standard trades). */
     private val NEW_TRADES = listOf(PV) + EXTRAS.drop(1)
 
-    /** HF-A4: question 2 is asked only without a sure basement. */
-    fun next(step: Int, answers: HouseAnswers): Int = if (step == 1 && answers.basement == 0) 3 else step + 1
+    /** UX4-A: the first question: the Fertighaus question when [prefab], else question 1. */
+    fun first(prefab: Boolean): Int = if (prefab) PREFAB_STEP else 1
 
-    /** UX-31, OB-36: the number of questions asked: 7 after „Ja, mit Keller“ (question 2 falls away), else [TOTAL]. */
-    fun asked(answers: HouseAnswers): Int = if (answers.basement == 0) TOTAL - 1 else TOTAL
+    /** HF-A4: question 2 is asked only without a sure basement; UX4-A: the Fertighaus question leads to question 1. */
+    fun next(step: Int, answers: HouseAnswers): Int = when {
+        step == PREFAB_STEP -> 1
+        step == 1 && answers.basement == 0 -> 3
+        else -> step + 1
+    }
 
-    /** UX-31: the position of question [step] among the asked ones (1-based). */
-    fun position(step: Int, answers: HouseAnswers): Int = if (answers.basement == 0 && step > 2) step - 1 else step
+    /**
+     * UX-31, OB-36: the number of questions asked: 7 after „Ja, mit Keller“ (question 2 falls away), else [TOTAL];
+     * UX4-A: one more for a Fertighaus ([prefab]).
+     */
+    fun asked(answers: HouseAnswers, prefab: Boolean = false): Int =
+        (if (answers.basement == 0) TOTAL - 1 else TOTAL) + if (prefab) 1 else 0
 
-    /** The question before [step]; 0 leaves the questions. */
-    fun previous(step: Int, answers: HouseAnswers): Int = if (step == 3 && answers.basement == 0) 1 else step - 1
+    /** UX-31: the position of question [step] among the asked ones (1-based); UX4-A: the Fertighaus question is 1. */
+    fun position(step: Int, answers: HouseAnswers, prefab: Boolean = false): Int {
+        if (step == PREFAB_STEP) return 1
+        val base = if (answers.basement == 0 && step > 2) step - 1 else step
+        return base + if (prefab) 1 else 0
+    }
+
+    /** The question before [step]; 0 leaves the questions (UX4-A: before question 1 comes the Fertighaus question). */
+    fun previous(step: Int, answers: HouseAnswers, prefab: Boolean = false): Int = when {
+        step == PREFAB_STEP -> 0
+        step == 1 && prefab -> PREFAB_STEP
+        step == 3 && answers.basement == 0 -> 1
+        else -> step - 1
+    }
 
     /** The choice the answers give the trade [key] (a standard id or a new trade's name), before the user's own. */
     fun answerChoice(key: String, answers: HouseAnswers): PlanChoice {
@@ -312,6 +399,8 @@ object HouseQuestions {
         live: List<LiveTrade>? = null,
         start: Int? = null,
         moveIn: String = "",
+        /** docs/ux-review-4.md UX4-A: the project is a Fertighaus (`projects.construction`). */
+        prefab: Boolean = false,
     ): HousePlan {
         val list = template.map { it.copy(optional = false) }.toMutableList()
         val removed = mutableListOf<RemovedTrade>()
@@ -347,12 +436,14 @@ object HouseQuestions {
             }
         }
 
-        // HF-A7: one month from the predecessor's end, right after it (or after [behind] when that follows it); pushes nothing.
-        fun add(name: String, after: String?, optional: Boolean, behind: String? = null) {
+        if (prefab) prefabricate(list, removed, answers)
+
+        // HF-A7: one month from the predecessor's end, right after it (or after the last of [behind] that follows it); pushes nothing.
+        fun add(name: String, after: String?, optional: Boolean, behind: List<String> = emptyList()) {
             val predecessor = after?.let { a -> list.indexOfFirst { it.key == a } } ?: -1
             val base = list.getOrNull(predecessor) ?: list.lastOrNull()
             val begin = base?.window?.endMonth ?: 0.0
-            val follow = behind?.let { b -> list.indexOfFirst { it.id == null && it.name == b } }?.takeIf { it > predecessor }
+            val follow = list.indexOfLast { it.id == null && it.name in behind }.takeIf { it > predecessor }
             val at = when {
                 predecessor < 0 -> list.size
                 follow != null -> follow + 1
@@ -361,7 +452,7 @@ object HouseQuestions {
             list.add(at, PlanTrade(null, name, TradeWindow(begin, month(begin + 1.0)), optional))
         }
 
-        fun extra(name: String, after: String, behind: String? = null) {
+        fun extra(name: String, after: String, behind: List<String> = emptyList()) {
             when (choice(name, answers)) {
                 // OB-39: one the user took out stays visible under „Nicht im Zeitplan“, so it can come back.
                 PlanChoice.Excluded -> if (answerChoice(name, answers) != PlanChoice.Excluded) removed += RemovedTrade(name, name, REASON_NOT_PLANNED)
@@ -373,7 +464,13 @@ object HouseQuestions {
         extra(EXTRAS[2], ELECTRICAL)
         extra(EXTRAS[4], SCREED)
         extra(EXTRAS[1], PAINTING)
-        extra(EXTRAS[3], PAINTING, behind = EXTRAS[1])
+        extra(EXTRAS[3], PAINTING, behind = listOf(EXTRAS[1]))
+        // VORLÄUFIG (docs/ux-review-4.md) UX4-B: Innenputz after Sanitär & Heizung, Außenputz/Fassade after Fenster & Türen,
+        // Innentüren after Maler behind Bodenleger and Küche, Garage/Carport after Außenanlagen.
+        extra(EXTRAS[5], PLUMBING)
+        extra(EXTRAS[6], WINDOWS)
+        extra(EXTRAS[7], PAINTING, behind = listOf(EXTRAS[1], EXTRAS[3]))
+        extra(EXTRAS[8], LANDSCAPING)
         // OB-39: any other added name at the end, one month.
         for (name in answers.added) {
             if (list.none { it.name.equals(name, ignoreCase = true) }) add(name, null, optional = false)
@@ -385,12 +482,46 @@ object HouseQuestions {
             // docs/ux-review-2-erster-start.md ES-2: a skipped question 1 writes „open“, as on iOS (applied = not empty).
             else -> "open"
         }
-        val (trades, gone) = if (live == null) list to removed else merge(list, removed, live, template)
+        val (merged, gone) = if (live == null) list to removed else merge(list, removed, live, template)
+        // UX4-A: the trades of the Ausbaustufe that the answers may still change (OB-35d: a protected one stays as it is).
+        val covered = if (prefab) covered(answers.prefab) else emptySet()
+        val trades = merged.map { trade ->
+            if (trade.kept != null || trade.key !in covered) trade else trade.copy(provider = if (trade.key in ASSEMBLED) ASSEMBLY else PROVIDER)
+        }
         val progress = answers.progress?.takeIf { key -> trades.any { it.key == key } }
         // FE-1/FE-2: the answers of questions 6 and 7 win over the stored Baubeginn and Einzug.
         val begin = if (answers.start != null) RealProject.month(answers.start) else start
         val moveInText = answers.moveIn ?: monthLabel(moveIn)
         return HousePlan(trades, gone, basement, begin, progress, RealProject.month(moveInText), moveInText)
+    }
+
+    /**
+     * VORLÄUFIG (docs/ux-review-4.md) UX4-A, on the standard trades before the new ones are placed: Bodenplatte/Keller
+     * comes before the house at the Rohbau's start; Rohbau, Zimmerer, Dachdecker and Fenster & Türen (those in the
+     * plan) share one month „Hausmontage“ right after it, and every later trade moves on by the months saved (end of
+     * the last hull trade minus the end of the Hausmontage).
+     */
+    private fun prefabricate(list: MutableList<PlanTrade>, removed: MutableList<RemovedTrade>, answers: HouseAnswers) {
+        val hull = list.filter { it.key in ASSEMBLED }
+        if (hull.isEmpty()) return
+        val first = list.indexOfFirst { it.key in ASSEMBLED }
+        val anchor = (hull.firstOrNull { it.key == SHELL } ?: hull.first()).window.startMonth
+        val lastEnd = hull.maxOf { it.window.endMonth }
+        val (name, months) = base(answers)
+        val baseChoice = choice(name, answers)
+        val begin = if (baseChoice == PlanChoice.Excluded) anchor else month(anchor + months)
+        val assembly = TradeWindow(begin, month(begin + 1.0))
+        val saved = lastEnd - assembly.endMonth
+        for (i in first until list.size) {
+            val trade = list[i]
+            val w = trade.window
+            list[i] = if (trade.key in ASSEMBLED) trade.copy(window = assembly) else trade.copy(window = TradeWindow(month(w.startMonth - saved), month(w.endMonth - saved)))
+        }
+        if (baseChoice == PlanChoice.Excluded) {
+            removed += RemovedTrade(name, name, REASON_NOT_PLANNED)
+        } else {
+            list.add(first, PlanTrade(null, name, TradeWindow(anchor, begin), baseChoice == PlanChoice.Optional))
+        }
     }
 
     /** OB-35d: the plan over a project's live trades. */
@@ -424,7 +555,7 @@ object HouseQuestions {
             }
         }
         val standard = template.map { it.name.lowercase(Locale.GERMAN) }.toSet()
-        val known = NEW_TRADES.map { it.lowercase(Locale.GERMAN) }.toSet()
+        val known = (NEW_TRADES + BASE_NAMES).map { it.lowercase(Locale.GERMAN) }.toSet()
         for (trade in live) {
             if (trade.id in used) continue
             val name = trade.name.lowercase(Locale.GERMAN)
@@ -489,4 +620,24 @@ object HouseQuestions {
 
     /** HF-A6: months to two decimals, never before the Baubeginn. */
     private fun month(value: Double): Double = (value.coerceAtLeast(0.0) * 100).roundToLong() / 100.0
+}
+
+/**
+ * docs/ux-review-4.md UX4-A: the firm „Hausanbieter“ of a Fertighaus ([firmId], its fields as stored) and the trades
+ * it takes (its offers „über Hausanbieter“).
+ */
+data class Provider(
+    val firmId: String,
+    val name: String,
+    val contact: String = "",
+    val email: String = "",
+    val phone: String = "",
+    val trades: Set<String> = emptySet(),
+    /** The record's row id (the firm's [firmId] for a firm created on a device). */
+    val rowId: String = firmId,
+) {
+    companion object {
+        /** The firm's name until the user enters the provider's own. */
+        const val NAME = "Hausanbieter"
+    }
 }

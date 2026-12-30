@@ -305,6 +305,9 @@ class LocalRepository(
     override suspend fun basement(): String =
         decodeRecords(SyncTable.Projects, Project.serializer()).firstOrNull()?.fields?.get("basement").asContent().orEmpty()
 
+    override suspend fun construction(): String =
+        if (isDemoProject()) "" else decodeRecords(SyncTable.Projects, Project.serializer()).firstOrNull()?.fields?.get("construction").asContent().orEmpty()
+
     private fun JsonElement?.flag(): Boolean = (this as? JsonPrimitive)?.takeIf { !it.isString }?.booleanOrNull == true
 
     /** The trades with a signed inspection. */
@@ -1299,7 +1302,8 @@ class LocalRepository(
             requireProject(projectId)
             val live = liveTradeRows(projectId)
             val rows = live.mapNotNull { pair -> pair.second["id"].asContent()?.let { it to pair } }.toMap()
-            val plan = de.baupilot.app.HouseQuestions.plan(template, answers, liveTradesOf(projectId, live), start, stored.moveIn)
+            val prefab = construction() == de.baupilot.app.HouseQuestions.PREFAB_CONSTRUCTION
+            val plan = de.baupilot.app.HouseQuestions.plan(template, answers, liveTradesOf(projectId, live), start, stored.moveIn, prefab)
             for (gone in plan.removed) {
                 val row = gone.liveId?.let(rows::get)?.first ?: continue
                 db.records().upsert(Converters.toEntity(FieldMerge.touch(Converters.toRecord(row), emptyMap(), stamps.next(), deleted = true)))
@@ -1309,6 +1313,8 @@ class LocalRepository(
             // Per planned trade: its id, whether it is optional and whether it is done after the write.
             val written = mutableListOf<Triple<String, Boolean, Boolean>>()
             var running: String? = null
+            // UX4-A: the trades the Hausanbieter takes (OB-35d: only unprotected ones carry a provider hint).
+            val provided = mutableListOf<String>()
             plan.trades.forEachIndexed { index, trade ->
                 val changes = linkedMapOf<String, JsonElement>()
                 val rowId: String
@@ -1360,11 +1366,16 @@ class LocalRepository(
                     if (state != "running") changes["scheduleState"] = JsonPrimitive("running")
                 }
                 if (trade.key == plan.progress) running = tradeId
+                if (trade.provider != null) {
+                    provided += tradeId
+                    changes["statusLabel"] = JsonPrimitive(DocumentDetails.AWARDED)
+                }
                 written += Triple(tradeId, trade.optional, done)
                 if (changes.isEmpty()) return@forEachIndexed
                 put(SyncTable.Trades, rowId, projectId, changes, nextSortKey(SyncTable.Trades, projectId))
                 enqueueUpsert(SyncTable.Trades, rowId, projectId)
             }
+            if (provided.isNotEmpty()) awardProvider(projectId, provided)
             if (plan.basement.isNotEmpty()) projectChanges["basement"] = JsonPrimitive(plan.basement)
             if (projectChanges.isNotEmpty()) {
                 put(SyncTable.Projects, projectId, projectId, projectChanges)
@@ -1376,6 +1387,89 @@ class LocalRepository(
         }
         onOutboxChanged()
         CaptureResult.Ok(first.orEmpty())
+    }
+
+    /**
+     * docs/ux-review-4.md UX4-A (inside the plan's transaction): the firm „Hausanbieter“ (the existing one on a later
+     * apply, so there is never a second) and per trade of [tradeIds] an awarded offer of it without a price, meta
+     * „über Hausanbieter“. No award mail and no notification: the firm has no address and there is no offer.
+     */
+    private suspend fun awardProvider(projectId: String, tradeIds: List<String>) {
+        val now = clock.instant().toString()
+        val existing = providerOf(projectId)
+        val firmId = existing?.firmId ?: newId("firm_").also { id ->
+            put(
+                SyncTable.Firms, id, projectId,
+                mapOf("id" to JsonPrimitive(id), "name" to JsonPrimitive(de.baupilot.app.Provider.NAME), "tradeId" to JsonPrimitive(tradeIds.first())),
+                nextSortKey(SyncTable.Firms, projectId),
+            )
+            enqueueUpsert(SyncTable.Firms, id, projectId)
+        }
+        val name = existing?.name ?: de.baupilot.app.Provider.NAME
+        for (tradeId in tradeIds) {
+            val id = newId("of_")
+            put(
+                SyncTable.Offers, id, projectId,
+                mapOf(
+                    "id" to JsonPrimitive(id), "tradeId" to JsonPrimitive(tradeId), "firm" to JsonPrimitive(name),
+                    "firmId" to JsonPrimitive(firmId), "price" to JsonPrimitive(""), "best" to JsonPrimitive(false),
+                    "pending" to JsonPrimitive(false), "meta" to JsonPrimitive(de.baupilot.app.HouseQuestions.PROVIDER),
+                    "state" to JsonPrimitive(STATE_AWARDED), "awardedAt" to JsonPrimitive(now),
+                ),
+                nextSortKey(SyncTable.Offers, projectId),
+            )
+            enqueueUpsert(SyncTable.Offers, id, projectId)
+        }
+    }
+
+    /** UX4-A: the firm of the offers „über Hausanbieter“ of [projectId] with the trades it takes; `null` without one. */
+    private suspend fun providerOf(projectId: String): de.baupilot.app.Provider? {
+        val offers = db.records().list(SyncTable.Offers.id, projectId).filter { !it.deleted }.map { Converters.stringToFields(it.fields) }
+            .filter { it["meta"].asContent() == de.baupilot.app.HouseQuestions.PROVIDER && it["state"].asContent() == STATE_AWARDED }
+        val firmId = offers.firstNotNullOfOrNull { it["firmId"].asContent() } ?: return null
+        val row = db.records().list(SyncTable.Firms.id, projectId)
+            .firstOrNull { !it.deleted && Converters.stringToFields(it.fields)["id"].asContent() == firmId } ?: return null
+        val firm = Converters.stringToFields(row.fields)
+        return de.baupilot.app.Provider(
+            firmId = firmId,
+            rowId = row.id,
+            name = firm["name"].asContent().orEmpty(),
+            contact = firm["contact"].asContent().orEmpty(),
+            email = firm["email"].asContent().orEmpty(),
+            phone = firm["phone"].asContent().orEmpty(),
+            trades = offers.filter { it["firmId"].asContent() == firmId }.mapNotNull { it["tradeId"].asContent() }.toSet(),
+        )
+    }
+
+    override suspend fun provider(): de.baupilot.app.Provider? =
+        if (isDemoProject()) null else activeProjectId().let { id -> storage { providerOf(id) } }
+
+    /**
+     * UX4-A „Hausanbieter bearbeiten → Sichern“: the firm's name, contact, e-mail and phone, and the `firm` name of
+     * every offer with its id, queued. Refused without a Hausanbieter.
+     */
+    suspend fun saveProvider(name: String, contact: String, email: String, phone: String): CaptureResult = refusable {
+        val projectId = activeProjectId()
+        val saved = transaction {
+            requireProject(projectId)
+            val provider = providerOf(projectId) ?: return@transaction false
+            fun text(value: String): JsonElement = value.ifBlank { null }?.let(::JsonPrimitive) ?: JsonNull
+            put(
+                SyncTable.Firms, provider.rowId, projectId,
+                mapOf("name" to JsonPrimitive(name), "contact" to text(contact), "email" to text(email), "phone" to text(phone)),
+            )
+            enqueueUpsert(SyncTable.Firms, provider.rowId, projectId)
+            for (row in db.records().list(SyncTable.Offers.id, projectId)) {
+                if (row.deleted || Converters.stringToFields(row.fields)["firmId"].asContent() != provider.firmId) continue
+                put(SyncTable.Offers, row.id, projectId, mapOf("firm" to JsonPrimitive(name)))
+                enqueueUpsert(SyncTable.Offers, row.id, projectId)
+            }
+            bumpDataVersion()
+            true
+        }
+        if (!saved) return@refusable CaptureResult.Refused(CaptureRefusal.UnknownProject)
+        onOutboxChanged()
+        CaptureResult.Ok(name)
     }
 
     /** „Endpreis eintragen“: the trade's final price in cents (`null` clears it) and today as `finalPriceAt`, queued. */

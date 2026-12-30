@@ -88,7 +88,7 @@ open class TestBaupilotApplication : BaupilotApplication() {
             sync = scheduler,
             engine = SyncEngine(database, repository, remote, auth, files, stamps),
             files = files,
-            protocols = ProtocolExporter(files, clock),
+            protocols = ProtocolExporter(files, clock, note = getString(de.baupilot.R.string.protocol_note)),
             push = NoPush,
             io = Dispatchers.IO,
             appScope = CoroutineScope(SupervisorJob() + Dispatchers.IO),

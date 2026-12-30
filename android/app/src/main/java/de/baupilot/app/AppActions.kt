@@ -273,6 +273,9 @@ interface AppActions {
     fun addFirmWith(name: String, email: String, phone: String, contact: String, trade: String, onDone: () -> Unit) =
         addFirm(name, email, phone, onDone)
 
+    /** docs/ux-review-4.md UX4-A „Hausanbieter → Sichern“: the firm and the firm name of all its offers. */
+    fun saveProvider(name: String, email: String, phone: String, contact: String, onDone: () -> Unit) = Unit
+
     /** M10 N5: the project's own templates (title, text). */
     fun loadTemplates(onReady: (List<Pair<String, String>>) -> Unit) = Unit
 
