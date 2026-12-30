@@ -667,18 +667,25 @@ final class RootActions: AppActions {
 
     /// docs/ux-review-3.md UX3-2: the trades with resolved defects, by phase.
     func resolvedReportTrades() async -> [String] {
-        guard let projectStore, let projectId = try? await project().id,
-              let rows = try? await projectStore.resolvedDefects(projectId: projectId) else { return [] }
+        guard let projectId = try? await project().id, let rows = try? await reportRows(projectId) else { return [] }
         return ResolvedReport.trades(rows, tradeOrder: data?.tradeOrder ?? [])
+    }
+
+    /// UX3-2: the defects resolved in the app plus, in the demo, the prototype rows screen 44 shows for the count.
+    private func reportRows(_ projectId: String) async throws -> [ResolvedDefectRow] {
+        guard let projectStore else { return [] }
+        let live = try await projectStore.resolvedDefects(projectId: projectId)
+        let total = Int((try? await repository?.resolvedDefects().count) ?? "") ?? live.count
+        return ResolvedReport.entries(live: live, total: total)
     }
 
     /// UX3-2: the report „Behobene Mängel“ of `tradeId`, made now from the device's data into a temporary file; neither
     /// stored as a document nor synced. Signed protocols are not touched.
     private func resolvedReportFile(_ tradeId: String) async -> URL? {
-        guard let projectStore else { return nil }
+        guard projectStore != nil else { return nil }
         do {
             let project = try await project()
-            let rows = try await projectStore.resolvedDefects(projectId: project.id)
+            let rows = try await reportRows(project.id)
             let files = files
             func photo(_ id: String) -> URL? {
                 (try? files.url(projectId: project.id, kind: .photos, id: id)).flatMap {

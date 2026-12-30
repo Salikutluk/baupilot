@@ -44,6 +44,31 @@ final class UXReview3Tests: XCTestCase {
         XCTAssertEqual(ResolvedReport.trades(Array(rows.prefix(1)), tradeOrder: ["roof", "tiles"]), ["tiles"])
     }
 
+    /// Demo (as Android): the prototype rows of 44 fill up to the counted total, with their trades and days, no capture
+    /// date, no photo; a created project (total = its own) gets none.
+    func testTheDemoReportUsesThePrototypeRowsUpToTheCount() {
+        XCTAssertEqual(ResolvedReport.demoTrades, ["windows", "plumbing", "electrical", "shell", "roofing", "windows"])
+        let demo = ResolvedReport.entries(live: [], total: 3)
+        XCTAssertEqual(demo.map(\.title), ["Kratzer am Fensterrahmen", "Silikonfuge offen", "Abdeckung fehlt"])
+        XCTAssertEqual(demo.map(\.tradeId), ["windows", "plumbing", "electrical"])
+        XCTAssertEqual(demo.first?.meta, "F3 · Kind · Fensterbau Weber")
+        XCTAssertTrue(demo.allSatisfy { $0.reportedAt == nil && $0.photoId == nil })
+        XCTAssertEqual(ResolvedReport.trades(demo, tradeOrder: ["shell", "windows", "electrical", "plumbing", "screed"]),
+                       ["windows", "electrical", "plumbing"])
+        let report = ResolvedReport.make(tradeId: "windows", tradeName: "Fenster & Türen", address: "", rows: demo, now: now)
+        XCTAssertEqual(report.items.map(\.resolved), ["Behoben am 14.12.2026"])
+        XCTAssertEqual(report.items.map(\.reported), [nil])
+        let all = ResolvedReport.entries(live: [], total: 12)
+        XCTAssertEqual(all.count, 6)
+        XCTAssertEqual(
+            ResolvedReport.make(tradeId: "windows", tradeName: "", address: "", rows: all, now: now).items.map(\.resolved),
+            ["Behoben am 14.12.2026", "Behoben am 20.11.2026"])
+        // A defect resolved in the app counts first.
+        let live = Array(rows.prefix(1))
+        XCTAssertEqual(ResolvedReport.entries(live: live, total: 4).map(\.tradeId), ["tiles", "windows", "plumbing", "electrical"])
+        XCTAssertEqual(ResolvedReport.entries(live: live, total: 1), live)
+    }
+
     func testTheReportPdfCarriesTheTextsAndNoLegalStatement() throws {
         let report = ResolvedReport.make(tradeId: "tiles", tradeName: "Fliesen", address: "Musterweg 12", rows: rows, now: now)
         let pdf = ProtocolPDFWriter.resolvedReport(report)

@@ -79,49 +79,61 @@ final class UXReview3UITests: XCTestCase {
 
     // MARK: UX3-2
 
-    /// One trade with fixed defects: „Bericht“ opens its PDF directly.
-    func testTheReportOfOneTradeOpensDirectly() {
+    /// Demo: the prototype rows of 44 (count 3: Fenster & Türen, Elektro, Sanitär & Heizung) make „Bericht“ ask which
+    /// trade, in phase order; a defect resolved in the app joins them. Estrich has none: no row in its Gewerk-Menü.
+    func testTheDemoReportAsksWhichTrade() {
+        launch(["-BaupilotScreen", "AbnMaengel"])
+        scrollAndTap("ph.AbnMaengel.resolved")
+        expect("screen.m10.behobeneMaengel")
+        XCTAssertEqual(element("resolved.report").label, "Bericht Behobene Mängel als PDF")
+        tap("resolved.report")
+        XCTAssertTrue(app.staticTexts["Bericht für welches Gewerk?"].waitForExistence(timeout: 10))
+        let names = ["Fenster & Türen", "Elektro", "Sanitär & Heizung"]
+        // „Abbrechen“ (role cancel) is not reported to XCUITest in the iPhone action sheet.
+        XCTAssertTrue(names.allSatisfy { app.buttons[$0].exists }, app.buttons.allElementsBoundByIndex.map(\.label).joined(separator: "|"))
+        XCTAssertFalse(app.buttons["Rohbau"].exists)
+        XCTAssertLessThan(app.buttons[names[0]].frame.minY, app.buttons[names[1]].frame.minY, "phase order")
+        XCTAssertLessThan(app.buttons[names[1]].frame.minY, app.buttons[names[2]].frame.minY, "phase order")
+        app.buttons["Elektro"].tap()
+        expect("pdf.page")
+        expect("pdf.share")
+
         launch(["-BaupilotScreen", "AbnMaengel"])
         tap("ph.AbnMaengel.resolve.defect-shell-crack")
         tap("defect.resolve.confirm")
         expectProbeLine("resolve defect-shell-crack")
         scrollAndTap("ph.AbnMaengel.resolved")
-        expect("screen.m10.behobeneMaengel")
-        XCTAssertEqual(element("resolved.report").label, "Bericht Behobene Mängel als PDF")
         tap("resolved.report")
-        expect("pdf.page")
-        expect("pdf.share")
-    }
+        XCTAssertTrue(app.buttons["Rohbau"].waitForExistence(timeout: 10))
+        XCTAssertLessThan(app.buttons["Rohbau"].frame.minY, app.buttons["Fenster & Türen"].frame.minY, "phase order")
 
-    /// Two trades with fixed defects: „Bericht für welches Gewerk?“ lists them in phase order; a trade opens its PDF.
-    func testTwoTradesAskWhichReport() {
-        launch(["-BaupilotScreen", "AbnMaengel"])
-        for id in ["defect-roof-verge", "defect-shell-crack"] {
-            tap("ph.AbnMaengel.resolve.\(id)")
-            tap("defect.resolve.confirm")
-            expectProbeLine("resolve \(id)")
-        }
-        scrollAndTap("ph.AbnMaengel.resolved")
-        tap("resolved.report")
-        XCTAssertTrue(app.staticTexts["Bericht für welches Gewerk?"].waitForExistence(timeout: 10))
-        let rohbau = app.buttons["Rohbau"], dach = app.buttons["Dachdecker"]
-        // „Abbrechen“ (role cancel) is not reported to XCUITest in the iPhone action sheet.
-        XCTAssertTrue(rohbau.exists && dach.exists, app.buttons.allElementsBoundByIndex.map(\.label).joined(separator: "|"))
-        XCTAssertLessThan(rohbau.frame.minY, dach.frame.minY, "phase order")
-        dach.tap()
-        expect("pdf.page")
-    }
-
-    /// Without fixed defects of the trade the Gewerk-Menü has no report row, and 44 shows no „Bericht“.
-    func testWithoutFixedDefectsThereIsNoReport() {
         launch(["-BaupilotScreen", "Gewerk"])
         tap("ph.Gewerk.more")
         expect("screen.m10.gewerkMenue")
         XCTAssertFalse(element("trade.menu.report").exists)
-        launch(["-BaupilotScreen", "AbnMaengel"])
+    }
+
+    /// A created project: no report before a fix; with one trade fixed, „Bericht“ opens its PDF directly.
+    func testTheReportOfOneTradeOpensDirectly() {
+        launch(["-BaupilotOwnProject", "-BaupilotScreen", "AbnGewerke"])
+        tap("inspections.trade.earthworks")
+        tap("project.inspection.pit")
+        tap("step.defect")
+        expect("screen.defect.new")
+        tap("defect.save")
+        expect("project.inspection.pit")
+        for _ in 0..<5 where !element("tab.home").isHittable { tap("nav.back") }
+        tap("tab.inspections")
+        tap("inspections.segment.defects")
+        let resolve = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'ph.AbnMaengel.resolve.'")).firstMatch
+        XCTAssertTrue(resolve.waitForExistence(timeout: 10))
+        resolve.tap()
+        tap("defect.resolve.confirm")
         scrollAndTap("ph.AbnMaengel.resolved")
         expect("screen.m10.behobeneMaengel")
-        XCTAssertFalse(element("resolved.report").exists)
+        tap("resolved.report")
+        expect("pdf.page")
+        XCTAssertFalse(app.staticTexts["Bericht für welches Gewerk?"].exists)
     }
 
     // MARK: UX3-5 / UX3-11 (created project)

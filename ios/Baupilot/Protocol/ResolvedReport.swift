@@ -65,6 +65,23 @@ struct ResolvedReport: Sendable, Equatable {
             createdAt: ISO8601DateFormatter().string(from: now), items: items)
     }
 
+    /// UX3-2 (demo, as Android `RootActions.DEMO_RESOLVED`): the prototype's rows of screen 44 with their trades and
+    /// days (12:00 Berlin), no capture date, no photo.
+    static let demoTrades = ["windows", "plumbing", "electrical", "shell", "roofing", "windows"]
+    static let demoDays = ["2026-12-14", "2026-12-11", "2026-12-09", "2026-12-02", "2026-11-27", "2026-11-20"]
+
+    /// What the report is made of: the defects resolved in the app, then as many prototype rows as the counted total
+    /// (`resolvedDefects.count`) exceeds them, the same rows screen 44 shows. A created project counts only its own.
+    static func entries(live: [ResolvedDefectRow], total: Int) -> [ResolvedDefectRow] {
+        let parser = ISO8601DateFormatter()
+        let demo = M10Copy.resolved.enumerated().map { index, row in
+            ResolvedDefectRow(
+                title: row.0, meta: row.1, resolvedAt: parser.date(from: demoDays[index] + "T11:00:00Z"), photoId: nil,
+                tradeId: demoTrades[index])
+        }
+        return live + demo.prefix(max(0, total - live.count))
+    }
+
     /// The trades with at least one resolved defect, in the order of `tradeOrder` (the phases).
     static func trades(_ rows: [ResolvedDefectRow], tradeOrder: [String]) -> [String] {
         let with = Set(rows.map(\.tradeId))

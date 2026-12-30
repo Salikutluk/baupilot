@@ -17,7 +17,13 @@ Spezifikation: `docs/ux-review-3.md`. Hier steht nur, was iOS davon gebaut hat, 
   - Beide erscheinen nur, wenn das Gewerk bzw. irgendein Gewerk behobene Mängel hat (`AppActions.resolvedReportTrades`).
   - Gibt es mehrere Gewerke, fragt ein Dialog „Bericht für welches Gewerk?“ mit einer Zeile je Gewerk in Phasenreihenfolge und „Abbrechen“ (`AppShell`, `.report`).
   - Der Bericht öffnet im PDF-Viewer mit „Teilen“ (`PdfSource.resolvedReport`).
-- **Demo:** Die Fixture hat für behobene Mängel nur die Zahl (`resolvedDefects.count`) und keine Zeilen. Der Bericht und seine Einstiege beruhen deshalb auf Mängeln, die in der App behoben wurden. Das gilt in der Demo mit Aktionen genauso wie im echten Bauvorhaben. In Snapshots und der Galerie (`live == nil`) ist „Bericht“ sichtbar, hat aber keine Aktion.
+- **Demo (wie Android, `RootActions.DEMO_RESOLVED`):** Die Fixture zählt nur (`resolvedDefects.count` = 3). Der Bericht nimmt deshalb dieselben Zeilen, die 44 zeigt: zuerst die in der App behobenen Mängel, dann so viele Prototyp-Zeilen aus `M10Copy.resolved`, wie die Zahl sie übersteigt (`ResolvedReport.entries`).
+  - Gewerke der sechs Zeilen: Kratzer am Fensterrahmen → windows, Silikonfuge offen → plumbing, Abdeckung fehlt → electrical, Putzabplatzung → shell, Dachfenster undicht → roofing, Schwelle zu hoch → windows.
+  - „Behoben am“ ist der Tag der Zeile in 2026 (14.12., 11.12., 09.12., 02.12., 27.11., 20.11.), 12:00 Berlin. Es gibt kein „Gemeldet am“ und kein Foto.
+  - Bei der Zahl 3 sind das Fenster & Türen, Elektro und Sanitär & Heizung. „Bericht“ fragt deshalb nach dem Gewerk. Jeder in der App behobene Mangel kommt dazu; die Zahl steigt mit, die Prototyp-Zeilen bleiben.
+  - Das Gewerk-Menü zeigt die Zeile nur für diese Gewerke. Estrich hat keine, deshalb bleibt die Vorlage von 47 unverändert.
+  - Ein angelegtes Bauvorhaben zählt nur eigene Mängel und bekommt keine Prototyp-Zeilen.
+  - Der Beispielmodus ohne Konto bleibt ohne Aktion (`NoAppActions`, ES-O5). In Snapshots und der Galerie (`live == nil`) ist „Bericht“ sichtbar, hat aber keine Aktion.
 
 ## UX3-5 · Heizplan und Uhrzeit der Druckprobe
 
@@ -94,14 +100,15 @@ Seite-an-Seite-Bilder liegen unter `docs/ux-review-3/golden-ios/`.
 ## Tests
 
 - `BaupilotTests/App/UXReview3Tests.swift`:
-  - Bericht: Gewerk-Filter, Reihenfolge, „Gemeldet am“ nur mit Datum, Foto nur mit Datei, PDF-Inhalt, keine Änderung am Speicher und an den Protokollen, Gewerke in Phasenreihenfolge.
+  - Bericht: Demo-Zeilen bis zur Zahl (Gewerke, Tage, ohne „Gemeldet am“ und Foto), Gewerk-Filter, Reihenfolge, „Gemeldet am“ nur mit Datum, Foto nur mit Datei, PDF-Inhalt, keine Änderung am Speicher und an den Protokollen, Gewerke in Phasenreihenfolge.
   - Prüfliste: `document` und `time` werden gelesen.
   - `measuredAt`: gesetzt, gleich, geändert, geleert; erledigte Zeile; Protokollzeile.
   - Heizplan: verknüpft, im Dokument `plan`/Estrich, gelöscht, nach der Unterschrift gesperrt.
   - Foto-Ansicht: Zähler, Blättern, Labels, Unterzeile je Einstieg.
 - `BaupilotUITests/UXReview3UITests.swift`:
   - Leerzustand → Beispiel → Bauvorhaben anlegen → Abbrechen → Leerzustand → Beispiel → Abmelden → Login → Neustart → Leerzustand.
-  - Bericht mit einem Gewerk und mit zwei Gewerken (Auswahl in Phasenreihenfolge); keine Einstiege ohne behobene Mängel.
+  - Demo: „Bericht“ fragt nach Fenster & Türen, Elektro, Sanitär & Heizung (Phasenreihenfolge), ein behobener Rohbau-Mangel kommt davor; Estrich ohne Menüzeile.
+  - Angelegtes Bauvorhaben: ein Gewerk behoben, „Bericht“ öffnet das PDF direkt.
   - Heizplan hinzufügen und öffnen.
   - Schrittfoto und Mangelfotos öffnen den Viewer: Zähler, Unterzeile, Blättern, „Fertig“.
 - Snapshots:
