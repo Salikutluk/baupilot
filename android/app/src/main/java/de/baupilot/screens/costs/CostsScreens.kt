@@ -30,6 +30,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -370,7 +371,10 @@ private fun ExpenseForm(
     onOpenReceipt: (() -> Unit)?,
     onRemoveReceipt: (() -> Unit)?,
 ) {
-    val values = remember(initial) { androidx.compose.runtime.mutableStateListOf(*initial.fields.toTypedArray()) }
+    // Saveable: what was typed comes back with the receipt draft after a process death.
+    val values = rememberSaveable(initial, saver = listSaver({ it.toList() }, { androidx.compose.runtime.mutableStateListOf(*it.toTypedArray()) })) {
+        androidx.compose.runtime.mutableStateListOf(*initial.fields.toTypedArray())
+    }
     var tradeId by rememberSaveable(initial) { mutableStateOf(initial.tradeId) }
     var choosing by rememberSaveable { mutableStateOf(false) }
     // FB-18: what, amount and date are required (RootActions.saveExpense); „Wo?“ is optional.

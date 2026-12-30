@@ -24,7 +24,6 @@ import de.baupilot.screens.projects.HousePlanScreen
 import de.baupilot.screens.projects.PlanDoneScreen
 import de.baupilot.screens.projects.HouseQuestionsScreen
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -1276,11 +1275,11 @@ private fun TabContent(
             is AppRoute.Expense -> {
                 val existing = route.id?.let { id -> data.costs?.expenses?.firstOrNull { it.id == id } }
                 // docs/ux-review-2-scannen.md SC-4/SC-5: a drafted receipt until „Sichern“; a removed saved one is only unlinked.
-                var draft by remember(route) { mutableStateOf<java.io.File?>(null) }
-                var unlinked by remember(route) { mutableStateOf(false) }
+                // The draft is kept by [actions] (it outlives a process death); leaving the screen drops it (RootActions.onNavigation).
+                val draft = actions.receiptDraft
+                var unlinked by rememberSaveable(route) { mutableStateOf(false) }
                 val saved = existing?.receiptId?.takeUnless { unlinked }?.let { data.receipts[it] }
-                val discard = { draft?.let(actions::discardReceipt); draft = null }
-                DisposableEffect(route) { onDispose { draft?.let(actions::discardReceipt) } }
+                val discard = { actions.discardReceipt() }
                 ExpenseScreen(
                     receipt = when {
                         draft != null -> ExpenseReceipt(null, stringResource(R.string.shell_pdf, de.baupilot.inspection.DeadlineMath.label(data.today, 0)), draft)
@@ -1288,7 +1287,7 @@ private fun TabContent(
                         else -> null
                     },
                     canScan = actions.canScan,
-                    onReceiptSource = if (actions.live) ({ source -> actions.draftReceipt(source) { draft = it } }) else null,
+                    onReceiptSource = if (actions.live) ({ source -> actions.draftReceipt(source) }) else null,
                     onOpenReceipt = saved?.target?.takeIf { draft == null }?.let { target -> { onStateChange(state.open(target)) } },
                     onRemoveReceipt = when {
                         !actions.live -> null
@@ -1311,8 +1310,6 @@ private fun TabContent(
                                 existing?.id, fields[0], fields[1], fields[2], fields[3], tradeId,
                                 receipt = receipt, unlinkReceipt = unlinked,
                             ) {
-                                // The draft is filed now; leaving must not delete it.
-                                if (draft == receipt) draft = null
                                 latestChange(latestState.pop())
                             }
                         }

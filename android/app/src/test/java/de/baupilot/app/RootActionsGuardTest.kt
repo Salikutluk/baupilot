@@ -117,6 +117,30 @@ class RootActionsGuardTest {
         assertEquals(true to second, runBlocking { services.repository.resolvedDefectRowsWithPhotos() }.single().second)
     }
 
+    /** FE-7: a held photo of a fix outlives a process death and is still written by „Als behoben markieren“. */
+    @Test
+    fun aHeldResolutionPhotoSurvivesAProcessDeath() {
+        runBlocking { services.repository.ensureSeeded() }
+        val defect = "defect-window-f2"
+        val actions = RootActions(services, { null }, session, uiScope, env)
+        actions.capturePhoto(AppRoute.ResolveDefect(defect), null)
+        idleUntil { session.pending != null }
+        // The process dies while the camera is open: the pending shot comes back from the saved session.
+        val restored = restore(session)
+        val pending = restored.pending as PendingCapture.Resolution
+        val file = services.files.newPhotoFile(pending.projectId, pending.photoId).also { it.writeText("jpeg") }
+        val afterCamera = RootActions(services, { null }, restored, uiScope, env)
+        afterCamera.onPhotoResult(true)
+        assertEquals(file, afterCamera.resolutionPhoto(defect))
+        // And once more while the dialog shows the held photo.
+        val again = RootActions(services, { null }, restore(restored), uiScope, env)
+        assertEquals(file, again.resolutionPhoto(defect))
+        again.resolveDefect(defect, null)
+        assertNull(again.resolutionPhoto(defect))
+        idleUntil { runBlocking { services.repository.resolvedDefectRowsWithPhotos() }.isNotEmpty() }
+        assertEquals(true to file, runBlocking { services.repository.resolvedDefectRowsWithPhotos() }.single().second)
+    }
+
     @Test
     fun importWhileAPickerIsOpenIsIgnored() {
         val actions = RootActions(services, { null }, session, uiScope, env)

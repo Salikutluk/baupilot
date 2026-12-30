@@ -28,11 +28,14 @@ interface AppActions {
     /** SC-1: „Dokument scannen“ is offered (camera and Google Play services). */
     val canScan: Boolean get() = true
 
-    /** SC-4/SC-5: drafts a receipt for „Ausgabe“ from [source]; [onReady] gets the PDF, kept only until „Sichern“. */
-    fun draftReceipt(source: DocumentSource, onReady: (java.io.File) -> Unit) = Unit
+    /** SC-4/SC-5: drafts a receipt for „Ausgabe“ from [source]; the PDF shows as [receiptDraft] until „Sichern“. */
+    fun draftReceipt(source: DocumentSource) = Unit
 
-    /** SC-5: drops a receipt draft („Abbrechen“, „Beleg entfernen“ before „Sichern“). */
-    fun discardReceipt(file: java.io.File) = Unit
+    /** SC-4/SC-5: the drafted receipt of the open „Ausgabe“; it outlives a process death, leaving the screen drops it. */
+    val receiptDraft: java.io.File? get() = null
+
+    /** SC-5: drops the receipt draft („Beleg entfernen“ before „Sichern“). */
+    fun discardReceipt() = Unit
 
     /** True for a document imported in this run, whose firm and price [readDocument] reads (docs/angebot-auslesen.md). */
     fun canReadDocument(documentId: String): Boolean = false
