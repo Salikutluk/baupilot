@@ -248,7 +248,7 @@ Vorher/Nachher: `docs/ux-review-2/erster-start/Login_<ios|android>.png`, `Regist
 - **ES-8/ES-9:** `LocalStore.failedCount()` und `requeueFailed()` (Versuche und letzter Fehler bleiben), `SyncStatus.failed`, `SyncText.banner(offline:pending:failed:)`, `RootActions.retrySync()` (umreihen, `requestSync`).
 - **Galerie-Zustände als Screen-Snapshots** (`FirstStartSnapshotTests`, echte `AppContent` mit Umgebung `shellStates` bzw. `exampleMode`). Gemessen gegen das Zustandsbild, hell / dunkel %: Home_Schritte 1,42 / 1,30 · Home_Beispiel 1,55 / 1,44 · Home_SyncFehler 1,46 / 1,37 · ProjektWechseln_Beispiel 1,28 / 1,29.
 - **Neu aufgenommen:** Registrieren 1,43 / 1,34 und Login 1,98 / 1,86 (gegen die neue Referenz), dazu die Galerie-Goldens. Seite-an-Seite: `docs/ux-review-2/erster-start/golden-ios/`.
-- **Über der Grenze durch P5** (1,5 %, nicht erhöht):
+- **Über der Grenze durch P5** (1,5 %, nicht erhöht; seit 28.12.2026 je eine eigene Grenze, Entscheidung des Nutzers, docs/ux-review-2-farbe.md „Eigene Grenzen“):
   - Login 1,98 / 1,86: seit P2 über der Grenze (1,89 / 1,78). Neu kommt die Zeile „Erst umschauen?“ dazu: Chromes Zeilenbox für „Neu hier?“ ist 16,94 pt hoch, die App rechnet 16 pt, deshalb sitzen beide Zeilen 1–2 px höher.
   - Home_Beispiel hell 1,55: Es ist der Rumpf von Home (seit P4 bei 1,53 %). Dazu kommt der Text im Streifen, 2 px höher als in Chrome.
 - **Audit:** keine neuen Einträge. Zum offenen Befund für Home siehe docs/ux-review-2-felder.md.

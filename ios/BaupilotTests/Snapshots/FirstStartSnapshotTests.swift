@@ -43,7 +43,7 @@ final class FirstStartSnapshotTests: XCTestCase {
                     .appendingPathComponent("docs/ux-review-2/erster-start/zustaende/\(name)_ios_\(mode.rawValue).png"))
                 let percent = try M10SnapshotTests.meanDeltaPercent(golden, design)
                 print("ES-GOLDEN \(name) \(mode.rawValue) \(String(format: "%.2f", percent)) %")
-                XCTAssertLessThanOrEqual(percent, M10SnapshotTests.designTolerance, "\(name) \(mode.rawValue): \(percent) %")
+                XCTAssertLessThanOrEqual(percent, M10SnapshotTests.designLimit(name), "\(name) \(mode.rawValue): \(percent) %")
             }
         }
     }

@@ -156,7 +156,8 @@ class StateDesignCheckTest {
                 val golden = ImageIO.read(File(root, "android/app/src/test/goldens/${name}_${mode.fileSuffix}.png"))
                 val design = ImageIO.read(File(root, "docs/ux-review-2/${StateCatalog.folder(name)}/zustaende/${name}_android_${mode.fileSuffix}.png"))
                 val percent = M10DesignCheckTest.meanDeltaPercent(golden, design)
-                assertTrue("$name ${mode.fileSuffix}: $percent % > ${M10DesignCheckTest.DESIGN_TOLERANCE} %", percent <= M10DesignCheckTest.DESIGN_TOLERANCE)
+                val limit = M10DesignCheckTest.limitOf(name)
+                assertTrue("$name ${mode.fileSuffix}: $percent % > $limit %", percent <= limit)
             }
         }
     }

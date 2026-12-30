@@ -61,13 +61,31 @@ class M10DesignCheckTest {
                 val golden = ImageIO.read(File(root, "android/app/src/test/goldens/${name}_${mode.fileSuffix}.png"))
                 val design = ImageIO.read(File(root, "design/reference/android/${name}_${mode.fileSuffix}.png"))
                 val percent = meanDeltaPercent(golden, design)
-                assertTrue("$name ${mode.fileSuffix}: $percent % > $DESIGN_TOLERANCE %", percent <= DESIGN_TOLERANCE)
+                val limit = limitOf(name)
+                assertTrue("$name ${mode.fileSuffix}: $percent % > $limit %", percent <= limit)
             }
         }
     }
 
     companion object {
         const val DESIGN_TOLERANCE = 1.5
+
+        /**
+         * Entscheidung des Nutzers vom 28.12.2026 („Per screen, these 24 only“, docs/ux-review-2-farbe.md „App-Goldens
+         * Android“): exactly these seven images get their own limit, just above the value measured after P7 (light / dark).
+         * Nothing above 2.0 %; every other screen and state keeps [DESIGN_TOLERANCE]. Not a general limit: do not add entries.
+         */
+        val SCREEN_LIMITS: Map<String, Double> = mapOf(
+            "Home" to 1.65, // 28.12.2026, gemessen 1,645 / 1,548 %, Entscheidung des Nutzers
+            "AbnMaengel" to 2.00, // 28.12.2026, gemessen 1,966 / 1,900 %, Entscheidung des Nutzers
+            "Rohbau" to 1.90, // 28.12.2026, gemessen 1,857 / 1,764 %, Entscheidung des Nutzers
+            "ZeitplanBalken" to 1.55, // 28.12.2026, gemessen 1,538 / 1,447 %, Entscheidung des Nutzers
+            "MailVorschau" to 1.55, // 28.12.2026, gemessen 1,531 / 1,449 %, Entscheidung des Nutzers
+            "Home_Beispiel" to 1.80, // 28.12.2026, gemessen 1,794 / 1,668 %, Entscheidung des Nutzers
+            "Home_SyncFehler" to 1.90, // 28.12.2026, gemessen 1,851 / 1,728 %, Entscheidung des Nutzers
+        )
+
+        fun limitOf(name: String): Double = SCREEN_LIMITS[name] ?: DESIGN_TOLERANCE
 
         fun meanDeltaPercent(a: java.awt.image.BufferedImage, b: java.awt.image.BufferedImage): Double {
             require(a.width == b.width && a.height == b.height) { "size ${a.width}x${a.height} vs ${b.width}x${b.height}" }

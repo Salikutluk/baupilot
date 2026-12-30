@@ -65,7 +65,7 @@ final class FieldsSnapshotTests: XCTestCase {
                 let golden = try ReferenceSnapshot.loadImage(at: GoldenSnapshot.goldenURL(name: name, mode: mode))
                 let percent = try M10SnapshotTests.meanDeltaPercent(golden, try Self.design(name, mode))
                 print("FE-GOLDEN \(name) \(mode.rawValue) \(String(format: "%.2f", percent)) %")
-                XCTAssertLessThanOrEqual(percent, M10SnapshotTests.designTolerance, "\(name) \(mode.rawValue): \(percent) %")
+                XCTAssertLessThanOrEqual(percent, M10SnapshotTests.designLimit(name), "\(name) \(mode.rawValue): \(percent) %")
             }
         }
     }

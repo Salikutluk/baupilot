@@ -141,8 +141,11 @@ final class AccessibilityAuditUITests: XCTestCase {
                             AuditAllowlist.matches(issue, screen: name, dark: dark)
                         }
                         // The audit measures at once; while the swipe still decelerates it compares text with the moved
-                        // background (Home: „Contrast failed“ on chips of 9:1).
+                        // background (Home: „Contrast failed“ on chips of 9:1). After the scroll no element may be cut by
+                        // the top edge: the audit would scroll it in during its checks and measure at the old place
+                        // (docs/ux-review-2-farbe.md, FA-4a, 29.12.2026).
                         app.swipeUpAndSettleScreen()
+                        app.alignTopEdge()
                         try app.performAccessibilityAudit(for: Self.auditTypes) { issue in
                             AuditAllowlist.matches(issue, screen: name, dark: dark)
                         }
