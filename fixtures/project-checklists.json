@@ -610,7 +610,8 @@
               "kind": "value",
               "unit": "bar",
               "decimals": 1,
-              "label": "Druck"
+              "label": "Druck",
+              "time": true
             }
           },
           {
@@ -620,7 +621,8 @@
               "kind": "value",
               "unit": "bar",
               "decimals": 1,
-              "label": "Druck"
+              "label": "Druck",
+              "time": true
             }
           },
           {
@@ -906,7 +908,11 @@
         "steps": [
           {
             "label": "Plan vom Heizungsbauer erhalten",
-            "text": "Er legt Beginn, Temperatur und Dauer fest."
+            "text": "Er legt Beginn, Temperatur und Dauer fest.",
+            "document": {
+              "label": "Heizplan",
+              "kind": "plan"
+            }
           },
           {
             "label": "Vorlauftemperatur täglich notiert",

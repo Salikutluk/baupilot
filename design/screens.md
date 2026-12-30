@@ -79,6 +79,7 @@
 | 73 | Als behoben markieren | prototype/IosBehobenMarkieren.dc.html | prototype/AndBehobenMarkieren.dc.html | reference/{ios,android}/BehobenMarkieren_{light,dark}.png | `defects/{id}/resolve` (Blatt/Dialog) | UX-2 |
 | 74 | Dokument hinzufügen | prototype/IosDokQuelle.dc.html | prototype/AndDokQuelle.dc.html | reference/{ios,android}/DokQuelle_{light,dark}.png | `document/source` (Blatt) | UX-2 |
 | 75 | Messschritt | prototype/IosMessschritt.dc.html | prototype/AndMessschritt.dc.html | reference/{ios,android}/Messschritt_{light,dark}.png | `inspection/{trade}/{check}/step/{n}` (Messschritt eines eigenen Bauvorhabens) | UX-2 |
+| 76 | Foto ansehen | prototype/IosFotoAnsicht.dc.html | prototype/AndFotoAnsicht.dc.html | reference/{ios,android}/FotoAnsicht_{light,dark}.png | `photo/{owner}/{id}` (Vollbild, alle Fotos) | UX-3 |
 
 Dunkel-Varianten (`*Dark.dc.html`) sind Hüllen: derselbe Screen mit `dark = true`.
 
