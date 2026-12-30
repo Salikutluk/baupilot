@@ -605,7 +605,7 @@ final class AppDataTests: XCTestCase {
         XCTAssertEqual(Set(loadedData.signOffs.keys), ["windows"])
         let sign = try XCTUnwrap(loadedData.signOffs["windows"])
         XCTAssertEqual(sign.inspectionId, "windows")
-        XCTAssertEqual(sign.title, "Abnahme abschließen")
+        XCTAssertEqual(sign.title, "Protokoll abschließen")
         XCTAssertEqual(sign.subtitle, "Fr, 18.12.2026 · Musterweg 12")
         // docs/eigene-pruefpunkte.md: 12/11/1 of the fixture plus the demo's own point (ok).
         XCTAssertEqual(sign.stats.map(\.value), ["13", "12", "1"])
@@ -614,7 +614,7 @@ final class AppDataTests: XCTestCase {
         XCTAssertEqual(sign.defects.map(\.title), ["F2 · Flügel fällt zu"])
         XCTAssertEqual(sign.defects.map(\.meta), ["Mittel · 2 Fotos"])
         XCTAssertEqual(sign.defects.map(\.due), ["bis 15.01."])
-        XCTAssertEqual(sign.reservation, "Die Abnahme erfolgt unter Vorbehalt der aufgeführten Mängel und Fristen.")
+        XCTAssertEqual(sign.reservation, "Die aufgeführten Mängel und Fristen wurden gemeinsam festgehalten.")
         XCTAssertEqual(sign.craftsmanLabel, "Handwerker")
         XCTAssertEqual(sign.craftsmanName, "Fensterbau Weber")
         XCTAssertEqual(sign.craftsmanStatus, "Unterschrieben 14:32")
@@ -678,7 +678,7 @@ final class AppDataTests: XCTestCase {
         XCTAssertEqual(titles.title(stepRoute), "F8 · Schlafen")
         XCTAssertEqual(titles.title(.inspectionStep(tradeId: "windows", elementId: "F9", step: 1)), "F9")
         XCTAssertEqual(titles.title(.newDefect), "Mangel erfassen")
-        XCTAssertEqual(titles.title(.signOff(inspectionId: "windows")), "Abnahme abschließen")
+        XCTAssertEqual(titles.title(.signOff(inspectionId: "windows")), "Protokoll abschließen")
         XCTAssertEqual(titles.title(.signOff(inspectionId: "shell")), "shell")
         XCTAssertEqual(titles.title(.inspection(tradeId: "unknown")), "unknown")
     }

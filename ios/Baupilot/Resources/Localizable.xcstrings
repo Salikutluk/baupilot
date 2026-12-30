@@ -2921,16 +2921,6 @@
         }
       }
     },
-    "Die Abnahme erfolgt unter Vorbehalt der aufgeführten Mängel und Fristen.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "value": "Die Abnahme erfolgt unter Vorbehalt der aufgeführten Mängel und Fristen.",
-            "state": "translated"
-          }
-        }
-      }
-    },
     "Die Ausgabe zählt sofort zu „Bisher bezahlt“.": {
       "localizations": {
         "de": {
@@ -7571,16 +7561,6 @@
         }
       }
     },
-    "Verbindlich abschließen": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "value": "Verbindlich abschließen",
-            "state": "translated"
-          }
-        }
-      }
-    },
     "Vergeben Sie die Erdarbeiten an eine eigene Firma?": {
       "localizations": {
         "de": {
@@ -10145,6 +10125,16 @@
         "de": {
           "stringUnit": {
             "value": "Innentüren",
+            "state": "translated"
+          }
+        }
+      }
+    },
+    "Die aufgeführten Mängel und Fristen wurden gemeinsam festgehalten.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "value": "Die aufgeführten Mängel und Fristen wurden gemeinsam festgehalten.",
             "state": "translated"
           }
         }

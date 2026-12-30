@@ -27,6 +27,14 @@ Spezifikation: `docs/ux-review-4.md`. Hier steht, was iOS gebaut hat, wo es lieg
 
 `ProtocolPDFWriter.recordNote` (ein Katalog-String), 11 pt, eine Zeile direkt vor den Unterschriften, nach „Vorbehalt“. Nur neu erzeugte Protokolle; „Behobene Mängel“ ohne den Satz.
 
+## UX4-D · Protokoll-Wortlaut (eigener Commit)
+
+- `ProjectInspections.signOffs`: Vorbehaltstext „Die aufgeführten Mängel und Fristen wurden gemeinsam festgehalten.“ und Titel „Protokoll abschließen“ (Screen 14, damit auch das Zurück in Screen 69 über die Routentitel). `ProtocolReviewModel.finish` „Protokoll abschließen“. Die alten Katalog-Schlüssel sind entfernt.
+- Ein unterschriebenes Protokoll behält den gespeicherten Text (das PDF liest den gespeicherten Vorbehalt).
+- Unverändert: „Abnahmeprotokoll“, der Knopf „Abnahme abschließen“ in der Prüfung (Screen 13), der PDF-Abschnittstitel „Vorbehalt“.
+- Goldens neu gegen die neuen Referenzen: AbnSignatur 1,04 / 0,95 %, ProtokollPruefen 0,92 / 0,84 % (Seite-an-Seite in `docs/ux-review-4/golden-ios/`, Vorlage `design/reference/ios`).
+- **Zurückgehalten: Endpreis (M10, Blatt über Screen 14).** Hinter dem Blatt steht jetzt „Protokoll abschließen“ und der neue Vorbehaltstext; die Referenz `design/reference/ios/Endpreis_*.png` ist in df76608 nicht neu gerendert und zeigt noch den alten Wortlaut. Das neue Golden läge bei 1,91 / 1,91 % (alt 1,43 / 1,42 %, Grenze 1,5 %). Das alte Golden bleibt im Repo, daher ist `M10SnapshotTests.testM10Light/testM10Dark` rot (nur Endpreis, 1,44 % Pixel anders), bis die Endpreis-Referenz neu gerendert ist; dann neu aufnehmen.
+
 ## Kleine Entscheidungen
 
 - Screen 66, Zeilen mit „über Hausanbieter“, und Frage 5: Zeilenhöhe wie Chrome sie auf den 3×-Renderings rundet (`ZeitplanVorschauScreen.lineBox`: Ober- und Unterlänge je auf Gerätepixel, 16 → 19,67, 13 → 15,67, 17 → 20,33). Nur in diesen Zeilen; die bestehenden Goldens sind davon nicht betroffen.

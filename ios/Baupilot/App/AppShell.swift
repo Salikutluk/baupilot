@@ -1426,7 +1426,7 @@ struct AppShell: View {
         }
     }
 
-    /// MA-16b: „Verbindlich abschließen“ signs with the strokes of the sign-off below; a refusal (no owner signature)
+    /// MA-16b: „Protokoll abschließen“ (screen 69) signs with the strokes of the sign-off below; a refusal (no owner signature)
     /// keeps the review open with the alert.
     private func finishReview(inspectionId: String) {
         guard let (strokes, craftsman, target) = reviewStrokes else { return }
