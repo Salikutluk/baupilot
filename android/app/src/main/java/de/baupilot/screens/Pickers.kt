@@ -312,6 +312,8 @@ fun ResolveDefectDialog(
     photoFile: java.io.File? = null,
     onAddPhoto: (() -> Unit)? = null,
     onRemovePhoto: (() -> Unit)? = null,
+    /** docs/ux-review-3.md UX3-11: the preview opens „Foto ansehen“. */
+    onViewPhoto: (() -> Unit)? = null,
 ) {
     var day by rememberSaveable { mutableStateOf(germanDay(today)) }
     var picking by remember { mutableStateOf(false) }
@@ -363,6 +365,7 @@ fun ResolveDefectDialog(
                     de.baupilot.designsystem.components.PhotoTile(
                         de.baupilot.designsystem.components.PhotoTileKind.Icon(BaupilotIcon.Image), 56.dp, Modifier.size(56.dp),
                         fill = Tokens.surfaceContainer, contentDescription = ResolveCopy.PHOTO, file = photoFile,
+                        onClick = onViewPhoto,
                     )
                     BaupilotText(text = ResolveCopy.PHOTO, size = 16.sp, color = Tokens.text, modifier = Modifier.weight(1f))
                     Box(

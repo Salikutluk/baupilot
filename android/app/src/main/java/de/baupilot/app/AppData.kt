@@ -405,6 +405,11 @@ data class AppData(
     val finalInvoices: Set<String> = emptySet(),
     /** The trade ids by phase. */
     val tradeOrder: List<String> = emptyList(),
+    /**
+     * docs/ux-review-3.md UX3-2: trades whose Gewerk-Menü shows „Behobene Mängel als PDF“ without live actions (the gallery
+     * state `report = true`); the live app asks [AppActions.loadReportTrades].
+     */
+    val reportTrades: Set<String> = emptySet(),
     /** Created project: the inspection per trade and the defect form per step; empty for the demo project. */
     val projectInspections: Map<String, ProjectInspectionModel> = emptyMap(),
     /** docs/eigene-pruefpunkte.md: every own point of the project, saved ones and drafts. */
@@ -818,6 +823,7 @@ data class AppData(
                     signed = inspection.inspections.rows,
                     statusLabel = { labels[it]?.value ?: throw RepositoryException.Decoding("$OVERVIEW.statusLabels") },
                     today = DeadlineMath.label(repository.now(), 0),
+                    documents = documentItems.items.associate { it.id to (it.title to documentTarget(it.id)) },
                 )
             }
             val documentDetails = documentItems.items.associate { item ->

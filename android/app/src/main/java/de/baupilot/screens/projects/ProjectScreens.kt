@@ -1,7 +1,10 @@
 package de.baupilot.screens.projects
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.layout
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.heightIn
@@ -267,7 +270,12 @@ fun InviteScreen(
 
 /** S4 (R26): no project yet (AndLeerzustand.dc.html). */
 @Composable
-fun EmptyStateScreen(onCreate: (() -> Unit)? = null, onSignOut: (() -> Unit)? = null) {
+fun EmptyStateScreen(
+    onCreate: (() -> Unit)? = null,
+    onSignOut: (() -> Unit)? = null,
+    /** docs/ux-review-3.md UX3-12: „Beispiel ansehen“ opens the example mode (shown always, null without action). */
+    onExample: (() -> Unit)? = null,
+) {
     Frame("screen.empty") {
         Column(
             Modifier.weight(1f).fillMaxWidth().padding(start = 32.dp, end = 32.dp, top = 200.dp),
@@ -279,6 +287,28 @@ fun EmptyStateScreen(onCreate: (() -> Unit)? = null, onSignOut: (() -> Unit)? = 
             }
             BaupilotText(text = Copy.EMPTY_TITLE, size = 24.sp, color = Tokens.text, textAlign = TextAlign.Center)
             BaupilotText(text = Copy.EMPTY_TEXT, size = 16.sp, color = Tokens.muted, lineHeight = 24.sp, textAlign = TextAlign.Center)
+            // UX3-12 (AndLeerzustand.dc.html:25): outlined 40 high, padding 0 24, radius 20; the touch area is 48 high
+            // (4 above and below) without moving the layout.
+            val example = de.baupilot.screens.ScreenCopy.FirstRun.EXAMPLE
+            Box(
+                Modifier.layout { measurable, constraints ->
+                    val touch = 4.dp.roundToPx()
+                    val placeable = measurable.measure(constraints)
+                    layout(placeable.width, placeable.height - 2 * touch) { placeable.place(0, -touch) }
+                }
+                    .heightIn(min = 48.dp)
+                    .clip(RoundedCornerShape(24.dp))
+                    .then(if (onExample != null) Modifier.clickable(role = Role.Button, onClick = onExample) else Modifier)
+                    .testTag("empty.example"),
+                contentAlignment = Alignment.Center,
+            ) {
+                Box(
+                    Modifier.height(40.dp).border(1.dp, Tokens.outline.color(), RoundedCornerShape(20.dp)).padding(horizontal = 24.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    BaupilotText(text = example, size = 14.sp, weight = 500, color = Tokens.primary)
+                }
+            }
         }
         Column(
             Modifier.fillMaxWidth().background(Tokens.surfaceContainer.color()).padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 24.dp),

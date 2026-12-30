@@ -811,4 +811,22 @@
 
     <!-- screens/compare/CompareScreen.kt -->
     <string name="compare_award_for">%1$s für %2$s beauftragen</string>
+    <!-- docs/ux-review-3.md UX3-11: designsystem/components/PhotoViewer.kt (screen 76) -->
+    <string name="ds_photo_viewer_counter">Foto %1$d von %2$d</string>
+    <string name="ds_photo_viewer_label">Foto %1$d von %2$d: %3$s</string>
+    <string name="ds_photo_viewer_next">Nächstes Foto</string>
+    <string name="ds_photo_viewer_previous">Vorheriges Foto</string>
+    <string name="photo_sub_defect">Foto vom Mangel · %1$s</string>
+    <string name="photo_sub_resolution">Foto der Behebung · %1$s</string>
+    <string name="photo_sub_step">Foto zum Prüfschritt · %1$s</string>
+    <string name="photo_sub_own_point">Foto zum Prüfpunkt · %1$s</string>
+    <!-- docs/ux-review-3.md UX3-5: screens/inspectionstep/InspectionStepScreen.kt -->
+    <string name="messschritt_add_document">%1$s hinzufügen</string>
+    <string name="messschritt_open_document">%1$s, Dokument öffnen</string>
+    <!-- docs/ux-review-3.md UX3-2: screens/m10/M10ListScreens.kt, app/RootActions.kt -->
+    <string name="m10_lists_report">Bericht</string>
+    <string name="m10_lists_report_label">Bericht Behobene Mängel als PDF</string>
+    <string name="m10_lists_menu_report">Behobene Mängel als PDF</string>
+    <string name="root_report_choose">Bericht für welches Gewerk?</string>
+    <string name="root_report_title">Behobene Mängel · %1$s</string>
 </resources>

@@ -44,9 +44,9 @@ object StateCatalog {
     private val sample = HouseAnswers().with(1, ScreenCopy.HouseQuestions.SAMPLE_PICK)
 
     val states: List<Pair<String, @Composable (AppData) -> Unit>> = listOf(
-        "HausFragen_Frage6" to { _ -> HouseQuestionsScreen(step = HouseQuestions.START_STEP, answers = sample, month = "März 2026") },
-        "HausFragen_Frage7" to { _ -> HouseQuestionsScreen(step = HouseQuestions.MOVE_IN_STEP, answers = sample, month = "Mai 2027") },
-        "ZeitplanVorschau_Einzug" to { data -> HousePlanScreen(plan = data.housePlan.plan(HouseAnswers.SAMPLE.copy(moveIn = "Mai 2027"))) },
+        "HausFragen_Frage6" to { _ -> HouseQuestionsScreen(step = HouseQuestions.START_STEP, answers = sample, month = HouseAnswers.SAMPLE_START) },
+        "HausFragen_Frage7" to { _ -> HouseQuestionsScreen(step = HouseQuestions.MOVE_IN_STEP, answers = sample, month = HouseAnswers.SAMPLE_MOVE_IN) },
+        "ZeitplanVorschau_Einzug" to { data -> HousePlanScreen(plan = data.housePlan.plan(HouseAnswers.SHOWN_SAMPLE.copy(moveIn = HouseAnswers.SAMPLE_MOVE_IN))) },
         "BehobeneMaengel_Foto" to { _ -> ResolvedDefectsScreen(rows = ResolvedRow.sample(photoRow = 0)) },
         "BehobenMarkieren_Foto" to { data ->
             Box(Modifier.fillMaxSize()) {
@@ -92,6 +92,12 @@ object StateCatalog {
         // docs/ux-review-2-messschritte.md MS-5 and MS-4: the format error and the daily readings of screen 75.
         "Messschritt_Fehler" to { data -> MessschrittState(data, de.baupilot.app.MeasureSamples.slope("1.45")) },
         "Messschritt_Tage" to { data -> MessschrittState(data, de.baupilot.app.MeasureSamples.heating()) },
+        // docs/ux-review-3.md UX3-5: the Heizplan block (without and with the document) and the time of the Druckprobe.
+        "Messschritt_Heizplan" to { data -> MessschrittState(data, de.baupilot.app.MeasureSamples.heatingPlan()) },
+        "Messschritt_HeizplanDok" to { data -> MessschrittState(data, de.baupilot.app.MeasureSamples.heatingPlan(linked = true)) },
+        "Messschritt_Druck" to { data -> MessschrittState(data, de.baupilot.app.MeasureSamples.pressure()) },
+        // UX3-2: „Behobene Mängel als PDF“ in the Gewerk-Menü (Estrich, gallery state report = true).
+        "GewerkMenue_Bericht" to { data -> BaupilotAppContent(state = ScreenCatalog.state("GewerkMenue"), onStateChange = {}, data = data.copy(reportTrades = setOf("screed"))) },
     )
 
     @Composable
@@ -99,6 +105,17 @@ object StateCatalog {
         val state = de.baupilot.app.AppNavigationState().logIn().select(de.baupilot.app.AppTab.Inspections).open(model.route)
         BaupilotAppContent(state = state, onStateChange = {}, data = data.copy(inspectionSteps = data.inspectionSteps + (model.route to model)))
     }
+
+    /** docs/ux-review-3.md: the states of UX-Review 3 lie under `docs/ux-review-3/zustaende`. */
+    private val review3 = setOf("Messschritt_Heizplan", "Messschritt_HeizplanDok", "Messschritt_Druck", "GewerkMenue_Bericht")
+
+    /** The approved picture of [name] in [mode] (relative to the repository root). */
+    fun picture(name: String, mode: SnapshotMode): String =
+        if (name in review3) {
+            "docs/ux-review-3/zustaende/${name}_android_${mode.fileSuffix}.png"
+        } else {
+            "docs/ux-review-2/${folder(name)}/zustaende/${name}_android_${mode.fileSuffix}.png"
+        }
 
     /** Where the approved picture of [name] lies. */
     fun folder(name: String): String = when {
@@ -154,7 +171,7 @@ class StateDesignCheckTest {
         for (name in StateCatalog.states.map { it.first }) {
             for (mode in SnapshotMode.entries) {
                 val golden = ImageIO.read(File(root, "android/app/src/test/goldens/${name}_${mode.fileSuffix}.png"))
-                val design = ImageIO.read(File(root, "docs/ux-review-2/${StateCatalog.folder(name)}/zustaende/${name}_android_${mode.fileSuffix}.png"))
+                val design = ImageIO.read(File(root, StateCatalog.picture(name, mode)))
                 val percent = M10DesignCheckTest.meanDeltaPercent(golden, design)
                 val limit = M10DesignCheckTest.limitOf(name)
                 assertTrue("$name ${mode.fileSuffix}: $percent % > $limit %", percent <= limit)

@@ -189,7 +189,12 @@ fun BaupilotRoot(
     var example by services.example
     var exampleData by remember(services) { mutableStateOf<AppData?>(null) }
     var exampleState by remember(services) { mutableStateOf(AppNavigationState(isLoggedIn = true)) }
-    val exampleOn = example && !state.isLoggedIn
+    // docs/ux-review-3.md UX3-12: also from the empty state while signed in (no project yet).
+    val exampleOn = example && (!state.isLoggedIn || noProject)
+    // UX3-12: „Eigenes Bauvorhaben anlegen“ in the example mode with an account opens „Bauvorhaben anlegen“ over the empty state.
+    var createAfterExample by remember(services) { mutableStateOf(false) }
+    // Read once by the empty state's fresh composition, then cleared.
+    LaunchedEffect(createAfterExample, exampleOn) { if (createAfterExample && !exampleOn) createAfterExample = false }
     LaunchedEffect(exampleOn) {
         if (exampleOn && exampleData == null) exampleData = loadOrNull { services.repository.fixtureRepository() }
     }
@@ -205,7 +210,8 @@ fun BaupilotRoot(
                 onCreate = {
                     example = false
                     exampleState = AppNavigationState(isLoggedIn = true)
-                    change(state.register())
+                    // UX3-12: with an account there is no „Konto erstellen“; the project form opens at once.
+                    if (state.isLoggedIn) createAfterExample = true else change(state.register())
                 },
                 onExit = {
                     example = false
@@ -213,8 +219,12 @@ fun BaupilotRoot(
                 },
             )
         }
-        // ES-6: writes stay silent (AppActions.None); „Abmelden“ in Profil ends the mode.
-        val exampleActions = remember(mode) { ExampleActions(mode) }
+        // ES-6: writes stay silent (AppActions.None); „Abmelden“ in Profil ends the mode. UX3-12: with an account it
+        // also signs out, as its text says (back to Login).
+        val signedIn = state.isLoggedIn
+        val exampleActions = remember(mode, signedIn) {
+            ExampleActions(mode, if (signedIn) ({ actions.signOut { change(state.logOut()) } }) else null)
+        }
         CompositionLocalProvider(LocalExampleMode provides mode) {
             BaupilotAppContent(state = exampleState, onStateChange = { exampleState = it }, data = shown, actions = exampleActions)
         }
@@ -238,7 +248,11 @@ fun BaupilotRoot(
         CompositionLocalProvider(LocalConfiguration provides themed, LocalSyncStatus provides sync) {
             BaupilotAppContent(
                 state = state, onStateChange = change, data = loaded, actions = actions, noProject = noProject,
-                onExample = { example = true },
+                onExample = {
+                    createAfterExample = false
+                    example = true
+                },
+                initialCreating = createAfterExample,
             )
         }
     }
@@ -292,9 +306,12 @@ internal suspend fun loadOrNull(source: () -> BackendRepository): AppData? = wit
     }
 }
 
-/** ES-6: the example mode acts like the demo (no writes); „Abmelden“ ends it. */
-private class ExampleActions(private val mode: ExampleMode) : AppActions by AppActions.None {
-    override fun signOut(onDone: () -> Unit) = mode.onExit()
+/** ES-6: the example mode acts like the demo (no writes); „Abmelden“ ends it, with an account ([signOut]) it also signs out. */
+internal class ExampleActions(private val mode: ExampleMode, private val signOut: (() -> Unit)? = null) : AppActions by AppActions.None {
+    override fun signOut(onDone: () -> Unit) {
+        mode.onExit()
+        signOut?.invoke()
+    }
 }
 
 /** Snapshot entry point (I10): Login while logged out, else the tab shell. */
@@ -305,13 +322,15 @@ fun BaupilotAppContent(
     data: AppData,
     actions: AppActions = AppActions.None,
     noProject: Boolean = false,
-    /** docs/ux-review-2-erster-start.md ES-5: „Beispiel ansehen“ on Login and Konto erstellen (shown always). */
+    /** docs/ux-review-2-erster-start.md ES-5: „Beispiel ansehen“ on Login and Konto erstellen (shown always); UX3-12 also on the empty state. */
     onExample: (() -> Unit)? = null,
+    /** docs/ux-review-3.md UX3-12: the empty state starts with „Bauvorhaben anlegen“ open (after the example mode). */
+    initialCreating: Boolean = false,
 ) {
     val latestState by rememberUpdatedState(state)
     val latestChange by rememberUpdatedState(onStateChange)
     // ES-6: after „Konto erstellen“ the empty state opens „Bauvorhaben anlegen“ right away.
-    var creating by rememberSaveable { mutableStateOf(false) }
+    var creating by rememberSaveable { mutableStateOf(initialCreating) }
     if (state.isLoggedIn && noProject) {
         // M10 A-P10: no project yet (or none left): create one or sign out; a created or joined project reloads the app.
         if (creating) {
@@ -328,6 +347,7 @@ fun BaupilotAppContent(
             EmptyStateScreen(
                 onCreate = { creating = true },
                 onSignOut = { actions.signOut { latestChange(latestState.logOut()) } },
+                onExample = onExample,
             )
         }
     } else if (state.isLoggedIn) {

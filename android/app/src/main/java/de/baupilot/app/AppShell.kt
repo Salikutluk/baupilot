@@ -240,6 +240,7 @@ private fun providerKey(tab: AppTab, path: List<AppRoute>, view: InspectionsView
         is AppRoute.DocumentSource -> "document:source:${route.kind}:${route.tradeId.orEmpty()}"
         is AppRoute.Mail -> "mail:${route.preview.kind}:${route.preview.refId}"
         is AppRoute.ResolveDefect -> "resolve:${route.defectId}"
+        is AppRoute.Photo -> "photo:view:${route.set.hashCode()}"
     }
     return "${tab.route}/${path.size}/$top"
 }
@@ -344,6 +345,8 @@ private fun ResolveOverlay(route: AppRoute.ResolveDefect, state: AppNavigationSt
     }
     if (actions.live) BackHandler { close() }
     val file = actions.resolutionPhoto(route.defectId)
+    val card = data.defectsBoard.cards.firstOrNull { it.id == route.defectId }
+    val photoSub = stringResource(R.string.photo_sub_resolution, card?.trade.orEmpty())
     de.baupilot.screens.ResolveDefectDialog(
         today = data.today,
         onConfirm = if (actions.live) ({ day -> actions.resolveDefect(route.defectId, day) }) else null,
@@ -359,7 +362,18 @@ private fun ResolveOverlay(route: AppRoute.ResolveDefect, state: AppNavigationSt
             null
         },
         onRemovePhoto = if (actions.live) ({ actions.discardResolutionPhoto(route.defectId) }) else null,
+        // docs/ux-review-3.md UX3-11: the held photo of the fix in „Foto ansehen“; the dialog comes back with it.
+        onViewPhoto = { onStateChange(state.open(AppRoute.Photo(PhotoSet.of(card?.title.orEmpty(), photoSub, listOf(file), 0)))) },
     )
+}
+
+/** docs/ux-review-3.md UX3-11: row [index]'s photo of the fix in „Foto ansehen“, „Foto der Behebung · <Gewerk>“. */
+@Composable
+private fun resolutionPhotos(rows: List<de.baupilot.screens.m10.ResolvedRow>, data: AppData, open: (PhotoSet) -> Unit): (Int) -> Unit {
+    val subs = rows.map { row ->
+        stringResource(R.string.photo_sub_resolution, row.tradeId?.let { data.tradeNames[it] } ?: row.meta.substringBefore(" · "))
+    }
+    return { index -> open(PhotoSet.of(rows[index].title, subs[index], listOf(rows[index].photoFile), 0)) }
 }
 
 /** OB-35: the state below the house questions (screens 65, 66 popped). */
@@ -410,6 +424,8 @@ private fun TabContent(
         onAvatar = { onStateChange(state.open(AppRoute.Profile)) },
     )
     val newOwnPoint = { tradeId: String -> onStateChange(state.open(AppRoute.OwnPoint(tradeId, OwnPointIds.next()))) }
+    // docs/ux-review-3.md UX3-11: every photo opens „Foto ansehen“ (screen 76) with the photos of the same item.
+    val openPhotos = { set: PhotoSet -> onStateChange(state.open(AppRoute.Photo(set))) }
     // docs/ux-review-2-scannen.md SC-1: every entry opens „Dokument hinzufügen“ (screen 74); without actions nothing opens.
     val onImport = { tradeId: String?, kind: String ->
         if (actions.live) {
@@ -554,6 +570,7 @@ private fun TabContent(
 
             is AppRoute.InspectionStep -> {
                 val model = data.inspectionSteps[route]
+                val stepPhotoSub = stringResource(R.string.photo_sub_step, model?.subtitle.orEmpty())
                 if (model != null) {
                     InspectionStepScreen(
                         model = model,
@@ -585,6 +602,12 @@ private fun TabContent(
                                     onStateChange(state.open(model.defectTarget))
                                 }
                                 is StepAction.EnterDay -> actions.enterReading(route, action.day, model.measure?.stored?.days.orEmpty())
+                                is StepAction.ViewPhoto -> openPhotos(
+                                    PhotoSet.of(model.current.title, stepPhotoSub, (0 until (model.photos ?: 0)).map { model.photoFiles.getOrNull(it) }, action.index),
+                                )
+                                // docs/ux-review-3.md UX3-5: „Dokument hinzufügen“ (74) with the step's kind and trade.
+                                StepAction.AddDocument -> model.document?.let { onImport(route.tradeId, it.kind) }
+                                is StepAction.OpenDocument -> onStateChange(state.open(action.route))
                             }
                         },
                     )
@@ -608,6 +631,7 @@ private fun TabContent(
                   photoLabels = (1..photos.coerceAtMost(3)).map { stringResource(R.string.shell_foto, it) },
                   photoFiles = photoFiles,
               )
+              val defectPhotoSub = stringResource(R.string.photo_sub_defect, data.tradeNames[form.tradeId] ?: form.tradeId)
               DefectFormScreen(
                 model = templateText?.let { form.copy(description = it) } ?: form,
                 loadTemplates = if (actions.live) ({ ready -> actions.loadTemplatesFor(form.tradeId, ready) }) else null,
@@ -618,6 +642,12 @@ private fun TabContent(
                             onStateChange(state.pop())
                         }
                         DefectFormAction.AddPhoto -> addPhoto(AppRoute.NewDefect)
+                        is DefectFormAction.ViewPhoto -> openPhotos(
+                            PhotoSet.of(
+                                form.finding, defectPhotoSub,
+                                form.photoFiles.ifEmpty { List(form.photoLabels.size) { null } }, action.index,
+                            ),
+                        )
                         is DefectFormAction.Save -> {
                             templateText = null
                             val path = state.path(tab)
@@ -858,6 +888,8 @@ private fun TabContent(
                 val title = when (route.source) {
                     PdfSource.Document -> data.documents.rows.firstOrNull { it.id == route.id }?.title
                     PdfSource.Protocol -> data.tradeProtocols[route.id]?.title ?: data.tradeNames[route.id]
+                    // docs/ux-review-3.md UX3-2: the report „Behobene Mängel“ of a trade.
+                    PdfSource.Report -> stringResource(R.string.root_report_title, data.tradeNames[route.id] ?: route.id)
                 } ?: route.id
                 PdfScreen(
                     route = route,
@@ -912,13 +944,19 @@ private fun TabContent(
                 var live by remember { mutableStateOf<Pair<List<de.baupilot.screens.m10.ResolvedRow>, Int>?>(null) }
                 if (actions.live) LaunchedEffect(data) { actions.loadResolved { rows, total -> live = rows to total } }
                 val resolved = live
+                // docs/ux-review-3.md UX3-2: „Bericht“ (with one trade at once, else „Bericht für welches Gewerk?“); UX3-11: the photo.
+                val report = if (actions.live) ({ actions.openResolvedReport(null) { latestChange(latestState.open(it)) } }) else null
                 if (resolved == null) {
-                    ResolvedDefectsScreen(onBack = onBack)
+                    val rows = de.baupilot.screens.m10.ResolvedRow.sample()
+                    ResolvedDefectsScreen(onBack = onBack, rows = rows, onReport = report, onPhoto = resolutionPhotos(rows, data, openPhotos))
                 } else {
                     // The prototype's rows stand for the fixture's earlier resolved defects: only as many as it counts.
                     val history = (resolved.second - resolved.first.size).coerceAtLeast(0)
                     val rows = (resolved.first + de.baupilot.screens.m10.ResolvedRow.sample().take(history)).take(ScreenCopy.M10Lists.RESOLVED_SHOWN)
-                    ResolvedDefectsScreen(onBack = onBack, rows = rows, sub = ScreenCopy.M10Lists.resolvedSub(resolved.second, rows.size))
+                    ResolvedDefectsScreen(
+                        onBack = onBack, rows = rows, sub = ScreenCopy.M10Lists.resolvedSub(resolved.second, rows.size),
+                        onReport = report, onPhoto = resolutionPhotos(rows, data, openPhotos),
+                    )
                 }
             }
             is AppRoute.Guide -> GuideScreen(onBack = onBack)
@@ -952,6 +990,9 @@ private fun TabContent(
                 }
             }
             is AppRoute.TradeMenu -> {
+                // docs/ux-review-3.md UX3-2: „Behobene Mängel als PDF“ only for a trade with a fixed defect.
+                var reportTrades by remember { mutableStateOf(emptyList<String>()) }
+                if (actions.live) LaunchedEffect(data) { actions.loadReportTrades { reportTrades = it } }
                 val model = data.trades[route.tradeId]
                 val self = data.selfTrades[route.tradeId]
                 if (self != null) SelfTradeScreen(self, onBack = onBack, showMore = lead) else if (model != null) GewerkScreen(model = model, onBack = onBack, showMore = lead)
@@ -976,6 +1017,12 @@ private fun TabContent(
                         null
                     },
                     lead = lead,
+                    report = route.tradeId in reportTrades || route.tradeId in data.reportTrades,
+                    onReport = if (actions.live) {
+                        { actions.openResolvedReport(route.tradeId) { latestChange(latestState.pop().open(it)) } }
+                    } else {
+                        null
+                    },
                     done = route.tradeId in data.doneTrades,
                     onDone = when {
                         !actions.live -> null
@@ -1145,9 +1192,10 @@ private fun TabContent(
                     progressTrades = plan.trades.map { it.key to it.name },
                     onProgress = if (actions.live) ({ key -> answers = answers.copy(progress = key) }) else null,
                     // FE-1/FE-2: Baubeginn and Einzug, preset from the project until touched.
+                    // UX3-14: without actions the prototype's sample months (März 2027, Mai 2028).
                     month = when (step) {
-                        HouseQuestions.START_STEP -> data.housePlan.startLabel(answers)
-                        HouseQuestions.MOVE_IN_STEP -> data.housePlan.moveInLabel(answers)
+                        HouseQuestions.START_STEP -> if (actions.live) data.housePlan.startLabel(answers) else HouseAnswers.SAMPLE_START
+                        HouseQuestions.MOVE_IN_STEP -> if (actions.live) data.housePlan.moveInLabel(answers) else HouseAnswers.SAMPLE_MOVE_IN
                         else -> ""
                     },
                     onMonth = if (actions.live) {
@@ -1159,7 +1207,7 @@ private fun TabContent(
             }
             AppRoute.HousePlan -> {
                 var answers by houseAnswers
-                val shown = if (actions.live) answers else HouseAnswers.SAMPLE
+                val shown = if (actions.live) answers else HouseAnswers.SHOWN_SAMPLE
                 val plan = data.housePlan.plan(shown)
                 // UX-33: inert while the plan is written; a failure shows its message with „Erneut versuchen“.
                 var applying by remember { mutableStateOf(ApplyState.Idle) }
@@ -1322,12 +1370,19 @@ private fun TabContent(
 
             is AppRoute.OwnPoint -> {
                 val point = data.ownPoints.firstOrNull { it.route == route } ?: OwnPoint(route.tradeId, route.pointId, "", "", null, 0)
+                val ownPhotoSub = stringResource(R.string.photo_sub_own_point, data.tradeNames[route.tradeId] ?: route.tradeId)
                 OwnPointScreen(
                     model = OwnPointModel(point, data.tradeNames[route.tradeId] ?: route.tradeId, existing = point.status != null),
                     onBack = onBack,
                     onAction = { action ->
                         when (action) {
                             OwnPointAction.AddPhoto -> addPhoto(route)
+                            is OwnPointAction.ViewPhoto -> openPhotos(
+                                PhotoSet.of(
+                                    action.title.trim().ifEmpty { de.baupilot.screens.ownpoint.OwnPointCopy.TITLE }, ownPhotoSub,
+                                    (0 until point.photos).map { point.photoFiles.getOrNull(it) }, action.index,
+                                ),
+                            )
                             OwnPointAction.Delete -> actions.deleteOwnPoint(route) { latestChange(latestState.pop()) }
                             is OwnPointAction.Save -> actions.saveOwnPoint(route, action.title, action.text, action.status) {
                                 if (action.status == StepStatus.DEFECT) {
@@ -1347,9 +1402,16 @@ private fun TabContent(
             is AppRoute.DocumentSource -> {
                 val below = state.path(tab).let { it.getOrNull(it.size - 2) }
                 val close = { onStateChange(state.pop()) }
+                // docs/ux-review-3.md UX3-5: over a step that asks for a document (the Heizplan) the stored document gets the
+                // step's title and is linked to the step, which stays open; any other entry files the document as before.
+                val step = (below as? AppRoute.InspectionStep)?.let { s -> data.inspectionSteps[s]?.document?.takeIf { it.kind == route.kind }?.let { s to it } }
                 val pick = { source: DocumentSource ->
                     close()
-                    actions.importFrom(source, route.tradeId, route.kind) { id -> latestChange(latestState.open(AppRoute.DocumentDetails(id))) }
+                    if (step != null) {
+                        actions.importFrom(source, route.tradeId, route.kind, title = step.second.label) { id -> actions.linkStepDocument(step.first, id) }
+                    } else {
+                        actions.importFrom(source, route.tradeId, route.kind) { id -> latestChange(latestState.open(AppRoute.DocumentDetails(id))) }
+                    }
                 }
                 Box(Modifier.fillMaxSize()) {
                     TabContent(tab, below, state.pop(), {}, data, AppActions.None, template, ownFinding, houseAnswers)
@@ -1499,6 +1561,19 @@ private fun TabContent(
                         )
                     }
                 }
+            }
+
+            // docs/ux-review-3.md UX3-11: screen 76; the system back gesture closes it like the close button.
+            is AppRoute.Photo -> {
+                var index by rememberSaveable(route) { mutableIntStateOf(route.set.index.coerceIn(0, (route.set.files.size - 1).coerceAtLeast(0))) }
+                de.baupilot.designsystem.components.PhotoViewer(
+                    files = route.set.files.map { path -> path?.let { java.io.File(it) } },
+                    index = index,
+                    title = route.set.title,
+                    sub = route.set.sub,
+                    onIndexChange = { index = it },
+                    onClose = onBack,
+                )
             }
 
             AppRoute.NoProject -> EmptyStateScreen(

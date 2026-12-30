@@ -9,6 +9,7 @@ import de.baupilot.designsystem.Tokens
 import de.baupilot.designsystem.components.AddPillButton
 import de.baupilot.designsystem.components.BaupilotOutlinedTextField
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -94,4 +95,16 @@ internal fun MeasureFieldPage() {
     }
     Caption("AddPillButton · 40 hoch, Radius 20, + 18")
     AddPillButton("Tag 4 eintragen")
+}
+
+/** docs/ux-review-3.md UX3-11 (AndFotoAnsicht.dc.html): the viewer without the file (image symbol), counter, dots, title. */
+@Composable
+internal fun PhotoViewerPage() {
+    Caption("PhotoViewer · Leiste 64, Fläche 560 well, Punkte 8 / Abstand 8, Titel 16/500, Unterzeile 14 muted")
+    androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth().height(740.dp)) {
+        de.baupilot.designsystem.components.PhotoViewer(
+            files = listOf(null, null), index = 0, title = "Ortgang links nicht verklebt", sub = "Foto vom Mangel · Dachdecker",
+            onIndexChange = {}, onClose = {},
+        )
+    }
 }

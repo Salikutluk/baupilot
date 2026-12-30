@@ -42,23 +42,42 @@ object MeasureInput {
     fun withUnit(stored: String, unit: String): String = "${display(stored)} $unit"
 }
 
-/** The stored measurement of one step (`steps.values`, MS-6). */
-data class StoredMeasure(val measured: String?, val target: String?, val unit: String?, val days: Map<Int, Int>) {
-    /** The done row's text: „1,4 %“, „3 Tage“; null without a value. */
-    fun summary(fallbackUnit: String): String? {
+/**
+ * The stored measurement of one step (`steps.values`, MS-6); docs/ux-review-3.md UX3-5: [measuredAt] (ISO-8601, UTC) when
+ * the reading of a step with `measure.time` was taken.
+ */
+data class StoredMeasure(
+    val measured: String?,
+    val target: String?,
+    val unit: String?,
+    val days: Map<Int, Int>,
+    val measuredAt: String? = null,
+) {
+    private fun at(): java.time.ZonedDateTime? = try {
+        measuredAt?.let { java.time.Instant.parse(it).atZone(BERLIN) }
+    } catch (e: java.time.DateTimeException) {
+        null
+    }
+
+    /** The done row's text: „1,4 %“, „3 Tage“, with [time] „10,0 bar · 10:02 Uhr“; null without a value. */
+    fun summary(fallbackUnit: String, time: Boolean = false): String? {
         val unit = unit ?: fallbackUnit
         return when {
-            measured != null -> MeasureInput.withUnit(measured, unit)
+            measured != null -> MeasureInput.withUnit(measured, unit) + (at()?.takeIf { time }?.let { " · " + TIME.format(it) + " Uhr" } ?: "")
             days.isNotEmpty() -> if (days.size == 1) "1 Tag" else "${days.size} Tage"
             else -> null
         }
     }
 
-    /** MS-D1: the protocol's text, „1,4 % · Soll 1,0 %“ or „Tag 1: 25 °C · Tag 2: 25 °C“; null without a value. */
-    fun protocolText(fallbackUnit: String): String? {
+    /**
+     * MS-D1: the protocol's text, „1,4 % · Soll 1,0 %“ or „Tag 1: 25 °C · Tag 2: 25 °C“, with [time] „10,0 bar ·
+     * 30.12.2026, 10:02 Uhr“; null without a value.
+     */
+    fun protocolText(fallbackUnit: String, time: Boolean = false): String? {
         val unit = unit ?: fallbackUnit
         val parts = buildList {
             measured?.let { add(MeasureInput.withUnit(it, unit)) }
+            if (measured != null && time) at()?.let { add(DATE_TIME.format(it) + " Uhr") }
             target?.let { add("Soll " + MeasureInput.withUnit(it, unit)) }
             days.toSortedMap().forEach { (day, celsius) -> add("Tag $day: $celsius $unit") }
         }
@@ -67,6 +86,9 @@ data class StoredMeasure(val measured: String?, val target: String?, val unit: S
 
     companion object {
         val NONE = StoredMeasure(null, null, null, emptyMap())
+        private val BERLIN: java.time.ZoneId = java.time.ZoneId.of("Europe/Berlin")
+        private val TIME = java.time.format.DateTimeFormatter.ofPattern("HH:mm")
+        private val DATE_TIME = java.time.format.DateTimeFormatter.ofPattern("dd.MM.yyyy, HH:mm")
 
         fun of(values: JsonObject): StoredMeasure {
             fun text(key: String) = (values[key] as? JsonPrimitive)?.takeUnless { it is JsonNull }?.contentOrNull
@@ -75,14 +97,15 @@ data class StoredMeasure(val measured: String?, val target: String?, val unit: S
                 val c = (celsius as? JsonPrimitive)?.intOrNull ?: return@mapNotNull null
                 n to c
             }?.toMap().orEmpty()
-            return StoredMeasure(text("measured"), text("target"), text("unit"), days)
+            return StoredMeasure(text("measured"), text("target"), text("unit"), days, text("measuredAt"))
         }
 
         /**
          * MS-6: the values written with the status. A set value is a string, a cleared one that was stored is `null`,
-         * one never stored is left out; `unit` only while a value is set.
+         * one never stored is left out; `unit` only while a value is set. UX3-5: with [now] (a step with `measure.time`) a new or changed value also writes `measuredAt`, a cleared one
+         * writes `measuredAt = null`; an unchanged value keeps its time.
          */
-        fun values(measured: String?, target: String?, unit: String, before: StoredMeasure): JsonObject {
+        fun values(measured: String?, target: String?, unit: String, before: StoredMeasure, now: java.time.Instant? = null): JsonObject {
             val out = LinkedHashMap<String, kotlinx.serialization.json.JsonElement>()
             fun put(key: String, value: String?, old: String?) {
                 when {
@@ -93,6 +116,9 @@ data class StoredMeasure(val measured: String?, val target: String?, val unit: S
             put("measured", measured, before.measured)
             put("target", target, before.target)
             put("unit", if (measured != null || target != null) unit else null, before.unit)
+            if (now != null && measured != before.measured) {
+                put("measuredAt", measured?.let { now.truncatedTo(java.time.temporal.ChronoUnit.SECONDS).toString() }, before.measuredAt ?: before.measured)
+            }
             return JsonObject(out)
         }
     }

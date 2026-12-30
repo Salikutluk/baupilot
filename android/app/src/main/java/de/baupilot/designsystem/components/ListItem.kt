@@ -80,7 +80,8 @@ sealed interface Leading {
      * docs/ux-review-2-felder.md FE-8: a 48 photo tile (radius 12, `surfaceContainerHigh` placeholder with the 22 image
      * icon until [file] is decoded), read as [label] (AndBehobeneMaengel).
      */
-    class Photo(val file: java.io.File?, val label: String) : Leading
+    /** [onClick]: docs/ux-review-3.md UX3-11, the tile opens the photo. */
+    class Photo(val file: java.io.File?, val label: String, val onClick: (() -> Unit)? = null) : Leading
 }
 
 /** Trailing element of a list row. */
@@ -201,6 +202,7 @@ private fun LeadingContent(leading: Leading) {
 
         is Leading.Photo -> PhotoTile(
             PhotoTileKind.Icon(BaupilotIcon.Image), 48.dp, Modifier.size(48.dp), contentDescription = leading.label, file = leading.file,
+            onClick = leading.onClick,
         )
     }
 }

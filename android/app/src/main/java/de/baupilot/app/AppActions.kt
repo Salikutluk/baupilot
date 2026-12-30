@@ -21,7 +21,8 @@ interface AppActions {
     fun importDocument(tradeId: String?, kind: String?, onStored: (String) -> Unit = {})
 
     /** docs/ux-review-2-scannen.md SC-1: the pick of „Dokument hinzufügen“ (screen 74); „Datei wählen“ is [importDocument]. */
-    fun importFrom(source: DocumentSource, tradeId: String?, kind: String?, onStored: (String) -> Unit = {}) {
+    /** docs/ux-review-3.md UX3-5: [title] names the stored document („Heizplan“); null keeps the usual title. */
+    fun importFrom(source: DocumentSource, tradeId: String?, kind: String?, title: String? = null, onStored: (String) -> Unit = {}) {
         if (source == DocumentSource.File) importDocument(tradeId, kind, onStored)
     }
 
@@ -160,6 +161,19 @@ interface AppActions {
 
     /** M10 N6: the defects resolved in the app (title, meta, „behoben dd.MM.“) and the total resolved count. */
     fun loadResolved(onReady: (rows: List<de.baupilot.screens.m10.ResolvedRow>, total: Int) -> Unit) = Unit
+
+    /** docs/ux-review-3.md UX3-2: the trades with at least one fixed defect (phase order), for the report entries. */
+    fun loadReportTrades(onReady: (List<String>) -> Unit) = Unit
+
+    /**
+     * UX3-2: the report „Behobene Mängel“ of [tradeId] in the PDF viewer; null asks for the trade when more than one has
+     * fixed defects („Bericht für welches Gewerk?“). Made on the device, never stored as a document.
+     */
+    fun openResolvedReport(tradeId: String?, onOpen: (AppRoute.Pdf) -> Unit) = Unit
+
+    /** UX3-5: links the document [documentId] to the step [route] (`steps.values.documentId`, status unchanged). */
+    fun linkStepDocument(route: AppRoute.InspectionStep, documentId: String) =
+        recordStep(route, null, null, JsonObject(mapOf(de.baupilot.app.StepDocument.KEY to kotlinx.serialization.json.JsonPrimitive(documentId))))
 
     /** M10 A-P3: Profil → Design asks Hell, Dunkel or Systemstandard in a system dialog. */
     fun chooseAppearance() = Unit

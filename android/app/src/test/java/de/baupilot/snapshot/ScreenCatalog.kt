@@ -146,6 +146,11 @@ object ScreenCatalog {
         "DokQuelle" to AppNavigationState().logIn().select(AppTab.Documents).open(AppRoute.DocumentSource()),
         // docs/ux-review-2-messschritte.md MS-2: a created project's „Gefälle Abwasser“, step 1 (data from [data]).
         "Messschritt" to AppNavigationState().logIn().select(AppTab.Inspections).open(MESS_ROUTE),
+        // docs/ux-review-3.md UX3-11: „Foto ansehen“ (76) on the demo defect „Ortgang links nicht verklebt“, photo 1 of 2
+        // (the fixture has no files, so the image symbol shows as in the reference).
+        "FotoAnsicht" to AppNavigationState().logIn().go(NavigationTarget.Defects).open(
+            AppRoute.Photo(de.baupilot.app.PhotoSet("Ortgang links nicht verklebt", "Foto vom Mangel · Dachdecker", listOf(null, null), 0)),
+        ),
     )
 
     /** The data a catalog screen is drawn with: the demo, plus the created project's step for „Messschritt“. */
