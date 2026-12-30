@@ -170,7 +170,8 @@ extension LocalStore {
     /// OB-36: the trades before `running` (an index of the entries) become done like „Als erledigt markieren“ (dates and
     /// windows stay, done ones are never reopened), the running one „running“. `nil` without the project.
     func applyHausPlan(
-        projectId: String, plan: HausPlan, basement: String, running: Int? = nil, fields: [String: String] = [:], stamp: FieldStamp
+        projectId: String, plan: HausPlan, basement: String, running: Int? = nil, fields: [String: String] = [:],
+        awardedAt: String = ISO8601DateFormatter().string(from: Date()), stamp: FieldStamp
     ) throws -> HausApplied? {
         try write {
             guard let project = try record(table: .projects, id: projectId), !project.deleted else { return nil }
@@ -233,6 +234,9 @@ extension LocalStore {
                 }
                 try enqueueUpsertInTransaction(table: .trades, rowId: rowId, projectId: projectId)
             }
+            // docs/ux-review-4.md UX4-A: the trades over the Hausanbieter.
+            let covered = plan.entries.indices.filter { plan.entries[$0].provider != nil }.map { ids[$0] }
+            if !covered.isEmpty { try awardProviderInTransaction(projectId: projectId, tradeIds: covered, at: awardedAt, stamp: stamp) }
             // FE-1/FE-2: `constructionStart`/`moveIn` come in `fields` only when the answer changed them.
             var projectChanges: [String: WireJSON] = ["basement": .string(basement)]
             for (key, value) in fields { projectChanges[key] = .string(value) }
@@ -246,6 +250,86 @@ extension LocalStore {
             return HausApplied(firstOpen: resolved.firstOpen(answers, done: done).map {
                 HausApplied.Open(id: ids[$0], name: plan.entries[$0].name)
             })
+        }
+    }
+
+    // MARK: - UX4-A, VORLÄUFIG (docs/ux-review-4.md): Hausanbieter
+
+    /// The firm „Hausanbieter“ of `projectId`: the firm of an offer „über Hausanbieter“, else a firm of that name.
+    private func providerFirmInTransaction(_ projectId: String) throws -> SyncRecord? {
+        let firms = try records(projectId: projectId, table: .firms).filter { !$0.deleted }
+        let offers = try records(projectId: projectId, table: .offers).filter { !$0.deleted }
+        if let id = offers.first(where: { $0.fields["meta"] == .string(HausPlan.providerMeta) }).flatMap({ Self.text($0.fields["firmId"]) }),
+           let firm = firms.first(where: { $0.id == id }) {
+            return firm
+        }
+        return firms.first { Self.text($0.fields["name"]) == HausPlan.providerName }
+    }
+
+    /// One `firms` row „Hausanbieter“ (`tradeId` the first trade over it; never a second one) and per trade without an
+    /// offer of that firm one awarded offer: no price, no mail, no notification.
+    private func awardProviderInTransaction(projectId: String, tradeIds: [String], at: String, stamp: FieldStamp) throws {
+        let firmId: String
+        let firmName: String
+        if let firm = try providerFirmInTransaction(projectId) {
+            firmId = firm.id
+            firmName = Self.text(firm.fields["name"]) ?? HausPlan.providerName
+        } else {
+            firmId = "firm_" + UUID().uuidString.lowercased().replacingOccurrences(of: "-", with: "")
+            firmName = HausPlan.providerName
+            var fields: [String: WireJSON] = ["id": .string(firmId), "name": .string(firmName)]
+            if let first = tradeIds.first { fields["tradeId"] = .string(first) }
+            let next = (try records(projectId: projectId, table: .firms).map(\.sortKey).max() ?? -1) + 1
+            try putInTransaction(table: .firms, id: firmId, projectId: projectId, changes: fields, stamp: stamp, sortKey: next)
+            try enqueueUpsertInTransaction(table: .firms, rowId: firmId, projectId: projectId)
+        }
+        let offers = try records(projectId: projectId, table: .offers).filter { !$0.deleted }
+        var next = (try records(projectId: projectId, table: .offers).map(\.sortKey).max() ?? -1) + 1
+        for tradeId in tradeIds where !offers.contains(where: {
+            $0.fields["tradeId"] == .string(tradeId) && ($0.fields["firmId"] == .string(firmId) || $0.fields["state"] == .string("awarded"))
+        }) {
+            let id = "of_" + UUID().uuidString.lowercased().replacingOccurrences(of: "-", with: "")
+            try putInTransaction(table: .offers, id: id, projectId: projectId, changes: [
+                "id": .string(id), "tradeId": .string(tradeId), "firm": .string(firmName), "firmId": .string(firmId),
+                "price": .string(""), "best": .bool(false), "pending": .bool(false), "meta": .string(HausPlan.providerMeta),
+                "state": .string("awarded"), "awardedAt": .string(at),
+            ], stamp: stamp, sortKey: next)
+            try enqueueUpsertInTransaction(table: .offers, rowId: id, projectId: projectId)
+            next += 1
+        }
+    }
+
+    /// „Hausanbieter bearbeiten“: the provider firm if `tradeId` has an awarded offer „über Hausanbieter“.
+    func houseProvider(projectId: String, tradeId: String) throws -> HouseProvider? {
+        let offer = try records(projectId: projectId, table: .offers).first {
+            !$0.deleted && $0.fields["tradeId"] == .string(tradeId) && $0.fields["meta"] == .string(HausPlan.providerMeta)
+                && $0.fields["state"] == .string("awarded")
+        }
+        guard let id = offer.flatMap({ Self.text($0.fields["firmId"]) }),
+              let firm = try records(projectId: projectId, table: .firms).first(where: { !$0.deleted && $0.id == id }) else { return nil }
+        func text(_ key: String) -> String { Self.text(firm.fields[key]) ?? "" }
+        return HouseProvider(firmId: id, name: text("name"), contact: text("contact"), email: text("email"), phone: text("phone"))
+    }
+
+    /// „Sichern“: the firm row and the `firm` of every offer with its `firmId`. `false` for an unknown firm.
+    func saveHouseProvider(projectId: String, provider: HouseProvider, stamp: FieldStamp) throws -> Bool {
+        try write {
+            guard let firm = try record(table: .firms, id: provider.firmId), !firm.deleted, firm.projectId == projectId else { return false }
+            func value(_ text: String) -> WireJSON { text.isEmpty ? .null : .string(text) }
+            let changes: [String: WireJSON] = [
+                "name": .string(provider.name), "contact": value(provider.contact), "email": value(provider.email), "phone": value(provider.phone),
+            ].filter { firm.fields[$0.key] ?? .null != $0.value }
+            if !changes.isEmpty {
+                try putInTransaction(table: .firms, id: firm.id, projectId: projectId, changes: changes, stamp: stamp)
+                try enqueueUpsertInTransaction(table: .firms, rowId: firm.id, projectId: projectId)
+            }
+            for offer in try records(projectId: projectId, table: .offers)
+            where !offer.deleted && offer.fields["firmId"] == .string(provider.firmId) && offer.fields["firm"] != .string(provider.name) {
+                try putInTransaction(table: .offers, id: offer.id, projectId: projectId, changes: ["firm": .string(provider.name)], stamp: stamp)
+                try enqueueUpsertInTransaction(table: .offers, rowId: offer.id, projectId: projectId)
+            }
+            try bumpDataVersionInTransaction()
+            return true
         }
     }
 

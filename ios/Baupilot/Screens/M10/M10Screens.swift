@@ -62,6 +62,8 @@ enum M10Action: Equatable {
     case saveProfile(first: String, last: String, phone: String)
     /// `trade` is the index of the „Gewerk“ segments (`M10Copy.firmTrades`).
     case addFirm(name: String, email: String, phone: String, contact: String, trade: Int)
+    /// docs/ux-review-4.md UX4-A: „Sichern“ in „Hausanbieter“.
+    case saveHouseProvider(name: String, email: String, phone: String, contact: String)
     /// M10 data (decision 2, 6; live only): „Termine“ → „Sichern“, „Vorlage anlegen“, „Konto löschen“, „Foto ändern“,
     /// „ZIP erstellen und teilen“.
     case saveDates(dates: [String], schedule: Bool, remind: Bool)
@@ -120,6 +122,8 @@ struct M10ProjectsLive {
     var selfPerformed = false
     /// docs/haus-fragen.md: the trade is optional (menu „Fest einplanen“).
     var optional = false
+    /// docs/ux-review-4.md UX4-A: the trade is over the Hausanbieter (menu „Hausanbieter bearbeiten“, screen 49 edits it).
+    var houseProvider: HouseProvider?
     var replan: PlanShift.Dialog?
     /// „Nach Gewerk“: every trade by phase with its documents, then those without a trade (`route` is `nil`).
     var byTrade: [(name: String, route: AppRoute?, documents: [(title: String, sub: String, route: AppRoute?)])] = []
@@ -588,6 +592,8 @@ struct M10ScreenView: View {
     var onAction: (M10Action) -> Void = { _ in }
     /// docs/ux-review-3.md UX3-2: the Gewerk-Menü's gallery state with „Behobene Mängel als PDF“ (prototype `report`).
     var report = false
+    /// docs/ux-review-4.md UX4-A: the gallery states of 47 and 49 for a trade over the Hausanbieter (prototype `haus`).
+    var haus = false
     /// UX3-11: the resolution photos of 44 open screen 76.
     @Environment(\.showPhotos) private var showPhotos
     @Environment(\.openExample) private var openExample
@@ -607,6 +613,7 @@ struct M10ScreenView: View {
     @State private var remind = true
     @State private var seeded = false
     @State private var datesSeeded = false
+    @State private var providerSeeded = false
     @State private var pickedPhoto: PhotosPickerItem?
     @State private var pickingPhoto = false
     @State private var password = ""
@@ -987,7 +994,9 @@ struct M10ScreenView: View {
                                 live?.optional == true ? String(localized: "Fest einplanen") : String(localized: "Als optional markieren"), Tokens.accent, nil,
                                 identifier: "optional", action: live == nil ? nil : { onAction(.toggleOptional) })
                             menuButton(String(localized: "Termine bearbeiten"), Tokens.accent, .termineBearbeiten)
-                            menuButton(String(localized: "Firma hinzufügen"), Tokens.accent, .firmaHinzufuegen)
+                            menuButton(
+                                haus || live?.houseProvider != nil ? String(localized: "Hausanbieter bearbeiten") : String(localized: "Firma hinzufügen"),
+                                Tokens.accent, .firmaHinzufuegen)
                             // docs/ux-review-3.md UX3-2: only with a resolved defect in this trade (gallery state `report`).
                             if report || live.map({ live in live.trade.map { live.reportTrades.contains($0.id) } ?? false }) == true {
                                 menuButton(
@@ -1049,35 +1058,10 @@ struct M10ScreenView: View {
                 remind = dates.remind
             }
         case .firmaHinzufuegen:
-            M10Frame(screen: screen) {
-                if live != nil {
-                    BackBar.modal(
-                        cancel: String(localized: "Abbrechen"), title: String(localized: "Firma hinzufügen"), confirm: String(localized: "Sichern"), onCancel: back,
-                        onConfirm: {
-                            check(firmErrors) { onAction(.addFirm(name: name, email: email, phone: phone, contact: contact, trade: trade)) }
-                        },
-                        cancelIdentifier: "m10.cancel", confirmIdentifier: "trade.firm.save")
-                    M10Field(
-                        label: String(localized: "Firma"), value: "", text: $name, identifier: "trade.firm.0", required: true,
-                        error: shown("trade.firm.0", firmErrors), focus: $focused)
-                    M10Field(label: String(localized: "Ansprechpartner"), value: "", text: $contact, identifier: "trade.firm.1", focus: $focused)
-                    M10Field(
-                        label: String(localized: "E-Mail"), value: "", text: $email, identifier: "trade.firm.2", error: shown("trade.firm.2", firmErrors),
-                        focus: $focused)
-                    M10Field(label: String(localized: "Telefon"), value: "", text: $phone, identifier: "trade.firm.3")
-                } else {
-                    modal(String(localized: "Abbrechen"), String(localized: "Firma hinzufügen"), String(localized: "Sichern"))
-                    M10Field(label: String(localized: "Firma"), value: String(localized: "Estrichbau Wagner GmbH"), required: true)
-                    M10Field(label: String(localized: "Ansprechpartner"), value: String(localized: "Thomas Wagner"))
-                    M10Field(label: String(localized: "E-Mail"), value: "angebote@wagner-estrich.example")
-                    M10Field(label: String(localized: "Telefon"), value: "+49 30 1234567")
-                }
-                if let trade = live?.trade {
-                    M10Field(label: String(localized: "Gewerk"), value: trade.name)
-                } else {
-                    M10Segments(label: String(localized: "Gewerk"), options: M10Copy.firmTrades.map(\.0), selected: 0) { trade = $0 }
-                }
-                M10Note(text: String(localized: "Mit E-Mail-Adresse kann Baupilot Erinnerungen und Auftragsmitteilungen an die Firma senden."), icon: .mail)
+            if haus || live?.houseProvider != nil {
+                houseProviderForm
+            } else {
+                firmForm
             }
         case .registrieren:
             M10Frame(screen: screen) {
@@ -1246,6 +1230,81 @@ struct M10ScreenView: View {
     /// IosPlanAnpassen.dc.html: Estrich done on 15.12.2026, 4 weeks early.
     static let samplePlan = PlanShift.dialog(
         trade: String(localized: "Estrich"), end: PlanShift.day(2026, 12, 15), days: -28, followers: [String(localized: "Fliesen"), String(localized: "Maler"), String(localized: "Außenanlagen")])
+
+
+    /// Screen 49 „Firma hinzufügen“.
+    private var firmForm: some View {
+        M10Frame(screen: .firmaHinzufuegen) {
+            if live != nil {
+                BackBar.modal(
+                    cancel: String(localized: "Abbrechen"), title: String(localized: "Firma hinzufügen"), confirm: String(localized: "Sichern"), onCancel: back,
+                    onConfirm: {
+                        check(firmErrors) { onAction(.addFirm(name: name, email: email, phone: phone, contact: contact, trade: trade)) }
+                    },
+                    cancelIdentifier: "m10.cancel", confirmIdentifier: "trade.firm.save")
+                M10Field(
+                    label: String(localized: "Firma"), value: "", text: $name, identifier: "trade.firm.0", required: true,
+                    error: shown("trade.firm.0", firmErrors), focus: $focused)
+                M10Field(label: String(localized: "Ansprechpartner"), value: "", text: $contact, identifier: "trade.firm.1", focus: $focused)
+                M10Field(
+                    label: String(localized: "E-Mail"), value: "", text: $email, identifier: "trade.firm.2", error: shown("trade.firm.2", firmErrors),
+                    focus: $focused)
+                M10Field(label: String(localized: "Telefon"), value: "", text: $phone, identifier: "trade.firm.3")
+            } else {
+                modal(String(localized: "Abbrechen"), String(localized: "Firma hinzufügen"), String(localized: "Sichern"))
+                M10Field(label: String(localized: "Firma"), value: String(localized: "Estrichbau Wagner GmbH"), required: true)
+                M10Field(label: String(localized: "Ansprechpartner"), value: String(localized: "Thomas Wagner"))
+                M10Field(label: String(localized: "E-Mail"), value: "angebote@wagner-estrich.example")
+                M10Field(label: String(localized: "Telefon"), value: "+49 30 1234567")
+            }
+            if let trade = live?.trade {
+                M10Field(label: String(localized: "Gewerk"), value: trade.name)
+            } else {
+                M10Segments(label: String(localized: "Gewerk"), options: M10Copy.firmTrades.map(\.0), selected: 0) { trade = $0 }
+            }
+            M10Note(text: String(localized: "Mit E-Mail-Adresse kann Baupilot Erinnerungen und Auftragsmitteilungen an die Firma senden."), icon: .mail)
+        }
+    }
+
+    /// docs/ux-review-4.md UX4-A (VORLÄUFIG), screen 49 as „Hausanbieter“ (IosFirmaHinzufuegen `haus`): the fields of the
+    /// firm, no Gewerk, the note that it applies to every trade over the Hausanbieter.
+    private var houseProviderForm: some View {
+        M10Frame(screen: .firmaHinzufuegen) {
+            if let provider = live?.houseProvider {
+                BackBar.modal(
+                    cancel: String(localized: "Abbrechen"), title: String(localized: "Hausanbieter"), confirm: String(localized: "Sichern"), onCancel: back,
+                    onConfirm: {
+                        check(firmErrors) { onAction(.saveHouseProvider(name: name, email: email, phone: phone, contact: contact)) }
+                    },
+                    cancelIdentifier: "m10.cancel", confirmIdentifier: "trade.firm.save")
+                M10Field(
+                    label: String(localized: "Firma"), value: "", text: $name, identifier: "trade.firm.0", required: true,
+                    error: shown("trade.firm.0", firmErrors), focus: $focused)
+                M10Field(label: String(localized: "Ansprechpartner"), value: "", text: $contact, identifier: "trade.firm.1", focus: $focused)
+                M10Field(
+                    label: String(localized: "E-Mail"), value: "", text: $email, identifier: "trade.firm.2", error: shown("trade.firm.2", firmErrors),
+                    focus: $focused)
+                M10Field(label: String(localized: "Telefon"), value: "", text: $phone, identifier: "trade.firm.3")
+                    .onAppear {
+                        guard !providerSeeded else { return }
+                        providerSeeded = true
+                        name = provider.name
+                        contact = provider.contact
+                        email = provider.email
+                        phone = provider.phone
+                    }
+            } else {
+                modal(String(localized: "Abbrechen"), String(localized: "Hausanbieter"), String(localized: "Sichern"))
+                M10Field(label: String(localized: "Firma"), value: String(localized: "Hausanbieter"), required: true)
+                M10Field(label: String(localized: "Ansprechpartner"), value: "")
+                M10Field(label: String(localized: "E-Mail"), value: "")
+                M10Field(label: String(localized: "Telefon"), value: "")
+            }
+            M10Note(
+                text: String(localized: "Gilt für alle Gewerke über den Hausanbieter. Tragen Sie den Namen Ihres Anbieters ein, er erscheint dann in diesen Gewerken."),
+                icon: .mail)
+        }
+    }
 
     private func menuButton(
         _ label: String, _ color: ColorToken, _ target: M10Screen?, identifier: String = "delete", action: (() -> Void)? = nil

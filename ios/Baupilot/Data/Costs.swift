@@ -378,6 +378,11 @@ enum CostModel {
             .sorted { ($0.1, $0.0.id) < ($1.1, $1.0.id) }
         let awarded = priced.first { inputs.awardedOfferIds.contains($0.0.id) }
         let reference = awarded ?? priced.first
+        // docs/ux-review-4.md UX4-A: an awarded offer without a price (Hausanbieter) makes the trade awarded with no
+        // amount: not in the forecast, Endpreis and Abschläge as for any awarded trade.
+        let awardedUnpriced = awarded == nil && inputs.offers.contains {
+            $0.tradeId == trade.id && inputs.awardedOfferIds.contains($0.id) && cents($0.price) == nil
+        }
         if let estimate = inputs.selfTrades[trade.id] {
             let material = inputs.expenses.filter { $0.tradeId == trade.id }.reduce(0) { $0 + $1.amountCents }
             return TradeCost(
@@ -390,6 +395,8 @@ enum CostModel {
             (kind, value) = (.paid, final)
         } else if let awarded {
             (kind, value) = (.open, awarded.1)
+        } else if awardedUnpriced {
+            (kind, value) = (.open, nil)
         } else if let reference {
             (kind, value) = (.forecast, reference.1)
         } else {
@@ -397,8 +404,8 @@ enum CostModel {
         }
         return TradeCost(
             tradeId: trade.id, name: trade.name, kind: kind, cents: value, offerCents: reference?.1, offerFirm: reference?.0.firm,
-            offerAwarded: awarded != nil, pricedOffers: priced.count,
-            payments: awarded == nil ? [] : inputs.payments.filter { $0.tradeId == trade.id })
+            offerAwarded: awarded != nil || awardedUnpriced, pricedOffers: priced.count,
+            payments: awarded == nil && !awardedUnpriced ? [] : inputs.payments.filter { $0.tradeId == trade.id })
     }
 
     /// `a / b` rounded half up (b > 0, a ≥ 0).

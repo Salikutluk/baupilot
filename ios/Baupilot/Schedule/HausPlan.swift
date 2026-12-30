@@ -21,8 +21,15 @@ struct HausAnswers: Equatable, Sendable, Codable {
     var roof: Int?
     /// Ja · Nein · Vielleicht später.
     var pv: Int?
-    /// Außenanlagen, Bodenleger, Trockenbau, Küche, Treppe: 0 Ja, 1 Optional, 2 Nein.
-    var extras = [0, 2, 2, 2, 2]
+    /// Außenanlagen, Bodenleger, Trockenbau, Küche, Treppe, then (docs/ux-review-4.md UX4-B) Innenputz,
+    /// Außenputz/Fassade, Innentüren, Garage/Carport: 0 Ja, 1 Optional, 2 Nein. Shorter lists (5 rows, saved before
+    /// UX4-B) are filled with Nein.
+    var extras = HausAnswers.defaultExtras
+    /// docs/ux-review-4.md UX4-A: the project's Bauweise is „Fertighaus“ (`projects.construction`; not an answer).
+    var prefab = false
+    /// UX4-A „Wie weit baut Ihr Hausanbieter aus?“: Ausbauhaus · Technikfertig · Belagsfertig · Schlüsselfertig ·
+    /// Weiß ich noch nicht (`nil`: unanswered, like Weiß ich noch nicht). Not stored; the result are the awards.
+    var level: Int?
     /// OB-36 „Wie weit sind Sie?“: the name of the trade running now; `nil` „Wir haben noch nicht begonnen“.
     var progress: String?
     /// OB-39: the user's choice per trade (key: lower-cased name); it beats the answers.
@@ -35,25 +42,55 @@ struct HausAnswers: Equatable, Sendable, Codable {
     var moveIn: String?
 
     init(
-        basement: Int? = nil, earthworks: Int? = nil, roof: Int? = nil, pv: Int? = nil, extras: [Int] = [0, 2, 2, 2, 2],
+        basement: Int? = nil, earthworks: Int? = nil, roof: Int? = nil, pv: Int? = nil, extras: [Int] = HausAnswers.defaultExtras,
         progress: String? = nil, overrides: [String: HausChoice] = [:], added: [String] = [], start: String? = nil,
-        moveIn: String? = nil
+        moveIn: String? = nil, prefab: Bool = false, level: Int? = nil
     ) {
+        self.prefab = prefab
+        self.level = level
         self.start = start
         self.moveIn = moveIn
         self.basement = basement
         self.earthworks = earthworks
         self.roof = roof
         self.pv = pv
-        self.extras = extras
+        self.extras = Self.filled(extras)
         self.progress = progress
         self.overrides = overrides
         self.added = added
     }
 
-    /// The questions asked (1…8); „Ja, mit Keller“ skips question 2 (FE-1: N = 7 with a basement, else 8).
-    /// 6 Baubeginn, 7 Einzug (FE-1/FE-2), 8 „Wie weit sind Sie?“ (OB-36).
-    var questions: [Int] { basement == 0 ? [1, 3, 4, 5, 6, 7, 8] : [1, 2, 3, 4, 5, 6, 7, 8] }
+    /// VORLÄUFIG (docs/ux-review-4.md): the rows of question 5, Außenanlagen Ja, the others Nein.
+    static let defaultExtras = [0, 2, 2, 2, 2, 2, 2, 2, 2]
+
+    /// Old answers with fewer rows: the missing rows are Nein (UX4-B).
+    static func filled(_ extras: [Int]) -> [Int] {
+        extras.count >= defaultExtras.count ? extras : extras + defaultExtras[extras.count...]
+    }
+
+    /// Every field may be missing in a saved draft (older versions); the missing ones take their defaults.
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        self.init(
+            basement: try c.decodeIfPresent(Int.self, forKey: .basement), earthworks: try c.decodeIfPresent(Int.self, forKey: .earthworks),
+            roof: try c.decodeIfPresent(Int.self, forKey: .roof), pv: try c.decodeIfPresent(Int.self, forKey: .pv),
+            extras: try c.decodeIfPresent([Int].self, forKey: .extras) ?? Self.defaultExtras,
+            progress: try c.decodeIfPresent(String.self, forKey: .progress),
+            overrides: try c.decodeIfPresent([String: HausChoice].self, forKey: .overrides) ?? [:],
+            added: try c.decodeIfPresent([String].self, forKey: .added) ?? [],
+            start: try c.decodeIfPresent(String.self, forKey: .start), moveIn: try c.decodeIfPresent(String.self, forKey: .moveIn),
+            prefab: try c.decodeIfPresent(Bool.self, forKey: .prefab) ?? false, level: try c.decodeIfPresent(Int.self, forKey: .level))
+    }
+
+    /// The questions asked (1…9); „Ja, mit Keller“ skips question 2 (FE-1: N = 7 with a basement, else 8).
+    /// 6 Baubeginn, 7 Einzug (FE-1/FE-2), 8 „Wie weit sind Sie?“ (OB-36). UX4-A: a Fertighaus asks question 9
+    /// („Wie weit baut Ihr Hausanbieter aus?“) first (N = 9, with a basement 8).
+    var questions: [Int] {
+        (prefab ? [Self.levelQuestion] : []) + (basement == 0 ? [1, 3, 4, 5, 6, 7, 8] : [1, 2, 3, 4, 5, 6, 7, 8])
+    }
+
+    /// UX4-A: „Wie weit baut Ihr Hausanbieter aus?“.
+    static let levelQuestion = 9
 
     /// FE-1/FE-2: question 6 or 7 shows a month field.
     static let monthQuestions = [6, 7]
@@ -81,6 +118,7 @@ struct HausAnswers: Equatable, Sendable, Codable {
         case 2: earthworks
         case 3: roof
         case 4: pv
+        case Self.levelQuestion: level
         default: 0
         }
     }
@@ -91,6 +129,7 @@ struct HausAnswers: Equatable, Sendable, Codable {
         case 2: earthworks = value
         case 3: roof = value
         case 4: pv = value
+        case Self.levelQuestion: level = value
         default: break
         }
     }
@@ -115,6 +154,23 @@ struct HausPlan: Equatable, Sendable {
         var optional: Bool
         /// OB-35d: the trade has data and stays as it is („bleibt, weil …“); its row offers no choice.
         var protectedReason: String?
+        /// docs/ux-review-4.md UX4-A: the trade goes to the Hausanbieter (awarded on „Zeitplan übernehmen“).
+        var provider: Provider?
+
+        /// The line under the name: OB-35d's reason, else UX4-A's provider hint.
+        var hint: String? { protectedReason ?? provider?.hint }
+    }
+
+    /// UX4-A: one of the four hull trades in the one month „Hausmontage“, or another trade of the Ausbaustufe.
+    enum Provider: Equatable, Sendable {
+        case assembly, covered
+
+        var hint: String {
+            switch self {
+            case .assembly: String(localized: "Hausmontage · über Hausanbieter")
+            case .covered: String(localized: "über Hausanbieter")
+            }
+        }
     }
 
     struct Removed: Equatable, Sendable {
@@ -133,7 +189,10 @@ struct HausPlan: Equatable, Sendable {
 
     var optionalCount: Int { entries.filter(\.optional).count }
 
-    static let extraNames = ["Außenanlagen", "Bodenleger", "Trockenbau", "Küche", "Treppe"]
+    /// VORLÄUFIG (docs/ux-review-4.md): the last four rows are UX4-B's.
+    static let extraNames = [
+        "Außenanlagen", "Bodenleger", "Trockenbau", "Küche", "Treppe", "Innenputz", "Außenputz/Fassade", "Innentüren", "Garage/Carport",
+    ]
     static let photovoltaics = "Photovoltaik"
     /// The reasons of „Nicht im Zeitplan“.
     static let noEarthworks = String(localized: "keine Erdarbeiten")
@@ -149,7 +208,40 @@ struct HausPlan: Equatable, Sendable {
     ].map { PlanTrade(id: $0.0, name: $0.1, window: Trade.Window(startMonth: $0.2, endMonth: $0.3)) }
 
     /// Where the trades the questions add go: after this standard trade, one month each, pushing nothing.
-    static let anchors = [photovoltaics: "roofing", "Bodenleger": "painting", "Trockenbau": "electrical", "Küche": "painting", "Treppe": "screed"]
+    /// VORLÄUFIG (docs/ux-review-4.md UX4-B): Innenputz, Außenputz/Fassade, Innentüren (behind Bodenleger and Küche),
+    /// Garage/Carport.
+    static let anchors = [
+        photovoltaics: "roofing", "Bodenleger": "painting", "Trockenbau": "electrical", "Küche": "painting", "Treppe": "screed",
+        "Innenputz": "plumbing", "Außenputz/Fassade": "windows", "Innentüren": "painting", "Garage/Carport": "landscaping",
+    ]
+
+    // MARK: - UX4-A, VORLÄUFIG (docs/ux-review-4.md): Fertighaus
+
+    /// The firm, the offers' `meta` and `firm` of „Zeitplan übernehmen“ (the same on Android).
+    static let providerName = "Hausanbieter"
+    /// `projects.construction` of „Bauvorhaben anlegen“ („Massiv“, „Holz“, „Fertighaus“; stored untranslated).
+    static let prefabConstruction = "Fertighaus"
+    static let providerMeta = "über Hausanbieter"
+    /// The four trades of the one month „Hausmontage“.
+    static let hull = ["Rohbau", "Zimmerer", "Dachdecker", "Fenster & Türen"]
+    /// The trades over the Hausanbieter per answer (Ausbauhaus, Technikfertig, Belagsfertig, Schlüsselfertig, Weiß ich
+    /// noch nicht); trades from question 5 only when they are in the plan.
+    static func covered(level: Int?) -> [String] {
+        let shell = hull + ["Außenputz/Fassade"]
+        let technical = shell + ["Elektro", "Sanitär & Heizung"]
+        let surfaces = technical + ["Estrich", "Innenputz", "Trockenbau"]
+        let turnkey = surfaces + ["Fliesen", "Maler", "Bodenleger", "Innentüren", "Treppe"]
+        return [shell, technical, surfaces, turnkey, shell][safe: level ?? 4] ?? shell
+    }
+    /// The trade before the house by the basement answer (Ja, Nein, Noch offen / none) and its months.
+    static func foundation(_ basement: Int?) -> (name: String, months: Double) {
+        switch basement {
+        case 0: ("Keller", 2)
+        case 1: ("Bodenplatte", 1)
+        default: ("Bodenplatte/Keller", 1)
+        }
+    }
+    static let foundationNames = ["Bodenplatte", "Keller", "Bodenplatte/Keller"]
 
     /// What the answers want for each trade they decide on (key: lower-cased name) and the reason of a removal.
     /// OB-35d: any other trade (the user's own) is never changed by an answer.
@@ -251,7 +343,9 @@ struct HausPlan: Equatable, Sendable {
             removed.append(Removed(id: entry.id, name: entry.name, reason: reason(entry.name)))
         }
 
-        // The questions' new trades (Photovoltaik, Trockenbau, Treppe, Bodenleger, Küche): a „Nein“ lists nothing.
+        if answers.prefab { prefab(answers, &entries, &removed) }
+
+        // The questions' new trades (Photovoltaik, Trockenbau, Treppe, Bodenleger, Küche, UX4-B): a „Nein“ lists nothing.
         for name in [photovoltaics] + extraNames.dropFirst() where index(name: name) == nil && !isRemoved(name) {
             guard let wish = wanted[key(name)]?.choice, wish != .excluded, let place = standardPlace(name) else { continue }
             let chosen = answers.overrides[key(name)] ?? wish
@@ -275,7 +369,52 @@ struct HausPlan: Equatable, Sendable {
                     Entry(id: nil, name: name, window: Trade.Window(startMonth: start, endMonth: start + 1), optional: chosen == .optional))
             }
         }
+        // UX4-A: what goes to the Hausanbieter (OB-35d: a trade with data stays as it is).
+        if answers.prefab {
+            let coveredKeys = Set(Self.covered(level: answers.level).map(key))
+            for i in entries.indices
+            where entries[i].protectedReason == nil && entries[i].provider == nil && coveredKeys.contains(key(entries[i].name)) {
+                entries[i].provider = .covered
+            }
+        }
         return HausPlan(entries: entries, removed: removed, startMonth: startMonth, moveInMonth: moveInMonth)
+    }
+
+    /// UX4-A: Bodenplatte or Keller before the house, at the Rohbau's start (unless the plan has one); the hull trades
+    /// share one month „Hausmontage“ right after it; the trades after the last hull trade move earlier by the months
+    /// saved (old end of the hull minus the end of the Hausmontage). Protected trades neither move nor go to the provider.
+    private static func prefab(_ answers: HausAnswers, _ entries: inout [Entry], _ removed: inout [Removed]) {
+        func key(_ name: String) -> String { name.lowercased() }
+        let hullKeys = Set(hull.map(key))
+        let hullIndices = entries.indices.filter { entries[$0].protectedReason == nil && hullKeys.contains(key(entries[$0].name)) }
+        guard let first = hullIndices.first, let last = hullIndices.last else { return }
+        let oldEnd = hullIndices.map { entries[$0].window.endMonth }.max() ?? 0
+        var start = entries[first].window.startMonth
+        var offset = 0
+        let foundationKeys = Set(foundationNames.map(key))
+        if !entries.contains(where: { foundationKeys.contains(key($0.name)) }) {
+            let (name, months) = foundation(answers.basement)
+            switch answers.overrides[key(name)] {
+            case .excluded?:
+                removed.append(Removed(id: nil, name: name, reason: notPlanned))
+            case let choice:
+                entries.insert(
+                    Entry(id: nil, name: name, window: Trade.Window(startMonth: start, endMonth: start + months), optional: choice == .optional),
+                    at: first)
+                start += months
+                offset = 1
+            }
+        }
+        let assembly = Trade.Window(startMonth: start, endMonth: start + 1)
+        for i in hullIndices {
+            entries[i + offset].window = assembly
+            entries[i + offset].provider = .assembly
+        }
+        let saved = oldEnd - assembly.endMonth
+        for j in (last + offset + 1)..<entries.count where entries[j].protectedReason == nil && entries[j].provider == nil {
+            let w = entries[j].window
+            entries[j].window = Trade.Window(startMonth: max(0, w.startMonth - saved), endMonth: max(0, w.endMonth - saved))
+        }
     }
 
     // MARK: - OB-36
@@ -357,6 +496,15 @@ enum HausProtection: CaseIterable, Sendable {
 
     /// The first reason that applies.
     static func hint(_ reasons: Set<HausProtection>) -> String? { allCases.first(where: reasons.contains)?.hint }
+}
+
+/// docs/ux-review-4.md UX4-A: the firm „Hausanbieter“ as „Hausanbieter bearbeiten“ shows and saves it.
+struct HouseProvider: Equatable, Sendable {
+    let firmId: String
+    var name: String
+    var contact: String
+    var email: String
+    var phone: String
 }
 
 /// OB-41a: what „Zeitplan übernehmen“ stored; `firstOpen` is the trade „Angebote für … einholen“ opens (`nil`: all done).

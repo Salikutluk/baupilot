@@ -9899,6 +9899,256 @@
           }
         }
       }
+    },
+    "Innenputz": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "value": "Innenputz",
+            "state": "translated"
+          }
+        }
+      }
+    },
+    "Außenputz/Fassade": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "value": "Außenputz/Fassade",
+            "state": "translated"
+          }
+        }
+      }
+    },
+    "Wände und Decken innen": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "value": "Wände und Decken innen",
+            "state": "translated"
+          }
+        }
+      }
+    },
+    "Putz oder Verkleidung": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "value": "Putz oder Verkleidung",
+            "state": "translated"
+          }
+        }
+      }
+    },
+    "Hausanbieter bearbeiten": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "value": "Hausanbieter bearbeiten",
+            "state": "translated"
+          }
+        }
+      }
+    },
+    "Wie weit baut Ihr Hausanbieter aus?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "value": "Wie weit baut Ihr Hausanbieter aus?",
+            "state": "translated"
+          }
+        }
+      }
+    },
+    "Türen und Zargen": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "value": "Türen und Zargen",
+            "state": "translated"
+          }
+        }
+      }
+    },
+    "Stellplatz am Haus": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "value": "Stellplatz am Haus",
+            "state": "translated"
+          }
+        }
+      }
+    },
+    "Hausmontage · über Hausanbieter": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "value": "Hausmontage · über Hausanbieter",
+            "state": "translated"
+          }
+        }
+      }
+    },
+    "über Hausanbieter": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "value": "über Hausanbieter",
+            "state": "translated"
+          }
+        }
+      }
+    },
+    "Ausbauhaus": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "value": "Ausbauhaus",
+            "state": "translated"
+          }
+        }
+      }
+    },
+    "Technikfertig": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "value": "Technikfertig",
+            "state": "translated"
+          }
+        }
+      }
+    },
+    "Gilt für alle Gewerke über den Hausanbieter. Tragen Sie den Namen Ihres Anbieters ein, er erscheint dann in diesen Gewerken.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "value": "Gilt für alle Gewerke über den Hausanbieter. Tragen Sie den Namen Ihres Anbieters ein, er erscheint dann in diesen Gewerken.",
+            "state": "translated"
+          }
+        }
+      }
+    },
+    "Hausanbieter": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "value": "Hausanbieter",
+            "state": "translated"
+          }
+        }
+      }
+    },
+    "Hülle mit Dach und Fenstern": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "value": "Hülle mit Dach und Fenstern",
+            "state": "translated"
+          }
+        }
+      }
+    },
+    "Dazu Heizung, Elektro und Sanitär": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "value": "Dazu Heizung, Elektro und Sanitär",
+            "state": "translated"
+          }
+        }
+      }
+    },
+    "Dazu Estrich und Innenputz, die Böden machen Sie": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "value": "Dazu Estrich und Innenputz, die Böden machen Sie",
+            "state": "translated"
+          }
+        }
+      }
+    },
+    "Vorerst nur die Hülle über den Hausanbieter": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "value": "Vorerst nur die Hülle über den Hausanbieter",
+            "state": "translated"
+          }
+        }
+      }
+    },
+    "Dieses Protokoll dokumentiert die gemeinsame Prüfung. Es ist keine Abnahmeerklärung.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "value": "Dieses Protokoll dokumentiert die gemeinsame Prüfung. Es ist keine Abnahmeerklärung.",
+            "state": "translated"
+          }
+        }
+      }
+    },
+    "Alles ab Bodenplatte, ohne Außenanlagen": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "value": "Alles ab Bodenplatte, ohne Außenanlagen",
+            "state": "translated"
+          }
+        }
+      }
+    },
+    "Schlüsselfertig": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "value": "Schlüsselfertig",
+            "state": "translated"
+          }
+        }
+      }
+    },
+    "Garage/Carport": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "value": "Garage/Carport",
+            "state": "translated"
+          }
+        }
+      }
+    },
+    "Was Ihr Hausanbieter liefert, ordnen wir ihm zu. Bodenplatte oder Keller und Außenanlagen vergeben Sie selbst.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "value": "Was Ihr Hausanbieter liefert, ordnen wir ihm zu. Bodenplatte oder Keller und Außenanlagen vergeben Sie selbst.",
+            "state": "translated"
+          }
+        }
+      }
+    },
+    "Belagsfertig": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "value": "Belagsfertig",
+            "state": "translated"
+          }
+        }
+      }
+    },
+    "Innentüren": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "value": "Innentüren",
+            "state": "translated"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

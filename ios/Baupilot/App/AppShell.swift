@@ -742,6 +742,12 @@ struct AppShell: View {
                         navigation.pop()
                     }
                 }
+            case let .saveHouseProvider(name, email, phone, contact):
+                guard let firm = projectsLive.houseProvider else { break }
+                Task {
+                    let provider = HouseProvider(firmId: firm.firmId, name: name, contact: contact, email: email, phone: phone)
+                    if await actions.saveHouseProvider(provider) { navigation.pop() }
+                }
             case let .route(route):
                 navigation.open(route)
             case let .saveDates(dates, schedule, remind):
@@ -1197,6 +1203,10 @@ struct AppShell: View {
             projectsLive.reportTrades = await actions.resolvedReportTrades()
         case .gewerkMenue:
             projectsLive.reportTrades = await actions.resolvedReportTrades()
+            projectsLive.houseProvider = await actions.houseProvider(currentTradeId ?? "")
+        case .firmaHinzufuegen:
+            // docs/ux-review-4.md UX4-A: a trade over the Hausanbieter edits that firm.
+            projectsLive.houseProvider = await actions.houseProvider(currentTradeId ?? "")
         case .termineBearbeiten:
             // Without the reset the fields stay empty when the same dates load again.
             projectsLive.dates = nil

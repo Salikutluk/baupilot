@@ -152,6 +152,25 @@ final class ProtocolPDFTests: XCTestCase {
         XCTAssertFalse(text.contains(" re S"))
     }
 
+    /// docs/ux-review-4.md UX4-C: one 11 pt line right before the signatures, from one catalog string.
+    func testTheRecordNoteStandsRightBeforeTheSignatures() throws {
+        XCTAssertEqual(ProtocolPDFWriter.recordNote, "Dieses Protokoll dokumentiert die gemeinsame Prüfung. Es ist keine Abnahmeerklärung.")
+        XCTAssertEqual(
+            Bundle.main.localizedString(forKey: ProtocolPDFWriter.recordNote, value: "<missing>", table: nil), ProtocolPDFWriter.recordNote)
+        let text = latin1(render())
+        let line = "/F1 11 Tf 56 "
+        let note = try XCTUnwrap(text.range(of: "(\(ProtocolPDFWriter.recordNote))"), "one line")
+        XCTAssertTrue(text[text.index(note.lowerBound, offsetBy: -40)..<note.lowerBound].contains(line), "11 pt at the margin")
+        let reservation = try XCTUnwrap(text.range(of: "(Vorbehalt: 500 € bis zur Nachbesserung)".replacingOccurrences(of: "€", with: "\u{80}")))
+        let signer = try XCTUnwrap(text.range(of: "(Familie Berger)"))
+        XCTAssertLessThan(reservation.upperBound, note.lowerBound)
+        XCTAssertLessThan(note.upperBound, signer.lowerBound)
+        XCTAssertEqual(text.components(separatedBy: ProtocolPDFWriter.recordNote).count, 2)
+        // Not in „Behobene Mängel“.
+        let report = ResolvedReport.make(tradeId: "tiles", tradeName: "Fliesen", address: "", rows: [], now: Date())
+        XCTAssertFalse(latin1(ProtocolPDFWriter.resolvedReport(report)).contains("Abnahmeerkl"))
+    }
+
     func testBytesAreDeterministic() {
         XCTAssertEqual(render(), render())
         XCTAssertFalse(latin1(render()).contains("2026-11-26T"))
