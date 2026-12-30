@@ -9709,6 +9709,196 @@
           }
         }
       }
+    },
+    "Behobene Mängel als PDF": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Behobene Mängel als PDF"
+          }
+        }
+      }
+    },
+    "Behobene Mängel · %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Behobene Mängel · %@"
+          }
+        }
+      }
+    },
+    "Bericht Behobene Mängel als PDF": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bericht Behobene Mängel als PDF"
+          }
+        }
+      }
+    },
+    "Bericht für welches Gewerk?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bericht für welches Gewerk?"
+          }
+        }
+      }
+    },
+    "Bericht": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bericht"
+          }
+        }
+      }
+    },
+    "Foto der Behebung · %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Foto der Behebung · %@"
+          }
+        }
+      }
+    },
+    "Foto vom Mangel · %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Foto vom Mangel · %@"
+          }
+        }
+      }
+    },
+    "Foto zum Prüfpunkt · %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Foto zum Prüfpunkt · %@"
+          }
+        }
+      }
+    },
+    "Foto zum Prüfschritt · %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Foto zum Prüfschritt · %@"
+          }
+        }
+      }
+    },
+    "Nächstes Foto": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nächstes Foto"
+          }
+        }
+      }
+    },
+    "Seite %lld/%lld": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seite %1$lld/%2$lld"
+          }
+        }
+      }
+    },
+    "Vorheriges Foto": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vorheriges Foto"
+          }
+        }
+      }
+    },
+    "%@, %@ Uhr": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@, %2$@ Uhr"
+          }
+        }
+      }
+    },
+    "%@, Dokument öffnen": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, Dokument öffnen"
+          }
+        }
+      }
+    },
+    "%@ hinzufügen": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ hinzufügen"
+          }
+        }
+      }
+    },
+    "%@ · %@ Uhr": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ · %2$@ Uhr"
+          }
+        }
+      }
+    },
+    "Gemeldet am %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gemeldet am %@"
+          }
+        }
+      }
+    },
+    "Behoben am %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Behoben am %@"
+          }
+        }
+      }
+    },
+    "Erstellt am %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erstellt am %@"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

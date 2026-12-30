@@ -39,10 +39,11 @@ final class DebugScreensTests: XCTestCase {
         // (docs/ux-review-zeitplan.md) is the Zeitplan tab as „Balken“, snapshotted by ZeitplanSnapshotTests; row 69
         // (docs/ux-review-maengel.md) is DebugScreens.extra, snapshotted by ProtocolReviewSnapshotTests; row 70
         // (docs/ux-review-rollen.md) is a sheet, snapshotted by MailPreviewSnapshotTests. Rows 73–75 (UX-2) are a sheet
-        // (FieldsSnapshotTests), a sheet (ScanSnapshotTests) and an inspection step (MeasureStepSnapshotTests).
+        // (FieldsSnapshotTests), a sheet (ScanSnapshotTests) and an inspection step (MeasureStepSnapshotTests). Row 76
+        // (docs/ux-review-3.md UX3-11) is a full-screen cover over any photo tile, snapshotted by PhotoViewerSnapshotTests.
         let rows = try screensMdNames(m10: true).filter {
             !["EigenerPruefpunkt", "FotoQuelle", "ZeitplanBalken", "ProtokollPruefen", "MailVorschau", "BehobenMarkieren",
-              "DokQuelle", "Messschritt"].contains($0)
+              "DokQuelle", "Messschritt", "FotoAnsicht"].contains($0)
         }
         XCTAssertEqual(rows.count, 33)
         XCTAssertEqual(M10Screen.allCases.map(\.name), rows)

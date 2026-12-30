@@ -16,6 +16,10 @@ struct AppShell: View {
     @State private var unsent: Int?
     /// M10 S1: the live content of the project screens, loaded when one opens.
     @State private var projectsLive = M10ProjectsLive()
+    /// docs/ux-review-3.md UX3-2: „Bericht für welches Gewerk?“ over „Behobene Mängel“.
+    @State private var choosingReport = false
+    /// docs/ux-review-3.md UX3-11: screen 76 over everything while shown.
+    @State private var viewingPhotos: PhotoViewerContent?
     /// docs/gewerk-erledigt.md: what „Plan anpassen“ asks about while it shows.
     @State private var replan: PlanStep.Replan?
     /// M10 N5: the template text chosen in „Vorlagen“ for the next new defect.
@@ -114,6 +118,12 @@ struct AppShell: View {
                     title: data.defectsBoard.cards.first { $0.id == id }?.title ?? "", now: data.now, photo: resolvePhoto,
                     onAddPhoto: { Task { if let jpeg = await actions.takeResolutionPhoto() { resolvePhoto = jpeg } } },
                     onRemovePhoto: { resolvePhoto = nil },
+                    onOpenPhoto: {
+                        guard let photo = resolvePhoto, let card = data.defectsBoard.cards.first(where: { $0.id == id }) else { return }
+                        viewingPhotos = PhotoRequest(
+                            photos: [.data(photo)], index: 0, title: card.title, kind: .resolution, tradeName: card.trade
+                        ).content(tradeNames: data.tradeNames)
+                    },
                     onConfirm: { day in
                         let photo = resolvePhoto
                         resolving = nil
@@ -138,6 +148,11 @@ struct AppShell: View {
         .environment(\.tabHeader, TabHeaderContext(
             project: data.home.projectLabel, name: data.profile.name, initials: data.profile.initials,
             onProject: { navigation.openProjects() }, onAvatar: { navigation.openProfile() }))
+        // docs/ux-review-3.md UX3-11: every photo tile opens screen 76.
+        .environment(\.showPhotos, { [tradeNames = data.tradeNames] request in viewingPhotos = request.content(tradeNames: tradeNames) })
+        .fullScreenCover(item: $viewingPhotos) { content in
+            PhotoViewer(content: content, onClose: { viewingPhotos = nil })
+        }
         .ignoresSafeArea()
         .task(id: data.realProject) {
             showsCosts = await actions.showsCosts()
@@ -167,6 +182,12 @@ struct AppShell: View {
             Button("Abbrechen", role: .cancel) {}
         } message: {
             Text(AppShellRouting.unsent(unsent ?? 0))
+        }
+        .confirmationDialog(String(localized: "Bericht für welches Gewerk?"), isPresented: $choosingReport, titleVisibility: .visible) {
+            ForEach(projectsLive.reportTrades, id: \.self) { tradeId in
+                Button(data.tradeNames[tradeId] ?? tradeId) { navigation.open(.pdf(source: .resolvedReport, id: tradeId)) }
+            }
+            Button("Abbrechen", role: .cancel) {}
         }
         .confirmationDialog(ScreenCopy.Profil.appearance, isPresented: $choosingAppearance, titleVisibility: .visible) {
             ForEach(ScreenCopy.Profil.appearances, id: \.1) { label, value in
@@ -685,6 +706,16 @@ struct AppShell: View {
             switch action {
             case let .cost(action):
                 handle(action)
+            case let .report(tradeId):
+                // docs/ux-review-3.md UX3-2: one trade opens its report at once, several ask first.
+                if screen == .gewerkMenue { navigation.pop() }
+                if let tradeId {
+                    navigation.open(.pdf(source: .resolvedReport, id: tradeId))
+                } else if projectsLive.reportTrades.count == 1, let only = projectsLive.reportTrades.first {
+                    navigation.open(.pdf(source: .resolvedReport, id: only))
+                } else {
+                    choosingReport = true
+                }
             case .back:
                 navigation.pop()
             case let .open(target):
@@ -1163,6 +1194,9 @@ struct AppShell: View {
         switch screen {
         case .behobeneMaengel:
             projectsLive.resolved = await actions.loadResolved()
+            projectsLive.reportTrades = await actions.resolvedReportTrades()
+        case .gewerkMenue:
+            projectsLive.reportTrades = await actions.resolvedReportTrades()
         case .termineBearbeiten:
             // Without the reset the fields stay empty when the same dates load again.
             projectsLive.dates = nil
