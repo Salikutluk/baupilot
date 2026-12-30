@@ -12,6 +12,8 @@ struct ResolveDefectSheet: View {
     var photo: Data?
     var onAddPhoto: () -> Void = {}
     var onRemovePhoto: () -> Void = {}
+    /// docs/ux-review-3.md UX3-11: the held photo opens screen 76.
+    var onOpenPhoto: (() -> Void)?
     let onConfirm: (Date) -> Void
     let onCancel: () -> Void
 
@@ -20,8 +22,10 @@ struct ResolveDefectSheet: View {
 
     init(
         title: String, now: Date, photo: Data? = nil, onAddPhoto: @escaping () -> Void = {},
-        onRemovePhoto: @escaping () -> Void = {}, onConfirm: @escaping (Date) -> Void, onCancel: @escaping () -> Void
+        onRemovePhoto: @escaping () -> Void = {}, onOpenPhoto: (() -> Void)? = nil, onConfirm: @escaping (Date) -> Void,
+        onCancel: @escaping () -> Void
     ) {
+        self.onOpenPhoto = onOpenPhoto
         self.title = title
         self.now = now
         self.photo = photo
@@ -104,9 +108,12 @@ struct ResolveDefectSheet: View {
                 }
                 .frame(width: 56, height: 56)
                 .clipShape(RoundedRectangle(cornerRadius: 10))
+                .contentShape(Rectangle())
+                .onTapGesture { onOpenPhoto?() }
                 .accessibilityElement()
                 .accessibilityLabel(DefectResolve.photo)
-                .accessibilityAddTraits(.isImage)
+                .accessibilityAddTraits(onOpenPhoto == nil ? .isImage : [.isImage, .isButton])
+                .accessibilityIdentifier("defect.resolve.photo")
                 Text(DefectResolve.photo).interText(16, .regular).foregroundStyle(Tokens.text.color)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .accessibilityHidden(true)

@@ -10,6 +10,14 @@ nonisolated struct MeasureSpec: Decodable, Sendable, Equatable {
     let label: String
     /// The optional „Soll“ field's label; `nil`: no such field.
     var target: String? = nil
+    /// docs/ux-review-3.md UX3-5: the time of the reading is kept (`values.measuredAt`) and shown (the pressure test).
+    var time: Bool? = nil
+}
+
+/// docs/ux-review-3.md UX3-5: a document a step asks for (`document` in `fixtures/project-checklists.json`).
+nonisolated struct StepDocumentSpec: Decodable, Sendable, Equatable {
+    let label: String
+    let kind: String
 }
 
 /// MS-5: the format check of a measured value (no judgement of the value itself). Port of Android `MeasureInput`.
@@ -50,14 +58,17 @@ nonisolated struct StoredMeasure: Sendable, Equatable {
     var target: String?
     var unit: String?
     var days: [Int: Int] = [:]
+    /// UX3-5: when `measured` was read (ISO-8601, UTC); only for a step with `measure.time`.
+    var measuredAt: String?
 
     static let none = StoredMeasure()
 
-    init(measured: String? = nil, target: String? = nil, unit: String? = nil, days: [Int: Int] = [:]) {
+    init(measured: String? = nil, target: String? = nil, unit: String? = nil, days: [Int: Int] = [:], measuredAt: String? = nil) {
         self.measured = measured
         self.target = target
         self.unit = unit
         self.days = days
+        self.measuredAt = measuredAt
     }
 
     init(_ values: [String: WireJSON]) {
@@ -68,12 +79,26 @@ nonisolated struct StoredMeasure: Sendable, Equatable {
                 if let n = Int(day), case let .int(celsius) = value { days[n] = Int(celsius) }
             }
         }
-        self.init(measured: text("measured"), target: text("target"), unit: text("unit"), days: days)
+        self.init(
+            measured: text("measured"), target: text("target"), unit: text("unit"), days: days, measuredAt: text("measuredAt"))
     }
 
-    /// The done row's text: „1,4 %“, „3 Tage“; `nil` without a value.
+    /// UX3-5: the reading's time in Berlin, `HH:mm` and `dd.MM.yyyy`; `nil` without a (parsable) `measuredAt`.
+    private func readAt(_ format: String) -> String? {
+        guard let measuredAt, let date = ISO8601DateFormatter().date(from: measuredAt) else { return nil }
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "de_DE")
+        formatter.timeZone = TimeZone(identifier: "Europe/Berlin")
+        formatter.dateFormat = format
+        return formatter.string(from: date)
+    }
+
+    /// The done row's text: „1,4 %“, „3 Tage“, with a reading time „10,0 bar · 10:02 Uhr“; `nil` without a value.
     func summary(_ fallbackUnit: String) -> String? {
-        if let measured { return MeasureInput.withUnit(measured, unit ?? fallbackUnit) }
+        if let measured {
+            let value = MeasureInput.withUnit(measured, unit ?? fallbackUnit)
+            return readAt("HH:mm").map { String(localized: "\(value) · \($0) Uhr") } ?? value
+        }
         if !days.isEmpty { return days.count == 1 ? String(localized: "1 Tag") : String(localized: "\(days.count) Tage") }
         return nil
     }
@@ -83,14 +108,19 @@ nonisolated struct StoredMeasure: Sendable, Equatable {
         let unit = unit ?? fallbackUnit
         var parts: [String] = []
         if let measured { parts.append(MeasureInput.withUnit(measured, unit)) }
+        // UX3-5: „10,0 bar · 30.12.2026, 10:02 Uhr“.
+        if measured != nil, let day = readAt("dd.MM.yyyy"), let time = readAt("HH:mm") { parts.append(String(localized: "\(day), \(time) Uhr")) }
         if let target { parts.append(String(localized: "Soll ") + MeasureInput.withUnit(target, unit)) }
         for day in days.keys.sorted() { parts.append(String(localized: "Tag \(day): \(days[day] ?? 0) \(unit)")) }
         return parts.isEmpty ? nil : parts.joined(separator: " · ")
     }
 
     /// MS-6: the values written with the status. A set value is a string, a cleared one that was stored is `null`, one
-    /// never stored is left out; `unit` only while a value is set.
-    static func values(measured: String?, target: String?, unit: String, before: StoredMeasure) -> [String: WireJSON] {
+    /// never stored is left out; `unit` only while a value is set. UX3-5 (`time`): a new or changed `measured` writes
+    /// `measuredAt` (`now`, ISO-8601 UTC), a cleared one `measuredAt = null`.
+    static func values(
+        measured: String?, target: String?, unit: String, before: StoredMeasure, time: Bool = false, now: Date = Date()
+    ) -> [String: WireJSON] {
         var out: [String: WireJSON] = [:]
         func put(_ key: String, _ value: String?, _ old: String?) {
             if let value { out[key] = .string(value) } else if old != nil { out[key] = .null }
@@ -98,6 +128,13 @@ nonisolated struct StoredMeasure: Sendable, Equatable {
         put("measured", measured, before.measured)
         put("target", target, before.target)
         put("unit", measured != nil || target != nil ? unit : nil, before.unit)
+        if time {
+            if let measured, measured != before.measured {
+                out["measuredAt"] = .string(ISO8601DateFormatter().string(from: now))
+            } else if measured == nil, before.measured != nil || before.measuredAt != nil {
+                out["measuredAt"] = .null
+            }
+        }
         return out
     }
 }

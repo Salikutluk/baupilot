@@ -26,8 +26,10 @@ final class FieldsSnapshotTests: XCTestCase {
         case "BehobeneMaengel_Foto":
             // FE-8 gallery state: the newest row carries a photo whose file is not on the device (the placeholder).
             var live = M10ProjectsLive()
-            let rows: [ResolvedRow] = M10Copy.resolved.enumerated().map { ($1.0, $1.1, $1.2, photo: $0 == 0 ? .some(nil) : nil) }
+            let rows: [ResolvedRow] = M10Copy.resolved.enumerated().map { ($1.0, $1.1, $1.2, photo: $0 == 0 ? .some(nil) : nil, trade: "") }
             live.resolved = (rows, 12)
+            // docs/ux-review-3.md UX3-2: the state image shows „Bericht“ (a trade with resolved defects).
+            live.reportTrades = ["roofing"]
             return AnyView(M10ScreenView(screen: .behobeneMaengel, live: live).background(Tokens.bg.color))
         default:
             // Screen 73 over „Offene Mängel“, as `AppShell` lays it over the app; the state holds a photo (the placeholder).

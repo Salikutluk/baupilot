@@ -40,6 +40,7 @@ struct RouteTitles: Sendable, Equatable {
         case .ownPoint: return OwnPointCopy.title
         case let .pdf(.document, id): return documentTitles[id] ?? id
         case let .pdf(.signedProtocol, id): return tradeNames[id] ?? id
+        case let .pdf(.resolvedReport, id): return String(localized: "Behobene Mängel · \(tradeNames[id] ?? id)")
         case let .m10(screen): return M10Screen.titles[screen] ?? screen.name
         case .invoice: return M10Screen.titles[.rechnungPruefen] ?? ""
         }

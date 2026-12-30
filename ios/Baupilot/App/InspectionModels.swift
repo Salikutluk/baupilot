@@ -131,6 +131,23 @@ struct StepModel: Sendable, Equatable {
     var photoFiles: [URL?] = []
     /// docs/ux-review-2-messschritte.md: the current step's measurement (screen 75); `nil` for every other step.
     var measure: StepMeasure? = nil
+    /// docs/ux-review-3.md UX3-5: the document the current step asks for (the heating plan); `nil` for every other step.
+    var document: StepDocument? = nil
+}
+
+/// UX3-5: a step's document block: „<label> hinzufügen“ until a document is linked (`steps.values.documentId`), then
+/// its row; after the trade's sign-off only the row (to view).
+struct StepDocument: Sendable, Equatable {
+    let spec: StepDocumentSpec
+    /// The linked document that is still there: its id and title.
+    var linked: (id: String, title: String)?
+    var locked = false
+
+    static func == (a: StepDocument, b: StepDocument) -> Bool {
+        a.spec == b.spec && a.linked?.id == b.linked?.id && a.linked?.title == b.linked?.title && a.locked == b.locked
+    }
+
+    var addLabel: String { String(localized: "\(spec.label) hinzufügen") }
 }
 
 struct DefectFormModel: Sendable, Equatable {

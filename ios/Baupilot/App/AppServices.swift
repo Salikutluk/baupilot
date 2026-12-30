@@ -194,7 +194,8 @@ final class AppServices {
         }
         // M10 (decision 3, 06.12.2026): with a backend no demo project is seeded; without a project the app shows the
         // empty state. Demo, probe and the UI tests' builds without a backend keep the fixture project.
-        let seedsDemo = config.projectId == nil || isProbe
+        // docs/ux-review-3.md UX3-12 (UI tests): `-BaupilotNoProject` starts the probe signed in without any project.
+        let seedsDemo = (config.projectId == nil || isProbe) && !(isProbe && ProcessInfo.processInfo.arguments.contains("-BaupilotNoProject"))
         do {
             if seedsDemo { try await store.seedIfNeeded(fixture: fixture) }
         } catch {

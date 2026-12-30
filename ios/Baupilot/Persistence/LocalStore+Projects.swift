@@ -35,8 +35,8 @@ protocol ProjectStoring: Sendable {
     func create(projectId: String, project: NewProject, userId: String?, role: String?, owner: AccountInfo?) async throws
     func setAppearance(_ value: String) async throws
     /// M10 N6: the defects of `projectId` resolved in the app, newest first (title, „Gewerk · zuständig“, resolvedAt,
-    /// and FE-8 the `resolvedPhotoId`).
-    func resolvedDefects(projectId: String) async throws -> [(title: String, meta: String, resolvedAt: Date?, photoId: String?)]
+    /// and FE-8 the `resolvedPhotoId`; UX3-2 the trade and when the defect was captured).
+    func resolvedDefects(projectId: String) async throws -> [ResolvedDefectRow]
     /// The fixture's phase trade, which stands in for a missing one (I17); never deleted.
     var fixturePhaseTradeId: String? { get }
     /// M10 A-P2/A-P6 writes (LocalStore+Writes).
@@ -136,7 +136,7 @@ struct LocalProjects: ProjectStoring {
     func saveProfile(name: String, phone: String) async throws { try await store.saveProfile(name: name, phone: phone) }
     func setAppearance(_ value: String) async throws { try await store.setAppearance(value) }
 
-    func resolvedDefects(projectId: String) async throws -> [(title: String, meta: String, resolvedAt: Date?, photoId: String?)] {
+    func resolvedDefects(projectId: String) async throws -> [ResolvedDefectRow] {
         let parser = ISO8601DateFormatter()
         parser.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
         func text(_ value: WireJSON?) -> String? {
@@ -153,7 +153,12 @@ struct LocalProjects: ProjectStoring {
                 let meta = [text(record.fields["trade"]), text(record.fields["responsible"])].compactMap { $0 }.filter { !$0.isEmpty }
                     .joined(separator: " · ")
                 let photoId = text(record.fields["resolvedPhotoId"]).flatMap { $0.isEmpty ? nil : $0 }
-                return (title: text(record.fields["title"]) ?? "", meta: meta, resolvedAt: at, photoId: photoId)
+                // docs/ux-review-3.md UX3-2: the `id` field is written once, when the defect is captured; its stamp is
+                // that moment (the hybrid clock's milliseconds). Fixture rows carry no stamps.
+                let reported = record.stamps["id"].flatMap { $0.at > 0 ? Date(timeIntervalSince1970: Double($0.at) / 1000) : nil }
+                return ResolvedDefectRow(
+                    title: text(record.fields["title"]) ?? "", meta: meta, resolvedAt: at, photoId: photoId,
+                    tradeId: text(record.fields["tradeId"]) ?? "", reportedAt: reported)
             }
             .sorted { ($0.resolvedAt ?? .distantPast) > ($1.resolvedAt ?? .distantPast) }
     }

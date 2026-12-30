@@ -424,6 +424,31 @@ final class RootActions: AppActions {
         return nil
     }
 
+    func addStepDocument(route: AppRoute, tradeId: String, kind: String, title: String) async -> Bool {
+        guard StepKeys.of(route) != nil, begin("import") else { return false }
+        defer { finish("import") }
+        presentation = .documentPicker(tradeId: tradeId, kind: kind)
+        let picked = await documents.pick(title: DocumentSourceCopy.title)
+        presentation = nil
+        guard let picked else { return false }
+        do {
+            let projectId = try await project().id
+            // The file's name becomes the title: „Heizplan“ (docs/ux-review-3.md UX3-5).
+            let id = try await capture.importDocument(
+                projectId: projectId, tradeId: tradeId, kind: kind, fileName: title, data: picked.data)
+            _ = try await capture.recordStep(
+                projectId: projectId, route: route, part: nil, status: nil, values: ["documentId": .string(id)])
+            await sync.requestSync()
+            return true
+        } catch let error as CaptureError {
+            alert = Self.alert(for: error)
+            Self.log.info("addStepDocument refused: \(String(describing: error), privacy: .public)")
+        } catch {
+            fail("addStepDocument", error)
+        }
+        return false
+    }
+
     func pickReceipt() async -> PickedDocument? {
         guard begin("import") else { return nil }
         defer { finish("import") }
@@ -616,6 +641,7 @@ final class RootActions: AppActions {
     }
 
     func pdfFile(_ source: PdfSource, _ id: String) async -> URL? {
+        if source == .resolvedReport { return await resolvedReportFile(id) }
         guard let pdfs else { return nil }
         do {
             return try await pdfs.file(source, id)
@@ -627,12 +653,64 @@ final class RootActions: AppActions {
     }
 
     func sharePdf(_ source: PdfSource, _ id: String, title: String) async {
+        if source == .resolvedReport {
+            if let url = await resolvedReportFile(id) { share(url, title) }
+            return
+        }
         guard let pdfs, await pdfs.hasFile(source, id) else {
             alert = .noFile
             return
         }
         guard let url = await pdfFile(source, id) else { return }
         share(url, title)
+    }
+
+    /// docs/ux-review-3.md UX3-2: the trades with resolved defects, by phase.
+    func resolvedReportTrades() async -> [String] {
+        guard let projectId = try? await project().id, let rows = try? await reportRows(projectId) else { return [] }
+        return ResolvedReport.trades(rows, tradeOrder: data?.tradeOrder ?? [])
+    }
+
+    /// UX3-2: the defects resolved in the app plus, in the demo, the prototype rows screen 44 shows for the count.
+    private func reportRows(_ projectId: String) async throws -> [ResolvedDefectRow] {
+        guard let projectStore else { return [] }
+        let live = try await projectStore.resolvedDefects(projectId: projectId)
+        let total = Int((try? await repository?.resolvedDefects().count) ?? "") ?? live.count
+        return ResolvedReport.entries(live: live, total: total)
+    }
+
+    /// UX3-2: the report „Behobene Mängel“ of `tradeId`, made now from the device's data into a temporary file; neither
+    /// stored as a document nor synced. Signed protocols are not touched.
+    private func resolvedReportFile(_ tradeId: String) async -> URL? {
+        guard projectStore != nil else { return nil }
+        do {
+            let project = try await project()
+            let rows = try await reportRows(project.id)
+            let files = files
+            func photo(_ id: String) -> URL? {
+                (try? files.url(projectId: project.id, kind: .photos, id: id)).flatMap {
+                    FileManager.default.fileExists(atPath: $0.path) ? $0 : nil
+                }
+            }
+            let report = ResolvedReport.make(
+                tradeId: tradeId, tradeName: data?.tradeNames[tradeId] ?? tradeId, address: project.address, rows: rows,
+                now: clock(), hasPhoto: { photo($0) != nil })
+            var images: [String: ProtocolImage] = [:]
+            for id in report.items.compactMap(\.photo) {
+                if let url = photo(id), let bytes = try? Data(contentsOf: url), let image = ProtocolImage.thumbnail(of: bytes) {
+                    images[id] = image
+                }
+            }
+            let directory = FileManager.default.temporaryDirectory.appendingPathComponent("reports", isDirectory: true)
+            try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+            let name = "\(report.title) \(report.tradeName)".replacingOccurrences(of: "/", with: "-")
+            let url = directory.appendingPathComponent("\(name).pdf")
+            try ProtocolPDFWriter.resolvedReport(report, images: images).write(to: url, options: .atomic)
+            return url
+        } catch {
+            fail("resolvedReport", error)
+            return nil
+        }
     }
 
     func openProtocol(_ tradeId: String) async -> Bool {
@@ -1478,7 +1556,9 @@ final class RootActions: AppActions {
                         FileManager.default.fileExists(atPath: $0.path) ? $0 : nil
                     }
                 }
-                return (defect.title, defect.meta, defect.resolvedAt.map { String(localized: "behoben ") + day.string(from: $0) } ?? "", photo: photo)
+                return (
+                    defect.title, defect.meta, defect.resolvedAt.map { String(localized: "behoben ") + day.string(from: $0) } ?? "",
+                    photo: photo, trade: data?.tradeNames[defect.tradeId] ?? "")
             }
             let total = Int((try? await repository?.resolvedDefects().count) ?? "") ?? rows.count
             return (rows, total)
