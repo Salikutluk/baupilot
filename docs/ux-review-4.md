@@ -96,6 +96,18 @@ Wortlaut (vom Nutzer am 30.12.2026 freigegeben; **eine Anwältin oder ein Anwalt
 - Screen 69 „Protokoll prüfen“, Hauptknopf: „Verbindlich abschließen“.
 - Screen 14 Titel „Abnahme abschließen“ und Knopf „Protokoll abschließen“ (passt zum Namen, sagt aber „Abnahme“).
 
+## UX4-D · Protokoll-Wortlaut (VORLÄUFIG, Antwort des Nutzers offen)
+
+Gebaut auf Empfehlung, solange die Entscheidungskarte dazu offen ist; **ein eigener Commit, der sich allein zurücknehmen lässt**. Nur Text, über die String-Ressourcen; der Dokumentname „Abnahmeprotokoll“ und alle anderen Verwendungen von „Abnahme“ bleiben.
+
+| Ort | alt | neu |
+|---|---|---|
+| Screen 14 (Hinweis) und PDF-Abschnitt „Vorbehalt“ | Die Abnahme erfolgt unter Vorbehalt der aufgeführten Mängel und Fristen. | Die aufgeführten Mängel und Fristen wurden gemeinsam festgehalten. |
+| Screen 14 Titel (iOS Überschrift, Android Kopfzeile) und iOS-Zurück in Screen 69 | Abnahme abschließen | Protokoll abschließen |
+| Screen 69 Hauptknopf | Verbindlich abschließen | Protokoll abschließen |
+
+Neue Referenzen: `AbnSignatur` und `ProtokollPruefen`, iOS und Android, hell und dunkel. Ein schon unterschriebenes Protokoll behält seinen gespeicherten Vorbehaltstext. Unverändert und nur gemeldet: Android-Überschrift „Vorbehaltene Mängel“ (Screen 14) und der PDF-Abschnittstitel „Vorbehalt“.
+
 ## Bilder
 
 | Zustand | Datei | Prototyp-Schalter |
