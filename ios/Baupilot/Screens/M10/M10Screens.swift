@@ -210,6 +210,10 @@ struct M10Section: View {
     /// (16 × 1.21 = 19.36); the older M10 references keep the rounded 20 (DokumenteNachGewerk went from 2.62 to 2.87 %
     /// with it), so only the sheet sets this. The header's 15.73 made the sheet worse (1.69 against 1.52 %).
     var chromeLineBox = false
+    /// docs/ux-review-3.md UX3-2a: the subtitle breaks like Chrome (`GreedyLabel`: no last-word push-down), so
+    /// „Treppenhaus · Rohbau / Kraft“ wraps where the prototype wraps. Only Behobene Mängel (44) sets it; the other M10
+    /// screens keep their goldens.
+    var greedySub = false
     @State private var toggles: [String: Bool] = [:]
 
     var body: some View {
@@ -270,8 +274,12 @@ struct M10Section: View {
                         .padding(.vertical, chromeLineBox ? -0.32 : 0)
                         .foregroundStyle(row.color.color)
                     if let sub = row.sub {
-                        Text(sub).interText(13, .regular, lineHeight: .factor(1.35), lines: .greedy)
-                            .foregroundStyle(Tokens.muted.color)
+                        if greedySub {
+                            GreedyLabel(text: sub, size: 13, weight: .regular, color: Tokens.muted, lineHeight: .factor(1.35))
+                        } else {
+                            Text(sub).interText(13, .regular, lineHeight: .factor(1.35), lines: .greedy)
+                                .foregroundStyle(Tokens.muted.color)
+                        }
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -915,7 +923,7 @@ struct M10ScreenView: View {
                         }
                     }
                     return item
-                })
+                }, greedySub: true)
             }
         case .anleitung:
             M10Frame(screen: screen) {

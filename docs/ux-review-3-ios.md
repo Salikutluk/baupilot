@@ -79,8 +79,8 @@ Betrifft nur Android. Die iOS-Goldens HausFragen_Frage6/7 und ZeitplanVorschau_E
 
 | Golden | Vorlage | hell | dunkel | Grenze |
 |---|---|---|---|---|
-| BehobeneMaengel (44) | design/reference/ios | 2,57 % | 2,25 % | 2,6 (angenommen 06.12.2026) |
-| BehobeneMaengel_Foto | docs/ux-review-2/felder/zustaende | **2,58 % – zurückgehalten** | 2,27 % | 2,55 (28.12.2026) |
+| BehobeneMaengel (44) | design/reference/ios | 2,50 % | 2,19 % | 2,5 (gesenkt am 30.12.2026, vorher 2,6; UX3-2a) |
+| BehobeneMaengel_Foto | docs/ux-review-2/felder/zustaende | 2,51 % | 2,20 % | 2,55 (28.12.2026, unverändert) |
 | Leerzustand (50) | design/reference/ios | 0,64 % | 0,61 % | 1,5 |
 | FotoAnsicht (76) | design/reference/ios | 0,37 % | 0,38 % | 1,5 |
 | GewerkMenue_Bericht (47) | docs/ux-review-3/zustaende | 0,89 % | 0,80 % | 1,5 |
@@ -91,11 +91,7 @@ Betrifft nur Android. Die iOS-Goldens HausFragen_Frage6/7 und ZeitplanVorschau_E
 
 Seite-an-Seite-Bilder liegen unter `docs/ux-review-3/golden-ios/`.
 
-**Zurückgehalten: BehobeneMaengel_Foto hell, 2,58 % über der Grenze 2,55 %.**
-- Das neu gerenderte Zustandsbild zeigt „Bericht“. In der App sitzt „Bericht“ deckungsgleich.
-- Die Abweichung kommt aus den Listenzeilen, die schon vorher abwichen (Umbruch „Treppenhaus · Rohbau Kraft“, Zeilenhöhen). Mit dem alten Golden lag der Wert bei 2,54 %, gegen das neue Zustandsbild bei 2,59 %.
-- Im Repo liegt weiter das alte Golden ohne „Bericht“. `FieldsSnapshotTests.testLight` bleibt damit grün, weil das kleine Wort innerhalb der Snapshot-Toleranz liegt. `FieldsSnapshotTests.testEveryGoldenIsWithinOnePointFivePercentOfItsDesign` schlägt fehl (2,59 % > 2,55 %), wie schon vor dieser Umsetzung, bis der Nutzer entscheidet.
-- Keine Grenze und keine Toleranz wurde geändert.
+**UX3-2a (30.12.2026): Umbruch der Zeilen in „Behobene Mängel“ wie im Entwurf.** Zuerst zurückgehalten war BehobeneMaengel_Foto hell mit 2,59 % (Grenze 2,55 %). Ursache: Die Unterzeile der Zeilen lief über SwiftUI-`Text`, das das letzte Wort einer Zeile nach unten schiebt („Treppenhaus · / Rohbau Kraft“, „Terrassentür · / Fensterbau Weber“); Chrome bricht gierig („Treppenhaus · Rohbau / Kraft“). `M10Section` hat dafür `greedySub` (Unterzeile über `GreedyLabel`), gesetzt nur in Screen 44, damit die Goldens der anderen M10-Screens gleich bleiben (beim Neuaufnehmen byte-gleich geprüft). Danach brechen alle Zeilen wie im Entwurf; neu aufgenommen: BehobeneMaengel hell/dunkel 2,50 / 2,19 % (vorher 2,57 / 2,25), BehobeneMaengel_Foto 2,51 / 2,20 % (vorher 2,59 / 2,27). Die Grenze von 44 ist auf 2,5 gesenkt (vorher 2,6, `acceptedAbove`); BehobeneMaengel_Foto bleibt bei 2,55 (2,51 auf 0,05 aufgerundet). Rest-Abweichung: jede Zeile ist in der App rund 1 pt höher als im Entwurf (Zeilenbox), das summiert sich nach unten; nicht Teil dieses Punkts.
 
 ## Tests
 
