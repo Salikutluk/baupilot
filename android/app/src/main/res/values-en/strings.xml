@@ -568,7 +568,7 @@
     <string name="root_award_confirm">Award</string>
     <string name="root_reminder_queued">Reminder to %1$s is being sent.</string>
     <string name="root_award_queued">Order notice to %1$s is being sent.</string>
-    <string name="root_ask_subject">Question about your quote (%1$s, %2$s)</string>
+    <string name="root_ask_subject">Rückfrage zu Ihrem Angebot (%1$s, %2$s)</string>
     <string name="root_no_file">There is no PDF file for this document.</string>
     <string name="root_no_protocol">There is no signed report for this trade yet.</string>
     <string name="root_download_failed">The PDF file could not be loaded.</string>

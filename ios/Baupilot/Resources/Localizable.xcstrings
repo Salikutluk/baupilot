@@ -134,7 +134,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": " via %@"
+            "value": " über %@"
           }
         }
       }
@@ -166,7 +166,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@\n\nwe hereby award you the contract on the basis of your quote%2$@. "
+            "value": "%1$@\n\nwir beauftragen Sie auf Grundlage Ihres Angebots%2$@ "
           }
         }
       }
@@ -182,7 +182,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@\n\nwe would like to remind you of the open defect “%2$@” at the building project%3$@. "
+            "value": "%1$@\n\nwir erinnern an den offenen Mangel „%2$@“ am Bauvorhaben%3$@. "
           }
         }
       }
@@ -198,7 +198,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@\n\nwe are still waiting for your quote for the building project%2$@. Please send it to us.\n\n%3$@"
+            "value": "%1$@\n\nwir warten noch auf Ihr Angebot für das Bauvorhaben%2$@. Bitte senden Sie es uns zu.\n\n%3$@"
           }
         }
       }
@@ -790,7 +790,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@Please get in touch to fix it.\n\n%2$@"
+            "value": "%1$@Bitte melden Sie sich zur Behebung.\n\n%2$@"
           }
         }
       }
@@ -2694,7 +2694,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Order"
+            "value": "Auftragserteilung"
           }
         }
       }
@@ -5558,7 +5558,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Reminder: quote"
+            "value": "Erinnerung: Angebot"
           }
         }
       }
@@ -5574,7 +5574,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Reminder: defect “%@”"
+            "value": "Erinnerung: Mangel „%@“"
           }
         }
       }
@@ -7270,7 +7270,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Hello %@,"
+            "value": "Guten Tag %@,"
           }
         }
       }
@@ -8934,7 +8934,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kind regards\nYour client via Baupilot"
+            "value": "Mit freundlichen Grüßen\nIhr Bauherr über Baupilot"
           }
         }
       }
@@ -13718,7 +13718,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "for the building project%1$@. Written confirmation will follow.\n\n%2$@"
+            "value": "für das Bauvorhaben%1$@. Die schriftliche Bestätigung folgt.\n\n%2$@"
           }
         }
       }

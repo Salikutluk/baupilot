@@ -106,7 +106,8 @@ fun BaupilotText(
     textAlign: TextAlign? = null,
 ) {
     BaupilotText(
-        text = AnnotatedString(text),
+        // docs/mehrsprachigkeit.md: German texts from the fixture, the content files and code, in the app's language.
+        text = AnnotatedString(de.baupilot.ContentText.display(text)),
         size = size,
         weight = weight,
         color = color,

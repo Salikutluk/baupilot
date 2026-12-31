@@ -26,7 +26,20 @@ export const PATHS = {
   androidLang: (lang) => `android/app/src/main/res/values-${lang}/strings.xml`,
   androidLocales: 'android/app/src/main/res/xml/locales_config.xml',
   iosCatalogs: ['ios/Baupilot/Resources/Localizable.xcstrings', 'ios/Baupilot/Resources/InfoPlist.xcstrings'],
+  contentSources: ['fixtures/baupilot.json', 'fixtures/n1-content.json', 'fixtures/project-checklists.json'],
+  extraTexts: 'i18n/extra-texts.json',
+  content: (lang) => `fixtures/content-${lang}.json`,
 };
+
+// Content (step 2): the German texts in the bundled JSON files and the German texts the app stores in the backend
+// (trade names, construction types). The apps translate them when they show them, with fixtures/content-<lang>.json.
+// These keys hold ids, routes, codes, names or notes for developers, never text for the user.
+export const CONTENT_SKIPPED_KEYS = new Set([
+  'id', 'route', 'fixtureRow', 'kind', 'screen', 'screenType', 'tradeId', 'tradeIds', 'awardedOfferIds', 'email',
+  'firmId', 'measurementKey', 'scheduleState', 'documentId', 'progress', 'key', 'urgency', 'offerIds', 'fundingId',
+  'path', 'from', 'to', 'note', 'decision', 'review', 'status', 'unit', 'firm', 'vendor', 'address', 'columns',
+  'responsible', 'initial', 'initials', 'emailPlaceholder',
+]);
 
 // ---------------------------------------------------------------------------------------------------------------
 // Ordered JSON: String Catalogs have keys like "0" that a plain JS object would move to the front.
@@ -282,6 +295,54 @@ export function applyIos(catalog, units, lang, translationFor) {
 }
 
 // ---------------------------------------------------------------------------------------------------------------
+// Content
+
+const HAS_WORD = /[A-Za-zÄÖÜäöüß]{2}/;
+
+export function contentUnits(json, file) {
+  const out = [];
+  const walk = (v, key, path) => {
+    if (typeof v === 'string') {
+      if (HAS_WORD.test(v)) out.push({ platform: 'content', file, key: path, canonical: v, specs: [], text: v });
+    } else if (Array.isArray(v)) {
+      v.forEach((x, i) => walk(x, key, `${path}[${i}]`));
+    } else if (v && typeof v === 'object') {
+      for (const [k, x] of Object.entries(v)) if (!CONTENT_SKIPPED_KEYS.has(k) && !(path === '' && k === 'meta')) walk(x, k, path ? `${path}.${k}` : k);
+    }
+  };
+  walk(json, '', '');
+  return out;
+}
+
+/**
+ * fixtures/content-<lang>.json: what the apps translate when they show a text that is still German (docs/mehrsprachigkeit.md,
+ * step 2). `exact` maps whole texts; `templates` are texts with {n} placeholders, most specific first, for texts the
+ * app composes in code ("3 Tage überfällig"). Texts that are the same in both languages are left out.
+ */
+/** i18n/extra-texts.json: German texts outside the catalogs and JSON files, by group (e.g. stored names, code). */
+export function extraTexts(json) {
+  return Object.entries(json).filter(([k]) => k !== 'comment').flatMap(([, list]) => list);
+}
+
+export function renderContent(units, code, translationFor) {
+  const exact = {};
+  const templates = new Map();
+  for (const u of units) {
+    const t = translationFor(u);
+    if (t === undefined || t === u.canonical) continue;
+    if (/\{\d+\}/.test(u.canonical)) {
+      // A template needs words of its own; "{1} · {2}" would match every text.
+      if (/[A-Za-zÄÖÜäöüß]{2}/.test(u.canonical.replace(/\{\d+\}/g, ''))) templates.set(u.canonical, t);
+    } else exact[u.canonical] = t;
+  }
+  const literal = (s) => s.replace(/\{\d+\}/g, '').length;
+  const byKey = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
+  const sortedExact = Object.fromEntries(Object.entries(exact).sort(([a], [b]) => byKey(a, b)));
+  const sortedTemplates = [...templates].sort(([a], [b]) => literal(b) - literal(a) || byKey(a, b));
+  return JSON.stringify({ language: code, generatedBy: `scripts/i18n from i18n/${code}.json`, exact: sortedExact, templates: sortedTemplates }, null, 2) + '\n';
+}
+
+// ---------------------------------------------------------------------------------------------------------------
 // Translations
 
 /** i18n/<lang>.json: { "texts": { German: translation }, "byKey": { "android:<name>" | "ios:<key>": translation } } */
@@ -343,7 +404,13 @@ export function run(argv = process.argv.slice(2), { root = DEFAULT_ROOT, log = c
   const android = androidUnits(read(PATHS.androidBase));
   const catalogs = PATHS.iosCatalogs.filter((p) => existsSync(join(root, p))).map((p) => ({ path: p, catalog: parseOrderedJson(read(p)) }));
   const ios = catalogs.flatMap(({ path, catalog }) => iosUnits(catalog, path));
-  const units = [...android, ...ios];
+  const content = [
+    ...PATHS.contentSources.flatMap((p) => contentUnits(JSON.parse(read(p)), p)),
+    ...extraTexts(existsSync(join(root, PATHS.extraTexts)) ? JSON.parse(read(PATHS.extraTexts)) : {}).map((t) => ({
+      platform: 'content', file: PATHS.extraTexts, key: t, canonical: t, specs: [], text: t,
+    })),
+  ];
+  const units = [...android, ...ios, ...content];
 
   const outputs = new Map();
   const langFiles = new Map();
@@ -365,6 +432,7 @@ export function run(argv = process.argv.slice(2), { root = DEFAULT_ROOT, log = c
     }
     const t = translator(lang);
     outputs.set(PATHS.androidLang(code), renderAndroid(android, code, t));
+    outputs.set(PATHS.content(code), renderContent(units, code, t));
     for (const { path, catalog } of catalogs) applyIos(catalog, ios.filter((u) => u.file === path), code, t);
     // New German texts are added empty, so a translator sees exactly what is left to do.
     const filled = { texts: { ...lang.texts }, byKey: lang.byKey };

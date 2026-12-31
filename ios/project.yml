@@ -25,6 +25,11 @@ targets:
       # The check lists of created projects (I-D63).
       - path: ../fixtures/project-checklists.json
         buildPhase: resources
+      # docs/mehrsprachigkeit.md: the display translations per language (scripts/i18n writes them).
+      - path: ../fixtures
+        includes:
+          - content-*.json
+        buildPhase: resources
     info:
       path: build/Info.plist
       properties:
