@@ -128,7 +128,8 @@ private struct GreedyLabelRepresentable: UIViewRepresentable {
         style.minimumLineHeight = lineBox.box
         style.maximumLineHeight = lineBox.box
         label.attributedText = NSAttributedString(
-            string: text,
+            // docs/mehrsprachigkeit.md: shown in the app's language, like `Text(_ content: String)`.
+            string: ContentText.shared.display(text),
             attributes: [
                 .font: GreedyLabel.font(weight: weight, size: size, category: category),
                 .foregroundColor: UIColor(color.color(scheme)),

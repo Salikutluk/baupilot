@@ -185,3 +185,12 @@ extension Text {
         self.init(verbatim: ContentText.shared.display(content))
     }
 }
+
+extension View {
+    /// docs/mehrsprachigkeit.md: an accessibility label held in a `String`, in the app's language (VoiceOver reads it).
+    /// Literals still go to the String Catalog, as with `Text`.
+    @_disfavoredOverload
+    func accessibilityLabel(_ label: String) -> ModifiedContent<Self, AccessibilityAttachmentModifier> {
+        accessibilityLabel(Text(verbatim: ContentText.shared.display(label)))
+    }
+}
