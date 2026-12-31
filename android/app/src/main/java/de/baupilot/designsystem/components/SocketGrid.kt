@@ -56,7 +56,7 @@ fun SocketTile(
     if (style.border != null) frame = frame.border(2.dp, style.border.color(), shape)
     Column(
         modifier = frame.clearAndSetSemantics {
-            this.contentDescription = contentDescription
+            this.contentDescription = de.baupilot.a11y(contentDescription)
             role = Role.Button
         },
         verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),

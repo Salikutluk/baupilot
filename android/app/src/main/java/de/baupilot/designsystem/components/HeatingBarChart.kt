@@ -45,7 +45,7 @@ fun HeatingBarChart(
             .padding(top = topPadding)
             .clearAndSetSemantics {
                 role = Role.Image
-                contentDescription = accessibilityLabel
+                contentDescription = de.baupilot.a11y(accessibilityLabel)
             },
         horizontalArrangement = Arrangement.spacedBy(3.dp),
         verticalAlignment = Alignment.Bottom,

@@ -97,7 +97,7 @@ private fun PreviewPage(
             .background(Tokens.docPaper.color(), shape)
             .padding(horizontal = 18.dp)
             .clearAndSetSemantics {
-                this.contentDescription = contentDescription
+                this.contentDescription = de.baupilot.a11y(contentDescription)
                 role = Role.Image
             },
     ) {

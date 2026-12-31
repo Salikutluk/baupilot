@@ -221,7 +221,7 @@ private fun ScheduleListView(list: ScheduleList, onOpen: (String) -> Unit) {
                 Modifier.fillMaxWidth().heightIn(min = 64.dp).clip(RoundedCornerShape(12.dp))
                     .testTag("schedule.row.$index")
                     .clickable(role = Role.Button, onClickLabel = Copy.OPEN_TRADE) { onOpen(row.tradeId) }
-                    .clearAndSetSemantics { contentDescription = row.label }
+                    .clearAndSetSemantics { contentDescription = de.baupilot.a11y(row.label) }
                     .padding(horizontal = 12.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically,

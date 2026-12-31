@@ -395,7 +395,7 @@ private fun StepDocumentBlock(document: de.baupilot.app.StepDocument, onAction: 
             .testTag("step.document.open")
             .then(if (target != null) Modifier.clickable(role = Role.Button) { onAction(StepAction.OpenDocument(target)) } else Modifier)
             .clearAndSetSemantics {
-                contentDescription = label
+                contentDescription = de.baupilot.a11y(label)
                 role = Role.Button
                 if (target != null) onClick { onAction(StepAction.OpenDocument(target)); true }
             },

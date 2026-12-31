@@ -68,6 +68,16 @@ die Prüfinhalte aus `n1-content.json` und `project-checklists.json`, die Namen,
 - `scripts/i18n` schreibt dafür `fixtures/content-<sprache>.json`: `exact` (ganze Texte) und `templates` (Texte mit `{n}`,
   das Spezifischste zuerst). Ein Text, der keinem Eintrag entspricht, wird an „ · “, „, “ und „: “ zerlegt und
   stückweise übersetzt („Bad OG · Dusche“ → „Bathroom upstairs · Shower“). Unbekanntes (Namen, Eingaben) bleibt, wie es ist.
+  Reihenfolge je Text: `exact` → ohne Rand-Leerzeichen → ohne „ …“ am Ende → `numbered` → `templates` → `composed` →
+  Zerlegen an „ · “, „, “, „: “, „ – “.
+- `numbered`: die `exact`-Texte mit ihren Zahlen als Platzhalter („9 Prüfschritte · abgenommen 14.04.“ deckt auch
+  „8 Prüfschritte · abgenommen 27.11.“). Die Zahlen bleiben, wie sie sind (Zahlenformat: Schritt 3).
+- `composed`: die Übersetzungen der Katalog-Vorlagen. Die App setzt sie schon in der Sprache zusammen, aber mit
+  deutschen Daten darin („Defect overdue: Riss in Kellerwand Nord“); die deutschen Teile werden dann übersetzt.
+- **Bedienungshilfen:** Android übersetzt `contentDescription`/`stateDescription` über `a11y(…)` (`ContentText.kt`);
+  iOS-Labels aus Strings gehen den gleichen Weg wie `Text`.
+- **Gespeicherte Werte bleiben deutsch** (z. B. „Beauftragt“, „Schlusszahlung“, „bezahlt“): Konstanten, die gespeichert
+  oder mit Daten verglichen werden, sind deutsche Literale, keine `String(localized:)`/`stringResource`.
 - Quellen dieser Texte für `i18n/<sprache>.json`: die drei JSON-Dateien (ohne Schlüssel für Ids, Routen, Codes und
   Firmennamen, Liste `CONTENT_SKIPPED_KEYS` in `scripts/i18n.mjs`) und `i18n/extra-texts.json` (`stored`: gespeicherte
   Namen, `code`: im Code zusammengesetzte Texte als Vorlage mit `{n}`). Fehlt in der englischen App noch ein deutscher

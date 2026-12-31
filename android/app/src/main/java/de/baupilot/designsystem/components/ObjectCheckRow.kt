@@ -136,7 +136,7 @@ private fun VerdictCell(
             .width(48.dp)
             .fillMaxHeight()
             .clickable(role = Role.Button, onClick = onClick)
-            .semantics { contentDescription = description }
+            .semantics { contentDescription = de.baupilot.a11y(description) }
             .then(if (tag != null) Modifier.testTag(tag) else Modifier),
         contentAlignment = Alignment.Center,
     ) {

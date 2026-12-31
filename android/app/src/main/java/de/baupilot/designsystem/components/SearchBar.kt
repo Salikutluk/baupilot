@@ -73,7 +73,7 @@ fun BaupilotSearchBar(
             ),
             cursorBrush = SolidColor(textColor.color()),
             // Chrome gives an `<input>` 2 px of side padding (the modifier's start padding).
-            modifier = Modifier.weight(1f).then(wholeDpCentered()).padding(start = 2.dp).semantics { this.contentDescription = contentDescription },
+            modifier = Modifier.weight(1f).then(wholeDpCentered()).padding(start = 2.dp).semantics { this.contentDescription = de.baupilot.a11y(contentDescription) },
             decorationBox = { innerTextField ->
                 Box(contentAlignment = Alignment.CenterStart) {
                     if (query.isEmpty()) {

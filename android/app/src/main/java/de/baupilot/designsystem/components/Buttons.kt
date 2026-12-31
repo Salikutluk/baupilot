@@ -163,7 +163,7 @@ fun OutlinedIconButton(
             .size(48.dp)
             .clip(CircleShape)
             .border(1.dp, borderColor.color(), CircleShape)
-            .semantics { contentDescription = label }
+            .semantics { contentDescription = de.baupilot.a11y(label) }
             .pressable(onClick),
         contentAlignment = Alignment.Center,
     ) {
@@ -248,7 +248,7 @@ fun TonalIconButton(
             .size(56.dp)
             .clip(shape)
             .background(Tokens.secondaryContainer.color(), shape)
-            .semantics { this.contentDescription = contentDescription }
+            .semantics { this.contentDescription = de.baupilot.a11y(contentDescription) }
             .pressable(onClick),
         contentAlignment = Alignment.Center,
     ) {
@@ -368,7 +368,7 @@ fun SecondaryIconButton(
             .size(56.dp)
             .clip(shape)
             .border(1.dp, Tokens.outline.color(), shape)
-            .semantics { this.contentDescription = contentDescription }
+            .semantics { this.contentDescription = de.baupilot.a11y(contentDescription) }
             .pressable(onClick),
         contentAlignment = Alignment.Center,
     ) {

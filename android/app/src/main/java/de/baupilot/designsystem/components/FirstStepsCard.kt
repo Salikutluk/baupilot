@@ -57,7 +57,7 @@ fun FirstStepsCard(
     modifier: Modifier = Modifier,
 ) {
     BaupilotCard(
-        modifier = modifier.fillMaxWidth().semantics(mergeDescendants = false) { contentDescription = "$title, $progress" }.testTag("home.firstSteps"),
+        modifier = modifier.fillMaxWidth().semantics(mergeDescendants = false) { contentDescription = de.baupilot.a11y("$title, $progress") }.testTag("home.firstSteps"),
         padding = PaddingValues(vertical = 8.dp),
     ) {
         Row(
@@ -71,7 +71,7 @@ fun FirstStepsCard(
             Box(Modifier.height(28.dp), contentAlignment = Alignment.Center) {
                 TextButton(
                     hide,
-                    Modifier.wrapContentHeight(unbounded = true).semantics { contentDescription = hideLabel }.testTag("home.firstSteps.hide"),
+                    Modifier.wrapContentHeight(unbounded = true).semantics { contentDescription = de.baupilot.a11y(hideLabel) }.testTag("home.firstSteps.hide"),
                     onClick = onHide,
                 )
             }
@@ -81,7 +81,7 @@ fun FirstStepsCard(
                 Modifier.fillMaxWidth().heightIn(min = if (step.done) 56.dp else 48.dp)
                     .then(if (onStep != null) Modifier.clickable(role = Role.Button) { onStep(index) } else Modifier)
                     .clearAndSetSemantics {
-                        contentDescription = "${if (step.done) doneLabel else openLabel}: ${step.title}"
+                        contentDescription = de.baupilot.a11y("${if (step.done) doneLabel else openLabel}: ${step.title}")
                         role = Role.Button
                         testTag = "home.firstSteps.${index + 1}"
                     }

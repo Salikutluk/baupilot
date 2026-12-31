@@ -124,7 +124,7 @@ private fun ZoomablePhoto(file: File?, index: Int, count: Int, title: String, on
             .onSizeChanged { size = it }
             .testTag("photo.viewer.image")
             .clearAndSetSemantics {
-                contentDescription = label
+                contentDescription = de.baupilot.a11y(label)
                 role = Role.Image
                 customActions = buildList {
                     if (index + 1 < count) add(CustomAccessibilityAction(next) { go(index + 1); true })

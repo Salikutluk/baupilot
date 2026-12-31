@@ -45,5 +45,11 @@ class ContentTextTest {
         assertEquals("3 days overdue", ContentText.display("3 Tage überfällig"))
         assertEquals("Screed", ContentText.display("Estrich"))
         assertEquals("2 defects", ContentText.display("2 Mängel"))
+        assertEquals("9 check steps · accepted 14.04.", ContentText.display("9 Prüfschritte · abgenommen 14.04."))
+        assertEquals("CW 15", ContentText.display("KW 15"))
+        assertEquals("Defect overdue: Crack in north basement wall", ContentText.display("Defect overdue: Riss in Kellerwand Nord"))
+        assertEquals("No quote yet: Tiling, Landscaping …", ContentText.display("No quote yet: Tiling, Außenanlagen …"))
+        assertEquals("Mar – Apr 2026", ContentText.display("Mär – Apr 2026"))
+        assertEquals("Equity 250.000 € · Loans 442.000 €", ContentText.display("Eigenkapital 250.000 € · Darlehen 442.000 €"))
     }
 }

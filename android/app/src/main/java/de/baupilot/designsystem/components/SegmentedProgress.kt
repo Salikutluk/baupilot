@@ -34,7 +34,7 @@ fun SegmentedProgress(
         modifier = modifier
             .fillMaxWidth()
             .height(height)
-            .semantics { this.contentDescription = contentDescription },
+            .semantics { this.contentDescription = de.baupilot.a11y(contentDescription) },
     ) {
         val edges = SegmentLayout.edges(segments.size, size.width / density, gap.value, density)
         val corner = CornerRadius(radius.toPx())

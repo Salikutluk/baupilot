@@ -75,3 +75,17 @@ test('a new German text is added empty to the language file and fails the check'
     rmSync(root, { recursive: true, force: true });
   }
 });
+
+test('numbered texts: numbers become placeholders when the translation keeps them', async () => {
+  const { numberedTexts } = await import('../i18n.mjs');
+  const out = numberedTexts({
+    '9 Prüfschritte · abgenommen 14.04.': '9 check steps · accepted 14.04.',
+    'Eigenkapital 7.360 €': 'Equity 7,360 €',
+    '3 von 4': 'three of four',
+    '12 €': '12 €',
+  });
+  assert.deepEqual(out, {
+    '{1} Prüfschritte · abgenommen {2}': '{1} check steps · accepted {2}',
+    'Eigenkapital {1} €': 'Equity {1} €',
+  });
+});

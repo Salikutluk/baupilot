@@ -98,7 +98,7 @@ internal fun baupilotNavigationBarMeasured(
             .heightIn(min = Tokens.Layout.navigationBar)
             .background(background.color())
             .padding(top = 12.dp)
-            .semantics { contentDescription = mainNavigation },
+            .semantics { contentDescription = de.baupilot.a11y(mainNavigation) },
     ) {
         tabs.forEach { tab ->
             val active = tab == selected
@@ -110,7 +110,7 @@ internal fun baupilotNavigationBarMeasured(
                     .clickable { onSelect(tab) }
                     .then(
                         if (badge == null) Modifier.semantics { this.selected = active }
-                        else Modifier.clearAndSetSemantics { this.selected = active; contentDescription = badge.second },
+                        else Modifier.clearAndSetSemantics { this.selected = active; contentDescription = de.baupilot.a11y(badge.second) },
                     ),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(4.dp),

@@ -154,7 +154,7 @@ private fun CurrentBody(
         RakingLightSketch()
         BaupilotText(text = model.current.text, size = 14.sp, lineHeight = 20.sp, color = Tokens.muted)
         FlowRow(
-            modifier = Modifier.semantics { contentDescription = model.wallsLabel },
+            modifier = Modifier.semantics { contentDescription = de.baupilot.a11y(model.wallsLabel) },
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {

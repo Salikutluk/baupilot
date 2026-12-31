@@ -85,7 +85,7 @@ private fun SignedCard(style: SignatureCardStyle.Signed, modifier: Modifier) {
         SignatureSampleCanvas(
             Modifier
                 .size(120.dp, 48.dp)
-                .semantics { contentDescription = style.signatureDescription },
+                .semantics { contentDescription = de.baupilot.a11y(style.signatureDescription) },
         )
     }
 }

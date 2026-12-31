@@ -34,7 +34,7 @@ fun BaupilotCheckbox(
         modifier = modifier
             .size(48.dp)
             .toggleable(value = checked, role = Role.Checkbox, onValueChange = onCheckedChange)
-            .semantics { this.contentDescription = contentDescription },
+            .semantics { this.contentDescription = de.baupilot.a11y(contentDescription) },
         contentAlignment = Alignment.Center,
     ) {
         Box(

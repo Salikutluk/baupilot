@@ -20,6 +20,8 @@ final class ContentText: @unchecked Sendable {
     private let lock = NSLock()
     private var exact: [String: String] = [:]
     private var templates: [Template] = []
+    private var numbered: [String: String] = [:]
+    private var composed: [Template] = []
     private var cache: [String: String] = [:]
 
     init(language: String, bundle: Bundle) {
@@ -52,9 +54,14 @@ final class ContentText: @unchecked Sendable {
         let templates = (root["templates"] as? [[String]] ?? []).compactMap { pair in
             pair.count == 2 ? Self.template(pair[0], pair[1]) : nil
         }
+        let numbered = (root["numbered"] as? [String: String] ?? [:]).filter { !$0.value.isEmpty }
+        // A composed translation is its own translation: only the parts in its placeholders get translated.
+        let composed = (root["composed"] as? [String] ?? []).compactMap { Self.template($0, $0) }
         lock.withLock {
             self.exact = exact
             self.templates = templates
+            self.numbered = numbered
+            self.composed = composed
             self.cache = [:]
         }
     }
@@ -66,26 +73,24 @@ final class ContentText: @unchecked Sendable {
         if trimmed.count != text.count, !trimmed.isEmpty, let hit = exact[trimmed] {
             return text.replacingOccurrences(of: trimmed, with: hit)
         }
+        // A list cut short: „Fliesen, Außenanlagen …“.
+        for ellipsis in Self.ellipses where text.count > ellipsis.count && text.hasSuffix(ellipsis) {
+            let head = String(text.dropLast(ellipsis.count))
+            let translated = translate(head, depth: depth)
+            if translated != head { return translated + ellipsis }
+        }
+        if let hit = numberedTranslation(text) { return hit }
         guard depth < Self.maxDepth else { return text }
         let range = NSRange(text.startIndex..., in: text)
         for template in templates {
             guard let match = template.regex.firstMatch(in: text, range: range) else { continue }
-            var out = ""
-            var rest = Substring(template.translation)
-            while let open = rest.range(of: "{") {
-                out += rest[..<open.lowerBound]
-                let after = rest[open.upperBound...]
-                guard let close = after.firstIndex(of: "}"), let number = Int(after[..<close]),
-                      let index = template.numbers.firstIndex(of: number),
-                      let argRange = Range(match.range(at: index + 1), in: text) else {
-                    out += "{"
-                    rest = after
-                    continue
-                }
-                out += translate(String(text[argRange]), depth: depth + 1)
-                rest = after[after.index(after: close)...]
-            }
-            return out + rest
+            return fill(template, match, in: text, depth: depth).text
+        }
+        // Translated in code around German data: „Defect overdue: Riss in Kellerwand Nord“.
+        for template in composed {
+            guard let match = template.regex.firstMatch(in: text, range: range) else { continue }
+            let filled = fill(template, match, in: text, depth: depth)
+            if filled.changed { return filled.text }
         }
         // Composed rows: „Bad OG · Dusche“, „Estrich · 10.12.“.
         for separator in Self.separators where text.contains(separator) {
@@ -94,6 +99,55 @@ final class ContentText: @unchecked Sendable {
             if translated != parts { return translated.joined(separator: separator) }
         }
         return text
+    }
+
+    /// `template`'s translation with each placeholder replaced by its part of `text`, translated.
+    private func fill(_ template: Template, _ match: NSTextCheckingResult, in text: String, depth: Int) -> (text: String, changed: Bool) {
+        var out = ""
+        var changed = false
+        var rest = Substring(template.translation)
+        while let open = rest.range(of: "{") {
+            out += rest[..<open.lowerBound]
+            let after = rest[open.upperBound...]
+            guard let close = after.firstIndex(of: "}"), let number = Int(after[..<close]),
+                  let index = template.numbers.firstIndex(of: number),
+                  let argRange = Range(match.range(at: index + 1), in: text) else {
+                out += "{"
+                rest = after
+                continue
+            }
+            let arg = String(text[argRange])
+            let translated = translate(arg, depth: depth + 1)
+            if translated != arg { changed = true }
+            out += translated
+            rest = after[after.index(after: close)...]
+        }
+        return (out + rest, changed)
+    }
+
+    /// `text` with its numbers as placeholders („8 Prüfschritte · abgenommen 27.11.“), the numbers kept as they are.
+    private func numberedTranslation(_ text: String) -> String? {
+        guard !numbered.isEmpty else { return nil }
+        let range = NSRange(text.startIndex..., in: text)
+        let matches = Self.number.matches(in: text, range: range)
+        guard !matches.isEmpty else { return nil }
+        var masked = ""
+        var numbers: [String] = []
+        var last = text.startIndex
+        for match in matches {
+            guard let r = Range(match.range, in: text) else { return nil }
+            masked += text[last..<r.lowerBound]
+            numbers.append(String(text[r]))
+            masked += "{\(numbers.count)}"
+            last = r.upperBound
+        }
+        masked += text[last...]
+        guard let translation = numbered[masked] else { return nil }
+        var out = translation
+        for (index, value) in numbers.enumerated().reversed() {
+            out = out.replacingOccurrences(of: "{\(index + 1)}", with: value)
+        }
+        return out
     }
 
     private static func template(_ german: String, _ translation: String) -> Template? {
@@ -114,7 +168,10 @@ final class ContentText: @unchecked Sendable {
         return Template(regex: regex, numbers: numbers, translation: translation)
     }
 
-    private static let separators = [" · ", ", ", ": "]
+    private static let separators = [" · ", ", ", ": ", " – "]
+    private static let ellipses = [" …", "…"]
+    /// As `NUMBER` in scripts/i18n.mjs.
+    private static let number = try! NSRegularExpression(pattern: #"\d+(?:[.,:]\d+)*\.?"#)
     private static let maxDepth = 3
     private static let cacheLimit = 4096
 }

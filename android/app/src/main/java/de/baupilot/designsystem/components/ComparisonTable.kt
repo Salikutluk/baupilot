@@ -84,7 +84,7 @@ fun ComparisonTable(
             .fillMaxWidth()
             .clip(RoundedCornerShape(Tokens.Radius.card))
             .background(Tokens.surfaceContainer.color())
-            .semantics { this.contentDescription = contentDescription }
+            .semantics { this.contentDescription = de.baupilot.a11y(contentDescription) }
             .then(scroll),
     ) {
         Row(
@@ -117,7 +117,7 @@ private fun SelectionRow(selection: ComparisonSelection, columns: List<Compariso
                         .width(widths.value.dp)
                         .heightIn(min = 48.dp)
                         .selectable(selected = picked, role = Role.RadioButton) { selection.onSelect(index) }
-                        .semantics { this.contentDescription = column.name }
+                        .semantics { this.contentDescription = de.baupilot.a11y(column.name) }
                         .testTag("compare.select.${column.name}"),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp),

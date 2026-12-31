@@ -87,7 +87,7 @@ fun ScheduleChart(
         modifier
             .fillMaxWidth()
             .clearAndSetSemantics {
-                this.contentDescription = contentDescription
+                this.contentDescription = de.baupilot.a11y(contentDescription)
                 role = Role.Image
             },
     ) {

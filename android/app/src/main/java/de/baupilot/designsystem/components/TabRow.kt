@@ -52,7 +52,7 @@ fun BaupilotTabRow(
     unselectedAlignment: TabLabelAlignment = TabLabelAlignment.Bottom,
     onSelect: ((Int) -> Unit)? = null,
 ) {
-    Column(modifier.fillMaxWidth().semantics { this.contentDescription = contentDescription }) {
+    Column(modifier.fillMaxWidth().semantics { this.contentDescription = de.baupilot.a11y(contentDescription) }) {
         Row(Modifier.fillMaxWidth()) {
             tabs.forEachIndexed { index, label ->
                 val on = index == selectedIndex

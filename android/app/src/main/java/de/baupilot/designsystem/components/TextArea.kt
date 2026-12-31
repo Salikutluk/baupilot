@@ -73,7 +73,7 @@ fun BaupilotOutlinedTextArea(
                     ),
                 ),
                 cursorBrush = SolidColor(Tokens.primary.color()),
-                modifier = Modifier.fillMaxWidth().semantics { contentDescription = label },
+                modifier = Modifier.fillMaxWidth().semantics { contentDescription = de.baupilot.a11y(label) },
             )
         }
         Box(

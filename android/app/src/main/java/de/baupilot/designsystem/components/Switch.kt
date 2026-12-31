@@ -76,7 +76,7 @@ internal fun baupilotSwitchMeasured(
             .background(track.color(), shape)
             .border(2.dp, border.color(), shape)
             .toggleable(value = checked, role = Role.Switch, onValueChange = onCheckedChange)
-            .semantics { this.contentDescription = contentDescription }
+            .semantics { this.contentDescription = de.baupilot.a11y(contentDescription) }
             // CSS border 2 + padding-x 4: a Compose border draws but does not take up space.
             .padding(horizontal = 6.dp),
         contentAlignment = if (checked) Alignment.CenterEnd else Alignment.CenterStart,

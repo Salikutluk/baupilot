@@ -132,7 +132,7 @@ fun BaupilotOutlinedTextField(
                     modifier = fieldModifier.fillMaxWidth()
                         .then(if (onBlur != null) Modifier.onBlur(onBlur) else Modifier)
                         .semantics {
-                            contentDescription = label
+                            contentDescription = de.baupilot.a11y(label)
                             if (error != null) error(error)
                         },
                     decorationBox = { inner ->

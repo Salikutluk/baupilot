@@ -69,7 +69,7 @@ fun SanBadScreen(
         FlowRow(
             modifier = Modifier
                 .padding(start = 16.dp, top = 8.dp, end = 16.dp)
-                .semantics { contentDescription = model.tabsLabel },
+                .semantics { contentDescription = de.baupilot.a11y(model.tabsLabel) },
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {

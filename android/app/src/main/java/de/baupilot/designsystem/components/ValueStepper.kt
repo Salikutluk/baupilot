@@ -110,7 +110,7 @@ private fun StepperButton(glyph: String, description: String, onClick: (() -> Un
             .clip(RoundedCornerShape(20.dp))
             .background(Tokens.secondaryContainer.color())
             .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier)
-            .semantics { contentDescription = description }
+            .semantics { contentDescription = de.baupilot.a11y(description) }
             .then(if (tag != null) Modifier.testTag(tag) else Modifier),
         contentAlignment = Alignment.Center,
     ) {

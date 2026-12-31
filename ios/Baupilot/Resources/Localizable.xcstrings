@@ -2982,7 +2982,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Construction start %@"
+            "value": "Start %@"
           }
         }
       }
@@ -5238,7 +5238,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Move-in planned %@"
+            "value": "Move-in %@"
           }
         }
       }
@@ -12374,7 +12374,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Reservation"
+            "value": "With reservation"
           }
         }
       }

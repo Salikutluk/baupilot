@@ -63,11 +63,11 @@ fun TileGrid(
             .testTag("tiles.grid")
             .then(
                 if (interactive) {
-                    Modifier.semantics { if (accessibilityLabel != null) contentDescription = accessibilityLabel }
+                    Modifier.semantics { if (accessibilityLabel != null) contentDescription = de.baupilot.a11y(accessibilityLabel) }
                 } else {
                     Modifier.clearAndSetSemantics {
-                        if (accessibilityLabel != null) contentDescription = accessibilityLabel
-                        if (hollow.isNotEmpty()) stateDescription = hollow
+                        if (accessibilityLabel != null) contentDescription = de.baupilot.a11y(accessibilityLabel)
+                        if (hollow.isNotEmpty()) stateDescription = de.baupilot.a11y(hollow)
                     }
                 },
             )
@@ -118,7 +118,7 @@ private fun Tile(tile: TileItem, modifier: Modifier) {
     tile.onClick?.let { toggle ->
         frame = frame
             .toggleable(value = tile.hollow, role = Role.Switch, onValueChange = { toggle() })
-            .semantics { contentDescription = tile.contentDescription }
+            .semantics { contentDescription = de.baupilot.a11y(tile.contentDescription) }
     }
     frame = if (tile.hollow) {
         frame.background(Tokens.warnBg.color(), TileShape).border(2.dp, Tokens.warnFg.color(), TileShape)

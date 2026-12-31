@@ -301,7 +301,7 @@ private fun SwitcherBlock(title: String, header: TabHeader, modifier: Modifier, 
             .testTag("nav.project")
             .optionalClick(header.onProject)
             .clearAndSetSemantics {
-                contentDescription = switcherLabel
+                contentDescription = de.baupilot.a11y(switcherLabel)
                 role = Role.Button
             },
         verticalAlignment = Alignment.CenterVertically,
@@ -330,7 +330,7 @@ private fun AvatarButton(header: TabHeader) {
             .clip(RoundedCornerShape(24.dp))
             .optionalClick(header.onAvatar)
             .clearAndSetSemantics {
-                contentDescription = avatarLabel
+                contentDescription = de.baupilot.a11y(avatarLabel)
                 role = Role.Button
             },
         contentAlignment = Alignment.Center,
@@ -352,7 +352,7 @@ private fun TextAction(label: String, height: Int, onClick: (() -> Unit)?, testT
             .optionalTestTag(testTag)
             .then(
                 if (description == null) Modifier else Modifier.clearAndSetSemantics {
-                    contentDescription = description
+                    contentDescription = de.baupilot.a11y(description)
                     role = Role.Button
                     if (onClick != null) onClick { onClick(); true }
                 },
@@ -391,7 +391,7 @@ private fun RoundButton(
             .size(48.dp)
             .clip(RoundedCornerShape(24.dp))
             .optionalClick(onClick)
-            .semantics { contentDescription = label },
+            .semantics { contentDescription = de.baupilot.a11y(label) },
         contentAlignment = Alignment.Center,
         content = content,
     )

@@ -107,7 +107,7 @@ fun HouseQuestionsScreen(
             val progress = Copy.progress(position, total)
             Column(
                 Modifier.fillMaxWidth().semantics {
-                    contentDescription = progress
+                    contentDescription = de.baupilot.a11y(progress)
                     progressBarRangeInfo = ProgressBarRangeInfo(position.toFloat(), 0f..total.toFloat())
                 },
                 verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -248,7 +248,7 @@ private fun ExtraRow(name: String, sub: String, value: Int, row: Int, onPick: ((
             val shape = RoundedCornerShape(20.dp)
             Row(
                 Modifier.height(40.dp).clip(shape).border(1.dp, Tokens.outline.color(), shape).padding(1.dp).selectableGroup()
-                    .semantics { contentDescription = name },
+                    .semantics { contentDescription = de.baupilot.a11y(name) },
             ) {
                 Copy.SEGMENTS.forEachIndexed { index, label ->
                     val on = index == value

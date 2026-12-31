@@ -38,7 +38,7 @@ export const CONTENT_SKIPPED_KEYS = new Set([
   'id', 'route', 'fixtureRow', 'kind', 'screen', 'screenType', 'tradeId', 'tradeIds', 'awardedOfferIds', 'email',
   'firmId', 'measurementKey', 'scheduleState', 'documentId', 'progress', 'key', 'urgency', 'offerIds', 'fundingId',
   'path', 'from', 'to', 'note', 'decision', 'review', 'status', 'unit', 'firm', 'vendor', 'address', 'columns',
-  'responsible', 'initial', 'initials', 'emailPlaceholder',
+  'responsible', 'initial', 'initials',
 ]);
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -339,7 +339,50 @@ export function renderContent(units, code, translationFor) {
   const byKey = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
   const sortedExact = Object.fromEntries(Object.entries(exact).sort(([a], [b]) => byKey(a, b)));
   const sortedTemplates = [...templates].sort(([a], [b]) => literal(b) - literal(a) || byKey(a, b));
-  return JSON.stringify({ language: code, generatedBy: `scripts/i18n from i18n/${code}.json`, exact: sortedExact, templates: sortedTemplates }, null, 2) + '\n';
+  const numbered = numberedTexts(exact, templates);
+  // Translations composed in the app's language around German data („Defect overdue: Riss …“): the app finds the
+  // German parts in them. Only translations with words of their own.
+  const english = [...new Set([...templates.values()])]
+    .filter((t) => /[A-Za-z]{3}/.test(t.replace(/\{\d+\}/g, '')))
+    .sort((a, b) => literal(b) - literal(a) || byKey(a, b));
+  return JSON.stringify({
+    language: code, generatedBy: `scripts/i18n from i18n/${code}.json`,
+    exact: sortedExact, numbered, templates: sortedTemplates, composed: english,
+  }, null, 2) + '\n';
+}
+
+/** Numbers in a text: „12“, „14.04.“, „250.000“, „10:00“. The app masks them the same way (ContentText). */
+export const NUMBER = /\d+(?:[.,:]\d+)*\.?/g;
+
+/**
+ * Exact texts with their numbers as placeholders, so „8 Prüfschritte · abgenommen 27.11.“ finds the translation of
+ * „9 Prüfschritte · abgenommen 14.04.“. A number of the translation must be one of the German text's (same digits).
+ */
+export function numberedTexts(exact, templates = new Map()) {
+  const out = new Map();
+  const conflicts = new Set();
+  const digits = (s) => s.replace(/\D/g, '');
+  for (const [de, en] of Object.entries(exact)) {
+    const deNums = de.match(NUMBER);
+    if (!deNums) continue;
+    const enNums = en.match(NUMBER) ?? [];
+    let i = 0;
+    const maskedDe = de.replace(NUMBER, () => `{${++i}}`);
+    if (!/[A-Za-zÄÖÜäöüß]{2}/.test(maskedDe.replace(/\{\d+\}/g, '')) || templates.has(maskedDe)) continue;
+    const used = new Set();
+    let ok = enNums.length === deNums.length;
+    const maskedEn = ok ? en.replace(NUMBER, (n) => {
+      const k = deNums.findIndex((d, j) => !used.has(j) && digits(d) === digits(n));
+      if (k < 0) { ok = false; return n; }
+      used.add(k);
+      return `{${k + 1}}`;
+    }) : '';
+    if (!ok) continue;
+    if (out.has(maskedDe) && out.get(maskedDe) !== maskedEn) conflicts.add(maskedDe);
+    else out.set(maskedDe, maskedEn);
+  }
+  for (const c of conflicts) out.delete(c);
+  return Object.fromEntries([...out].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)));
 }
 
 // ---------------------------------------------------------------------------------------------------------------

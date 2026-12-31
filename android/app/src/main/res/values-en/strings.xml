@@ -722,7 +722,7 @@
     <string name="shell_fotos">Photos (%1$s)</string>
     <string name="shell_foto">Photo %1$s</string>
     <string name="shell_kein_gewerk">No trade</string>
-    <string name="shell_baubeginn">Construction start %1$s</string>
+    <string name="shell_baubeginn">Start %1$s</string>
     <string name="shell_beteiligte">People</string>
     <string name="shell_pdf">PDF · %1$s</string>
     <string name="shell_ohne_gewerk">Without trade</string>

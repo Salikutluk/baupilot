@@ -56,7 +56,7 @@ fun AttachmentRow(
     ) {
         Row(
             Modifier.weight(1f).pressable(onOpen).clearAndSetSemantics {
-                contentDescription = openLabel
+                contentDescription = de.baupilot.a11y(openLabel)
                 role = Role.Button
                 onOpen?.let { open -> onClick { open(); true } }
                 testTag = "$tag.open"
@@ -79,7 +79,7 @@ fun AttachmentRow(
         }
         Box(
             Modifier.size(48.dp).pressable(onRemove).clearAndSetSemantics {
-                contentDescription = removeLabel
+                contentDescription = de.baupilot.a11y(removeLabel)
                 role = Role.Button
                 onRemove?.let { remove -> onClick { remove(); true } }
                 testTag = "$tag.remove"

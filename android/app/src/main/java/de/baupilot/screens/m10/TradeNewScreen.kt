@@ -76,7 +76,7 @@ fun TradeNewScreen(
                 val afterLabel = Copy.AFTER
                 Box(
                     Modifier.matchParentSize().testTag("trade.new.after")
-                        .semantics { contentDescription = "$afterLabel: ${trades.getOrNull(after).orEmpty()}" }
+                        .semantics { contentDescription = de.baupilot.a11y("$afterLabel: ${trades.getOrNull(after).orEmpty()}") }
                         .clickable { if (trades.isNotEmpty()) choosing = true },
                 )
                 DropdownMenu(expanded = choosing, onDismissRequest = { choosing = false }) {

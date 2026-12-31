@@ -100,7 +100,7 @@ fun DocumentsScreen(
                 modifier = Modifier
                     .horizontalScroll(rememberScrollState())
                     .padding(horizontal = 16.dp)
-                    .semantics { contentDescription = model.filtersLabel },
+                    .semantics { contentDescription = de.baupilot.a11y(model.filtersLabel) },
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 model.filters.forEachIndexed { index, chip ->

@@ -109,8 +109,8 @@ fun PickerField(
         Box(
             Modifier.matchParentSize().testTag(testTag)
                 .semantics {
-                    contentDescription = label
-                    stateDescription = value.ifEmpty { placeholder }
+                    contentDescription = de.baupilot.a11y(label)
+                    stateDescription = de.baupilot.a11y(value.ifEmpty { placeholder })
                     if (error != null) error(error)
                 }
                 .then(fieldModifier).focusable()
@@ -210,12 +210,12 @@ fun MonthYearDialog(
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        TextButton("‹", Modifier.testTag("month.prev").semantics { contentDescription = prevYear }, onClick = { year-- })
+                        TextButton("‹", Modifier.testTag("month.prev").semantics { contentDescription = de.baupilot.a11y(prevYear) }, onClick = { year-- })
                         BaupilotText(
                             text = "$year", size = 16.sp, weight = 500, color = Tokens.text,
                             modifier = Modifier.weight(1f).testTag("month.year"),
                         )
-                        TextButton("›", Modifier.testTag("month.next").semantics { contentDescription = nextYear }, onClick = { year++ })
+                        TextButton("›", Modifier.testTag("month.next").semantics { contentDescription = de.baupilot.a11y(nextYear) }, onClick = { year++ })
                     }
                     months.chunked(3).forEachIndexed { row, three ->
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -337,7 +337,7 @@ fun ResolveDefectDialog(
                 Modifier.padding(top = 16.dp).fillMaxWidth().heightIn(min = 48.dp).testTag("resolve.date")
                     .clickable(role = Role.Button) { picking = true }
                     .clearAndSetSemantics {
-                        contentDescription = "$dateLabel, $day"
+                        contentDescription = de.baupilot.a11y("$dateLabel, $day")
                         if (error != null) error(error)
                     },
                 verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
@@ -371,7 +371,7 @@ fun ResolveDefectDialog(
                     Box(
                         Modifier.offset(x = 12.dp).size(48.dp).testTag("resolve.photo.remove")
                             .then(if (onRemovePhoto != null) Modifier.clickable(role = Role.Button, onClick = onRemovePhoto) else Modifier)
-                            .semantics { contentDescription = removePhotoLabel },
+                            .semantics { contentDescription = de.baupilot.a11y(removePhotoLabel) },
                         contentAlignment = Alignment.Center,
                     ) {
                         Icon(BaupilotIcon.X, 24.dp, Tokens.muted.color())

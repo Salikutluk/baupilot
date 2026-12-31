@@ -38,7 +38,7 @@ fun TimerRing(
             .size(72.dp)
             .clearAndSetSemantics {
                 role = Role.Image
-                contentDescription = accessibilityLabel
+                contentDescription = de.baupilot.a11y(accessibilityLabel)
             },
         contentAlignment = Alignment.Center,
     ) {

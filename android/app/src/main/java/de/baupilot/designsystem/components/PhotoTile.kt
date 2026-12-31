@@ -77,7 +77,7 @@ fun PhotoTile(
         is PhotoTileKind.Add -> frame.border(1.dp, Tokens.outline.color(), shape)
         is PhotoTileKind.Scene, PhotoTileKind.Sample -> frame
     }
-    if (contentDescription != null) frame = frame.semantics { this.contentDescription = contentDescription }
+    if (contentDescription != null) frame = frame.semantics { this.contentDescription = de.baupilot.a11y(contentDescription) }
     if (onClick != null) frame = frame.clickable(role = Role.Button, onClick = onClick)
     Box(modifier = frame, contentAlignment = Alignment.Center) {
         if (thumbnail != null) {
