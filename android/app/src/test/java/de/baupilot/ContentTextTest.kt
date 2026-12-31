@@ -45,7 +45,7 @@ class ContentTextTest {
         assertEquals("3 days overdue", ContentText.display("3 Tage überfällig"))
         assertEquals("Screed", ContentText.display("Estrich"))
         assertEquals("2 defects", ContentText.display("2 Mängel"))
-        assertEquals("9 check steps · accepted 14.04.", ContentText.display("9 Prüfschritte · abgenommen 14.04."))
+        assertEquals("9 checks · accepted 14.04.", ContentText.display("9 Prüfschritte · abgenommen 14.04."))
         assertEquals("CW 15", ContentText.display("KW 15"))
         assertEquals("Defect overdue: Crack in north basement wall", ContentText.display("Defect overdue: Riss in Kellerwand Nord"))
         assertEquals("No quote yet: Tiling, Landscaping …", ContentText.display("No quote yet: Tiling, Außenanlagen …"))

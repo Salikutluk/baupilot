@@ -32,7 +32,7 @@ final class ContentTextTests: XCTestCase {
         XCTAssertEqual(text.display("3 von 6 geprüft"), "3 of 6 checked")
         XCTAssertEqual(text.display("3 Tage überfällig"), "3 days overdue")
         XCTAssertEqual(text.display("Estrich"), "Screed")
-        XCTAssertEqual(text.display("9 Prüfschritte · abgenommen 14.04."), "9 check steps · accepted 14.04.")
+        XCTAssertEqual(text.display("9 Prüfschritte · abgenommen 14.04."), "9 checks · accepted 14.04.")
         XCTAssertEqual(text.display("KW 15"), "CW 15")
         XCTAssertEqual(text.display("Defect overdue: Riss in Kellerwand Nord"), "Defect overdue: Crack in north basement wall")
         XCTAssertEqual(text.display("No quote yet: Tiling, Außenanlagen …"), "No quote yet: Tiling, Landscaping …")
