@@ -39,3 +39,18 @@ Spezifikation: `docs/ux-review-4.md`. Branch `claude/ux-review-4-android`. Der f
 ## Tests
 
 `UxReview4Test` (9: Prototyp-Plan, Stufen, Bodenplatte/Keller, Hausmontage-Verschiebung, Massiv unverändert, Fragenfolge, neue Zeilen, altes Format, Kosten ohne Preis), `HausanbieterWritesTest` (5: Vergaben ohne Mail, erneutes Übernehmen ohne zweiten Hausanbieter und mit OB-35d, Umbenennen, Kosten, Massiv/Demo), `UxReview4UiTest` (2, über `MainActivity` und die echten `RootActions`: Fertighaus-Weg bis „Zeitplan übernehmen“, „Hausanbieter bearbeiten“), `ProtocolPdfTest` (+1). `HouseQuestionsTest.answersSurviveTheSaver` auf 9 Zeilen.
+
+## UX4-D · Protokoll-Wortlaut (eigener Commit, einzeln zurücknehmbar)
+
+- `review_finish` (Screen 69): „Verbindlich abschließen“ → „Protokoll abschließen“.
+- `ProjectInspections.kt` (echtes Projekt, Screen 14): Titel „Abnahme abschließen“ → „Protokoll abschließen“, Vorbehaltssatz → „Die aufgeführten Mängel und Fristen wurden gemeinsam festgehalten.“ Beides stand dort als Literal, nicht als String-Ressource; geändert an Ort und Stelle (`// UX4-D`).
+- Bleibt: „Abnahmeprotokoll“ und jedes andere „Abnahme“, u. a. der Knopf `inspection_abnahme_abschliessen` (Screen 13, nicht in der Tabelle), „Vorbehaltene Mängel“, der PDF-Abschnitt „Vorbehalt“. Schon unterschriebene Protokolle behalten ihren gespeicherten Vorbehaltstext (er steht im gespeicherten Dokument, nichts wird neu geschrieben).
+- `AppDataTest` auf die neuen Texte.
+
+| Golden (gegen die neue Vorlage) | hell | dunkel |
+|---|---|---|
+| AbnSignatur | 1,097 % | 1,050 % |
+| ProtokollPruefen | 0,727 % | 0,712 % |
+| Endpreis (zeigt Screen 14 dahinter) | 1,311 % | 1,261 % |
+
+Neu aufgenommen; EigenerPruefpunkt und FotoQuelle neu aufgenommen und pixelgleich. Vorher lag das alte AbnSignatur-Golden gegen die neue Vorlage bei 1,550 % (deshalb rot). Seite-an-Seite: `docs/ux-review-4/golden-android/{AbnSignatur,ProtokollPruefen,Endpreis}.png`. Nichts zurückgehalten, keine Grenze geändert.

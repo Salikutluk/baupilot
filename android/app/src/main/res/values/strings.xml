@@ -551,7 +551,7 @@
     <string name="review_checks">Prüfpunkte</string>
     <string name="review_defects">Offene Mängel</string>
     <string name="review_signatures">Unterschriften</string>
-    <string name="review_finish">Verbindlich abschließen</string>
+    <string name="review_finish">Protokoll abschließen</string>
     <string name="review_back">Zurück</string>
 
     <!-- screens/mail/MailPreviewSheet.kt -->
