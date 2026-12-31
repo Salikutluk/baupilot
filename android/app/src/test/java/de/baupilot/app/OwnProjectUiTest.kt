@@ -40,7 +40,7 @@ import org.robolectric.shadows.ShadowAlertDialog
 
 /** A created project offers the flows of the demo project with its own data, through the real [RootActions]. */
 @RunWith(RobolectricTestRunner::class)
-@Config(qualifiers = "w411dp-h3000dp")
+@Config(qualifiers = "+w411dp-h3000dp")
 class OwnProjectUiTest {
     @get:Rule
     val rule = createAndroidComposeRule<MainActivity>()

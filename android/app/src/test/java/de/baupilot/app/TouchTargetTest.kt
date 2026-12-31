@@ -22,7 +22,7 @@ import org.robolectric.annotation.Config
  * Light only: the size does not depend on the mode.
  */
 @RunWith(ParameterizedRobolectricTestRunner::class)
-@Config(qualifiers = "w411dp-h3000dp")
+@Config(qualifiers = "+w411dp-h3000dp")
 class TouchTargetTest(private val screen: String) {
     @get:Rule
     val rule: AndroidComposeTestRule<ActivityScenarioRule<ComponentActivity>, ComponentActivity> = createAndroidComposeRule<ComponentActivity>()

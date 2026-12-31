@@ -26,7 +26,7 @@ import org.robolectric.annotation.Config
 
 /** docs/ux-review-zeitplan.md through [MainActivity] (demo): the list opens trades, the segment switches the view. */
 @RunWith(RobolectricTestRunner::class)
-@Config(qualifiers = "w411dp-h3000dp")
+@Config(qualifiers = "+w411dp-h3000dp")
 class ScheduleListUiTest {
     @get:Rule
     val rule = createAndroidComposeRule<MainActivity>()
@@ -81,7 +81,7 @@ class ScheduleListUiTest {
 
 /** ZP-6/ZP-7 on the screen alone: „Beauftragte Firmen“ in both views, row labels and the „Heute“ heading. */
 @RunWith(RobolectricTestRunner::class)
-@Config(qualifiers = "w411dp-h3000dp")
+@Config(qualifiers = "+w411dp-h3000dp")
 class ScheduleListScreenTest {
     @get:Rule
     val rule = createComposeRule()
@@ -104,7 +104,7 @@ class ScheduleListScreenTest {
 }
 
 @RunWith(RobolectricTestRunner::class)
-@Config(qualifiers = "w411dp-h3000dp")
+@Config(qualifiers = "+w411dp-h3000dp")
 class ScheduleListSemanticsTest {
     @get:Rule
     val rule = createComposeRule()

@@ -119,7 +119,7 @@ class MeasureStepTest {
 
 /** MS-5/MS-6 on the screen: a wrong value blocks both buttons, a right one goes out with the status. */
 @RunWith(RobolectricTestRunner::class)
-@Config(qualifiers = "w411dp-h1600dp")
+@Config(qualifiers = "+w411dp-h1600dp")
 class MeasureStepUiTest {
     @get:Rule
     val rule = createAndroidComposeRule<ComponentActivity>()

@@ -60,7 +60,7 @@ private class SourceActions(override val canScan: Boolean = true) : AppActions b
 
 /** docs/ux-review-2-scannen.md SC-1 and SC-4: screen 74 from its entries and the receipt row on „Ausgabe“. */
 @RunWith(RobolectricTestRunner::class)
-@Config(qualifiers = "w411dp-h1600dp")
+@Config(qualifiers = "+w411dp-h1600dp")
 class DocumentSourceUiTest {
     @get:Rule
     val rule = createAndroidComposeRule<ComponentActivity>()

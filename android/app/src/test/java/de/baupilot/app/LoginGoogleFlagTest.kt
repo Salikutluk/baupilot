@@ -16,7 +16,7 @@ import org.robolectric.annotation.Config
 
 /** UX-1: „Mit Google anmelden“ only with `baupilot.googleSignIn=true`; the default build hides it. */
 @RunWith(RobolectricTestRunner::class)
-@Config(qualifiers = "w411dp-h891dp")
+@Config(qualifiers = "+w411dp-h891dp")
 class LoginGoogleFlagTest {
     @get:Rule
     val rule = createComposeRule()

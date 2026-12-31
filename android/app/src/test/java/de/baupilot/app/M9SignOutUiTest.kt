@@ -31,7 +31,7 @@ import org.robolectric.shadows.ShadowAlertDialog
 
 /** M9 S3 (R25): signing out deletes the device's data; captures not yet sent are only discarded after asking. */
 @RunWith(RobolectricTestRunner::class)
-@Config(qualifiers = "w411dp-h3000dp")
+@Config(qualifiers = "+w411dp-h3000dp")
 class M9SignOutUiTest {
     @get:Rule
     val rule = createAndroidComposeRule<MainActivity>()

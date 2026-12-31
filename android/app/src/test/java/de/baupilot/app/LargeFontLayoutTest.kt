@@ -144,7 +144,7 @@ object LargeFontLayout {
  * constraints, (2) no two unrelated texts overlap. Path: Robolectric `GraphicsMode.NATIVE` (see build/m7/notes/p15t2.md).
  */
 @RunWith(ParameterizedRobolectricTestRunner::class)
-@Config(fontScale = 1.3f, qualifiers = "w411dp-h3000dp")
+@Config(fontScale = 1.3f, qualifiers = "+w411dp-h3000dp")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class LargeFontLayoutTest(private val screen: String) {
     @get:Rule

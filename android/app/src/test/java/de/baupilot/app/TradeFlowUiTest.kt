@@ -23,7 +23,7 @@ import org.robolectric.annotation.Config
  * §5.4 test tags of the real screens; the cases stay red until those screens exist.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(qualifiers = "w411dp-h891dp")
+@Config(qualifiers = "+w411dp-h891dp")
 class TradeFlowUiTest {
     @get:Rule
     val rule = createAndroidComposeRule<MainActivity>()

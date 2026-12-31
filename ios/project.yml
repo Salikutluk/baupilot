@@ -103,6 +103,9 @@ schemes:
       targets:
         Baupilot: all
     test:
+      # docs/mehrsprachigkeit.md: unit and UI tests run in German, the base language, whatever the simulator's language.
+      language: de
+      region: DE
       targets:
         - BaupilotTests
         - BaupilotUITests

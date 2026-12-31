@@ -21,7 +21,7 @@ import org.robolectric.shadows.ShadowToast
 
 /** „Konto erstellen“ (screen 51): opened from Login, checks before the server, refusals as hints. */
 @RunWith(RobolectricTestRunner::class)
-@Config(qualifiers = "w411dp-h3000dp")
+@Config(qualifiers = "+w411dp-h3000dp")
 class RegisterUiTest {
     @get:Rule
     val rule = createAndroidComposeRule<MainActivity>()

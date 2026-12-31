@@ -47,7 +47,7 @@ import org.robolectric.shadows.ShadowToast
  * nothing (I4): no record, op, file or navigation.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(qualifiers = "w411dp-h891dp")
+@Config(qualifiers = "+w411dp-h891dp")
 class CaptureFlowUiTest {
     /**
      * `FileProvider` caches its path strategy per authority in a static map, and Robolectric gives every test its own
@@ -464,7 +464,7 @@ class CaptureFlowUiTest {
     }
 
     @Test
-    @Config(qualifiers = "w411dp-h891dp", application = TestRefusingApplication::class)
+    @Config(qualifiers = "+w411dp-h891dp", application = TestRefusingApplication::class)
     fun loginRefusalShowsToastAndStaysLoggedOut() {
         awaitScreen("login.submit")
         rule.onNodeWithTag("login.submit").performClick()

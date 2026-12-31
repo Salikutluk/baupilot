@@ -40,7 +40,7 @@ import org.robolectric.shadows.ShadowToast
 
 /** M9 W3, W12–W20 through [MainActivity], the real [RootActions] and the local store. */
 @RunWith(RobolectricTestRunner::class)
-@Config(qualifiers = "w411dp-h3000dp")
+@Config(qualifiers = "+w411dp-h3000dp")
 class M9StepsUiTest {
     @get:Rule
     val rule = createAndroidComposeRule<MainActivity>()

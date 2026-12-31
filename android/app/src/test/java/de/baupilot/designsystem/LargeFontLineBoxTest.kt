@@ -26,7 +26,7 @@ import kotlin.math.ceil
  * proportionally only above fontScale 1.05; up to there it is `lineHeight.toPx()`. Scale <= 1.05 must stay as today.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(qualifiers = "w411dp-h891dp")
+@Config(qualifiers = "+w411dp-h891dp")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class LargeFontLineBoxTest {
     @get:Rule

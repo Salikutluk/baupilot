@@ -18,7 +18,7 @@ import org.robolectric.annotation.Config
 
 /** docs/angebot-auslesen.md AA-6: „PDF wird gelesen …“ until the read returns, then the filled form. */
 @RunWith(RobolectricTestRunner::class)
-@Config(qualifiers = "w411dp-h891dp")
+@Config(qualifiers = "+w411dp-h891dp")
 class DocumentDetailsReadingTest {
     @get:Rule
     val rule = createComposeRule()

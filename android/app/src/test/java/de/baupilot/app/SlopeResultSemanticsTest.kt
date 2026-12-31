@@ -14,7 +14,7 @@ import org.robolectric.annotation.Config
 
 /** D7: the slope card is one merged node whose label holds the percentage and the verdict, never the sketch labels. */
 @RunWith(RobolectricTestRunner::class)
-@Config(qualifiers = "w411dp-h891dp")
+@Config(qualifiers = "+w411dp-h891dp")
 class SlopeResultSemanticsTest {
     @get:Rule
     val rule = createComposeRule()

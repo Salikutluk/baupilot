@@ -80,7 +80,7 @@ class RecordingActions : AppActions {
  * tap the tag and assert the recorded call with its arguments (D6). The window is tall so no tap needs a scroll.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(qualifiers = "w411dp-h3000dp")
+@Config(qualifiers = "+w411dp-h3000dp")
 class M8ActionsUiTest {
     private val actions = RecordingActions()
     private val host = LinkHost(actions)

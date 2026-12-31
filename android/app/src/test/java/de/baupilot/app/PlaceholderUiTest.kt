@@ -24,7 +24,7 @@ import org.robolectric.annotation.Config
  * (`AppNavigationUiTest.homeAllOpensTheSchedule`, `M8ActionsUiTest.homeFabImportsADocument`). The window is tall (R9) so no tap needs a scroll.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(qualifiers = "w411dp-h3000dp")
+@Config(qualifiers = "+w411dp-h3000dp")
 class PlaceholderUiTest {
     private val host = LinkHost()
 

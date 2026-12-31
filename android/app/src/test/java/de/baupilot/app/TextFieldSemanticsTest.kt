@@ -15,7 +15,7 @@ import org.robolectric.annotation.Config
 
 /** D-R7: a labelled field is one TalkBack stop for its label, not two (semantic description plus the visible notch text). */
 @RunWith(RobolectricTestRunner::class)
-@Config(qualifiers = "w411dp-h891dp")
+@Config(qualifiers = "+w411dp-h891dp")
 class TextFieldSemanticsTest {
     @get:Rule
     val rule = createComposeRule()

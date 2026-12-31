@@ -29,7 +29,7 @@ import org.robolectric.annotation.Config
  * example mode from Login and Konto erstellen (ES-5–ES-7); the demo shows neither.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(qualifiers = "w411dp-h3000dp")
+@Config(qualifiers = "+w411dp-h3000dp")
 class FirstRunUiTest {
     @get:Rule
     val rule = createAndroidComposeRule<MainActivity>()

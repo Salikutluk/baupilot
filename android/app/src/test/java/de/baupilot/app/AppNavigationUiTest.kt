@@ -27,7 +27,7 @@ import org.robolectric.annotation.Config
  * phone the screens are laid out for (Robolectric's default 320 x 470 dp pushes the pinned bottom controls off screen).
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(qualifiers = "w411dp-h891dp")
+@Config(qualifiers = "+w411dp-h891dp")
 class AppNavigationUiTest {
     @get:Rule
     val rule = createAndroidComposeRule<MainActivity>()

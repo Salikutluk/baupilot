@@ -16,7 +16,7 @@ import org.robolectric.annotation.Config
 
 /** M10 N3: the project links of the Profil tab through [MainActivity]. */
 @RunWith(RobolectricTestRunner::class)
-@Config(qualifiers = "w411dp-h3000dp")
+@Config(qualifiers = "+w411dp-h3000dp")
 class M10ProjectsUiTest {
     @get:Rule
     val rule = createAndroidComposeRule<MainActivity>()

@@ -25,7 +25,7 @@ import org.robolectric.annotation.Config
  * checks, through [MainActivity], the real [RootActions] and the local store.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(qualifiers = "w411dp-h3000dp")
+@Config(qualifiers = "+w411dp-h3000dp")
 class N1InspectionUiTest {
     @get:Rule
     val rule = createAndroidComposeRule<MainActivity>()

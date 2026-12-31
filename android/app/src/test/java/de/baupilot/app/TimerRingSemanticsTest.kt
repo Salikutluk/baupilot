@@ -18,7 +18,7 @@ import org.robolectric.annotation.Config
 
 /** D10 (A1): the ring is one image node; its "12:40" label is not a separate stop in the merged tree. */
 @RunWith(RobolectricTestRunner::class)
-@Config(qualifiers = "w411dp-h891dp")
+@Config(qualifiers = "+w411dp-h891dp")
 class TimerRingSemanticsTest {
     @get:Rule
     val rule = createComposeRule()

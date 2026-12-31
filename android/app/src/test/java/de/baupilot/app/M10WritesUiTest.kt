@@ -30,7 +30,7 @@ import org.robolectric.shadows.ShadowToast
 
 /** M10 A-P2/A-P6: the M10 controls that now write, through the real [RootActions] and the local store. */
 @RunWith(RobolectricTestRunner::class)
-@Config(qualifiers = "w411dp-h3000dp")
+@Config(qualifiers = "+w411dp-h3000dp")
 class M10WritesUiTest {
     @get:Rule
     val rule = createAndroidComposeRule<MainActivity>()

@@ -16,7 +16,7 @@ import org.robolectric.annotation.Config
 
 /** M10 N5–N9: the new links of existing screens through [MainActivity]. */
 @RunWith(RobolectricTestRunner::class)
-@Config(qualifiers = "w411dp-h3000dp")
+@Config(qualifiers = "+w411dp-h3000dp")
 class M10ListsUiTest {
     @get:Rule
     val rule = createAndroidComposeRule<MainActivity>()

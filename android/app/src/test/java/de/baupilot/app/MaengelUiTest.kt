@@ -32,7 +32,7 @@ import org.robolectric.annotation.Config
 
 /** docs/ux-review-maengel.md through [MainActivity]: Heute wichtig, the badge, the cards' actions and the review step. */
 @RunWith(RobolectricTestRunner::class)
-@Config(qualifiers = "w411dp-h3000dp")
+@Config(qualifiers = "+w411dp-h3000dp")
 class MaengelUiTest {
     @get:Rule
     val rule = createAndroidComposeRule<MainActivity>()
@@ -119,7 +119,7 @@ class MaengelUiTest {
 
 /** MA-16b and MA-22a on the screens alone. */
 @RunWith(RobolectricTestRunner::class)
-@Config(qualifiers = "w411dp-h3000dp")
+@Config(qualifiers = "+w411dp-h3000dp")
 class MaengelScreensTest {
     @get:Rule
     val rule = createComposeRule()

@@ -28,6 +28,9 @@ jobs:
         run: scripts/gen-icons --check
       - name: Design freeze check
         run: scripts/design-freeze --check
+      - name: Translations check
+        # docs/mehrsprachigkeit.md: every language in i18n/ complete, platform files generated from it.
+        run: scripts/i18n --check
 
   ios:
     runs-on: macos-15

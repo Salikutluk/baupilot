@@ -25,7 +25,7 @@ import org.robolectric.annotation.Config
 
 /** D5/F3: the data reloads as soon as the stored version changes, on a foreground only when it changed, and never blanks the UI. */
 @RunWith(RobolectricTestRunner::class)
-@Config(qualifiers = "w411dp-h891dp")
+@Config(qualifiers = "+w411dp-h891dp")
 class RootReloadUiTest {
     @get:Rule
     val rule = createAndroidComposeRule<MainActivity>()

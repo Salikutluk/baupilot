@@ -29,7 +29,7 @@ import org.robolectric.annotation.Config
  * questions with question 6 (OB-36), the editable plan (OB-39), „Ihr Plan steht“ (OB-41a) and the Profil row (OB-35c).
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(qualifiers = "w411dp-h3000dp")
+@Config(qualifiers = "+w411dp-h3000dp")
 class OnboardingUiTest {
     @get:Rule
     val rule = createAndroidComposeRule<MainActivity>()

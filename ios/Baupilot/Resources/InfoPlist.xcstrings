@@ -1,0 +1,22 @@
+{
+  "sourceLanguage": "de",
+  "strings": {
+    "NSCameraUsageDescription": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fotos zu Prüfschritten und Mängeln aufnehmen und Dokumente scannen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Take photos for check steps and defects, and scan documents."
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

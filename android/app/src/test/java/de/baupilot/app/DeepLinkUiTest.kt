@@ -23,7 +23,7 @@ import org.robolectric.annotation.Config
 
 /** The `de.baupilot.target` extra is untrusted: `defects` is applied once logged in, anything else is ignored. */
 @RunWith(RobolectricTestRunner::class)
-@Config(qualifiers = "w411dp-h891dp")
+@Config(qualifiers = "+w411dp-h891dp")
 class DeepLinkUiTest {
     @get:Rule
     val rule = createEmptyComposeRule()

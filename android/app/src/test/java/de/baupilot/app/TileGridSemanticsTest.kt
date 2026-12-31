@@ -21,7 +21,7 @@ import org.robolectric.annotation.Config
 
 /** D8: the FlBad grid is one node with the grid label and the hollow-tile labels as state; tiles have no role. */
 @RunWith(RobolectricTestRunner::class)
-@Config(qualifiers = "w411dp-h891dp")
+@Config(qualifiers = "+w411dp-h891dp")
 class TileGridSemanticsTest {
     @get:Rule
     val rule = createComposeRule()

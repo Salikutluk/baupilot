@@ -36,7 +36,7 @@ import org.robolectric.shadows.ShadowToast
 
 /** M10 (Fatih, 06.12.2026): Termine, Firma with contact and trade, own templates, Konto löschen, the empty state. */
 @RunWith(RobolectricTestRunner::class)
-@Config(qualifiers = "w411dp-h3000dp")
+@Config(qualifiers = "+w411dp-h3000dp")
 class M10DataUiTest {
     @get:Rule
     val rule = createAndroidComposeRule<MainActivity>()

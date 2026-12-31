@@ -36,7 +36,7 @@ private val noClick = SemanticsMatcher.keyNotDefined(SemanticsActions.OnClick)
 
 /** docs/ux-review-rollen.md RO-24b/c: a Handwerker in a real project (the demo and an unknown role keep everything). */
 @RunWith(RobolectricTestRunner::class)
-@Config(qualifiers = "w411dp-h3000dp", application = TestHandwerkerApplication::class)
+@Config(qualifiers = "+w411dp-h3000dp", application = TestHandwerkerApplication::class)
 class RoleGatingUiTest {
     @get:Rule
     val rule = createAndroidComposeRule<MainActivity>()
@@ -107,7 +107,7 @@ class RoleGatingUiTest {
 
 /** RO-24d: someone who did not create the project sees the line instead of the invitation form. */
 @RunWith(RobolectricTestRunner::class)
-@Config(qualifiers = "w411dp-h3000dp", application = TestInvitedHandwerkerApplication::class)
+@Config(qualifiers = "+w411dp-h3000dp", application = TestInvitedHandwerkerApplication::class)
 class InviteCreatorUiTest {
     @get:Rule
     val rule = createAndroidComposeRule<MainActivity>()
@@ -141,7 +141,7 @@ class InviteCreatorUiTest {
 
 /** RO-24b „Angebot mit Preis“ and RO-24f: the screens with the lock / role line. */
 @RunWith(RobolectricTestRunner::class)
-@Config(qualifiers = "w411dp-h891dp")
+@Config(qualifiers = "+w411dp-h891dp")
 class RoleLinesTest {
     @get:Rule
     val rule = createComposeRule()
@@ -172,7 +172,7 @@ class RoleLinesTest {
 
 /** DM-6 (decision G): the trade menu for a non-lead role has no entry at all, „Firma hinzufügen“ included. */
 @RunWith(RobolectricTestRunner::class)
-@Config(qualifiers = "w411dp-h3000dp")
+@Config(qualifiers = "+w411dp-h3000dp")
 class TradeMenuRoleTest {
     @get:Rule
     val rule = createComposeRule()

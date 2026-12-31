@@ -30,6 +30,8 @@ fun baupilotPaparazzi(
         density = Density.XXHIGH,
         nightMode = mode.nightMode,
         fontScale = fontScale,
+        // docs/mehrsprachigkeit.md: snapshots show the German base texts, whatever languages the app also has.
+        locale = "de",
     ),
     theme = "android:Theme.Material.NoActionBar.Fullscreen",
     showSystemUi = false,

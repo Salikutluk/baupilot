@@ -35,7 +35,7 @@ import org.robolectric.shadows.ShadowToast
 
 /** docs/kosten-endpreis.md: Endpreis after the sign-off, an own expense and the budget, through the real [RootActions]. */
 @RunWith(RobolectricTestRunner::class)
-@Config(qualifiers = "w411dp-h3000dp")
+@Config(qualifiers = "+w411dp-h3000dp")
 class CostsUiTest {
     @get:Rule
     val rule = createAndroidComposeRule<MainActivity>()

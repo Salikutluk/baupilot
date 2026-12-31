@@ -27,7 +27,7 @@ import org.robolectric.shadows.ShadowToast
 
 /** M10 open points without schema or visual changes: A-P5, W4 in Behobene Mängel, A-P3, Passwort ändern. */
 @RunWith(RobolectricTestRunner::class)
-@Config(qualifiers = "w411dp-h3000dp")
+@Config(qualifiers = "+w411dp-h3000dp")
 class M10OpenPointsUiTest {
     @get:Rule
     val rule = createAndroidComposeRule<MainActivity>()

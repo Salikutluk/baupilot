@@ -41,7 +41,7 @@ import org.robolectric.shadows.ShadowAlertDialog
 
 /** UX-5 date and month dialogs, UX-12 the stepper's number entry. */
 @RunWith(RobolectricTestRunner::class)
-@Config(qualifiers = "w411dp-h891dp")
+@Config(qualifiers = "+w411dp-h891dp")
 class PickerDialogsTest {
     @get:Rule
     val rule = createComposeRule()

@@ -62,7 +62,7 @@ private class HouseActions : AppActions {
 
 /** docs/haus-fragen.md: the questions after „Bauvorhaben anlegen“ (screen 65) and the plan (screen 66). */
 @RunWith(RobolectricTestRunner::class)
-@Config(qualifiers = "w411dp-h3000dp")
+@Config(qualifiers = "+w411dp-h3000dp")
 class HouseQuestionsUiTest {
     private val actions = HouseActions()
     private val host = LinkHost(actions)
@@ -202,7 +202,7 @@ class HouseQuestionsUiTest {
 
 /** docs/haus-fragen.md through the real [RootActions]: „Als optional markieren“ / „Fest einplanen“ in the Gewerk menu. */
 @RunWith(RobolectricTestRunner::class)
-@Config(qualifiers = "w411dp-h3000dp")
+@Config(qualifiers = "+w411dp-h3000dp")
 class TradeOptionalUiTest {
     @get:Rule
     val rule = createAndroidComposeRule<MainActivity>()
@@ -287,7 +287,7 @@ class TradeOptionalUiTest {
 
 /** HF-A9 / docs/ux-review-rollen.md RO-24c: a Handwerker's menu has no „Als optional markieren“; nothing is written. */
 @RunWith(RobolectricTestRunner::class)
-@Config(qualifiers = "w411dp-h3000dp", application = TestHandwerkerApplication::class)
+@Config(qualifiers = "+w411dp-h3000dp", application = TestHandwerkerApplication::class)
 class TradeOptionalRoleUiTest {
     @get:Rule
     val rule = createAndroidComposeRule<MainActivity>()

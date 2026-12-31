@@ -23,7 +23,7 @@ import org.robolectric.annotation.Config
  * asserts the target screen identifier. Helpers are copied per class, like the other UI-test classes.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(qualifiers = "w411dp-h891dp")
+@Config(qualifiers = "+w411dp-h891dp")
 class LinkCoverageUiTest {
     private val host = LinkHost()
 

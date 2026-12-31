@@ -42,7 +42,7 @@ internal val TINY_PDF: ByteArray = (
 
 /** M9 W9–W11 through [MainActivity], the real [RootActions] and the local store. */
 @RunWith(RobolectricTestRunner::class)
-@Config(qualifiers = "w411dp-h3000dp")
+@Config(qualifiers = "+w411dp-h3000dp")
 class M9DocumentsUiTest {
     @get:Rule
     val rule = createAndroidComposeRule<MainActivity>()

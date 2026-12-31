@@ -100,8 +100,8 @@ abstract class AccessibilityAuditBase(private val screen: String, private val da
     }
 }
 
-@Config(qualifiers = "w411dp-h3000dp")
+@Config(qualifiers = "+w411dp-h3000dp")
 class AccessibilityAuditLightTest(screen: String) : AccessibilityAuditBase(screen, dark = false)
 
-@Config(qualifiers = "w411dp-h3000dp-night")
+@Config(qualifiers = "+w411dp-h3000dp-night")
 class AccessibilityAuditDarkTest(screen: String) : AccessibilityAuditBase(screen, dark = true)

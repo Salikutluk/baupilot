@@ -29,7 +29,7 @@ import org.robolectric.annotation.Config
  * Identifiers are the section 5.5 test tags. Nothing is written back.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(qualifiers = "w411dp-h891dp")
+@Config(qualifiers = "+w411dp-h891dp")
 class LaterTradesUiTest {
     @get:Rule
     val rule = createAndroidComposeRule<MainActivity>()

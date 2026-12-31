@@ -32,7 +32,7 @@ import org.robolectric.annotation.Config
 
 /** One planted composable per rule of [SemanticsAudit], plus a clean control. */
 @RunWith(RobolectricTestRunner::class)
-@Config(qualifiers = "w411dp-h891dp")
+@Config(qualifiers = "+w411dp-h891dp")
 class SemanticsAuditTest {
     @get:Rule
     val rule = createComposeRule()

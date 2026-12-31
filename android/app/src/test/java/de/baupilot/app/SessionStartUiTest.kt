@@ -16,7 +16,7 @@ import org.robolectric.annotation.Config
 
 /** I14: the login state at start mirrors the cached session. */
 @RunWith(RobolectricTestRunner::class)
-@Config(qualifiers = "w411dp-h891dp")
+@Config(qualifiers = "+w411dp-h891dp")
 class SessionStartUiTest {
     @get:Rule
     val rule = createEmptyComposeRule()

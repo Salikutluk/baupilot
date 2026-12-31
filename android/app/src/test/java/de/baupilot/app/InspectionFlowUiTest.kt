@@ -36,7 +36,7 @@ import org.robolectric.annotation.Config
  * `inspection.next`) are tapped directly: they sit outside the scrolling column, so `performScrollTo` finds no scroll parent.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(qualifiers = "w411dp-h891dp")
+@Config(qualifiers = "+w411dp-h891dp")
 class InspectionFlowUiTest {
     @get:Rule
     val rule = createAndroidComposeRule<MainActivity>()

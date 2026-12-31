@@ -16,7 +16,7 @@ import org.robolectric.annotation.Config
 
 /** M10 N4: the profile area through [MainActivity]. */
 @RunWith(RobolectricTestRunner::class)
-@Config(qualifiers = "w411dp-h3000dp")
+@Config(qualifiers = "+w411dp-h3000dp")
 class M10ProfileUiTest {
     @get:Rule
     val rule = createAndroidComposeRule<MainActivity>()

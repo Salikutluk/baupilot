@@ -41,7 +41,7 @@ import org.robolectric.shadows.ShadowToast
  * Robolectric application). With `AppActions.None` the same controls stay without action (`PlaceholderUiTest`).
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(qualifiers = "w411dp-h3000dp")
+@Config(qualifiers = "+w411dp-h3000dp")
 class M9ActionsUiTest {
     @get:Rule
     val rule = createAndroidComposeRule<MainActivity>()

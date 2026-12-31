@@ -44,7 +44,7 @@ import org.robolectric.shadows.ShadowToast
 
 /** docs/ux-review-feedback.md FB-18b on the forms alone: the error on leaving and on save, focus, no call. */
 @RunWith(RobolectricTestRunner::class)
-@Config(qualifiers = "w411dp-h3000dp")
+@Config(qualifiers = "+w411dp-h3000dp")
 class FieldChecksScreenTest {
     @get:Rule
     val rule = createComposeRule()
@@ -136,7 +136,7 @@ class FieldChecksScreenTest {
 
 /** FB-17, FB-18b, FB-19 through [MainActivity]: a real project (empty lists, sync status) and the demo (neither). */
 @RunWith(RobolectricTestRunner::class)
-@Config(qualifiers = "w411dp-h3000dp")
+@Config(qualifiers = "+w411dp-h3000dp")
 class FeedbackUiTest {
     @get:Rule
     val rule = createAndroidComposeRule<MainActivity>()
@@ -261,7 +261,7 @@ class FeedbackUiTest {
 
 /** FB-17b offline: the banner says so, with the waiting changes. */
 @RunWith(RobolectricTestRunner::class)
-@Config(qualifiers = "w411dp-h3000dp", application = TestOfflineApplication::class)
+@Config(qualifiers = "+w411dp-h3000dp", application = TestOfflineApplication::class)
 class FeedbackOfflineUiTest {
     @get:Rule
     val rule = createAndroidComposeRule<MainActivity>()

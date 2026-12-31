@@ -171,7 +171,7 @@ class UxReview3Test {
 
 /** UX3-2, UX3-5, UX3-11 on the screens. */
 @RunWith(RobolectricTestRunner::class)
-@Config(qualifiers = "w411dp-h1600dp")
+@Config(qualifiers = "+w411dp-h1600dp")
 class UxReview3UiTest {
     @get:Rule
     val rule = createAndroidComposeRule<ComponentActivity>()
@@ -331,7 +331,7 @@ class UxReview3UiTest {
 
 /** UX3-12 through [MainActivity]: „Beispiel ansehen“ on the empty state while signed in. */
 @RunWith(RobolectricTestRunner::class)
-@Config(qualifiers = "w411dp-h3000dp")
+@Config(qualifiers = "+w411dp-h3000dp")
 class EmptyStateExampleUiTest {
     @get:Rule
     val rule = createAndroidComposeRule<MainActivity>()

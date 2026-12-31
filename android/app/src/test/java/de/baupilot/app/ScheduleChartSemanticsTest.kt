@@ -20,7 +20,7 @@ import org.robolectric.annotation.Config
 
 /** D9: the Zeitplan chart stays one image node with the fixture's aria label, read from the fixture (pin, no change to the chart). */
 @RunWith(RobolectricTestRunner::class)
-@Config(qualifiers = "w411dp-h891dp")
+@Config(qualifiers = "+w411dp-h891dp")
 class ScheduleChartSemanticsTest {
     @get:Rule
     val rule = createComposeRule()

@@ -28,7 +28,7 @@ import org.robolectric.shadows.ShadowToast
 
 /** docs/gewerke-verwalten.md through the real [RootActions]: the Zeitplan „+“ and deleting the phase trade. */
 @RunWith(RobolectricTestRunner::class)
-@Config(qualifiers = "w411dp-h3000dp")
+@Config(qualifiers = "+w411dp-h3000dp")
 class TradeManageUiTest {
     @get:Rule
     val rule = createAndroidComposeRule<MainActivity>()

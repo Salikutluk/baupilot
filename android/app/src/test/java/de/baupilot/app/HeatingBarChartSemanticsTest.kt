@@ -19,7 +19,7 @@ import org.robolectric.annotation.Config
 
 /** G-10b: the Aufheizprotokoll chart on EsBelegreife is one image node carrying the fixture's accessibility label. */
 @RunWith(RobolectricTestRunner::class)
-@Config(qualifiers = "w411dp-h891dp")
+@Config(qualifiers = "+w411dp-h891dp")
 class HeatingBarChartSemanticsTest {
     @get:Rule
     val rule = createComposeRule()
