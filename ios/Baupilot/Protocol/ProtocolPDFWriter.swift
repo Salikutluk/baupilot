@@ -159,6 +159,8 @@ enum ProtocolPDFWriter {
     private static let bottom = 64.0
     private static let signatureW = 240.0
     private static let signatureH = 80.0
+    /// docs/ux-review-4.md UX4-C (approved by the user on 30.12.2026; a lawyer should read it before launch).
+    static let recordNote = String(localized: "Dieses Protokoll dokumentiert die gemeinsame Pr\u{FC}fung. Es ist keine Abnahmeerkl\u{E4}rung.")
     private static let noSignatureNote = String(localized: "(keine Unterschrift auf diesem Ger\u{E4}t erfasst)")
 
     private static let photoW = 114.0
@@ -295,6 +297,8 @@ enum ProtocolPDFWriter {
             layout.text(String(localized: "Vorbehalt"), size: 13, bold: true, gapAfter: 2)
             layout.text(reservation, size: 11, gapAfter: 12)
         }
+        // docs/ux-review-4.md UX4-C: the note right before the signatures (only in newly made protocols).
+        layout.text(recordNote, size: 11, gapAfter: 12)
         for block in doc.signatures { layout.signature(block) }
 
         let total = layout.pages.count

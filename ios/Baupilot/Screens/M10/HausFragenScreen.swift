@@ -69,12 +69,26 @@ enum HausCopy {
             title: String(localized: "Wann möchten Sie einziehen?"), sub: String(localized: "Optional. Wir vergleichen den Monat mit dem Ende Ihres Zeitplans."),
             options: [], month: String(localized: "Einzug")),
         Question(title: String(localized: "Wie weit sind Sie?"), sub: "", options: [(notBegun, "")]),
+        // VORLÄUFIG (docs/ux-review-4.md UX4-A): question 9, asked first for a Fertighaus.
+        Question(
+            title: String(localized: "Wie weit baut Ihr Hausanbieter aus?"),
+            sub: String(localized: "Was Ihr Hausanbieter liefert, ordnen wir ihm zu. Bodenplatte oder Keller und Außenanlagen vergeben Sie selbst."),
+            options: [
+                (String(localized: "Ausbauhaus"), String(localized: "Hülle mit Dach und Fenstern")),
+                (String(localized: "Technikfertig"), String(localized: "Dazu Heizung, Elektro und Sanitär")),
+                (String(localized: "Belagsfertig"), String(localized: "Dazu Estrich und Innenputz, die Böden machen Sie")),
+                (String(localized: "Schlüsselfertig"), String(localized: "Alles ab Bodenplatte, ohne Außenanlagen")),
+                (String(localized: "Weiß ich noch nicht"), String(localized: "Vorerst nur die Hülle über den Hausanbieter")),
+            ]),
     ]
 
     /// Question 5: name and hint per row; the segments.
     static let extras = [
         (String(localized: "Außenanlagen"), String(localized: "Garten, Einfahrt, Terrasse")), (String(localized: "Bodenleger"), String(localized: "Parkett, Vinyl, Teppich")), (String(localized: "Trockenbau"), String(localized: "Dachausbau, Vorwände")),
         (String(localized: "Küche"), String(localized: "Montage der Küche")), (String(localized: "Treppe"), String(localized: "Innentreppe")),
+        // VORLÄUFIG (docs/ux-review-4.md UX4-B).
+        (String(localized: "Innenputz"), String(localized: "Wände und Decken innen")), (String(localized: "Außenputz/Fassade"), String(localized: "Putz oder Verkleidung")),
+        (String(localized: "Innentüren"), String(localized: "Türen und Zargen")), (String(localized: "Garage/Carport"), String(localized: "Stellplatz am Haus")),
     ]
     static let segments = ["Ja", String(localized: "Vielleicht"), String(localized: "Nein")]
 
@@ -120,6 +134,13 @@ enum HausCopy {
     /// OB-38: the prototype's Baubeginn (März 2027).
     static let sampleStart = RealProject.month(String(localized: "März 2027"))
     static var samplePlan: HausPlan { HausPlan.make(sampleAnswers, trades: standardTrades, startMonth: sampleStart) }
+    /// docs/ux-review-4.md UX4-A (VORLÄUFIG): the prototype's Fertighaus, „Technikfertig“, the same answers otherwise.
+    static var samplePrefabPlan: HausPlan {
+        var answers = sampleAnswers
+        answers.prefab = true
+        answers.level = 1
+        return HausPlan.make(answers, trades: standardTrades, startMonth: sampleStart)
+    }
 }
 
 /// Screen 65: one question per page. `answers` drive the marks; the callbacks are `nil` in the prototype sample.
@@ -153,7 +174,7 @@ struct HausFragenScreen: View {
             ScrollView(.vertical) {
                 VStack(alignment: .leading, spacing: 16) {
                     BackBar(
-                        label: question == 1 ? HausCopy.later : HausCopy.back, chevron: question != 1, action: onBack,
+                        label: position == 1 ? HausCopy.later : HausCopy.back, chevron: position != 1, action: onBack,
                         trailing: .text(HausCopy.skip, action: onSkip), trailingIdentifier: "haus.skip")
                     progress
                     VStack(alignment: .leading, spacing: 8) {
@@ -294,9 +315,11 @@ struct HausFragenScreen: View {
                         Text(extra.0).interText(17, .regular)
                         Text(extra.1).interText(13, .regular).foregroundStyle(Tokens.muted.color)
                     }
+                    // Chrome's line box of the 17er name, so the nine rows add up as in the design.
+                    .frame(height: ZeitplanVorschauScreen.lineBox(17), alignment: .top)
                     HStack(spacing: 0) {
                         ForEach(Array(HausCopy.segments.enumerated()), id: \.offset) { index, label in
-                            let on = answers.extras[row] == index
+                            let on = answers.extras[safe: row] == index
                             Button { onExtra?(row, index) } label: {
                                 Text(label).interText(14, on ? .semibold : .medium)
                                     .frame(maxWidth: .infinity, minHeight: 32)
@@ -329,6 +352,9 @@ struct HausFragenScreen: View {
 /// Screen 66: the planned trades by phase with their months (OB-38), the removed ones with their reason, the note and
 /// „Zeitplan übernehmen“. OB-39: with `onChoose` a row asks its choice and „+ Gewerk“ adds one (`onAdd`).
 struct ZeitplanVorschauScreen: View {
+    /// The height of a `line-height: normal` Inter line as Chrome lays it out on the 3× design renders: ascender
+    /// (0.96875) and descender (0.2421875) each rounded to device pixels (16 → 19.67, 13 → 15.67, 17 → 20.33).
+    static func lineBox(_ size: CGFloat) -> CGFloat { ((0.96875 * size * 3).rounded() + (0.2421875 * size * 3).rounded()) / 3 }
     let plan: HausPlan
     var onBack: (() -> Void)?
     var onApply: (() -> Void)?
@@ -426,9 +452,16 @@ struct ZeitplanVorschauScreen: View {
         HStack(spacing: 12) {
             Text(number).interText(13, .regular).foregroundStyle(Tokens.muted.color).frame(width: 20, alignment: .trailing)
             VStack(alignment: .leading, spacing: 0) {
-                Text(entry.name).interText(16, .regular)
-                if let hint = entry.protectedReason {
-                    Text(hint).interText(13, .regular, lines: .greedy).foregroundStyle(Tokens.muted.color).padding(.bottom, 6)
+                if entry.protectedReason == nil, let hint = entry.provider?.hint {
+                    // docs/ux-review-4.md UX4-A: Chrome's line boxes, so the rows sit as in the design.
+                    Text(entry.name).interText(16, .regular).frame(height: Self.lineBox(16), alignment: .top)
+                    Text(hint).interText(13, .regular).foregroundStyle(Tokens.muted.color)
+                        .frame(height: Self.lineBox(13), alignment: .top).padding(.bottom, 6)
+                } else {
+                    Text(entry.name).interText(16, .regular)
+                    if let hint = entry.protectedReason {
+                        Text(hint).interText(13, .regular, lines: .greedy).foregroundStyle(Tokens.muted.color).padding(.bottom, 6)
+                    }
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -498,6 +531,8 @@ struct HausFragenFlow: View {
     @State private var working = false
     @State private var failure: Failure?
     @State private var restored = false
+    /// UX4-A: the first question waits for the Bauweise (question 9 first for a Fertighaus).
+    @State private var ready = false
     /// OB-39: the row whose choice is asked, and the suggestions of „+ Gewerk“ while they show.
     @State private var choosing: String?
     @State private var suggestions: [String]?
@@ -507,11 +542,21 @@ struct HausFragenFlow: View {
             .task {
                 guard !restored else { return }
                 restored = true
-                if let draft = await actions.hausDraft() {
+                let draft = await actions.hausDraft()
+                if let draft {
                     answers = draft.answers
                     step = min(draft.step, draft.answers.questions.count - 1)
-                    if draft.preview || answers.questions[step] >= 6 { makePlan(thenPreview: draft.preview) }
                 }
+                // UX4-A: the project's Bauweise decides question 9 (also for a draft from before).
+                let prefab = await actions.hausPrefab()
+                if answers.prefab != prefab {
+                    let question = answers.questions[min(step, answers.questions.count - 1)]
+                    answers.prefab = prefab
+                    // A draft stays on its question; a new start begins with the first one (question 9).
+                    step = draft == nil ? 0 : answers.questions.firstIndex(of: question) ?? 0
+                }
+                if let draft, draft.preview || (6...8).contains(answers.questions[step]) { makePlan(thenPreview: draft.preview) }
+                ready = true
             }
             .onChange(of: answers) { save() }
             .onChange(of: step) { save() }
@@ -551,7 +596,9 @@ struct HausFragenFlow: View {
     @ViewBuilder
     private var content: some View {
         let questions = answers.questions
-        if let applied {
+        if !ready {
+            Tokens.bg.color.ignoresSafeArea()
+        } else if let applied {
             PlanStehtScreen(
                 next: applied.firstOpen?.name,
                 onOffers: applied.firstOpen.map { open in { onOpenTrade(open.id) } }, onOverview: onDone)

@@ -208,7 +208,8 @@ final class AppServices {
             try? await LocalProjects(store: store, stamps: await stampClock(store), fixture: fixture).create(
                 projectId: "own", project: NewProject(
                     name: "Haus Lindenweg", address: "Lindenweg 3, 12345 Musterstadt", constructionStart: "01.01.2027",
-                    construction: "Massiv"),
+                    // docs/ux-review-4.md UX4-A (UI tests): `-BaupilotPrefab` makes it a Fertighaus.
+                    construction: ProcessInfo.processInfo.arguments.contains("-BaupilotPrefab") ? HausPlan.prefabConstruction : "Massiv"),
                 userId: nil, role: nil)
         }
         #endif

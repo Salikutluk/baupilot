@@ -226,12 +226,13 @@ nonisolated struct ProjectInspections: Sendable {
             let bad = all.filter { $0 == .defect }.count
             var reservation = open.isEmpty
                 ? String(localized: "Es sind keine offenen Mängel erfasst.")
-                : String(localized: "Die Abnahme erfolgt unter Vorbehalt der aufgeführten Mängel und Fristen.")
+                // docs/ux-review-4.md UX4-D (VORLÄUFIG): the text only records; signed protocols keep theirs.
+                : String(localized: "Die aufgeführten Mängel und Fristen wurden gemeinsam festgehalten.")
             if done < all.count {
                 reservation += String(localized: " \(all.count - done) von \(all.count) Prüfschritten \(all.count - done == 1 ? String(localized: "wurde") : String(localized: "wurden")) nicht geprüft.")
             }
             out[trade.id] = SignOffModel(
-                inspectionId: trade.id, title: String(localized: "Abnahme abschließen"),
+                inspectionId: trade.id, title: String(localized: "Protokoll abschließen"),
                 subtitle: [trade.name, today].joined(separator: " · "),
                 stats: [
                     .init(value: String(done), label: String(localized: "geprüft"), tone: .surface),
