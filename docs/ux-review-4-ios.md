@@ -55,7 +55,7 @@ Spezifikation: `docs/ux-review-4.md`. Hier steht, was iOS gebaut hat, wo es lieg
 Gemessen mit Zeilen- und Spaltenversatz je Bildstreifen gegen die Vorlagen (Inline-Styles von IosHausFragen / IosZeitplanVorschau). Drei Ursachen, keine davon ist die Höhe der BackBar:
 
 1. **Zeilenbox auf dem falschen Raster.** Die Vorlagen sind 3×-Renderings; Chrome rundet Ober- und Unterlänge von Inter dort in Gerätepixeln, `InterMetrics` rundet in CSS-Pixeln. Eine 17-pt-Zeile ist in Chrome 20⅓ hoch mit der Grundlinie bei 16⅓ (App bisher 20 / 15), 13 pt 15⅔ / 12⅔ (App 16 / 12), der 26-pt-Titel (Zeilenhöhe 32) hat die Grundlinie bei 25⅓ (App 24). Die Schrift saß deshalb 3–4 Gerätepixel zu hoch, die Kästen 1 Pixel zu tief. Die Verschiebung um eine Einheit bei abgerundeter Unterlänge (Blink unter Linux, `InterMetrics.baselineOffset`) zeigen die 3×-Renderings nicht (13 und 17 pt gemessen). Behebung: `View.browserLineMetrics()` (Typography.swift, Umgebungswert `interLineScale` = 3) rechnet Zeilenbox, Grundlinie und halben Durchschuss für `interText` und `GreedyLabel` auf dem Gerätepixel-Raster. Nur auf Screen 65 und 66; der Standard (Raster 1) und alle anderen Screens bleiben gleich (alle anderen Goldens byte-gleich).
-2. **Zurück-Pfeil.** Der Prototyp zeichnet einen 12×20-Pfeil mit 4 pt Abstand, die BackBar den 24-pt-Chevron (−6 pt Rand, 2 pt Abstand): „Zurück“ stand 4 pt zu weit rechts. Behebung: `BackBar(…, arrow: true)` zeichnet den Pfad `M10 2L2 10l8 8` (Strich 2,4, rund) in 12×20 mit Abstand 4; nur 65/66 setzen ihn (Galerie: „BackBar · arrow“). Ohne Chevron („Später“ auf Frage 1) unverändert.
+2. **Zurück-Pfeil.** Der Prototyp zeichnet einen 12×20-Pfeil mit 4 pt Abstand, die BackBar den 24-pt-Chevron (−6 pt Rand, 2 pt Abstand): „Zurück“ stand 4 pt zu weit rechts. Behebung: `BackBar(…, arrow: true)` zeichnet den Pfad `M10 2L2 10l8 8` (Strich 2,4, rund) in 12×20 mit Abstand 4; nur 65/66 setzen ihn (Galerie-Seite Navigation: „BackBar · arrow“; auf der Seite Structure war kein Platz mehr). Ohne Chevron („Später“ auf Frage 1) unverändert.
 3. **Untere Leiste 1 pt zu niedrig.** CSS `border-top: 1px` macht die Leiste 97 pt hoch, die App legte die Linie über die 96 pt hohe Leiste. Behebung: 13 statt 12 pt oben in `HausBar`.
 
 Verschieben allein (UX4-D-Nachtrag) half Screen 66 nicht, weil dort 13-pt-Zeilen (Nummern, Monate) und 16-pt-Namen um verschiedene Beträge versetzt waren; das lag an Ursache 1.
@@ -65,11 +65,11 @@ Mitbewegte Goldens (hell / dunkel, vorher → nachher, gegen ihre Vorlage bzw. i
 | Golden | vorher | nachher |
 |---|---|---|
 | HausFragen (65, design/reference) | 1,24 / 1,17 % | 0,49 / 0,50 % |
-| HausFragen_Frage6 (ux-review-2/felder) | 0,85 / 0,80 % | 0,30 / 0,32 % |
+| HausFragen_Frage6 (ux-review-2/felder) | 0,85 / 0,80 % | 0,30 / 0,31 % |
 | HausFragen_Frage7 (ux-review-2/felder) | 0,84 / 0,78 % | 0,27 / 0,29 % |
 | ZeitplanVorschau (66, design/reference) | 1,31 / 1,25 % | 1,08 / 1,02 % |
 | ZeitplanVorschau_Einzug (ux-review-2/felder) | 1,32 / 1,23 % | 0,91 / 0,87 % |
-| GalleryStructure (Galerie, ohne Vorlage) | – | neue Zeile „BackBar · arrow“ |
+| GalleryNavigation (Galerie, ohne Vorlage) | – | neue Zeile „BackBar · arrow“ |
 
 Rest auf 66: Schriftkanten (CoreText gegen Skia) und zwei Stellen im Inhalt: In der Standard-Vorlage bricht „Apr – Mai 2028“ neben dem Chip „Optional“ in zwei Zeilen um (Flexbox schrumpft die Monatsspalte), die App hält die Monate einzeilig; der Chip „Optional“ (gemeinsamer `StatusChip`) ist rund 1 pt schmaler. Beides nicht geändert.
 

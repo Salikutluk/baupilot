@@ -37,7 +37,7 @@ final class TypographyTests: XCTestCase {
     /// the baseline at the rounded ascent, 49 px (1× grid: 60 and 45), 16 pt 59 / 47 and 13 pt 47 / 38.
     func testDevicePixelLineBoxOfTheThreeTimesRenders() {
         let sizes: [CGFloat] = [13, 16, 17]
-        XCTAssertEqual(sizes.map { InterMetrics.lineBox($0, scale: 3) * 3 }, [47, 59, 61])
+        XCTAssertEqual(sizes.map { (InterMetrics.lineBox($0, scale: 3) * 3).rounded() }, [47, 59, 61])
         XCTAssertEqual(sizes.map { (InterMetrics.baselineOffset($0, scale: 3) * 3).rounded() }, [38, 47, 49])
         XCTAssertEqual(LineHeight.factor(32.0 / 26).box(for: 26, scale: 3).baseline * 3, 76, accuracy: 0.001)
     }
