@@ -59,7 +59,7 @@ test('the repository is in sync: every language complete, platform files generat
 test('a new German text is added empty to the language file and fails the check', () => {
   const root = mkdtempSync(join(tmpdir(), 'i18n-'));
   try {
-    for (const p of ['i18n', 'android/app/src/main/res', 'ios/Baupilot/Resources']) cpSync(join(REPO, p), join(root, p), { recursive: true });
+    for (const p of ['i18n', 'fixtures', 'android/app/src/main/res', 'ios/Baupilot/Resources']) cpSync(join(REPO, p), join(root, p), { recursive: true });
     const base = join(root, 'android/app/src/main/res/values/strings.xml');
     writeFileSync(base, readFileSync(base, 'utf8').replace('</resources>', '    <string name="probe_new">Ganz neu</string>\n</resources>'));
     assert.equal(run(['--check'], { root, ...quiet }), 1);
