@@ -26,6 +26,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.mutableStateOf
@@ -372,10 +373,15 @@ private fun ExpenseForm(
     onRemoveReceipt: (() -> Unit)?,
 ) {
     // Saveable: what was typed comes back with the receipt draft after a process death.
-    val values = rememberSaveable(initial, saver = listSaver({ it.toList() }, { androidx.compose.runtime.mutableStateListOf(*it.toTypedArray()) })) {
-        androidx.compose.runtime.mutableStateListOf(*initial.fields.toTypedArray())
+    // AppData reloads after every write and pull (BaupilotRoot), so the initial values can change while the form is
+    // open, e.g. the previous save landing late. The fields follow them only while nothing was changed here.
+    var start by remember { mutableStateOf(initial) }
+    val values = rememberSaveable(start, saver = listSaver({ it.toList() }, { androidx.compose.runtime.mutableStateListOf(*it.toTypedArray()) })) {
+        androidx.compose.runtime.mutableStateListOf(*start.fields.toTypedArray())
     }
-    var tradeId by rememberSaveable(initial) { mutableStateOf(initial.tradeId) }
+    var tradeId by rememberSaveable(start) { mutableStateOf(start.tradeId) }
+    val current = ExpenseDraft(values.toList(), tradeId)
+    LaunchedEffect(initial, current) { if (current == start) start = initial }
     var choosing by rememberSaveable { mutableStateOf(false) }
     // FB-18: what, amount and date are required (RootActions.saveExpense); „Wo?“ is optional.
     val checks = rememberFieldChecks(4)
