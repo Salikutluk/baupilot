@@ -16,7 +16,7 @@ public struct BackBar: View {
     }
 
     private enum Mode {
-        case back(label: String, chevron: Bool, action: (() -> Void)?, trailing: Trailing, trailingIdentifier: String?)
+        case back(label: String, chevron: Bool, arrow: Bool, action: (() -> Void)?, trailing: Trailing, trailingIdentifier: String?)
         case modal(
             cancel: String, title: String, confirm: String,
             onCancel: (() -> Void)?, onConfirm: (() -> Void)?,
@@ -26,11 +26,14 @@ public struct BackBar: View {
     private let mode: Mode
 
     /// `chevron: false` draws the leading link as text only (UX-34: „Später“ leaves a flow instead of going back).
+    /// `arrow: true` draws the 12×20 arrow of IosHausFragen/IosZeitplanVorschau:20 (gap 4) instead of the 24 pt chevron.
     public init(
-        label: String, chevron: Bool = true, action: (() -> Void)?, trailing: Trailing = .none,
+        label: String, chevron: Bool = true, arrow: Bool = false, action: (() -> Void)?, trailing: Trailing = .none,
         trailingIdentifier: String? = nil
     ) {
-        mode = .back(label: label, chevron: chevron, action: action, trailing: trailing, trailingIdentifier: trailingIdentifier)
+        mode = .back(
+            label: label, chevron: chevron, arrow: arrow, action: action, trailing: trailing,
+            trailingIdentifier: trailingIdentifier)
     }
 
     private init(mode: Mode) {
@@ -55,11 +58,17 @@ public struct BackBar: View {
 
     public var body: some View {
         switch mode {
-        case let .back(label, chevron, action, trailing, trailingIdentifier):
+        case let .back(label, chevron, arrow, action, trailing, trailingIdentifier):
             HStack(spacing: 0) {
                 Button(action: { action?() }) {
-                    HStack(spacing: 2) {
-                        if chevron { Icon(.chevronLeftW24, size: 24, color: Tokens.accent.color) }
+                    HStack(spacing: arrow ? 4 : 2) {
+                        if chevron, arrow {
+                            BackArrow()
+                                .stroke(Tokens.accent.color, style: StrokeStyle(lineWidth: 2.4, lineCap: .round, lineJoin: .round))
+                                .frame(width: 12, height: 20)
+                        } else if chevron {
+                            Icon(.chevronLeftW24, size: 24, color: Tokens.accent.color)
+                        }
                         Text(label)
                             .interText(17, .regular)
                             .foregroundStyle(Tokens.accent.color)
@@ -69,8 +78,8 @@ public struct BackBar: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityIdentifier("nav.back")
-                // The chevron's 24 box has 6 of air on the left; plain text starts at the edge.
-                .padding(.leading, chevron ? -6 : 0)
+                // The chevron's 24 box has 6 of air on the left; the 12×20 arrow and plain text start at the edge.
+                .padding(.leading, chevron && !arrow ? -6 : 0)
                 Spacer(minLength: 0)
                 trailingView(trailing, identifier: trailingIdentifier)
             }
@@ -149,5 +158,17 @@ public struct BackBar: View {
         }
         .buttonStyle(.plain)
         .optionalIdentifier(identifier)
+    }
+}
+
+/// The 12×20 back arrow of IosHausFragen/IosZeitplanVorschau:20: `M10 2L2 10l8 8` (stroked by `BackBar`).
+private struct BackArrow: Shape {
+    func path(in rect: CGRect) -> Path {
+        let x = rect.width / 12, y = rect.height / 20
+        var path = Path()
+        path.move(to: CGPoint(x: rect.minX + 10 * x, y: rect.minY + 2 * y))
+        path.addLine(to: CGPoint(x: rect.minX + 2 * x, y: rect.minY + 10 * y))
+        path.addLine(to: CGPoint(x: rect.minX + 10 * x, y: rect.minY + 18 * y))
+        return path
     }
 }

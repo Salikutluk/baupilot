@@ -27,19 +27,27 @@ public enum InterMetrics {
     static let descender: CGFloat = 494
     static let unitsPerEm: CGFloat = 2048
 
-    private static func rounded(_ units: CGFloat, _ size: CGFloat) -> CGFloat { (units * size / unitsPerEm + 0.5).rounded(.down) }
+    /// `scale` is the grid Chrome rounds on: 1 (CSS pixels, the default) or 3 (device pixels of a 3× render,
+    /// `browserLineMetrics()`).
+    private static func rounded(_ units: CGFloat, _ size: CGFloat, scale: CGFloat) -> CGFloat {
+        (units * size * scale / unitsPerEm + 0.5).rounded(.down) / scale
+    }
 
-    static func ascent(_ size: CGFloat) -> CGFloat { rounded(ascender, size) }
-    static func descent(_ size: CGFloat) -> CGFloat { rounded(descender, size) }
+    static func ascent(_ size: CGFloat, scale: CGFloat = 1) -> CGFloat { rounded(ascender, size, scale: scale) }
+    static func descent(_ size: CGFloat, scale: CGFloat = 1) -> CGFloat { rounded(descender, size, scale: scale) }
 
-    static func lineBox(_ size: CGFloat) -> CGFloat { ascent(size) + descent(size) }
+    static func lineBox(_ size: CGFloat, scale: CGFloat = 1) -> CGFloat { ascent(size, scale: scale) + descent(size, scale: scale) }
 
     /// Baseline distance from the top of the line box: the rounded ascent. Where rounding shrinks the descent,
     /// Blink's Linux font metrics (the references' renderer) move one unit from ascent to descent so the
-    /// glyphs are not cut off; the box keeps its height and the baseline rises by one.
-    static func baselineOffset(_ size: CGFloat) -> CGFloat {
+    /// glyphs are not cut off; the box keeps its height and the baseline rises by one. The 3× renders do not show
+    /// that shift (measured on screens 65/66: 13 and 17 pt sit at the rounded ascent), so the device-pixel grid
+    /// keeps the rounded ascent.
+    static func baselineOffset(_ size: CGFloat, scale: CGFloat = 1) -> CGFloat {
+        let ascent = ascent(size, scale: scale)
+        guard scale == 1 else { return ascent }
         let shrunk = descent(size) < descender * size / unitsPerEm
-        return shrunk && ascent(size) >= 1 ? ascent(size) - 1 : ascent(size)
+        return shrunk && ascent >= 1 ? ascent - 1 : ascent
     }
 
     /// Height of the unrounded content area, which is what iOS lays out for one line.
@@ -55,22 +63,43 @@ public enum LineHeight {
 
 extension LineHeight {
     /// Line box height and the baseline's distance from its top.
-    func box(for size: CGFloat) -> (box: CGFloat, baseline: CGFloat) {
+    func box(for size: CGFloat, scale: CGFloat = 1) -> (box: CGFloat, baseline: CGFloat) {
+        let lineBox = InterMetrics.lineBox(size, scale: scale), baseline = InterMetrics.baselineOffset(size, scale: scale)
         switch self {
         case .normal:
-            return (InterMetrics.lineBox(size), InterMetrics.baselineOffset(size))
+            return (lineBox, baseline)
         case .factor(let factor):
             let box = size * factor
-            // Chrome floors the half-leading (LayoutNG `FontHeight::AddLeading`).
-            return (box, ((box - InterMetrics.lineBox(size)) / 2).rounded(.down) + InterMetrics.baselineOffset(size))
+            // Chrome floors the half-leading (LayoutNG `FontHeight::AddLeading`), on the grid it lays out on.
+            return (box, ((box - lineBox) * scale / 2).rounded(.down) / scale + baseline)
         }
     }
 
     /// The line box at a Dynamic Type category. At `.large` and below it is `box(for: size)`; above, the same formula
     /// at the size `Font.custom` renders (the body text-style curve).
-    func box(for size: CGFloat, category: UIContentSizeCategory) -> (box: CGFloat, baseline: CGFloat) {
-        box(for: InterMetrics.scaledSize(size, category: category))
+    func box(for size: CGFloat, category: UIContentSizeCategory, scale: CGFloat = 1) -> (box: CGFloat, baseline: CGFloat) {
+        box(for: InterMetrics.scaledSize(size, category: category), scale: scale)
     }
+}
+
+private struct InterLineScaleKey: EnvironmentKey {
+    static let defaultValue: CGFloat = 1
+}
+
+extension EnvironmentValues {
+    /// The grid Chrome rounds Inter's `normal` line box and half-leading on (see `browserLineMetrics()`).
+    var interLineScale: CGFloat {
+        get { self[InterLineScaleKey.self] }
+        set { self[InterLineScaleKey.self] = newValue }
+    }
+}
+
+public extension View {
+    /// The design renders are made at 3×, where Chrome rounds Inter's ascent, descent and half-leading in device
+    /// pixels, not in CSS pixels as `InterMetrics` does by default: a 17 pt line is 20⅓ high with the baseline at 16
+    /// (1× grid: 20 and 15), so text sits up to 1⅓ pt higher than in the design. Opt-in per screen (screens 65 and 66,
+    /// docs/ux-review-4-ios.md); the design system default and every other screen are unchanged.
+    func browserLineMetrics() -> some View { environment(\.interLineScale, 3) }
 }
 
 extension InterMetrics {
@@ -162,6 +191,7 @@ struct InterTextModifier: ViewModifier {
     let lines: TextLines
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.interLineScale) private var lineScale
 
     @ViewBuilder
     func body(content: Content) -> some View {
@@ -169,7 +199,7 @@ struct InterTextModifier: ViewModifier {
         let grown = category > .large
         // The glyphs grow with the environment on their own (`Font.custom`); the boxes follow the same curve.
         let effective = InterMetrics.scaledSize(size, category: category)
-        let (box, baseline) = lineHeight.box(for: size, category: category)
+        let (box, baseline) = lineHeight.box(for: size, category: category, scale: lineScale)
         let styled = content.font(.inter(size, weight)).tracking(tracking)
         switch lines {
         case .single where grown:

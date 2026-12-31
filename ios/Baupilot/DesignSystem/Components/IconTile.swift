@@ -98,6 +98,7 @@ private struct GreedyLabelRepresentable: UIViewRepresentable {
     @Environment(\.colorScheme) private var scheme
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.displayScale) private var displayScale
+    @Environment(\.interLineScale) private var lineScale
 
     private var category: UIContentSizeCategory { UIContentSizeCategory(dynamicTypeSize) }
 
@@ -111,7 +112,7 @@ private struct GreedyLabelRepresentable: UIViewRepresentable {
         return label
     }
 
-    private var lineBox: (box: CGFloat, baseline: CGFloat) { lineHeight.box(for: size, category: category) }
+    private var lineBox: (box: CGFloat, baseline: CGFloat) { lineHeight.box(for: size, category: category, scale: lineScale) }
 
     /// UIKit sits the baseline of a fixed-height line at `box − descender`; CSS puts it at the (half-leading
     /// floored) rounded ascent. The difference is how far the glyphs are raised to land on Chrome's baseline.

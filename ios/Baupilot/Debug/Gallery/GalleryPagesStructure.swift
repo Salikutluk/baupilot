@@ -23,6 +23,9 @@ struct GalleryStructurePage: View {
         GalleryGroup("BackBar · plain") {
             BackBar(label: "Übersicht", action: nil)
         }
+        GalleryGroup("BackBar · arrow (screens 65/66)") {
+            BackBar(label: "Zurück", arrow: true, action: nil, trailing: .text("Überspringen", action: nil))
+        }
         GalleryGroup("BackBar · counter") {
             BackBar(label: "Übersicht", action: nil, trailing: .counter("Schritt 3 von 6"))
         }
