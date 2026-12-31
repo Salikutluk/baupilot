@@ -6,13 +6,9 @@ import XCTest
 /// snapshot) and within 1.5 % of docs/ux-review-4/zustaende/<Name>_ios_<mode>.png.
 @MainActor
 final class UXReview4SnapshotTests: XCTestCase {
-    static let names = ["GewerkMenue_Hausanbieter", "FirmaHinzufuegen_Hausanbieter"]
-    /// Held back (docs/ux-review-4-ios.md): recorded above 1.5 % against their state image (light / dark), so no golden is
-    /// in the repo and no limit was added. Add a name to `names` once its golden is within 1.5 %.
-    static let heldBack = [
-        "HausFragen_Ausbaustufe", // 1.61 / 1.51
-        "HausFragen_Frage5", // 1.58 / 1.43
-        "ZeitplanVorschau_Fertighaus", // 1.60 / 1.47
+    static let names = [
+        "GewerkMenue_Hausanbieter", "FirmaHinzufuegen_Hausanbieter", "HausFragen_Ausbaustufe", "HausFragen_Frage5",
+        "ZeitplanVorschau_Fertighaus",
     ]
 
     private func view(_ name: String) async throws -> AnyView {

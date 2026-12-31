@@ -174,7 +174,7 @@ struct HausFragenScreen: View {
             ScrollView(.vertical) {
                 VStack(alignment: .leading, spacing: 16) {
                     BackBar(
-                        label: position == 1 ? HausCopy.later : HausCopy.back, chevron: position != 1, action: onBack,
+                        label: position == 1 ? HausCopy.later : HausCopy.back, chevron: position != 1, arrow: true, action: onBack,
                         trailing: .text(HausCopy.skip, action: onSkip), trailingIdentifier: "haus.skip")
                     progress
                     VStack(alignment: .leading, spacing: 8) {
@@ -197,6 +197,7 @@ struct HausFragenScreen: View {
         }
         .foregroundStyle(Tokens.text.color)
         .ignoresSafeArea()
+        .browserLineMetrics()
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier(M10Screen.hausFragen.identifier)
     }
@@ -315,8 +316,6 @@ struct HausFragenScreen: View {
                         Text(extra.0).interText(17, .regular)
                         Text(extra.1).interText(13, .regular).foregroundStyle(Tokens.muted.color)
                     }
-                    // Chrome's line box of the 17er name, so the nine rows add up as in the design.
-                    .frame(height: ZeitplanVorschauScreen.lineBox(17), alignment: .top)
                     HStack(spacing: 0) {
                         ForEach(Array(HausCopy.segments.enumerated()), id: \.offset) { index, label in
                             let on = answers.extras[safe: row] == index
@@ -352,9 +351,6 @@ struct HausFragenScreen: View {
 /// Screen 66: the planned trades by phase with their months (OB-38), the removed ones with their reason, the note and
 /// „Zeitplan übernehmen“. OB-39: with `onChoose` a row asks its choice and „+ Gewerk“ adds one (`onAdd`).
 struct ZeitplanVorschauScreen: View {
-    /// The height of a `line-height: normal` Inter line as Chrome lays it out on the 3× design renders: ascender
-    /// (0.96875) and descender (0.2421875) each rounded to device pixels (16 → 19.67, 13 → 15.67, 17 → 20.33).
-    static func lineBox(_ size: CGFloat) -> CGFloat { ((0.96875 * size * 3).rounded() + (0.2421875 * size * 3).rounded()) / 3 }
     let plan: HausPlan
     var onBack: (() -> Void)?
     var onApply: (() -> Void)?
@@ -370,7 +366,7 @@ struct ZeitplanVorschauScreen: View {
             ScrollView(.vertical) {
                 VStack(alignment: .leading, spacing: 12) {
                     ZStack {
-                        BackBar(label: HausCopy.back, action: onBack, trailing: .none)
+                        BackBar(label: HausCopy.back, arrow: true, action: onBack, trailing: .none)
                         Text(HausCopy.planTitle).interText(17, .semibold).accessibilityAddTraits(.isHeader)
                         Text(HausCopy.optionalCount(plan.optionalCount)).interText(13, .regular).foregroundStyle(Tokens.muted.color)
                             .frame(maxWidth: .infinity, alignment: .trailing)
@@ -406,6 +402,7 @@ struct ZeitplanVorschauScreen: View {
         }
         .foregroundStyle(Tokens.text.color)
         .ignoresSafeArea()
+        .browserLineMetrics()
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier(M10Screen.zeitplanVorschau.identifier)
     }
@@ -452,22 +449,15 @@ struct ZeitplanVorschauScreen: View {
         HStack(spacing: 12) {
             Text(number).interText(13, .regular).foregroundStyle(Tokens.muted.color).frame(width: 20, alignment: .trailing)
             VStack(alignment: .leading, spacing: 0) {
-                if entry.protectedReason == nil, let hint = entry.provider?.hint {
-                    // docs/ux-review-4.md UX4-A: Chrome's line boxes, so the rows sit as in the design.
-                    Text(entry.name).interText(16, .regular).frame(height: Self.lineBox(16), alignment: .top)
-                    Text(hint).interText(13, .regular).foregroundStyle(Tokens.muted.color)
-                        .frame(height: Self.lineBox(13), alignment: .top).padding(.bottom, 6)
-                } else {
-                    Text(entry.name).interText(16, .regular)
-                    if let hint = entry.protectedReason {
-                        Text(hint).interText(13, .regular, lines: .greedy).foregroundStyle(Tokens.muted.color).padding(.bottom, 6)
-                    }
+                // docs/ux-review-4.md UX4-A: the provider's hint where no OB-35d reason is shown.
+                Text(entry.name).interText(16, .regular)
+                if let hint = entry.hint {
+                    Text(hint).interText(13, .regular, lines: .greedy).foregroundStyle(Tokens.muted.color).padding(.bottom, 6)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             if entry.optional { StatusChip(HausCopy.optional, kind: .optional) }
-            // Chrome draws the 13er months 1 pt below the row's centre (the 16er name sits where SwiftUI puts it).
-            Text(plan.label(entry)).interText(13, .regular).foregroundStyle(Tokens.muted.color).fixedSize().offset(y: 1)
+            Text(plan.label(entry)).interText(13, .regular).foregroundStyle(Tokens.muted.color).fixedSize()
         }
     }
 
@@ -504,7 +494,8 @@ private struct HausBar: View {
         .accessibilityLabel(label)
         .accessibilityValue(working ? HausCopy.working : "")
         .accessibilityIdentifier(identifier)
-        .padding(EdgeInsets(top: 12, leading: 20, bottom: 34, trailing: 20))
+        // CSS `border-top` adds its 1 pt to the bar (97 high), so it is laid out, not overlaid.
+        .padding(EdgeInsets(top: 13, leading: 20, bottom: 34, trailing: 20))
         .background(Tokens.bar.color)
         .overlay(alignment: .top) { Rectangle().fill(Tokens.border.color).frame(height: 1) }
     }

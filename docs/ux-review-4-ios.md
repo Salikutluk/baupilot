@@ -37,7 +37,7 @@ Spezifikation: `docs/ux-review-4.md`. Hier steht, was iOS gebaut hat, wo es lieg
 
 ## Kleine Entscheidungen
 
-- Screen 66, Zeilen mit „über Hausanbieter“, und Frage 5: Zeilenhöhe wie Chrome sie auf den 3×-Renderings rundet (`ZeitplanVorschauScreen.lineBox`: Ober- und Unterlänge je auf Gerätepixel, 16 → 19,67, 13 → 15,67, 17 → 20,33). Nur in diesen Zeilen; die bestehenden Goldens sind davon nicht betroffen.
+- Screens 65 und 66 setzen Inter-Zeilen wie Chrome auf den 3×-Renderings (`browserLineMetrics()`, siehe „Ursache HF-I4“). Damit entfällt der frühere Zeilen-Notbehelf `ZeitplanVorschauScreen.lineBox` und der Versatz `offset(y: 1)` der Monate.
 - Nicht ohne neues Feld (weggelassen wie in der Spezifikation): Gesamtpreis des Hausanbieters, gespeicherte Ausbaustufe.
 
 ## Goldens (mittlere Kanalabweichung gegen docs/ux-review-4/zustaende, hell / dunkel, Grenze 1,5 %)
@@ -46,17 +46,40 @@ Spezifikation: `docs/ux-review-4.md`. Hier steht, was iOS gebaut hat, wo es lieg
 |---|---|---|---|
 | GewerkMenue_Hausanbieter (47) | 1,08 % | 1,00 % | im Repo |
 | FirmaHinzufuegen_Hausanbieter (49) | 0,65 % | 0,63 % | im Repo |
-| HausFragen_Ausbaustufe (65) | 1,61 % | 1,51 % | **zurückgehalten** |
-| HausFragen_Frage5 (65) | 1,58 % | 1,43 % | **zurückgehalten** |
-| ZeitplanVorschau_Fertighaus (66) | 1,60 % | 1,47 % | **zurückgehalten** |
+| HausFragen_Ausbaustufe (65) | 0,56 % | 0,59 % | im Repo seit 31.12.2026 (vorher zurückgehalten, 1,61 / 1,51 %) |
+| HausFragen_Frage5 (65) | 0,58 % | 0,60 % | im Repo seit 31.12.2026 (vorher zurückgehalten, 1,58 / 1,43 %) |
+| ZeitplanVorschau_Fertighaus (66) | 1,03 % | 0,96 % | im Repo seit 31.12.2026 (vorher zurückgehalten, 1,60 / 1,47 %) |
 
-Zurückgehalten heißt: kein Golden im Repo, keine Grenze eingetragen (`UXReview4SnapshotTests.heldBack`). Inhalt und Zeilen stimmen; der Rest ist der bekannte Versatz von Screen 65/66 (HF-I4): Kästen liegen rund 0,3 pt tiefer, die Schrift rund 1 pt höher als in Chrome (CoreText-Grundlinie). Bei viel Text (fünf zweizeilige Antworten, neun Zeilen, 13 Zeilen mit Unterzeile) reicht das über 1,5 %. Der Standard-Screen 65 liegt aus demselben Grund bei 1,31 / 1,22 %. Geprüft (UX4-D-Nachtrag): rund 0,3–0,7 pt tiefer gesetzter Inhalt brächte die zwei Zustände von 65 auf 1,45–1,47 %, aber nur über die gemeinsame BackBar bzw. Screen 65 und damit über bestehende Goldens; Screen 66 wird durch Verschieben nicht besser (1,85 %). Kein lokaler Fix, daher weiter zurückgehalten.
+### Ursache HF-I4 und Behebung (31.12.2026)
 
-Seite-an-Seite-Bilder (App hell, Vorlage hell, App dunkel, Vorlage dunkel): `docs/ux-review-4/golden-ios/`, auch für die drei zurückgehaltenen.
+Gemessen mit Zeilen- und Spaltenversatz je Bildstreifen gegen die Vorlagen (Inline-Styles von IosHausFragen / IosZeitplanVorschau). Drei Ursachen, keine davon ist die Höhe der BackBar:
+
+1. **Zeilenbox auf dem falschen Raster.** Die Vorlagen sind 3×-Renderings; Chrome rundet Ober- und Unterlänge von Inter dort in Gerätepixeln, `InterMetrics` rundet in CSS-Pixeln. Eine 17-pt-Zeile ist in Chrome 20⅓ hoch mit der Grundlinie bei 16⅓ (App bisher 20 / 15), 13 pt 15⅔ / 12⅔ (App 16 / 12), der 26-pt-Titel (Zeilenhöhe 32) hat die Grundlinie bei 25⅓ (App 24). Die Schrift saß deshalb 3–4 Gerätepixel zu hoch, die Kästen 1 Pixel zu tief. Die Verschiebung um eine Einheit bei abgerundeter Unterlänge (Blink unter Linux, `InterMetrics.baselineOffset`) zeigen die 3×-Renderings nicht (13 und 17 pt gemessen). Behebung: `View.browserLineMetrics()` (Typography.swift, Umgebungswert `interLineScale` = 3) rechnet Zeilenbox, Grundlinie und halben Durchschuss für `interText` und `GreedyLabel` auf dem Gerätepixel-Raster. Nur auf Screen 65 und 66; der Standard (Raster 1) und alle anderen Screens bleiben gleich (alle anderen Goldens byte-gleich).
+2. **Zurück-Pfeil.** Der Prototyp zeichnet einen 12×20-Pfeil mit 4 pt Abstand, die BackBar den 24-pt-Chevron (−6 pt Rand, 2 pt Abstand): „Zurück“ stand 4 pt zu weit rechts. Behebung: `BackBar(…, arrow: true)` zeichnet den Pfad `M10 2L2 10l8 8` (Strich 2,4, rund) in 12×20 mit Abstand 4; nur 65/66 setzen ihn (Galerie-Seite Navigation: „BackBar · arrow“; auf der Seite Structure war kein Platz mehr). Ohne Chevron („Später“ auf Frage 1) unverändert.
+3. **Untere Leiste 1 pt zu niedrig.** CSS `border-top: 1px` macht die Leiste 97 pt hoch, die App legte die Linie über die 96 pt hohe Leiste. Behebung: 13 statt 12 pt oben in `HausBar`.
+
+Verschieben allein (UX4-D-Nachtrag) half Screen 66 nicht, weil dort 13-pt-Zeilen (Nummern, Monate) und 16-pt-Namen um verschiedene Beträge versetzt waren; das lag an Ursache 1.
+
+Mitbewegte Goldens (hell / dunkel, vorher → nachher, gegen ihre Vorlage bzw. ihr Zustandsbild; alle näher an der Vorlage, keins schlechter):
+
+| Golden | vorher | nachher |
+|---|---|---|
+| HausFragen (65, design/reference) | 1,24 / 1,17 % | 0,49 / 0,50 % |
+| HausFragen_Frage6 (ux-review-2/felder) | 0,85 / 0,80 % | 0,30 / 0,31 % |
+| HausFragen_Frage7 (ux-review-2/felder) | 0,84 / 0,78 % | 0,27 / 0,29 % |
+| ZeitplanVorschau (66, design/reference) | 1,31 / 1,25 % | 1,08 / 1,02 % |
+| ZeitplanVorschau_Einzug (ux-review-2/felder) | 1,32 / 1,23 % | 0,91 / 0,87 % |
+| GalleryNavigation (Galerie, ohne Vorlage) | – | neue Zeile „BackBar · arrow“ |
+
+Rest auf 66: Schriftkanten (CoreText gegen Skia) und zwei Stellen im Inhalt: In der Standard-Vorlage bricht „Apr – Mai 2028“ neben dem Chip „Optional“ in zwei Zeilen um (Flexbox schrumpft die Monatsspalte), die App hält die Monate einzeilig; der Chip „Optional“ (gemeinsamer `StatusChip`) ist rund 1 pt schmaler. Beides nicht geändert.
+
+Seite-an-Seite-Bilder (App hell, Vorlage hell, App dunkel, Vorlage dunkel): `docs/ux-review-4/golden-ios/`, für die fünf UX4-Zustände, AbnSignatur, ProtokollPruefen, Endpreis und die fünf mitbewegten Goldens (HausFragen, HausFragen_Frage6, HausFragen_Frage7, ZeitplanVorschau, ZeitplanVorschau_Einzug).
 
 ## Tests
 
 - `BaupilotTests/Projects/UXReview4Tests.swift` (12): Frage 9 zuerst und Zähler, vier Zeilen und alte Antworten (Nein), Einordnung der neuen Zeilen, Musterplan = Prototyp, Gewerke je Ausbaustufe, Bodenplatte/Keller und Verschiebung, geschützte Gewerke, Übernehmen (Firma, Angebote mit Feldern, keine Mitteilung, kein zweiter Hausanbieter), Gewerk mit Daten ohne Vergabe, Massiv ohne Hausanbieter, Umbenennen, Kosten/Vergleich/Zeitplan mit Vergabe ohne Preis.
 - `ProtocolPDFTests.testTheRecordNoteStandsRightBeforeTheSignatures`.
 - `BaupilotUITests/UXReview4UITests.swift`: Fertighaus → Frage 9 → Vorschau mit Bodenplatte und Hausmontage → Übernehmen → Rohbau → „Hausanbieter bearbeiten“ → Name ändern → der Name steht in Rohbau und Elektro.
-- `UXReview4SnapshotTests`: die zwei Goldens hell/dunkel und die Prüfung gegen die Zustandsbilder.
+- `UXReview4SnapshotTests`: die fünf Goldens hell/dunkel und die Prüfung gegen die Zustandsbilder (≤ 1,5 %).
+- `TypographyTests.testDevicePixelLineBoxOfTheThreeTimesRenders`: Zeilenbox und Grundlinie auf dem Gerätepixel-Raster.
+- `CostsUITests` (31.12.2026): `testFinalPriceExpenseAndBudget` und `testFundingSourceIsAddedAndDeleted` waren im Klassenlauf rot und allein grün, auch auf dem Basis-Zweig. Kein Zustand zwischen den Tests (Probe-Speicher, Dateien und Haus-Einstellungen sind je Start neu): Die Tests lasen „Zugesagt“ einmal direkt nach der Meldung „Geldquelle gesichert.“, die App zeigt die neuen Summen aber erst mit dem nächsten Neuladen (M9 F3, Abfrage jede Sekunde, auf einem ausgelasteten Rechner länger). Belegt mit der Fehlermeldung, die den Wert erst nach dem Fehlschlag liest: dort stand schon „692.000 €“. Die Tests warten jetzt auf den erwarteten Wert (`shows`, 10 s, derselbe Wert wie vorher), wie es die Abschlag-Prüfung derselben Klasse schon tat.

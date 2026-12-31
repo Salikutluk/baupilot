@@ -18,7 +18,7 @@ final class TypographyTests: XCTestCase {
     func testLineBoxMatchesChromeRounding() {
         let sizes: [CGFloat] = [10, 11, 12, 13, 14, 15, 16, 17, 20, 24, 32]
         let expected: [CGFloat] = [12, 14, 15, 16, 17, 19, 20, 20, 24, 29, 39]
-        XCTAssertEqual(sizes.map(InterMetrics.lineBox), expected)
+        XCTAssertEqual(sizes.map { InterMetrics.lineBox($0) }, expected)
     }
 
     func testBaselineOffsetIsRoundedAscent() {
@@ -29,8 +29,17 @@ final class TypographyTests: XCTestCase {
     /// Where the descent rounds down, Blink moves one unit from ascent to descent: the box stays, the baseline rises.
     func testBaselineRisesWhereDescentRoundsDown() {
         let sizes: [CGFloat] = [10, 13, 14, 17, 18, 22]
-        XCTAssertEqual(sizes.map(InterMetrics.baselineOffset), [9, 12, 13, 15, 16, 20])
-        XCTAssertEqual(sizes.map(InterMetrics.lineBox), [12, 16, 17, 20, 21, 26])
+        XCTAssertEqual(sizes.map { InterMetrics.baselineOffset($0) }, [9, 12, 13, 15, 16, 20])
+        XCTAssertEqual(sizes.map { InterMetrics.lineBox($0) }, [12, 16, 17, 20, 21, 26])
+    }
+
+    /// `browserLineMetrics()` (screens 65/66): the 3× design renders round in device pixels, so 17 pt is 61 px high with
+    /// the baseline at the rounded ascent, 49 px (1× grid: 60 and 45), 16 pt 59 / 47 and 13 pt 47 / 38.
+    func testDevicePixelLineBoxOfTheThreeTimesRenders() {
+        let sizes: [CGFloat] = [13, 16, 17]
+        XCTAssertEqual(sizes.map { (InterMetrics.lineBox($0, scale: 3) * 3).rounded() }, [47, 59, 61])
+        XCTAssertEqual(sizes.map { (InterMetrics.baselineOffset($0, scale: 3) * 3).rounded() }, [38, 47, 49])
+        XCTAssertEqual(LineHeight.factor(32.0 / 26).box(for: 26, scale: 3).baseline * 3, 76, accuracy: 0.001)
     }
 
     func testInterTextSingleLineBoxAndBaseline() {
