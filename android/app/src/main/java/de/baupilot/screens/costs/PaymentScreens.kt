@@ -22,6 +22,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -258,12 +260,18 @@ fun PaymentScreen(
     paidFrom: String? = null,
     onPaidFrom: (() -> Unit)? = null,
 ) {
-    var title by rememberSaveable(initial) { mutableStateOf(initial.title) }
-    var fixed by rememberSaveable(initial) { mutableStateOf(initial.fixed) }
-    var value by rememberSaveable(initial) { mutableStateOf(initial.value) }
-    var paid by rememberSaveable(initial) { mutableStateOf(initial.paid) }
-    var paidAt by rememberSaveable(initial) { mutableStateOf(initial.paidAt) }
-    var dueDate by rememberSaveable(initial) { mutableStateOf(initial.dueDate) }
+    // AppData reloads after every write and pull (BaupilotRoot), so [initial] can change while the form is open, e.g.
+    // the previous save landing late. The fields follow it only while nothing was changed here: a reload never undoes
+    // an edit („Entfernen“ on the due date, then the old date back on save).
+    var start by remember { mutableStateOf(initial) }
+    var title by rememberSaveable(start) { mutableStateOf(start.title) }
+    var fixed by rememberSaveable(start) { mutableStateOf(start.fixed) }
+    var value by rememberSaveable(start) { mutableStateOf(start.value) }
+    var paid by rememberSaveable(start) { mutableStateOf(start.paid) }
+    var paidAt by rememberSaveable(start) { mutableStateOf(start.paidAt) }
+    var dueDate by rememberSaveable(start) { mutableStateOf(start.dueDate) }
+    val current = PaymentDraft(title, fixed, value, paid, paidAt, dueDate)
+    LaunchedEffect(initial, current) { if (current == start) start = initial }
     val record = PaymentRecord(
         "", "", title,
         percentBp = if (fixed) null else CostModel.parsePercent(value),
@@ -282,7 +290,7 @@ fun PaymentScreen(
             actions = listOf(
                 Action.Text(
                     Copy.SAVE, testTag = "payment.save",
-                    onClick = onSave?.let { save -> { if (checks.submit(errors())) save(PaymentDraft(title, fixed, value, paid, paidAt, dueDate)) } },
+                    onClick = onSave?.let { save -> { if (checks.submit(errors())) save(current) } },
                 ),
             ),
         )
