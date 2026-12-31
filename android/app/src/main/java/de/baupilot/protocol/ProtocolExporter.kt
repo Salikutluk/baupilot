@@ -28,6 +28,8 @@ class ProtocolExporter(
     private val zone: ZoneId = ZoneId.of("Europe/Berlin"),
     /** docs/eigene-pruefpunkte.md: a small JPEG of a photo for the PDF; null leaves the photo out of the PDF. */
     val thumbnail: (File) -> ByteArray? = { null },
+    /** docs/ux-review-4.md UX4-C: the line before the signatures (`protocol_note`); null leaves it out. */
+    private val note: String? = null,
 ) {
     fun export(signOff: SignOffModel, project: Project, tradeName: String, owner: SignOffCapture): ExportedProtocol {
         val now = clock.instant().truncatedTo(ChronoUnit.SECONDS)
@@ -80,7 +82,7 @@ class ProtocolExporter(
         val file = files.protocolFile(project.id, protocolId)
         val images = signOff.ownPoints.flatMap { it.photoFiles.take(4) }
             .mapNotNull { file -> thumbnail(file)?.let { photos.getValue(file) to it } }.toMap()
-        file.writeBytes(ProtocolPdf.render(doc, contentSha256, images))
+        file.writeBytes(ProtocolPdf.render(doc, contentSha256, images, note))
         return ExportedProtocol(doc, file, contentSha256, files.sha256(file), contentJson)
     }
 

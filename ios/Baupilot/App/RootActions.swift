@@ -982,6 +982,47 @@ final class RootActions: AppActions {
         return true
     }
 
+    /// docs/ux-review-4.md UX4-A: real projects only (the demo is Massiv).
+    func hausPrefab() async -> Bool {
+        guard let projectStore, let repository, !(await repository.isDemoProject()), let id = try? await project().id else { return false }
+        return (try? await projectStore.isPrefab(projectId: id)) ?? false
+    }
+
+    func houseProvider(_ tradeId: String) async -> HouseProvider? {
+        guard let projectStore, let repository, !(await repository.isDemoProject()), let id = try? await project().id else { return nil }
+        return try? await projectStore.houseProvider(projectId: id, tradeId: tradeId)
+    }
+
+    /// „Hausanbieter bearbeiten“ → „Sichern“: the name is required, the e-mail checked like „Firma hinzufügen“.
+    func saveHouseProvider(_ provider: HouseProvider) async -> Bool {
+        guard let projectStore else { return false }
+        var provider = provider
+        provider.name = provider.name.trimmingCharacters(in: .whitespacesAndNewlines)
+        provider.email = provider.email.trimmingCharacters(in: .whitespacesAndNewlines)
+        provider.phone = provider.phone.trimmingCharacters(in: .whitespacesAndNewlines)
+        provider.contact = provider.contact.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !provider.name.isEmpty else {
+            alert = .projectNameMissing
+            return false
+        }
+        if !provider.email.isEmpty, provider.email.wholeMatch(of: FieldRules.emailPattern) == nil {
+            alert = .inviteEmailInvalid
+            return false
+        }
+        do {
+            guard try await projectStore.saveHouseProvider(projectId: project().id, provider: provider) else {
+                alert = .saveFailed
+                return false
+            }
+        } catch {
+            alert = .saveFailed
+            return false
+        }
+        await sync.requestSync()
+        alert = .firmSaved
+        return true
+    }
+
     // MARK: - M10 data (decision 2, 6)
 
     private static let germanDay: DateFormatter = {

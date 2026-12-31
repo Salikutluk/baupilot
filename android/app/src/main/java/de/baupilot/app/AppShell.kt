@@ -1018,6 +1018,7 @@ private fun TabContent(
                     },
                     lead = lead,
                     report = route.tradeId in reportTrades || route.tradeId in data.reportTrades,
+                    provider = data.provider?.trades?.contains(route.tradeId) == true,
                     onReport = if (actions.live) {
                         { actions.openResolvedReport(route.tradeId) { latestChange(latestState.pop().open(it)) } }
                     } else {
@@ -1106,19 +1107,28 @@ private fun TabContent(
                     )
                 }
             }
-            is AppRoute.TradeFirm -> TradeFirmScreen(
-                onClose = onBack,
-                onSave = if (actions.live) {
-                    { name, email, phone, contact, trade ->
-                        actions.addFirmWith(name, email, phone, contact, trade) { latestChange(latestState.pop()) }
-                    }
-                } else {
-                    null
-                },
-                sample = !actions.live,
-                trades = if (actions.live) data.tradeOrder.map { data.tradeNames[it] ?: it } else ScreenCopy.M10Lists.FIRM_TRADES,
-                initialTrade = if (actions.live) data.tradeOrder.indexOf(route.tradeId).coerceAtLeast(0) else 0,
-            )
+            is AppRoute.TradeFirm -> {
+                // docs/ux-review-4.md UX4-A: a trade „über Hausanbieter“ edits the firm „Hausanbieter“.
+                val provider = data.provider?.takeIf { route.tradeId in it.trades }
+                TradeFirmScreen(
+                    onClose = onBack,
+                    onSave = if (actions.live && provider != null) {
+                        { name, email, phone, contact, _ ->
+                            actions.saveProvider(name, email, phone, contact) { latestChange(latestState.pop()) }
+                        }
+                    } else if (actions.live) {
+                        { name, email, phone, contact, trade ->
+                            actions.addFirmWith(name, email, phone, contact, trade) { latestChange(latestState.pop()) }
+                        }
+                    } else {
+                        null
+                    },
+                    provider = provider?.let { listOf(it.name, it.contact, it.email, it.phone) },
+                    sample = !actions.live,
+                    trades = if (actions.live) data.tradeOrder.map { data.tradeNames[it] ?: it } else ScreenCopy.M10Lists.FIRM_TRADES,
+                    initialTrade = if (actions.live) data.tradeOrder.indexOf(route.tradeId).coerceAtLeast(0) else 0,
+                )
+            }
 
             AppRoute.Projects -> {
                 // S1: the live list comes from the device's projects; without live actions the prototype's content.
@@ -1165,15 +1175,18 @@ private fun TabContent(
             )
             AppRoute.HouseQuestions -> {
                 // docs/haus-fragen.md (HF-A3): the questions keep their page; the answers live above both routes.
-                var step by rememberSaveable { mutableIntStateOf(if (actions.live) 1 else ScreenCopy.HouseQuestions.SAMPLE_STEP) }
+                // docs/ux-review-4.md UX4-A: a Fertighaus starts with „Wie weit baut Ihr Hausanbieter aus?“.
+                val prefab = data.housePlan.prefab
+                val first = HouseQuestions.first(prefab)
+                var step by rememberSaveable { mutableIntStateOf(if (actions.live) first else ScreenCopy.HouseQuestions.SAMPLE_STEP) }
                 var answers by houseAnswers
                 // OB-35: leaving goes back to where the questions were opened (Übersicht, Zeitplan or Profil).
                 val home = { latestChange(latestState.leaveHouse()) }
                 val back = {
-                    val previous = HouseQuestions.previous(step, answers)
+                    val previous = HouseQuestions.previous(step, answers, prefab)
                     if (previous < 1) home() else step = previous
                 }
-                if (actions.live && step > 1) BackHandler { back() }
+                if (actions.live && step != first) BackHandler { back() }
                 val plan = data.housePlan.plan(answers)
                 HouseQuestionsScreen(
                     step = step,
@@ -1182,7 +1195,7 @@ private fun TabContent(
                     onSkip = if (actions.live) home else null,
                     onAnswer = if (actions.live) ({ answers = answers.with(step, it) }) else null,
                     onExtra = if (actions.live) ({ row, value -> answers = answers.copy(extras = answers.extras.toMutableList().also { it[row] = value }) }) else null,
-                    onNext = if (actions.live && (step >= HouseQuestions.EXTRAS_STEP || answers.of(step) >= 0)) {
+                    onNext = if (actions.live && (step in HouseQuestions.EXTRAS_STEP..HouseQuestions.PROGRESS_STEP || answers.of(step) >= 0)) {
                         {
                             if (step == HouseQuestions.TOTAL) onStateChange(state.open(AppRoute.HousePlan)) else step = HouseQuestions.next(step, answers)
                         }
@@ -1203,6 +1216,7 @@ private fun TabContent(
                     } else {
                         null
                     },
+                    prefab = prefab,
                 )
             }
             AppRoute.HousePlan -> {

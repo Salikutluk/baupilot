@@ -502,6 +502,13 @@ final class ProbeActions: AppActions {
     }
 
     func dismissHausCard() async { await inner.dismissHausCard() }
+    func hausPrefab() async -> Bool { await inner.hausPrefab() }
+    func houseProvider(_ tradeId: String) async -> HouseProvider? { await inner.houseProvider(tradeId) }
+    func saveHouseProvider(_ provider: HouseProvider) async -> Bool {
+        let ok = await inner.saveHouseProvider(provider)
+        append("houseProvider \(ok ? "ok" : "refused")")
+        return ok
+    }
     func hideFirstSteps() async { await inner.hideFirstSteps() }
     func hausDraft() async -> HausDraft? { await inner.hausDraft() }
     func saveHausDraft(_ draft: HausDraft?) async { await inner.saveHausDraft(draft) }

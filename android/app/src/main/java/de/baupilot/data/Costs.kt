@@ -353,7 +353,10 @@ object CostModel {
             .mapNotNull { offer -> cents(offer.price)?.let { offer to it } }
             .sortedWith(compareBy({ it.second }, { it.first.id }))
         val awarded = priced.firstOrNull { it.first.id in inputs.awardedOfferIds }
-        val reference = awarded ?: priced.firstOrNull()
+        // docs/ux-review-4.md UX4-A: an awarded offer without a price (the Hausanbieter) makes the trade awarded without an
+        // amount: no forecast, no figure; final price and installments work as for any awarded trade.
+        val unpriced = if (awarded != null) null else inputs.offers.firstOrNull { it.tradeId == trade.id && it.id in inputs.awardedOfferIds && cents(it.price) == null }
+        val reference = awarded ?: priced.firstOrNull().takeIf { unpriced == null }
         if (trade.id in inputs.selfTrades) {
             val material = inputs.expenses.filter { it.tradeId == trade.id }.sumOf { it.amountCents }
             val estimate = inputs.selfTrades[trade.id]
@@ -366,12 +369,14 @@ object CostModel {
         val (kind, cents) = when {
             final != null -> CostKind.Paid to final
             awarded != null -> CostKind.Open to awarded.second
+            unpriced != null -> CostKind.Open to null
             reference != null -> CostKind.Forecast to reference.second
             else -> CostKind.Missing to null
         }
         return TradeCost(
-            trade.id, trade.name, kind, cents, reference?.second, reference?.first?.firm, awarded != null, priced.size,
-            payments = if (awarded == null) emptyList() else inputs.payments.filter { it.tradeId == trade.id },
+            trade.id, trade.name, kind, cents, reference?.second, reference?.first?.firm ?: unpriced?.firm, awarded != null || unpriced != null,
+            priced.size,
+            payments = if (awarded == null && unpriced == null) emptyList() else inputs.payments.filter { it.tradeId == trade.id },
         )
     }
 

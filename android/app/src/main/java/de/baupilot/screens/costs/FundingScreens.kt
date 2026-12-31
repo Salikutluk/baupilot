@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -182,14 +183,18 @@ fun FundingSourceScreen(
     onSave: ((FundingDraft) -> Unit)? = null,
     onDelete: (() -> Unit)? = null,
 ) {
-    var kind by remember(initial) { mutableStateOf(initial.kind) }
-    var title by remember(initial) { mutableStateOf(initial.title) }
-    var amount by remember(initial) { mutableStateOf(initial.amount) }
-    var committed by remember(initial) { mutableStateOf(initial.committed) }
-    var drawn by remember(initial) { mutableStateOf(initial.drawn) }
-    var interest by remember(initial) { mutableStateOf(initial.interest) }
-    var freeUntil by remember(initial) { mutableStateOf(initial.freeUntil) }
+    // AppData reloads after every write and pull (BaupilotRoot), so the initial values can change while the form is
+    // open, e.g. the previous save landing late. The fields follow them only while nothing was changed here.
+    var start by remember { mutableStateOf(initial) }
+    var kind by remember(start) { mutableStateOf(start.kind) }
+    var title by remember(start) { mutableStateOf(start.title) }
+    var amount by remember(start) { mutableStateOf(start.amount) }
+    var committed by remember(start) { mutableStateOf(start.committed) }
+    var drawn by remember(start) { mutableStateOf(start.drawn) }
+    var interest by remember(start) { mutableStateOf(start.interest) }
+    var freeUntil by remember(start) { mutableStateOf(start.freeUntil) }
     val draft = FundingDraft(kind, title, amount, committed, drawn, interest, freeUntil)
+    LaunchedEffect(initial, draft) { if (draft == start) start = initial }
     // docs/ux-review-feedback.md FB-18: „Bezeichnung“ and „Betrag“ are required; „Abgerufen“ (loans) must be an amount.
     val checks = rememberFieldChecks(3)
     fun errors() = listOf(

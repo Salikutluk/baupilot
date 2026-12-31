@@ -143,7 +143,7 @@ class HouseQuestionsTest {
 
     @Test
     fun answersSurviveTheSaver() {
-        val answers = HouseAnswers(1, 2, 0, 2, listOf(0, 1, 2, 1, 0))
+        val answers = HouseAnswers(1, 2, 0, 2, listOf(0, 1, 2, 1, 0, 2, 0, 1, 2))
         assertEquals(answers, HouseAnswers.decode(answers.encode()))
         assertEquals(HouseAnswers(), HouseAnswers.decode(listOf("1", "2")))
         val own = HouseQuestions.choose(answers.copy(progress = "shell", added = listOf("Gerüstbau")), "painting", PlanChoice.Optional)

@@ -75,9 +75,16 @@ class Component extends DCLogic {
     // duration, e.g. '7 Monate', and the end line reads 'Mit einem Baubeginn zeigen wir hier Monate statt Dauern.').
     // OB-35d: a trade with data shows its hint under the name (e.g. 'bleibt, weil bereits Angebote vorliegen') and offers
     // no choice. OB-39: a tap on a row asks „Fest einplanen“, „Optional“, „Nicht einplanen“, „Abbrechen“.
-    const rows = [['Rohbau', '', 'Mär – Sep 2027'], ['Zimmerer', '', 'Sep – Okt 2027'], ['Dachdecker', '', 'Okt 2027'], ['Photovoltaik', 'opt', 'Nov 2027'], ['Fenster & Türen', '', 'Okt – Nov 2027'], ['Elektro', '', 'Nov 2027 – Jan 2028'], ['Sanitär & Heizung', '', 'Dez 2027 – Jan 2028'], ['Estrich', '', 'Jan – Feb 2028'], ['Fliesen', '', 'Feb – Mär 2028'], ['Maler', '', 'Feb – Apr 2028'], ['Bodenleger', 'opt', 'Apr – Mai 2028'], ['Außenanlagen', '', 'Mai – Jul 2028']]
-      .map(([name, k, when], i) => ({ n: i + 1, name, opt: k === 'opt', when, hint: '' }));
-    const end = 'Letztes Gewerk endet voraussichtlich Juli 2028';
+    // docs/ux-review-4.md UX4-A (VORLÄUFIG): Bauweise Fertighaus, „Technikfertig“, same answers otherwise. Bodenplatte
+    // (Keller with a basement) is its own trade before the house; Rohbau, Zimmerer, Dachdecker and Fenster & Türen share
+    // one month „Hausmontage“, the following trades move forward by the months saved; the trades of the Ausbaustufe are
+    // „über Hausanbieter“ (firm „Hausanbieter“, awarded). Gallery state „Fertighaus“: fertig = true.
+    const fertig = false;
+    const M = 'Hausmontage · über Hausanbieter', H = 'über Hausanbieter';
+    const fertigRows = [['Bodenplatte', '', 'Mär 2027'], ['Rohbau', '', 'Apr 2027', M], ['Zimmerer', '', 'Apr 2027', M], ['Dachdecker', '', 'Apr 2027', M], ['Photovoltaik', 'opt', 'Mai 2027'], ['Fenster & Türen', '', 'Apr 2027', M], ['Elektro', '', 'Mai – Jun 2027', H], ['Sanitär & Heizung', '', 'Mai – Jul 2027', H], ['Estrich', '', 'Jun – Jul 2027'], ['Fliesen', '', 'Jul – Aug 2027'], ['Maler', '', 'Aug – Sep 2027'], ['Bodenleger', 'opt', 'Okt 2027'], ['Außenanlagen', '', 'Okt – Dez 2027']];
+    const rows = (fertig ? fertigRows : [['Rohbau', '', 'Mär – Sep 2027'], ['Zimmerer', '', 'Sep – Okt 2027'], ['Dachdecker', '', 'Okt 2027'], ['Photovoltaik', 'opt', 'Nov 2027'], ['Fenster & Türen', '', 'Okt – Nov 2027'], ['Elektro', '', 'Nov 2027 – Jan 2028'], ['Sanitär & Heizung', '', 'Dez 2027 – Jan 2028'], ['Estrich', '', 'Jan – Feb 2028'], ['Fliesen', '', 'Feb – Mär 2028'], ['Maler', '', 'Feb – Apr 2028'], ['Bodenleger', 'opt', 'Apr – Mai 2028'], ['Außenanlagen', '', 'Mai – Jul 2028']])
+      .map(([name, k, when, hint = ''], i) => ({ n: i + 1, name, opt: k === 'opt', when, hint }));
+    const end = 'Letztes Gewerk endet voraussichtlich ' + (fertig ? 'Dezember 2027' : 'Juli 2028');
     // docs/ux-review-2-felder.md FE-3: the Einzug from question 7 (projects.moveIn). Only when the last trade ends in a
     // later month a warning follows the end line; without an Einzug, or with one in or after the end month, nothing.
     // Gallery state „Einzug vor Planende“: moveIn = 'Mai 2028'.

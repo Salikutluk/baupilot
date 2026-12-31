@@ -106,6 +106,28 @@ class ProtocolPdfTest {
         }
     }
 
+    /** docs/ux-review-4.md UX4-C: the one string `protocol_note`, 11 pt, directly before the signatures; not in the hash. */
+    @Test
+    fun theNoteStandsDirectlyBeforeTheSignatures() {
+        val strings = java.io.File(System.getProperty("baupilot.repoRoot"), "android/app/src/main/res/values/strings.xml").readText()
+        val note = Regex("<string name=\"protocol_note\">([^<]*)</string>").find(strings)!!.groupValues[1]
+        assertEquals("Dieses Protokoll dokumentiert die gemeinsame Prüfung. Es ist keine Abnahmeerklärung.", note)
+        val d = doc()
+        val pdf = latin1(ProtocolPdf.render(d, ProtocolHash.contentSha256(d), note = note))
+        val lines = Regex("/F(\\d) (\\d+(?:\\.\\d+)?) Tf [^(]*\\(((?:\\\\.|[^\\\\)])*)\\) Tj").findAll(pdf)
+            .map { Triple(it.groupValues[1], it.groupValues[2], it.groupValues[3]) }.toList()
+        val texts = lines.map { it.third }
+        val first = texts.indexOfFirst { note.startsWith(it) && it.isNotEmpty() }
+        assertTrue(first > 0)
+        val wrapped = texts.drop(first).takeWhile { it != "Bauherr" }
+        assertEquals(String(note.toByteArray(Charsets.ISO_8859_1), Charsets.ISO_8859_1), wrapped.joinToString(" "))
+        assertTrue(lines.drop(first).take(wrapped.size).all { it.second == "11" })
+        // The next text is the owner's signature block; without a note the PDF has no such line.
+        assertEquals("Bauherr", texts[first + wrapped.size])
+        assertFalse(latin1(render()).contains("Abnahmeerkl"))
+        assertEquals(ProtocolHash.contentSha256(d), ProtocolHash.contentSha256(doc()))
+    }
+
     @Test
     fun ownerSignatureDrawnAsPaths() {
         val text = latin1(render())

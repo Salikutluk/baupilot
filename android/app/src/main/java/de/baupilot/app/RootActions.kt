@@ -1182,6 +1182,24 @@ class RootActions(
         }
     }
 
+    override fun saveProvider(name: String, email: String, phone: String, contact: String, onDone: () -> Unit) {
+        if (name.isBlank()) {
+            environment.toast(RootToasts.NAME_MISSING)
+            return
+        }
+        if (email.isNotBlank() && !EMAIL.matches(email.trim())) {
+            environment.toast(RootToasts.EMAIL_INVALID)
+            return
+        }
+        val work = writeAsync { services.repository.saveProvider(name.trim(), contact.trim(), email.trim(), phone.trim()) }
+        startOnMain {
+            if (work.await() is CaptureResult.Ok) {
+                environment.toast(RootToasts.FIRM_SAVED)
+                onDone()
+            }
+        }
+    }
+
     override fun loadTemplates(onReady: (List<Pair<String, String>>) -> Unit) {
         services.appScope.launch {
             val own = try {

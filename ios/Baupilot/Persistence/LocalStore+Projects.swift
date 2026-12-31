@@ -56,6 +56,10 @@ protocol ProjectStoring: Sendable {
     /// OB-36/OB-41a: `nil` when not stored; else the trade „Ihr Plan steht“ offers.
     func applyHausPlan(projectId: String, answers: HausAnswers) async throws -> HausApplied?
     func setTradeOptional(projectId: String, tradeId: String, optional: Bool) async throws -> Bool
+    /// docs/ux-review-4.md UX4-A: the Bauweise is „Fertighaus“; the Hausanbieter of a trade and „Sichern“.
+    func isPrefab(projectId: String) async throws -> Bool
+    func houseProvider(projectId: String, tradeId: String) async throws -> HouseProvider?
+    func saveHouseProvider(projectId: String, provider: HouseProvider) async throws -> Bool
     /// M10 data (decision 2): trade dates, own templates (newest last) and the ZIP rows of every table.
     func tradeDates(projectId: String, tradeId: String) async throws -> TradeDates?
     func saveTradeDates(projectId: String, tradeId: String, dates: TradeDates) async throws -> PlanResult
@@ -200,6 +204,9 @@ struct LocalProjects: ProjectStoring {
 
     /// FE-1/FE-2: an answered Baubeginn/Einzug beats the stored one ("" = none); untouched (`nil`) the stored one stands.
     func hausPlan(projectId: String, answers: HausAnswers) async throws -> HausPlan {
+        // UX4-A: the project's Bauweise, not the draft's, decides the Fertighaus rules.
+        var answers = answers
+        answers.prefab = try await isPrefab(projectId: projectId)
         let storedStart = try await store.projectText(projectId: projectId, key: "constructionStart")
         let storedMoveIn = try await store.projectText(projectId: projectId, key: "moveIn")
         return HausPlan.make(
@@ -220,6 +227,18 @@ struct LocalProjects: ProjectStoring {
         return try await store.applyHausPlan(
             projectId: projectId, plan: plan, basement: answers.basementValue, running: plan.running(answers), fields: fields,
             stamp: await stamps.next())
+    }
+
+    func isPrefab(projectId: String) async throws -> Bool {
+        try await store.projectText(projectId: projectId, key: "construction") == HausPlan.prefabConstruction
+    }
+
+    func houseProvider(projectId: String, tradeId: String) async throws -> HouseProvider? {
+        try await store.houseProvider(projectId: projectId, tradeId: tradeId)
+    }
+
+    func saveHouseProvider(projectId: String, provider: HouseProvider) async throws -> Bool {
+        try await store.saveHouseProvider(projectId: projectId, provider: provider, stamp: await stamps.next())
     }
 
     func setTradeOptional(projectId: String, tradeId: String, optional: Bool) async throws -> Bool {

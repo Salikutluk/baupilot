@@ -118,6 +118,11 @@ protocol AppActions: Sendable {
     func hausDraft() async -> HausDraft?
     func saveHausDraft(_ draft: HausDraft?) async
     func setTradeOptional(_ tradeId: String, optional: Bool) async -> Bool
+    /// docs/ux-review-4.md UX4-A: the active project is a Fertighaus (question 9); the Hausanbieter of a trade
+    /// (`nil`: none, the menu offers „Firma hinzufügen“) and its „Sichern“ (`true` when stored).
+    func hausPrefab() async -> Bool
+    func houseProvider(_ tradeId: String) async -> HouseProvider?
+    func saveHouseProvider(_ provider: HouseProvider) async -> Bool
     /// M10 „Termine“ (decision 2): the trade's dates as TT.MM.JJJJ texts and its two switches; `nil` without the trade.
     func loadTradeDates(_ tradeId: String) async -> (dates: [String], schedule: Bool, remind: Bool)?
     /// M10 „Termine“ → „Sichern“: TT.MM.JJJJ (empty clears a date); `true` when stored (the form then closes).
@@ -239,6 +244,9 @@ extension AppActions {
     func hausDraft() async -> HausDraft? { nil }
     func saveHausDraft(_ draft: HausDraft?) async {}
     func setTradeOptional(_ tradeId: String, optional: Bool) async -> Bool { false }
+    func hausPrefab() async -> Bool { false }
+    func houseProvider(_ tradeId: String) async -> HouseProvider? { nil }
+    func saveHouseProvider(_ provider: HouseProvider) async -> Bool { false }
     func loadTradeDates(_ tradeId: String) async -> (dates: [String], schedule: Bool, remind: Bool)? { nil }
     func saveTradeDates(_ tradeId: String, dates: [String], schedule: Bool, remind: Bool) async -> PlanStep { PlanStep() }
     func markTradeDone(_ tradeId: String) async -> PlanStep { PlanStep() }

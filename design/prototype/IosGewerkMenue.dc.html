@@ -39,7 +39,10 @@ class Component extends DCLogic {
     // docs/ux-review-3.md UX3-2: with at least one fixed defect in the trade, „Behobene Mängel als PDF“ before „Gewerk löschen“
     // (gallery state report = true; the demo's Estrich has none, so the default shows no row).
     const report = false;
-    const actions = [['Als erledigt markieren', 'IosPlanAnpassen.dc.html', t.accent], ['Als Eigenleistung markieren', 'IosEigenleistung.dc.html', t.accent], ['Als optional markieren', '#', t.accent], ['Termine bearbeiten', 'IosTermineBearbeiten.dc.html', t.accent], ['Firma hinzufügen', 'IosFirmaHinzufuegen.dc.html', t.accent]].concat(report ? [['Behobene Mängel als PDF', 'IosDokViewer.dc.html', t.accent]] : [], [['Gewerk löschen', '#', t.danger]])
+    // docs/ux-review-4.md UX4-A: a trade „über Hausanbieter“ (Fertighaus) edits the firm „Hausanbieter“ instead of adding one
+    // (gallery state haus = true).
+    const haus = false;
+    const actions = [['Als erledigt markieren', 'IosPlanAnpassen.dc.html', t.accent], ['Als Eigenleistung markieren', 'IosEigenleistung.dc.html', t.accent], ['Als optional markieren', '#', t.accent], ['Termine bearbeiten', 'IosTermineBearbeiten.dc.html', t.accent], [haus ? 'Hausanbieter bearbeiten' : 'Firma hinzufügen', 'IosFirmaHinzufuegen.dc.html', t.accent]].concat(report ? [['Behobene Mängel als PDF', 'IosDokViewer.dc.html', t.accent]] : [], [['Gewerk löschen', '#', t.danger]])
       .map(([label, href, color], i) => ({ label, href, color, divider: i ? line : '0' }));
     return { t, dark: d, actions };
   }

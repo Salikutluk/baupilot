@@ -43,7 +43,16 @@ object ProtocolPdf {
     private const val PHOTOS_PER_POINT = 4
 
     /** [images] are the JPEG thumbnails of the own points' photos by SHA-256 (a photo without one is left out). */
-    fun render(doc: ProtocolDocument, contentSha256: String, images: Map<String, ByteArray> = emptyMap()): ByteArray {
+    /**
+     * docs/ux-review-4.md UX4-C: [note] („Dieses Protokoll dokumentiert die gemeinsame Prüfung. …“, string
+     * `protocol_note`) stands directly before the signatures, 11 pt; it is not part of the content hash.
+     */
+    fun render(
+        doc: ProtocolDocument,
+        contentSha256: String,
+        images: Map<String, ByteArray> = emptyMap(),
+        note: String? = null,
+    ): ByteArray {
         val writer = PdfWriter(title = doc.title, createdAt = doc.createdAt)
         val layout = Layout()
         with(layout) {
@@ -76,6 +85,7 @@ object ProtocolPdf {
                 doc.ownPoints.forEach { ownPoint(it, writer, images) }
                 y -= 12.0
             }
+            if (note != null) text(note, 11.0, gapAfter = 12.0)
             doc.signatures.forEach { signature(it) }
         }
 

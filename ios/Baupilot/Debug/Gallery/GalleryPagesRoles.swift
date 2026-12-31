@@ -43,6 +43,9 @@ struct GalleryNavigationPage: View {
         GalleryGroup("TabBar · four tabs (Handwerker)") {
             TabBar(tabs: [.overview, .schedule, .inspections, .documents], selected: .schedule, onSelect: { _ in })
         }
+        GalleryGroup("BackBar · arrow (screens 65/66)") {
+            BackBar(label: "Zurück", arrow: true, action: nil, trailing: .text("Überspringen", action: nil))
+        }
     }
 }
 #endif

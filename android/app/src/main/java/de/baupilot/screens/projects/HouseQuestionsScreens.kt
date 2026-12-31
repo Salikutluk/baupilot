@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
@@ -93,14 +94,20 @@ fun HouseQuestionsScreen(
     /** FE-1/FE-2: the value of the month field of question 6 or 7 („März 2027“, `""` none) and its change. */
     month: String = "",
     onMonth: ((String) -> Unit)? = null,
+    /** docs/ux-review-4.md UX4-A: a Fertighaus, the question „Wie weit baut Ihr Hausanbieter aus?“ comes first. */
+    prefab: Boolean = false,
 ) {
-    val question = Copy.QUESTIONS.getOrNull(step - 1) ?: Copy.Question(Copy.PROGRESS_TITLE, "", emptyList())
-    val total = HouseQuestions.asked(answers)
-    val position = HouseQuestions.position(step, answers)
+    val question = if (step == HouseQuestions.PREFAB_STEP) {
+        Copy.PREFAB
+    } else {
+        Copy.QUESTIONS.getOrNull(step - 1) ?: Copy.Question(Copy.PROGRESS_TITLE, "", emptyList())
+    }
+    val total = HouseQuestions.asked(answers, prefab)
+    val position = HouseQuestions.position(step, answers, prefab)
     Frame("screen.house.questions") {
         BaupilotTopAppBar(
             title = "", padding = BarPadding.Nav,
-            navigation = if (step == 1) Nav.Text(Copy.LATER, onBack) else Nav.Back(onClick = onBack),
+            navigation = if (position == 1) Nav.Text(Copy.LATER, onBack) else Nav.Back(onClick = onBack),
             actions = listOf(Action.Text(Copy.SKIP, height = 48, onClick = onSkip, testTag = "house.skip")),
         )
         Body(Modifier.weight(1f)) {
@@ -167,7 +174,7 @@ fun HouseQuestionsScreen(
         val unanswered = question.options.isNotEmpty() && answers.of(step) < 0
         BottomActionBar {
             FilledButton(
-                if (step < HouseQuestions.TOTAL) Copy.NEXT else Copy.SHOW_PLAN, ButtonSize.Regular, FilledContainer.Primary,
+                if (step != HouseQuestions.PROGRESS_STEP) Copy.NEXT else Copy.SHOW_PLAN, ButtonSize.Regular, FilledContainer.Primary,
                 Modifier.weight(1f).alpha(if (unanswered) DISABLED_ALPHA else 1f).testTag("house.next"),
                 onClick = onNext.takeUnless { unanswered },
             )
@@ -302,7 +309,7 @@ fun HousePlanScreen(
                     val open = onChoose.takeUnless { trade.locked }?.let { { choosing = trade.key to trade.name } }
                     PlanRow(
                         number = "${index + 1}", tag = "house.plan.row.$index", name = AnnotatedString(trade.name),
-                        hint = trade.kept, onClick = open,
+                        hint = trade.kept, provider = trade.provider, onClick = open,
                     ) {
                         // OB-A6: a 13 px line box centred in 36 sits at 10.5; the reference paints it half a dp lower than Compose.
                         BaupilotText(text = plan.range(trade), size = 13.sp, color = Tokens.muted, maxLines = 1, modifier = Modifier.offset(y = 0.5.dp))
@@ -385,6 +392,11 @@ private fun PlanRow(
     name: AnnotatedString,
     muted: Boolean = false,
     hint: String? = null,
+    /**
+     * docs/ux-review-4.md UX4-A: „Hausmontage · über Hausanbieter“ / „über Hausanbieter“ under the name (13 `muted`,
+     * 6 below); the row stays 36 high and the two lines sit centred over it, as in the prototype.
+     */
+    provider: String? = null,
     onClick: (() -> Unit)? = null,
     trailing: @Composable () -> Unit,
 ) {
@@ -400,10 +412,17 @@ private fun PlanRow(
             Box(Modifier.width(20.dp).clearAndSetSemantics { }, contentAlignment = Alignment.CenterEnd) {
                 if (number.isNotEmpty()) BaupilotText(text = number, size = 13.sp, color = Tokens.muted, textAlign = TextAlign.End)
             }
-            Column(Modifier.weight(1f).padding(vertical = if (hint != null) 4.dp else 0.dp)) {
-                BaupilotText(text = name, size = 15.sp, color = if (muted) Tokens.muted else Tokens.text, maxLines = 1)
-                // OB-35d: why a protected trade stays.
-                if (hint != null) BaupilotText(text = hint, size = 12.sp, color = Tokens.muted)
+            if (provider != null && hint == null) {
+                Column(Modifier.weight(1f).height(36.dp).wrapContentHeight(Alignment.CenterVertically, unbounded = true)) {
+                    BaupilotText(text = name, size = 15.sp, color = if (muted) Tokens.muted else Tokens.text, maxLines = 1)
+                    BaupilotText(text = provider, size = 13.sp, color = Tokens.muted, maxLines = 1, modifier = Modifier.padding(bottom = 6.dp))
+                }
+            } else {
+                Column(Modifier.weight(1f).padding(vertical = if (hint != null) 4.dp else 0.dp)) {
+                    BaupilotText(text = name, size = 15.sp, color = if (muted) Tokens.muted else Tokens.text, maxLines = 1)
+                    // OB-35d: why a protected trade stays.
+                    if (hint != null) BaupilotText(text = hint, size = 12.sp, color = Tokens.muted)
+                }
             }
             trailing()
         }

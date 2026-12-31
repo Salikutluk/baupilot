@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// docs/ux-review-maengel.md MA-16b, screen 69 „Protokoll prüfen“ (IosProtokollPruefen.dc.html): what the protocol
-/// will hold, between „Protokoll abschließen“ and the binding sign-off. „Verbindlich abschließen“ is never disabled.
+/// will hold, between screen 14 and the sign-off. The finish button („Protokoll abschließen“ since UX4-D) is never disabled.
 struct ProtocolReviewModel: Equatable {
     struct Signature: Equatable {
         let role: String
@@ -21,7 +21,8 @@ struct ProtocolReviewModel: Equatable {
     static let signaturesTitle = String(localized: "Unterschriften")
     static let present = String(localized: "vorhanden")
     static let missing = String(localized: "fehlt")
-    static let finish = String(localized: "Verbindlich abschließen")
+    /// docs/ux-review-4.md UX4-D (VORLÄUFIG): was „Verbindlich abschließen“.
+    static let finish = String(localized: "Protokoll abschließen")
     static let back = String(localized: "Zurück")
     static func defectsTitle(_ count: Int) -> String { String(localized: "Offene Mängel (\(count))") }
 

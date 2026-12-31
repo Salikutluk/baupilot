@@ -17,6 +17,15 @@ final class CostsUITests: XCTestCase {
         app.descendants(matching: .any).matching(NSPredicate(format: "identifier == %@ AND label == %@", identifier, label)).firstMatch
     }
 
+    /// A save shows its toast at once; the screens show the new numbers with the next reload (M9 F3, up to about a
+    /// second later, longer on a busy machine). Wait for the value instead of reading the label right after the toast.
+    private func shows(_ identifier: String, _ text: String, line: UInt = #line) {
+        let match = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "identifier == %@ AND label CONTAINS %@", identifier, text)).firstMatch
+        XCTAssertTrue(
+            match.waitForExistence(timeout: 10), "\(identifier): \(element(identifier).label), expected \(text)", line: line)
+    }
+
     private func tap(_ identifier: String, line: UInt = #line) {
         XCTAssertTrue(element(identifier).waitForExistence(timeout: 10), identifier, line: line)
         element(identifier).coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
@@ -112,8 +121,8 @@ final class CostsUITests: XCTestCase {
         tap("costs.budget")
         addFunding(kind: 0, amount: "250.000")
         addFunding(kind: nil, amount: "442.000")
-        XCTAssertTrue(element("funding.committed").label.contains("692.000 €"))
-        XCTAssertTrue(label("Eigenkapital 250.000 € · Darlehen 442.000 €").exists)
+        shows("funding.committed", "692.000 €")
+        XCTAssertTrue(label("Eigenkapital 250.000 € · Darlehen 442.000 €").waitForExistence(timeout: 10))
         // A coordinate tap like `tap(_:)`: the probe log overlay lies over the back button and makes it „not hittable“.
         tap("nav.back")
         XCTAssertTrue(label("676.578 €").waitForExistence(timeout: 10))
@@ -147,9 +156,8 @@ final class CostsUITests: XCTestCase {
         type("funding.amount", "50.000")
         tap("funding.save")
         XCTAssertTrue(app.staticTexts["Geldquelle gesichert."].waitForExistence(timeout: 10))
-        XCTAssertTrue(element("funding.committed").waitForExistence(timeout: 10))
-        XCTAssertTrue(element("funding.committed").label.contains("742.000 €"))
-        XCTAssertTrue(element("funding.notDrawn").label.contains("484.640 €"))
+        shows("funding.committed", "742.000 €")
+        shows("funding.notDrawn", "484.640 €")
 
         let row = app.descendants(matching: .any)
             .matching(NSPredicate(format: "identifier BEGINSWITH %@", "funding.row.funding_")).firstMatch
@@ -157,9 +165,8 @@ final class CostsUITests: XCTestCase {
         row.tap()
         tap("funding.delete")
         XCTAssertTrue(app.staticTexts["Geldquelle gelöscht."].waitForExistence(timeout: 10))
-        XCTAssertTrue(element("funding.committed").waitForExistence(timeout: 10))
-        XCTAssertTrue(element("funding.committed").label.contains("692.000 €"))
-        XCTAssertTrue(element("funding.notDrawn").label.contains("434.640 €"))
+        shows("funding.committed", "692.000 €")
+        shows("funding.notDrawn", "434.640 €")
     }
 
     /// docs/eigenleistung.md: the menu marks the trade as Eigenleistung; its material counts in Kosten.

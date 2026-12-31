@@ -115,8 +115,10 @@ data class HousePlanInput(
     /** FE-1/FE-2: `projects.constructionStart` and `projects.moveIn` as stored. */
     val storedStart: String = "",
     val storedMoveIn: String = "",
+    /** docs/ux-review-4.md UX4-A: a real project built as Fertighaus (the extra question and the Hausanbieter). */
+    val prefab: Boolean = false,
 ) {
-    fun plan(answers: HouseAnswers): HousePlan = HouseQuestions.plan(template, answers, live, start, storedMoveIn)
+    fun plan(answers: HouseAnswers): HousePlan = HouseQuestions.plan(template, answers, live, start, storedMoveIn, prefab)
 
     /** FE-1/FE-2: the month fields' values: the answer once touched, else the stored month („März 2027“, unreadable empty). */
     fun startLabel(answers: HouseAnswers): String = answers.start ?: HouseQuestions.monthLabel(storedStart)
@@ -432,6 +434,11 @@ data class AppData(
     val housePlan: HousePlanInput = HousePlanInput(),
     /** OB-35b: the Zeitplan card „Zeitplan an Ihr Haus anpassen“ shows. */
     val houseQuestionsOpen: Boolean = false,
+    /**
+     * docs/ux-review-4.md UX4-A: the firm „Hausanbieter“ and its trades (Gewerk-Menü „Hausanbieter bearbeiten“, screen 49
+     * as „Hausanbieter“); `null` without one (the demo; the gallery state sets it).
+     */
+    val provider: Provider? = null,
     /** docs/ux-review-2-erster-start.md ES-1–ES-3: „Erste Schritte“ of a new real project, else `null`. */
     val firstSteps: FirstSteps? = null,
     /** The repository's today (Europe/Berlin): „Behoben am“ (MA-22c) and „Heute wichtig“ (MA-21a). */
@@ -860,10 +867,12 @@ data class AppData(
                         start = RealProject.month(project.constructionStart),
                         storedStart = project.constructionStart,
                         storedMoveIn = project.moveIn,
+                        prefab = real != null && repository.construction() == HouseQuestions.PREFAB_CONSTRUCTION,
                         suggestions = repository.deletedTrades().map { it.second } + template.map { it.name } + ScreenCopy.TradeNew.EXTRA,
                     )
                 },
                 houseQuestionsOpen = repository.houseQuestionsOpen(),
+                provider = repository.provider(),
                 firstSteps = repository.firstSteps(),
                 selfTrades = costs.trades.filter { it.kind == de.baupilot.data.CostKind.Self }.mapNotNull { cost ->
                     val trade = trades.firstOrNull { it.id == cost.tradeId } ?: return@mapNotNull null

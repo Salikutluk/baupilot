@@ -653,7 +653,7 @@ class AppDataTest {
         assertEquals(setOf("windows"), signOffs.keys)
         val sign = signOffs.getValue("windows")
         assertEquals("windows", sign.inspectionId)
-        assertEquals("Abnahme abschließen", sign.title)
+        assertEquals("Protokoll abschließen", sign.title)
         assertEquals("Fenster & Türen · 18.12.2026", sign.subtitle)
         // docs/eigene-pruefpunkte.md: the fixture's 12 / 11 / 1 plus the demo's own point (ok).
         assertEquals(listOf("13", "12", "1"), sign.stats.map { it.value })
@@ -664,7 +664,7 @@ class AppDataTest {
         assertEquals(listOf("F2 · Flügel fällt zu"), sign.defects.map { it.title })
         assertEquals("bis 15.01.", sign.defects[0].due)
         assertEquals("Mittel · 2 Fotos", sign.defects[0].meta)
-        assertEquals("Die Abnahme erfolgt unter Vorbehalt der aufgeführten Mängel und Fristen.", sign.reservation)
+        assertEquals("Die aufgeführten Mängel und Fristen wurden gemeinsam festgehalten.", sign.reservation)
         assertEquals("Handwerker", sign.craftsmanLabel)
         assertEquals("Fensterbau Weber", sign.craftsmanName)
         assertEquals("Unterschrieben 14:32", sign.craftsmanStatus)

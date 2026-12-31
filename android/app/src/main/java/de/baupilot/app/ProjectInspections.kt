@@ -269,13 +269,13 @@ internal class ProjectInspections(
             val reservation = buildString {
                 append(
                     if (open.isEmpty()) "Es sind keine offenen Mängel erfasst."
-                    else "Die Abnahme erfolgt unter Vorbehalt der aufgeführten Mängel und Fristen.",
+                    else "Die aufgeführten Mängel und Fristen wurden gemeinsam festgehalten.", // UX4-D (docs/ux-review-4.md)
                 )
                 if (missing > 0) append(" $missing von ${all.size} Prüfschritten ${if (missing == 1) "wurde" else "wurden"} nicht geprüft.")
             }
             out[trade.id] = SignOffModel(
                 inspectionId = trade.id,
-                title = "Abnahme abschließen",
+                title = "Protokoll abschließen", // UX4-D
                 subtitle = "${trade.name} · $today",
                 stats = listOf(
                     SignOffStat("$done", "geprüft", CountTone.Surface),

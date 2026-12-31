@@ -15,6 +15,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -66,8 +68,14 @@ fun SelfPerformedScreen(
     onClose: () -> Unit = {},
     onSave: ((self: Boolean, estimate: String) -> Unit)? = null,
 ) {
-    var self by rememberSaveable(initialSelf) { mutableStateOf(initialSelf) }
-    var estimate by rememberSaveable(initialEstimate) { mutableStateOf(initialEstimate) }
+    // AppData reloads after every write and pull (BaupilotRoot), so the initial values can change while the form is
+    // open, e.g. the previous save landing late. The fields follow them only while nothing was changed here.
+    val initial = initialSelf to initialEstimate
+    var start by remember { mutableStateOf(initial) }
+    var self by rememberSaveable(start) { mutableStateOf(start.first) }
+    var estimate by rememberSaveable(start) { mutableStateOf(start.second) }
+    val current = self to estimate
+    LaunchedEffect(initial, current) { if (current == start) start = initial }
     Frame("screen.trade.self") {
         BaupilotTopAppBar(
             title = Copy.selfTitle(tradeName), padding = BarPadding.Modal, navigation = Nav.Close(onClick = onClose),
