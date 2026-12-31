@@ -54,3 +54,5 @@ Spezifikation: `docs/ux-review-4.md`. Branch `claude/ux-review-4-android`. Der f
 | Endpreis (zeigt Screen 14 dahinter; gegen die neue Vorlage aus 1ab7d8a, gegen die alte 1,311 / 1,261 %) | 1,006 % | 0,955 % |
 
 Neu aufgenommen; EigenerPruefpunkt und FotoQuelle neu aufgenommen und pixelgleich. Vorher lag das alte AbnSignatur-Golden gegen die neue Vorlage bei 1,550 % (deshalb rot). Seite-an-Seite: `docs/ux-review-4/golden-android/{AbnSignatur,ProtokollPruefen,Endpreis}.png`. Nichts zurückgehalten, keine Grenze geändert.
+
+**Gesamtlauf** (nach UX4-D und dem Merge mit 1ab7d8a): `:app:testDebugUnitTest :app:compileReleaseKotlin` — 1668 Tests, 0 Fehlschläge, 0 Fehler, 0 übersprungen; Release-Kompilierung grün.
