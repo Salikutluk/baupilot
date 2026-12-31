@@ -10,7 +10,7 @@
 | 22:07 | Name „Abnahmeprotokoll“ für ein Protokoll, das nur festhält | Karte: „Keep the name, add a note“ → **Name bleibt**, das PDF bekommt einen Hinweis (UX4-C) |
 | 22:39 | Widersprechende Sätze im Protokoll umformulieren? | Karte: „Yes, reword them to match“ → **umformuliert** (UX4-D) |
 
-Offen bleibt die Frage, ob das unterschriebene Dokument „Prüfprotokoll“ heißen soll; bis zur Antwort wird **nichts umbenannt**.
+Der Name „Abnahmeprotokoll“ bleibt (Entscheidung vom 30.12.2026, 22:07); eine Umbenennung in „Prüfprotokoll“ ist nicht offen.
 
 Dieses Dokument ist die Spezifikation für beide Plattformen. Quelle der Wahrheit sind die geänderten Prototypen unter `design/prototype/`; alle Standard-Renderings bleiben byte-gleich (geprüft), die neuen Zustände liegen unter `docs/ux-review-4/zustaende/<Name>_<Zustand>_<ios|android>_<light|dark>.png`. Seite-an-Seite-Bilder der Goldens unter `docs/ux-review-4/golden-<ios|android>/`.
 
@@ -126,4 +126,3 @@ Keine Referenz unter `design/reference/` ändert sich (alle Standard-Renderings 
 - Fachliche Prüfung der Tabelle in UX4-A und der Zeilen in UX4-B.
 - Kellerabdichtung bleibt als Prüfpunkt im Rohbau, auch beim Fertighaus mit Keller (der Keller ist dort ein eigenes Gewerk ohne Prüfliste).
 - Gesamtpreis des Hausanbieters und gespeicherte Ausbaustufe brauchen ein neues Feld.
-- Umbenennung in „Prüfprotokoll“: Frage an den Nutzer offen.
