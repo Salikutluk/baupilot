@@ -33,7 +33,7 @@ Spezifikation: `docs/ux-review-4.md`. Hier steht, was iOS gebaut hat, wo es lieg
 - Ein unterschriebenes Protokoll behält den gespeicherten Text (das PDF liest den gespeicherten Vorbehalt).
 - Unverändert: „Abnahmeprotokoll“, der Knopf „Abnahme abschließen“ in der Prüfung (Screen 13), der PDF-Abschnittstitel „Vorbehalt“.
 - Goldens neu gegen die neuen Referenzen: AbnSignatur 1,04 / 0,95 %, ProtokollPruefen 0,92 / 0,84 % (Seite-an-Seite in `docs/ux-review-4/golden-ios/`, Vorlage `design/reference/ios`).
-- **Zurückgehalten: Endpreis (M10, Blatt über Screen 14).** Hinter dem Blatt steht jetzt „Protokoll abschließen“ und der neue Vorbehaltstext; die Referenz `design/reference/ios/Endpreis_*.png` ist in df76608 nicht neu gerendert und zeigt noch den alten Wortlaut. Das neue Golden läge bei 1,91 / 1,91 % (alt 1,43 / 1,42 %, Grenze 1,5 %). Das alte Golden bleibt im Repo, daher ist `M10SnapshotTests.testM10Light/testM10Dark` rot (nur Endpreis, 1,44 % Pixel anders), bis die Endpreis-Referenz neu gerendert ist; dann neu aufnehmen.
+- Endpreis (M10, Blatt über Screen 14): neu aufgenommen gegen die neu gerenderte Referenz (1ab7d8a): 1,41 / 1,41 %.
 
 ## Kleine Entscheidungen
 
@@ -50,7 +50,7 @@ Spezifikation: `docs/ux-review-4.md`. Hier steht, was iOS gebaut hat, wo es lieg
 | HausFragen_Frage5 (65) | 1,58 % | 1,43 % | **zurückgehalten** |
 | ZeitplanVorschau_Fertighaus (66) | 1,60 % | 1,47 % | **zurückgehalten** |
 
-Zurückgehalten heißt: kein Golden im Repo, keine Grenze eingetragen (`UXReview4SnapshotTests.heldBack`). Inhalt und Zeilen stimmen; der Rest ist der bekannte Versatz von Screen 65/66 (HF-I4): Kästen liegen rund 0,3 pt tiefer, die Schrift rund 1 pt höher als in Chrome (CoreText-Grundlinie). Bei viel Text (fünf zweizeilige Antworten, neun Zeilen, 13 Zeilen mit Unterzeile) reicht das über 1,5 %. Der Standard-Screen 65 liegt aus demselben Grund bei 1,31 / 1,22 %.
+Zurückgehalten heißt: kein Golden im Repo, keine Grenze eingetragen (`UXReview4SnapshotTests.heldBack`). Inhalt und Zeilen stimmen; der Rest ist der bekannte Versatz von Screen 65/66 (HF-I4): Kästen liegen rund 0,3 pt tiefer, die Schrift rund 1 pt höher als in Chrome (CoreText-Grundlinie). Bei viel Text (fünf zweizeilige Antworten, neun Zeilen, 13 Zeilen mit Unterzeile) reicht das über 1,5 %. Der Standard-Screen 65 liegt aus demselben Grund bei 1,31 / 1,22 %. Geprüft (UX4-D-Nachtrag): rund 0,3–0,7 pt tiefer gesetzter Inhalt brächte die zwei Zustände von 65 auf 1,45–1,47 %, aber nur über die gemeinsame BackBar bzw. Screen 65 und damit über bestehende Goldens; Screen 66 wird durch Verschieben nicht besser (1,85 %). Kein lokaler Fix, daher weiter zurückgehalten.
 
 Seite-an-Seite-Bilder (App hell, Vorlage hell, App dunkel, Vorlage dunkel): `docs/ux-review-4/golden-ios/`, auch für die drei zurückgehaltenen.
 
