@@ -605,7 +605,7 @@ struct AppData: Sendable {
                         rows: group.rows.map {
                             let key = $0.isToggle ? LocalRepository.preferenceKeys[safe: toggleIndex.next()] : nil
                             // M10 A-P3: the Darstellung row names a chosen appearance.
-                            let chosen = $0.label == ScreenCopy.Profil.appearance
+                            let chosen = $0.label == ScreenCopy.Profil.appearanceRow
                                 ? ScreenCopy.Profil.appearances.first { $0.1 == appearance && appearance != "system" }?.0 : nil
                             return ProfileModel.Row(
                                 label: $0.label, value: chosen ?? real?.profileValue(group.title, $0.label) ?? $0.value, isLink: $0.isLink,

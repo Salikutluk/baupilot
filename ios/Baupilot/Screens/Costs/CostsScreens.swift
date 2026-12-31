@@ -237,7 +237,7 @@ enum CostCopy {
     static let paidAt = String(localized: "Bezahlt am")
     static let paymentNote = String(localized: "Steht so im Vertrag? Beim Rohbau z. B. je Geschoss einen Abschlag anlegen.")
     static func alreadyPaid(_ count: Int) -> String { String(localized: "Schon bezahlt (\(count) \(count == 1 ? String(localized: "Abschlag") : String(localized: "Abschläge")))") }
-    static let finalPayment = String(localized: "Schlusszahlung")
+    static let finalPayment = "Schlusszahlung" // stored payment title: German, shown through ContentText
 
     // docs/finanzierung.md: Kosten (53), Finanzierung (56, IosBudget), Geldquelle (64, IosGeldquelle).
     static let funding = String(localized: "Finanzierung")
@@ -320,8 +320,8 @@ enum CostCopy {
     static let invoiceSaveOnly = String(localized: "Nur sichern")
     static let invoiceUnreadable = String(localized: "Bitte den Rechnungsbetrag eingeben, z. B. 18.400 €.")
     static let invoiceSaved = String(localized: "Rechnung gesichert.")
-    static let statusPaid = String(localized: "bezahlt")
-    static let statusOpen = String(localized: "offen")
+    static let statusPaid = "bezahlt" // stored data: German, shown through ContentText
+    static let statusOpen = "offen" // stored data: German, shown through ContentText
     static let payTitle = String(localized: "Bezahlt aus")
     static func paySubtitle(_ title: String, _ amount: String) -> String { "\(title) · \(amount)" }
     static let paySave = String(localized: "Bezahlt sichern")

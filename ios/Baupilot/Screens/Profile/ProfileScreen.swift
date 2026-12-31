@@ -97,7 +97,7 @@ struct ProfileScreen: View {
             Card(style: .standard, padding: EdgeInsets()) {
                 VStack(spacing: 0) {
                     ForEach(Array(group.rows.enumerated()), id: \.offset) { index, row in
-                        let isSignOut = row.label == ScreenCopy.Profil.signOut
+                        let isSignOut = row.label == ScreenCopy.Profil.signOutRow
                         SettingsRow(
                             label: row.label,
                             trailing: trailing(row, group: groupIndex, index: index),
@@ -105,7 +105,7 @@ struct ProfileScreen: View {
                             showsDivider: index > 0,
                             identifier: row.isToggle ? "profile.switch.\(groupIndex).\(index)" : "ph.Profil.row.\(groupIndex).\(index)",
                             action: isSignOut ? { onAction(.signOut) }
-                                : row.label == ScreenCopy.Profil.appearance && onM10 != nil ? { onAction(.appearance) }
+                                : row.label == ScreenCopy.Profil.appearanceRow && onM10 != nil ? { onAction(.appearance) }
                                 : m10Action(groupIndex, index))
                     }
                 }

@@ -57,6 +57,9 @@
     "{1} und {2}",
     "Offline. Änderungen werden gesendet, sobald Sie wieder Netz haben.",
     "{1} Änderungen werden gesendet …",
-    "1 Änderung wird gesendet …"
+    "1 Änderung wird gesendet …",
+    "Status",
+    "Phase {1}",
+    "Beleg"
   ]
 }

@@ -64,7 +64,7 @@ enum ScreenCopy {
     enum RealProject {
         static let separator = " · "
         static let scheduleAria = String(localized: "Zeitplan aller Gewerke")
-        static let profileGroup = String(localized: "Bauvorhaben")
+        static let profileGroup = "Bauvorhaben" // fixture group title, compared as data
     }
 
     enum Home {
@@ -127,6 +127,9 @@ enum ScreenCopy {
         // IosProfil.dc.html:25 (separator between e-mail and role)
         /// M10 A-P3: the appearance row and its choice.
         static let appearance = String(localized: "Darstellung")
+        /// The fixture labels of the Darstellung and Abmelden rows (German data, compared as data).
+        static let appearanceRow = "Darstellung"
+        static let signOutRow = "Abmelden"
         static let appearances = [(String(localized: "System"), "system"), (String(localized: "Hell"), "light"), (String(localized: "Dunkel"), "dark")]
         static let contactSeparator = " · "
         /// Row whose label takes the danger tone (IosProfil.dc.html:80, `link('Abmelden', '', t.danger)`).
@@ -453,9 +456,9 @@ enum ScreenCopy {
         // IosSanGefaelle.dc.html:75
         static let saveLabel = String(localized: "Speichern")
         // IosSanGefaelle.dc.html:106 (label of the section that is checked now)
-        static let nowLabel = String(localized: "jetzt")
+        static let nowLabel = "jetzt" // fixture label, compared as data
         // IosSanGefaelle.dc.html:107 (label of a section that is not checked yet)
-        static let openLabel = String(localized: "offen")
+        static let openLabel = "offen" // fixture label, compared as data
     }
 
     enum SanDruck {
@@ -542,7 +545,7 @@ enum DocumentSourceCopy {
     static let receiptAdd = String(localized: "Beleg hinzufügen")
     static let receiptRemove = String(localized: "Beleg entfernen")
     static func receiptOpen(_ title: String) -> String { String(localized: "Beleg ansehen, \(title)") }
-    static func receiptName(_ what: String) -> String { String(localized: "Beleg · ") + what }
+    static func receiptName(_ what: String) -> String { "Beleg · " + what } // stored document title: German
     static let sampleReceipt = (title: String(localized: "Beleg · Fliesenkleber und Silikon"), meta: "PDF · 12.12.2026")
 }
 

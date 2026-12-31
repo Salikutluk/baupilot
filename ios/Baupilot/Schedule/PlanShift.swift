@@ -4,7 +4,7 @@ import Foundation
 /// Baubeginn as `year·12 + month−1` (`RealProject.month`). Days are UTC midnights of the Gregorian calendar.
 nonisolated enum PlanShift {
     static let done = "done"
-    static let signed = String(localized: "Abgenommen")
+    static let signed = "Abgenommen" // stored data: German, shown through ContentText
     static let keep = String(localized: "Plan lassen")
 
     static let calendar: Calendar = {
