@@ -69,7 +69,7 @@ public struct TabRootHeader<Actions: View>: View {
             }
             .buttonStyle(.plain)
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel("Bauvorhaben wechseln, aktuell \(context.project)")
+            .accessibilityLabel("Bauvorhaben wechseln, aktuell \(ContentText.shared.display(context.project))")
             .accessibilityAddTraits(.isButton)
             .accessibilityIdentifier("nav.project")
             HStack(spacing: 8) {

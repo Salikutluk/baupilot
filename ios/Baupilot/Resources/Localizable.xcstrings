@@ -38,7 +38,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": " %1$lld of %2$lld check steps %3$@ not checked."
+            "value": " %1$lld of %2$lld checks %3$@ not checked."
           }
         }
       }
@@ -966,7 +966,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld check steps"
+            "value": "%lld checks"
           }
         }
       }
@@ -3958,7 +3958,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Please enter the invoice amount, e.g. 18,400 €."
+            "value": "Please enter the invoice amount, e.g. 18.400 €."
           }
         }
       }
@@ -4022,7 +4022,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Please enter an amount like 9,800 or 9,800.50."
+            "value": "Please enter an amount like 9.800 or 9.800,50."
           }
         }
       }
@@ -4182,7 +4182,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Please enter an amount like 1,250.00."
+            "value": "Please enter an amount like 1.250,00."
           }
         }
       }
@@ -4982,7 +4982,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Equity 7,360 € · Sparkasse 7,360 €"
+            "value": "Equity 7.360 € · Sparkasse 7.360 €"
           }
         }
       }
@@ -13222,7 +13222,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "For example 9,800 €"
+            "value": "For example 9.800 €"
           }
         }
       }
@@ -15188,7 +15188,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Please enter an amount, e.g. 86.40 €."
+            "value": "Please enter an amount, e.g. 86,40 €."
           }
         }
       }
@@ -15426,7 +15426,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Please enter an interest rate, e.g. 3.45 %."
+            "value": "Please enter an interest rate, e.g. 3,45 %."
           }
         }
       }

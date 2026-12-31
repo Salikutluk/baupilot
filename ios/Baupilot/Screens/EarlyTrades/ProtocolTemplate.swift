@@ -98,7 +98,7 @@ struct ProtocolStubBody: View {
         ScreenScaffold(kind: .protocol) {
             BackBar(label: backLabel, action: onBack)
             DetailTitle(model.title, subtitle: model.subtitle, style: .size28)
-            Text("\(model.banner.title) \(model.banner.text)")
+            Text("\(ContentText.shared.display(model.banner.title)) \(ContentText.shared.display(model.banner.text))")
                 .accessibilityIdentifier("protocol.banner")
             if showsDocument, let label = model.banner.documentLabel {
                 actionView(label, target: model.banner.target)

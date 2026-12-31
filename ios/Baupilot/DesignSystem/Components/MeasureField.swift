@@ -52,7 +52,7 @@ struct MeasureField: View {
         } else {
             Text(sample.isEmpty ? Self.optional : sample).interText(16, .regular)
                 .foregroundStyle(sample.isEmpty ? Tokens.muted.color : Tokens.text.color)
-                .accessibilityLabel("\(label), \(sample.isEmpty ? Self.optional : "\(sample) \(unit)")")
+                .accessibilityLabel("\(ContentText.shared.display(label)), \(sample.isEmpty ? Self.optional : "\(sample) \(unit)")")
                 .accessibilityIdentifier(identifier ?? "")
         }
     }

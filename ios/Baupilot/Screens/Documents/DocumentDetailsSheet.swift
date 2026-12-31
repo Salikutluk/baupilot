@@ -156,7 +156,7 @@ struct DocumentDetailsSheet: View {
                 .background(Tokens.surface.color, in: RoundedRectangle(cornerRadius: 12))
                 .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.border.color, lineWidth: 1))
             }
-            .accessibilityLabel("Gewerk, \(tradeName)")
+            .accessibilityLabel("Gewerk, \(ContentText.shared.display(tradeName))")
             .accessibilityIdentifier("document.details.trade")
         }
     }

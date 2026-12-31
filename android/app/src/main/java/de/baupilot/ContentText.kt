@@ -156,7 +156,7 @@ object ContentText {
     }
 
     private val PLACEHOLDER = Regex("\\{(\\d+)\\}")
-    private val SEPARATORS = listOf(" · ", ", ", ": ", " – ")
+    private val SEPARATORS = listOf(" · ", ", ", ": ", " – ", ". ")
     private val ELLIPSES = listOf(" …", "…")
 
     /** As `NUMBER` in scripts/i18n.mjs. */

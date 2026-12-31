@@ -168,7 +168,7 @@ final class ContentText: @unchecked Sendable {
         return Template(regex: regex, numbers: numbers, translation: translation)
     }
 
-    private static let separators = [" · ", ", ", ": ", " – "]
+    private static let separators = [" · ", ", ", ": ", " – ", ". "]
     private static let ellipses = [" …", "…"]
     /// As `NUMBER` in scripts/i18n.mjs.
     private static let number = try! NSRegularExpression(pattern: #"\d+(?:[.,:]\d+)*\.?"#)

@@ -146,7 +146,7 @@ struct ScheduleScreen: View {
             .frame(width: 24, height: 24)
             VStack(alignment: .leading, spacing: 2) {
                 Text(row.name).interText(16, running ? .semibold : .regular).foregroundStyle(Tokens.text.color)
-                Text("\(row.range) · \(row.firm)").interText(13, .regular).foregroundStyle(Tokens.muted.color)
+                Text("\(ContentText.shared.display(row.range)) · \(row.firm)").interText(13, .regular).foregroundStyle(Tokens.muted.color)
                     .lineLimit(1).truncationMode(.tail)
             }
             .frame(maxWidth: .infinity, alignment: .leading)

@@ -619,14 +619,14 @@
     <string name="root_trade_done">Marked as done</string>
     <string name="root_plan_shifted">Plan adjusted</string>
     <string name="root_costs_forbidden">Only the owner and the site manager can change costs.</string>
-    <string name="root_amount_invalid">Please enter an amount, e.g. 86.40 €.</string>
+    <string name="root_amount_invalid">Please enter an amount, e.g. 86,40 €.</string>
     <string name="root_expense_title_missing">Please enter what was bought.</string>
     <string name="root_expense_date_invalid">Please enter the date as DD.MM.YYYY.</string>
     <string name="root_final_price_saved">Final price saved.</string>
     <string name="root_expense_saved">Expense saved.</string>
     <string name="root_expense_deleted">Expense deleted.</string>
     <string name="root_source_title_missing">Please enter a name, e.g. Sparkasse construction loan.</string>
-    <string name="root_interest_invalid" formatted="false">Please enter an interest rate, e.g. 3.45 %.</string>
+    <string name="root_interest_invalid" formatted="false">Please enter an interest rate, e.g. 3,45 %.</string>
     <string name="root_source_saved">Funding source saved.</string>
     <string name="root_source_deleted">Funding source deleted.</string>
     <string name="root_payment_title_missing">Please enter what the progress payment is for.</string>
@@ -678,7 +678,7 @@
     <string name="doc_details_firma">Company</string>
     <string name="doc_details_preis_brutto">Price gross</string>
     <string name="doc_details_betrag_brutto">Amount gross</string>
-    <string name="doc_details_bitte_einen_betrag_wie">Please enter an amount like 9,800 or 9,800.50.</string>
+    <string name="doc_details_bitte_einen_betrag_wie">Please enter an amount like 9.800 or 9.800,50.</string>
     <string name="doc_details_ab_zwei_angeboten_mit">With two or more quotes with a price you can compare the quotes of a trade.</string>
     <string name="root_unsent_one">%1$d capture is not uploaded yet. Signing out deletes it and all data on this device.</string>
     <string name="root_unsent_other">%1$d captures are not uploaded yet. Signing out deletes them and all data on this device.</string>
