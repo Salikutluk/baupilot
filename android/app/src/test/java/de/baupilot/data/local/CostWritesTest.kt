@@ -98,7 +98,7 @@ class CostWritesTest {
     fun expensesAreAddedEditedAndDeleted() = runTest {
         val added = repo.saveExpense(ExpenseRecord("", "Fliesenkleber", "Bauhaus", 8640, "2026-12-12", "tiles"), "user")
         val id = (added as CaptureResult.Ok).id
-        assertTrue(id.startsWith("expense_"))
+        assertTrue(id.startsWith("ex_") && id.length <= 36)
         assertEquals(8640L, CostModel.summary(repo.costInputs()).paidCents)
 
         repo.saveExpense(ExpenseRecord(id, "Fliesenkleber und Silikon", null, 9000, "2026-12-12", null), "user")
@@ -117,7 +117,7 @@ class CostWritesTest {
     fun paymentsAreAddedEditedAndDeleted() = runTest {
         val added = repo.savePayment(PaymentRecord("", "windows", "Anzahlung", percentBp = 3000, paidAt = "2026-10-02"), "user")
         val id = (added as CaptureResult.Ok).id
-        assertTrue(id.startsWith("payment_"))
+        assertTrue(id.startsWith("pm_") && id.length <= 36)
         assertEquals(listOf(PaymentRecord(id, "windows", "Anzahlung", 3000, null, "2026-10-02")), repo.costInputs().payments)
 
         repo.savePayment(PaymentRecord(id, "windows", "Anzahlung", amountCents = 500000), "user")
@@ -263,7 +263,7 @@ class CostWritesTest {
     fun fundingIsAddedEditedAndDeleted() = runTest {
         val added = repo.saveFunding(FundingRecord("", "loan", "Sparkasse Baudarlehen", 38000000, true, 345, 0, "2027-02-15"), userId = "user")
         val id = (added as CaptureResult.Ok).id
-        assertTrue(id.startsWith("funding_"))
+        assertTrue(id.startsWith("fu_") && id.length <= 36)
         assertEquals(listOf(FundingRecord(id, "loan", "Sparkasse Baudarlehen", 38000000, true, 345, 0, "2027-02-15")), repo.costInputs().funding)
         val second = (repo.saveFunding(FundingRecord("", "private", "Eltern", 2000000, false), userId = "user") as CaptureResult.Ok).id
 

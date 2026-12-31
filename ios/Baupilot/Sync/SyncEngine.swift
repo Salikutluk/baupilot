@@ -91,6 +91,11 @@ actor SyncEngine {
         guard session.userId != nil else { return .notLoggedIn }
         var counts = Counts()
         do {
+            // Rows whose id the server refuses (longer than 36 characters) are renamed before anything is sent.
+            if try await store.hasLongIds() {
+                let renamed = try await store.repairLongIds(stamp: await clock.next())
+                Self.log.notice("Renamed \(renamed, privacy: .public) rows with too long ids")
+            }
             let purged = try await checkProjects(gateway)
             for round in 1...Self.maxRounds {
                 try await pushAll(gateway, &counts)
