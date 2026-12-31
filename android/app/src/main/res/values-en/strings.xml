@@ -53,8 +53,8 @@
     <string name="einstellungen_notify">Notifications</string>
     <string name="einstellungen_notify_deadlines">Deadlines</string>
     <string name="einstellungen_notify_project">Building project</string>
-    <string name="einstellungen_notify_dates">Deadlines &amp; dates</string>
-    <string name="einstellungen_notify_dates_sub">Inspections, payments, receipt readiness</string>
+    <string name="einstellungen_notify_dates">Deadlines &amp; appointments</string>
+    <string name="einstellungen_notify_dates_sub">Inspections, payments, ready for flooring</string>
     <string name="einstellungen_notify_lead">Reminder in advance</string>
     <string name="einstellungen_notify_lead_sub">3 days</string>
     <string name="einstellungen_notify_defects">Defect deadlines</string>
@@ -257,7 +257,7 @@
     <string name="m10_lists_resolved_sub">12 fixed · 6 latest</string>
     <string name="m10_lists_resolved_sub_fmt">%1$d fixed · %2$d latest</string>
     <string name="m10_lists_resolved_rows_1">Scratch on window frame</string>
-    <string name="m10_lists_resolved_rows_2">F3 · Child · Fensterbau Weber</string>
+    <string name="m10_lists_resolved_rows_2">F3 · Child\'s room · Fensterbau Weber</string>
     <string name="m10_lists_resolved_rows_3">fixed 14.12.</string>
     <string name="m10_lists_resolved_rows_4">Silicone joint open</string>
     <string name="m10_lists_resolved_rows_5">Bathroom upstairs · Sanitär Becker</string>
@@ -307,8 +307,8 @@
     <string name="m10_lists_all">All %1$s</string>
     <string name="m10_lists_menu_done">Mark as done</string>
     <string name="m10_lists_menu_reopen">Reopen</string>
-    <string name="m10_lists_menu_self">Mark as own work</string>
-    <string name="m10_lists_menu_self_edit">Edit own work</string>
+    <string name="m10_lists_menu_self">Mark as DIY</string>
+    <string name="m10_lists_menu_self_edit">Edit DIY</string>
     <string name="m10_lists_menu_optional">Mark as optional</string>
     <string name="m10_lists_menu_fixed">Plan in firmly</string>
     <string name="m10_lists_menu_dates">Edit dates</string>
@@ -426,15 +426,15 @@
     <string name="costs_prefilled_from_order">Prefilled from the order: %1$s</string>
     <string name="costs_prefilled_from_cheapest">Prefilled from the cheapest quote: %1$s</string>
     <string name="costs_offer_was">In the quote: %1$s</string>
-    <string name="costs_self_open">Own work, material open</string>
-    <string name="costs_badge_self">Own work</string>
-    <string name="costs_self_title">Own work · %1$s</string>
+    <string name="costs_self_open">DIY, material open</string>
+    <string name="costs_badge_self">DIY</string>
+    <string name="costs_self_title">DIY · %1$s</string>
     <string name="costs_self_switch">I\'ll do it myself</string>
     <string name="costs_self_switch_sub">Without a company, quotes or final price</string>
     <string name="costs_self_estimate">Estimated material costs (optional)</string>
     <string name="costs_self_estimate_help">Counts towards the forecast until the material is bought.</string>
     <string name="costs_self_note">Only material costs count: expenses with trade %1$s. Quotes stay saved and no longer count.</string>
-    <string name="costs_self_chip">Own work</string>
+    <string name="costs_self_chip">DIY</string>
     <string name="costs_fact_window">Time window</string>
     <string name="costs_fact_material">Material so far</string>
     <string name="costs_fact_estimate">Estimated</string>
@@ -442,7 +442,7 @@
     <string name="costs_material_progress">%1$d %% of %2$s</string>
     <string name="costs_material_add">Add material</string>
     <string name="costs_attach">Add document</string>
-    <string name="costs_steps_1">Marked as own work</string>
+    <string name="costs_steps_1">Marked as DIY</string>
     <string name="costs_steps_2">Buy and enter material</string>
     <string name="costs_steps_3">Complete and accept</string>
     <string name="costs_steps_title">Next steps</string>
@@ -451,7 +451,7 @@
     <string name="costs_payments_subtitle">Order %1$s</string>
     <string name="costs_paid_so_far">Paid so far</string>
     <string name="costs_paid_share">%1$s of the order · %2$d of %3$d progress payments</string>
-    <string name="costs_still_open">Not decided yet</string>
+    <string name="costs_still_open">Still open</string>
     <string name="costs_payments">Progress payments</string>
     <string name="costs_planned_fmt">%1$s planned</string>
     <string name="costs_fixed_share">Fixed amount</string>
@@ -523,7 +523,7 @@
     <string name="review_checks">Inspection points</string>
     <string name="review_defects">Open defects</string>
     <string name="review_signatures">Signatures</string>
-    <string name="review_finish">Complete bindingly</string>
+    <string name="review_finish">Complete as binding</string>
     <string name="review_back">Back</string>
     <string name="mail_preview_title">Email preview</string>
     <string name="mail_preview_to">To</string>
@@ -542,7 +542,7 @@
     <string name="own_point_hint">Goes into the acceptance report with text and photos.</string>
     <string name="own_point_delete">Delete</string>
     <string name="own_point_back">Back</string>
-    <string name="own_point_section">Own inspection points</string>
+    <string name="own_point_section">Custom inspection points</string>
     <string name="own_point_add">Add inspection point</string>
     <string name="own_point_sheet_title">Add photo</string>
     <string name="own_point_camera">Take photo</string>
@@ -636,8 +636,8 @@
     <string name="root_invoice_saved">Invoice saved.</string>
     <string name="root_paid_saved">Saved as paid.</string>
     <string name="root_marked_open">Marked as open.</string>
-    <string name="root_self_saved">Own work saved.</string>
-    <string name="root_self_removed">Own work removed.</string>
+    <string name="root_self_saved">DIY saved.</string>
+    <string name="root_self_removed">DIY removed.</string>
     <string name="root_own_title_missing">Please enter what was checked.</string>
     <string name="root_own_delete_title">Delete inspection point?</string>
     <string name="root_own_delete_confirm">Delete</string>

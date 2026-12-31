@@ -1990,7 +1990,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mark as own work"
+            "value": "Mark as DIY"
           }
         }
       }
@@ -2006,7 +2006,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Marked as own work"
+            "value": "Marked as DIY"
           }
         }
       }
@@ -2630,7 +2630,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kind"
+            "value": "Type"
           }
         }
       }
@@ -4918,7 +4918,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Own inspection points"
+            "value": "Custom inspection points"
           }
         }
       }
@@ -4934,7 +4934,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Own inspection point"
+            "value": "Custom inspection point"
           }
         }
       }
@@ -5014,7 +5014,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Own work"
+            "value": "DIY"
           }
         }
       }
@@ -5030,7 +5030,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Edit own work"
+            "value": "Edit DIY"
           }
         }
       }
@@ -5046,7 +5046,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Own work, material open"
+            "value": "DIY, material open"
           }
         }
       }
@@ -5830,7 +5830,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "F3 · Child · Fensterbau Weber"
+            "value": "F3 · Child's room · Fensterbau Weber"
           }
         }
       }
@@ -6742,7 +6742,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Deadlines & dates"
+            "value": "Deadlines & appointments"
           }
         }
       }
@@ -9734,7 +9734,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Not decided yet"
+            "value": "Still open"
           }
         }
       }
@@ -12118,7 +12118,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Complete bindingly"
+            "value": "Complete as binding"
           }
         }
       }
@@ -15290,7 +15290,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Own work saved."
+            "value": "DIY saved."
           }
         }
       }
@@ -15307,7 +15307,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Own work removed."
+            "value": "DIY removed."
           }
         }
       }
