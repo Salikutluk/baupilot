@@ -51,6 +51,6 @@ Spezifikation: `docs/ux-review-4.md`. Branch `claude/ux-review-4-android`. Der f
 |---|---|---|
 | AbnSignatur | 1,097 % | 1,050 % |
 | ProtokollPruefen | 0,727 % | 0,712 % |
-| Endpreis (zeigt Screen 14 dahinter) | 1,311 % | 1,261 % |
+| Endpreis (zeigt Screen 14 dahinter; gegen die neue Vorlage aus 1ab7d8a, gegen die alte 1,311 / 1,261 %) | 1,006 % | 0,955 % |
 
 Neu aufgenommen; EigenerPruefpunkt und FotoQuelle neu aufgenommen und pixelgleich. Vorher lag das alte AbnSignatur-Golden gegen die neue Vorlage bei 1,550 % (deshalb rot). Seite-an-Seite: `docs/ux-review-4/golden-android/{AbnSignatur,ProtokollPruefen,Endpreis}.png`. Nichts zurückgehalten, keine Grenze geändert.
