@@ -2,6 +2,7 @@ import XCTest
 @testable import Baupilot
 
 /// docs/mehrsprachigkeit.md (step 2): display translation of German texts outside the String Catalog.
+@MainActor
 final class ContentTextTests: XCTestCase {
     func testWithoutAFileEveryTextStaysAsItIs() {
         let text = ContentText(data: nil)
