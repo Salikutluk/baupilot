@@ -54,6 +54,6 @@ final class M10WritesTests: XCTestCase {
         let firm = try XCTUnwrap(firms.first { $0.fields["name"] == .string("Estrich Nord GmbH") })
         XCTAssertEqual(firm.fields["email"], .string("info@estrich-nord.example"))
         XCTAssertNil(firm.fields["phone"])
-        XCTAssertTrue(firm.id.hasPrefix("firm_"))
+        XCTAssertTrue(firm.id.hasPrefix("fm_") && firm.id.count <= 36)
     }
 }

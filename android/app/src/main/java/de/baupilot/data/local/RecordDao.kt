@@ -13,6 +13,10 @@ interface RecordDao {
     @Query("SELECT * FROM records WHERE tableId = :table AND projectId = :projectId ORDER BY sortKey, id")
     suspend fun list(table: String, projectId: String): List<RecordEntity>
 
+    /** Every row, for the one-off id repair ([de.baupilot.sync.RemoteIds.repair]). */
+    @Query("SELECT * FROM records")
+    suspend fun all(): List<RecordEntity>
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsert(entity: RecordEntity)
 

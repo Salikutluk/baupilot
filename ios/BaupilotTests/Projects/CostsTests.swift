@@ -233,7 +233,7 @@ final class CostsTests: XCTestCase {
         let new = PaymentRecord(id: "", tradeId: "windows", title: "Anzahlung", percentBp: 3000)
         let added = try await projects.savePayment(projectId: pid, payment: new, userId: "user")
         let id = try XCTUnwrap(added)
-        XCTAssertTrue(id.hasPrefix("payment_"))
+        XCTAssertTrue(id.hasPrefix("pm_") && id.count <= 36)
         var payments = try await repository.costInputs().payments
         XCTAssertEqual(payments.map(\.id), [id])
         let rows = try await store.records(projectId: pid, table: .payments)
@@ -391,7 +391,7 @@ final class CostsTests: XCTestCase {
             freeUntil: "2027-06-30")
         let added = try await projects.saveFunding(projectId: pid, funding: new, userId: "user")
         let id = try XCTUnwrap(added)
-        XCTAssertTrue(id.hasPrefix("funding_"))
+        XCTAssertTrue(id.hasPrefix("fu_") && id.count <= 36)
         summary = CostModel.summary(try await repository.costInputs())
         XCTAssertEqual(summary.sources.map(\.id), ["pnew.funding-own", "pnew.funding-loan", id])
         XCTAssertEqual(summary.committedCents, 74_200_000)

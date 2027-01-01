@@ -246,7 +246,7 @@ struct LocalProjects: ProjectStoring {
     }
 
     func addFirm(projectId: String, name: String, email: String, phone: String, contact: String, tradeId: String) async throws {
-        let id = "firm_" + UUID().uuidString.lowercased().replacingOccurrences(of: "-", with: "")
+        let id = RemoteIds.firm + UUID().uuidString.lowercased().replacingOccurrences(of: "-", with: "")
         try await store.addFirm(
             projectId: projectId, id: id, name: name, email: email, phone: phone, contact: contact, tradeId: tradeId,
             stamp: await stamps.next())
@@ -299,7 +299,7 @@ struct LocalProjects: ProjectStoring {
 
     func saveExpense(projectId: String, expense: ExpenseRecord, userId: String?, receipt: DocumentWrite?) async throws -> String? {
         let isNew = expense.id.isEmpty
-        let id = isNew ? "expense_" + UUID().uuidString.lowercased().replacingOccurrences(of: "-", with: "") : expense.id
+        let id = isNew ? RemoteIds.expense + UUID().uuidString.lowercased().replacingOccurrences(of: "-", with: "") : expense.id
         let record = ExpenseRecord(
             id: id, title: expense.title, vendor: expense.vendor, amountCents: expense.amountCents, date: expense.date,
             tradeId: expense.tradeId, documentId: receipt?.id ?? expense.documentId)
@@ -315,7 +315,7 @@ struct LocalProjects: ProjectStoring {
     func savePayment(projectId: String, payment: PaymentRecord, userId: String?) async throws -> String? {
         let isNew = payment.id.isEmpty
         var record = payment
-        if isNew { record.id = "payment_" + UUID().uuidString.lowercased().replacingOccurrences(of: "-", with: "") }
+        if isNew { record.id = RemoteIds.payment + UUID().uuidString.lowercased().replacingOccurrences(of: "-", with: "") }
         let stored = try await store.savePayment(projectId: projectId, payment: record, isNew: isNew, userId: userId, stamp: await stamps.next())
         return stored ? record.id : nil
     }
@@ -330,7 +330,7 @@ struct LocalProjects: ProjectStoring {
     ) async throws -> String? {
         let isNew = payment.id.isEmpty
         var record = payment
-        if isNew { record.id = "payment_" + UUID().uuidString.lowercased().replacingOccurrences(of: "-", with: "") }
+        if isNew { record.id = RemoteIds.payment + UUID().uuidString.lowercased().replacingOccurrences(of: "-", with: "") }
         let stored = try await store.saveInvoice(
             projectId: projectId, documentId: documentId, payment: record, isNew: isNew, status: status, read: read,
             finalPriceCents: finalPriceCents, today: today, userId: userId, stamp: await stamps.next())
@@ -341,11 +341,11 @@ struct LocalProjects: ProjectStoring {
         try await store.setPaymentSplit(projectId: projectId, paymentId: paymentId, paidAt: paidAt, splits: splits, stamp: await stamps.next())
     }
 
-    /// docs/finanzierung.md: a new source gets `funding_<uuid>`; returns the id, `nil` when an edited one is gone.
+    /// docs/finanzierung.md: a new source gets `fu_<uuid>`; returns the id, `nil` when an edited one is gone.
     func saveFunding(projectId: String, funding: FundingRecord, userId: String?) async throws -> String? {
         let isNew = funding.id.isEmpty
         var record = funding
-        if isNew { record.id = "funding_" + UUID().uuidString.lowercased().replacingOccurrences(of: "-", with: "") }
+        if isNew { record.id = RemoteIds.funding + UUID().uuidString.lowercased().replacingOccurrences(of: "-", with: "") }
         let stored = try await store.saveFunding(projectId: projectId, funding: record, isNew: isNew, userId: userId, stamp: await stamps.next())
         return stored ? record.id : nil
     }
@@ -423,7 +423,7 @@ extension LocalStore {
             try enqueueUpsertInTransaction(table: .projects, rowId: projectId, projectId: projectId)
             for (index, trade) in trades.enumerated() {
                 guard case let .string(tradeId)? = trade["id"] else { continue }
-                let rowId = "\(projectId).\(tradeId)"
+                let rowId = RemoteIds.composite(projectId: projectId, tradeId)
                 try putInTransaction(table: .trades, id: rowId, projectId: projectId, changes: trade, stamp: stamp, sortKey: Int64(index))
                 try enqueueUpsertInTransaction(table: .trades, rowId: rowId, projectId: projectId)
             }

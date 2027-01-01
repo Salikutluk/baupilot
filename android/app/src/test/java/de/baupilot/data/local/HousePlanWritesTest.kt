@@ -1,5 +1,6 @@
 package de.baupilot.data.local
 
+import de.baupilot.sync.RemoteIds
 import androidx.room.Room
 import de.baupilot.app.HouseAnswers
 import de.baupilot.app.HouseQuestions
@@ -78,7 +79,7 @@ class HousePlanWritesTest {
         // Erdarbeiten is a tombstone that „Gewerk hinzufügen“ offers first.
         assertEquals(listOf("earthworks" to "Erdarbeiten"), repo.deletedTrades())
         val queued = db.outbox().all().map { it.rowId }.toSet()
-        assertTrue(queued.containsAll(setOf("pnew.earthworks", "pnew.shell", "pnew.${pv.id}", "pnew")))
+        assertTrue(queued.containsAll(setOf("pnew.earthworks", "pnew.shell", RemoteIds.composite("pnew", pv.id), "pnew")))
         // Phase n von N counts the 10 fixed trades only.
         assertEquals(10, repo.project().phase.total)
         assertEquals("shell", repo.project().phase.tradeId)

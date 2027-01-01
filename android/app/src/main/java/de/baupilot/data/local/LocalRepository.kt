@@ -64,6 +64,7 @@ import de.baupilot.protocol.ExportedProtocol
 import de.baupilot.protocol.ProtocolHash
 import de.baupilot.screens.ScreenCopy
 import de.baupilot.sync.FieldMerge
+import de.baupilot.sync.RemoteIds
 import de.baupilot.sync.StampClock
 import de.baupilot.sync.SyncBucket
 import de.baupilot.sync.SyncRecord
@@ -661,7 +662,7 @@ class LocalRepository(
                 }
             } else {
                 tradeId = newId("t_")
-                rowId = "$projectId.$tradeId"
+                rowId = RemoteIds.composite(projectId, tradeId)
                 changes += mapOf(
                     "id" to JsonPrimitive(tradeId),
                     "name" to JsonPrimitive(title),
@@ -726,7 +727,7 @@ class LocalRepository(
         tradeId: String? = null,
     ): CaptureResult = refusable {
         val projectId = activeProjectId()
-        val id = newId("firm_")
+        val id = newId(RemoteIds.FIRM)
         transaction {
             requireProject(projectId)
             val fields = linkedMapOf<String, JsonElement>("id" to JsonPrimitive(id), "name" to JsonPrimitive(name))
@@ -923,7 +924,7 @@ class LocalRepository(
      */
     suspend fun saveFunding(source: FundingRecord?, delete: String? = null, userId: String?): CaptureResult = refusable {
         val projectId = activeProjectId()
-        val id = source?.id?.ifEmpty { newId("funding_") }
+        val id = source?.id?.ifEmpty { newId(RemoteIds.FUNDING) }
         val saved = transaction {
             requireProject(projectId)
             if (db.records().list(SyncTable.Funding.id, projectId).isEmpty()) {
@@ -970,7 +971,7 @@ class LocalRepository(
     /** docs/abschlagszahlungen.md „Abschlag → Sichern“ ([payment] id empty: a new one) or its edit, queued like expenses. */
     suspend fun savePayment(payment: de.baupilot.data.PaymentRecord, userId: String?): CaptureResult = refusable {
         val projectId = activeProjectId()
-        val id = payment.id.ifEmpty { newId("payment_") }
+        val id = payment.id.ifEmpty { newId(RemoteIds.PAYMENT) }
         val saved = transaction {
             requireProject(projectId)
             val row = if (payment.id.isEmpty()) null else idRow(SyncTable.Payments, projectId, payment.id) ?: return@transaction false
@@ -1015,7 +1016,7 @@ class LocalRepository(
                 de.baupilot.data.InvoiceTarget.Final -> linked.firstOrNull { it.second["title"].asContent() == FINAL_PAYMENT_TITLE }
                 de.baupilot.data.InvoiceTarget.New -> linked.firstOrNull { it.second["percentBp"].isNull() && it.second["title"].asContent() == save.title.ifBlank { "Rechnung" } }
             }
-            val id = target?.second?.get("id").asContent() ?: newId("payment_")
+            val id = target?.second?.get("id").asContent() ?: newId(RemoteIds.PAYMENT)
             paymentId = id
             val rowId = target?.first?.id ?: id
             for ((row, _) in linked) {
@@ -1345,7 +1346,7 @@ class LocalRepository(
                         state = back?.get("scheduleState").asContent()
                     } else {
                         tradeId = newId("t_")
-                        rowId = "$projectId.$tradeId"
+                        rowId = RemoteIds.composite(projectId, tradeId)
                         state = "planned"
                         changes += mapOf(
                             "id" to JsonPrimitive(tradeId),
@@ -1397,7 +1398,7 @@ class LocalRepository(
     private suspend fun awardProvider(projectId: String, tradeIds: List<String>) {
         val now = clock.instant().toString()
         val existing = providerOf(projectId)
-        val firmId = existing?.firmId ?: newId("firm_").also { id ->
+        val firmId = existing?.firmId ?: newId(RemoteIds.FIRM).also { id ->
             put(
                 SyncTable.Firms, id, projectId,
                 mapOf("id" to JsonPrimitive(id), "name" to JsonPrimitive(de.baupilot.app.Provider.NAME), "tradeId" to JsonPrimitive(tradeIds.first())),
@@ -1498,7 +1499,7 @@ class LocalRepository(
     /** „Ausgabe hinzufügen“ ([expense] id empty: a new one) or its edit; [userId] becomes `createdBy` of a new one. */
     suspend fun saveExpense(expense: ExpenseRecord, userId: String?, receipt: ImportSource? = null): CaptureResult = refusable { created ->
         val projectId = activeProjectId()
-        val id = expense.id.ifEmpty { newId("expense_") }
+        val id = expense.id.ifEmpty { newId(RemoteIds.EXPENSE) }
         // docs/ux-review-2-scannen.md SC-5: the drafted receipt is filed only now, with the expense in one transaction.
         val stored = receipt?.let { source ->
             val (pdf, refusal) = storeDocumentFile(projectId, source, created)
@@ -1854,7 +1855,7 @@ class LocalRepository(
             var existingProtocol: String? = null
             val known = transaction {
                 // A created project's inspection has the id `<projectId>.<tradeId>` (like its trades) and starts with its sign-off.
-                val created = tradeRow(projectId, capture.inspectionId)?.id?.takeIf { it == "$projectId.${capture.inspectionId}" }
+                val created = tradeRow(projectId, capture.inspectionId)?.id?.takeIf { it == RemoteIds.composite(projectId, capture.inspectionId) }
                 val rowId = created ?: capture.inspectionId
                 if (created != null && db.records().get(SyncTable.Inspections.id, created) == null) {
                     val open = if (doc.defects.isEmpty()) "" else " · ${de.baupilot.app.LiveStatus.defectLabel(doc.defects.size)} offen"
@@ -2603,7 +2604,7 @@ class LocalRepository(
             enqueueUpsert(SyncTable.Projects, projectId, projectId)
             fixture.trades.sortedBy { it.phase }.forEachIndexed { index, trade ->
                 val plan = trade.copy(scheduleState = "planned", askNow = false, weekLabel = null, statusLabel = null, detail = null)
-                val rowId = "$projectId.${trade.id}"
+                val rowId = RemoteIds.composite(projectId, trade.id)
                 put(SyncTable.Trades, rowId, projectId, FixtureJson.encodeToJsonElement(Trade.serializer(), plan).jsonObject, index.toLong())
                 enqueueUpsert(SyncTable.Trades, rowId, projectId)
             }

@@ -286,7 +286,7 @@ extension LocalStore {
             try requireProjectInTransaction(projectId)
             // A created project's inspection has the id `<projectId>.<tradeId>` (like its trades) and starts with its sign-off.
             let tradeRow = try tradeRecord(projectId: projectId, tradeId: sign.inspectionId)?.id
-            let created = tradeRow == "\(projectId).\(sign.inspectionId)" ? tradeRow : nil
+            let created = tradeRow == RemoteIds.composite(projectId: projectId, sign.inspectionId) ? tradeRow : nil
             let rowId = created ?? sign.inspectionId
             if let created, try recordEntity(table: .inspections, id: created) == nil {
                 try putInTransaction(

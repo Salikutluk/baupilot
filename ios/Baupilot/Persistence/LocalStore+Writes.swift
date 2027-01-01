@@ -89,7 +89,7 @@ extension LocalStore {
                         Self.newWindow(month, start, end, base: Self.window(tombstone.fields) ?? predecessor, follow: false))
                 }
             } else {
-                rowId = "\(projectId).\(newId)"
+                rowId = RemoteIds.composite(projectId: projectId, newId)
                 result = .added(newId)
                 changes["id"] = .string(newId)
                 changes["name"] = .string(title)
@@ -208,7 +208,7 @@ extension LocalStore {
                     changes = ["phase": .int(Int64(index + 1)), "window": Self.windowJSON(entry.window), "optional": .bool(entry.optional)]
                 } else {
                     tradeId = "t_" + UUID().uuidString.lowercased().replacingOccurrences(of: "-", with: "")
-                    rowId = "\(projectId).\(tradeId)"
+                    rowId = RemoteIds.composite(projectId: projectId, tradeId)
                     state = "planned"
                     changes = [
                         "id": .string(tradeId), "name": .string(entry.name), "phase": .int(Int64(index + 1)),
@@ -275,7 +275,7 @@ extension LocalStore {
             firmId = firm.id
             firmName = Self.text(firm.fields["name"]) ?? HausPlan.providerName
         } else {
-            firmId = "firm_" + UUID().uuidString.lowercased().replacingOccurrences(of: "-", with: "")
+            firmId = RemoteIds.firm + UUID().uuidString.lowercased().replacingOccurrences(of: "-", with: "")
             firmName = HausPlan.providerName
             var fields: [String: WireJSON] = ["id": .string(firmId), "name": .string(firmName)]
             if let first = tradeIds.first { fields["tradeId"] = .string(first) }

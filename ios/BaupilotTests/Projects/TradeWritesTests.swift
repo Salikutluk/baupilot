@@ -34,7 +34,7 @@ final class TradeWritesTests: XCTestCase {
         XCTAssertEqual(trades[4].window.endMonth, 10.5)
         XCTAssertEqual(trades[5].id, "windows")
         let ops = try await store.outbox()
-        XCTAssertTrue(ops.contains { $0.table == "trades" && $0.rowId == "pnew.\(id)" })
+        XCTAssertTrue(ops.contains { $0.table == "trades" && $0.rowId == RemoteIds.composite(projectId: "pnew", id) })
         XCTAssertTrue(ops.contains { $0.table == "trades" && $0.rowId == "pnew.windows" })
     }
 

@@ -42,7 +42,7 @@ class SyncEngine(
     private val remote: RemoteGateway?,
     private val auth: AuthGateway,
     private val files: FileStore,
-    @Suppress("unused") private val stamps: StampClock,
+    private val stamps: StampClock,
     private val pageSize: Int = 100,
     /** docs/ux-review-feedback.md FB-17a: the time of a completed drain, kept as [LAST_SYNC_KEY]. */
     private val now: () -> Long = System::currentTimeMillis,
@@ -62,6 +62,8 @@ class SyncEngine(
         if (auth.cachedUserId == null) return@withLock SyncOutcome.NotLoggedIn
         val counts = Counts()
         try {
+            // Rows whose id the server refuses (longer than 36 characters) are renamed before anything is sent.
+            if (RemoteIds.needed(db) && RemoteIds.repair(db, stamps.next()) > 0) bumpDataVersion()
             val purged = checkProjects(gateway)
             var round = 0
             do {

@@ -224,7 +224,7 @@ final class HausFragenTests: XCTestCase {
         XCTAssertEqual(gone.map(\.name), ["Erdarbeiten"])
         let ops = try await store.outbox()
         XCTAssertTrue(ops.contains { $0.table == "trades" && $0.rowId == "pnew.earthworks" })
-        XCTAssertTrue(ops.contains { $0.table == "trades" && $0.rowId == "pnew.\(pv.id)" })
+        XCTAssertTrue(ops.contains { $0.table == "trades" && $0.rowId == RemoteIds.composite(projectId: "pnew", pv.id) })
         XCTAssertTrue(ops.contains { $0.table == "projects" && $0.rowId == "pnew" })
         // Optional trades count neither in the phase nor in the progress: 12 trades, 2 optional.
         let project = try await repository.project()
