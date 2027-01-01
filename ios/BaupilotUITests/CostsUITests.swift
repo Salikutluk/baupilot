@@ -55,7 +55,7 @@ final class CostsUITests: XCTestCase {
         tap("costs.expense.save")
         XCTAssertTrue(app.staticTexts["Ausgabe gesichert."].waitForExistence(timeout: 10))
 
-        let row = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'costs.expense.expense_'")).firstMatch
+        let row = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'costs.expense.ex_'")).firstMatch
         XCTAssertTrue(row.waitForExistence(timeout: 10))
         row.tap()
         XCTAssertTrue(labelled("expense.receipt.open", "Beleg ansehen, Beleg · Silikon").waitForExistence(timeout: 10))
@@ -160,7 +160,7 @@ final class CostsUITests: XCTestCase {
         shows("funding.notDrawn", "484.640 €")
 
         let row = app.descendants(matching: .any)
-            .matching(NSPredicate(format: "identifier BEGINSWITH %@", "funding.row.funding_")).firstMatch
+            .matching(NSPredicate(format: "identifier BEGINSWITH %@", "funding.row.fu_")).firstMatch
         XCTAssertTrue(row.waitForExistence(timeout: 10))
         row.tap()
         tap("funding.delete")
@@ -224,7 +224,7 @@ final class CostsUITests: XCTestCase {
 
         // Edit it again and delete it.
         let row = app.descendants(matching: .any)
-            .matching(NSPredicate(format: "identifier BEGINSWITH %@", "payments.row.payment_")).firstMatch
+            .matching(NSPredicate(format: "identifier BEGINSWITH %@", "payments.row.pm_")).firstMatch
         XCTAssertTrue(row.waitForExistence(timeout: 10))
         row.tap()
         tap("payment.delete")
