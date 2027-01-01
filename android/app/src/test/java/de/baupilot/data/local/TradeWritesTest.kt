@@ -1,5 +1,6 @@
 package de.baupilot.data.local
 
+import de.baupilot.sync.RemoteIds
 import androidx.room.Room
 import de.baupilot.capture.CaptureRefusal
 import de.baupilot.capture.CaptureResult
@@ -74,7 +75,7 @@ class TradeWritesTest {
         assertEquals(TradeWindow(9.5, 10.5), added.window)
         assertEquals(12, repo.project().phase.total)
         val outbox = db.outbox().all().map { it.rowId }
-        assertTrue(outbox.contains("pnew.$id"))
+        assertTrue(outbox.contains(RemoteIds.composite("pnew", id)))
         assertTrue("follower renumbered and queued", outbox.contains("pnew.windows"))
     }
 
