@@ -9151,12 +9151,12 @@
         }
       }
     },
-    "Die Einladung konnte nicht angenommen werden. Der Link ist abgelaufen oder wurde schon benutzt.": {
+    "Die Einladung konnte nicht angenommen werden. Der Link ist abgelaufen, wurde schon benutzt oder zurückgezogen.": {
       "extractionState": "manual",
       "localizations": {
         "de": {
           "stringUnit": {
-            "value": "Die Einladung konnte nicht angenommen werden. Der Link ist abgelaufen oder wurde schon benutzt.",
+            "value": "Die Einladung konnte nicht angenommen werden. Der Link ist abgelaufen, wurde schon benutzt oder zurückgezogen.",
             "state": "translated"
           }
         }
@@ -10135,6 +10135,68 @@
         "de": {
           "stringUnit": {
             "value": "Die aufgeführten Mängel und Fristen wurden gemeinsam festgehalten.",
+            "state": "translated"
+          }
+        }
+      }
+    },
+    "Die Einladung ist zurückgezogen.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "value": "Die Einladung ist zurückgezogen.",
+            "state": "translated"
+          }
+        }
+      }
+    },
+    "Die Einladung konnte nicht zurückgezogen werden. Das Zurückziehen braucht Internet.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "value": "Die Einladung konnte nicht zurückgezogen werden. Das Zurückziehen braucht Internet.",
+            "state": "translated"
+          }
+        }
+      }
+    },
+    "Einladung ändern": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "value": "Einladung ändern",
+            "state": "translated"
+          }
+        }
+      }
+    },
+    "Einladung zurückziehen": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "value": "Einladung zurückziehen",
+            "state": "translated"
+          }
+        }
+      }
+    },
+    "Der Link der bisherigen Einladung gilt danach nicht mehr.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "value": "Der Link der bisherigen Einladung gilt danach nicht mehr.",
+            "state": "translated"
+          }
+        }
+      }
+    },
+    "Sie ändern die Einladung an %@. „Senden“ schickt eine neue Einladung, der bisherige Link gilt dann nicht mehr.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "value": "Sie ändern die Einladung an %@. „Senden“ schickt eine neue Einladung, der bisherige Link gilt dann nicht mehr.",
             "state": "translated"
           }
         }

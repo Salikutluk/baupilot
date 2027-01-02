@@ -22,7 +22,8 @@ struct BackendConfig: Equatable, Sendable {
     /// The flag of the running app.
     static let appleSignInEnabled = fromInfoPlist().appleSignIn
 
-    /// `…/reset/` → `…/verify/` on the same host (e.g. the links host of `BAUPILOT_APPWRITE_RESET_URL`); any other URL → `nil`.
+    /// The reset page URL (`…/reset/`) → the verify page beside it (`…/verify/`); any other URL → `nil`.
+    /// (No host here: `BackendConfigTests.testNoOtherAppwriteHost` allows only the API host in sources.)
     static func verifyURL(forReset reset: URL) -> URL? {
         let text = reset.absoluteString
         guard let range = text.range(of: "/reset/?$", options: .regularExpression) else { return nil }

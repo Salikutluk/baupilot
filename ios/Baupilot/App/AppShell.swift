@@ -798,9 +798,16 @@ struct AppShell: View {
             case let .useTemplate(text):
                 templateText = text
                 navigation.open(.newDefect)
-            case let .invite(email, role):
+            case let .invite(email, role, replacing):
                 Task {
-                    if await actions.invite(email: email, role: ProjectRole.allCases[role]) { await loadProjectsLive(screen) }
+                    let sent = await actions.invite(email: email, role: ProjectRole.allCases[role], replacing: replacing)
+                    // A changed invitation reloads even when sending failed: the old one may be gone already.
+                    if sent || replacing != nil { await loadProjectsLive(screen) }
+                }
+            case let .cancelInvite(membershipId):
+                Task {
+                    _ = await actions.cancelInvitation(membershipId)
+                    await loadProjectsLive(screen)
                 }
             }
         }
@@ -1233,7 +1240,8 @@ struct AppShell: View {
             projectsLive.mayInvite = await actions.mayInvite(members)
             projectsLive.members = members.map { m in
                 let role = m.role?.label ?? ""
-                return (m.name, m.pending ? [role, String(localized: "eingeladen")].filter { !$0.isEmpty }.joined(separator: " · ") : role, m.pending)
+                return (m.name, m.pending ? [role, String(localized: "eingeladen")].filter { !$0.isEmpty }.joined(separator: " · ") : role, m.pending,
+                        m.membershipId, m.email, m.role.flatMap(ProjectRole.allCases.firstIndex(of:)) ?? 2)
             }
         default:
             break

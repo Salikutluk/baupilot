@@ -125,6 +125,7 @@ import de.baupilot.screens.costs.SelfTradeScreen
 import de.baupilot.screens.costs.estimateText
 import de.baupilot.screens.m10.PlanDialog
 import de.baupilot.screens.projects.EmptyStateScreen
+import de.baupilot.screens.projects.InviteEdit
 import de.baupilot.screens.projects.InviteScreen
 import de.baupilot.screens.projects.MemberRowModel
 import de.baupilot.screens.projects.ProjectRowModel
@@ -1271,23 +1272,38 @@ private fun TabContent(
                 var members by remember { mutableStateOf<List<MemberRowModel>>(emptyList()) }
                 var reload by remember { mutableIntStateOf(0) }
                 var mayInvite by remember { mutableStateOf(true) }
+                var editing by remember { mutableStateOf<InviteEdit?>(null) }
                 if (actions.live) {
                     LaunchedEffect(data, reload) {
                         actions.loadMembers { list ->
                             mayInvite = !data.realProject || actions.mayInvite(list)
+                            // The changed invitation is gone once the new one is sent.
+                            if (list.none { it.membershipId == editing?.membershipId }) editing = null
                             members = list.map { m ->
                                 val role = m.role?.label.orEmpty()
-                                MemberRowModel(m.name, if (m.pending) listOf(role, "eingeladen").filter { it.isNotEmpty() }.joinToString(" · ") else role, m.pending)
+                                val onClick = if (m.pending && mayInvite && m.membershipId.isNotEmpty()) {
+                                    {
+                                        actions.manageInvitation(
+                                            m,
+                                            onEdit = { editing = InviteEdit(m.membershipId, m.email, (m.role ?: ProjectRole.Handwerker).ordinal) },
+                                            onDone = { reload++ },
+                                        )
+                                    }
+                                } else {
+                                    null
+                                }
+                                MemberRowModel(m.name, if (m.pending) listOf(role, "eingeladen").filter { it.isNotEmpty() }.joinToString(" · ") else role, m.pending, onClick)
                             }
                         }
                     }
                 }
                 InviteScreen(
                     onClose = onBack,
-                    onSend = if (actions.live) ({ email, role -> actions.invite(email, ProjectRole.entries[role]) { reload++ } }) else null,
+                    onSend = if (actions.live) ({ email, role -> actions.invite(email, ProjectRole.entries[role], editing?.membershipId) { reload++ } }) else null,
                     members = if (actions.live) members else null,
                     membersTitle = if (actions.live) stringResource(R.string.shell_beteiligte) else ScreenCopy.Projekte.MEMBERS,
                     inviteLocked = if (mayInvite) null else stringResource(R.string.root_invite_forbidden),
+                    editing = editing,
                 )
             }
             AppRoute.Profile -> ProfileScreen(

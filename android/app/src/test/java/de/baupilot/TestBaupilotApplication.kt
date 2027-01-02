@@ -122,3 +122,21 @@ class TestInvitedHandwerkerApplication : TestBaupilotApplication() {
         )
     }
 }
+
+/** The signed-in user created the project; one invitation is still open (membership `m1`). Records withdrawals. */
+class TestOpenInvitationApplication : TestBaupilotApplication() {
+    val cancelled = java.util.Collections.synchronizedList(mutableListOf<String>())
+    override val projects = object : de.baupilot.backend.ProjectService by de.baupilot.backend.NoProjectService {
+        override suspend fun members(projectId: String) = listOf(
+            de.baupilot.backend.ProjectMember("Max Mustermann", "max@beispiel.de", de.baupilot.backend.ProjectRole.Bauherr, false, owner = true, userId = "demo"),
+            de.baupilot.backend.ProjectMember(
+                "anna.berger@example.com", "anna.berger@example.com", de.baupilot.backend.ProjectRole.Architekt, true,
+                userId = "anna", membershipId = "m1",
+            ),
+        ).filter { it.membershipId !in cancelled }
+
+        override suspend fun cancelInvitation(projectId: String, membershipId: String) {
+            cancelled += membershipId
+        }
+    }
+}

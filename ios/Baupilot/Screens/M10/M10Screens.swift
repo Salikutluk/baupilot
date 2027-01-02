@@ -57,7 +57,10 @@ enum M10Action: Equatable {
     /// M10 S1 (live only): „Anlegen“, a project row of „Bauvorhaben wechseln“, „Senden“ (role index of the segments).
     case createProject(NewProject)
     case switchProject(String)
-    case invite(email: String, role: Int)
+    /// `replacing`: the membership of the open invitation this one changes („Einladung ändern“, „Erneut senden“).
+    case invite(email: String, role: Int, replacing: String?)
+    /// „Einladung zurückziehen“ on an open invitation of „Beteiligte“ (its membership).
+    case cancelInvite(String)
     /// M10 A-P2/A-P6 (live only): „Sichern“ in Profil bearbeiten and Firma hinzufügen, „Gewerk löschen“, a template.
     case saveProfile(first: String, last: String, phone: String)
     /// `trade` is the index of the „Gewerk“ segments (`M10Copy.firmTrades`).
@@ -100,8 +103,8 @@ typealias ResolvedRow = (String, String, String, photo: URL??, trade: String)
 struct M10ProjectsLive {
     /// „Bauvorhaben wechseln“: id, title, subtitle, active.
     var projects: [(id: String, title: String, sub: String, active: Bool)] = []
-    /// „Beteiligte einladen“: name, subtitle, pending.
-    var members: [(name: String, sub: String, pending: Bool)] = []
+    /// „Beteiligte einladen“: name, subtitle, pending; the membership, e-mail and role index (segments) of an invitation.
+    var members: [(name: String, sub: String, pending: Bool, id: String, email: String, role: Int)] = []
     /// „Profil bearbeiten“: the current first and last name, phone and e-mail.
     var profile = (first: "", last: "", phone: "", email: "", initials: "")
     /// „Behobene Mängel“: the defects resolved in the app and the total resolved count; `nil` until loaded.
@@ -618,6 +621,9 @@ struct M10ScreenView: View {
     @State private var pickingPhoto = false
     @State private var password = ""
     @State private var agreed = false
+    /// „Beteiligte einladen“: the open invitation whose choices show, and the one „Senden“ changes.
+    @State private var invitePick: Int?
+    @State private var replacing: (id: String, email: String)?
     /// docs/ux-review-feedback.md FB-18b: the focused field and which errors show.
     @FocusState private var focused: String?
     @State private var checks = FieldChecks()
@@ -728,24 +734,33 @@ struct M10ScreenView: View {
                 if let live {
                     BackBar.modal(
                         cancel: String(localized: "Abbrechen"), title: String(localized: "Beteiligte einladen"), confirm: live.mayInvite ? String(localized: "Senden") : "",
-                        onCancel: back, onConfirm: live.mayInvite ? { check(inviteErrors) { onAction(.invite(email: email, role: role)) } } : nil,
+                        onCancel: back,
+                        onConfirm: live.mayInvite ? { check(inviteErrors) { onAction(.invite(email: email, role: role, replacing: replacing?.id)) } } : nil,
                         cancelIdentifier: "m10.cancel", confirmIdentifier: live.mayInvite ? "invite.send" : nil)
                     if live.mayInvite {
                         M10Field(
                             label: String(localized: "E-Mail"), value: "", text: $email, identifier: "invite.email", required: true,
                             error: shown("invite.email", inviteErrors), focus: $focused)
                         M10Segments(
-                            label: String(localized: "Rolle"), options: [String(localized: "Bauherr"), String(localized: "Bauleitung"), String(localized: "Handwerker")], selected: 2,
+                            label: String(localized: "Rolle"), options: [String(localized: "Bauherr"), String(localized: "Bauleitung"), String(localized: "Handwerker")], selected: role,
                             onChange: { role = $0 }, lines: ScreenCopy.Roles.lines)
+                            .id(replacing?.id ?? "")
+                        if let replacing {
+                            QuietLine(String(localized: "Sie ändern die Einladung an \(replacing.email). „Senden“ schickt eine neue Einladung, der bisherige Link gilt dann nicht mehr."),
+                                      identifier: "invite.replacing")
+                        }
                         M10Note(text: "Die Einladung kommt per E-Mail. Mit dem Link tritt die Person dem Bauvorhaben bei und sieht nur dessen Daten.", icon: .mail)
                     } else {
                         // RO-24d: only who created the project invites; the members stay listed.
                         QuietLine(AppAlert.inviteForbidden.text, identifier: "invite.forbidden")
                     }
                     if !live.members.isEmpty {
-                        M10Section(title: String(localized: "Beteiligte"), rows: live.members.map { m in
+                        M10Section(title: String(localized: "Beteiligte"), rows: live.members.enumerated().map { index, m in
+                            // An open invitation opens its choices (change, send again, withdraw) for who may invite.
                             M10Row(label: m.name, sub: m.sub, icon: m.pending ? .mail : .user, tile: (Tokens.chip.core, Tokens.muted),
-                                   badge: m.pending ? (String(localized: "Offen"), Tokens.wSoft, Tokens.wFg.core) : nil, link: false)
+                                   badge: m.pending ? (String(localized: "Offen"), Tokens.wSoft, Tokens.wFg.core) : nil, link: false,
+                                   action: m.pending && live.mayInvite && !m.id.isEmpty ? { invitePick = index } : nil,
+                                   identifier: "invite.member.\(index)")
                         })
                     }
                 } else {
@@ -760,6 +775,34 @@ struct M10ScreenView: View {
                         M10Row(label: String(localized: "Elektro Schmitt"), sub: String(localized: "Handwerker · eingeladen am 02.12."), icon: .mail, tile: (Tokens.chip.core, Tokens.muted),
                                badge: (String(localized: "Offen"), Tokens.wSoft, Tokens.wFg.core), link: false),
                     ])
+                }
+            }
+            .confirmationDialog(
+                live?.members[safe: invitePick ?? -1]?.email ?? "",
+                isPresented: Binding(get: { invitePick != nil }, set: { if !$0 { invitePick = nil } }), titleVisibility: .visible,
+                presenting: live?.members[safe: invitePick ?? -1]
+            ) { m in
+                Button(String(localized: "Einladung ändern")) {
+                    email = m.email
+                    role = m.role
+                    replacing = (m.id, m.email)
+                    focused = "invite.email"
+                }
+                .accessibilityIdentifier("invite.change")
+                Button(String(localized: "Erneut senden")) { onAction(.invite(email: m.email, role: m.role, replacing: m.id)) }
+                    .accessibilityIdentifier("invite.resend")
+                Button(String(localized: "Einladung zurückziehen"), role: .destructive) { onAction(.cancelInvite(m.id)) }
+                    .accessibilityIdentifier("invite.cancel")
+                Button(String(localized: "Abbrechen"), role: .cancel) {}
+            } message: { _ in
+                Text("Der Link der bisherigen Einladung gilt danach nicht mehr.")
+            }
+            .onChange(of: live?.members.map(\.id) ?? []) { _, ids in
+                // The changed invitation is gone once the new one is sent: the form starts empty again.
+                if let id = replacing?.id, !ids.contains(id) {
+                    replacing = nil
+                    email = ""
+                    role = 2
                 }
             }
         case .profilBearbeiten:

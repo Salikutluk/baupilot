@@ -39,9 +39,11 @@ enum AppAlert: String, CaseIterable, Sendable {
     case inviteFailed = "Die Einladung konnte nicht gesendet werden. Das Einladen braucht Internet."
     case inviteForbidden = "Einladen kann nur, wer das Bauvorhaben angelegt hat."
     case inviteSent = "Die Einladung ist gesendet."
+    case inviteCancelled = "Die Einladung ist zurückgezogen."
+    case inviteCancelFailed = "Die Einladung konnte nicht zurückgezogen werden. Das Zurückziehen braucht Internet."
     case inviteOtherAccount = "Die Einladung gilt für ein anderes Konto. Bitte abmelden und den Link erneut öffnen."
     case inviteAccepted = "Sie sind dem Bauvorhaben beigetreten."
-    case inviteAcceptFailed = "Die Einladung konnte nicht angenommen werden. Der Link ist abgelaufen oder wurde schon benutzt."
+    case inviteAcceptFailed = "Die Einladung konnte nicht angenommen werden. Der Link ist abgelaufen, wurde schon benutzt oder zurückgezogen."
     /// M10 A-P2/A-P6 (Android `RootToasts`).
     case profileSaved = "Profil gesichert."
     case tradeDeletePhase = "Das Gewerk der aktuellen Bauphase kann nicht gelöscht werden."
