@@ -29,6 +29,13 @@ a{color:#9C4300}a:hover{color:#753400}
       <button type="button" style="min-height: 48px; border: 0; border-radius: 24px; padding: 0 12px; background: transparent; font: inherit; font-size: 14px; font-weight: 500; color: {{t.errFg}}; white-space: nowrap">Erneut senden</button>
     </div>
   </sc-if>
+  <!-- WB-3 (docs/willkommen-und-bestaetigung.md): Erinnerung, solange die E-Mail-Adresse nicht bestätigt ist. -->
+  <sc-if value="{{state === 'bestaetigen'}}" hint-placeholder-val="{{ false }}">
+    <div role="status" style="margin-top: 32px; min-height: 48px; padding: 0 4px 0 16px; background: {{t.warnBg}}; color: {{t.warnFg}}; display: flex; align-items: center; gap: 8px">
+      <span style="flex: 1; padding: 7px 0; font-size: 13px; line-height: 18px">Bitte E-Mail-Adresse bestätigen.</span>
+      <button type="button" style="min-height: 48px; border: 0; border-radius: 24px; padding: 0 12px; background: transparent; font: inherit; font-size: 14px; font-weight: 500; color: {{t.warnFg}}; white-space: nowrap">Erneut senden</button>
+    </div>
+  </sc-if>
   <header style="height: 64px; margin-top: {{headerTop}}; padding: 0 4px 0 16px; display: flex; align-items: center; gap: 8px">
     <a href="AndProjektWechseln.dc.html" aria-label="Übersicht, Bauvorhaben wechseln, aktuell Einfamilienhaus · Musterweg 12" style="flex: 1; min-width: 0; align-self: stretch; display: flex; flex-direction: column; justify-content: center; text-decoration: none; color: {{t.text}}">
       <span style="font-size: 22px; line-height: 28px">Übersicht</span>
@@ -150,9 +157,10 @@ class Component extends DCLogic {
       ? { bg: '#16130F', text: '#ECE0D8', muted: '#D7C3B8', outline: '#A08D83', primary: '#FFB68E', primaryContainer: '#753400', onPrimaryContainer: '#FFDBCA', track: '#3D1A00', secondaryContainer: '#5C4032', onSecondaryContainer: '#FFDBCA', tertiaryContainer: '#4F4700', onTertiaryContainer: '#F2E48A', surfaceContainer: '#231F1B', error: '#FFB4AB', onError: '#690005', okBg: '#1F3A22', okFg: '#A6F0A6', infoBg: '#1E3150', infoFg: '#C7DBFF', warnBg: '#3D3110', warnFg: '#F5D27A', onPrimary: '#532200', errBg: '#5C1B16', errFg: '#FFDAD6' }
       : { bg: '#FFF8F5', text: '#221A15', muted: '#52443C', outline: '#85736A', primary: '#9C4300', primaryContainer: '#FFDBCA', onPrimaryContainer: '#331200', track: '#F5B892', secondaryContainer: '#FFDBCA', onSecondaryContainer: '#2B160B', tertiaryContainer: '#F2E48A', onTertiaryContainer: '#201C00', surfaceContainer: '#F7ECE6', error: '#BA1A1A', onError: '#FFFFFF', okBg: '#D7F5D3', okFg: '#14501C', infoBg: '#DCE6FF', infoFg: '#163C7A', warnBg: '#FCEBC0', warnFg: '#5C3F00', onPrimary: '#FFFFFF', errBg: '#FFDAD6', errFg: '#410002' };
     // docs/ux-review-2-erster-start.md: Galerie-Zustände ohne eigenen Screen. '' = Standard (Demo-Projekt),
-    // 'schritte' = „Erste Schritte“ (ES-1), 'beispiel' = Beispielmodus (ES-6), 'fehler' = Sync-Banner mit Fehlern (ES-9).
+    // 'schritte' = „Erste Schritte“ (ES-1), 'beispiel' = Beispielmodus (ES-6), 'fehler' = Sync-Banner mit Fehlern (ES-9),
+    // 'bestaetigen' = E-Mail noch nicht bestätigt (WB-3).
     const state = '';
-    const headerTop = state === 'beispiel' || state === 'fehler' ? '0px' : '32px';
+    const headerTop = state === 'beispiel' || state === 'fehler' || state === 'bestaetigen' ? '0px' : '32px';
     // UX-Review 14: Kosten replaces Profil in the navigation bar.
     // UX-Review 2 · P3 (docs/ux-review-2-demo.md DM-3): the Abnahmen badge of the demo (1 overdue defect + 1 due inspection).
     const tab = (label, icon, href, on, tabBadge = '') => ({ label, icon, href, color: on ? t.text : t.muted, weight: on ? '700' : '500', pill: on ? t.secondaryContainer : 'transparent', tabBadge, tabAria: tabBadge ? label + ', ' + tabBadge + ' fällig' : label });

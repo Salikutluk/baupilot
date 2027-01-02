@@ -29,6 +29,13 @@ a{color:#C2410C}a:hover{color:#9A3412}
       <button type="button" style="min-height: 44px; border: 0; padding: 0; background: transparent; display: flex; align-items: center; font: inherit"><span style="height: 32px; box-sizing: border-box; padding: 0 12px; border-radius: 16px; border: 1px solid {{t.eFg}}; color: {{t.eFg}}; display: flex; align-items: center; font-size: 13px; font-weight: 600; white-space: nowrap">Erneut senden</span></button>
     </div>
   </sc-if>
+  <!-- WB-3 (docs/willkommen-und-bestaetigung.md): Erinnerung, solange die E-Mail-Adresse nicht bestätigt ist. -->
+  <sc-if value="{{state === 'bestaetigen'}}" hint-placeholder-val="{{ false }}">
+    <div role="status" style="padding: 47px 12px 0 20px; background: {{t.wSoft}}; color: {{t.wFg}}; display: flex; align-items: center; gap: 8px">
+      <span style="flex: 1; padding: 7px 0; font-size: 13px; line-height: 1.4">Bitte E-Mail-Adresse bestätigen.</span>
+      <button type="button" style="min-height: 44px; border: 0; padding: 0; background: transparent; display: flex; align-items: center; font: inherit"><span style="height: 32px; box-sizing: border-box; padding: 0 12px; border-radius: 16px; border: 1px solid {{t.wFg}}; color: {{t.wFg}}; display: flex; align-items: center; font-size: 13px; font-weight: 600; white-space: nowrap">Erneut senden</span></button>
+    </div>
+  </sc-if>
   <div style="padding: {{top}} 20px 100px; display: flex; flex-direction: column; gap: 18px">
     <div style="display: flex; flex-direction: column">
       <a href="IosProjektWechseln.dc.html" aria-label="Bauvorhaben wechseln, aktuell Einfamilienhaus · Musterweg 12" style="align-self: flex-start; max-width: 100%; min-height: 44px; display: flex; align-items: center; gap: 4px; text-decoration: none; color: {{t.text}}">
@@ -173,9 +180,10 @@ class Component extends DCLogic {
       ? { bg: '#121417', surface: '#1C1F23', text: '#F2F2F0', muted: '#A3A8AE', border: '#2A2E33', accent: '#FB923C', chip: '#262A2F', track: '#30353B', bar: '#17191C', aSoft: '#3A2414', aFg: '#FDBA74', iSoft: '#1A2740', iFg: '#93C5FD', oSoft: '#16301F', oFg: '#86EFAC', wSoft: '#3A2E0E', wFg: '#FCD34D', err: '#F87171', danger: '#F87171', onAccent: '#1A0E05', eSoft: '#3B1717', eFg: '#FCA5A5', off: '#6B7178' }
       : { bg: '#F5F4F1', surface: '#FFFFFF', text: '#17191C', muted: '#5C6168', border: '#E2E0DB', accent: '#C2410C', chip: '#F0EEEA', track: '#ECEAE5', bar: '#FFFFFF', aSoft: '#FDEBDD', aFg: '#9A3412', iSoft: '#E3EBFC', iFg: '#1E40AF', oSoft: '#E3F4E8', oFg: '#166534', wSoft: '#FEF3C7', wFg: '#78350F', err: '#B91C1C', danger: '#B91C1C', onAccent: '#FFFFFF', eSoft: '#FDE7E7', eFg: '#991B1B', off: '#8E8A82' };
     // docs/ux-review-2-erster-start.md: Galerie-Zustände ohne eigenen Screen. '' = Standard (Demo-Projekt),
-    // 'schritte' = „Erste Schritte“ (ES-1), 'beispiel' = Beispielmodus (ES-6), 'fehler' = Sync-Banner mit Fehlern (ES-9).
+    // 'schritte' = „Erste Schritte“ (ES-1), 'beispiel' = Beispielmodus (ES-6), 'fehler' = Sync-Banner mit Fehlern (ES-9),
+    // 'bestaetigen' = E-Mail noch nicht bestätigt (WB-3).
     const state = '';
-    const top = state === 'beispiel' || state === 'fehler' ? '8px' : '50px';
+    const top = state === 'beispiel' || state === 'fehler' || state === 'bestaetigen' ? '8px' : '50px';
     const line = '1px solid ' + t.border;
     const trades = [
       { name: 'Elektriker', kw: 'KW 3', when: 'Rohinstallation', status: 'Beauftragt', badgeBg: t.iSoft, badgeFg: t.iFg },
