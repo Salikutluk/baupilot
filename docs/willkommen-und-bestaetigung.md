@@ -6,7 +6,7 @@ Wunsch des Nutzers (02.01.2027): „The user should also get an Welcome Email af
 
 1. „Konto erstellen“ (Screen 51) legt das Konto an und meldet an, wie bisher.
 2. **Willkommens-Mail (Server):** Appwrite löst `users.*.create` aus; die Function `welcome-mail` schickt über Appwrite Messaging (Anbieter `smtp`) eine Mail „Willkommen bei Baupilot“. Idempotent je Nutzer (feste Message-ID `w<sha256>`).
-3. **Bestätigung (App):** direkt nach der erfolgreichen Registrierung fordert die App im Hintergrund `POST /account/verification` mit der URL `https://links.mybaupilot.app/verify/` an. Appwrite schickt die Bestätigungs-Mail über `_APP_SMTP_*` (Brevo, wie Einladung und Passwort).
+3. **Bestätigung (App):** direkt nach der erfolgreichen Registrierung fordert die App im Hintergrund `POST /account/verification` mit der URL `https://links.mybaupilot.app/verify/` an. Appwrite schickt die Bestätigungs-Mail über das Projekt-SMTP, das `deploy.sh` aus `SMTP_*` setzt (Brevo, dasselbe Konto wie Willkommen, Einladung und Passwort).
 4. Der Link öffnet `backend/appwrite/sites/verify/` (Cloudflare Pages). Die Seite ruft sofort `PUT /account/verification` auf (öffentlich, ohne Anmeldung) und zeigt das Ergebnis; Appwrite setzt `emailVerification = true`.
 
 ## Entscheidungen (kleine, später änderbare Punkte, Claude nach Fatihs Regel vom 06.12.2026)

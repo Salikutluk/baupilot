@@ -49,7 +49,7 @@ GitHub-Einstellungen (Settings → Secrets and variables → Actions, Umgebung `
 | `APNS_AUTH_KEY` | Secret | nein | Inhalt der `.p8`-Datei → Anbieter `apns` |
 | `APNS_AUTH_KEY_ID`, `APNS_TEAM_ID` | Secret | nein | Schlüssel-ID und Team-ID |
 | `ANTHROPIC_API_KEY` | Secret | nein | Schlüssel für `offer-analysis`; ohne ihn bleibt die Function untätig |
-| `SMTP_USERNAME`, `SMTP_PASSWORD` | Secret | nein | SMTP-Zugang (z. B. Brevo) → E-Mail-Anbieter `smtp` in Messaging; ohne ihn verschicken `firm-mail` und `welcome-mail` nichts |
+| `SMTP_USERNAME`, `SMTP_PASSWORD` | Secret | nein | SMTP-Zugang (z. B. Brevo) → E-Mail-Anbieter `smtp` in Messaging (`firm-mail`, `welcome-mail`) und Projekt-SMTP (Einladung, Bestätigung, Passwort); ohne ihn verschicken `firm-mail` und `welcome-mail` nichts, und Appwrites eigene Mails laufen über `_APP_SMTP_*` |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_FROM_EMAIL` | Variable | nein | Vorgabe `smtp-relay.brevo.com`, `587` (STARTTLS), `invite@mybaupilot.app` |
 | `APNS_SANDBOX` | Variable | nein | `true` (Vorgabe, Debug-Builds) oder `false` |
 
@@ -57,7 +57,7 @@ Lokal ohne Netzwerk prüfen, welche Befehle laufen würden: `APPWRITE_EMAIL=x AP
 
 Die Konfiguration enthält weder `vars` noch Schlüssel oder Geheimnisse und darf keine enthalten. Der Apple-OAuth-Anbieter steht nicht in der Datei; er wird in der Konsole angelegt. Die Functions bekommen ihren API-Schlüssel zur Laufzeit über den dynamischen Schlüssel (`x-appwrite-key`) mit den Bereichen aus der Konfiguration.
 
-Voraussetzungen auf dem Server: Laufzeit `node-22` in `_APP_FUNCTIONS_RUNTIMES` freigeschaltet; für `firm-mail` und `welcome-mail` ein E-Mail-Anbieter in Messaging (legt `deploy.sh` aus `SMTP_*` an). Appwrites eigene Mails (Einladung, Passwort, Bestätigung) laufen getrennt davon über `_APP_SMTP_*` in der Server-`.env`.
+Voraussetzungen auf dem Server: Laufzeit `node-22` in `_APP_FUNCTIONS_RUNTIMES` freigeschaltet; für `firm-mail` und `welcome-mail` ein E-Mail-Anbieter in Messaging (legt `deploy.sh` aus `SMTP_*` an). Appwrites eigene Mails (Einladung, Passwort, Bestätigung) nutzen dasselbe SMTP-Konto: `deploy.sh` setzt es aus `SMTP_*` als Projekt-SMTP (`project update-smtp`); nur ohne `SMTP_*` greift `_APP_SMTP_*` aus der Server-`.env`.
 
 ## Zugriffsmodell
 
