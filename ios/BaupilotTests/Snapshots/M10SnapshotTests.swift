@@ -40,6 +40,7 @@ final class M10SnapshotTests: XCTestCase {
         "Home": 1.55, // 1.53 / 1.42
         "BehobeneMaengel_Foto": 2.55, // 2.51 / 2.20 since UX3-2a on 30.12.2026 (own entry, not BehobeneMaengel's)
         "Home_Beispiel": 1.60, // 1.55 (1.554) light
+        "Home_Bestaetigen": 1.65, // 1.62 / 1.45, user's decision on 02.01.2027 (WB-3)
     ]
 
     static func designLimit(_ name: String) -> Double { ownLimits[name] ?? designTolerance }

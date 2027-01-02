@@ -83,6 +83,7 @@ class M10DesignCheckTest {
             "MailVorschau" to 1.55, // 28.12.2026, gemessen 1,531 / 1,449 %, Entscheidung des Nutzers
             "Home_Beispiel" to 1.80, // 28.12.2026, gemessen 1,794 / 1,668 %, Entscheidung des Nutzers
             "Home_SyncFehler" to 1.90, // 28.12.2026, gemessen 1,851 / 1,728 %, Entscheidung des Nutzers
+            "Home_Bestaetigen" to 1.70, // 02.01.2027, gemessen 1,674 / 1,54 %, Entscheidung des Nutzers (WB-3)
         )
 
         fun limitOf(name: String): Double = SCREEN_LIMITS[name] ?: DESIGN_TOLERANCE
