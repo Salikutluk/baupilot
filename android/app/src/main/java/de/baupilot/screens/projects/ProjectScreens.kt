@@ -30,19 +30,23 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import de.baupilot.screens.MonthYearDialog
 import de.baupilot.screens.PickerField
+import de.baupilot.R
 import de.baupilot.designsystem.BaupilotIcon
 import de.baupilot.designsystem.BaupilotText
 import de.baupilot.designsystem.Icon
@@ -119,7 +123,16 @@ fun ProjectCreateScreen(
 data class ProjectRowModel(val id: String, val title: String, val subtitle: String, val active: Boolean)
 
 /** One member of „Beteiligte einladen“ (S1); [pending] until the invitation is accepted. */
-data class MemberRowModel(val title: String, val subtitle: String, val pending: Boolean)
+data class MemberRowModel(
+    val title: String,
+    val subtitle: String,
+    val pending: Boolean,
+    /** An open invitation for who may invite: its choices (change, send again, withdraw). */
+    val onClick: (() -> Unit)? = null,
+)
+
+/** „Einladung ändern“: the open invitation „Senden“ replaces, and the form's e-mail and role index. */
+data class InviteEdit(val membershipId: String, val email: String, val role: Int)
 
 /**
  * M10 N3 „Bauvorhaben wechseln“ as the sheet of docs/ux-review-2-navigation.md NV-7/NV-7a (AndProjektWechseln.dc.html):
@@ -223,9 +236,22 @@ fun InviteScreen(
     membersTitle: String = Copy.MEMBERS,
     /** docs/ux-review-rollen.md RO-24d: not the project's creator; the line replaces e-mail, role, note and „Senden“. */
     inviteLocked: String? = null,
+    /** „Einladung ändern“: fills the form; back to `null` (the invitation was replaced) empties it again. */
+    editing: InviteEdit? = null,
 ) {
     var email by rememberSaveable { mutableStateOf(if (members == null) Copy.EMAIL_VALUE else "") }
     var role by rememberSaveable { mutableIntStateOf(if (members == null) 1 else 2) }
+    var edited by remember { mutableStateOf<InviteEdit?>(null) }
+    LaunchedEffect(editing) {
+        if (editing != null) {
+            email = editing.email
+            role = editing.role
+        } else if (edited != null) {
+            email = ""
+            role = 2
+        }
+        edited = editing
+    }
     // `null`: the prototype's content (snapshots).
     val rows = members ?: Copy.MEMBER_ROWS.mapIndexed { index, (title, sub, _) -> MemberRowModel(title, sub, index == Copy.MEMBER_ROWS.lastIndex) }
     val icons = if (members == null) Copy.MEMBER_ROWS.map { it.third } else rows.map { if (it.pending) BaupilotIcon.Mail else BaupilotIcon.User }
@@ -245,6 +271,11 @@ fun InviteScreen(
                 } else {
                     Field(Copy.EMAIL, email, { email = it }, "invite.email", required = true, error = checks.shown(0, errors()[0]), check = checks.field(0))
                     Chips(Copy.ROLE, Copy.ROLES, role, below = Copy.ROLE_LINES[role]) { role = it }
+                    if (editing != null) {
+                        de.baupilot.designsystem.components.QuietLine(
+                            stringResource(R.string.projekte_invite_replacing, editing.email), Modifier.testTag("invite.replacing"),
+                        )
+                    }
                     Note(Copy.INVITE_NOTE, BaupilotIcon.Mail)
                 }
             }
@@ -260,7 +291,10 @@ fun InviteScreen(
                         },
                         minHeight = ListItemHeight.H40,
                         subtitleLineHeight = M10_SUB_LINE_HEIGHT,
-                        modifier = Modifier.padding(vertical = 8.dp),
+                        // The whole 56 dp row (with its padding) is the touch target.
+                        modifier = Modifier.testTag("invite.member.$index")
+                            .then(row.onClick?.let { Modifier.clickable(onClick = it) } ?: Modifier)
+                            .padding(vertical = 8.dp),
                     )
                 }
             }

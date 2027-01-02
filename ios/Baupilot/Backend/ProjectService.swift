@@ -23,6 +23,8 @@ struct ProjectMember: Equatable, Sendable {
     /// docs/ux-review-rollen.md RO-24d: the team `owner` (who created the project) and the member's user id.
     var owner = false
     var userId = ""
+    /// The team membership; an open invitation is changed or withdrawn by it.
+    var membershipId = ""
 }
 
 /// The parameters of an invitation link (`baupilot://invite?teamId=…&membershipId=…&userId=…&secret=…`, from
@@ -55,6 +57,8 @@ protocol ProjectServicing: Sendable {
     func create(projectId: String, name: String) async throws
     /// Appwrite mails the invitation; the link opens `url` (the invitation page). Only the team owner may invite.
     func invite(projectId: String, email: String, role: ProjectRole, url: String) async throws
+    /// Withdraws an open invitation (deletes the membership; its link no longer works). Only the team owner may.
+    func cancelInvitation(projectId: String, membershipId: String) async throws
     /// Accepts the invitation (this also signs in as the invited user) and joins the role team of the project role.
     func accept(_ invitation: Invitation) async throws
     func members(projectId: String) async throws -> [ProjectMember]
@@ -68,6 +72,7 @@ protocol ProjectServicing: Sendable {
 struct NoProjectService: ProjectServicing {
     func create(projectId: String, name: String) async throws { throw RemoteError.permanent("no backend") }
     func invite(projectId: String, email: String, role: ProjectRole, url: String) async throws { throw RemoteError.permanent("no backend") }
+    func cancelInvitation(projectId: String, membershipId: String) async throws { throw RemoteError.permanent("no backend") }
     func accept(_ invitation: Invitation) async throws { throw RemoteError.permanent("no backend") }
     func members(projectId: String) async throws -> [ProjectMember] { throw RemoteError.permanent("no backend") }
     func deleteAccount() async throws { throw RemoteError.permanent("no backend") }
@@ -97,6 +102,11 @@ final class ProjectService: ProjectServicing {
             json: .object(["roles": .array([.string(role.rawValue)]), "email": .string(email), "url": .string(url)]))
     }
 
+    func cancelInvitation(projectId: String, membershipId: String) async throws {
+        _ = try await http.send(
+            "DELETE", "/teams/\(AppwriteHTTP.segment(Self.teamId(projectId)))/memberships/\(AppwriteHTTP.segment(membershipId))")
+    }
+
     func accept(_ invitation: Invitation) async throws {
         do {
             _ = try await http.send(
@@ -121,7 +131,7 @@ final class ProjectService: ProjectServicing {
             return ProjectMember(
                 name: text("userName").isEmpty ? text("userEmail") : text("userName"), email: text("userEmail"),
                 role: roles.lazy.compactMap(ProjectRole.init(rawValue:)).first, pending: !confirmed,
-                owner: roles.contains("owner"), userId: text("userId"))
+                owner: roles.contains("owner"), userId: text("userId"), membershipId: text("$id"))
         }
     }
 

@@ -224,6 +224,38 @@ final class RootActionsTests: XCTestCase {
         XCTAssertTrue(isOwner)
     }
 
+    /// „Einladung ändern“ / „Erneut senden“ withdraw the open invitation before the new one goes out; a failed
+    /// withdrawal sends nothing. „Einladung zurückziehen“ deletes the membership.
+    func testChangingAndWithdrawingAnInvitation() async throws {
+        let h = try await harness()
+        let projects = RecordingProjects()
+        h.actions.projects = projects
+        h.actions.inviteURL = URL(string: "https://invite.example/")
+        let projectId = try await MockRepository.bundled().project().id
+
+        let changed = await h.actions.invite(email: " neu@example.com ", role: .architekt, replacing: "m1")
+        XCTAssertTrue(changed)
+        XCTAssertEqual(projects.log, ["cancel \(projectId) m1", "invite \(projectId) neu@example.com architekt"])
+        XCTAssertEqual(h.actions.alert, .inviteSent)
+
+        let withdrawn = await h.actions.cancelInvitation("m2")
+        XCTAssertTrue(withdrawn)
+        XCTAssertEqual(projects.log.last, "cancel \(projectId) m2")
+        XCTAssertEqual(h.actions.alert, .inviteCancelled)
+
+        projects.failCancel = .permanent("membership_not_found")
+        let failedChange = await h.actions.invite(email: "neu@example.com", role: .architekt, replacing: "m3")
+        XCTAssertFalse(failedChange)
+        XCTAssertEqual(projects.log.last, "cancel \(projectId) m3")
+        XCTAssertEqual(h.actions.alert, .inviteFailed)
+        let failedCancel = await h.actions.cancelInvitation("m4")
+        XCTAssertFalse(failedCancel)
+        XCTAssertEqual(h.actions.alert, .inviteCancelFailed)
+        projects.failCancel = .forbidden
+        _ = await h.actions.cancelInvitation("m5")
+        XCTAssertEqual(h.actions.alert, .inviteForbidden)
+    }
+
     /// MA-23a: without the store nothing is shown and nothing is written.
     func testMailWithoutAStoreShowsNoPreview() async throws {
         let h = try await harness()
@@ -643,4 +675,33 @@ final class RootActionsTests: XCTestCase {
             XCTAssertEqual(h.log.all, [], "\(error)")
         }
     }
+}
+
+/// Records the invitation calls; `failCancel` makes the withdrawal fail.
+private final class RecordingProjects: ProjectServicing, @unchecked Sendable {
+    private let lock = NSLock()
+    private var calls: [String] = []
+    private var cancelFailure: RemoteError?
+
+    var log: [String] { lock.withLock { calls } }
+    var failCancel: RemoteError? {
+        get { lock.withLock { cancelFailure } }
+        set { lock.withLock { cancelFailure = newValue } }
+    }
+
+    func create(projectId: String, name: String) async throws { throw RemoteError.permanent("test") }
+    func invite(projectId: String, email: String, role: ProjectRole, url: String) async throws {
+        lock.withLock { calls.append("invite \(projectId) \(email) \(role.rawValue)") }
+    }
+    func cancelInvitation(projectId: String, membershipId: String) async throws {
+        let failure: RemoteError? = lock.withLock {
+            calls.append("cancel \(projectId) \(membershipId)")
+            return cancelFailure
+        }
+        if let failure { throw failure }
+    }
+    func accept(_ invitation: Invitation) async throws { throw RemoteError.permanent("test") }
+    func members(projectId: String) async throws -> [ProjectMember] { [] }
+    func deleteAccount() async throws { throw RemoteError.permanent("test") }
+    func uploadAvatar(_ bytes: Data, mime: String) async throws { throw RemoteError.permanent("test") }
 }

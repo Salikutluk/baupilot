@@ -27,6 +27,7 @@ struct ProbeMembers: ProjectServicing {
 
     func create(projectId: String, name: String) async throws { throw RemoteError.permanent("probe") }
     func invite(projectId: String, email: String, role: ProjectRole, url: String) async throws { throw RemoteError.permanent("probe") }
+    func cancelInvitation(projectId: String, membershipId: String) async throws { throw RemoteError.permanent("probe") }
     func accept(_ invitation: Invitation) async throws { throw RemoteError.permanent("probe") }
     func deleteAccount() async throws { throw RemoteError.permanent("probe") }
     func uploadAvatar(_ bytes: Data, mime: String) async throws { throw RemoteError.permanent("probe") }

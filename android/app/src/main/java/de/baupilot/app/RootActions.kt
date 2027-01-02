@@ -344,6 +344,14 @@ object RootToasts {
     val INVITE_OTHER_ACCOUNT get() = AppText.get(R.string.root_invite_other_account)
     val INVITE_ACCEPTED get() = AppText.get(R.string.root_invite_accepted)
     val ACCEPT_FAILED get() = AppText.get(R.string.root_accept_failed)
+    val INVITE_CANCELLED get() = AppText.get(R.string.root_invite_cancelled)
+    val INVITE_CANCEL_FAILED get() = AppText.get(R.string.root_invite_cancel_failed)
+    val INVITE_CHANGE get() = AppText.get(R.string.root_invite_change)
+    val INVITE_RESEND get() = AppText.get(R.string.root_invite_resend)
+    val INVITE_CANCEL get() = AppText.get(R.string.root_invite_cancel)
+    fun inviteCancelTitle(email: String) = AppText.get(R.string.root_invite_cancel_title, email)
+    val INVITE_CANCEL_MESSAGE get() = AppText.get(R.string.root_invite_cancel_message)
+    val INVITE_CANCEL_CONFIRM get() = AppText.get(R.string.root_invite_cancel_confirm)
 
     fun of(reason: LoginRefusal): String = when (reason) {
         LoginRefusal.InvalidCredentials -> INVALID_CREDENTIALS
@@ -1532,7 +1540,7 @@ class RootActions(
         }
     }
 
-    override fun invite(email: String, role: ProjectRole, onDone: () -> Unit) {
+    override fun invite(email: String, role: ProjectRole, replacing: String?, onDone: () -> Unit) {
         val address = email.trim()
         if (!EMAIL.matches(address)) {
             environment.toast(RootToasts.EMAIL_INVALID)
@@ -1545,7 +1553,10 @@ class RootActions(
         }
         val work = inBackground(INVITE) {
             try {
-                services.projects.invite(services.repository.project().id, address, role, url)
+                val projectId = services.repository.project().id
+                // A changed invitation: Appwrite keeps one membership per address, so the old one goes first.
+                if (replacing != null) services.projects.cancelInvitation(projectId, replacing)
+                services.projects.invite(projectId, address, role, url)
                 // ES-2 step 3: open invitations are team memberships, not visible offline.
                 try {
                     services.repository.markInvited()
@@ -1566,7 +1577,41 @@ class RootActions(
         startOnMain {
             val text = work.await()
             environment.toast(text)
-            if (text == RootToasts.inviteSent(address)) onDone()
+            if (text == RootToasts.inviteSent(address) || replacing != null) onDone()
+        }
+    }
+
+    override fun manageInvitation(member: ProjectMember, onEdit: () -> Unit, onDone: () -> Unit) {
+        val choices = listOf(RootToasts.INVITE_CHANGE, RootToasts.INVITE_RESEND, RootToasts.INVITE_CANCEL)
+        environment.choose(member.email, choices) { which ->
+            when (which) {
+                0 -> onEdit()
+                1 -> invite(member.email, member.role ?: ProjectRole.Handwerker, member.membershipId, onDone)
+                else -> environment.ask(
+                    RootToasts.inviteCancelTitle(member.email), RootToasts.INVITE_CANCEL_MESSAGE, RootToasts.INVITE_CANCEL_CONFIRM,
+                ) { cancelInvitation(member.membershipId, onDone) }
+            }
+        }
+    }
+
+    private fun cancelInvitation(membershipId: String, onDone: () -> Unit) {
+        val work = inBackground(INVITE) {
+            try {
+                services.projects.cancelInvitation(services.repository.project().id, membershipId)
+                RootToasts.INVITE_CANCELLED
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: RemoteException) {
+                Log.w(TAG, "Withdrawing the invitation failed", e)
+                if (e.kind == RemoteErrorKind.Forbidden) RootToasts.INVITE_FORBIDDEN else FailureTexts.of(e) ?: RootToasts.INVITE_CANCEL_FAILED
+            } catch (e: RepositoryException) {
+                Log.w(TAG, "Withdrawing the invitation failed", e)
+                RootToasts.STORAGE_FAILED
+            }
+        } ?: return
+        startOnMain {
+            environment.toast(work.await())
+            onDone()
         }
     }
 

@@ -91,8 +91,11 @@ protocol AppActions: Sendable {
     func createProject(_ project: NewProject) async -> Bool
     /// M10 N3 (S1): the members of the active project (server).
     func loadMembers() async -> [ProjectMember]
-    /// M10 N3 (S1): Appwrite mails an invitation for the active project; `true` once sent.
-    func invite(email: String, role: ProjectRole) async -> Bool
+    /// M10 N3 (S1): Appwrite mails an invitation for the active project; `true` once sent. `replacing`: the membership of
+    /// the open invitation this one changes; it is withdrawn first (its link stops working).
+    func invite(email: String, role: ProjectRole, replacing: String?) async -> Bool
+    /// „Einladung zurückziehen“ on an open invitation of „Beteiligte“; `true` once withdrawn.
+    func cancelInvitation(_ membershipId: String) async -> Bool
     /// M10 S1: the invitation link was opened; `true` once accepted (the session is then the invited user's).
     func acceptInvitation(_ invitation: Invitation) async -> Bool
     /// M10 N4 „Sichern“ in „Profil bearbeiten“; `true` when stored (the form then closes).
@@ -230,7 +233,8 @@ extension AppActions {
     func switchProject(_ projectId: String) async -> Bool { false }
     func createProject(_ project: NewProject) async -> Bool { false }
     func loadMembers() async -> [ProjectMember] { [] }
-    func invite(email: String, role: ProjectRole) async -> Bool { false }
+    func invite(email: String, role: ProjectRole, replacing: String?) async -> Bool { false }
+    func cancelInvitation(_ membershipId: String) async -> Bool { false }
     func acceptInvitation(_ invitation: Invitation) async -> Bool { false }
     func saveProfile(firstName: String, lastName: String, phone: String) async -> Bool { false }
     func deleteTrade(_ tradeId: String) async -> Bool { false }
