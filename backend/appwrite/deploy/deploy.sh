@@ -7,7 +7,8 @@
 #   3. register the Android (de.baupilot), Apple (de.baupilot.app) and web (links.mybaupilot.app) platforms;
 #      the web platform lets Appwrite accept the invite/reset page URLs (backend/appwrite/sites, Cloudflare Pages)
 #   4. push settings (services, auth methods), tables, buckets, teams and functions
-#   5. optionally create/update the messaging providers `fcm`, `apns` and `smtp` when their secrets are set
+#   5. optionally create/update the messaging providers `fcm`, `apns` and `smtp` when their secrets are set,
+#      and point the project's own SMTP (invitation, verification, password mails) at the same SMTP account
 #
 # Environment (secrets never live in the repo; in CI they come from GitHub secrets):
 #   APPWRITE_EMAIL, APPWRITE_PASSWORD   console account (required)
@@ -18,7 +19,8 @@
 #   FCM_SERVICE_ACCOUNT_JSON            optional: creates/updates provider `fcm`
 #   APNS_AUTH_KEY, APNS_AUTH_KEY_ID, APNS_TEAM_ID, APNS_SANDBOX (true|false)
 #                                       optional: creates/updates provider `apns` (bundle de.baupilot.app)
-#   SMTP_USERNAME, SMTP_PASSWORD        optional: creates/updates e-mail provider `smtp` (firm-mail, welcome-mail);
+#   SMTP_USERNAME, SMTP_PASSWORD        optional: creates/updates e-mail provider `smtp` (firm-mail, welcome-mail)
+#                                       and the project SMTP (invitation, verification, recovery);
 #   SMTP_HOST, SMTP_PORT, SMTP_FROM_EMAIL, SMTP_FROM_NAME
 #                                       defaults: smtp-relay.brevo.com, 587 (STARTTLS), invite@mybaupilot.app, Baupilot
 #   ANTHROPIC_API_KEY                   optional: secret variable of the function `offer-analysis` (reads offer PDFs)
@@ -158,18 +160,28 @@ else
   log "Messaging provider apns skipped (APNS_AUTH_KEY, APNS_AUTH_KEY_ID, APNS_TEAM_ID not all set)"
 fi
 
-# Appwrite Messaging needs its own e-mail provider; the server's _APP_SMTP_* only covers Appwrite's own mails
-# (invitation, recovery, verification). The same SMTP account can serve both.
+# One SMTP account serves both senders: the Messaging provider `smtp` (firm-mail, welcome-mail) and the
+# project's own SMTP, which Appwrite uses for its own mails (invitation, verification, recovery) instead of the
+# server-wide _APP_SMTP_*. Port 587 with `tls` is STARTTLS.
 if [[ -n "${SMTP_USERNAME:-}" && -n "${SMTP_PASSWORD:-}" ]]; then
+  smtp_host="${SMTP_HOST:-smtp-relay.brevo.com}"
+  smtp_port="${SMTP_PORT:-587}"
+  smtp_from="${SMTP_FROM_EMAIL:-invite@mybaupilot.app}"
+  smtp_name="${SMTP_FROM_NAME:-Baupilot}"
   log "Messaging provider smtp"
   verb=create
   exists messaging get-provider --provider-id smtp && verb=update
   aw messaging "$verb-smtp-provider" --provider-id smtp --name SMTP --enabled \
-    --host "${SMTP_HOST:-smtp-relay.brevo.com}" --port "${SMTP_PORT:-587}" --encryption tls \
+    --host "$smtp_host" --port "$smtp_port" --encryption tls \
     --username "$SMTP_USERNAME" --password "$SMTP_PASSWORD" \
-    --from-email "${SMTP_FROM_EMAIL:-invite@mybaupilot.app}" --from-name "${SMTP_FROM_NAME:-Baupilot}"
+    --from-email "$smtp_from" --from-name "$smtp_name"
+  log "Project SMTP (invitation, verification, recovery mails)"
+  aw project update-smtp --project-id "$PROJECT_ID" --enabled \
+    --host "$smtp_host" --port "$smtp_port" --secure tls \
+    --username "$SMTP_USERNAME" --password "$SMTP_PASSWORD" \
+    --sender-email "$smtp_from" --sender-name "$smtp_name"
 else
-  log "Messaging provider smtp skipped (SMTP_USERNAME, SMTP_PASSWORD not both set): firm-mail and welcome-mail send nothing"
+  log "SMTP skipped (SMTP_USERNAME, SMTP_PASSWORD not both set): firm-mail and welcome-mail send nothing; invitation, verification and recovery mails fall back to the server's _APP_SMTP_*"
 fi
 
 if [[ -n "${ANTHROPIC_API_KEY:-}" ]] && ! exists functions get-variable --function-id offer-analysis --variable-id anthropic-api-key; then
