@@ -158,6 +158,7 @@
     <string name="projekte_member_rows_7">Elektro Schmitt</string>
     <string name="projekte_member_rows_8">Handwerker · eingeladen am 02.12.</string>
     <string name="projekte_pending">Offen</string>
+    <string name="projekte_invite_replacing">Sie ändern die Einladung an %1$s. „Senden“ schickt eine neue Einladung, der bisherige Link gilt dann nicht mehr.</string>
     <string name="projekte_empty_title">Noch kein Bauvorhaben</string>
     <string name="projekte_empty_text">Legen Sie Ihr Bauvorhaben an oder öffnen Sie den Link aus einer Einladung per E-Mail.</string>
     <string name="projekte_sign_out">Abmelden</string>
@@ -697,7 +698,15 @@
     <string name="root_invite_sent">Einladung an %1$s gesendet.</string>
     <string name="root_invite_other_account">Die Einladung gilt für ein anderes Konto. Bitte abmelden und den Link erneut öffnen.</string>
     <string name="root_invite_accepted">Sie sind dem Bauvorhaben beigetreten.</string>
-    <string name="root_accept_failed">Die Einladung konnte nicht angenommen werden. Der Link ist abgelaufen oder wurde schon benutzt.</string>
+    <string name="root_invite_cancelled">Die Einladung ist zurückgezogen.</string>
+    <string name="root_invite_cancel_failed">Die Einladung konnte nicht zurückgezogen werden. Das Zurückziehen braucht Internet.</string>
+    <string name="root_invite_change">Einladung ändern</string>
+    <string name="root_invite_resend">Erneut senden</string>
+    <string name="root_invite_cancel">Einladung zurückziehen</string>
+    <string name="root_invite_cancel_title">Einladung an %1$s zurückziehen?</string>
+    <string name="root_invite_cancel_message">Der Link der bisherigen Einladung gilt danach nicht mehr.</string>
+    <string name="root_invite_cancel_confirm">Zurückziehen</string>
+    <string name="root_accept_failed">Die Einladung konnte nicht angenommen werden. Der Link ist abgelaufen, wurde schon benutzt oder zurückgezogen.</string>
 
     <!-- screens/documents/DocumentDetailsScreen.kt -->
     <string name="doc_details_angebot">Angebot</string>

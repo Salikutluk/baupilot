@@ -136,7 +136,19 @@ interface AppActions {
     fun loadMembers(onReady: (List<de.baupilot.backend.ProjectMember>) -> Unit) = Unit
 
     /** N3 (S1): Appwrite mails an invitation to [email] for the active project; [onDone] after it was sent. */
-    fun invite(email: String, role: de.baupilot.backend.ProjectRole, onDone: () -> Unit) = Unit
+    fun invite(email: String, role: de.baupilot.backend.ProjectRole, onDone: () -> Unit) = invite(email, role, null, onDone)
+
+    /**
+     * N3 (S1): [replacing] is the membership of the open invitation this one changes; it is withdrawn first (its link
+     * stops working). [onDone] after it was sent, and for a change also after a failure (the list reloads).
+     */
+    fun invite(email: String, role: de.baupilot.backend.ProjectRole, replacing: String?, onDone: () -> Unit) = Unit
+
+    /**
+     * A tap on an open invitation in „Beteiligte“: the system choice „Einladung ändern“ ([onEdit] fills the form),
+     * „Erneut senden“ and „Einladung zurückziehen“ (asks first); [onDone] after a resend or withdrawal (the list reloads).
+     */
+    fun manageInvitation(member: de.baupilot.backend.ProjectMember, onEdit: () -> Unit, onDone: () -> Unit) = Unit
 
     /** N3 (S1): the invitation link was opened; [onJoined] once accepted (the session is then the invited user's). */
     fun acceptInvitation(invitation: de.baupilot.backend.Invitation, onJoined: () -> Unit) = Unit

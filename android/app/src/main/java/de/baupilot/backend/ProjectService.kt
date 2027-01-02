@@ -41,6 +41,8 @@ data class ProjectMember(
     /** docs/ux-review-rollen.md RO-24d: the team `owner` (who created the project) and the member's user id. */
     val owner: Boolean = false,
     val userId: String = "",
+    /** The team membership; an open invitation is changed or withdrawn by it. */
+    val membershipId: String = "",
 )
 
 /**
@@ -73,6 +75,9 @@ interface ProjectService {
     /** Appwrite mails the invitation; the link opens [url] (the invitation page). Only the team owner may invite. */
     suspend fun invite(projectId: String, email: String, role: ProjectRole, url: String)
 
+    /** Withdraws an open invitation (deletes the membership; its link no longer works). Only the team owner may. */
+    suspend fun cancelInvitation(projectId: String, membershipId: String)
+
     /** Accepts [invitation] (this also signs in as the invited user) and joins the role team of the project role. */
     suspend fun accept(invitation: Invitation)
 
@@ -90,6 +95,7 @@ object NoProjectService : ProjectService {
     private fun refused(): Nothing = throw RemoteException(de.baupilot.sync.RemoteErrorKind.Permanent, null, "no backend")
     override suspend fun create(projectId: String, name: String) = refused()
     override suspend fun invite(projectId: String, email: String, role: ProjectRole, url: String) = refused()
+    override suspend fun cancelInvitation(projectId: String, membershipId: String) = refused()
     override suspend fun accept(invitation: Invitation) = refused()
     override suspend fun members(projectId: String): List<ProjectMember> = refused()
     override suspend fun deleteAccount() = refused()
@@ -107,6 +113,10 @@ class AppwriteProjects(client: Client) : ProjectService {
 
     override suspend fun invite(projectId: String, email: String, role: ProjectRole, url: String) {
         call { teams.createMembership(teamOf(projectId), listOf(role.id), email, null, null, url, null) }
+    }
+
+    override suspend fun cancelInvitation(projectId: String, membershipId: String) {
+        call { teams.deleteMembership(teamOf(projectId), membershipId) }
     }
 
     override suspend fun accept(invitation: Invitation) {
@@ -128,6 +138,7 @@ class AppwriteProjects(client: Client) : ProjectService {
                 pending = !m.confirm,
                 owner = "owner" in m.roles,
                 userId = m.userId,
+                membershipId = m.id,
             )
         }
 

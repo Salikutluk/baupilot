@@ -1681,7 +1681,7 @@ final class RootActions: AppActions {
         }
     }
 
-    func invite(email: String, role: ProjectRole) async -> Bool {
+    func invite(email: String, role: ProjectRole, replacing: String?) async -> Bool {
         let address = email.trimmingCharacters(in: .whitespacesAndNewlines)
         guard address.wholeMatch(of: FieldRules.emailPattern) != nil else {
             alert = .inviteEmailInvalid
@@ -1695,6 +1695,8 @@ final class RootActions: AppActions {
         defer { finish("invite") }
         do {
             let projectId = try await project().id
+            // A changed invitation: Appwrite keeps one membership per address, so the old one goes first.
+            if let replacing { try await projects.cancelInvitation(projectId: projectId, membershipId: replacing) }
             try await projects.invite(projectId: projectId, email: address, role: role, url: inviteURL.absoluteString)
             // ES-2 step 3: pending invitations are not visible offline, so this device remembers the invitation.
             repository?.hausPrefs.markInvited(projectId)
@@ -1706,6 +1708,22 @@ final class RootActions: AppActions {
         } catch {
             Self.log.warning("invite failed: \(String(describing: error), privacy: .public)")
             alert = FailureTexts.of(error) ?? .inviteFailed
+        }
+        return false
+    }
+
+    func cancelInvitation(_ membershipId: String) async -> Bool {
+        guard begin("invite") else { return false }
+        defer { finish("invite") }
+        do {
+            try await projects.cancelInvitation(projectId: project().id, membershipId: membershipId)
+            alert = .inviteCancelled
+            return true
+        } catch RemoteError.forbidden {
+            alert = .inviteForbidden
+        } catch {
+            Self.log.warning("cancel invitation failed: \(String(describing: error), privacy: .public)")
+            alert = FailureTexts.of(error) ?? .inviteCancelFailed
         }
         return false
     }
