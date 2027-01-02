@@ -25,6 +25,8 @@ final class AppAlertTests: XCTestCase {
             (.downloadFailed, "Die PDF-Datei konnte nicht geladen werden."),
             (.resetSent, "Wenn es ein Konto zu dieser E-Mail gibt, kommt gleich ein Link zum Zurücksetzen."),
             (.resetFailed, "Der Link konnte nicht angefordert werden."),
+            (.verifySent, "Die E-Mail ist unterwegs."),
+            (.verifyLater, "Bitte später erneut versuchen."),
             (.projectNameMissing, "Bitte einen Namen eingeben."),
             (.projectCreateFailed, "Das Bauvorhaben konnte nicht angelegt werden. Das Anlegen braucht Internet."),
             (.projectCreateForbidden, "Nur ein Bauherr kann ein Bauvorhaben anlegen."),
