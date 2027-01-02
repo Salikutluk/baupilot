@@ -7,7 +7,7 @@ import XCTest
 /// docs/ux-review-2/erster-start/zustaende/<Screen>_<Zustand>_ios_<mode>.png. Same tolerances as every snapshot.
 @MainActor
 final class FirstStartSnapshotTests: XCTestCase {
-    static let states = ["Home_Schritte", "Home_Beispiel", "Home_SyncFehler", "ProjektWechseln_Beispiel"]
+    static let states = ["Home_Schritte", "Home_Beispiel", "Home_SyncFehler", "Home_Bestaetigen", "ProjektWechseln_Beispiel"]
 
     private func view(_ name: String) async throws -> AnyView {
         BaupilotFonts.registerIfNeeded()
@@ -21,6 +21,9 @@ final class FirstStartSnapshotTests: XCTestCase {
         case "Home_SyncFehler":
             return AnyView(content.environment(
                 \.shellStates, ShellStates(sync: SyncStatus(offline: false, pending: 0, lastSyncAt: nil, failed: 2))))
+        case "Home_Bestaetigen":
+            // docs/willkommen-und-bestaetigung.md WB-3: the address is not confirmed yet.
+            return AnyView(content.environment(\.shellStates, ShellStates(emailReminder: true)))
         default:
             return AnyView(content.environment(\.exampleMode, ExampleMode(onCreate: {}, onEnd: {})))
         }

@@ -152,6 +152,32 @@ final class RootActions: AppActions {
         await guarded("verification") { try await auth.createVerification(url: verifyURL) }
     }
 
+    func emailVerified() async -> Bool? {
+        await auth.emailVerified()
+    }
+
+    /// WB-3 „Erneut senden“ in the reminder strip.
+    func resendVerification() async {
+        guard let verifyURL else {
+            alert = .loginNotConfigured
+            return
+        }
+        do {
+            try await auth.createVerification(url: verifyURL)
+            alert = .verifySent
+        } catch {
+            Self.log.warning("verification failed: \(String(describing: error), privacy: .public)")
+            alert = Self.verifyFailure(error)
+        }
+    }
+
+    /// WB-3: 429 asks to wait; otherwise the usual failure texts, else „Der Link konnte nicht angefordert werden.“
+    static func verifyFailure(_ error: Error) -> AppAlert {
+        if let failure = error as? AppwriteAuth.Failure, failure.status == 429 { return .verifyLater }
+        if case .rateLimited? = error as? AuthError { return .verifyLater }
+        return FailureTexts.of(error) ?? .resetFailed
+    }
+
     func logInWithApple() async -> Bool {
         await login { try await auth.logInWithApple(presenter: presenter) }
     }

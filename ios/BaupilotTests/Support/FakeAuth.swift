@@ -43,9 +43,27 @@ final class FakeAuth: AuthGateway, @unchecked Sendable {
         try await answer("register \(email) \(name)")
     }
 
-    func createVerification(url: URL) async throws {
-        lock.withLock { log.append("createVerification \(url.absoluteString)") }
+    /// WB-3: what `createVerification` throws (`nil`: it succeeds) and what `emailVerified` answers.
+    var verificationError: Error? {
+        get { lock.withLock { storedVerificationError } }
+        set { lock.withLock { storedVerificationError = newValue } }
     }
+    private var storedVerificationError: Error?
+    var verified: Bool? {
+        get { lock.withLock { storedVerified } }
+        set { lock.withLock { storedVerified = newValue } }
+    }
+    private var storedVerified: Bool?
+
+    func createVerification(url: URL) async throws {
+        let error = lock.withLock { () -> Error? in
+            log.append("createVerification \(url.absoluteString)")
+            return storedVerificationError
+        }
+        if let error { throw error }
+    }
+
+    func emailVerified() async -> Bool? { verified }
 
     func logOut() async {
         lock.withLock { log.append("logOut") }

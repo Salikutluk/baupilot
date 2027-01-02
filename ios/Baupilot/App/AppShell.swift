@@ -12,6 +12,7 @@ struct AppShell: View {
     @Environment(\.exampleMode) private var exampleMode
     /// The gallery states of docs/ux-review-2-erster-start.md (snapshots only).
     @Environment(\.shellStates) private var shellStates
+    @Environment(\.scenePhase) private var scenePhase
     /// M9 S3: the number of unsent captures while the sign-out asks whether to discard them.
     @State private var unsent: Int?
     /// M10 S1: the live content of the project screens, loaded when one opens.
@@ -71,6 +72,8 @@ struct AppShell: View {
     @State private var finishTarget: NavigationTarget?
     /// docs/ux-review-feedback.md FB-17: the sync status of a real project with a backend; `nil` otherwise.
     @State private var syncStatus: SyncStatus?
+    /// docs/willkommen-und-bestaetigung.md WB-3: whether the address is confirmed; `nil` unknown or not asked.
+    @State private var emailVerified: Bool?
     /// docs/ux-review-rollen.md RO-24a: the signed-in role, only in a real project of the running app.
     @State private var role: Role?
     /// MA-23a: screen 70 „E-Mail-Vorschau“ before a firm e-mail is written.
@@ -168,6 +171,11 @@ struct AppShell: View {
                 syncStatus = await actions.syncStatus()
                 try? await Task.sleep(for: .seconds(1))
             }
+        }
+        // WB-3: read when the shell appears (start, after a login) and on every return to the app; offline unknown.
+        .task(id: "\(data.realProject)|\(scenePhase == .active)") {
+            guard actions.live, data.realProject, scenePhase == .active else { return }
+            emailVerified = await actions.emailVerified()
         }
         .onChange(of: navigation) { _, new in
             actions.navigationChanged(new)
@@ -288,7 +296,8 @@ struct AppShell: View {
             root(for: tab)
                 .modifier(SyncBannerSlot(
                     status: shellStates?.sync ?? syncStatus, onRetry: { run { await $0.retrySync() } },
-                    onCreate: exampleMode?.onCreate))
+                    onCreate: exampleMode?.onCreate,
+                    onResend: tab == .home && showsEmailReminder ? { run { await $0.resendVerification() } } : nil))
                 .toolbar(.hidden, for: .navigationBar)
                 .navigationDestination(for: AppRoute.self) { route in
                     destination(route, from: tab)
@@ -1301,6 +1310,13 @@ struct AppShell: View {
         Task { if let next = await work(actions) { mailPreview = next } }
     }
 
+    /// WB-3: the reminder over the Übersicht, only in a real project of the running app whose account says „not
+    /// confirmed“ (never the demo, the example mode or the snapshots unless a state sets it).
+    private var showsEmailReminder: Bool {
+        guard exampleMode == nil else { return false }
+        return shellStates?.emailReminder ?? (actions.live && data.realProject && emailVerified == false)
+    }
+
     /// RO-24a: a Handwerker in a real project of the running app (Bauherr, Bauleitung and an unknown role change nothing).
     private var craftsman: Bool { role == .handwerker }
 
@@ -1603,6 +1619,8 @@ private struct ProfilePresenter<Content: View, Sheet: View>: View {
 struct ShellStates {
     var firstSteps: FirstSteps?
     var sync: SyncStatus?
+    /// docs/willkommen-und-bestaetigung.md WB-3 `Home_Bestaetigen`.
+    var emailReminder: Bool?
 }
 
 private struct ShellStatesKey: EnvironmentKey {
@@ -1624,6 +1642,9 @@ private struct SyncBannerSlot: ViewModifier {
     var onRetry: () -> Void = {}
     /// ES-6: the example mode's strip (`nil` outside it).
     var onCreate: (() -> Void)?
+    /// docs/willkommen-und-bestaetigung.md WB-3: the e-mail reminder's „Erneut senden“ (`nil`: no reminder). A sync
+    /// strip takes its place.
+    var onResend: (() -> Void)?
 
     /// The prototype's status bar (47 pt), used where the view has no safe area (snapshots).
     private static let designStatusBar: CGFloat = 47
@@ -1642,6 +1663,8 @@ private struct SyncBannerSlot: ViewModifier {
             slot(content, fill: SyncBanner.fill(offline: status.offline, failed: failed)) {
                 SyncBanner(text, offline: status.offline, onRetry: failed ? onRetry : nil)
             }
+        } else if let onResend {
+            slot(content, fill: Tokens.wSoft) { SyncBanner(SyncBanner.reminderText, offline: false, onRetry: onResend, warn: true) }
         } else {
             // docs/ux-review-2-farbe.md (28.12.2026, beside decision E): the status bar of a tab root is opaque in the
             // page colour, so scrolled content never shows under the clock. As high as the top safe area: nothing in

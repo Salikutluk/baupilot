@@ -73,6 +73,9 @@ protocol AuthGateway: Sendable {
     func register(email: String, password: String, name: String) async throws -> AuthUser
     /// M10 A-P8: the signed-in account's name and e-mail (`GET /account`); `nil` offline or signed out.
     func account() async -> AccountInfo?
+    /// docs/willkommen-und-bestaetigung.md WB-3: whether the signed-in account's address is confirmed (`GET /account`
+    /// `emailVerification`); `nil` offline, on an error, signed out or without a backend.
+    func emailVerified() async -> Bool?
 }
 
 extension AuthGateway {
@@ -84,6 +87,7 @@ extension AuthGateway {
     func createVerification(url: URL) async throws {}
     func register(email: String, password: String, name: String) async throws -> AuthUser { throw AuthError.notConfigured }
     func account() async -> AccountInfo? { nil }
+    func emailVerified() async -> Bool? { nil }
 }
 
 /// M10 A-P8: name and e-mail of the signed-in account; a created project's owner.

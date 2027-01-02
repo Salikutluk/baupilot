@@ -287,6 +287,38 @@ final class RootActionsTests: XCTestCase {
         XCTAssertEqual(h.auth.calls, ["register erika@b.de Erika Muster", "createVerification https://links.mybaupilot.app/verify/"])
     }
 
+    /// docs/willkommen-und-bestaetigung.md WB-3: „Erneut senden“ in the reminder and what the alert says.
+    func testResendingTheConfirmationMailSaysHowItWent() async throws {
+        let h = try await harness()
+        h.actions.verifyURL = URL(string: "https://links.mybaupilot.app/verify/")
+        await h.actions.resendVerification()
+        XCTAssertEqual(h.auth.calls, ["createVerification https://links.mybaupilot.app/verify/"])
+        XCTAssertEqual(h.actions.alert?.text, "Die E-Mail ist unterwegs.")
+        for (error, text) in [
+            (AppwriteAuth.Failure(status: 429, type: "general_rate_limit_exceeded", offline: false) as Error, "Bitte später erneut versuchen."),
+            (AppwriteAuth.Failure(status: nil, type: nil, offline: true), "Keine Internetverbindung. Prüfen Sie Ihr Netz und versuchen Sie es erneut."),
+            (AppwriteAuth.Failure(status: 503, type: nil, offline: false), "Der Server antwortet gerade nicht. Versuchen Sie es in ein paar Minuten erneut."),
+            (AppwriteAuth.Failure(status: 400, type: "general_argument_invalid", offline: false), "Der Link konnte nicht angefordert werden."),
+        ] {
+            h.actions.alert = nil
+            h.auth.verificationError = error
+            await h.actions.resendVerification()
+            XCTAssertEqual(h.actions.alert?.text, text)
+        }
+    }
+
+    func testTheReminderStateComesFromTheAccount() async throws {
+        let h = try await harness()
+        let unknown = await h.actions.emailVerified()
+        XCTAssertNil(unknown)
+        h.auth.verified = false
+        let no = await h.actions.emailVerified()
+        XCTAssertEqual(no, false)
+        // Without a backend (the demo, the snapshots) nothing is known.
+        let none = await NoAppActions().emailVerified()
+        XCTAssertNil(none)
+    }
+
     func testALoginAsksForNoConfirmationMail() async throws {
         let h = try await harness()
         h.actions.verifyURL = URL(string: "https://links.mybaupilot.app/verify/")

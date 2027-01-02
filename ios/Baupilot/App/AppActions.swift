@@ -184,6 +184,11 @@ protocol AppActions: Sendable {
     func syncStatus() async -> SyncStatus?
     /// ES-9 „Erneut senden“: the failed changes wait again and a sync starts.
     func retrySync() async
+    /// docs/willkommen-und-bestaetigung.md WB-3: whether the account's address is confirmed; `nil` unknown (offline, an
+    /// error, no backend: the demo, the snapshots).
+    func emailVerified() async -> Bool?
+    /// WB-3 „Erneut senden“: Appwrite mails a new confirmation link; an alert says how it went.
+    func resendVerification() async
     /// docs/rechnungen.md screen 71/72: assigns the invoice (and with `pay` marks it paid with its split); screen 72
     /// from „Abschlag“: the paid date and split of an installment (`reopen`: open again). `true` once stored.
     func saveInvoice(_ submission: InvoiceSubmission) async -> Bool
@@ -284,6 +289,8 @@ extension AppActions {
     func savePaymentSplit(paymentId: String, paidAt: String, amounts: [(fundingId: String, text: String)], cents: Int64, reopen: Bool) async -> Bool { false }
     func syncStatus() async -> SyncStatus? { nil }
     func retrySync() async {}
+    func emailVerified() async -> Bool? { nil }
+    func resendVerification() async {}
 
     func passStep(route: AppRoute) async -> Bool {
         await recordStep(route: route, part: nil, status: .ok, values: [:])

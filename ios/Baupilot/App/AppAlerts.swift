@@ -28,6 +28,9 @@ enum AppAlert: String, CaseIterable, Sendable {
     case downloadFailed = "Die PDF-Datei konnte nicht geladen werden."
     case resetSent = "Wenn es ein Konto zu dieser E-Mail gibt, kommt gleich ein Link zum Zurücksetzen."
     case resetFailed = "Der Link konnte nicht angefordert werden."
+    /// docs/willkommen-und-bestaetigung.md WB-3 „Erneut senden“ (Android `RootToasts`).
+    case verifySent = "Die E-Mail ist unterwegs."
+    case verifyLater = "Bitte später erneut versuchen."
     /// M10 S1: projects and invitations (not in the prototypes; Android `RootToasts`).
     case projectNameMissing = "Bitte einen Namen eingeben."
     case projectCreateFailed = "Das Bauvorhaben konnte nicht angelegt werden. Das Anlegen braucht Internet."
