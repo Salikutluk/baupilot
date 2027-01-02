@@ -37,6 +37,10 @@ a{color:#C2410C}a:hover{color:#9A3412}
       <span style="font-size: 13px; font-weight: 600; color: {{t.muted}}">Telefon</span>
       <div style="height: 48px; box-sizing: border-box; border-radius: 12px; border: 1px solid {{t.fieldBorder}}; background: {{t.surface}}; color: {{t.text}}; padding: 0 14px; font-size: 16px; display: flex; align-items: center">{{phone}}</div>
     </div>
+    <div style="display: flex; flex-direction: column; gap: 6px">
+      <span style="font-size: 13px; font-weight: 600; color: {{t.muted}}">Adresse</span>
+      <div style="height: 48px; box-sizing: border-box; border-radius: 12px; border: 1px solid {{t.fieldBorder}}; background: {{t.surface}}; color: {{t.text}}; padding: 0 14px; font-size: 16px; display: flex; align-items: center">{{address}}</div>
+    </div>
     <sc-if value="{{!haus}}" hint-placeholder-val="{{ true }}">
     <div style="display: flex; flex-direction: column; gap: 6px">
       <span style="font-size: 13px; font-weight: 600; color: {{t.muted}}">Gewerk</span>
@@ -71,8 +75,10 @@ class Component extends DCLogic {
     const contact = haus ? '' : 'Thomas Wagner';
     const email = haus ? '' : 'angebote@wagner-estrich.example';
     const phone = haus ? '' : '+49 30 1234567';
+    // docs/firmen.md: Adresse (new column firms.address), read from an offer or typed.
+    const address = haus ? '' : 'Industriestraße 14, 12099 Berlin';
     const info = haus ? 'Gilt für alle Gewerke über den Hausanbieter. Tragen Sie den Namen Ihres Anbieters ein, er erscheint dann in diesen Gewerken.' : 'Mit E-Mail-Adresse kann Baupilot Erinnerungen und Auftragsmitteilungen an die Firma senden.';
-    return { t, haus, title, firm, contact, email, phone, info };
+    return { t, haus, title, firm, contact, email, phone, address, info };
   }
 }
 </script>

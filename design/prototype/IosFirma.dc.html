@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Baupilot iOS – Firma</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#C2410C}a:hover{color:#9A3412}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; position: relative; box-sizing: border-box; background: {{t.bg}}; color: {{t.text}}; font-family: Inter, -apple-system, system-ui, sans-serif; overflow: hidden">
+  <div style="padding: 50px 20px 40px; display: flex; flex-direction: column; gap: 14px">
+    <div style="display: flex; align-items: center; justify-content: space-between; height: 44px">
+      <a href="IosFirmen.dc.html" style="display: flex; align-items: center; gap: 2px; color: {{t.accent}}; text-decoration: none; font-size: 17px; min-height: 44px; margin-left: -6px">
+        <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"></path></svg>
+        Firmen
+      </a>
+      <a href="IosFirmaHinzufuegen.dc.html" style="color: {{t.accent}}; text-decoration: none; font-size: 17px; min-height: 44px; display: flex; align-items: center">Bearbeiten</a>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 2px">
+      <h1 style="margin: 0; font-size: 28px; font-weight: 700; letter-spacing: -0.5px">{{name}}</h1>
+      <span style="font-size: 13px; font-weight: 600; color: {{t.muted}}">{{sub}}</span>
+    </div>
+
+    <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+      <a href="#" style="height: 64px; border-radius: 16px; background: {{t.surface}}; color: {{t.accent}}; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; text-decoration: none; font-size: 13px; font-weight: 600">
+        <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"></path></svg>
+        Anrufen
+      </a>
+      <a href="#" style="height: 64px; border-radius: 16px; background: {{t.surface}}; color: {{t.accent}}; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; text-decoration: none; font-size: 13px; font-weight: 600">
+        <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16v12H4zM4 7l8 6 8-6"></path></svg>
+        E-Mail
+      </a>
+    </div>
+
+    <div style="background: {{t.surface}}; border-radius: 18px; overflow: hidden">
+      <sc-for list="{{contact}}" as="c" hint-placeholder-count="4">
+        <div style="display: flex; flex-direction: column; gap: 2px; min-height: 58px; justify-content: center; padding: 8px 14px; box-sizing: border-box; border-top: {{c.divider}}">
+          <span style="font-size: 13px; color: {{t.muted}}">{{c.label}}</span>
+          <span style="font-size: 16px; color: {{c.color}}">{{c.value}}</span>
+        </div>
+      </sc-for>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 10px">
+      <h2 style="margin: 0; font-size: 20px; font-weight: 700">Angebote</h2>
+      <div style="background: {{t.surface}}; border-radius: 18px; overflow: hidden">
+        <a href="IosDokViewer.dc.html" style="display: flex; align-items: center; gap: 12px; min-height: 62px; padding: 10px 14px; box-sizing: border-box; text-decoration: none; color: {{t.text}}">
+          <span style="width: 40px; height: 40px; border-radius: 10px; background: {{t.chip}}; color: {{t.muted}}; display: flex; align-items: center; justify-content: center; flex: none">
+            <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9zM14 3v6h6"></path></svg>
+          </span>
+          <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+            <span style="font-size: 16px; font-weight: 600">Estrich</span>
+            <span style="font-size: 13px; color: {{t.muted}}">PDF · eingegangen 10.12.</span>
+          </div>
+          <span style="font-size: 15px; font-weight: 600; white-space: nowrap">9.800 €</span>
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="{{t.muted}}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"></path></svg>
+        </a>
+      </div>
+    </div>
+
+    <div style="display: flex; align-items: flex-start; gap: 10px; padding: 12px 14px; border-radius: 12px; background: {{t.iSoft}}; color: {{t.iFg}}">
+      <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M12 16v-4M12 8h0.01M12 22a10 10 0 1 0 0-20a10 10 0 0 0 0 20z"></path></svg>
+      <span style="font-size: 14px; line-height: 1.4">Aus dem Angebot vom 10.12. übernommen.</span>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":false},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const d = this.props.dark ?? false;
+    const t = d
+      ? { bg: '#121417', surface: '#1C1F23', text: '#F2F2F0', muted: '#A3A8AE', border: '#2A2E33', accent: '#FB923C', onAccent: '#1A0E05', aSoft: '#3A2414', aFg: '#FDBA74', chip: '#262A2F', danger: '#F87171', ok: '#4ADE80', oSoft: '#16301F', oFg: '#86EFAC', iSoft: '#1A2740', iFg: '#93C5FD', seg: '#262A2F', on: '#4ADE80', off: '#6B7178', wSoft: '#3A2E0E', wFg: '#FCD34D', bar: '#17191C' }
+      : { bg: '#F5F4F1', surface: '#FFFFFF', text: '#17191C', muted: '#5C6168', border: '#E2E0DB', accent: '#C2410C', onAccent: '#FFFFFF', aSoft: '#FDEBDD', aFg: '#9A3412', chip: '#F0EEEA', danger: '#B91C1C', ok: '#15803D', oSoft: '#E3F4E8', oFg: '#166534', iSoft: '#E3EBFC', iFg: '#1E40AF', seg: '#E6E4DF', on: '#15803D', off: '#8E8A82', wSoft: '#FEF3C7', wFg: '#78350F', bar: '#FFFFFF' };
+    // docs/firmen.md: contact rows only for filled fields; phone and e-mail tinted as links (tap = call / mail).
+    const rows = [
+      { label: 'Ansprechpartner', value: 'Thomas Wagner' },
+      { label: 'Telefon', value: '+49 30 1234567', link: true },
+      { label: 'E-Mail', value: 'angebote@wagner-estrich.example', link: true },
+      { label: 'Adresse', value: 'Industriestraße 14, 12099 Berlin' }
+    ];
+    const line = '1px solid ' + t.border;
+    return {
+      t,
+      name: 'Estrichbau Wagner GmbH',
+      sub: 'Estrich · Angebot 9.800 €',
+      contact: rows.map((r, i) => ({ ...r, divider: i ? line : '0', color: r.link ? t.accent : t.text }))
+    };
+  }
+}
+</script>
+</body>
+</html>

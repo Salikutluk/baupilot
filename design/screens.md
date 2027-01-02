@@ -80,6 +80,9 @@
 | 74 | Dokument hinzufügen | prototype/IosDokQuelle.dc.html | prototype/AndDokQuelle.dc.html | reference/{ios,android}/DokQuelle_{light,dark}.png | `document/source` (Blatt) | UX-2 |
 | 75 | Messschritt | prototype/IosMessschritt.dc.html | prototype/AndMessschritt.dc.html | reference/{ios,android}/Messschritt_{light,dark}.png | `inspection/{trade}/{check}/step/{n}` (Messschritt eines eigenen Bauvorhabens) | UX-2 |
 | 76 | Foto ansehen | prototype/IosFotoAnsicht.dc.html | prototype/AndFotoAnsicht.dc.html | reference/{ios,android}/FotoAnsicht_{light,dark}.png | `photo/{owner}/{id}` (Vollbild, alle Fotos) | UX-3 |
+| 77 | Firmen | prototype/IosFirmen.dc.html | prototype/AndFirmen.dc.html | reference/{ios,android}/Firmen_{light,dark}.png | `firms` | M10 |
+| 78 | Firma | prototype/IosFirma.dc.html | prototype/AndFirma.dc.html | reference/{ios,android}/Firma_{light,dark}.png | `firm/{id}` | M10 |
+| 79 | Zuordnen · Angebot | prototype/IosZuordnen.dc.html | prototype/AndZuordnen.dc.html | reference/{ios,android}/Zuordnen_{light,dark}.png | `document/{id}/details` (Blatt) | M10 |
 
 Dunkel-Varianten (`*Dark.dc.html`) sind Hüllen: derselbe Screen mit `dark = true`.
 
