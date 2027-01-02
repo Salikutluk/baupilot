@@ -7,9 +7,23 @@ data class BackendConfig(val projectId: String, val fcm: FcmConfig?, val resetUr
     val endpoint: String get() = ENDPOINT
     val isConfigured get() = projectId.isNotBlank()
 
+    /**
+     * The e-mail verification page (backend/appwrite/sites/verify) sits next to the reset page on the same host, so it
+     * follows from [resetUrl] (`…/reset/` → `…/verify/`); empty when the reset page is not configured.
+     */
+    val verifyUrl: String get() = verifyUrlFor(resetUrl)
+
     companion object {
         /** M10: the user's self-hosted Appwrite behind the Cloudflare Tunnel (backend/appwrite/appwrite.config.json). */
         const val ENDPOINT = "https://api.mybaupilot.app/v1"
+
+        private val RESET_SEGMENT = Regex("/reset/?$")
+
+        /** `https://links.mybaupilot.app/reset/` → `https://links.mybaupilot.app/verify/`; anything else → empty. */
+        fun verifyUrlFor(resetUrl: String): String {
+            val trimmed = resetUrl.trim()
+            return if (RESET_SEGMENT.containsMatchIn(trimmed)) trimmed.replace(RESET_SEGMENT, "/verify/") else ""
+        }
 
         fun fromBuildConfig(): BackendConfig {
             val fcm = FcmConfig(

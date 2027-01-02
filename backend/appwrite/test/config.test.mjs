@@ -155,7 +155,14 @@ test('functions', () => {
   const projects = config.functions.find((f) => f.$id === 'projects');
   const account = config.functions.find((f) => f.$id === 'account');
   const analysis = config.functions.find((f) => f.$id === 'offer-analysis');
-  assert.equal(config.functions.length, 7);
+  const welcome = config.functions.find((f) => f.$id === 'welcome-mail');
+  assert.equal(config.functions.length, 8);
+  // A new account gets one welcome mail; never started by a client.
+  assert.equal(welcome.runtime, 'node-22');
+  assert.deepEqual(welcome.events, ['users.*.create']);
+  assert.deepEqual(welcome.execute, []);
+  assert.deepEqual([...welcome.scopes].sort(), ['messages.write', 'targets.read', 'users.read']);
+  assert.equal(welcome.path, 'functions/welcome-mail');
   // M10 „Konto löschen“: any signed-in user deletes their own account.
   assert.deepEqual(account.execute, ['users']);
   assert.deepEqual(account.events, []);

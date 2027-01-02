@@ -304,8 +304,27 @@ final class RootActionsTests: XCTestCase {
         let ok = await h.actions.register(firstName: " Erika ", lastName: "Muster", email: " erika@b.de ", password: "lang-genug")
         XCTAssertTrue(ok)
         await h.actions.loginFollowUp?.value
+        await h.actions.verificationFollowUp?.value
+        // Without a verify page (no reset URL configured) no confirmation mail is asked for.
         XCTAssertEqual(h.auth.calls, ["register erika@b.de Erika Muster"])
         XCTAssertEqual(h.log.all, ["requeue", "push.register", "sync.start", "sync.request"])
+    }
+
+    func testRegistrationAsksForTheConfirmationMail() async throws {
+        let h = try await harness()
+        h.actions.verifyURL = URL(string: "https://links.mybaupilot.app/verify/")
+        let ok = await h.actions.register(firstName: "Erika", lastName: "Muster", email: "erika@b.de", password: "lang-genug")
+        XCTAssertTrue(ok)
+        await h.actions.verificationFollowUp?.value
+        XCTAssertEqual(h.auth.calls, ["register erika@b.de Erika Muster", "createVerification https://links.mybaupilot.app/verify/"])
+    }
+
+    func testALoginAsksForNoConfirmationMail() async throws {
+        let h = try await harness()
+        h.actions.verifyURL = URL(string: "https://links.mybaupilot.app/verify/")
+        _ = await h.actions.logIn(email: "erika@b.de", password: "lang-genug")
+        await h.actions.loginFollowUp?.value
+        XCTAssertNil(h.actions.verificationFollowUp)
     }
 
     func testRegistrationRefusalsShowTheirAlert() async throws {

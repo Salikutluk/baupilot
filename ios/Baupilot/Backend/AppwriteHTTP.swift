@@ -4,6 +4,9 @@ import Foundation
 /// the body's `type` go through `RemoteError.classify`, a `URLError` counts as no status. Only file uploads send `permissions` (M10 S1).
 final class AppwriteHTTP: Sendable {
     static let responseFormat = "1.8.0"
+    /// Appwrite writes its own mails (verification, recovery, invitation) in this language, like the app; the server
+    /// default is English.
+    static let mailLocale = "de"
 
     private let baseURL: URL
     private let projectId: String?
@@ -43,6 +46,7 @@ final class AppwriteHTTP: Sendable {
         var request = URLRequest(url: url(path, query: query))
         request.httpMethod = method
         request.setValue(projectId, forHTTPHeaderField: "X-Appwrite-Project")
+        request.setValue(Self.mailLocale, forHTTPHeaderField: "X-Appwrite-Locale")
         request.setValue(Self.responseFormat, forHTTPHeaderField: "X-Appwrite-Response-Format")
         request.setValue("application/json", forHTTPHeaderField: "Accept")
         if let cookie = cookies.load() { request.setValue(cookie, forHTTPHeaderField: "X-Fallback-Cookies") }

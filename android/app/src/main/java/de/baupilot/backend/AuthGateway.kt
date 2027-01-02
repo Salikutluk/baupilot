@@ -44,6 +44,12 @@ interface AuthGateway {
     suspend fun createRecovery(email: String, url: String) = Unit
 
     /**
+     * Asks Appwrite to mail the signed-in user a confirmation link that opens [url] (the verify page). Throws on a
+     * network or server error; a gateway without a backend does nothing.
+     */
+    suspend fun createVerification(url: String) = Unit
+
+    /**
      * M10 S1: accepting an invitation signs the app in as the invited user; this adopts that session like a login
      * (caches user and role). A gateway without a backend refuses.
      */

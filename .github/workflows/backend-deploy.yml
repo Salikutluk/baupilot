@@ -58,6 +58,11 @@ jobs:
           APNS_AUTH_KEY_ID: ${{ secrets.APNS_AUTH_KEY_ID }}
           APNS_TEAM_ID: ${{ secrets.APNS_TEAM_ID }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          SMTP_USERNAME: ${{ secrets.SMTP_USERNAME }}
+          SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
+          SMTP_HOST: ${{ vars.SMTP_HOST }}
+          SMTP_PORT: ${{ vars.SMTP_PORT }}
+          SMTP_FROM_EMAIL: ${{ vars.SMTP_FROM_EMAIL }}
           APNS_SANDBOX: ${{ vars.APNS_SANDBOX || 'true' }}
         run: backend/appwrite/deploy/deploy.sh
       - name: Sign out

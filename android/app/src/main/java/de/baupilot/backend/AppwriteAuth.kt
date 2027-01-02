@@ -131,6 +131,10 @@ class AppwriteAuth(
         account.createRecovery(email, url)
     }
 
+    override suspend fun createVerification(url: String) {
+        account.createEmailVerification(url)
+    }
+
     /** Runs [session], which returns the user id, then caches the user and role like every sign-in. */
     private suspend fun signIn(session: suspend () -> String): LoginResult {
         val userId = try {

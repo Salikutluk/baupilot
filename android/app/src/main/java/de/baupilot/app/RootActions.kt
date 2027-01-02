@@ -423,7 +423,10 @@ class RootActions(
         }
         val work = inBackground(LOGIN) {
             val result = services.auth.register(address, password, name)
-            if (result is LoginResult.Success) afterLogin(result.userId)
+            if (result is LoginResult.Success) {
+                afterLogin(result.userId)
+                requestVerification()
+            }
             result
         } ?: return
         startOnMain {
@@ -439,6 +442,16 @@ class RootActions(
                 environment.toast(RootToasts.UNKNOWN)
             }
         }
+    }
+
+    /**
+     * After „Konto erstellen“ Appwrite mails a confirmation link to the new address (backend/appwrite/sites/verify);
+     * the welcome mail comes from the server (function welcome-mail). Best effort: a failure never blocks the sign-in.
+     */
+    private fun requestVerification() {
+        val url = services.config.verifyUrl
+        if (url.isBlank()) return
+        services.appScope.launch { guarded("verification") { services.auth.createVerification(url) } }
     }
 
     /** The follow-up work of D22/D25 runs in the background; one failing step never blocks the next. */

@@ -13,11 +13,21 @@ struct BackendConfig: Equatable, Sendable {
     var resetURL: URL?
     /// M10 S1: the deployed invitation page (`backend/appwrite/sites/invite`); `nil` when not set.
     var inviteURL: URL?
+    /// The e-mail verification page (`backend/appwrite/sites/verify`) sits next to the reset page on the same host,
+    /// so it follows from `resetURL` (`…/reset/` → `…/verify/`); `nil` without a reset page.
+    var verifyURL: URL? { resetURL.flatMap(Self.verifyURL(forReset:)) }
     /// UX-1: „Mit Apple anmelden“ shows only with `BAUPILOT_APPLE_SIGNIN = YES`; the 412 check stays the second guard.
     var appleSignIn = false
 
     /// The flag of the running app.
     static let appleSignInEnabled = fromInfoPlist().appleSignIn
+
+    /// `https://links.mybaupilot.app/reset/` → `https://links.mybaupilot.app/verify/`; any other URL → `nil`.
+    static func verifyURL(forReset reset: URL) -> URL? {
+        let text = reset.absoluteString
+        guard let range = text.range(of: "/reset/?$", options: .regularExpression) else { return nil }
+        return URL(string: text.replacingCharacters(in: range, with: "/verify/"))
+    }
 
     static func fromInfoPlist(_ bundle: Bundle = .main) -> BackendConfig {
         from(info: bundle.infoDictionary ?? [:])

@@ -43,6 +43,10 @@ final class FakeAuth: AuthGateway, @unchecked Sendable {
         try await answer("register \(email) \(name)")
     }
 
+    func createVerification(url: URL) async throws {
+        lock.withLock { log.append("createVerification \(url.absoluteString)") }
+    }
+
     func logOut() async {
         lock.withLock { log.append("logOut") }
         shared?.add("auth.logOut")
