@@ -30,6 +30,8 @@ final class RootActions: AppActions {
 
     /// The follow-up work of the last successful login; tests await it, the UI never does.
     @ObservationIgnored private(set) var loginFollowUp: Task<Void, Never>?
+    /// The confirmation mail request after „Konto erstellen“; tests await it.
+    @ObservationIgnored private(set) var verificationFollowUp: Task<Void, Never>?
     /// The last draft discard; tests await it.
     @ObservationIgnored private(set) var draftDiscard: Task<Void, Never>?
 
@@ -63,6 +65,8 @@ final class RootActions: AppActions {
     @ObservationIgnored var resetURL: URL?
     /// M10 S1: the invitation page the invitation mail links to; `nil` in a build without it.
     @ObservationIgnored var inviteURL: URL?
+    /// The e-mail verification page the confirmation mail links to (next to the reset page); `nil` without it.
+    @ObservationIgnored var verifyURL: URL?
     /// M10 S1: project creation, invitations and members on the server; set by `AppServices`.
     @ObservationIgnored var projects: ProjectServicing = NoProjectService()
     /// M10 N3: the device's projects; set by `AppServices`.
@@ -136,7 +140,16 @@ final class RootActions: AppActions {
             alert = .registerPasswordShort
             return false
         }
-        return await login { try await auth.register(email: address, password: password, name: name) }
+        let created = await login { try await auth.register(email: address, password: password, name: name) }
+        if created { verificationFollowUp = Task { await self.requestVerification() } }
+        return created
+    }
+
+    /// After „Konto erstellen“ Appwrite mails a confirmation link to the new address (backend/appwrite/sites/verify);
+    /// the welcome mail comes from the server (function welcome-mail). Best effort: a failure never blocks the sign-in.
+    private func requestVerification() async {
+        guard let verifyURL else { return }
+        await guarded("verification") { try await auth.createVerification(url: verifyURL) }
     }
 
     func logInWithApple() async -> Bool {

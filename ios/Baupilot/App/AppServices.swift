@@ -38,6 +38,7 @@ private final class SessionBridgingAuth: AuthGateway {
 
     func updatePrefs(_ prefs: [String: Bool]) async throws { try await inner.updatePrefs(prefs) }
     func createRecovery(email: String, url: URL) async throws { try await inner.createRecovery(email: email, url: url) }
+    func createVerification(url: URL) async throws { try await inner.createVerification(url: url) }
     func adoptSession() async throws -> AuthUser { remember(try await inner.adoptSession()) }
     func updateProfile(name: String, phone: String) async throws { try await inner.updateProfile(name: name, phone: phone) }
     func updatePassword(_ password: String, old: String) async throws { try await inner.updatePassword(password, old: old) }
@@ -285,6 +286,7 @@ final class AppServices {
         rootActions.repository = repository
         rootActions.pdfs = PdfCache(store: store, files: files, remote: gateway)
         rootActions.resetURL = config.resetURL
+        rootActions.verifyURL = config.verifyURL
         rootActions.inviteURL = config.inviteURL
         rootActions.projects = configured ? ProjectService(http: http) : NoProjectService()
         #if DEBUG

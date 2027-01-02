@@ -152,6 +152,11 @@ final class AppwriteAuth: AuthGateway {
             "POST", "/account/recovery", json: .object(["email": .string(email), "url": .string(url.absoluteString)]))
     }
 
+    /// `POST /account/verification` (alias of `/account/verifications/email`, served by old and new servers).
+    func createVerification(url: URL) async throws {
+        _ = try await request("POST", "/account/verification", json: .object(["url": .string(url.absoluteString)]))
+    }
+
     func cachedUser() async -> AuthUser? {
         guard let id = await state.state(StateKey.cachedUser) else { return nil }
         let role = await state.state(StateKey.cachedRole).flatMap(Role.init(rawValue:))
@@ -218,6 +223,7 @@ final class AppwriteAuth: AuthGateway {
         var request = URLRequest(url: components.url!)
         request.httpMethod = method
         request.setValue(projectId, forHTTPHeaderField: "X-Appwrite-Project")
+        request.setValue(AppwriteHTTP.mailLocale, forHTTPHeaderField: "X-Appwrite-Locale")
         request.setValue(AppwriteHTTP.responseFormat, forHTTPHeaderField: "X-Appwrite-Response-Format")
         request.setValue("application/json", forHTTPHeaderField: "Accept")
         if let cookie = cookies.load() { request.setValue(cookie, forHTTPHeaderField: "X-Fallback-Cookies") }

@@ -93,6 +93,27 @@
       "path": "functions/firm-mail"
     },
     {
+      "$id": "welcome-mail",
+      "name": "welcome-mail",
+      "runtime": "node-22",
+      "execute": [],
+      "events": [
+        "users.*.create"
+      ],
+      "schedule": "",
+      "timeout": 30,
+      "enabled": true,
+      "logging": true,
+      "entrypoint": "src/main.js",
+      "commands": "npm install",
+      "scopes": [
+        "users.read",
+        "targets.read",
+        "messages.write"
+      ],
+      "path": "functions/welcome-mail"
+    },
+    {
       "$id": "merge-row",
       "name": "merge-row",
       "runtime": "node-22",

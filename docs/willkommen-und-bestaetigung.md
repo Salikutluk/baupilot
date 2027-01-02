@@ -1,0 +1,27 @@
+# Willkommens-Mail und E-Mail-Bestätigung
+
+Wunsch des Nutzers (02.01.2027): „The user should also get an Welcome Email after the first registration. As well as the email verification should be implemented.“
+
+## Ablauf
+
+1. „Konto erstellen“ (Screen 51) legt das Konto an und meldet an, wie bisher.
+2. **Willkommens-Mail (Server):** Appwrite löst `users.*.create` aus; die Function `welcome-mail` schickt über Appwrite Messaging (Anbieter `smtp`) eine Mail „Willkommen bei Baupilot“. Idempotent je Nutzer (feste Message-ID `w<sha256>`).
+3. **Bestätigung (App):** direkt nach der erfolgreichen Registrierung fordert die App im Hintergrund `POST /account/verification` mit der URL `https://links.mybaupilot.app/verify/` an. Appwrite schickt die Bestätigungs-Mail über `_APP_SMTP_*` (Brevo, wie Einladung und Passwort).
+4. Der Link öffnet `backend/appwrite/sites/verify/` (Cloudflare Pages). Die Seite ruft sofort `PUT /account/verification` auf (öffentlich, ohne Anmeldung) und zeigt das Ergebnis; Appwrite setzt `emailVerification = true`.
+
+## Entscheidungen (kleine, später änderbare Punkte, Claude nach Fatihs Regel vom 06.12.2026)
+
+| # | Entscheidung |
+|---|---|
+| WB-D1 | Bestätigung ist vorerst **weich**: die App läuft ohne bestätigte Adresse weiter, es gibt keinen neuen Screen und keine Sperre. Eine Pflicht-Bestätigung würde freigegebene Screens ändern und braucht ein Design, daher Fatihs Entscheidung. |
+| WB-D2 | Zwei getrennte Mails: die Willkommens-Mail verweist auf die Bestätigungs-Mail. Appwrite kann die Bestätigung nur selbst schicken (der Server-Schlüssel kann keinen Bestätigungslink erzeugen). |
+| WB-D3 | Keine Willkommens-Mail für Firmen-Mail-Nutzer (`firm-…`, von `firm-mail` angelegt) und für Eingeladene ohne Passwort (sie haben schon die Einladungs-Mail). |
+| WB-D4 | Die Bestätigungs-URL wird aus der Reset-URL abgeleitet (`…/reset/` → `…/verify/`), damit keine neue Einstellung in `Local.xcconfig` / `local.properties` nötig ist. Ohne Reset-URL wird keine Bestätigung angefordert. |
+| WB-D5 | Beide Apps schicken `X-Appwrite-Locale: de`, damit Appwrites eigene Mails (Bestätigung, Passwort, Einladung) deutsch sind; ohne den Kopf nimmt der Server Englisch. Mit der Mehrsprachigkeit kann das später der App-Sprache folgen. |
+| WB-D6 | Willkommens-Mail nur deutsch und als Klartext, wie die Firmen-Mails. |
+| WB-D7 | Der Messaging-Anbieter `smtp` kommt aus GitHub-Secrets (`deploy.sh`), wie `fcm`/`apns`; er schaltet auch `firm-mail` frei. |
+
+## Offen
+
+- Pflicht-Bestätigung bzw. Hinweis in der App („Bitte E-Mail bestätigen“, erneut senden) – wartet auf Fatih (WB-D1).
+- Registrierung per Google/Apple (derzeit aus): solche Konten haben kein Passwort und bekämen mit WB-D3 keine Willkommens-Mail; beim Einschalten anpassen.

@@ -27,6 +27,21 @@ class BackendConfigTest {
     }
 
     @Test
+    fun verifyPageSitsNextToTheResetPage() {
+        assertEquals("https://links.mybaupilot.app/verify/", BackendConfig.verifyUrlFor("https://links.mybaupilot.app/reset/"))
+        assertEquals("https://links.mybaupilot.app/verify/", BackendConfig.verifyUrlFor("https://links.mybaupilot.app/reset"))
+        assertEquals("", BackendConfig.verifyUrlFor(""))
+        assertEquals("", BackendConfig.verifyUrlFor("https://example.com/other/"))
+        assertEquals(
+            "https://links.mybaupilot.app/verify/",
+            BackendConfig("p", null, resetUrl = "https://links.mybaupilot.app/reset/").verifyUrl,
+        )
+        // The page exists in the deployed sites folder.
+        val page = File(System.getProperty("baupilot.repoRoot"), "backend/appwrite/sites/verify/index.html")
+        assertTrue("missing $page", page.isFile)
+    }
+
+    @Test
     fun noOtherAppwriteEndpointInSources() {
         val main = File(System.getProperty("user.dir"), "src/main")
         assertTrue("src/main missing at $main", main.isDirectory)
