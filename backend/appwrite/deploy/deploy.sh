@@ -7,7 +7,7 @@
 #   3. register the Android (de.baupilot), Apple (de.baupilot.app) and web (links.mybaupilot.app) platforms;
 #      the web platform lets Appwrite accept the invite/reset page URLs (backend/appwrite/sites, Cloudflare Pages)
 #   4. push settings (services, auth methods), tables, buckets, teams and functions
-#   5. optionally create/update the messaging providers `fcm` and `apns` when their secrets are set
+#   5. optionally create/update the messaging providers `fcm`, `apns` and `smtp` when their secrets are set
 #
 # Environment (secrets never live in the repo; in CI they come from GitHub secrets):
 #   APPWRITE_EMAIL, APPWRITE_PASSWORD   console account (required)
@@ -18,6 +18,9 @@
 #   FCM_SERVICE_ACCOUNT_JSON            optional: creates/updates provider `fcm`
 #   APNS_AUTH_KEY, APNS_AUTH_KEY_ID, APNS_TEAM_ID, APNS_SANDBOX (true|false)
 #                                       optional: creates/updates provider `apns` (bundle de.baupilot.app)
+#   SMTP_USERNAME, SMTP_PASSWORD        optional: creates/updates e-mail provider `smtp` (firm-mail, welcome-mail);
+#   SMTP_HOST, SMTP_PORT, SMTP_FROM_EMAIL, SMTP_FROM_NAME
+#                                       defaults: smtp-relay.brevo.com, 587 (STARTTLS), invite@mybaupilot.app, Baupilot
 #   ANTHROPIC_API_KEY                   optional: secret variable of the function `offer-analysis` (reads offer PDFs)
 #   DRY_RUN=1                           print the commands instead of running them (no network)
 set -euo pipefail
@@ -153,6 +156,20 @@ if [[ -n "${APNS_AUTH_KEY:-}" && -n "${APNS_AUTH_KEY_ID:-}" && -n "${APNS_TEAM_I
     --auth-key "$APNS_AUTH_KEY" --auth-key-id "$APNS_AUTH_KEY_ID" --team-id "$APNS_TEAM_ID" --bundle-id "$APPLE_BUNDLE_ID"
 else
   log "Messaging provider apns skipped (APNS_AUTH_KEY, APNS_AUTH_KEY_ID, APNS_TEAM_ID not all set)"
+fi
+
+# Appwrite Messaging needs its own e-mail provider; the server's _APP_SMTP_* only covers Appwrite's own mails
+# (invitation, recovery, verification). The same SMTP account can serve both.
+if [[ -n "${SMTP_USERNAME:-}" && -n "${SMTP_PASSWORD:-}" ]]; then
+  log "Messaging provider smtp"
+  verb=create
+  exists messaging get-provider --provider-id smtp && verb=update
+  aw messaging "$verb-smtp-provider" --provider-id smtp --name SMTP --enabled \
+    --host "${SMTP_HOST:-smtp-relay.brevo.com}" --port "${SMTP_PORT:-587}" --encryption tls \
+    --username "$SMTP_USERNAME" --password "$SMTP_PASSWORD" \
+    --from-email "${SMTP_FROM_EMAIL:-invite@mybaupilot.app}" --from-name "${SMTP_FROM_NAME:-Baupilot}"
+else
+  log "Messaging provider smtp skipped (SMTP_USERNAME, SMTP_PASSWORD not both set): firm-mail and welcome-mail send nothing"
 fi
 
 if [[ -n "${ANTHROPIC_API_KEY:-}" ]] && ! exists functions get-variable --function-id offer-analysis --variable-id anthropic-api-key; then

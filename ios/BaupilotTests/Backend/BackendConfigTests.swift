@@ -61,6 +61,15 @@ final class BackendConfigTests: XCTestCase {
         XCTAssertTrue(BackendConfig.from(info: ["BaupilotAppleSignIn": "yes"]).appleSignIn)
     }
 
+    func testVerifyPageSitsNextToTheResetPage() {
+        let verify = URL(string: "https://links.mybaupilot.app/verify/")
+        XCTAssertEqual(BackendConfig.verifyURL(forReset: URL(string: "https://links.mybaupilot.app/reset/")!), verify)
+        XCTAssertEqual(BackendConfig.verifyURL(forReset: URL(string: "https://links.mybaupilot.app/reset")!), verify)
+        XCTAssertNil(BackendConfig.verifyURL(forReset: URL(string: "https://example.com/other/")!))
+        XCTAssertEqual(BackendConfig.from(info: ["BaupilotAppwriteResetUrl": "https://links.mybaupilot.app/reset/"]).verifyURL, verify)
+        XCTAssertNil(BackendConfig.from(info: [:]).verifyURL)
+    }
+
     func testFromInfoPlistReadsBundle() {
         let config = BackendConfig.fromInfoPlist(Bundle(for: BackendConfigTests.self))
         XCTAssertEqual(config.apnsProviderId, "apns")

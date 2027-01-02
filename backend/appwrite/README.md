@@ -6,10 +6,11 @@ Gemeinsames Backend für die Apps (Android zuerst, iOS kann es mitnutzen). Alles
 
 | Datei | Zweck |
 |---|---|
-| `appwrite.config.json` | Appwrite-CLI-Konfiguration (geprüft mit CLI 28.19): Endpunkt `https://api.mybaupilot.app/v1`, Projekt-ID `baupilot`, Datenbank `baupilot` mit 19 Tabellen (M10: `templates`; Kosten: `expenses`, `budget`; Abschläge: `payments`; Finanzierung: `funding`), drei Buckets (M10: `avatars`), drei Teams, E-Mail-Anmeldung, Rechte, sieben Functions |
+| `appwrite.config.json` | Appwrite-CLI-Konfiguration (geprüft mit CLI 28.19): Endpunkt `https://api.mybaupilot.app/v1`, Projekt-ID `baupilot`, Datenbank `baupilot` mit 19 Tabellen (M10: `templates`; Kosten: `expenses`, `budget`; Abschläge: `payments`; Finanzierung: `funding`), drei Buckets (M10: `avatars`), drei Teams, E-Mail-Anmeldung, Rechte, acht Functions |
 | `functions/deadline-reminders/` | täglich 06:00 UTC: Push „Fristen-Erinnerung“ über Appwrite Messaging (FCM/APNs) |
 | `functions/project-cleanup/` | beim Löschen einer `projects`-Zeile: entfernt alle Zeilen und Dateien des Projekts |
 | `functions/firm-mail/` | bei jeder neuen/geänderten `outgoing`-Zeile: Mangel-Erinnerung, Angebots-Erinnerung oder Auftragsmitteilung als E-Mail an die Firma; idempotent je Zeilen-ID, setzt `sentAt` |
+| `functions/welcome-mail/` | bei jedem neuen Konto (`users.*.create`): eine Willkommens-E-Mail über Appwrite Messaging; idempotent je Nutzer, nicht für Firmen-Mail-Nutzer (`firm-…`) und Eingeladene ohne Passwort (`docs/willkommen-und-bestaetigung.md`) |
 | `functions/merge-row/` | von den Apps ausgeführt (`{ table, rowId, row }`): vergleicht die Feld-Stempel auf dem Server und schreibt das Ergebnis (R8) mit den Zeilenrechten des Projekt-Teams; prüft Mitgliedschaft und Rolle im Projekt-Team (S1) |
 | `functions/account/` | von den Apps ausgeführt (M10): `delete` löscht das eigene Konto, vorher allein verwaltete Bauvorhaben; aus anderen tritt der Nutzer aus |
 | `functions/offer-analysis/` | bei neuen/geänderten `offers`- und `documents`-Zeilen: liest das Angebots-PDF mit Claude (`offers.analysis`) und vergleicht ab zwei Angeboten die eines Gewerks (`trades.offerComparison`); braucht das Secret `ANTHROPIC_API_KEY` |
@@ -17,6 +18,7 @@ Gemeinsames Backend für die Apps (Android zuerst, iOS kann es mitnutzen). Alles
 | `deploy/migrate-s1/` | einmalige, idempotente Migration auf S1 (Teams, Mitglieder, Zeilen- und Dateirechte); Ablauf in `docs/m10-s1.md` |
 | `sites/invite/` | statische Seite für den Einladungslink: gibt die Parameter an die App weiter (`baupilot://invite?…`); online als `https://links.mybaupilot.app/invite/` (Cloudflare Pages, Root `backend/appwrite/sites`) |
 | `deploy/deploy.sh` | legt das Projekt beim ersten Lauf an und gleicht es bei jedem Lauf ab (siehe „Deployment“) |
+| `sites/verify/` | statische Seite „E-Mail bestätigen“ für den Link aus Appwrites Bestätigungs-Mail (`updateVerification`, ohne Anmeldung); online als `https://links.mybaupilot.app/verify/`. Die Apps fordern die Mail direkt nach „Konto erstellen“ an |
 | `sites/reset/` | statische Seite „Neues Passwort“ für den Recovery-Link (`updateRecovery`); online als `https://links.mybaupilot.app/reset/` |
 | `test/` | `node --test`-Tests für Konfiguration und die reine Logik der Functions |
 
@@ -47,13 +49,15 @@ GitHub-Einstellungen (Settings → Secrets and variables → Actions, Umgebung `
 | `APNS_AUTH_KEY` | Secret | nein | Inhalt der `.p8`-Datei → Anbieter `apns` |
 | `APNS_AUTH_KEY_ID`, `APNS_TEAM_ID` | Secret | nein | Schlüssel-ID und Team-ID |
 | `ANTHROPIC_API_KEY` | Secret | nein | Schlüssel für `offer-analysis`; ohne ihn bleibt die Function untätig |
+| `SMTP_USERNAME`, `SMTP_PASSWORD` | Secret | nein | SMTP-Zugang (z. B. Brevo) → E-Mail-Anbieter `smtp` in Messaging; ohne ihn verschicken `firm-mail` und `welcome-mail` nichts |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_FROM_EMAIL` | Variable | nein | Vorgabe `smtp-relay.brevo.com`, `587` (STARTTLS), `invite@mybaupilot.app` |
 | `APNS_SANDBOX` | Variable | nein | `true` (Vorgabe, Debug-Builds) oder `false` |
 
 Lokal ohne Netzwerk prüfen, welche Befehle laufen würden: `APPWRITE_EMAIL=x APPWRITE_PASSWORD=x DRY_RUN=1 deploy/deploy.sh`.
 
 Die Konfiguration enthält weder `vars` noch Schlüssel oder Geheimnisse und darf keine enthalten. Der Apple-OAuth-Anbieter steht nicht in der Datei; er wird in der Konsole angelegt. Die Functions bekommen ihren API-Schlüssel zur Laufzeit über den dynamischen Schlüssel (`x-appwrite-key`) mit den Bereichen aus der Konfiguration.
 
-Voraussetzungen auf dem Server: Laufzeit `node-22` in `_APP_FUNCTIONS_RUNTIMES` freigeschaltet; für `firm-mail` ein SMTP- oder Mail-Anbieter.
+Voraussetzungen auf dem Server: Laufzeit `node-22` in `_APP_FUNCTIONS_RUNTIMES` freigeschaltet; für `firm-mail` und `welcome-mail` ein E-Mail-Anbieter in Messaging (legt `deploy.sh` aus `SMTP_*` an). Appwrites eigene Mails (Einladung, Passwort, Bestätigung) laufen getrennt davon über `_APP_SMTP_*` in der Server-`.env`.
 
 ## Zugriffsmodell
 

@@ -68,6 +68,14 @@ D24 (Android) und D6 (iOS) sind **kein** Operator-Schritt mehr (übernommen, `do
 | 26 | Nach dem Merge (Deploy schaltet die Zeilensicherheit ein) die Migration noch einmal ausführen. | `docs/m10-s1.md` | S1 |
 | 27 | Einladungsseite: dasselbe Pages-Projekt wie Schritt 23; Einladungs-URL der Apps `https://links.mybaupilot.app/invite/` (iOS `BAUPILOT_APPWRITE_INVITE_URL`, Android `baupilot.appwrite.inviteUrl`). Die Einladungs-Mail verschickt Appwrite über SMTP (`_APP_SMTP_*`). | `docs/m10-s1.md` | S1, N3 |
 
+## Willkommens-Mail und E-Mail-Bestätigung
+
+| # | Schritt | Quelle | Schließt |
+|---|---|---|---|
+| 28 | GitHub-Secrets `SMTP_USERNAME` und `SMTP_PASSWORD` setzen (dieselben Brevo-Zugangsdaten wie `_APP_SMTP_*` in der Server-`.env`); optional Variablen `SMTP_HOST`, `SMTP_PORT`, `SMTP_FROM_EMAIL`. Danach **Backend deploy** ausführen: legt den Messaging-Anbieter `smtp` und die Function `welcome-mail` an. Ohne den Anbieter kommt keine Willkommens-Mail (und keine Firmen-Mail). | `docs/willkommen-und-bestaetigung.md` | WB-1 |
+| 29 | Bestätigungsseite: nichts zu tun, sie liegt im selben Pages-Projekt wie Schritt 23 (`/verify/`) und geht mit dem Merge online. Die Apps leiten die URL aus der Reset-URL ab (`…/reset/` → `…/verify/`), keine neue Einstellung. | `docs/willkommen-und-bestaetigung.md` | WB-2 |
+| 30 | **Test:** in der App ein neues Konto mit echter Adresse anlegen. Es kommen zwei Mails: „Willkommen bei Baupilot“ und die Bestätigungs-Mail; der Link öffnet `links.mybaupilot.app/verify/` mit „Ihre E-Mail-Adresse ist bestätigt.“ In der Konsole steht beim Nutzer „Verified“. | `docs/willkommen-und-bestaetigung.md` | WB-1, WB-2 |
+
 ## Erledigt-Protokoll
 
 | Datum | Schritt | Ergebnis | Wer |
