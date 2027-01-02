@@ -28,20 +28,32 @@ import de.baupilot.designsystem.Tokens
  * `infoFg`. A polite live region: a screen reader reads it as a status when it appears or changes.
  * docs/ux-review-2-erster-start.md ES-9: with [retry] the failed variant: `errBg` / `errFg`, min. 48, padding
  * 0 4 0 16, gap 8, and the text button [retry] (48, padding 0 12, 14 / 500 `errFg`, tag `sync.retry`).
+ * docs/willkommen-und-bestaetigung.md WB-3: [warn] draws the same strip in `warnBg` / `warnFg` (the e-mail reminder,
+ * its button tagged [retryTag]).
  */
 @Composable
-fun SyncBanner(text: String, offline: Boolean, modifier: Modifier = Modifier, retry: String? = null, onRetry: (() -> Unit)? = null) {
+fun SyncBanner(
+    text: String,
+    offline: Boolean,
+    modifier: Modifier = Modifier,
+    retry: String? = null,
+    onRetry: (() -> Unit)? = null,
+    warn: Boolean = false,
+    retryTag: String = "sync.retry",
+) {
     if (retry != null) {
+        val fg = if (warn) Tokens.warnFg else Tokens.errFg
         Row(
-            modifier.fillMaxWidth().background(Tokens.errBg.color()).heightIn(min = 48.dp).padding(start = 16.dp, end = 4.dp),
+            modifier.fillMaxWidth().background((if (warn) Tokens.warnBg else Tokens.errBg).color()).heightIn(min = 48.dp)
+                .padding(start = 16.dp, end = 4.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             BaupilotText(
-                text = text, size = 13.sp, lineHeight = 18.sp, color = Tokens.errFg,
+                text = text, size = 13.sp, lineHeight = 18.sp, color = fg,
                 modifier = Modifier.weight(1f).padding(vertical = 7.dp).semantics { liveRegion = LiveRegionMode.Polite },
             )
-            TextButton(retry, Modifier.testTag("sync.retry"), color = Tokens.errFg, onClick = onRetry)
+            TextButton(retry, Modifier.testTag(retryTag), color = fg, onClick = onRetry)
         }
         return
     }

@@ -181,6 +181,14 @@ class AppwriteAuth(
         null
     }
 
+    override suspend fun emailVerified(): Boolean? = try {
+        account.get().emailVerification
+    } catch (e: AppwriteException) {
+        null
+    } catch (e: IOException) {
+        null
+    }
+
     override suspend fun updatePassword(password: String, oldPassword: String) {
         account.updatePassword(password, oldPassword)
     }

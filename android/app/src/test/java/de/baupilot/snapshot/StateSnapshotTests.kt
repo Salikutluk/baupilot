@@ -71,6 +71,12 @@ object StateCatalog {
                 BaupilotAppContent(state = ScreenCatalog.state("Home"), onStateChange = {}, data = data)
             }
         },
+        // docs/willkommen-und-bestaetigung.md WB-3: the address is not confirmed yet.
+        "Home_Bestaetigen" to { data ->
+            CompositionLocalProvider(de.baupilot.app.LocalEmailReminder provides de.baupilot.app.EmailReminder()) {
+                BaupilotAppContent(state = ScreenCatalog.state("Home"), onStateChange = {}, data = data)
+            }
+        },
         // ES-7: the sheet in the example mode over the Übersicht with its strip.
         "ProjektWechseln_Beispiel" to { data ->
             CompositionLocalProvider(LocalExampleMode provides ExampleMode()) {

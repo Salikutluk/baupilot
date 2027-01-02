@@ -279,7 +279,9 @@ fun AppShell(
             val sync = LocalSyncStatus.current?.takeIf { path.isEmpty() && example == null }
             val syncText = sync?.banner
             val showExample = example != null && (path.isEmpty() || sheetOverRoot)
-            val strip = showExample || syncText != null
+            // docs/willkommen-und-bestaetigung.md WB-3: the e-mail reminder only over the Übersicht; a sync strip wins.
+            val reminder = LocalEmailReminder.current?.takeIf { path.isEmpty() && tab == AppTab.Home && example == null && syncText == null }
+            val strip = showExample || syncText != null || reminder != null
             if (strip) {
                 Box {
                     Column {
@@ -290,6 +292,11 @@ fun AppShell(
                             SyncBanner(
                                 syncText, sync.offline, Modifier.testTag("sync.banner"),
                                 retry = if (sync.failedShown) SyncText.RETRY else null, onRetry = sync.onRetry,
+                            )
+                        } else if (reminder != null) {
+                            SyncBanner(
+                                EmailReminder.TEXT, offline = false, Modifier.testTag("verify.banner"),
+                                retry = SyncText.RETRY, onRetry = reminder.onResend, warn = true, retryTag = "verify.resend",
                             )
                         }
                     }

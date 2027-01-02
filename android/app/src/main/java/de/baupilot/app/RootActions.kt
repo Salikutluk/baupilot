@@ -259,6 +259,28 @@ object RootToasts {
     val RECOVERY_SENT get() = AppText.get(R.string.root_recovery_sent)
     val RECOVERY_FAILED get() = AppText.get(R.string.root_recovery_failed)
 
+    /** docs/willkommen-und-bestaetigung.md WB-3 „Erneut senden“. */
+    val VERIFY_SENT get() = AppText.get(R.string.root_verify_sent)
+    val VERIFY_LATER get() = AppText.get(R.string.root_verify_later)
+
+    /** WB-3: the text after „Erneut senden“; `null` is success, 429 asks to wait, else the usual failure texts. */
+    fun verifyResult(error: Throwable?): String {
+        if (error == null) return VERIFY_SENT
+        var cause: Throwable? = error
+        while (cause != null) {
+            val code = when (cause) {
+                is io.appwrite.exceptions.AppwriteException -> cause.code
+                is RemoteException -> cause.code
+                else -> null
+            }
+            if (code == HTTP_TOO_MANY_REQUESTS) return VERIFY_LATER
+            cause = cause.cause?.takeIf { it !== cause }
+        }
+        return FailureTexts.of(error) ?: RECOVERY_FAILED
+    }
+
+    private const val HTTP_TOO_MANY_REQUESTS = 429
+
     val NAME_MISSING get() = AppText.get(R.string.root_name_missing)
     val PROFILE_SAVED get() = AppText.get(R.string.root_profile_saved)
     val DATES_INVALID get() = AppText.get(R.string.root_dates_invalid)
@@ -444,6 +466,27 @@ class RootActions(
         val url = services.config.verifyUrl
         if (url.isBlank()) return
         services.appScope.launch { guarded("verification") { services.auth.createVerification(url) } }
+    }
+
+    /**
+     * docs/willkommen-und-bestaetigung.md WB-3 „Erneut senden“ in the reminder: Appwrite mails a new confirmation link;
+     * a toast says it is on its way, asks to wait (429) or names the failure.
+     */
+    fun resendVerification() {
+        val url = services.config.verifyUrl
+        if (url.isBlank()) return environment.toast(RootToasts.NOT_CONFIGURED)
+        services.appScope.launch {
+            val error = try {
+                services.auth.createVerification(url)
+                null
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.w(TAG, "Verification failed", e)
+                e
+            }
+            environment.toast(RootToasts.verifyResult(error))
+        }
     }
 
     /** The follow-up work of D22/D25 runs in the background; one failing step never blocks the next. */

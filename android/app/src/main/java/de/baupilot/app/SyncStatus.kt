@@ -48,6 +48,22 @@ class ExampleMode(val onCreate: () -> Unit = {}, val onExit: () -> Unit = {})
 
 val LocalExampleMode = compositionLocalOf<ExampleMode?> { null }
 
+/**
+ * docs/willkommen-und-bestaetigung.md WB-3: the reminder „Bitte E-Mail-Adresse bestätigen.“ with „Erneut senden“
+ * ([onResend]). Provided by the root only in a real project with an account whose address is not confirmed; `null`
+ * in the demo, the example mode, the snapshots (unless a state sets it) and while the state is unknown.
+ */
+class EmailReminder(val onResend: () -> Unit = {}) {
+    companion object {
+        const val TEXT = "Bitte E-Mail-Adresse bestätigen."
+
+        /** WB-3: only a confirmed `false` shows it; unknown (offline, an error) shows nothing. */
+        fun shown(realProject: Boolean, verified: Boolean?): Boolean = realProject && verified == false
+    }
+}
+
+val LocalEmailReminder = compositionLocalOf<EmailReminder?> { null }
+
 object SyncText {
     const val NEVER = "Noch nicht synchronisiert"
     private const val LAST = "Zuletzt synchronisiert"
