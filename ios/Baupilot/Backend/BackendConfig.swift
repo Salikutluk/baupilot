@@ -22,7 +22,7 @@ struct BackendConfig: Equatable, Sendable {
     /// The flag of the running app.
     static let appleSignInEnabled = fromInfoPlist().appleSignIn
 
-    /// `https://links.mybaupilot.app/reset/` → `https://links.mybaupilot.app/verify/`; any other URL → `nil`.
+    /// `…/reset/` → `…/verify/` on the same host (e.g. the links host of `BAUPILOT_APPWRITE_RESET_URL`); any other URL → `nil`.
     static func verifyURL(forReset reset: URL) -> URL? {
         let text = reset.absoluteString
         guard let range = text.range(of: "/reset/?$", options: .regularExpression) else { return nil }
