@@ -45,6 +45,31 @@ final class AppwriteAuthTests: XCTestCase {
         }
     }
 
+    // MARK: - WB-3
+
+    /// docs/willkommen-und-bestaetigung.md WB-3: `GET /account` `emailVerification`; an error or no network is unknown.
+    func testEmailVerifiedReadsTheAccount() async {
+        let (unconfirmed, _, _) = make { request in
+            XCTAssertEqual(request.method, "GET")
+            XCTAssertEqual(request.url.path, "/v1/account")
+            return .json(#"{"$id":"u1","email":"a@b.de","emailVerification":false}"#)
+        }
+        let no = await unconfirmed.emailVerified()
+        XCTAssertEqual(no, false)
+        let (confirmed, _, _) = make { _ in .json(#"{"$id":"u1","email":"a@b.de","emailVerification":true}"#) }
+        let yes = await confirmed.emailVerified()
+        XCTAssertEqual(yes, true)
+        let (signedOut, _, _) = make { _ in .json(#"{"type":"general_unauthorized_scope"}"#, status: 401) }
+        let unknown = await signedOut.emailVerified()
+        XCTAssertNil(unknown)
+        let (offline, _, _) = make { _ in .failure(.notConnectedToInternet) }
+        let none = await offline.emailVerified()
+        XCTAssertNil(none)
+        let (missing, _, _) = make { _ in .json(#"{"$id":"u1"}"#) }
+        let absent = await missing.emailVerified()
+        XCTAssertNil(absent)
+    }
+
     // MARK: - error mapping
 
     func testStatusMapping() async {

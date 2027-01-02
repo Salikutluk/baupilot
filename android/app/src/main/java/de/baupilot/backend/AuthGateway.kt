@@ -62,6 +62,12 @@ interface AuthGateway {
     /** M10 A-P8: the signed-in account's name and e-mail (`GET /account`); `null` offline or signed out. */
     suspend fun account(): AccountInfo? = null
 
+    /**
+     * docs/willkommen-und-bestaetigung.md WB-3: whether the signed-in account's e-mail address is confirmed
+     * (`GET /account` `emailVerification`); `null` offline, on an error, signed out or without a backend.
+     */
+    suspend fun emailVerified(): Boolean? = null
+
     /** W19: Google sign-in through the browser (Appwrite OAuth); a gateway without a backend refuses. */
     suspend fun logInWithGoogle(activity: androidx.activity.ComponentActivity): LoginResult =
         LoginResult.Refused(LoginRefusal.NotConfigured)

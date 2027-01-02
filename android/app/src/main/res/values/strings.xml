@@ -621,6 +621,8 @@
     <string name="root_recovery_hint">E-Mail</string>
     <string name="root_recovery_sent">Wenn es ein Konto zu dieser E-Mail gibt, kommt gleich ein Link zum Zurücksetzen.</string>
     <string name="root_recovery_failed">Der Link konnte nicht angefordert werden.</string>
+    <string name="root_verify_sent">Die E-Mail ist unterwegs.</string>
+    <string name="root_verify_later">Bitte später erneut versuchen.</string>
     <string name="root_name_missing">Bitte einen Namen eingeben.</string>
     <string name="root_profile_saved">Profil gesichert.</string>
     <string name="root_dates_invalid">Bitte Daten als TT.MM.JJJJ eingeben.</string>

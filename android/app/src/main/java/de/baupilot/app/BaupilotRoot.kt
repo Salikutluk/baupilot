@@ -185,6 +185,18 @@ fun BaupilotRoot(
         lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) { ForegroundPoll.run(services.sync) }
     }
 
+    // docs/willkommen-und-bestaetigung.md WB-3: whether the address is confirmed, read at the start, after a login and
+    // on every return to the app; unknown (null) offline, on an error and without a backend.
+    var emailVerified by remember(services) { mutableStateOf<Boolean?>(null) }
+    LaunchedEffect(services, lifecycleOwner, state.isLoggedIn) {
+        emailVerified = null
+        if (!services.config.isConfigured || !state.isLoggedIn) return@LaunchedEffect
+        lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            val verified = services.auth.emailVerified()
+            withContext(Dispatchers.Main.immediate) { emailVerified = verified }
+        }
+    }
+
     // docs/ux-review-2-erster-start.md ES-6: the bundled demo project without account, backend or local writes.
     var example by services.example
     var exampleData by remember(services) { mutableStateOf<AppData?>(null) }
@@ -245,7 +257,9 @@ fun BaupilotRoot(
         }
         // docs/ux-review-feedback.md FB-17: the sync state only in a real project with a backend (never the demo).
         val sync = rememberSyncStatus(services, state.isLoggedIn && !noProject && loaded.realProject)
-        CompositionLocalProvider(LocalConfiguration provides themed, LocalSyncStatus provides sync) {
+        val reminder = remember(actions) { EmailReminder(onResend = actions::resendVerification) }
+            .takeIf { services.remote != null && state.isLoggedIn && !noProject && EmailReminder.shown(loaded.realProject, emailVerified) }
+        CompositionLocalProvider(LocalConfiguration provides themed, LocalSyncStatus provides sync, LocalEmailReminder provides reminder) {
             BaupilotAppContent(
                 state = state, onStateChange = change, data = loaded, actions = actions, noProject = noProject,
                 onExample = {

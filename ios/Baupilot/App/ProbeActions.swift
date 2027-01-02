@@ -429,6 +429,8 @@ final class ProbeActions: AppActions {
     func showsCosts() async -> Bool { await inner.showsCosts() }
     func syncStatus() async -> SyncStatus? { await inner.syncStatus() }
     func retrySync() async { await inner.retrySync() }
+    func emailVerified() async -> Bool? { await inner.emailVerified() }
+    func resendVerification() async { await inner.resendVerification() }
 
     func setFinalPrice(tradeId: String, text: String) async -> Bool {
         let ok = await inner.setFinalPrice(tradeId: tradeId, text: text)

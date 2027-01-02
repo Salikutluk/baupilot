@@ -10201,6 +10201,39 @@
           }
         }
       }
+    },
+    "Bitte E-Mail-Adresse bestätigen.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "value": "Bitte E-Mail-Adresse bestätigen.",
+            "state": "translated"
+          }
+        }
+      }
+    },
+    "Die E-Mail ist unterwegs.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "value": "Die E-Mail ist unterwegs.",
+            "state": "translated"
+          }
+        }
+      }
+    },
+    "Bitte später erneut versuchen.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "value": "Bitte später erneut versuchen.",
+            "state": "translated"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

@@ -75,6 +75,13 @@ final class AppwriteAuth: AuthGateway {
         return AccountInfo(name: name, email: email)
     }
 
+    /// WB-3: `GET /account` `emailVerification`; `nil` when the request fails or the field is missing.
+    func emailVerified() async -> Bool? {
+        guard let data = try? await request("GET", "/account"), case let .object(members)? = try? WireJSON(data: data),
+              case let .bool(verified)? = members["emailVerification"] else { return nil }
+        return verified
+    }
+
     func logInWithApple(presenter: OAuthPresenter) async throws -> AuthUser {
         guard let projectId else { throw AuthError.notConfigured }
         // A provider switched off on the server answers the browser with a JSON error page; ask first and say so.
